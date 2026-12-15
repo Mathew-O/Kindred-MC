@@ -595,7 +595,7 @@ public final class Digger {
             // all. Dug, its cells were the steps a climb back would have stood on: in the ten seeds on `e9d33c0` Kindred's
             // branch mine on 505 came out on the crust over a cavern 34 deep, dug the crust out on three sides, found a drop
             // under each, and waited there for 97 minutes with no step left to climb (F-25c4bb).
-            if (passable(world, ahead.down()) && passable(world, ahead.down(2)) && !bridgeDrops && !dug.contains(ahead.down().asLong())) {
+            if (dropRefused(world, ahead)) {
                 why.append(' ').append(heading).append(" a drop ahead;");
                 heading = heading.clockwise();
                 continue;
@@ -666,8 +666,20 @@ public final class Digger {
     }
 
     /**
+     * A drop under {@code cell}, too deep to step down and not one it would bridge: the tunnel never digs into it (F-25c4bb).
+     * One test for both the tunnel's refusal and {@link #diggableFaceAhead}: the face beyond a dug cell was read as one it
+     * could dig while the tunnel refused it for its drop, and the advance walked the dug cells round for ever. In E-40's
+     * iteration 31 (`e40a31r-0f30534`, 8675309, Echo-12380) Echo, in a 2 by 2 pocket on a floor one block thick over a cave,
+     * every wall over three blocks of air, stepped round its four cells about ten times a second for 38 seconds (F-22c130).
+     */
+    private boolean dropRefused(DigTerrain world, Cell cell) {
+        return passable(world, cell.down()) && passable(world, cell.down(2)) && !bridgeDrops && !dug.contains(cell.down().asLong());
+    }
+
+    /**
      * Along the heading from {@code start}, over open floored ground for up to eight blocks, the first rock
-     * face is one this player could dig: not set aside, no liquid at it, and a block its tools can harvest.
+     * face is one this player could dig: not set aside, no liquid at it, a block its tools can harvest, and not over a drop
+     * the tunnel refuses (F-22c130).
      */
     private <T> boolean diggableFaceAhead(Body<T> body, Cell start) {
         var world = body.world();
@@ -676,6 +688,7 @@ public final class Digger {
             Cell next = at.offset(heading);
             boolean open = passable(world, next) && passable(world, next.up());
             if (!open) {
+                if (dropRefused(world, next)) return false;
                 for (Cell face : List.of(next, next.up())) {
                     if (passable(world, face)) continue;
                     if (body.blocked(face) || liquidNear(world, face) || !body.harvestable(face)) return false;
