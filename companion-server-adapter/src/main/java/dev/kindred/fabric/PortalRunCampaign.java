@@ -7632,13 +7632,17 @@ final class PortalRunCampaign {
         return Optional.of(new Task("native_pillar", coords(feet, Map.of("slot", String.valueOf(slot))), OUT_OF_REACH + ": pillar up"));
     }
 
-    /** Sprint a dozen blocks straight away from a creeper; beyond seven its fuse goes out. */
+    /**
+     * Sprint a dozen blocks straight away from a creeper; beyond seven its fuse goes out. Not held clear of edges, as a
+     * back-off is (F-25c6h): a creeper's danger is its blast while the run goes on, and an end turned down near a drop
+     * cut the run short or drew it out, and the creeper closed and blew (e40a23 101 Sol 90411, 34d402ce, 3 of 3).
+     */
     private static Task runFrom(ServerPlayerEntity player, CreeperEntity creeper) {
         Vec3d away = player.getPos().subtract(creeper.getPos()).multiply(1, 0, 1);
         if (away.lengthSquared() < 1.0E-4) away = player.getRotationVector().multiply(-1, 0, -1);
         away = away.normalize().multiply(12);
         BlockPos target = BlockPos.ofFloored(player.getX() + away.x, player.getY(), player.getZ() + away.z);
-        return new Task("native_goto", coords(target, Map.of("range", "3", "partial", "true", "sprint", "true", "edge_clear", BACK_OFF_CLEAR)), "Run from creeper");
+        return new Task("native_goto", coords(target, Map.of("range", "3", "partial", "true", "sprint", "true")), "Run from creeper");
     }
 
     /** The nearest skeleton-like shooter after the player with a clear line of fire to it. */

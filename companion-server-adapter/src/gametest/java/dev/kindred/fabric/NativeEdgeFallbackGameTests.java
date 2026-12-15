@@ -44,7 +44,7 @@ public final class NativeEdgeFallbackGameTests implements FabricGameTest {
         var appender = new AbstractAppender("edgeFallback", null, null, true, Property.EMPTY_ARRAY) {
             @Override public void append(LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
-                if (line.startsWith(name + " walk toward ") && line.contains("ending on a safe stand")) fallbacks.add(line);
+                if (line.startsWith(name + " walk toward ") && line.contains("no stand clear of edges")) fallbacks.add(line);
                 if (line.startsWith("No route from ")) noRoutes.add(line);
             }
         };

@@ -11,6 +11,13 @@ import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.config.Property;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * In plain terms: a badly hurt AI player fighting or backing off from a zombie in a narrow tunnel with lava a few blocks
@@ -23,6 +30,11 @@ import net.minecraft.util.math.Vec3d;
  * {@code NativeWayOffGameTests} lava case: a tunnel one wide and two high, east to west, an alcove south; the player at
  * the meeting, five health, an iron sword and bread; a zombie in the alcove a little east of south; a lava source in the
  * tunnel's floor four blocks west; night, NORMAL difficulty.
+ *
+ * Asserted: never in the lava over {@link #WATCH} ticks (main put it in 2 of 5 here). Not asserted, reported in its log
+ * line: whether it died, where each back-off ended and whether that end was clear of edges, and whether the forced way
+ * out (F-25c6h's (C)) fired. The assertion was narrowed before merge to F-25c6h's claim: at five health a NORMAL zombie
+ * wins the fight now and then (3 of 54 runs on the branch, none in the lava), and that is not this test's to settle.
  */
 public final class NativeKnockbackLavaGameTests implements FabricGameTest {
     private static final int MID = 30;
@@ -42,6 +54,21 @@ public final class NativeKnockbackLavaGameTests implements FabricGameTest {
         boolean[] died = {false}, logged = {false};
         StringBuilder steps = new StringBuilder();
         String[] last = {""};
+        List<String> forced = new CopyOnWriteArrayList<>();
+        var appender = new AbstractAppender("knockbackLava", null, null, true, Property.EMPTY_ARRAY) {
+            @Override public void append(LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                if (line.startsWith(name + " takes ") && line.contains("the hazard still on (F-25c6h)")) forced.add(line);
+            }
+        };
+        var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);
+        var root = logContext.getConfiguration().getRootLogger();
+        appender.start();
+        root.addAppender(appender, null, null);
+        logContext.updateLoggers();
+        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
+        StringBuilder ends = new StringBuilder();
+        boolean[] backingOff = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> {
@@ -85,6 +112,11 @@ public final class NativeKnockbackLavaGameTests implements FabricGameTest {
                     int now = (int) (context.getTick() - since[0]);
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (!progress.equals(last[0])) {
+                        // Where a back-off ended, and whether clear of edges within a zombie's blow (reported, not asserted).
+                        if (backingOff[0]) ends.append(String.format(java.util.Locale.ROOT, " x %+.1f clear %s;",
+                                player.getX() - context.getAbsolutePos(new BlockPos(MID, 2, MID)).getX() - 0.5,
+                                new NativeNavigator(player.getServerWorld()).clearOfEdges(player.getBlockPos(), Double.parseDouble(PortalRunCampaign.BACK_OFF_CLEAR))));
+                        backingOff[0] = progress.contains("Back off from");
                         last[0] = progress;
                         steps.append(" @").append(now).append(' ').append(progress).append(String.format(java.util.Locale.ROOT, " (x %+.1f)",
                                 player.getX() - context.getAbsolutePos(new BlockPos(MID, 2, MID)).getX() - 0.5)).append(';');
@@ -99,10 +131,11 @@ public final class NativeKnockbackLavaGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     if (!logged[0]) {
                         logged[0] = true;
-                        KindredMod.LOGGER.info("{}: died {}, {} ticks in lava (first at {}); its steps:{}", name, died[0], inLava[0], firstLava[0], steps);
+                        KindredMod.LOGGER.info("{}: died {}, {} ticks in lava (first at {}); back-offs ended at{}; forced way out {} time(s); its steps:{}",
+                                name, died[0], inLava[0], firstLava[0], ends.length() == 0 ? " none" : ends, forced.size(), steps);
                     }
-                    context.assertTrue(!died[0] && inLava[0] == 0, "Never in the lava: died " + died[0] + ", " + inLava[0] + " ticks in it (first at "
-                            + firstLava[0] + "); its steps:" + steps);
+                    context.assertTrue(inLava[0] == 0, "Never in the lava: " + inLava[0] + " ticks in it (first at " + firstLava[0] + "), died " + died[0]
+                            + "; its steps:" + steps);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
