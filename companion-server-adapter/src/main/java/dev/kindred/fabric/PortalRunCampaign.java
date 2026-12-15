@@ -7513,16 +7513,19 @@ final class PortalRunCampaign {
     /** The nearest mob on foot, not a creeper or a shooter, after the player within {@code range} blocks (A1). */
     private static HostileEntity nearestHunterOnFoot(ServerPlayerEntity player, double range) {
         return player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(range, 3, range),
-                        mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity)
-                                && !(mob instanceof net.minecraft.entity.ai.RangedAttackMob))
+                        mob -> mob.isAlive() && mob.getTarget() == player && strikesOnFoot(mob))
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+    }
+
+    /** A mob on foot that strikes in melee: not a creeper, not a shooter ({@link #nearestHunterOnFoot}'s test, A1). */
+    static boolean strikesOnFoot(HostileEntity mob) {
+        return !(mob instanceof CreeperEntity) && !(mob instanceof net.minecraft.entity.ai.RangedAttackMob);
     }
 
     /** A mob on foot, not a creeper, after the player within {@code range} blocks (A1). */
     private static boolean huntedOnFootWithin(ServerPlayerEntity player, double range) {
         return !player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(range, 3, range),
-                mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity)
-                        && !(mob instanceof net.minecraft.entity.ai.RangedAttackMob)).isEmpty();
+                mob -> mob.isAlive() && mob.getTarget() == player && strikesOnFoot(mob)).isEmpty();
     }
 
     private static int hunters(ServerPlayerEntity player) {
@@ -7547,19 +7550,28 @@ final class PortalRunCampaign {
         // one-wide tunnel to a lava cell's edge, and the zombie's next blow put it in (3 of 5 staged, on main). The same
         // reach for every hunter: a heavier hitter's (a ravager's, a piglin brute's) is not sourced from the pinned
         // version yet, and is left for later.
-        String clear = BACK_OFF_CLEAR;
+        // Only from hunters that all strike in melee, whose blow is the knockback the reach is sized for. A creeper or a
+        // shooter among them gives main's back-off: from a skeleton the danger is its arrows, and a back-off that stayed
+        // on the stand it stood on, clear of edges, left the player in its line and it was shot (e40a16 14534, 3 of 3).
+        boolean melee = hunters.stream().allMatch(PortalRunCampaign::strikesOnFoot);
         // Back the way it came first, ground it knows it can walk: straight away from the mobs led live run 59 down
         // into a dark cave beyond its staircase, onto a creeper.
         Optional<BlockPos> back = trailAwayFrom(hunters);
         if (back.isPresent()) {
-            return Optional.of(new Task("native_goto", coords(back.get(), Map.of("range", "1", "partial", "true", "sprint", "true", "edge_clear", clear)),
+            return Optional.of(new Task("native_goto", coords(back.get(), backOffArgs("1", melee)),
                     "Back off from " + name + " the way it came"));
         }
         away = away.normalize().multiply(10);
         BlockPos target = BlockPos.ofFloored(player.getX() + away.x, player.getY(), player.getZ() + away.z);
         // At a sprint: walking, a zombie keeps pace and strikes the player's back all the way.
-        return Optional.of(new Task("native_goto", coords(target, Map.of("range", "3", "partial", "true", "sprint", "true", "edge_clear", clear)),
+        return Optional.of(new Task("native_goto", coords(target, backOffArgs("3", melee)),
                 "Back off from " + name));
+    }
+
+    /** A back-off's walk: partial, at a sprint, and clear of edges only from hunters that all strike in melee (F-25c6h). */
+    private static Map<String, String> backOffArgs(String range, boolean melee) {
+        return melee ? Map.of("range", range, "partial", "true", "sprint", "true", "edge_clear", BACK_OFF_CLEAR)
+                : Map.of("range", range, "partial", "true", "sprint", "true");
     }
 
     /**
