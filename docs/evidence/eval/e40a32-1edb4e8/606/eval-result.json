@@ -1,0 +1,61 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=nether; edits=on; ticks=144000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 606,
+  "ticks": 144000,
+  "ticksRun": 144000,
+  "complete": true,
+  "days": 6.000,
+  "items": {"windows": 7209, "gained": 9400, "paid": 9400, "lapsed": 307, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 105.3, "snapshotMicrosMax": 36396.4, "tagMicrosMean": 108.6, "tagMicrosMax": 12864.5, "bySource": {"container.take:furnace": 88, "pickup:class_1308.method_6099": 1, "pickup:class_2248.method_36993": 6455, "pickup:class_3222.method_7329": 2394, "pickup:class_52.method_331": 51, "screen:class_1707": 27, "screen:class_1714": 80, "screen:class_1723": 491, "use:item": 120}, "dropsByOrigin": {"class_1308.method_6099": 3, "class_1428.method_6007": 287, "class_2248.method_36993": 6515, "class_3222.method_7329": 218, "class_52.method_331": 77}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 12.17, "tickMsWorst": 2111.23, "tickMsWorstAt": 57933, "ticksOver50ms": 608, "ticksOver200ms": 13, "heapMbMax": 834, "samples": 7200},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 960, "stone_tools": 2720, "iron_ingot": 6860, "iron_pickaxe": 28880, "diamond": 78960, "obsidian": 49947},
+      "deaths": [
+        {"tick": 59405, "cause": "Kindred was shot by Skeleton", "x": 306, "y": 26, "z": -30, "light": 0, "timeOfDay": 11567, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "Iron: fight back - Fight skeleton", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 95728, "cause": "Kindred was shot by Skeleton", "x": 278, "y": 63, "z": -76, "light": 12, "timeOfDay": 23890, "dimension": "minecraft:overworld", "hunger": 9, "underSky": false, "stage": "Iron: fight back - Take cover from skeleton", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO, SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 134979, "cause": "Kindred was shot by Skeleton", "x": 303, "y": 43, "z": -70, "light": 0, "timeOfDay": 15141, "dimension": "minecraft:overworld", "hunger": 14, "underSky": false, "stage": "Iron: inventory full - Drop surplus tuff", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 7160,
+      "chunkMinutes": 34665.6,
+      "bridgeBlocks": 1,
+      "bridgeSeconds": 0.5
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 980, "stone_tools": 2760, "iron_ingot": 14160, "iron_pickaxe": 25140, "obsidian": 64551, "portal_lit": 66048},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 3582,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1180, "stone_tools": 2880, "iron_ingot": 10780, "iron_pickaxe": 28560, "obsidian": 44515, "portal_lit": 57558},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 1495,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    }
+  }
+}

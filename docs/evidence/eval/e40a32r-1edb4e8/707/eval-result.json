@@ -1,0 +1,64 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=nether; edits=on; ticks=144000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 707,
+  "ticks": 144000,
+  "ticksRun": 144000,
+  "complete": true,
+  "days": 6.000,
+  "items": {"windows": 7209, "gained": 5720, "paid": 5720, "lapsed": 302, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 78.8, "snapshotMicrosMax": 4746.8, "tagMicrosMean": 102.3, "tagMicrosMax": 11952.4, "bySource": {"container.take:furnace": 113, "pickup:class_1308.method_6099": 1, "pickup:class_2248.method_36993": 4677, "pickup:class_3222.method_7329": 534, "pickup:class_52.method_331": 61, "screen:class_1714": 79, "screen:class_1723": 515, "use:item": 42}, "dropsByOrigin": {"class_1308.method_6099": 1, "class_1428.method_6007": 1, "class_1540.method_5773": 5, "class_2248.method_36993": 4685, "class_3222.method_7329": 150, "class_52.method_331": 196}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 11.29, "tickMsWorst": 1392.07, "tickMsWorstAt": 1, "ticksOver50ms": 539, "ticksOver200ms": 8, "heapMbMax": 1257, "samples": 7200},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1540, "stone_tools": 2140, "iron_ingot": 13960, "iron_pickaxe": 49040},
+      "deaths": [
+        {"tick": 26038, "cause": "Kindred was slain by Spider", "x": 30, "y": 25, "z": -151, "light": 0, "timeOfDay": 2200, "dimension": "minecraft:overworld", "hunger": 14, "underSky": false, "stage": "Stone: fight back - Take cover from spider", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 81607, "cause": "Kindred was slain by Zombie", "x": 7, "y": 42, "z": -17, "light": 0, "timeOfDay": 9769, "dimension": "minecraft:overworld", "hunger": 8, "underSky": false, "stage": "Iron: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 104519, "cause": "Kindred was slain by Spider", "x": -53, "y": 5, "z": -25, "light": 10, "timeOfDay": 8681, "dimension": "minecraft:overworld", "hunger": 14, "underSky": false, "stage": "Iron: fight back - Back off from spider", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 5616,
+      "chunkMinutes": 34665.6,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 2140, "stone_tools": 4080, "iron_ingot": 7100, "iron_pickaxe": 36040},
+      "deaths": [
+        {"tick": 37679, "cause": "Sol tried to swim in lava", "x": -41, "y": 37, "z": -31, "light": 14, "timeOfDay": 13841, "dimension": "minecraft:overworld", "hunger": 6, "underSky": false, "stage": "Iron: Fill a bucket with water - Wait for daylight", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 103779, "cause": "Sol was killed by Witch using magic", "x": 79, "y": 68, "z": 125, "light": 0, "timeOfDay": 7941, "dimension": "minecraft:overworld", "hunger": 15, "underSky": false, "stage": "Iron: fight back - Fight witch", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 6986,
+      "chunkMinutes": 34670.4,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1140, "stone_tools": 1860, "iron_ingot": 6500, "iron_pickaxe": 60820, "obsidian": 102179, "portal_lit": 104350},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 84100, "x": 87, "y": 64, "z": 84, "attempt": 1}, {"tick": 98940, "x": 86, "y": 63, "z": 85, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 2884,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 5,
+      "bridgeSeconds": 2.5
+    }
+  }
+}
