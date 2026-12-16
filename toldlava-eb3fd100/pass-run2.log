@@ -1,0 +1,438 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=42619 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+
+> Configure project :companion-server-adapter
+Fabric Loom: 1.10.5
+
+> Task :companion-model:processResources UP-TO-DATE
+> Task :companion-scheduler:compileJava UP-TO-DATE
+> Task :companion-core:compileJava UP-TO-DATE
+> Task :companion-core:processResources UP-TO-DATE
+> Task :companion-core:classes UP-TO-DATE
+> Task :companion-core:jar UP-TO-DATE
+> Task :companion-persistence:compileJava UP-TO-DATE
+> Task :companion-persistence:processResources UP-TO-DATE
+> Task :companion-persistence:classes UP-TO-DATE
+> Task :companion-persistence:jar UP-TO-DATE
+> Task :companion-model:compileJava UP-TO-DATE
+> Task :companion-model:classes UP-TO-DATE
+> Task :companion-scheduler:processResources NO-SOURCE
+> Task :companion-scheduler:classes UP-TO-DATE
+> Task :companion-model:jar UP-TO-DATE
+> Task :companion-scheduler:jar UP-TO-DATE
+> Task :companion-server-adapter:compileJava UP-TO-DATE
+> Task :companion-server-adapter:processResources UP-TO-DATE
+> Task :companion-server-adapter:classes UP-TO-DATE
+> Task :companion-server-adapter:compileGametestJava UP-TO-DATE
+> Task :companion-server-adapter:generateLog4jConfig UP-TO-DATE
+> Task :companion-server-adapter:generateRemapClasspath UP-TO-DATE
+> Task :companion-server-adapter:generateDLIConfig UP-TO-DATE
+> Task :companion-server-adapter:configureLaunch UP-TO-DATE
+> Task :companion-server-adapter:processGametestResources UP-TO-DATE
+> Task :companion-server-adapter:gametestClasses UP-TO-DATE
+
+> Task :companion-server-adapter:runGametest
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=42619 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+[00:13:49] [main/INFO] (FabricLoader/GameProvider) Loading Minecraft 1.21.1 with Fabric Loader 0.19.5
+[00:13:49] [main/INFO] (FabricLoader) Loading 50 mods:
+	- fabric-api 0.116.17+1.21.1
+	- fabric-api-base 0.4.42+6573ed8c19
+	- fabric-api-lookup-api-v1 1.6.72+7b3d111d19
+	- fabric-biome-api-v1 13.0.31+d527f9fd19
+	- fabric-block-api-v1 1.1.0+0bc3503219
+	- fabric-block-view-api-v2 1.0.11+ebb2264e19
+	- fabric-command-api-v1 1.2.49+f71b366f19
+	- fabric-command-api-v2 2.2.28+6ced4dd919
+	- fabric-commands-v0 0.2.66+df3654b319
+	- fabric-content-registries-v0 8.0.19+b559734419
+	- fabric-convention-tags-v1 2.1.7+7f945d5b19
+	- fabric-convention-tags-v2 2.12.0+c3656daa19
+	- fabric-crash-report-info-v1 0.2.29+0af3f5a719
+	- fabric-data-attachment-api-v1 1.4.7+5b36e0f719
+	- fabric-data-generation-api-v1 20.3.0+1eb36c0719
+	- fabric-dimensions-v1 4.0.1+65213ef819
+	- fabric-entity-events-v1 1.8.0+2b27e0a419
+	- fabric-events-interaction-v0 0.7.14+ba9dae0619
+	- fabric-game-rule-api-v1 1.0.53+6ced4dd919
+	- fabric-gametest-api-v1 2.0.5+6fc22b9919
+	- fabric-item-api-v1 11.3.0+467044f319
+	- fabric-item-group-api-v1 4.1.7+def88e3a19
+	- fabric-lifecycle-events-v1 2.6.0+0865547519
+	- fabric-loot-api-v2 3.0.15+3f89f5a519
+	- fabric-loot-api-v3 1.0.3+3f89f5a519
+	- fabric-message-api-v1 6.0.14+8aaf3aca19
+	- fabric-networking-api-v1 4.3.1+d30f6a7919
+	- fabric-object-builder-api-v1 15.2.1+40875a9319
+	- fabric-particles-v1 4.0.2+6573ed8c19
+	- fabric-recipe-api-v1 5.0.16+2475392c19
+	- fabric-registry-sync-v0 5.3.2+e3eddc2119
+	- fabric-rendering-data-attachment-v1 0.3.49+73761d2e19
+	- fabric-rendering-fluids-v1 3.1.6+1daea21519
+	- fabric-resource-conditions-api-v1 4.3.0+8dc279b119
+	- fabric-resource-loader-v0 1.3.1+5b5275af19
+	- fabric-screen-handler-api-v1 1.3.91+b559734419
+	- fabric-tag-api-v1 1.3.0+1eb36c0719
+	- fabric-transfer-api-v1 5.4.4+7b3d111d19
+	- fabric-transitive-access-wideners-v1 6.2.0+45b9699719
+	- fabricloader 0.19.5
+	- java 21
+	- kindred 0.1.0-SNAPSHOT
+	- kindred_gametest 1.0.0
+	- minecraft 1.21.1
+	- mixinextras 0.5.5
+	- packet_tweaker 0.5.6+1.21
+	- polymer-common 0.9.19+1.21.1
+	- polymer-core 0.9.19+1.21.1
+	- polymer-networking 0.9.19+1.21.1
+	- polymer-registry-sync-manipulator 0.9.19+1.21.1
+[00:13:49] [main/INFO] (FabricLoader/Mixin) SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/root/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.4+mixin.0.8.7/5f66cc9f59b8efaa942155a3d5a30599bf6640dd/sponge-mixin-0.17.4+mixin.0.8.7.jar Service=Knot/Fabric Env=SERVER
+[00:13:49] [main/INFO] (FabricLoader/Mixin) Loaded Fabric development mappings for mixin remapper!
+[00:13:50] [main/INFO] (FabricLoader/MixinExtras|Service) Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+[00:13:55] [main/INFO] (Minecraft) Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, name=PROD]
+[00:13:55] [main/INFO] (FabricGameTestHelper) Starting test server
+[00:13:56] [main/INFO] (Minecraft) Loaded 1291 recipes
+[00:13:57] [main/INFO] (Minecraft) Loaded 1400 advancements
+[00:13:57] [main/INFO] (BiomeModificationImpl) Applied 0 biome modifications to 0 of 64 new biomes in 1.013 ms
+[00:13:57] [Server thread/INFO] (Kindred) Rescue recipes: 0 kept
+[00:13:57] [Server thread/INFO] (Minecraft) Preparing start region for dimension minecraft:overworld
+[00:13:57] [Server thread/INFO] (Kindred) Native players allowed on this server: 3 (maxNativePlayers in edits.properties; default 3, at most 12)
+[00:13:57] [Server thread/INFO] (Kindred) Kindred AI-player foundation ready: 0 durable records; autonomous progression pending qualification
+[00:13:57] [Server thread/INFO] (Kindred) Chronicle: 0 page(s) read back of 0 in the Record, through event 0, in 6 ms (0 ms of it on the server thread)
+[00:13:57] [Server thread/INFO] (Kindred) Knowledge web rebuilt from the Record: 0 events, read in 0 ms on the writer, replayed in 0 ms; the world's web 0 relations, 0 AI players' webs holding 0
+[00:13:57] [Worker-Main-2/INFO] (Minecraft) Preparing spawn area: 2%
+[00:13:58] [Server thread/INFO] (Minecraft) Time elapsed: 219 ms
+[00:13:58] [Server thread/INFO] (Minecraft) Started game test server
+[00:13:58] [Server thread/INFO] (Minecraft) 4 tests are now running at position -14540724, -59, 14226496!
+[00:13:59] [Server thread/INFO] (Minecraft) Running test batch 'toldLavaUnsafe:0' (1 tests)...
+[00:13:59] [Server thread/INFO] (Minecraft) [    ]
+[00:13:59] [Server thread/INFO] (Kindred) Rescue recipes: 0 kept
+[00:13:59] [Server thread/INFO] (Kindred) Native players allowed on this server: 3 (maxNativePlayers in edits.properties; default 3, at most 12)
+[00:13:59] [Server thread/INFO] (Kindred) Kindred AI-player foundation ready: 0 durable records; autonomous progression pending qualification
+[00:13:59] [Server thread/INFO] (Kindred) Chronicle: 0 page(s) read back of 0 in the Record, through event 0, in 2 ms (0 ms of it on the server thread)
+[00:13:59] [Server thread/INFO] (Kindred) Knowledge web rebuilt from the Record: 0 events, read in 0 ms on the writer, replayed in 0 ms; the world's web 0 relations, 0 AI players' webs holding 0
+[00:13:59] [Server thread/INFO] (Minecraft) Allocating a native AI identity; autonomous work remains disabled.
+[00:13:59] [Server thread/INFO] (Minecraft) Allocated Walker (55798c83-d64a-481d-be73-1a3853eff1b2). Preparing its native body.
+[00:13:59] [Server thread/INFO] (Minecraft) Walker[Kindred native player] logged in with entity id 1 at (-1.45407195E7, -58.0, 1.42264995E7)
+[00:13:59] [Server thread/INFO] (Minecraft) Walker joined the game
+[00:13:59] [Server thread/INFO] (Minecraft) Allocating a native AI identity; autonomous work remains disabled.
+[00:13:59] [Server thread/INFO] (Minecraft) Walker (55798c83-d64a-481d-be73-1a3853eff1b2): Native body established with a verified save; autonomous progression remains disabled. Player decision: Stopped or unavailable.
+[00:13:59] [Server thread/INFO] (Minecraft) Allocated Filler (f5aade63-2a53-4479-96f1-1e0c4bd7b0b1). Preparing its native body.
+[00:14:00] [Server thread/INFO] (Minecraft) Filler[Kindred native player] logged in with entity id 2 at (-1.45407215E7, -58.0, 1.42264995E7)
+[00:14:00] [Server thread/INFO] (Minecraft) Filler joined the game
+[00:14:00] [Server thread/INFO] (Minecraft) Filler (f5aade63-2a53-4479-96f1-1e0c4bd7b0b1): Native body established with a verified save; autonomous progression remains disabled. Player decision: Awaiting local decision.
+[00:14:00] [Server thread/INFO] (Minecraft) Walker has made the advancement [Isn't It Iron Pick]
+[00:14:00] [Server thread/INFO] (Minecraft) Walker has made the advancement [Suit Up]
+[00:14:00] [Server thread/INFO] (Minecraft) Walker has made the advancement [Stone Age]
+[00:14:00] [Server thread/INFO] (Minecraft) Filler has made the advancement [Isn't It Iron Pick]
+[00:14:00] [Server thread/INFO] (Minecraft) Filler has made the advancement [Suit Up]
+[00:14:00] [Server thread/INFO] (Minecraft) Filler has made the advancement [Stone Age]
+[00:14:00] [Server thread/INFO] (Minecraft) Filler: Build a Nether portal.
+[00:14:00] [Server thread/INFO] (Minecraft) Walker: Build a Nether portal.
+[00:14:00] [Server thread/INFO] (Kindred) Walker netherite held: no step for what it holds, until tick 1240 (its decision: Autonomous progression awaits qualified body, skills and activity admission)
+[00:14:00] [Server thread/INFO] (Kindred) Walker goal at -14540716 -48 14226504: Obsidian: Cast the portal frame from lava and water - Look around
+[00:14:00] [Server thread/INFO] (Kindred) Filler netherite held: no step for what it holds, until tick 1240 (its decision: Autonomous progression awaits qualified body, skills and activity admission)
+[00:14:00] [Server thread/INFO] (Kindred) Filler goal at -14540672 -48 14226530: Obsidian: Cast the portal frame from lava and water - Cast: fill a bucket with lava
+[00:14:00] [Server thread/INFO] (Minecraft) [_   ]
+[00:14:00] [Server thread/INFO] (Kindred) Walker native_equip COMPLETED [from equipCandidate:4390]
+[00:14:00] [Server thread/INFO] (Kindred) Filler native_equip COMPLETED [from equipCandidate:4390]
+[00:14:00] [Server thread/INFO] (Minecraft) Filler has made the advancement [Hot Stuff]
+[00:14:00] [Server thread/INFO] (Kindred) Filler native_bucket COMPLETED [Cast: fill a bucket with lava]
+[00:14:00] [Server thread/INFO] (Kindred) <Filler> Lava here, if anyone needs it for the cast. (near -14540672, -49, 14226531)
+[00:14:00] [Server thread/INFO] (Kindred) Filler goal at -14540672 -48 14226530: Obsidian: Cast the portal frame from lava and water - Cast: clear -14540673, -48, 14226526
+[00:14:00] [Server thread/INFO] (Minecraft) Filler: No goal.
+[00:14:00] [Server thread/INFO] (Minecraft) [_   ]
+[00:14:00] [Server thread/INFO] (Kindred) Filler native_break COMPLETED [Cast: clear -14540673, -48, 14226526]
+[00:14:00] [Server thread/INFO] (Kindred) Walker native_wait COMPLETED [Look around]
+[00:14:00] [Server thread/INFO] (Minecraft) [_   ]
+[00:14:00] [Server thread/INFO] (Kindred) Walker native_wait COMPLETED [Look around]
+[00:14:00] [Server thread/INFO] (Kindred) Walker walks to the lava Filler told it of at -14540672, -49, 14226531, 52 blocks off
+[00:14:00] [Server thread/INFO] (Kindred) Walker goal at -14540716 -48 14226504: Obsidian: Cast the portal frame from lava and water - Cast: walk to the lava Filler found at -14540672, -49, 14226531
+[00:14:00] [Server thread/INFO] (Minecraft) [_   ]
+[00:14:01] [Server thread/INFO] (Kindred) Walker native_wait COMPLETED [Look around]
+[00:14:01] [Server thread/INFO] (Minecraft) [_   ]
+[00:14:01] [Server thread/INFO] (Minecraft) [_   ]
+[00:14:01] [Server thread/INFO] (Kindred) Walker hazard spell at -14540706, -48, 14226504 in overworld: trigger hazard; saw alight (fire ticks 40); feet air, floor andesite; retreat cells: north no room (andesite, andesite above), south no room (andesite, andesite above), east free, west free, northeast no room (andesite, andesite above), northwest no room (andesite, andesite above), southeast no room (andesite, andesite above), southwest no room (andesite, andesite above); lava escape: not in lava; creepers: none; cancelling native_goto
+[00:14:01] [Server thread/INFO] (Kindred) Walker native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Cast: walk to the lava Filler found at -14540672, -49, 14226531]
+[00:14:01] [Server thread/INFO] (Kindred) Walker native_bucket COMPLETED [from fireOutTask:2850]
+[00:14:01] [Server thread/INFO] (Kindred) Walker goal at -14540706 -48 14226504: Obsidian: Fill a bucket with water - Climb toward the surface for water: clear -14540706, -46, 14226504
+[00:14:01] [Server thread/INFO] (Kindred) Walker hazard spell over at -14540706, -48, 14226504 after 9 ticks, 1 task(s) cancelled
+[00:14:01] [Server thread/INFO] (Minecraft) [_   ]
+[00:14:01] [Server thread/INFO] (Kindred) Walker native_bucket COMPLETED [from fireOutTask:2850]
+[00:14:01] [Server thread/INFO] (Kindred) Walker goal at -14540706 -48 14226504: Obsidian: Cast the portal frame from lava and water - Cast: walk to the lava Filler found at -14540672, -49, 14226531
+[00:14:01] [Server thread/INFO] (Kindred) Walker hazard spell at -14540706, -48, 14226504 in overworld: trigger hazard; saw alight (fire ticks 39); feet air, floor andesite; retreat cells: north no room (andesite, andesite above), south no room (andesite, andesite above), east free, west free, northeast no room (andesite, andesite above), northwest no room (andesite, andesite above), southeast no room (andesite, andesite above), southwest no room (andesite, andesite above); lava escape: not in lava; creepers: none; cancelling native_goto
+[00:14:01] [Server thread/INFO] (Kindred) Walker native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Cast: walk to the lava Filler found at -14540672, -49, 14226531]
+[00:14:01] [Server thread/INFO] (Kindred) Walker sets aside the lava Filler told it of at -14540672, -49, 14226531: its walk there was refused (cut short for its safety twice on the way)
+[00:14:01] [Server thread/INFO] (Kindred) Walker goal at -14540706 -48 14226504: Obsidian: Cast the portal frame from lava and water - Dig down toward lava: clear -14540706, -47, 14226503
+[00:14:01] [Server thread/INFO] (Kindred) Walker hazard spell over at -14540706, -48, 14226504 after 5 ticks, 1 task(s) cancelled
+[00:14:01] [Server thread/INFO] (Kindred) Walker native_bucket COMPLETED [from fireOutTask:2850]
+[00:14:01] [Server thread/INFO] (Kindred) Walker goal at -14540706 -48 14226504: Obsidian: Fill a bucket with water - Climb toward the surface for water: clear -14540706, -46, 14226504
+[00:14:01] [Server thread/INFO] (Kindred) Walker native_bucket COMPLETED [from fireOutTask:2850]
+[00:14:01] [Server thread/INFO] (Kindred) Walker goal at -14540706 -48 14226504: Obsidian: Cast the portal frame from lava and water - Dig down toward lava: clear -14540706, -47, 14226503
+[00:14:01] [Server thread/INFO] (Minecraft) [_   ]
+[00:14:01] [Server thread/INFO] (Kindred) Walker native_break COMPLETED [Dig down toward lava: clear -14540706, -47, 14226503]
+[00:14:01] [Server thread/INFO] (Kindred) Told lava (unsafe): walked true, set aside true, blind steps 1, hunted after true, set off 2 times, after 140 ticks; Obsidian: Cast the portal frame from lava and water - Look around; Obsidian: Cast the portal frame from lava and water - Cast: walk to the lava Filler found at -14540672, -49, 14226531; Obsidian: Fill a bucket with water - Climb toward the surface for water: clear -14540706, -46, 14226504; Obsidian: Cast the portal frame from lava and water - Cast: walk to the lava Filler found at -14540672, -49, 14226531; Obsidian: Cast the portal frame from lava and water - Dig down toward lava: clear -14540706, -47, 14226503; Obsidian: Fill a bucket with water - Climb toward the surface for water: clear -14540706, -46, 14226504; Obsidian: Cast the portal frame from lava and water - Dig down toward lava: clear -14540706, -47, 14226503; 
+[00:14:01] [ForkJoinPool.commonPool-worker-2/INFO] (Kindred) Kindred cost: world day 1: the Record through event 75, 75 written since start (6657 characters of data); by kind events/characters {action=27/2544, journal=48/4113}; the database 3411368 bytes on disk; webs 2 holding 0 relations, the world's 0; webs by player, held/kept for good {Filler=0/0, Walker=0/0}; Wire inboxes 0 messages; Wire none refused since start; territory refusals 0 written, 0 the same minute's and 0 over a faction's daily cap, only counted; teammates' updates (team.state) 4 told since start, kept only in the peer ledgers; Chronicle 0 pages kept; heap in use 562 MB, high water 562 MB since the last line; server ticks 157: mean 8.7 ms, p99 125 ms, 4 over 50 ms, longest 201.1 ms (tick 37) since the last line; far looks 0 since start, 0 sight lines, 0 ms; native.disconnects 0 since start; dry-ground searches by player, plans out of the water/searches/positions expanded {Filler=0/0/0, Walker=0/0/0}; body maps by player, place refusals/set aside/chests used/seen at stores/untrusted stores/recently taken/raids {Filler=0/0/0/0/0/0/0, Walker=0/0/0/0/0/0/0}
+[00:14:01] [kindred-player-memory/INFO] (Kindred) Kindred memory files written at the stop in 17 ms
+[00:14:02] [Server thread/INFO] (Minecraft) Running test batch 'toldLavaWalled:0' (1 tests)...
+[00:14:02] [Server thread/INFO] (Kindred) Fixture placement: nativetoldlavagametests.toldoflavaitswalkcutshortforitssafetytwicesetsitasidenotwalkedintoagain: plot -14540724, -59, 14226496 to -14540645, -28, 14226575; kept -14540722, -53, 14226498 to -14540654, -43, 14226544
+[00:14:02] [Server thread/INFO] (Minecraft) [+   ]
+[00:14:02] [Server thread/INFO] (Kindred) Rescue recipes: 0 kept
+[00:14:02] [Server thread/INFO] (Kindred) Native players allowed on this server: 3 (maxNativePlayers in edits.properties; default 3, at most 12)
+[00:14:02] [Server thread/INFO] (Kindred) Kindred AI-player foundation ready: 0 durable records; autonomous progression pending qualification
+[00:14:02] [Server thread/INFO] (Kindred) Chronicle: 0 page(s) read back of 0 in the Record, through event 0, in 0 ms (0 ms of it on the server thread)
+[00:14:02] [Server thread/INFO] (Kindred) Knowledge web rebuilt from the Record: 0 events, read in 0 ms on the writer, replayed in 0 ms; the world's web 0 relations, 0 AI players' webs holding 0
+[00:14:02] [Server thread/INFO] (Minecraft) Allocating a native AI identity; autonomous work remains disabled.
+[00:14:02] [Server thread/INFO] (Minecraft) Allocated Walker (63fb631a-f121-4e44-9b4d-84b013ebeb78). Preparing its native body.
+[00:14:02] [Server thread/INFO] (Minecraft) Walker[Kindred native player] logged in with entity id 5 at (-1.45406345E7, -58.0, 1.42264995E7)
+[00:14:02] [Server thread/INFO] (Minecraft) Walker joined the game
+[00:14:02] [Server thread/INFO] (Minecraft) Walker (63fb631a-f121-4e44-9b4d-84b013ebeb78): Native body established with a verified save; autonomous progression remains disabled. Player decision: Awaiting local decision.
+[00:14:02] [Server thread/INFO] (Minecraft) Allocating a native AI identity; autonomous work remains disabled.
+[00:14:02] [Server thread/INFO] (Minecraft) Allocated Filler (76f1c46d-fbcc-4cf7-a8f0-e678daf3c2d0). Preparing its native body.
+[00:14:02] [Server thread/INFO] (Minecraft) Filler[Kindred native player] logged in with entity id 6 at (-1.45406365E7, -58.0, 1.42264995E7)
+[00:14:02] [Server thread/INFO] (Minecraft) Filler joined the game
+[00:14:02] [Server thread/INFO] (Minecraft) Filler (76f1c46d-fbcc-4cf7-a8f0-e678daf3c2d0): Native body established with a verified save; autonomous progression remains disabled. Player decision: Awaiting local decision.
+[00:14:02] [Server thread/INFO] (Minecraft) Walker has made the advancement [Isn't It Iron Pick]
+[00:14:02] [Server thread/INFO] (Minecraft) Walker has made the advancement [Suit Up]
+[00:14:02] [Server thread/INFO] (Minecraft) Walker has made the advancement [Stone Age]
+[00:14:02] [Server thread/INFO] (Minecraft) Filler has made the advancement [Isn't It Iron Pick]
+[00:14:02] [Server thread/INFO] (Minecraft) Filler has made the advancement [Suit Up]
+[00:14:02] [Server thread/INFO] (Minecraft) Filler has made the advancement [Stone Age]
+[00:14:02] [Server thread/INFO] (Minecraft) Filler: Build a Nether portal.
+[00:14:02] [Server thread/INFO] (Minecraft) Walker: Build a Nether portal.
+[00:14:02] [Server thread/INFO] (Minecraft) [+_  ]
+[00:14:02] [Server thread/INFO] (Kindred) Walker netherite held: no step for what it holds, until tick 1421 (its decision: Autonomous progression awaits qualified body, skills and activity admission)
+[00:14:02] [Server thread/INFO] (Kindred) Walker goal at -14540631 -48 14226504: Obsidian: Cast the portal frame from lava and water - Look around
+[00:14:02] [Server thread/INFO] (Kindred) Filler netherite held: no step for what it holds, until tick 1421 (its decision: Autonomous progression awaits qualified body, skills and activity admission)
+[00:14:02] [Server thread/INFO] (Kindred) Filler goal at -14540587 -48 14226530: Obsidian: Cast the portal frame from lava and water - Cast: fill a bucket with lava
+[00:14:02] [Server thread/INFO] (Kindred) Walker native_equip COMPLETED [from equipCandidate:4390]
+[00:14:02] [Server thread/INFO] (Kindred) Filler native_equip COMPLETED [from equipCandidate:4390]
+[00:14:02] [Server thread/INFO] (Minecraft) Filler has made the advancement [Hot Stuff]
+[00:14:02] [Server thread/INFO] (Kindred) Filler native_bucket COMPLETED [Cast: fill a bucket with lava]
+[00:14:02] [Server thread/INFO] (Kindred) <Filler> Lava here, if anyone needs it for the cast. (near -14540587, -49, 14226531)
+[00:14:02] [Server thread/INFO] (Kindred) Filler goal at -14540587 -48 14226530: Obsidian: Cast the portal frame from lava and water - Cast: clear -14540588, -48, 14226526
+[00:14:02] [Server thread/INFO] (Minecraft) Filler: No goal.
+[00:14:02] [Server thread/INFO] (Minecraft) [+_  ]
+[00:14:02] [Server thread/INFO] (Kindred) Walker native_wait COMPLETED [Look around]
+[00:14:02] [Server thread/INFO] (Kindred) Filler native_break COMPLETED [Cast: clear -14540588, -48, 14226526]
+[00:14:02] [Server thread/INFO] (Minecraft) [+_  ]
+[00:14:02] [Server thread/INFO] (Kindred) Walker native_wait COMPLETED [Look around]
+[00:14:03] [Server thread/INFO] (Minecraft) [+_  ]
+[00:14:03] [Server thread/INFO] (Kindred) Walker walks to the lava Filler told it of at -14540587, -49, 14226531, 52 blocks off
+[00:14:03] [Server thread/INFO] (Kindred) Walker goal at -14540631 -48 14226504: Obsidian: Cast the portal frame from lava and water - Cast: walk to the lava Filler found at -14540587, -49, 14226531
+[00:14:03] [Server thread/INFO] (Kindred) Walker native_wait COMPLETED [Look around]
+[00:14:03] [Server thread/INFO] (Minecraft) [+_  ]
+[00:14:03] [Server thread/INFO] (Minecraft) [+_  ]
+[00:14:03] [Server thread/INFO] (Minecraft) [+_  ]
+[00:14:03] [Server thread/INFO] (Minecraft) [+_  ]
+[00:14:03] [Server thread/INFO] (Minecraft) [+_  ]
+[00:14:03] [Server thread/INFO] (Kindred) No route from -14540602, -48, 14226504 (-14540601.74, -48.00, 14226504.50, on the ground true) toward -14540587, -49, 14226531 (expanded 30, standing true; the goal standable false, on Block{minecraft:andesite}, at Block{minecraft:lava}[level=2]; its middle in -14540602, -48, 14226504 at Block{minecraft:air})
+[00:14:03] [Server thread/INFO] (Kindred) Walker native_goto COMPLETED [Cast: walk to the lava Filler found at -14540587, -49, 14226531]
+[00:14:03] [Server thread/INFO] (Kindred) No route from -14540602, -48, 14226504 (-14540601.56, -48.00, 14226504.50, on the ground true) toward -14540587, -49, 14226531 (expanded 30, standing true; the goal standable false, on Block{minecraft:andesite}, at Block{minecraft:lava}[level=2]; its middle in -14540602, -48, 14226504 at Block{minecraft:air})
+[00:14:03] [Server thread/INFO] (Kindred) Walker native_goto BLOCKED: No walkable route toward -14540587, -49, 14226531 [Cast: walk to the lava Filler found at -14540587, -49, 14226531]
+[00:14:03] [Server thread/INFO] (Minecraft) [+_  ]
+[00:14:03] [Server thread/INFO] (Kindred) Walker sets aside the lava Filler told it of at -14540587, -49, 14226531: its walk there was refused (No walkable route toward -14540587, -49, 14226531)
+[00:14:03] [Server thread/INFO] (Kindred) Walker goal at -14540602 -48 14226504: Obsidian: Cast the portal frame from lava and water - Dig down toward lava: clear -14540602, -47, 14226503
+[00:14:03] [Server thread/INFO] (Kindred) Walker goal at -14540602 -48 14226504: Obsidian: Cast the portal frame from lava and water - Dig down toward lava: clear -14540602, -48, 14226503
+[00:14:03] [Server thread/INFO] (Kindred) Walker native_break COMPLETED [Dig down toward lava: clear -14540602, -47, 14226503]
+[00:14:03] [Server thread/INFO] (Kindred) Told lava (walled): walked true, set aside true, blind steps 1, hunted after true, set off 0 times, after 180 ticks; Obsidian: Cast the portal frame from lava and water - Look around; Obsidian: Cast the portal frame from lava and water - Cast: walk to the lava Filler found at -14540587, -49, 14226531; Obsidian: Cast the portal frame from lava and water - Dig down toward lava: clear -14540602, -47, 14226503; Obsidian: Cast the portal frame from lava and water - Dig down toward lava: clear -14540602, -48, 14226503; 
+[00:14:03] [ForkJoinPool.commonPool-worker-1/INFO] (Kindred) Kindred cost: world day 1: the Record through event 51, 51 written since start (4503 characters of data); by kind events/characters {action=15/1408, journal=36/3095}; the database 2525568 bytes on disk; webs 2 holding 0 relations, the world's 0; webs by player, held/kept for good {Filler=0/0, Walker=0/0}; Wire inboxes 0 messages; Wire none refused since start; territory refusals 0 written, 0 the same minute's and 0 over a faction's daily cap, only counted; teammates' updates (team.state) 4 told since start, kept only in the peer ledgers; Chronicle 0 pages kept; heap in use 365 MB, high water 593 MB since the last line; server ticks 197: mean 3.9 ms, p99 26 ms, 0 over 50 ms, longest 49.4 ms (tick 218) since the last line; far looks 0 since start, 0 sight lines, 0 ms; native.disconnects 0 since start; dry-ground searches by player, plans out of the water/searches/positions expanded {Filler=0/0/0, Walker=0/0/0}; body maps by player, place refusals/set aside/chests used/seen at stores/untrusted stores/recently taken/raids {Filler=0/0/0/0/0/0/0, Walker=0/0/0/0/0/0/0}
+[00:14:03] [kindred-player-memory/INFO] (Kindred) Kindred memory files written at the stop in 11 ms
+[00:14:04] [Server thread/INFO] (Minecraft) Running test batch 'toldLavaCorner:0' (1 tests)...
+[00:14:04] [Server thread/INFO] (Kindred) Fixture placement: nativetoldlavagametests.toldoflavanowalkreachestheplayersetsitasideandhuntsasbefore: plot -14540639, -59, 14226496 to -14540560, -28, 14226575; kept -14540637, -53, 14226498 to -14540569, -43, 14226544
+[00:14:04] [Server thread/INFO] (Minecraft) [++  ]
+[00:14:04] [Server thread/INFO] (Minecraft) [++  ]
+[00:14:04] [Server thread/INFO] (Minecraft) [++  ]
+[00:14:04] [Server thread/INFO] (Minecraft) [++  ]
+[00:14:04] [Server thread/INFO] (Kindred) Rescue recipes: 0 kept
+[00:14:04] [Server thread/INFO] (Kindred) Native players allowed on this server: 3 (maxNativePlayers in edits.properties; default 3, at most 12)
+[00:14:04] [Server thread/INFO] (Kindred) Kindred AI-player foundation ready: 0 durable records; autonomous progression pending qualification
+[00:14:04] [Server thread/INFO] (Kindred) Chronicle: 0 page(s) read back of 0 in the Record, through event 0, in 0 ms (0 ms of it on the server thread)
+[00:14:04] [Server thread/INFO] (Kindred) Knowledge web rebuilt from the Record: 0 events, read in 0 ms on the writer, replayed in 0 ms; the world's web 0 relations, 0 AI players' webs holding 0
+[00:14:04] [Server thread/INFO] (Minecraft) Allocating a native AI identity; autonomous work remains disabled.
+[00:14:04] [Server thread/INFO] (Minecraft) Allocated Walker (7c9ad2cb-8577-4f54-825b-989093008529). Preparing its native body.
+[00:14:04] [Server thread/INFO] (Minecraft) Walker[Kindred native player] logged in with entity id 9 at (-1.45405495E7, -58.0, 1.42264995E7)
+[00:14:04] [Server thread/INFO] (Minecraft) Walker joined the game
+[00:14:04] [Server thread/INFO] (Minecraft) Walker (7c9ad2cb-8577-4f54-825b-989093008529): Native body established with a verified save; autonomous progression remains disabled. Player decision: Awaiting local decision.
+[00:14:04] [Server thread/INFO] (Minecraft) Allocating a native AI identity; autonomous work remains disabled.
+[00:14:04] [Server thread/INFO] (Minecraft) Allocated Filler (e928d860-25a4-4c63-9e2e-5730fba94bdb). Preparing its native body.
+[00:14:04] [Server thread/INFO] (Minecraft) Allocating a native AI identity; autonomous work remains disabled.
+[00:14:04] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:04] [Server thread/INFO] (Minecraft) Filler[Kindred native player] logged in with entity id 10 at (-1.45405515E7, -58.0, 1.42264995E7)
+[00:14:04] [Server thread/INFO] (Minecraft) Filler joined the game
+[00:14:04] [Server thread/INFO] (Minecraft) Allocated Rival (3dfef69d-f405-4eef-8f9b-42cd6d303fb5). Preparing its native body.
+[00:14:04] [Server thread/INFO] (Minecraft) Rival[Kindred native player] logged in with entity id 11 at (-1.45405505E7, -58.0, 1.42265005E7)
+[00:14:04] [Server thread/INFO] (Minecraft) Rival joined the game
+[00:14:04] [Server thread/INFO] (Minecraft) Filler (e928d860-25a4-4c63-9e2e-5730fba94bdb): Native body established with a verified save; autonomous progression remains disabled. Player decision: Awaiting local decision.
+[00:14:04] [Server thread/INFO] (Minecraft) Rival (3dfef69d-f405-4eef-8f9b-42cd6d303fb5): Native body established with a verified save; autonomous progression remains disabled. Player decision: Awaiting local decision.
+[00:14:05] [Server thread/INFO] (Minecraft) Walker has made the advancement [Isn't It Iron Pick]
+[00:14:05] [Server thread/INFO] (Minecraft) Walker has made the advancement [Suit Up]
+[00:14:05] [Server thread/INFO] (Minecraft) Walker has made the advancement [Stone Age]
+[00:14:05] [Server thread/INFO] (Minecraft) Filler has made the advancement [Isn't It Iron Pick]
+[00:14:05] [Server thread/INFO] (Minecraft) Filler has made the advancement [Suit Up]
+[00:14:05] [Server thread/INFO] (Minecraft) Filler has made the advancement [Stone Age]
+[00:14:05] [Server thread/INFO] (Minecraft) Speedrun 928d457f proposed: Rival; 1 of 1 joined.
+[00:14:05] [Server thread/INFO] (Kindred) Speedrun Rival: starting in three seconds
+[00:14:05] [Server thread/INFO] (Minecraft) Filler: Build a Nether portal.
+[00:14:05] [Server thread/INFO] (Minecraft) Walker: Build a Nether portal.
+[00:14:05] [Server thread/INFO] (Kindred) Walker netherite held: no step for what it holds, until tick 1704 (its decision: Autonomous progression awaits qualified body, skills and activity admission)
+[00:14:05] [Server thread/INFO] (Kindred) Walker goal at -14540546 -48 14226504: Obsidian: Cast the portal frame from lava and water - Look around
+[00:14:05] [Server thread/INFO] (Kindred) Filler netherite held: no step for what it holds, until tick 1704 (its decision: Autonomous progression awaits qualified body, skills and activity admission)
+[00:14:05] [Server thread/INFO] (Kindred) Filler goal at -14540503 -48 14226532: Obsidian: Cast the portal frame from lava and water - Cast: fill a bucket with lava
+[00:14:05] [Server thread/INFO] (Kindred) Walker native_equip COMPLETED [from equipCandidate:4390]
+[00:14:05] [Server thread/INFO] (Kindred) Filler native_equip COMPLETED [from equipCandidate:4390]
+[00:14:05] [Server thread/INFO] (Minecraft) Filler has made the advancement [Hot Stuff]
+[00:14:05] [Server thread/INFO] (Kindred) Filler native_bucket COMPLETED [Cast: fill a bucket with lava]
+[00:14:05] [Server thread/INFO] (Kindred) <Filler> Lava here, if anyone needs it for the cast. (near -14540503, -49, 14226531)
+[00:14:05] [Server thread/INFO] (Kindred) Filler goal at -14540503 -48 14226532: Obsidian: Cast the portal frame from lava and water - Cast: stand in front of the frame site
+[00:14:05] [Server thread/INFO] (Minecraft) Filler: No goal.
+[00:14:05] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:05] [Server thread/INFO] (Kindred) Walker native_wait COMPLETED [Look around]
+[00:14:05] [Server thread/INFO] (Kindred) Filler native_goto COMPLETED [Cast: stand in front of the frame site]
+[00:14:05] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:05] [Server thread/INFO] (Kindred) Walker native_wait COMPLETED [Look around]
+[00:14:05] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:05] [Server thread/INFO] (Kindred) Speedrun Rival: go!
+[00:14:05] [Server thread/INFO] (Kindred) Rival netherite held: in a match (its decision: Autonomous progression awaits qualified body, skills and activity admission)
+[00:14:05] [Server thread/INFO] (Kindred) Rival goal at -14540544 -48 14226504: Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: clear -14540544, -46, 14226504 by hand
+[00:14:05] [Server thread/INFO] (Kindred) Walker walks to the lava Filler told it of at -14540503, -49, 14226531, 51 blocks off
+[00:14:05] [Server thread/INFO] (Kindred) Walker goal at -14540546 -48 14226504: Obsidian: Cast the portal frame from lava and water - Cast: walk to the lava Filler found at -14540503, -49, 14226531
+[00:14:05] [Server thread/INFO] (Kindred) Walker native_wait COMPLETED [Look around]
+[00:14:05] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:05] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:05] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:05] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:06] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:06] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:06] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:06] [Server thread/INFO] (Kindred) Rival goal at -14540544 -48 14226504: Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: clear -14540544, -47, 14226503 by hand
+[00:14:06] [Server thread/INFO] (Kindred) Rival native_break COMPLETED [Climb toward the surface for logs: clear -14540544, -46, 14226504 by hand]
+[00:14:06] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:06] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:06] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:06] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:06] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:06] [Server thread/INFO] (Kindred) Walker goal at -14540502 -48 14226526: Obsidian: Cast the portal frame from lava and water - Cast: walk to the lava Filler found at -14540503, -49, 14226531, onto the place told
+[00:14:06] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:06] [Server thread/INFO] (Kindred) Walker native_goto COMPLETED [Cast: walk to the lava Filler found at -14540503, -49, 14226531]
+[00:14:07] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:07] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:07] [Server thread/INFO] (Kindred) Rival native_break COMPLETED [Climb toward the surface for logs: clear -14540544, -47, 14226503 by hand]
+[00:14:07] [Server thread/INFO] (Kindred) Rival goal at -14540544 -48 14226504: Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: clear -14540544, -46, 14226503 by hand
+[00:14:07] [Server thread/INFO] (Kindred) Walker hazard spell at -14540501, -48, 14226531 in overworld: trigger hazard; saw lava under it (0, -1, 0); feet air, floor lava; retreat cells: north no room (andesite, andesite above), south free, east free, west floor lava not a full top, northeast no room (andesite, andesite above), northwest no room (andesite, andesite above), southeast free, southwest free; lava escape: not in lava; creepers: none; cancelling native_goto
+[00:14:07] [Server thread/INFO] (Kindred) Walker native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Cast: walk to the lava Filler found at -14540503, -49, 14226531, onto the place told]
+[00:14:07] [Server thread/INFO] (Kindred) Walker goal at -14540501 -48 14226531: Obsidian: Cast the portal frame from lava and water - Cast: look for the lava Filler told it of at -14540503, -49, 14226531
+[00:14:07] [Server thread/INFO] (Kindred) Walker hazard spell over at -14540501, -48, 14226532 after 2 ticks, 1 task(s) cancelled
+[00:14:07] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:07] [Server thread/INFO] (Kindred) Walker native_retreat COMPLETED [from evaluateEssentialSurvivalCandidates:3793]
+[00:14:07] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:07] [Server thread/INFO] (Kindred) Walker native_wait COMPLETED [Cast: look for the lava Filler told it of at -14540503, -49, 14226531]
+[00:14:07] [Server thread/INFO] (Kindred) Walker goal at -14540501 -48 14226532: Obsidian: Cast the portal frame from lava and water - Cast: fill a bucket with lava
+[00:14:07] [Server thread/INFO] (Minecraft) [++_ ]
+[00:14:07] [Server thread/INFO] (Kindred) Walker native_wait COMPLETED [Cast: look for the lava Filler told it of at -14540503, -49, 14226531]
+[00:14:07] [Server thread/INFO] (Minecraft) Walker has made the advancement [Hot Stuff]
+[00:14:07] [Server thread/INFO] (Kindred) Told lava (corner): walked true, set aside false, blind steps 0, hunted after false, set off 0 times, after 415 ticks; Obsidian: Cast the portal frame from lava and water - Look around; Obsidian: Cast the portal frame from lava and water - Cast: walk to the lava Filler found at -14540503, -49, 14226531; Obsidian: Cast the portal frame from lava and water - Cast: walk to the lava Filler found at -14540503, -49, 14226531, onto the place told; Obsidian: Cast the portal frame from lava and water - Cast: look for the lava Filler told it of at -14540503, -49, 14226531; Obsidian: Cast the portal frame from lava and water - Cast: fill a bucket with lava; 
+[00:14:07] [ForkJoinPool.commonPool-worker-2/INFO] (Kindred) Kindred cost: world day 1: the Record through event 75, 75 written since start (7203 characters of data); by kind events/characters {action=20/1878, journal=52/4402, match=2/651, message=1/272}; the database 3572048 bytes on disk; webs 3 holding 0 relations, the world's 0; webs by player, held/kept for good {Filler=0/0, Rival=0/0, Walker=0/0}; Wire inboxes 1 messages; Wire none refused since start; territory refusals 0 written, 0 the same minute's and 0 over a faction's daily cap, only counted; teammates' updates (team.state) 14 told since start, kept only in the peer ledgers; Chronicle 0 pages kept; heap in use 533 MB, high water 700 MB since the last line; server ticks 433: mean 3.7 ms, p99 21 ms, 2 over 50 ms, longest 88.4 ms (tick 499) since the last line; far looks 0 since start, 0 sight lines, 0 ms; native.disconnects 0 since start; dry-ground searches by player, plans out of the water/searches/positions expanded {Filler=0/0/0, Rival=0/0/0, Walker=0/0/0}; body maps by player, place refusals/set aside/chests used/seen at stores/untrusted stores/recently taken/raids {Filler=0/0/0/0/0/0/0, Rival=0/0/0/0/0/0/0, Walker=0/0/0/0/0/0/0}
+[00:14:07] [kindred-player-memory/INFO] (Kindred) Kindred memory files written at the stop in 13 ms
+[00:14:07] [Server thread/INFO] (Minecraft) Running test batch 'toldLava:0' (1 tests)...
+[00:14:07] [Server thread/INFO] (Kindred) Fixture placement: nativetoldlavagametests.toldoflavaroundacorneritswalkendingnearandoutofsightitwalksonnotdigsblind: plot -14540554, -59, 14226496 to -14540475, -28, 14226575; kept -14540552, -53, 14226498 to -14540484, -43, 14226544
+[00:14:08] [Server thread/INFO] (Minecraft) [+++ ]
+[00:14:08] [Server thread/INFO] (Kindred) Rescue recipes: 0 kept
+[00:14:08] [Server thread/INFO] (Kindred) Native players allowed on this server: 3 (maxNativePlayers in edits.properties; default 3, at most 12)
+[00:14:08] [Server thread/INFO] (Kindred) Kindred AI-player foundation ready: 0 durable records; autonomous progression pending qualification
+[00:14:08] [Server thread/INFO] (Kindred) Chronicle: 0 page(s) read back of 0 in the Record, through event 0, in 0 ms (0 ms of it on the server thread)
+[00:14:08] [Server thread/INFO] (Kindred) Knowledge web rebuilt from the Record: 0 events, read in 0 ms on the writer, replayed in 0 ms; the world's web 0 relations, 0 AI players' webs holding 0
+[00:14:08] [Server thread/INFO] (Minecraft) Allocating a native AI identity; autonomous work remains disabled.
+[00:14:08] [Server thread/INFO] (Minecraft) Allocated Walker (b089dedb-58bf-4c5e-a7c4-37b8108e79d6). Preparing its native body.
+[00:14:08] [Server thread/INFO] (Minecraft) Walker[Kindred native player] logged in with entity id 12 at (-1.45404645E7, -58.0, 1.42264995E7)
+[00:14:08] [Server thread/INFO] (Minecraft) Walker joined the game
+[00:14:08] [Server thread/INFO] (Minecraft) Allocating a native AI identity; autonomous work remains disabled.
+[00:14:08] [Server thread/INFO] (Minecraft) Walker (b089dedb-58bf-4c5e-a7c4-37b8108e79d6): Native body established with a verified save; autonomous progression remains disabled. Player decision: Stopped or unavailable.
+[00:14:08] [Server thread/INFO] (Minecraft) Allocated Filler (c9188ab2-7396-408d-9b9f-bcb296dd8858). Preparing its native body.
+[00:14:08] [Server thread/INFO] (Minecraft) Allocating a native AI identity; autonomous work remains disabled.
+[00:14:08] [Server thread/INFO] (Minecraft) Filler[Kindred native player] logged in with entity id 13 at (-1.45404665E7, -58.0, 1.42264995E7)
+[00:14:08] [Server thread/INFO] (Minecraft) Filler joined the game
+[00:14:08] [Server thread/INFO] (Minecraft) Allocated Rival (81ffad2a-d550-4554-bf39-4499ec15dcc4). Preparing its native body.
+[00:14:08] [Server thread/INFO] (Minecraft) Rival[Kindred native player] logged in with entity id 14 at (-1.45404655E7, -58.0, 1.42265005E7)
+[00:14:08] [Server thread/INFO] (Minecraft) Rival joined the game
+[00:14:08] [Server thread/INFO] (Minecraft) Filler (c9188ab2-7396-408d-9b9f-bcb296dd8858): Native body established with a verified save; autonomous progression remains disabled. Player decision: Awaiting local decision.
+[00:14:08] [Server thread/INFO] (Minecraft) Rival (81ffad2a-d550-4554-bf39-4499ec15dcc4): Native body established with a verified save; autonomous progression remains disabled. Player decision: Stopped or unavailable.
+[00:14:08] [Server thread/INFO] (Minecraft) Speedrun be64ab08 proposed: Rival; 1 of 1 joined.
+[00:14:08] [Server thread/INFO] (Kindred) Speedrun Rival: starting in three seconds
+[00:14:08] [Server thread/INFO] (Minecraft) Filler: Build a Nether portal.
+[00:14:08] [Server thread/INFO] (Minecraft) Walker: Build a Nether portal.
+[00:14:08] [Server thread/INFO] (Kindred) Walker netherite held: no step for what it holds, until tick 2160 (its decision: Autonomous progression awaits qualified body, skills and activity admission)
+[00:14:08] [Server thread/INFO] (Kindred) Walker goal at -14540461 -48 14226504: Obsidian: Cast the portal frame from lava and water - Look around
+[00:14:08] [Server thread/INFO] (Minecraft) Walker has made the advancement [Isn't It Iron Pick]
+[00:14:08] [Server thread/INFO] (Minecraft) Walker has made the advancement [Suit Up]
+[00:14:08] [Server thread/INFO] (Minecraft) Walker has made the advancement [Stone Age]
+[00:14:08] [Server thread/INFO] (Kindred) Filler netherite held: no step for what it holds, until tick 2160 (its decision: Autonomous progression awaits qualified body, skills and activity admission)
+[00:14:08] [Server thread/INFO] (Kindred) Filler goal at -14540417 -48 14226530: Obsidian: Cast the portal frame from lava and water - Cast: fill a bucket with lava
+[00:14:08] [Server thread/INFO] (Minecraft) Filler has made the advancement [Isn't It Iron Pick]
+[00:14:08] [Server thread/INFO] (Minecraft) Filler has made the advancement [Suit Up]
+[00:14:08] [Server thread/INFO] (Minecraft) Filler has made the advancement [Stone Age]
+[00:14:08] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:08] [Server thread/INFO] (Kindred) Walker native_equip COMPLETED [from equipCandidate:4390]
+[00:14:08] [Server thread/INFO] (Kindred) Filler native_equip COMPLETED [from equipCandidate:4390]
+[00:14:08] [Server thread/INFO] (Minecraft) Filler has made the advancement [Hot Stuff]
+[00:14:08] [Server thread/INFO] (Kindred) Filler native_bucket COMPLETED [Cast: fill a bucket with lava]
+[00:14:08] [Server thread/INFO] (Kindred) <Filler> Lava here, if anyone needs it for the cast. (near -14540417, -49, 14226531)
+[00:14:08] [Server thread/INFO] (Kindred) Filler goal at -14540417 -48 14226530: Obsidian: Cast the portal frame from lava and water - Cast: clear -14540418, -48, 14226526
+[00:14:08] [Server thread/INFO] (Minecraft) Filler: No goal.
+[00:14:08] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:08] [Server thread/INFO] (Kindred) Filler native_break COMPLETED [Cast: clear -14540418, -48, 14226526]
+[00:14:08] [Server thread/INFO] (Kindred) Walker native_wait COMPLETED [Look around]
+[00:14:08] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:08] [Server thread/INFO] (Kindred) Walker native_wait COMPLETED [Look around]
+[00:14:08] [Server thread/INFO] (Kindred) Speedrun Rival: go!
+[00:14:08] [Server thread/INFO] (Kindred) Rival netherite held: in a match (its decision: Autonomous progression awaits qualified body, skills and activity admission)
+[00:14:08] [Server thread/INFO] (Kindred) Rival goal at -14540459 -48 14226504: Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: clear -14540459, -46, 14226504 by hand
+[00:14:08] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:08] [Server thread/INFO] (Kindred) Walker walks to the lava Filler told it of at -14540417, -49, 14226531, 52 blocks off
+[00:14:08] [Server thread/INFO] (Kindred) Walker goal at -14540461 -48 14226504: Obsidian: Cast the portal frame from lava and water - Cast: walk to the lava Filler found at -14540417, -49, 14226531
+[00:14:08] [Server thread/INFO] (Kindred) Walker native_wait COMPLETED [Look around]
+[00:14:08] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:08] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:08] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:09] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:09] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:09] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:09] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:09] [Server thread/INFO] (Kindred) Rival goal at -14540459 -48 14226504: Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: clear -14540459, -47, 14226503 by hand
+[00:14:09] [Server thread/INFO] (Kindred) Rival native_break COMPLETED [Climb toward the surface for logs: clear -14540459, -46, 14226504 by hand]
+[00:14:09] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:09] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:09] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:09] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:09] [Server thread/INFO] (Kindred) Walker goal at -14540417 -48 14226518: Obsidian: Cast the portal frame from lava and water - Cast: walk to the lava
+[00:14:09] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:10] [Server thread/INFO] (Kindred) Walker picked up 1 minecraft:andesite
+[00:14:10] [Server thread/INFO] (Minecraft) [+++_]
+[00:14:10] [Server thread/INFO] (Kindred) Walker native_goto COMPLETED [Cast: walk to the lava Filler found at -14540417, -49, 14226531]
+[00:14:10] [Server thread/INFO] (Kindred) Walker goal at -14540417 -48 14226529: Obsidian: Cast the portal frame from lava and water - Cast: fill a bucket with lava
+[00:14:10] [Server thread/INFO] (Minecraft) Walker has made the advancement [Hot Stuff]
+[00:14:10] [Server thread/INFO] (Kindred) Told lava: walked true, set aside false, blind steps 0, hunted after false, set off 0 times, after 326 ticks; Obsidian: Cast the portal frame from lava and water - Look around; Obsidian: Cast the portal frame from lava and water - Cast: walk to the lava Filler found at -14540417, -49, 14226531; Obsidian: Cast the portal frame from lava and water - Cast: walk to the lava; Obsidian: Cast the portal frame from lava and water - Cast: fill a bucket with lava; 
+[00:14:10] [ForkJoinPool.commonPool-worker-2/INFO] (Kindred) Kindred cost: world day 1: the Record through event 61, 61 written since start (6066 characters of data); by kind events/characters {action=21/1971, journal=37/3170, match=2/653, message=1/272}; the database 2921088 bytes on disk; webs 3 holding 0 relations, the world's 0; webs by player, held/kept for good {Filler=0/0, Rival=0/0, Walker=0/0}; Wire inboxes 1 messages; Wire none refused since start; territory refusals 0 written, 0 the same minute's and 0 over a faction's daily cap, only counted; teammates' updates (team.state) 12 told since start, kept only in the peer ledgers; Chronicle 0 pages kept; heap in use 592 MB, high water 703 MB since the last line; server ticks 343: mean 3.0 ms, p99 13 ms, 1 over 50 ms, longest 63.7 ms (tick 959) since the last line; far looks 0 since start, 0 sight lines, 0 ms; native.disconnects 0 since start; dry-ground searches by player, plans out of the water/searches/positions expanded {Filler=0/0/0, Rival=0/0/0, Walker=0/0/0}; body maps by player, place refusals/set aside/chests used/seen at stores/untrusted stores/recently taken/raids {Filler=0/0/0/0/0/0/0, Rival=0/0/0/0/0/0/0, Walker=0/0/0/0/0/0/0}
+[00:14:10] [kindred-player-memory/INFO] (Kindred) Kindred memory files written at the stop in 13 ms
+[00:14:10] [Server thread/INFO] (Kindred) Fixture placement: nativetoldlavagametests.toldwhereateammatefilleditsbucketaplayershortoflavawalkstherenotminesblind: plot -14540469, -59, 14226496 to -14540390, -28, 14226575; kept -14540467, -53, 14226498 to -14540399, -43, 14226544
+[00:14:10] [Server thread/INFO] (Minecraft) [++++]
+[00:14:10] [Server thread/INFO] (Minecraft) [++++]
+[00:14:10] [Server thread/INFO] (Minecraft) ========= 4 GAME TESTS COMPLETE IN 12.17 s ======================
+[00:14:10] [Server thread/INFO] (Minecraft) All 4 required tests passed :)
+[00:14:10] [Server thread/INFO] (Minecraft) ====================================================
+[00:14:10] [Server thread/INFO] (Minecraft) Stopping server
+[00:14:10] [Server thread/INFO] (Minecraft) Saving players
+[00:14:10] [Server thread/INFO] (Minecraft) Saving worlds
+[00:14:10] [ForkJoinPool.commonPool-worker-2/INFO] (Kindred) Kindred cost: world day 1: the Record through event 50, 0 written since start (0 characters of data); by kind events/characters {}; the database 217088 bytes on disk; webs 0 holding 0 relations, the world's 0; webs by player, held/kept for good {}; Wire inboxes 0 messages; Wire none refused since start; territory refusals 0 written, 0 the same minute's and 0 over a faction's daily cap, only counted; teammates' updates (team.state) 0 told since start, kept only in the peer ledgers; Chronicle 0 pages kept; heap in use 371 MB, high water 703 MB since the last line; server ticks 1299: mean 5.1 ms, p99 48 ms, 11 over 50 ms, longest 485.6 ms (tick 193) since the last line; far looks 0 since start, 0 sight lines, 0 ms; native.disconnects 0 since start; dry-ground searches by player, plans out of the water/searches/positions expanded {}; body maps by player, place refusals/set aside/chests used/seen at stores/untrusted stores/recently taken/raids {}
+[00:14:10] [kindred-player-memory/INFO] (Kindred) Kindred memory files written at the stop in 7 ms
+[00:14:10] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Test Level]'/minecraft:overworld
+[00:14:10] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Test Level]'/minecraft:the_nether
+[00:14:10] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Test Level]'/minecraft:the_end
+[00:14:10] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (world): All chunks are saved
+[00:14:10] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[00:14:10] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[00:14:10] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage: All dimensions are saved
+[00:14:10] [Server thread/INFO] (Minecraft) Game test server shutting down
+
+BUILD SUCCESSFUL in 22s
+19 actionable tasks: 1 executed, 18 up-to-date
