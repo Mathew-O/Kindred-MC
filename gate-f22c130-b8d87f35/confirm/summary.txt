@@ -100,3 +100,9 @@ branch f29e-on-891567637-kindred-93075 2: 2 FAIL
 main f29e-on-891567637-kindred-93075 2: 2 FAIL
 branch f29e-on-891567637-kindred-93075 3: 2 pass
 main f29e-on-891567637-kindred-93075 3: 2 pass
+branch factions-110-d5057a4-110-echo-154325 1: 2 FAIL
+main factions-110-d5057a4-110-echo-154325 1: 2 FAIL
+branch factions-110-d5057a4-110-echo-154325 2: 2 FAIL
+main factions-110-d5057a4-110-echo-154325 2: 2 FAIL
+branch factions-110-d5057a4-110-echo-154325 3: 2 FAIL
+main factions-110-d5057a4-110-echo-154325 3: 2 FAIL
