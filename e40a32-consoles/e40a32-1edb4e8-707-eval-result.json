@@ -1,0 +1,64 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=nether; edits=on; ticks=144000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 707,
+  "ticks": 144000,
+  "ticksRun": 144000,
+  "complete": true,
+  "days": 6.000,
+  "items": {"windows": 7209, "gained": 5174, "paid": 5174, "lapsed": 225, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 81.6, "snapshotMicrosMax": 7353.8, "tagMicrosMean": 98.2, "tagMicrosMax": 8493.9, "bySource": {"container.take:furnace": 78, "pickup:class_1536.method_6957": 1, "pickup:class_2248.method_36993": 4190, "pickup:class_3222.method_7329": 346, "pickup:class_52.method_331": 92, "screen:class_1714": 72, "screen:class_1723": 576, "use:item": 44}, "dropsByOrigin": {"class_1536.method_6957": 3, "class_1540.method_5773": 5, "class_2248.method_36993": 4201, "class_3222.method_7329": 151, "class_52.method_331": 215}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 10.34, "tickMsWorst": 1362.17, "tickMsWorstAt": 1, "ticksOver50ms": 349, "ticksOver200ms": 6, "heapMbMax": 1096, "samples": 7200},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1340, "stone_tools": 1940, "iron_ingot": 23300, "iron_pickaxe": 63580},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 2598,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 19,
+      "bridgeSeconds": 8.3
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 1020, "stone_tools": 8260, "iron_ingot": 11040, "iron_pickaxe": 23020, "obsidian": 47669, "portal_lit": 49440},
+      "deaths": [
+        {"tick": 4858, "cause": "Sol was slain by Polar Bear", "x": 71, "y": 66, "z": -103, "light": 15, "timeOfDay": 5020, "dimension": "minecraft:overworld", "hunger": 19, "underSky": true, "stage": "Stone: heal before going on", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 5038,
+      "chunkMinutes": 34675.2,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1160, "stone_tools": 2140, "iron_ingot": 5620, "iron_pickaxe": 13320},
+      "deaths": [
+        {"tick": 44261, "cause": "Echo tried to swim in lava", "x": 47, "y": -19, "z": 4, "light": 13, "timeOfDay": 20423, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "Iron: fight back - Back off from zombie the way it came", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 62038, "cause": "Echo was slain by Enderman", "x": 96, "y": 2, "z": -23, "light": 0, "timeOfDay": 14200, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "Iron: fight back - Run from creeper", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 103439, "cause": "Echo was slain by Zombie", "x": 165, "y": -1, "z": -150, "light": 0, "timeOfDay": 7601, "dimension": "minecraft:overworld", "hunger": 11, "underSky": false, "stage": "Iron: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 114057, "cause": "Echo was shot by Stray", "x": 28, "y": 72, "z": 51, "light": 4, "timeOfDay": 18219, "dimension": "minecraft:overworld", "hunger": 14, "underSky": true, "stage": "Iron: fight back - Back off from stray", "stance": "PRESS_ON", "habits": "[]", "task": "Back off from stray"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 8318,
+      "chunkMinutes": 34665.6,
+      "bridgeBlocks": 10,
+      "bridgeSeconds": 4.1
+    }
+  }
+}
