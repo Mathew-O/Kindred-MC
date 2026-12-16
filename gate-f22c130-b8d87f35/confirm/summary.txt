@@ -58,3 +58,9 @@ branch e40a20-79a9aad-505-kindred-8833 2: 2 pass
 main e40a20-79a9aad-505-kindred-8833 2: 2 FAIL
 branch e40a20-79a9aad-505-kindred-8833 3: 2 pass
 main e40a20-79a9aad-505-kindred-8833 3: 2 pass
+branch e40a20-79a9aad-707-kindred-42100 1: 2 FAIL
+main e40a20-79a9aad-707-kindred-42100 1: 2 FAIL
+branch e40a20-79a9aad-707-kindred-42100 2: 2 pass
+main e40a20-79a9aad-707-kindred-42100 2: 2 pass
+branch e40a20-79a9aad-707-kindred-42100 3: 2 FAIL
+main e40a20-79a9aad-707-kindred-42100 3: 2 pass
