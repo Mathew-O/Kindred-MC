@@ -26,34 +26,50 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * "Fight hoglin" and the fight was broken off "Badly hurt" on the next tick, 26 times in two seconds, until the hoglin
  * killed it. The break-off could not see the hoglin as all but finished or the player as cornered: a hoglin is not a
  * {@code HostileEntity}, and those rules searched for nothing else. Staged: health 5, an iron sword, iron armour, blocks to
- * climb with; one hoglin two blocks off, after the player; normal difficulty. Open: level netherrack under the sky, room
- * to climb. The control: a one-wide dead end under a roof two high, no blocks, the hoglin at its mouth; it must fight.
+ * climb with, one hoglin after the player, normal difficulty, level netherrack under the sky with room to climb.
+ * <ul>
+ *   <li>Close (2.0 and 3.6 off, Sol's distance in the scene; within {@code HOGLIN_CLOSE}): no way up is quick enough there,
+ *       so it fights on: one fight, never broken off. Whether it lives is logged, not asserted.</li>
+ *   <li>Struck (6 off, just after a blow, STAGED as Sol came to it: the hoglin's toss leaves it a few blocks off): the climb
+ *       was skipped for a player just struck and the fight given and broken off; now it climbs out of reach and lives.</li>
+ *   <li>The control: a dead end one cell deep under a roof two high, no blocks, the hoglin at its mouth. It fights, and
+ *       does not "back off" on the spot.</li>
+ * </ul>
  */
 public final class NativeHoglinFlipGameTests implements FabricGameTest {
     /** Watched from the start of the goal. */
     private static final int WATCH = 600;
-    /** At most this many fights given and broken off "Badly hurt": a flip is many in a few seconds. */
-    private static final int MAX_BREAK_OFFS = 3;
-
-    /** Open netherrack, room to climb: it gets out of reach (or away), with no flip, and lives. */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinFlipOpen", tickLimit = 1400)
-    public void badlyHurtWithAHoglinOnItOnOpenGroundItGetsOutOfReachRatherThanFlipAndDie(TestContext context) {
-        run(context, "Hogopen", false);
+    /** Two blocks off: it fights on, one fight, no flip. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinFlipClose2", tickLimit = 1400)
+    public void badlyHurtWithAHoglinTwoBlocksOffItFightsOnRatherThanFlip(TestContext context) {
+        run(context, "Hogtwo", false, 2.0, false);
     }
 
-    /** Cornered, no way out: below six it still fights the hoglin, as any mob in reach with no way off. */
+    /** 3.6 off, Sol's distance in the scene: it fights on, one fight, no flip. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinFlipClose36", tickLimit = 1400)
+    public void badlyHurtWithAHoglinAsCloseAsSolsItFightsOnRatherThanFlip(TestContext context) {
+        run(context, "Hogsol", false, 3.6, false);
+    }
+
+    /** Six off, just after its blow: it climbs out of reach, no flip, and lives. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinFlipStruck", tickLimit = 1400)
+    public void badlyHurtJustStruckByAHoglinSixOffItClimbsOutOfReachAndLives(TestContext context) {
+        run(context, "Hogstruck", false, 6.0, true);
+    }
+
+    /** Cornered, no way out: below six it still fights the hoglin, and does not back off on the spot. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinFlipCornered", tickLimit = 1400)
     public void badlyHurtAndCorneredByAHoglinWithNoWayOutItStillFights(TestContext context) {
-        run(context, "Hogcorner", true);
+        run(context, "Hogcorner", true, 1.0, false);
     }
 
-    private static void run(TestContext context, String name, boolean cornered) {
+    private static void run(TestContext context, String name, boolean cornered, double off, boolean struck) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         var server = context.getWorld().getServer();
         var difficulty = server.getSaveProperties().getDifficulty();
         FixtureGround.whenDone(context, () -> server.setDifficulty(difficulty, true));
         server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
-        List<String> breakOffs = new CopyOnWriteArrayList<>(), starts = new CopyOnWriteArrayList<>(), deaths = new CopyOnWriteArrayList<>(),
+        List<String> backOffs = new CopyOnWriteArrayList<>(), breakOffs = new CopyOnWriteArrayList<>(), starts = new CopyOnWriteArrayList<>(), deaths = new CopyOnWriteArrayList<>(),
                 steps = new CopyOnWriteArrayList<>();
         var appender = new AbstractAppender("hoglinFlip" + name, null, null, true, Property.EMPTY_ARRAY) {
             @Override public void append(LogEvent event) {
@@ -62,6 +78,7 @@ public final class NativeHoglinFlipGameTests implements FabricGameTest {
                 if (line.startsWith(name + " fight starts with hoglin")) starts.add(line);
                 if (line.startsWith(name + " died at ")) deaths.add(line);
                 if (line.startsWith(name + " goal at ") && steps.size() < 40) steps.add(line.substring(line.indexOf(": ") + 2));
+                if (line.startsWith(name + " native_goto ") && line.contains("[Back off from hoglin")) backOffs.add(line);
             }
         };
         var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);
@@ -72,6 +89,7 @@ public final class NativeHoglinFlipGameTests implements FabricGameTest {
         FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
         HoglinEntity[] hoglin = new HoglinEntity[1];
         long[] start = {-1};
+        float[] startHealth = {0};
         String[] end = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -89,13 +107,12 @@ public final class NativeHoglinFlipGameTests implements FabricGameTest {
                     }
                     BlockPos stand = new BlockPos(3, 2, 3);
                     if (cornered) {
-                        // A dead end one wide running north from its mouth at z 5, two high under a netherrack roof: no way
+                        // A dead end one cell deep, its mouth to the south at z 4, two high under a netherrack roof: no way
                         // off but past the hoglin, and no room overhead to get up.
-                        for (int x = 2; x <= 4; x++) for (int z = 1; z <= 5; z++) for (int y = 2; y <= 4; y++) {
-                            boolean inside = x == 3 && z >= 2 && y <= 3;
+                        for (int x = 2; x <= 4; x++) for (int z = 2; z <= 4; z++) for (int y = 2; y <= 4; y++) {
+                            boolean inside = x == 3 && z >= 3 && y <= 3;
                             world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), inside ? Blocks.AIR.getDefaultState() : Blocks.NETHERRACK.getDefaultState());
                         }
-                        for (int y = 2; y <= 3; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(3, y, 5)), Blocks.AIR.getDefaultState());
                     }
                     var player = f.player();
                     BlockPos at = context.getAbsolutePos(stand);
@@ -112,19 +129,28 @@ public final class NativeHoglinFlipGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(4);
                     player.getHungerManager().setSaturationLevel(0);
                     hoglin[0] = EntityType.HOGLIN.create(world);
-                    BlockPos h = context.getAbsolutePos(cornered ? new BlockPos(3, 2, 5) : new BlockPos(3, 2, 5));
-                    hoglin[0].refreshPositionAndAngles(h.getX() + 0.5, h.getY(), h.getZ() + 0.5, 180, 0);
+                    // Due south of the player, {@code off} blocks: the control's at the dead end's mouth, a step off.
+                    BlockPos h = context.getAbsolutePos(new BlockPos(3, 2, 3));
+                    hoglin[0].refreshPositionAndAngles(h.getX() + 0.5, h.getY(), h.getZ() + 0.5 + off, 180, 0);
                     hoglin[0].setImmuneToZombification(true); // Out of the Nether it would turn into a zoglin.
                     hoglin[0].setPersistent();
                     world.spawnEntity(hoglin[0]);
                     hoglin[0].getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.ATTACK_TARGET, player);
+                    if (struck) {
+                        // STAGED: its blow just landed, as the scene's toss left Sol a few blocks off (a half heart, so the
+                        // player stands at five as the others do).
+                        player.setHealth(5.5f);
+                        player.damage(player.getDamageSources().mobAttack(hoglin[0]), 0.5f);
+                        context.assertTrue(player.hurtTime > 0, "The blow landed");
+                    }
                     start[0] = world.getTime();
+                    startHealth[0] = hoglin[0].getHealth();
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {
                     long now = context.getWorld().getTime() - start[0];
-                    boolean hurt = hoglin[0].getHealth() < hoglin[0].getMaxHealth();
-                    if (end[0] == null && (!deaths.isEmpty() || !hoglin[0].isAlive() || now >= WATCH || cornered && hurt)) {
+                    boolean hurt = hoglin[0].getHealth() < startHealth[0];
+                    if (end[0] == null && (!deaths.isEmpty() || !hoglin[0].isAlive() || now >= WATCH || cornered && hurt && !starts.isEmpty())) {
                         end[0] = (deaths.isEmpty() ? "lived, health " + f.player().getHealth() : "died") + " at tick " + now
                                 + "; hoglin " + (hoglin[0].isAlive() ? String.format(java.util.Locale.ROOT, "%.0f of %.0f", hoglin[0].getHealth(), hoglin[0].getMaxHealth()) : "dead")
                                 + "; " + starts.size() + " hoglin fight(s) started, " + breakOffs.size() + " broken off badly hurt; steps " + steps;
@@ -134,11 +160,12 @@ public final class NativeHoglinFlipGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     if (cornered) {
-                        context.assertTrue(hoglin[0].getHealth() < hoglin[0].getMaxHealth() || !hoglin[0].isAlive(),
-                                "Cornered with no way out, it fought the hoglin: " + end[0]);
+                        context.assertTrue(!starts.isEmpty() && (hoglin[0].getHealth() < startHealth[0] || !hoglin[0].isAlive()),
+                                "Cornered with no way out, it fought the hoglin and struck it: " + end[0]);
+                        context.assertTrue(backOffs.isEmpty(), "Cornered, it did not back off on the spot: " + backOffs.size() + " back-off(s); " + end[0]);
                     } else {
-                        context.assertTrue(deaths.isEmpty(), "Lived: " + end[0]);
-                        context.assertTrue(breakOffs.size() <= MAX_BREAK_OFFS, "No flip: at most " + MAX_BREAK_OFFS + " fights broken off: " + end[0]);
+                        context.assertTrue(breakOffs.isEmpty() && starts.size() <= 1, "No flip: one fight at most, none broken off: " + end[0]);
+                        if (struck) context.assertTrue(deaths.isEmpty(), "Lived: " + end[0]);
                     }
                     f.runtime.stop();
                 })

@@ -7839,13 +7839,14 @@ final class PortalRunCampaign {
             Optional<Task> up = outOfReach(body, hoglin);
             if (up.isPresent()) return up;
         }
-        // Too hurt to fight it, as with any fight: below six, the hoglin neither all but finished nor the player cornered,
-        // it is got out of reach of even close, and backed off from only with no way up. Before, the hoglin was fought
-        // whatever the player's health, and the fight broken off below six on the next tick: in e40c6 on 202 Sol, at three
-        // health, 26 fights given and broken off in two seconds until it killed the player (F-25c6i).
+        // Too hurt to fight it, as with any fight: below six, the hoglin neither all but finished nor within HOGLIN_CLOSE
+        // (cornered()), it is got out of reach of, struck or not. Never backed off from: it tosses a player that turns its
+        // back. Before, a player struck by it was given the fight at any health, and the fight broken off below six on the
+        // next tick: in e40c6 on 202 Sol, at three health, 26 fights given and broken off in two seconds until it killed the
+        // player (F-25c6i).
         if (hoglin != null && tooHurtToFight(player)) {
-            Optional<Task> way = outOfReach(body, hoglin).or(() -> backOff(player));
-            if (way.isPresent()) return way;
+            Optional<Task> up = outOfReach(body, hoglin);
+            if (up.isPresent()) return up;
         }
         if (hoglin != null) {
             foe = hoglin.getUuid();
@@ -7919,8 +7920,14 @@ final class PortalRunCampaign {
         return player.getHealth() < 6 && finishable(player, 5.0) == null && !cornered(player);
     }
 
-    /** A mob on foot in reach and no way off from it: what {@link #defend} fights however hurt the player is. */
+    /**
+     * A mob on foot in reach and no way off from it: what {@link #defend} fights however hurt the player is. A hoglin within
+     * {@link #HOGLIN_CLOSE} is one: no way up is quick enough for it there (in the fixture a pillar begun 3.6 off died at
+     * tick 16, the fight at 57), so it is fought on, not broken off below six and given again (F-25c6i).
+     */
     private boolean cornered(ServerPlayerEntity player) {
+        var hoglin = hoglinAfter(player);
+        if (hoglin != null && player.squaredDistanceTo(hoglin) <= HOGLIN_CLOSE * HOGLIN_CLOSE && !outOfReach(player, hoglin)) return true;
         // Backing off from it has already gained nothing (A1): as good as no way off.
         return onFootInReach(player) != null && (lastTick < backOffGainlessUntil || backOffEndedAt > Long.MIN_VALUE
                 && lastTick - backOffEndedAt <= GAINLESS_CATCH || backOff(player).isEmpty());
