@@ -6,3 +6,12 @@ main-1 (1edb4e88): 28 min, 119 required tests failed, attempt 1
   main-1     220  Branch mine for iron: advance
   main-1      71  Tunnel for water (on along its own): advance
   main-1       8  Cut through north for water: advance
+main-1 pushed: 63ee46c1
+main-2 (1edb4e88): 28 min, 124 required tests failed, attempt 1
+  main-2 instant advances 2431 in 167 player-seconds; all advances 5888
+  main-2     773  Branch mine for lava: advance
+  main-2     548  Tunnel past liquid toward lava: advance
+  main-2     542  dig toward elsewhere: advance
+  main-2     385  Branch mine for iron: advance
+  main-2     151  Tunnel for water (on along its own): advance
+  main-2      32  Tunnel for coal: advance
