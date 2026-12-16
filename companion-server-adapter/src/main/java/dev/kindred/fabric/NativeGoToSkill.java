@@ -298,8 +298,14 @@ final class NativeGoToSkill implements SkillBody {
             if (edgeClear > 0 && safety.safeStand(start) && safety.clearOfEdges(start, edgeClear)) {
                 if (!edgeStayed) {
                     edgeStayed = true;
-                    KindredMod.LOGGER.info("{} walk toward {}: already on a stand clear of edges within {}, none further on; it stays (F-25c6h)",
-                            player.getName().getString(), target.toShortString(), edgeClear);
+                    // With the nearest mob after the player and how far off, to read what a stay left it facing (log only).
+                    var hunter = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class,
+                                    player.getBoundingBox().expand(16, 6, 16), mob -> mob.isAlive() && mob.getTarget() == player)
+                            .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+                    String near = hunter == null ? "no hunter within 16" : String.format(java.util.Locale.ROOT, "nearest hunter %s %.1f off",
+                            net.minecraft.registry.Registries.ENTITY_TYPE.getId(hunter.getType()).getPath(), player.distanceTo(hunter));
+                    KindredMod.LOGGER.info("{} walk toward {}: already on a stand clear of edges within {}, none further on; it stays, {} (F-25c6h)",
+                            player.getName().getString(), target.toShortString(), edgeClear, near);
                 }
                 return false;
             }
