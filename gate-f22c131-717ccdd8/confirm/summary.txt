@@ -4,3 +4,6 @@ branch diag-holepit-079bdc2-404-echo-72860 2: 2 pass; stuck endings 0; stuck cou
 main diag-holepit-079bdc2-404-echo-72860 2: 2 pass; stuck endings 0; stuck counts 0; averted 0
 branch diag-holepit-079bdc2-404-echo-72860 3: 2 pass; stuck endings 0; stuck counts 0; averted 2
 main diag-holepit-079bdc2-404-echo-72860 3: 2 pass; stuck endings 0; stuck counts 0; averted 0
+branch e40a13-fe2ba3b-505-kindred-76991 1: 2 pass; stuck endings 0; stuck counts 0; averted 0
+branch e40a13-fe2ba3b-505-kindred-76991 2: 2 FAIL; stuck endings 0; stuck counts 0; averted 0
+branch e40a13-fe2ba3b-505-kindred-76991 3: 2 FAIL; stuck endings 0; stuck counts 0; averted 0
