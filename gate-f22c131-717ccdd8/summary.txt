@@ -1,0 +1,2 @@
+branch-1 (717ccdd8): 30 min, 120 required tests failed, attempt 1
+  branch-1 blocked endings 31; stuck counts 1163; averted 983; lava deaths 7
