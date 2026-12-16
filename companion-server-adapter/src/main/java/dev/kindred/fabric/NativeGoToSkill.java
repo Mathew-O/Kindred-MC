@@ -71,6 +71,14 @@ final class NativeGoToSkill implements SkillBody {
     private boolean rerouteDue;
     private int ticksSinceProgress;
     private double bestDistance = Double.MAX_VALUE;
+    /**
+     * The waypoint {@link #bestDistance} is measured to. Reaching the next waypoint is progress, and the best distance starts
+     * again from the new one. Kept across waypoints, along a straight way each passed at the same distance, a body walking
+     * steadily never beat its best and was counted stuck about every 41 ticks, some 12 blocks at a walk. Each count took
+     * one of the walk's {@link #MAX_REPLANS}, and the fifth ended it BLOCKED about 55 blocks along an open hallway: the
+     * told lava's corner walk, BLOCKED partway along its open passage (F-22c131).
+     */
+    private int progressIndex = -1;
     private int ticks;
     /** Mob kinds it means to fight, when it keeps clear of the rest; null when it minds no mobs. */
     private final java.util.Set<String> engage;
@@ -330,6 +338,10 @@ final class NativeGoToSkill implements SkillBody {
         }
         double horizontal = Math.hypot(next.getX() + 0.5 - pos.x, next.getZ() + 0.5 - pos.z);
         double distance = horizontal + Math.abs(next.getY() - pos.y);
+        if (index != progressIndex) {
+            progressIndex = index;
+            bestDistance = Double.MAX_VALUE;
+        }
         if (distance < bestDistance - 0.05) {
             bestDistance = distance;
             ticksSinceProgress = 0;
