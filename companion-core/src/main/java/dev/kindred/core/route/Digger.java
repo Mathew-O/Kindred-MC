@@ -80,6 +80,8 @@ public final class Digger {
         Optional<T> fill(Cell cell, String label);
         /** A line for its log of what the dig found and why it stopped; nothing by default. */
         default void event(String line) {}
+        /** A diagnostic line for the console only, never the strategist's events; nothing by default (F-22c130). */
+        default void diagnostic(String line) {}
     }
 
     /** Branch mining: legs this long, side steps this wide (two solid blocks between legs, each wall seen). */
@@ -137,6 +139,9 @@ public final class Digger {
     private long settleSince;
     /** Cells it cleared on its way; a pit of its own is filled, not turned from. */
     private final Set<Long> dug = new HashSet<>();
+    /** F-22c130: the cells whose drop refusal has been said, once a cell and at most {@link #DROP_REFUSED_LINES} lines. */
+    private final Set<Long> dropRefusedSaid = new HashSet<>();
+    private static final int DROP_REFUSED_LINES = 64;
     /** Cells its tunnels advanced into. */
     private final Set<Long> tunnelled = new HashSet<>();
     /** Pillars beside the water refused where it stood, and until when they count (F-25c4bf). */
@@ -595,7 +600,7 @@ public final class Digger {
             // all. Dug, its cells were the steps a climb back would have stood on: in the ten seeds on `e9d33c0` Kindred's
             // branch mine on 505 came out on the crust over a cavern 34 deep, dug the crust out on three sides, found a drop
             // under each, and waited there for 97 minutes with no step left to climb (F-25c4bb).
-            if (dropRefused(world, ahead)) {
+            if (dropRefused(body, ahead, "tunnel")) {
                 why.append(' ').append(heading).append(" a drop ahead;");
                 heading = heading.clockwise();
                 continue;
@@ -677,6 +682,18 @@ public final class Digger {
     }
 
     /**
+     * {@link #dropRefused(DigTerrain, Cell)}, its refusal said to the console once a cell, at most
+     * {@link #DROP_REFUSED_LINES} lines: the change's marker for the corpus gate, a diagnostic that acts on nothing
+     * (F-22c130). {@code site} is "tunnel" (the refusal main already made) or "face ahead" (the one this row adds).
+     */
+    private <T> boolean dropRefused(Body<T> body, Cell cell, String site) {
+        boolean refused = dropRefused(body.world(), cell);
+        if (refused && dropRefusedSaid.size() < DROP_REFUSED_LINES && dropRefusedSaid.add(cell.asLong()))
+            body.diagnostic("F-22c130 drop refused (" + site + ") at " + cell.x() + ", " + cell.y() + ", " + cell.z() + " heading " + heading);
+        return refused;
+    }
+
+    /**
      * Along the heading from {@code start}, over open floored ground for up to eight blocks, the first rock
      * face is one this player could dig: not set aside, no liquid at it, a block its tools can harvest, and not over a drop
      * the tunnel refuses (F-22c130).
@@ -688,7 +705,7 @@ public final class Digger {
             Cell next = at.offset(heading);
             boolean open = passable(world, next) && passable(world, next.up());
             if (!open) {
-                if (dropRefused(world, next)) return false;
+                if (dropRefused(body, next, "face ahead")) return false;
                 for (Cell face : List.of(next, next.up())) {
                     if (passable(world, face)) continue;
                     if (body.blocked(face) || liquidNear(world, face) || !body.harvestable(face)) return false;
