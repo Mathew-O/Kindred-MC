@@ -1,2 +1,5 @@
 branch-1 (717ccdd8): 30 min, 120 required tests failed, attempt 1
   branch-1 blocked endings 31; stuck counts 1163; averted 983; lava deaths 7
+branch-1 pushed: b6025391
+branch-2 (717ccdd8): 31 min, 104 required tests failed, attempt 1
+  branch-2 blocked endings 35; stuck counts 1221; averted 1027; lava deaths 5
