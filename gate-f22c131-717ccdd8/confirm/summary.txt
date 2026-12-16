@@ -40,3 +40,6 @@ branch e40c1-eed2dc5-101-sol-29848 2: 2 FAIL; stuck endings 0; stuck counts 0; a
 main e40c1-eed2dc5-101-sol-29848 2: 2 FAIL; stuck endings 0; stuck counts 0; averted 0
 branch e40c1-eed2dc5-101-sol-29848 3: 2 pass; stuck endings 0; stuck counts 0; averted 3
 main e40c1-eed2dc5-101-sol-29848 3: 2 FAIL; stuck endings 0; stuck counts 0; averted 0
+branch e40c1-eed2dc5-8675309-sol-114191 1: 2 FAIL; stuck endings 0; stuck counts 0; averted 0
+branch e40c1-eed2dc5-8675309-sol-114191 2: 2 FAIL; stuck endings 0; stuck counts 0; averted 0
+branch e40c1-eed2dc5-8675309-sol-114191 3: 2 FAIL; stuck endings 0; stuck counts 0; averted 0
