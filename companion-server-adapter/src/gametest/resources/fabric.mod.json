@@ -291,7 +291,8 @@
       "dev.kindred.fabric.NativeGiftGameTests",
       "dev.kindred.fabric.NativeOutingGameTests",
       "dev.kindred.fabric.NativeAttentionGameTests",
-      "dev.kindred.fabric.NativePitPocketGameTests"
+      "dev.kindred.fabric.NativePitPocketGameTests",
+      "dev.kindred.fabric.NativeHeldToFightGameTests"
     ]
   },
   "depends": {

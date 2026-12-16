@@ -1566,6 +1566,18 @@ final class PortalRunCampaign {
         return progress != null && progress.contains(" - Climb toward");
     }
 
+    /** The tick of its last turn, 0 before its first (fixtures only): a move begun before then has its clock from tick 0. */
+    long lastTickForTest() { return lastTick; }
+
+    /**
+     * A back-off that just ended with a mob on foot in reach, as the goal itself marks one gainless (fixtures only,
+     * F-25c4dh7): held from backing off or holing up for {@link #GAINLESS_HOLD} ticks from its last turn.
+     */
+    void backOffGainlessForTest() {
+        backOffEndedAt = lastTick;
+        backOffGainlessUntil = lastTick + GAINLESS_HOLD;
+    }
+
     /** Where the move elsewhere under way is going, or null (fixtures only). */
     BlockPos relocateTargetForTest() { return relocate; }
 
