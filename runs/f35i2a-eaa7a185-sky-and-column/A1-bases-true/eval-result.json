@@ -1,0 +1,60 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=none; edits=on; ticks=144000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; mode=factions",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 20261030,
+  "ticks": 144000,
+  "ticksRun": 144001,
+  "complete": true,
+  "days": 7.257,
+  "factions": {"audited": true, "note": "", "counts": {"events": 213, "factions": 3, "claims": 3, "captures": 0, "sales": 48, "purchases": 11, "listings": 0, "deliveries": 0, "deaths": 1, "kills": 0}, "violations": []},
+  "items": {"windows": 7209, "gained": 7553, "paid": 7553, "lapsed": 397, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 114.5, "snapshotMicrosMax": 9031.3, "tagMicrosMean": 118.6, "tagMicrosMax": 4366.1, "bySource": {"container.take:furnace": 80, "market.purchase": 64, "pickup:class_1308.method_6099": 1, "pickup:class_1536.method_6957": 9, "pickup:class_2248.method_36993": 6635, "pickup:class_3222.method_7329": 368, "pickup:class_52.method_331": 36, "screen:class_1714": 175, "screen:class_1723": 540, "use:item": 42}, "dropsByOrigin": {"class_1308.method_6099": 1, "class_1428.method_6007": 79, "class_1536.method_6957": 9, "class_1540.method_5773": 24, "class_1560.method_6099": 1, "class_2248.method_36993": 6704, "class_3222.method_7329": 53, "class_52.method_331": 145}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 21.35, "tickMsWorst": 2819.24, "tickMsWorstAt": 92941, "ticksOver50ms": 1393, "ticksOver200ms": 24, "heapMbMax": 1398, "samples": 7200},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 740, "stone_tools": 6880, "iron_ingot": 13280},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 60340, "x": 23, "y": 43, "z": -327, "attempt": 1}, {"tick": 67540, "x": 23, "y": 43, "z": -328, "attempt": 2}, {"tick": 71220, "x": 23, "y": 43, "z": -327, "attempt": 3}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 1529,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 700, "stone_tools": 7360, "iron_ingot": 13920, "iron_pickaxe": 46960, "diamond": 60760, "obsidian": 91039, "portal_lit": 92883},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 3433,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 1,
+      "bridgeSeconds": 0.6
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 7920, "stone_tools": 12800, "iron_ingot": 41200, "iron_pickaxe": 109400},
+      "deaths": [
+        {"tick": 74530, "cause": "Echo hit the ground too hard", "x": 361, "y": 70, "z": 274, "light": 15, "timeOfDay": 10953, "dimension": "minecraft:overworld", "hunger": 0, "underSky": true, "stage": "Iron: Mine iron ore (2/10) - Dig down toward iron: clear 362, 71, 274 (tried elsewhere 2 times)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 46540, "x": 373, "y": 18, "z": 331, "attempt": 1}, {"tick": 70220, "x": 359, "y": 58, "z": 299, "attempt": 1}, {"tick": 74480, "x": 362, "y": 74, "z": 275, "attempt": 2}, {"tick": 99700, "x": -54, "y": 20, "z": 52, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 5076,
+      "chunkMinutes": 34675.2,
+      "bridgeBlocks": 1,
+      "bridgeSeconds": 0.6
+    }
+  }
+}

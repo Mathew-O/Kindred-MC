@@ -1,0 +1,66 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=none; edits=on; ticks=144000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; mode=factions",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 20261030,
+  "ticks": 144000,
+  "ticksRun": 144001,
+  "complete": true,
+  "days": 6.000,
+  "factions": {"audited": true, "note": "", "counts": {"events": 228, "factions": 3, "claims": 3, "captures": 0, "sales": 46, "purchases": 18, "listings": 0, "deliveries": 0, "deaths": 6, "kills": 0}, "violations": []},
+  "items": {"windows": 7209, "gained": 8659, "paid": 8659, "lapsed": 395, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 115.7, "snapshotMicrosMax": 7137.5, "tagMicrosMean": 117.4, "tagMicrosMax": 10188.0, "bySource": {"container.take:furnace": 73, "market.purchase": 98, "pickup:class_2248.method_36993": 7429, "pickup:class_3222.method_7329": 320, "pickup:class_52.method_331": 36, "screen:class_1714": 252, "screen:class_1723": 816, "use:item": 30}, "dropsByOrigin": {"class_1428.method_6007": 139, "class_1540.method_5773": 12, "class_2248.method_36993": 7642, "class_3222.method_7329": 82, "class_52.method_331": 157}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 22.00, "tickMsWorst": 1555.94, "tickMsWorstAt": 5838, "ticksOver50ms": 2849, "ticksOver200ms": 30, "heapMbMax": 1270, "samples": 7200},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 720, "stone_tools": 5300, "iron_ingot": 15420, "iron_pickaxe": 36580},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 119060, "x": 294, "y": 36, "z": 311, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 4993,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 18,
+      "bridgeSeconds": 9.3
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 920, "stone_tools": 29380, "iron_ingot": 54020, "iron_pickaxe": 90300, "obsidian": 96025},
+      "deaths": [
+        {"tick": 36619, "cause": "Sol was slain by Zombie", "x": -4, "y": 34, "z": -284, "light": 0, "timeOfDay": 12781, "dimension": "minecraft:overworld", "hunger": 16, "underSky": false, "stage": "Iron: fight back - Back off from zombie the way it came", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 39784, "cause": "Sol was shot by Skeleton", "x": 11, "y": 114, "z": 6, "light": 3, "timeOfDay": 15946, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "Wood: wait for daylight before going up for logs - Gather logs for a table and a wooden pickaxe", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO]", "task": "nothing"},
+        {"tick": 40584, "cause": "Sol was shot by Skeleton", "x": -3, "y": 95, "z": 2, "light": 0, "timeOfDay": 16746, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "Interrupted: Wait for daylight", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO]", "task": "nothing"},
+        {"tick": 41272, "cause": "Sol was shot by Skeleton", "x": 10, "y": 89, "z": -8, "light": 0, "timeOfDay": 17434, "dimension": "minecraft:overworld", "hunger": 16, "underSky": false, "stage": "Wood: fight back - Back off from skeleton", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 25940, "x": 30, "y": 63, "z": -309, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 8637,
+      "chunkMinutes": 34660.7,
+      "bridgeBlocks": 1,
+      "bridgeSeconds": 0.6
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1160, "stone_tools": 6140, "iron_ingot": 27180, "iron_pickaxe": 134480},
+      "deaths": [
+        {"tick": 41024, "cause": "Echo was shot by Skeleton", "x": 252, "y": 74, "z": 259, "light": 4, "timeOfDay": 17186, "dimension": "minecraft:overworld", "hunger": 11, "underSky": true, "stage": "Iron: fight back - Back off from skeleton the way it came", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 108309, "cause": "Echo suffocated in a wall", "x": -204, "y": 64, "z": 2, "light": 0, "timeOfDay": 12471, "dimension": "minecraft:overworld", "hunger": 7, "underSky": false, "stage": "Iron: stuck in a wall - Dig out of the wall at -204, 65, 2", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 5093,
+      "chunkMinutes": 34670.4,
+      "bridgeBlocks": 6,
+      "bridgeSeconds": 2.7
+    }
+  }
+}

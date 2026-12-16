@@ -1,0 +1,66 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=none; edits=on; ticks=144000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; mode=factions",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 109,
+  "ticks": 144000,
+  "ticksRun": 144001,
+  "complete": true,
+  "days": 6.000,
+  "factions": {"audited": true, "note": "", "counts": {"events": 313, "factions": 3, "claims": 9, "captures": 0, "sales": 78, "purchases": 8, "listings": 0, "deliveries": 0, "deaths": 5, "kills": 0}, "violations": []},
+  "items": {"windows": 7209, "gained": 10001, "paid": 10001, "lapsed": 269, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 119.5, "snapshotMicrosMax": 8230.6, "tagMicrosMean": 120.4, "tagMicrosMax": 4317.5, "bySource": {"container.take:furnace": 65, "market.purchase": 43, "pickup:class_2248.method_36993": 9194, "pickup:class_3222.method_7329": 306, "pickup:class_52.method_331": 19, "screen:class_1714": 157, "screen:class_1723": 444, "use:item": 42}, "dropsByOrigin": {"class_1428.method_6007": 442, "class_2248.method_36993": 8970, "class_3222.method_7329": 55, "class_52.method_331": 68}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 20.81, "tickMsWorst": 1425.67, "tickMsWorstAt": 102585, "ticksOver50ms": 1294, "ticksOver200ms": 15, "heapMbMax": 1090, "samples": 7200},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 5520, "stone_tools": 11440, "iron_ingot": 17460, "iron_pickaxe": 47020, "diamond": 78220},
+      "deaths": [
+        {"tick": 1480, "cause": "Kindred was slain by Zombie", "x": 21, "y": 71, "z": 35, "light": 12, "timeOfDay": 1642, "dimension": "minecraft:overworld", "hunger": 16, "underSky": false, "stage": "Wood: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 40900, "x": 359, "y": 19, "z": 296, "attempt": 1}, {"tick": 98000, "x": 281, "y": -54, "z": 227, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 4758,
+      "chunkMinutes": 34675.2,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 77060, "stone_tools": 83760, "iron_ingot": 104180, "iron_pickaxe": 133340},
+      "deaths": [
+        {"tick": 64272, "cause": "Sol was slain by Zombie", "x": 48, "y": 76, "z": 41, "light": 0, "timeOfDay": 16434, "dimension": "minecraft:overworld", "hunger": 3, "underSky": false, "stage": "Wood: fight back - Fight zombie (tried elsewhere 4 times)", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 76219, "cause": "Sol was shot by Skeleton", "x": 31, "y": 71, "z": 31, "light": 1, "timeOfDay": 4381, "dimension": "minecraft:overworld", "hunger": 12, "underSky": false, "stage": "Wood: fight back - Back off from skeleton", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 9180, "x": 5, "y": 80, "z": 8, "attempt": 1}, {"tick": 26920, "x": 6, "y": 79, "z": 10, "attempt": 2}, {"tick": 30580, "x": 5, "y": 80, "z": 9, "attempt": 3}, {"tick": 59280, "x": 49, "y": 75, "z": 41, "attempt": 4}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 5718,
+      "chunkMinutes": 34670.4,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 9480, "stone_tools": 17240, "iron_ingot": 22480, "iron_pickaxe": 51200, "diamond": 66540, "obsidian": 99694, "portal_lit": 102582, "nether_entered": 108540},
+      "deaths": [
+        {"tick": 1940, "cause": "Echo tried to swim in lava to escape Zombie", "x": 20, "y": 70, "z": 33, "light": 15, "timeOfDay": 2102, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "Wood: fight back - Fight creeper", "stance": "PRESS_ON", "habits": "[]", "task": "Fight creeper"},
+        {"tick": 140358, "cause": "Echo walked into fire while fighting Ghast", "x": 173, "y": 33, "z": 28, "light": 12, "timeOfDay": 20520, "dimension": "minecraft:the_nether", "hunger": 12, "underSky": false, "stage": "End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 93640, "x": 391, "y": -54, "z": 244, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 6130,
+      "chunkMinutes": 34670.4,
+      "bridgeBlocks": 55,
+      "bridgeSeconds": 30.4
+    }
+  }
+}
