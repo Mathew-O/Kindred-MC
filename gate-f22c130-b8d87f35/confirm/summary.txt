@@ -10,3 +10,9 @@ branch e40a13-fe2ba3b-101-echo-5287 2: 2 pass
 main e40a13-fe2ba3b-101-echo-5287 2: 2 FAIL
 branch e40a13-fe2ba3b-101-echo-5287 3: 2 FAIL
 main e40a13-fe2ba3b-101-echo-5287 3: 2 FAIL
+branch e40a13-fe2ba3b-505-kindred-76991 1: 2 FAIL
+main e40a13-fe2ba3b-505-kindred-76991 1: 2 FAIL
+branch e40a13-fe2ba3b-505-kindred-76991 2: 2 FAIL
+main e40a13-fe2ba3b-505-kindred-76991 2: 2 FAIL
+branch e40a13-fe2ba3b-505-kindred-76991 3: 2 FAIL
+main e40a13-fe2ba3b-505-kindred-76991 3: 2 FAIL
