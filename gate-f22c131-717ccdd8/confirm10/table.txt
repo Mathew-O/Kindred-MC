@@ -1,0 +1,9 @@
+e40a20-79a9aad-31102026-echo-102580: branch FFpFFFFFFp (8/10)  main FpppFFFpFp (5/10)  one-sided Fisher p=0.175
+    8 b: Replay 1: still in its stuck spell after 3600 ticks 
+    5 m: Replay 1: still in its stuck spell after 3600 ticks 
+e40a20-79a9aad-31102026-sol-97112: branch FpFpFFFFFF (8/10)  main FFpFFFppFF (7/10)  one-sided Fisher p=0.500
+    8 b: Replay 1: died again, as it did (Sol was blown up by Creeper)
+    7 m: Replay 1: died again, as it did (Sol was blown up by Creeper)
+f29e-on-4h-20261030-sol-170874: branch pppppFFppp (2/10)  main FFpFpppFpp (4/10)  one-sided Fisher p=0.930
+    2 b: Replay 1: died again, as it did (Sol was slain by Zombie)
+    4 m: Replay 1: died again, as it did (Sol was slain by Zombie)
