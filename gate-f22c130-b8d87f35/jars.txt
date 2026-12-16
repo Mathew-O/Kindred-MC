@@ -1,0 +1,2 @@
+ls: cannot access 'companion-server-adapter/build/libs/': No such file or directory
+sha256sum: 'companion-server-adapter/build/libs/*.jar': No such file or directory
