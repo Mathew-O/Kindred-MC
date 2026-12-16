@@ -7867,6 +7867,7 @@ final class PortalRunCampaign {
         boolean gainless = lastTick < backOffGainlessUntil && (close != null || huntedOnFootWithin(player, 4));
         if (!gainless && (player.getHealth() < 6 || player.getHealth() < 14 && hunters(player) >= 3)) {
             Optional<Task> away = backOff(player).or(() -> close == null ? coverFromHunters(body) : Optional.empty());
+            if (away.isEmpty() && close == null) away = holdPinched(player);
             if (away.isPresent() || close == null) return away;
         }
         // No weapon in hand (just respawned, say): a fist fight with a zombie or a skeleton is lost, so keep away, as
@@ -7901,6 +7902,62 @@ final class PortalRunCampaign {
         }
         Task strike = strike(player, nearest, "Fight " + name);
         return Optional.of(new Task("native_fight", strike.args(), strike.label()));
+    }
+
+    static final String HOLD_AGAINST = "Hold against";
+    /** How long one spell of holds may run (five seconds) before it falls through to what was done before (F-22c104a1). */
+    static final long PINCH_HOLD_CAP = 100;
+    /** A gap this long between holds ends a spell of them. */
+    static final long PINCH_SPELL_GAP = 40;
+    private long pinchSince = Long.MIN_VALUE, pinchLast = Long.MIN_VALUE;
+    private boolean pinchCapTold;
+
+    /**
+     * Pinched on one line by mobs on foot, one each side, none yet in reach: their steps away cancel and no back-off is
+     * given. It holds where it stands, its weapon in hand, until one comes into reach and is fought; before, with nothing
+     * given, the goal went back to its work, and a walk turned the player's back on the zombie closing: CI on #540, struck
+     * from behind at five health and killed. Standing is what the second-zombie fixture's passing runs did, fighting at five
+     * health, where a step aside was struck first (2.4 in every run). Only against mobs on foot; a spell of holds ends
+     * after {@link #PINCH_HOLD_CAP} as before (F-22c104a1).
+     */
+    private Optional<Task> holdPinched(ServerPlayerEntity player) {
+        var hunters = player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(16, 6, 16),
+                mob -> mob.isAlive() && mob.getTarget() == player);
+        if (hunters.size() < 2) return Optional.empty();
+        Vec3d away = Vec3d.ZERO;
+        for (HostileEntity mob : hunters) away = away.add(player.getPos().subtract(mob.getPos()).normalize());
+        if (away.lengthSquared() >= 1.0E-4) return Optional.empty();
+        if (!hunters.stream().allMatch(mob -> !(mob instanceof CreeperEntity) && !(mob instanceof net.minecraft.entity.ai.RangedAttackMob))) {
+            return Optional.empty();
+        }
+        HostileEntity nearer = hunters.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
+        String name = Registries.ENTITY_TYPE.getId(nearer.getType()).getPath();
+        if (pinchLast < lastTick - PINCH_SPELL_GAP) {
+            pinchSince = lastTick;
+            pinchCapTold = false;
+            KindredMod.LOGGER.info("{} pinched on one line by {} mobs on foot, the nearer {} {} off: holds (F-22c104a1)", player.getName().getString(),
+                    hunters.size(), name, String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(player.squaredDistanceTo(nearer))));
+        }
+        pinchLast = lastTick;
+        if (lastTick - pinchSince >= PINCH_HOLD_CAP) {
+            if (!pinchCapTold) {
+                pinchCapTold = true;
+                KindredMod.LOGGER.info("{} pinched hold capped after {} ticks; as before (F-22c104a1)", player.getName().getString(), lastTick - pinchSince);
+            }
+            return Optional.empty();
+        }
+        var inventory = player.getInventory();
+        var held = inventory.getStack(inventory.selectedSlot);
+        if (!held.isIn(ItemTags.SWORDS) && !held.isIn(ItemTags.AXES)) {
+            for (int slot = 0; slot < 9; slot++) {
+                var stack = inventory.getStack(slot);
+                if (stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)) {
+                    return Optional.of(new Task("native_swap", Map.of("source", String.valueOf(slot), "target", String.valueOf(inventory.selectedSlot)),
+                            HOLD_AGAINST + " " + name + ": weapon to hand"));
+                }
+            }
+        }
+        return Optional.of(new Task("native_wait", Map.of("seconds", "1"), HOLD_AGAINST + " " + name));
     }
 
     /** A mob on foot in reach and no way off from it: what {@link #defend} fights however hurt the player is. */
@@ -7941,31 +7998,7 @@ final class PortalRunCampaign {
         if (hunters.isEmpty()) return Optional.empty();
         Vec3d away = Vec3d.ZERO;
         for (HostileEntity mob : hunters) away = away.add(player.getPos().subtract(mob.getPos()).normalize());
-        if (away.lengthSquared() < 1.0E-4) {
-            // Pinched on one line, a mob each side: the steps away cancel. Before, no back-off was given, and with neither
-            // in reach nothing else was: the second-zombie fixture's player went back to its work at five health with a
-            // zombie closing (CI on #540; it passed alone, where the player drifts off the line). Off the line, what is left
-            // of the sum is the step across it, and the passing runs stepped aside so (three of five, 24 to 44 blocks
-            // across); on the line it steps across as well: to the side it can walk, else the side farther from the nearer
-            // mob, else to the left of the way from it (F-22c104a1).
-            HostileEntity nearer = hunters.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
-            Vec3d from = player.getPos().subtract(nearer.getPos());
-            from = new Vec3d(from.x, 0, from.z);
-            if (from.lengthSquared() < 1.0E-6) return Optional.empty();
-            from = from.normalize();
-            Vec3d left = new Vec3d(-from.z, 0, from.x), right = left.negate();
-            var navigator = new NativeNavigator(world);
-            boolean leftWalks = walkable(navigator, player, WayOffHeading.nearest(left.x, left.z));
-            boolean rightWalks = walkable(navigator, player, WayOffHeading.nearest(right.x, right.z));
-            if (leftWalks != rightWalks) away = leftWalks ? left : right;
-            else away = player.getPos().add(right.multiply(3)).squaredDistanceTo(nearer.getPos())
-                    > player.getPos().add(left.multiply(3)).squaredDistanceTo(nearer.getPos()) + 1.0E-6 ? right : left;
-            if (lastTick - pinchedToldAt > PINCHED_SPELL) {
-                KindredMod.LOGGER.info("{} pinched between {} mobs on one line: steps aside to {} degrees (F-22c104a1)", player.getName().getString(),
-                        hunters.size(), Math.round(Math.toDegrees(Math.atan2(away.z, away.x))));
-            }
-            pinchedToldAt = lastTick;
-        }
+        if (away.lengthSquared() < 1.0E-4) return Optional.empty();
         String name = Registries.ENTITY_TYPE.getId(hunters.getFirst().getType()).getPath();
         // Back the way it came first, ground it knows it can walk: straight away from the mobs led live run 59 down
         // into a dark cave beyond its staircase, onto a creeper.
@@ -8088,9 +8121,6 @@ final class PortalRunCampaign {
     private boolean wayOffTold;
     /** Whether the last way off was turned for ground rather than straight away. */
     private boolean wayOffTurned;
-    /** When a back-off last found the player pinched on one line (F-22c104a1); a gap this long ends a spell, and its line. */
-    private long pinchedToldAt = Long.MIN_VALUE / 2;
-    static final long PINCHED_SPELL = 200;
     /**
      * How far a turned back-off aims: in f29e-on-505-echo-43893 a turned back-off at ten carried the player sixteen to
      * twenty blocks across a cave with the zombie keeping pace and striking, where straight away ended at the wall in three

@@ -239,25 +239,42 @@ public class NativeBackOffFlipGameTests implements FabricGameTest {
     /**
      * F-22c104a1, STAGED: the second-zombie test's flake, made certain. Its second zombie is set on the very line from the
      * first through the player, behind it, and the back-off's way off is the sum of a step away from each mob after it: two
-     * on one line, one each side, sum to nothing, and the back-off was not given. With neither yet in reach, nothing else
-     * was, and the player went back to its work at five health with a zombie closing (CI on #540, job 153156423569: "Gather
-     * logs" with a zombie 2.8 off, killed). Staged: health 5, a sword, one zombie ten blocks north and one four south, exactly
-     * on a line through the player, held where they stand. Its first step is a defence: a back-off or a fight.
+     * on one line, one each side, sum to nothing, and no back-off was given. With neither yet in reach nothing else was, and
+     * the player went back to its work at five health with a zombie closing (CI on #540, job 153156423569: "Gather logs" with
+     * a zombie 2.8 off, struck from behind, killed). Staged: health 5, a sword on the hotbar, food in hand, one zombie ten
+     * blocks north and one four south, exactly on a line through the player, held for its first decision, then let go. Its
+     * first step is a defence, and no work step comes before its first fight; its health at that fight is logged.
      */
-    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "backOffFlipPinched", tickLimit = 800)
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "backOffFlipPinched", tickLimit = 1000)
     public void pinchedBetweenTwoZombiesOnOneLineItStillDefends(TestContext context) {
+        pinched(context, "Pinched", false);
+    }
+
+    /**
+     * The bound: a skeleton and a zombie on one line through the player. Holding still under a bowman is worse than what
+     * was done before, so it is not held: no hold is given, as on main.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "backOffFlipPinchedShot", tickLimit = 1000)
+    public void pinchedOnOneLineWithASkeletonInItItDoesNotHold(TestContext context) {
+        pinched(context, "Pinchshot", true);
+    }
+
+    private static void pinched(TestContext context, String name, boolean skeleton) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         var server = context.getWorld().getServer();
         var difficulty = server.getSaveProperties().getDifficulty();
         FixtureGround.whenDone(context, () -> server.setDifficulty(difficulty, true));
         server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
-        net.minecraft.entity.mob.ZombieEntity[] zombies = new net.minecraft.entity.mob.ZombieEntity[2];
-        String[] first = {null};
+        net.minecraft.entity.mob.HostileEntity[] mobs = new net.minecraft.entity.mob.HostileEntity[2];
+        java.util.List<String> steps = new java.util.ArrayList<>();
+        String[] fightAt = {null};
+        long[] started = {-1};
+        boolean[] held = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> {
                     arena(context);
-                    f.runtime.createNative(f.source, "Pinched");
+                    f.runtime.createNative(f.source, name);
                 })
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> {
@@ -271,27 +288,63 @@ public class NativeBackOffFlipGameTests implements FabricGameTest {
                     var player = f.player();
                     player.getInventory().setStack(0, new ItemStack(Items.COOKED_PORKCHOP, 3));
                     player.getInventory().setStack(1, new ItemStack(Items.IRON_SWORD));
-                    player.getInventory().selectedSlot = 1;
+                    player.getInventory().selectedSlot = 0; // Food in hand, as in the CI run.
                     player.setHealth(5);
                     player.getHungerManager().setFoodLevel(16);
                     player.getHungerManager().setSaturationLevel(0);
-                    // Exactly on one line through the player, one each side; held where they stand.
-                    zombies[0] = zombie(context, player, context.getRelative(new net.minecraft.util.math.Vec3d(player.getX(), player.getY(), player.getZ() - 10)));
-                    zombies[1] = zombie(context, player, context.getRelative(new net.minecraft.util.math.Vec3d(player.getX(), player.getY(), player.getZ() + 4)));
-                    for (var zombie : zombies) zombie.setAiDisabled(true);
+                    // Exactly on one line through the player, one each side; held for its first decision.
+                    var north = context.getRelative(new net.minecraft.util.math.Vec3d(player.getX(), player.getY(), player.getZ() - 10));
+                    var south = context.getRelative(new net.minecraft.util.math.Vec3d(player.getX(), player.getY(), player.getZ() + 4));
+                    if (skeleton) {
+                        var bow = context.spawnEntity(net.minecraft.entity.EntityType.SKELETON, north);
+                        bow.equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+                        bow.equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+                        bow.setPersistent();
+                        bow.setTarget(player);
+                        mobs[0] = bow;
+                    } else {
+                        mobs[0] = zombie(context, player, north);
+                    }
+                    mobs[1] = zombie(context, player, south);
+                    for (var mob : mobs) mob.setAiDisabled(true);
                     context.getWorld().setTimeOfDay(14000);
+                    started[0] = context.getTick();
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {
+                    var player = f.player();
                     context.getWorld().setTimeOfDay(14000);
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
-                    if (first[0] == null && progress != null && !progress.isEmpty() && !progress.startsWith("Starting")) first[0] = progress;
-                    context.assertTrue(first[0] != null, "Its first step");
+                    if (progress != null && !progress.isEmpty() && !progress.startsWith("Starting")
+                            && (steps.isEmpty() || !steps.getLast().equals(progress))) {
+                        steps.add(progress);
+                        // Let go once its first decision is made.
+                        if (steps.size() == 1) for (var mob : mobs) { mob.setAiDisabled(false); mob.setTarget(player); }
+                    }
+                    held[0] |= progress != null && progress.contains("Hold against");
+                    if (fightAt[0] == null && progress != null && progress.contains("Fight")) {
+                        fightAt[0] = "health " + player.getHealth() + " at tick " + (context.getTick() - started[0]);
+                    }
+                    boolean done = skeleton ? context.getTick() - started[0] >= 200 : fightAt[0] != null || !player.isAlive();
+                    context.assertTrue(done || context.getTick() - started[0] >= 400, "Watching: " + steps);
                 })
                 .createAndAdd(() -> {
-                    KindredMod.LOGGER.info("Pinched: its first step {}", first[0]);
-                    context.assertTrue(first[0].contains("Back off") || first[0].contains("Fight"),
-                            "Pinched between two zombies on one line at five health, its first step is a defence: " + first[0]);
+                    KindredMod.LOGGER.info("Pinched ({}): first fight {}; its steps {}", name, fightAt[0], steps);
+                    if (skeleton) {
+                        context.assertTrue(!held[0], "With a skeleton in the line, no hold, as before: " + steps);
+                    } else {
+                        String first = steps.isEmpty() ? "none" : steps.getFirst();
+                        context.assertTrue(first.contains("Hold against") || first.contains("Back off") || first.contains("Fight"),
+                                "Pinched on one line at five health, its first step is a defence: " + steps);
+                        int fight = -1;
+                        for (int i = 0; i < steps.size(); i++) if (steps.get(i).contains("Fight")) { fight = i; break; }
+                        context.assertTrue(fight >= 0, "It fought: " + steps);
+                        for (int i = 0; i < fight; i++) {
+                            String step = steps.get(i);
+                            context.assertTrue(step.contains("fight back") || step.contains("outmatched"),
+                                    "No work step before its first fight: " + step + " in " + steps);
+                        }
+                    }
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
