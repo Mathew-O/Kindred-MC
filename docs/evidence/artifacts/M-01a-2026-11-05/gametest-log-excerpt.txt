@@ -1,0 +1,81 @@
+# Own ranch, NativeOwnRanchGameTests with NativeRanchGameTests and NativeCompoundGameTests alone, on ea62d08: 3 runs, 9 of 9 each
+[16:23:03] [Server thread/INFO] (Kindred) Drover ranch: A pair of cows close by and the food to breed them: a ranch: cows at 10840477, -53, 7995343
+[16:23:11] [Server thread/INFO] (Kindred) Own ranch: COW at 10840477, -53, 7995343; 23 fences; 2 cows and 1 calves penned
+[16:34:58] [Server thread/INFO] (Kindred) Drover ranch: A pair of cows close by and the food to breed them: a ranch: cows at -2546124, -53, 6005224
+[16:35:05] [Server thread/INFO] (Kindred) Own ranch: COW at -2546124, -53, 6005224; 23 fences; 2 cows and 1 calves penned
+[16:46:27] [Server thread/INFO] (Kindred) Drover ranch: A pair of cows close by and the food to breed them: a ranch: cows at -767744, -53, -14385359
+[16:46:35] [Server thread/INFO] (Kindred) Own ranch: COW at -767744, -53, -14385359; 23 fences; 2 cows and 1 calves penned
+# Before the stray fixes (90eaccf): 1 of 3 passed; the second cow 43 blocks off, out of reach
+# Control (the ranch decision off): fails
+failure message="(-12603670, -60, -2854369) A cow ranch of its own begun: Optional.empty /  / Iron tools first: a house takes over two hundred stone
+# Crash found on 02c8b64 (3 of 3 runs): the base decision's caller asked the build runner with no build
+Caused by: java.lang.NullPointerException: Cannot invoke "dev.kindred.fabric.BuildRunner.next(dev.kindred.fabric.NativePlayerBody, dev.kindred.fabric.BuildRunner$Supply)" because "build" is null
+
+# Seeds earned from grass (2026-11-06, 7f0dccd and 4093138): NativeOwnRanchGameTests with NativeRanchGameTests alone, 3 runs then 5 runs, 4 of 4 each but one (the cow ranch, once)
+[01:05:27] [Server thread/INFO] (Kindred) Henwife ranch: A pair of chickens close by; seeds first, from the grass
+[01:05:28] [Server thread/INFO] (Kindred) Henwife ranch: Seeds enough for the chickens
+[01:05:35] [Server thread/INFO] (Kindred) Own ranch with earned seeds: 2 chickens and 1 chicks penned; 0 seeds left
+[01:06:16] [Server thread/INFO] (Kindred) Henwife ranch: A pair of chickens close by; seeds first, from the grass
+[01:06:17] [Server thread/INFO] (Kindred) Henwife ranch: Seeds enough for the chickens
+[01:06:23] [Server thread/INFO] (Kindred) Own ranch with earned seeds: 2 chickens and 1 chicks penned; 0 seeds left
+[01:07:03] [Server thread/INFO] (Kindred) Henwife ranch: A pair of chickens close by; seeds first, from the grass
+[01:07:03] [Server thread/INFO] (Kindred) Henwife ranch: Seeds enough for the chickens
+[01:07:11] [Server thread/INFO] (Kindred) Own ranch with earned seeds: 2 chickens and 1 chicks penned; 0 seeds left
+[01:07:48] [Server thread/INFO] (Kindred) Henwife ranch: A pair of chickens close by; seeds first, from the grass
+[01:07:49] [Server thread/INFO] (Kindred) Henwife ranch: Seeds enough for the chickens
+[01:07:56] [Server thread/INFO] (Kindred) Own ranch with earned seeds: 2 chickens and 1 chicks penned; 0 seeds left
+[01:08:36] [Server thread/INFO] (Kindred) Henwife ranch: A pair of chickens close by; seeds first, from the grass
+[01:08:36] [Server thread/INFO] (Kindred) Henwife ranch: Seeds enough for the chickens
+[01:08:44] [Server thread/INFO] (Kindred) Own ranch with earned seeds: 2 chickens and 1 chicks penned; 0 seeds left
+# Control (the seeds not earned): fails
+failure message="(5618855, -60, 762813) A chicken ranch of its own begun: Optional.empty / No pair of animals seen near home to keep / Iron tools first: a house takes over two hundred stone / seeds -
+# The cow ranch's one failure in eight runs (7f0dccd, run 3 of 3)
+failure message="(-14916564, -60, -6883720) Two wheat fed: 8 left
+
+# Wheat grown for cows and sheep (2026-11-08, 26301ef): NativeOwnRanchGameTests with NativeRanchGameTests and NativeCompoundGameTests alone, 3 runs, 11 of 11 each
+[12:37:50] [Server thread/INFO] (Kindred) Granger ranch: A pair of cows close by; 2 wheat first, grown from seeds
+[12:37:52] [Server thread/INFO] (Kindred) Granger ranch: Wheat enough: 4
+[12:38:00] [Server thread/INFO] (Kindred) Own ranch with grown wheat: 2 cows and 1 calves penned; plot sown again 4 of 4
+[12:47:11] [Server thread/INFO] (Kindred) Granger ranch: A pair of cows close by; 2 wheat first, grown from seeds
+[12:47:13] [Server thread/INFO] (Kindred) Granger ranch: Wheat enough: 4
+[12:47:22] [Server thread/INFO] (Kindred) Own ranch with grown wheat: 2 cows and 1 calves penned; plot sown again 4 of 4
+[12:56:32] [Server thread/INFO] (Kindred) Granger ranch: A pair of cows close by; 2 wheat first, grown from seeds
+[12:56:34] [Server thread/INFO] (Kindred) Granger ranch: Wheat enough: 4
+[12:56:46] [Server thread/INFO] (Kindred) Own ranch with grown wheat: 2 cows and 1 calves penned; plot sown again 4 of 4
+# Control (the wheat not grown): fails
+(8390914, -60, -1710801) Its plot sown: Optional.empty, 0 of 4 / No pair of animals seen near home to keep / -
+# Before the fixes: the hoe never made (twelve tables set down round the player, none found by the shared-budget scan), tills refused 5,092 times out of reach; then on 1efb6ff run 1 of 3: one table spot refused 1,890 times, and the cows out of sight by the harvest
+# A pen per kind (2026-11-08, a60daed, claude/modes-1108-9): NativeOwnRanchGameTests.withItsCowsPennedItKeepsAPairOfSheepInAPenOfTheirOwn, run 1 of 3
+[13:52:04] [Server thread/INFO] (Kindred) Shepherd ranch: A pair of sheep close by and the food to breed them: a ranch: sheep at -6154669, -53, -11957012
+[13:52:10] [Server thread/INFO] (Kindred) Shepherd ranch: A young sheep born in the pen
+[13:52:10] [Server thread/INFO] (Kindred) Own pens: [Pen[dimension=minecraft:overworld, x=-6154660, y=-53, z=-11956987, kind=COW, complete=true], Pen[dimension=minecraft:overworld, x=-6154669, y=-53, z=-11957012, kind=SHEEP, complete=true]]; 2 sheep and 1 lambs penned
+# Control (the kinds it keeps not passed to the choice): fails 3 of 3
+(-8762418, -60, -7937145) For the sheep, not cows twice: Pen[dimension=minecraft:overworld, x=-8762365, y=-53, z=-7937103, kind=COW, complete=false]
+# Before the fixture's cow pen was moved into sight, the control passed 3 of 3 (the penned cows unseen behind the cabin): the fixture did not test the change, and was fixed
+# More than a pair per pen, and no drop it cannot climb back (2026-11-08, faec0c5, claude/modes-1108-10)
+[17:06:11] [Server thread/INFO] (Kindred) Herder ranch: The cows in its pen ready to breed again: a bigger herd: cows at -5914467, -53, -4758921
+[17:06:12] [Server thread/INFO] (Kindred) Own herd: [Pen[dimension=minecraft:overworld, x=-5914467, y=-53, z=-4758921, kind=COW, complete=true, ranAt=70017]]; 2 cows and 2 calves penned
+[17:08:33] [Server thread/INFO] (Kindred) Ranch, one sunken: 1 penned; cows from the pen's post: Daisy 2, 0, 5; Bess 18, -3, 4; 
+# Controls: breed-again off, NativeOwnRanchGameTests.itsCowPenRunOnce... fails 3 of 3
+(-7466367, -60, -13366134) Its cow pen taken up again: [Pen[dimension=minecraft:overworld, x=-7466305, y=-53, z=-13366067, kind=COW, complete=true, ranAt=1765]] / No pair of animals seen near home to keep / Iron tools first: a house takes over two hundred stone
+# fall cap and refusal off, NativeRanchGameTests.oneOfThePairDown... fails 3 of 3
+(-13986148, -60, 14801627) Never down off the field: -3 below it, at 18, -3, 5 from the pen's post
+# Horses tamed, saddled and ridden (2026-11-08, ddc70cd, claude/modes-1108-11): NativeHorseGameTests, 3 runs
+[18:09:14] [Server thread/INFO] (Kindred) Horse tamed after 5 mounts
+[18:09:15] [Server thread/INFO] (Kindred) Horse ridden 10.3 blocks in 28 ticks
+[18:09:40] [Server thread/INFO] (Kindred) Horse tamed after 5 mounts
+[18:09:41] [Server thread/INFO] (Kindred) Horse ridden 36.3 blocks in 78 ticks
+[18:10:06] [Server thread/INFO] (Kindred) Horse tamed after 8 mounts
+[18:10:07] [Server thread/INFO] (Kindred) Horse ridden 25.6 blocks in 61 ticks
+# Control (the horse's server-side movement off): fails 3 of 3
+(4857024, -60, -10105877) Ridden across the field: 14.0 from the field's edge, 0.0 ridden
+# Ranch flakes root-caused (2026-11-08, 5c4acc7, claude/modes-1108-13): NativeRanchGameTests + NativeOwnRanchGameTests alone
+Before, on 165066c (with #52): 8 runs, 4 failed: sheep given up behind the far fence (2); a chicken 3 down off the field; the plot resown 3 of 4 then the cows bred again
+[18:53:12] [Server thread/INFO] (Kindred) Ranch leaving at 11409125, -53, 10935079: leaving the pen; standing at Pos[x=11409128, y=-53, z=10935082], it saw [cow at 11409126,-53,10935083, cow at 11409127,-53,10935083, cow (young) at 11409126,-53,10935083]
+After: 5 runs on e90abe0, 4 clean (the fifth: the new sunken fixture's penned cow grazed into the patch, fixed); 3 runs on 5c4acc7, 8 of 8 each
+# A horse of its own (2026-11-08, 165066c, claude/modes-1108-12): NativeHorseGameTests.withItsCabinStanding..., 3 runs
+[18:18:46] [Server thread/INFO] (Kindred) Own horse: abceee7c-82db-4862-a035-14ae33fd9bbf, tame true, saddled true; A horse of its own, tamed and saddled
+[18:19:57] [Server thread/INFO] (Kindred) Own horse: 6c710622-7a21-46b0-8433-47b9f33c8244, tame true, saddled true; A horse of its own, tamed and saddled
+[18:21:13] [Server thread/INFO] (Kindred) Own horse: 9210cffa-20f9-4fc2-a8d0-2d6068fad1da, tame true, saddled true; No pair of animals seen near home to keep
+# Control (horseDecision off): fails 3 of 3
+(3878718, -60, 125400) A horse of its own kept: No pair of animals seen near home to keep / Iron tools first: a house takes over two hundred stone; tame false, temper 0

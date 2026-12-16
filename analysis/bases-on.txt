@@ -1,0 +1,5 @@
+A1-true: claims 0 (audit 0), holders 0 {}; walks refused 133/150 (89%); asked below the surface 82 (refused 81, completed 1); at the surface refused 52, completed 16; distinct refused targets 123; deaths 1; median y below 62
+A2-true: claims 6 (audit 6), holders 2 {'Sol': 3, 'Echo': 3}; walks refused 114/145 (79%); asked below the surface 47 (refused 47, completed 0); at the surface refused 67, completed 31; distinct refused targets 108; deaths 1; median y below 65
+B1-true: claims 9 (audit 9), holders 3 {'Sol': 3, 'Kindred': 3, 'Echo': 3}; walks refused 118/149 (79%); asked below the surface 84 (refused 83, completed 1); at the surface refused 35, completed 30; distinct refused targets 109; deaths 8; median y below 71
+B2-true: claims 9 (audit 9), holders 3 {'Sol': 3, 'Kindred': 3, 'Echo': 3}; walks refused 89/129 (69%); asked below the surface 35 (refused 35, completed 0); at the surface refused 54, completed 40; distinct refused targets 80; deaths 8; median y below 56
+pooled: {'claims': 24, 'holders': 8, 'blocked': 454, 'walks': 573, 'below': 248, 'belowBlocked': 246, 'atBlocked': 208, 'targets': 420, 'deaths': 18} refused 79%

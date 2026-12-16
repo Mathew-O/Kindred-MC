@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "dev.kindred.fabric.audit",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "GameTestStateMixin",
+    "WorldWriteMixin",
+    "StructureTestListenerMixin",
+    "PlayerInteractionMixin",
+    "ItemLeaveMixin",
+    "ItemEntityAccess",
+    "LecternGoneMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

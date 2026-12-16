@@ -1,0 +1,167 @@
+# Scoring a build: the evaluation engine (F-26)
+
+Three scripts, Python 3 standard library only, run a build of Kindred MC unattended on many seeds and score it.
+
+| Script | What it does |
+| --- | --- |
+| `run.py` | Builds a git ref (or takes a built jar), and for each seed starts a fresh Fabric server in `run/eval/<build>/<seed>/` with the jar and the pinned Fabric API, its world from the seed and `KINDRED_EVAL` set to the scenario. The mod plays the scenario with no one at the console and stops the server; the script keeps the server's whole console (`console.txt`), `latest.log`, `eval-result.json` and the jar's name (in `run.json`), and removes the world. With `--keep-world` it keeps the world's region files as the run left them (`world-kept/`), so a stuck place can be staged from its own ground, and the world's companion database (`world-kept/kindred/companions.sqlite` with its WAL), to measure what the World Record and the ledgers hold; and the run's players' own saves (`world-kept/playerdata/<uuid>.dat`, one for each player the result names, matched by `usercache.json`; every save there is when either file is missing), so a stuck place can be staged with what its player really carried (F-26d). It also keeps what a restart of the world needs: `level.dat` (world time, gamerules, spawn), the world's `data/`, and Kindred's `memory/`, `mode.properties` and `edits.properties`, each when the run had one, so a kept world can be started again as the server left it (M-06k8). All of it is for diagnosis only. A stopped `run.py` stops its servers: on SIGTERM, SIGINT or any other exit it sends each running server SIGTERM, gives it 60 s, then kills it, and prints one line for each (`seed 101: server stopped (pid N) on run.py's SIGTERM`); it then exits 128 plus the signal's number. A server left running would keep playing and, with a model key, keep spending. A stop that hangs (M-06k4a): where a server's console has stood at `Saving worlds` 120 s with no `All dimensions are saved`, three thread dumps 10 s apart and the world's file times (`level.dat`, `session.lock`, the region files, the companion database) go to the seed's `stall/` folder, kept with its log, and at 600 s the server is killed, its result already written (`seed 101: its stop hung 600 s at "Saving worlds"; killed`). It is counted, not silent: the seed's `run.json` carries `stopHung` (`killedAfter`, `dumps`), and `score.py`'s summary says "Seed 101: stop hung past Saving worlds, killed at 600 s, dumps in stall/". |
+| `score.py` | Turns a build's results into `summary.md` and `summary.json`: per seed and per player the stage reached, the time to each stage, deaths a game hour by cause, stuck spells and stuck game minutes (three for each spell, the watchdog's minutes of no progress before it gives a spot up), rescue plans and how many got the player out, `RunMetrics`' measures (from `console.txt`, the whole run: `latest.log` starts again at midnight), tokens, and the social lanes' lines (between AI players, said first to people, a meeting noted with nobody to hear) with the lines a game minute (E-51, E-53); then medians and ranges across the seeds. A time to a stage is over every seed, a seed that never reached the stage counted as later than any that did, so its median or the top of its range can read "not reached". A run some of whose starters never came into the world is named and left out, and a seed run on another jar than its build's is said so. Each player's blocks for reconciliation ("Native player … blocked: Native action outcome requires reconciliation") are counted apart from stuck minutes, so the exit measure stays comparable: `blockedForReconciliation`, `blockedMinutes` (from the block to its next completed action, or the run's end, in game minutes) and each block's tick and reason, with the team's figures in the summary (E-40). |
+| `compare.py` | Puts two builds' summaries side by side on the seeds both ran. First, paired by seed (F-26c): for the portal, the Nether, stuck minutes, deaths an hour and the minutes to an iron pickaxe and to the portal (a seed that never reached a stage counted as the run's length), each seed's difference, how many seeds it helped and hurt, the median difference with a bootstrap 95% interval, and an exact two-sided sign test. Then the unpaired ranges, a difference worth noting only when they do not overlap. An older build with only a `summary.md` is read from its per-seed table (furthest stage, deaths an hour, stuck spells), with no times to a stage. |
+
+```
+tools/eval/run.py --ref HEAD --seeds 101,102,103,104,105,106,107,108,109,110 --scenario "goal=nether; ticks=144000" --parallel 2
+tools/eval/score.py run/eval/<build>
+tools/eval/compare.py run/eval/<old>/summary.json run/eval/<new>/summary.json --out compare.md
+```
+
+## A simulated run (F-28)
+
+`companion-sim` writes each of its runs as `run.py` keeps a server's: `<pack>/<seed>/eval-result.json` and
+`latest.log`. So `score.py run/sim/<pack>` scores a scenario pack as it scores a build, `RunMetrics` included, and the
+summary says the build is `sim`. A simulated run tests the players' decisions and plans, not their execution; see the
+operator guide.
+
+## The scenario
+
+`KINDRED_EVAL` is `key=value` pairs separated by `;`. Anything else is not an evaluation run; a person runs it by hand.
+
+| Key | Values | Default |
+| --- | --- | --- |
+| `starters` | Kindred, Sol, Echo, comma-separated | all three |
+| `goal` | `nether`, `end`, `dragon`, `none` | `nether` |
+| `edits` | `on`, `off` (the players may break and place blocks) | `on` |
+| `ticks` | 1 to 10,000,000 (144,000 is two game hours) | 144000 |
+| `sprint` | `on`, `off` (`/tick sprint` the ticks) | `on` |
+| `strategist` | `on`, `off` | `off` |
+| `voice` | `on`, `off` | `off` |
+| `keep` | `inventory`, `none` (the `keepInventory` rule) | `none` |
+| `lessons` | `on`, `off` (the players' own lessons from their deaths, E-46) | `on` |
+| `atlas` | `on`, `off` (the players' atlas of the world, F-30) | `on` |
+| `rescue` | `on`, `off` (a stuck player asks the strategist for a way out, F-29; only with `strategist=on`) | `on` |
+| `advice` | `on`, `off` (the strategist's advice; with `strategist=on`, `advice=off` asks it for rescue plans alone) | `on` |
+| `mode` | `survival`, `factions` (a faction world the starters joined, M-06i; its locked rules audited from the World Record at the end) | `survival` |
+| `players` | more AI players by name beside the starters, comma-separated (3 to 16 letters, digits or `_`; native players with no preset) | none |
+| `founders` | with `mode=factions`, how many of the players (the starters first, in order) are set to found a faction and invite, the others to wait to be asked | 0 |
+| `sleep` | `on`, `off` (E-70a's nights: home by dusk, the bed it carries, a bed as a standing want; `off` keeps the nights as they were before it, for a clean comparison) | `on` |
+
+- **Earned or staged.** A run is earned only when nothing in it is handed out or kept: the starters spawn with empty
+  inventories, edits are on under the roaming policy, and `keep=none`. Every other run is staged, and the summary says
+  so at the top. A staged run is not earned progress. A run on a server that allowed free travel or free items
+  (`/aiplayer teleport|freeitems allow`) at any point is never earned: `eval-result.json` records both under `policy`,
+  `score.py` names the seed, and `compare.py` refuses the comparison, so no ladder counts a teleport or a free item.
+- **The model players.** `strategist=on` needs the strategist configured as in play (`KINDRED_STRATEGIST=on` and a key
+  in your environment); `run.py` passes the key and the `KINDRED_STRATEGIST*` settings to a server only when its
+  scenario says `strategist=on` or `voice=on`, and never writes them to a file. The voice has no switch of its own: it
+  speaks only when spoken to, through the strategist, so in a run with no people it is rarely asked. A run that asks
+  for either with none configured says so in its result's `build` field.
+  - The release jar `run.py --ref` builds does not carry the Anthropic SDK, so a run reaches Anthropic's server through
+    the compatible route. Give these to the one `run.py` process, on its command line:
+    `KINDRED_STRATEGIST=on`, `KINDRED_STRATEGIST_PROVIDER=openai-compatible`,
+    `KINDRED_STRATEGIST_BASE_URL=https://api.anthropic.com/v1`, `KINDRED_STRATEGIST_MODEL` set to the default in
+    `ClaudeStrategist.DEFAULT_MODEL` (the compatible route has none of its own), and the key as
+    `KINDRED_STRATEGIST_API_KEY`. With the provider named, `ANTHROPIC_API_KEY` is not read.
+  - Before a whole arm, check one short seed: its console says "Kindred strategist on:", a spell is followed by a rescue
+    asked for, and its `eval-result.json` counts tokens. Two arms on 8 November ran with the strategist off because only
+    `ANTHROPIC_API_KEY` was set: no plans and no tokens on any seed.
+- **The dragon.** `goal=dragon` is refused, as in play, unless the dragon fight is on in the server's edit policy
+  (`/aiplayer dragonfight on`); the run does not turn it on.
+
+## What a run writes
+
+`logs/eval-result.json`, per player (every tick counted from the run's start, when the goals were set): the first tick it reached each stage (first wooden tool, stone tools, iron ingot,
+iron pickaxe, diamond, obsidian, portal lit, Nether entered, blaze rods, eyes, stronghold, End, dragon), every death
+(the tick, the cause as the game records it, x y z, light level, time of day, dimension, hunger, under the sky or not,
+the goal's stage, the stance and habits in force, the task it was on), every stuck spell (when the campaign's watchdog
+gave a spot up), every rescue plan (F-29: when, and its line, `rescue: <steps> -> unstuck`, `-> failed: <why>` or
+`-> refused: <why>`), the model tokens it used, and its chunk-loads (chunks that came into its loaded area, the square
+the server's view distance keeps round it, counted once a game second) and chunk-minutes (those chunks times the
+minutes held; E-70a), and its bridge blocks and the seconds its bridge runs took (`bridgeBlocks`, `bridgeSeconds`,
+over every `native_bridge` run, whether it reached its end or stopped short; E-71a); and the scenario, earned or staged, the seed, the ticks run, whether the run ran all its ticks, and
+`days`, the Overworld's days that passed over the run (a night slept through passes in moments). `score.py` reports
+the chunk counts per game hour of ticks, deaths and stuck minutes per game day as well as per game hour, and bridge
+blocks a second, per player and for the team, where it bridged at all. Stages are seen once a game second from the player's inventory and dimension, and from the
+cast and the portal's lighting as they complete; a frame's obsidian is cast where it stands and never held.
+
+## A faction world (M-06i)
+
+`mode=factions` plays the run in a faction world, under the settings in the server's
+`config/kindred/factions.properties` (the defaults when it is not there).
+- The world's mode is set to Factions once every starter is in the world, as an operator's choice would set it: each
+  starter's playstyle, the territory guard and the borders. The spawn hub is made a safe zone, its lighthouse not
+  built.
+- The starters then play it on their own, with nothing staged. A starter with a goal (`goal=nether` and so on) works
+  at that too. `goal=none` leaves them to the faction world alone.
+- At the end, the run reads the World Record back and audits it against the locked rules:
+  - every claim and capture is decided again by the same rules from the state just before it;
+  - no player is killed inside a safe zone;
+  - every coin balance follows from the one before and never goes below zero;
+  - coins come into being only as starting coins or a market sale;
+  - the auction house only moves or destroys coins;
+  - every sale has its seller's intent, not cancelled;
+  - nothing from the auction house is handed over twice.
+- The result is written into `eval-result.json` as `factions`: `audited`, a `note` when it could not run, `counts`
+  (events, factions, claims, captures, sales, purchases, listings, deliveries, deaths, kills) and `violations` (each
+  rule broken, with its event). `score.py` adds the audit's table to `summary.md`.
+- `founders=N` sets each player's bounded traits as its administrator may set them: the first N to found at once and to
+  invite the players they meet (initiative 80, sociability 60), the others to wait to be asked and to join (20, 70).
+  Everything else is the players' own: who meets whom, who asks, and who joins whom (an invited player joins the faction
+  with the fewest members that asked it).
+- A run with more than three players in all needs the server to allow them: `--policy maxNativePlayers=8` writes that
+  line into each server's `world/kindred/edits.properties` before it starts (the server's own policy; default 3, at
+  most 12). Without it the first three are made and the run notes that the others did not come.
+- The mode is not yet an operator's choice (`GameModes` keeps it unplayable until M-06i is complete). The run sets it
+  for itself.
+
+```
+tools/eval/run.py --ref HEAD --seeds 101,102,103,104,105,106,107,108,109,110 --scenario "goal=none; mode=factions; ticks=288000" --parallel 2
+tools/eval/run.py --ref HEAD --seeds 101,102,103 --policy maxNativePlayers=8 --parallel 1 \
+    --scenario "starters=Kindred,Sol,Echo; players=Ada,Bram,Cleo,Dara,Eli; founders=3; goal=none; mode=factions; ticks=72000"
+```
+
+Every run's result now also carries the server's load (`server`: the mean tick over the run from the server's own
+last-hundred mean, taken once a game second; the worst tick and when it fell, in ticks into the run (`tickMsWorstAt`);
+how many of the run's ticks took over 50 and over 200 ms (`ticksOver50ms`, `ticksOver200ms`), each tick counted once
+and the set-up before the run's start not counted; the heap at most), and `score.py` adds a table of it. An autosave
+falls every 6,000 ticks and its time counts in its tick, so a worst tick at a multiple of 6,000 is the save. That
+is the measurement a larger run is qualified by. Run such a run one server at a time (`--parallel 1`), so no other
+server shares its cores.
+
+## Stuck spells and deaths by kind (F-26c)
+
+`score.py` puts every stuck spell and every death in a bucket and prints the build's distribution in `summary.md` (and
+`stuckKinds` and `deathKinds` in `summary.json`, per player and for the build). The rules are tables at the top of the
+script, `STUCK_RULES` and `DEATH_RULES`, tested by `python3 -m unittest discover -s tools/eval`.
+
+- **A death** goes to the first rule it matches: lava, drowning, fall (by the game's cause), starving with a mob near
+  (a mob killed it at hunger 6 or less), cornered (a mob killed it while it was backing off, taking cover or holing up),
+  dark melee (a mob that does not shoot killed it at light 7 or less), else other.
+- **A stuck spell** is read from the player's last 60 console lines before the watchdog gave the spot up (its "Goal made
+  no progress ... near" line there, or the spell's tick placed on the console's clock): the bucket whose lines match most
+  often, at least three times, of water loop, no walkable route (BLOCKED lines only), the same refusal repeated, hole or
+  pit, hemmed in. Failing those, ordinary work that went on through the spell (`STUCK_QUIET_RULES`): waiting for daylight
+  or a teammate, or mining for a find. Failing those, a busy-work loop when one step, its numbers aside, came six times or
+  more; else other. A run with no console has its spells counted as unmatched.
+
+## Conventions
+
+- **Ten seeds or more.** The same seed never plays the same way twice. A comparison needs ten seeds at the least, and
+  every summary prints medians and ranges, never a single number; a difference is worth noting only when the ranges do
+  not overlap.
+- **Summaries only.** Results go under `docs/evidence/eval/` as `summary.md` files, no logs; the tracker cites them as
+  it cites any evidence.
+- **Cores and memory.** Each server wants about 3 GB of heap and a core or more. On four cores and 15 GB, up to three
+  at a time (`--parallel 3`). Watch the pace in the run's own lines ("ticks run N, T s" for each seed): if a server falls under 20 ticks a second, go back to two.
+  Nothing else should run on the cores meanwhile, or the runs take longer.
+- **The server.** `run.py` fetches the Fabric server launcher once into `run/eval/cache/` at the pinned loader version,
+  and uses the vanilla server jar from Loom's cache (or Mojang's, fetched once). It needs the network the first time.
+  Loom's `runServer` is the fallback with no network: copy the scenario into its environment by hand.
+- **What `RunMetrics` measures.** Its windows (ten minutes for a repeated failure, five for work resumed) are read from
+  the log's clock, so on a sprinted run they cover more game time than on a played one; compare sprinted runs with
+  sprinted runs.
+
+## Rescue recipes (F-29d)
+
+Each run keeps its server's rescue recipes beside its result (`rescue-recipes.json`), with its `stuck` replays under
+`replays/`. `--recipes <run folder>` starts each seed's world with the file that seed kept in that folder, and
+`--recipes <file>` starts every world with one file: the way to measure a second run with the recipes carried over.
+`tools/eval/seeds-20.txt` is F-29e's twenty seeds.
