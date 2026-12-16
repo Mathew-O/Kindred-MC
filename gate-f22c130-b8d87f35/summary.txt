@@ -5,3 +5,12 @@ branch-1 (b8d87f35): 27 min, 115 required tests failed, attempt 1
   branch-1     253  Branch mine for iron: advance
   branch-1      64  Tunnel for water (on along its own): advance
   branch-1      56  Tunnel past liquid toward lava: advance
+branch-1 pushed: 386a8ac8
+branch-2 (b8d87f35): 27 min, 117 required tests failed, attempt 1
+  branch-2 instant advances 1293 in 102 player-seconds; all advances 4699
+  branch-2     544  Branch mine for lava: advance
+  branch-2     338  dig toward elsewhere: advance
+  branch-2     203  Branch mine for iron: advance
+  branch-2     142  Tunnel for water (on along its own): advance
+  branch-2      50  Tunnel past liquid toward lava: advance
+  branch-2      16  Tunnel for coal: advance
