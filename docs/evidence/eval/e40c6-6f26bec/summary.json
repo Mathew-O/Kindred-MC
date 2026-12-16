@@ -1,0 +1,714 @@
+{
+ "build": "e40c6-6f26bec",
+ "jar": null,
+ "otherJars": {},
+ "seeds": [
+  "101",
+  "202"
+ ],
+ "missing": [],
+ "short": {},
+ "freeSwitches": {},
+ "kinds": [
+  "earned"
+ ],
+ "scenarios": [
+  "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on"
+ ],
+ "team": {
+  "teamFurthestIndex": {
+   "median": 6.5,
+   "min": 6,
+   "max": 7,
+   "n": 2
+  },
+  "teamDeathsPerHour": {
+   "median": 0.38,
+   "min": 0.25,
+   "max": 0.5,
+   "n": 2
+  },
+  "stuckSpells": {
+   "median": 18.5,
+   "min": 12,
+   "max": 25,
+   "n": 2
+  },
+  "stuckMinutes": {
+   "median": 55.5,
+   "min": 36,
+   "max": 75,
+   "n": 2
+  },
+  "blockedForReconciliation": {
+   "median": 0.0,
+   "min": 0,
+   "max": 0,
+   "n": 2
+  },
+  "blockedMinutes": {
+   "median": 0.0,
+   "min": 0,
+   "max": 0,
+   "n": 2
+  },
+  "rescues": {
+   "median": 0.0,
+   "min": 0,
+   "max": 0,
+   "n": 2
+  },
+  "rescuesUnstuck": {
+   "median": 0.0,
+   "min": 0,
+   "max": 0,
+   "n": 2
+  },
+  "rescueAsks": {
+   "median": 0.0,
+   "min": 0,
+   "max": 0,
+   "n": 2
+  },
+  "rescueSpells": {
+   "median": 0.0,
+   "min": 0,
+   "max": 0,
+   "n": 2
+  },
+  "rescueSpellsOut": {
+   "median": 0.0,
+   "min": 0,
+   "max": 0,
+   "n": 2
+  },
+  "rescueRounds": {
+   "median": 0.0,
+   "min": 0,
+   "max": 0,
+   "n": 2
+  },
+  "recipesTried": {
+   "median": 0.0,
+   "min": 0,
+   "max": 0,
+   "n": 2
+  },
+  "spellsOutByRecipe": {
+   "median": 0.0,
+   "min": 0,
+   "max": 0,
+   "n": 2
+  },
+  "askSeconds": null,
+  "askSecondsPooled": null,
+  "tokens": {
+   "median": 0.0,
+   "min": 0,
+   "max": 0,
+   "n": 2
+  },
+  "linesPerMinute": {
+   "median": 0.0,
+   "min": 0.0,
+   "max": 0.0,
+   "n": 2
+  },
+  "talkLines": {
+   "median": 0.0,
+   "min": 0,
+   "max": 0,
+   "n": 2
+  },
+  "unaskedLines": {
+   "median": 0.0,
+   "min": 0,
+   "max": 0,
+   "n": 2
+  },
+  "silentMeetings": {
+   "median": 0.0,
+   "min": 0,
+   "max": 0,
+   "n": 2
+  },
+  "days": {
+   "median": 12.62,
+   "min": 12.0,
+   "max": 13.25,
+   "n": 2
+  },
+  "teamDeathsPerDay": {
+   "median": 0.11,
+   "min": 0.08,
+   "max": 0.15,
+   "n": 2
+  },
+  "teamStuckMinutesPerDay": {
+   "median": 4.49,
+   "min": 2.72,
+   "max": 6.25,
+   "n": 2
+  },
+  "teamChunkLoadsPerHour": {
+   "median": 6991.1,
+   "min": 5450.2,
+   "max": 8532.0,
+   "n": 2
+  },
+  "teamChunkMinutesPerHour": {
+   "median": 52018.2,
+   "min": 52017.6,
+   "max": 52018.8,
+   "n": 2
+  },
+  "teamBridgeBlocksPerSecond": {
+   "median": 1.97,
+   "min": 1.97,
+   "max": 1.97,
+   "n": 1
+  },
+  "minutesTo_wooden_tool": {
+   "median": 0.9,
+   "min": 0.8,
+   "max": 1.0,
+   "n": 2,
+   "reached": 2
+  },
+  "reached_wooden_tool": 2,
+  "minutesTo_stone_tools": {
+   "median": 4.5,
+   "min": 1.2,
+   "max": 7.8,
+   "n": 2,
+   "reached": 2
+  },
+  "reached_stone_tools": 2,
+  "minutesTo_iron_ingot": {
+   "median": 10.2,
+   "min": 5.8,
+   "max": 14.6,
+   "n": 2,
+   "reached": 2
+  },
+  "reached_iron_ingot": 2,
+  "minutesTo_iron_pickaxe": {
+   "median": 27.7,
+   "min": 15.9,
+   "max": 39.5,
+   "n": 2,
+   "reached": 2
+  },
+  "reached_iron_pickaxe": 2,
+  "minutesTo_diamond": {
+   "median": 57.85,
+   "min": 43.5,
+   "max": 72.2,
+   "n": 2,
+   "reached": 2
+  },
+  "reached_diamond": 2,
+  "minutesTo_obsidian": {
+   "median": 58.35,
+   "min": 46.6,
+   "max": 70.1,
+   "n": 2,
+   "reached": 2
+  },
+  "reached_obsidian": 2,
+  "minutesTo_portal_lit": {
+   "median": 60.2,
+   "min": 48.9,
+   "max": 71.5,
+   "n": 2,
+   "reached": 2
+  },
+  "reached_portal_lit": 2,
+  "minutesTo_nether_entered": {
+   "median": null,
+   "min": 72.3,
+   "max": null,
+   "n": 2,
+   "reached": 1
+  },
+  "reached_nether_entered": 1,
+  "minutesTo_blaze_rods": {
+   "median": null,
+   "min": null,
+   "max": null,
+   "n": 2,
+   "reached": 0
+  },
+  "reached_blaze_rods": 0,
+  "minutesTo_eyes": {
+   "median": null,
+   "min": null,
+   "max": null,
+   "n": 2,
+   "reached": 0
+  },
+  "reached_eyes": 0,
+  "minutesTo_stronghold": {
+   "median": null,
+   "min": null,
+   "max": null,
+   "n": 2,
+   "reached": 0
+  },
+  "reached_stronghold": 0,
+  "minutesTo_end": {
+   "median": null,
+   "min": null,
+   "max": null,
+   "n": 2,
+   "reached": 0
+  },
+  "reached_end": 0,
+  "minutesTo_dragon": {
+   "median": null,
+   "min": null,
+   "max": null,
+   "n": 2,
+   "reached": 0
+  },
+  "reached_dragon": 0
+ },
+ "deathCauses": {
+  "skeleton": 2,
+  "hoglin": 1
+ },
+ "stuckKinds": {
+  "water loop": 0,
+  "no walkable route": 6,
+  "refused target repeated": 0,
+  "hole or pit": 28,
+  "hemmed in": 1,
+  "waiting for daylight or a teammate": 2,
+  "mining for a find": 0,
+  "busy-work loop": 0,
+  "other": 0,
+  "unmatched": 0
+ },
+ "deathKinds": {
+  "lava": 0,
+  "drowning": 0,
+  "fall": 0,
+  "starving with a mob near": 1,
+  "cornered": 1,
+  "dark melee": 0,
+  "other": 1
+ },
+ "perSeed": {
+  "101": {
+   "complete": true,
+   "ticksRun": 288000,
+   "hours": 4.0,
+   "chatter": {
+    "talkLines": 0,
+    "unaskedLines": 0,
+    "silentMeetings": 0,
+    "linesPerMinute": 0.0
+   },
+   "factions": null,
+   "server": {
+    "tickMsMean": 14.06,
+    "tickMsWorst": 1563.55,
+    "tickMsWorstAt": 1,
+    "ticksOver50ms": 649,
+    "ticksOver200ms": 44,
+    "heapMbMax": 1074,
+    "samples": 14400
+   },
+   "teamFurthest": "portal_lit",
+   "teamFurthestIndex": 6,
+   "teamDeathsPerHour": 0.25,
+   "players": {
+    "Kindred": {
+     "furthest": "iron_pickaxe",
+     "furthestIndex": 3,
+     "minutesTo": {
+      "wooden_tool": 0.8,
+      "stone_tools": 1.2,
+      "iron_ingot": 7.7,
+      "iron_pickaxe": 18.8
+     },
+     "deaths": 0,
+     "deathsPerHour": 0.0,
+     "causes": {},
+     "stuckSpells": 25,
+     "stuckMinutes": 75,
+     "rescues": 0,
+     "rescuesUnstuck": 0,
+     "rescueAsks": 0,
+     "askSeconds": [],
+     "rescueSpells": 0,
+     "rescueSpellsOut": 0,
+     "rescueRounds": 0,
+     "recipesTried": 0,
+     "spellsOutByRecipe": 0,
+     "tokens": 0,
+     "metrics": null,
+     "chunkLoads": 24051,
+     "chunkMinutes": 69360.0,
+     "chunkLoadsPerHour": 6012.8,
+     "chunkMinutesPerHour": 17340.0,
+     "bridgeBlocks": 0,
+     "bridgeSeconds": 0.0,
+     "deathKinds": {
+      "lava": 0,
+      "drowning": 0,
+      "fall": 0,
+      "starving with a mob near": 0,
+      "cornered": 0,
+      "dark melee": 0,
+      "other": 0
+     },
+     "stuckKinds": {
+      "water loop": 0,
+      "no walkable route": 3,
+      "refused target repeated": 0,
+      "hole or pit": 21,
+      "hemmed in": 0,
+      "waiting for daylight or a teammate": 1,
+      "mining for a find": 0,
+      "busy-work loop": 0,
+      "other": 0,
+      "unmatched": 0
+     },
+     "blockedForReconciliation": 0,
+     "blockedMinutes": 0
+    },
+    "Sol": {
+     "furthest": "portal_lit",
+     "furthestIndex": 6,
+     "minutesTo": {
+      "wooden_tool": 1.5,
+      "stone_tools": 1.9,
+      "iron_ingot": 5.8,
+      "iron_pickaxe": 26.2,
+      "obsidian": 46.6,
+      "portal_lit": 48.9
+     },
+     "deaths": 0,
+     "deathsPerHour": 0.0,
+     "causes": {},
+     "stuckSpells": 0,
+     "stuckMinutes": 0,
+     "rescues": 0,
+     "rescuesUnstuck": 0,
+     "rescueAsks": 0,
+     "askSeconds": [],
+     "rescueSpells": 0,
+     "rescueSpellsOut": 0,
+     "rescueRounds": 0,
+     "recipesTried": 0,
+     "spellsOutByRecipe": 0,
+     "tokens": 0,
+     "metrics": null,
+     "chunkLoads": 2511,
+     "chunkMinutes": 69360.0,
+     "chunkLoadsPerHour": 627.8,
+     "chunkMinutesPerHour": 17340.0,
+     "bridgeBlocks": 0,
+     "bridgeSeconds": 0.0,
+     "deathKinds": {
+      "lava": 0,
+      "drowning": 0,
+      "fall": 0,
+      "starving with a mob near": 0,
+      "cornered": 0,
+      "dark melee": 0,
+      "other": 0
+     },
+     "stuckKinds": {
+      "water loop": 0,
+      "no walkable route": 0,
+      "refused target repeated": 0,
+      "hole or pit": 0,
+      "hemmed in": 0,
+      "waiting for daylight or a teammate": 0,
+      "mining for a find": 0,
+      "busy-work loop": 0,
+      "other": 0,
+      "unmatched": 0
+     },
+     "blockedForReconciliation": 0,
+     "blockedMinutes": 0
+    },
+    "Echo": {
+     "furthest": "obsidian",
+     "furthestIndex": 5,
+     "minutesTo": {
+      "wooden_tool": 0.9,
+      "stone_tools": 1.8,
+      "iron_ingot": 7.1,
+      "iron_pickaxe": 15.9,
+      "diamond": 43.5,
+      "obsidian": 61.8
+     },
+     "deaths": 1,
+     "deathsPerHour": 0.25,
+     "causes": {
+      "skeleton": 1
+     },
+     "stuckSpells": 0,
+     "stuckMinutes": 0,
+     "rescues": 0,
+     "rescuesUnstuck": 0,
+     "rescueAsks": 0,
+     "askSeconds": [],
+     "rescueSpells": 0,
+     "rescueSpellsOut": 0,
+     "rescueRounds": 0,
+     "recipesTried": 0,
+     "spellsOutByRecipe": 0,
+     "tokens": 0,
+     "metrics": null,
+     "chunkLoads": 7566,
+     "chunkMinutes": 69355.2,
+     "chunkLoadsPerHour": 1891.5,
+     "chunkMinutesPerHour": 17338.8,
+     "bridgeBlocks": 0,
+     "bridgeSeconds": 0.0,
+     "deathKinds": {
+      "lava": 0,
+      "drowning": 0,
+      "fall": 0,
+      "starving with a mob near": 0,
+      "cornered": 1,
+      "dark melee": 0,
+      "other": 0
+     },
+     "stuckKinds": {
+      "water loop": 0,
+      "no walkable route": 0,
+      "refused target repeated": 0,
+      "hole or pit": 0,
+      "hemmed in": 0,
+      "waiting for daylight or a teammate": 0,
+      "mining for a find": 0,
+      "busy-work loop": 0,
+      "other": 0,
+      "unmatched": 0
+     },
+     "blockedForReconciliation": 0,
+     "blockedMinutes": 0
+    }
+   },
+   "days": 12.0,
+   "teamDeathsPerDay": 0.08,
+   "teamStuckMinutesPerDay": 6.25,
+   "teamChunkLoadsPerHour": 8532.0,
+   "teamChunkMinutesPerHour": 52018.8
+  },
+  "202": {
+   "complete": true,
+   "ticksRun": 288000,
+   "hours": 4.0,
+   "chatter": {
+    "talkLines": 0,
+    "unaskedLines": 0,
+    "silentMeetings": 0,
+    "linesPerMinute": 0.0
+   },
+   "factions": null,
+   "server": {
+    "tickMsMean": 16.97,
+    "tickMsWorst": 3206.19,
+    "tickMsWorstAt": 86753,
+    "ticksOver50ms": 2037,
+    "ticksOver200ms": 47,
+    "heapMbMax": 1243,
+    "samples": 14400
+   },
+   "teamFurthest": "nether_entered",
+   "teamFurthestIndex": 7,
+   "teamDeathsPerHour": 0.5,
+   "players": {
+    "Kindred": {
+     "furthest": "obsidian",
+     "furthestIndex": 5,
+     "minutesTo": {
+      "wooden_tool": 43.8,
+      "stone_tools": 44.3,
+      "iron_ingot": 49.9,
+      "iron_pickaxe": 102.3,
+      "obsidian": 219.8
+     },
+     "deaths": 1,
+     "deathsPerHour": 0.25,
+     "causes": {
+      "skeleton": 1
+     },
+     "stuckSpells": 7,
+     "stuckMinutes": 21,
+     "rescues": 0,
+     "rescuesUnstuck": 0,
+     "rescueAsks": 0,
+     "askSeconds": [],
+     "rescueSpells": 0,
+     "rescueSpellsOut": 0,
+     "rescueRounds": 0,
+     "recipesTried": 0,
+     "spellsOutByRecipe": 0,
+     "tokens": 0,
+     "metrics": null,
+     "chunkLoads": 12059,
+     "chunkMinutes": 69355.2,
+     "chunkLoadsPerHour": 3014.8,
+     "chunkMinutesPerHour": 17338.8,
+     "bridgeBlocks": 26,
+     "bridgeSeconds": 12.3,
+     "bridgeBlocksPerSecond": 2.11,
+     "deathKinds": {
+      "lava": 0,
+      "drowning": 0,
+      "fall": 0,
+      "starving with a mob near": 0,
+      "cornered": 0,
+      "dark melee": 0,
+      "other": 1
+     },
+     "stuckKinds": {
+      "water loop": 0,
+      "no walkable route": 0,
+      "refused target repeated": 0,
+      "hole or pit": 6,
+      "hemmed in": 1,
+      "waiting for daylight or a teammate": 0,
+      "mining for a find": 0,
+      "busy-work loop": 0,
+      "other": 0,
+      "unmatched": 0
+     },
+     "blockedForReconciliation": 0,
+     "blockedMinutes": 0
+    },
+    "Sol": {
+     "furthest": "nether_entered",
+     "furthestIndex": 7,
+     "minutesTo": {
+      "wooden_tool": 1.0,
+      "stone_tools": 7.8,
+      "iron_ingot": 21.0,
+      "iron_pickaxe": 39.5,
+      "obsidian": 70.1,
+      "portal_lit": 71.5,
+      "nether_entered": 72.3
+     },
+     "deaths": 1,
+     "deathsPerHour": 0.25,
+     "causes": {
+      "hoglin": 1
+     },
+     "stuckSpells": 2,
+     "stuckMinutes": 6,
+     "rescues": 0,
+     "rescuesUnstuck": 0,
+     "rescueAsks": 0,
+     "askSeconds": [],
+     "rescueSpells": 0,
+     "rescueSpellsOut": 0,
+     "rescueRounds": 0,
+     "recipesTried": 0,
+     "spellsOutByRecipe": 0,
+     "tokens": 0,
+     "metrics": null,
+     "chunkLoads": 5434,
+     "chunkMinutes": 69355.2,
+     "chunkLoadsPerHour": 1358.5,
+     "chunkMinutesPerHour": 17338.8,
+     "bridgeBlocks": 6,
+     "bridgeSeconds": 4.5,
+     "bridgeBlocksPerSecond": 1.33,
+     "deathKinds": {
+      "lava": 0,
+      "drowning": 0,
+      "fall": 0,
+      "starving with a mob near": 1,
+      "cornered": 0,
+      "dark melee": 0,
+      "other": 0
+     },
+     "stuckKinds": {
+      "water loop": 0,
+      "no walkable route": 2,
+      "refused target repeated": 0,
+      "hole or pit": 0,
+      "hemmed in": 0,
+      "waiting for daylight or a teammate": 0,
+      "mining for a find": 0,
+      "busy-work loop": 0,
+      "other": 0,
+      "unmatched": 0
+     },
+     "blockedForReconciliation": 0,
+     "blockedMinutes": 0
+    },
+    "Echo": {
+     "furthest": "diamond",
+     "furthestIndex": 4,
+     "minutesTo": {
+      "wooden_tool": 10.0,
+      "stone_tools": 10.9,
+      "iron_ingot": 14.6,
+      "iron_pickaxe": 54.0,
+      "diamond": 72.2
+     },
+     "deaths": 0,
+     "deathsPerHour": 0.0,
+     "causes": {},
+     "stuckSpells": 3,
+     "stuckMinutes": 9,
+     "rescues": 0,
+     "rescuesUnstuck": 0,
+     "rescueAsks": 0,
+     "askSeconds": [],
+     "rescueSpells": 0,
+     "rescueSpellsOut": 0,
+     "rescueRounds": 0,
+     "recipesTried": 0,
+     "spellsOutByRecipe": 0,
+     "tokens": 0,
+     "metrics": null,
+     "chunkLoads": 4308,
+     "chunkMinutes": 69360.0,
+     "chunkLoadsPerHour": 1077.0,
+     "chunkMinutesPerHour": 17340.0,
+     "bridgeBlocks": 15,
+     "bridgeSeconds": 7.0,
+     "bridgeBlocksPerSecond": 2.14,
+     "deathKinds": {
+      "lava": 0,
+      "drowning": 0,
+      "fall": 0,
+      "starving with a mob near": 0,
+      "cornered": 0,
+      "dark melee": 0,
+      "other": 0
+     },
+     "stuckKinds": {
+      "water loop": 0,
+      "no walkable route": 1,
+      "refused target repeated": 0,
+      "hole or pit": 1,
+      "hemmed in": 0,
+      "waiting for daylight or a teammate": 1,
+      "mining for a find": 0,
+      "busy-work loop": 0,
+      "other": 0,
+      "unmatched": 0
+     },
+     "blockedForReconciliation": 0,
+     "blockedMinutes": 0
+    }
+   },
+   "days": 13.248,
+   "teamDeathsPerDay": 0.15,
+   "teamStuckMinutesPerDay": 2.72,
+   "teamChunkLoadsPerHour": 5450.2,
+   "teamChunkMinutesPerHour": 52017.6,
+   "teamBridgeBlocksPerSecond": 1.97
+  }
+ }
+}
