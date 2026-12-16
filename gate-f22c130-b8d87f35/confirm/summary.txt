@@ -94,3 +94,9 @@ branch f29e-on-4h-8675309-echo-88079 2: 2 FAIL
 main f29e-on-4h-8675309-echo-88079 2: 2 FAIL
 branch f29e-on-4h-8675309-echo-88079 3: 2 pass
 main f29e-on-4h-8675309-echo-88079 3: 2 FAIL
+branch f29e-on-891567637-kindred-93075 1: 2 pass
+main f29e-on-891567637-kindred-93075 1: 2 pass
+branch f29e-on-891567637-kindred-93075 2: 2 FAIL
+main f29e-on-891567637-kindred-93075 2: 2 FAIL
+branch f29e-on-891567637-kindred-93075 3: 2 pass
+main f29e-on-891567637-kindred-93075 3: 2 pass
