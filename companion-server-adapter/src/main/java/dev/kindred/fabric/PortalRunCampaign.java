@@ -7927,7 +7927,11 @@ final class PortalRunCampaign {
      */
     private boolean cornered(ServerPlayerEntity player) {
         var hoglin = hoglinAfter(player);
-        if (hoglin != null && player.squaredDistanceTo(hoglin) <= HOGLIN_CLOSE * HOGLIN_CLOSE && !outOfReach(player, hoglin)) return true;
+        // Struck by it within the last five seconds (vanilla keeps a player's attacker that long), it is in its reach whatever
+        // the height: two up, a hoglin 1.8 across still struck the fixture's player between its blows, and read as out of
+        // reach there, the fight was broken off a second time (F-25c6i).
+        if (hoglin != null && player.squaredDistanceTo(hoglin) <= HOGLIN_CLOSE * HOGLIN_CLOSE
+                && (!outOfReach(player, hoglin) || player.getAttacker() == hoglin)) return true;
         // Backing off from it has already gained nothing (A1): as good as no way off.
         return onFootInReach(player) != null && (lastTick < backOffGainlessUntil || backOffEndedAt > Long.MIN_VALUE
                 && lastTick - backOffEndedAt <= GAINLESS_CATCH || backOff(player).isEmpty());
