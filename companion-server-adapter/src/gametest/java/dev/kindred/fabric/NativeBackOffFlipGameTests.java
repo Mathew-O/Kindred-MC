@@ -28,6 +28,11 @@ public class NativeBackOffFlipGameTests implements FabricGameTest {
      * back-off to end as walked, as in the scenes, and shade so the zombies keep after it. All of it inside the plot.
      */
     private static void arena(TestContext context) {
+        // Kept, and put back as the test ends (F-22c104a1): its floor's lower layer lies a block under the plot, where the
+        // test server neither clears nor restores, and 3,721 blocks of stone were left there for the tests after it (CI on
+        // #540: "it set 3721 blocks, 0 in ground it keeps").
+        FixtureGround.keep(context, context.getAbsolutePos(new net.minecraft.util.math.BlockPos(MID - 30, 0, MID - 30)),
+                context.getAbsolutePos(new net.minecraft.util.math.BlockPos(MID + 30, 6, MID + 30)));
         for (int x = MID - 30; x <= MID + 30; x++) for (int z = MID - 30; z <= MID + 30; z++) {
             context.setBlockState(x, 0, z, Blocks.STONE);
             context.setBlockState(x, 1, z, Blocks.STONE);
@@ -225,6 +230,68 @@ public class NativeBackOffFlipGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     context.assertTrue(fought[0], "Caught as it backed off again, it fought with its sword within three seconds ("
                             + after[0] + "; " + trail + ")");
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /**
+     * F-22c104a1, STAGED: the second-zombie test's flake, made certain. Its second zombie is set on the very line from the
+     * first through the player, behind it, and the back-off's way off is the sum of a step away from each mob after it: two
+     * on one line, one each side, sum to nothing, and the back-off was not given. With neither yet in reach, nothing else
+     * was, and the player went back to its work at five health with a zombie closing (CI on #540, job 153156423569: "Gather
+     * logs" with a zombie 2.8 off, killed). Staged: health 5, a sword, one zombie ten blocks north and one four south, exactly
+     * on a line through the player, held where they stand. Its first step is a defence: a back-off or a fight.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "backOffFlipPinched", tickLimit = 800)
+    public void pinchedBetweenTwoZombiesOnOneLineItStillDefends(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        var server = context.getWorld().getServer();
+        var difficulty = server.getSaveProperties().getDifficulty();
+        FixtureGround.whenDone(context, () -> server.setDifficulty(difficulty, true));
+        server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        net.minecraft.entity.mob.ZombieEntity[] zombies = new net.minecraft.entity.mob.ZombieEntity[2];
+        String[] first = {null};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> {
+                    arena(context);
+                    f.runtime.createNative(f.source, "Pinched");
+                })
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    var at = context.getAbsolutePos(new net.minecraft.util.math.BlockPos(MID, 2, MID));
+                    f.player().refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+                    f.player().setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround()
+                        && f.player().getBlockPos().equals(context.getAbsolutePos(new net.minecraft.util.math.BlockPos(MID, 2, MID))), "Standing in the arena"))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    player.getInventory().setStack(0, new ItemStack(Items.COOKED_PORKCHOP, 3));
+                    player.getInventory().setStack(1, new ItemStack(Items.IRON_SWORD));
+                    player.getInventory().selectedSlot = 1;
+                    player.setHealth(5);
+                    player.getHungerManager().setFoodLevel(16);
+                    player.getHungerManager().setSaturationLevel(0);
+                    // Exactly on one line through the player, one each side; held where they stand.
+                    zombies[0] = zombie(context, player, context.getRelative(new net.minecraft.util.math.Vec3d(player.getX(), player.getY(), player.getZ() - 10)));
+                    zombies[1] = zombie(context, player, context.getRelative(new net.minecraft.util.math.Vec3d(player.getX(), player.getY(), player.getZ() + 4)));
+                    for (var zombie : zombies) zombie.setAiDisabled(true);
+                    context.getWorld().setTimeOfDay(14000);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(14000);
+                    String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    if (first[0] == null && progress != null && !progress.isEmpty() && !progress.startsWith("Starting")) first[0] = progress;
+                    context.assertTrue(first[0] != null, "Its first step");
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("Pinched: its first step {}", first[0]);
+                    context.assertTrue(first[0].contains("Back off") || first[0].contains("Fight"),
+                            "Pinched between two zombies on one line at five health, its first step is a defence: " + first[0]);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))

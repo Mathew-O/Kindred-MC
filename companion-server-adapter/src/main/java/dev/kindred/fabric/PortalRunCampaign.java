@@ -7941,7 +7941,31 @@ final class PortalRunCampaign {
         if (hunters.isEmpty()) return Optional.empty();
         Vec3d away = Vec3d.ZERO;
         for (HostileEntity mob : hunters) away = away.add(player.getPos().subtract(mob.getPos()).normalize());
-        if (away.lengthSquared() < 1.0E-4) return Optional.empty();
+        if (away.lengthSquared() < 1.0E-4) {
+            // Pinched on one line, a mob each side: the steps away cancel. Before, no back-off was given, and with neither
+            // in reach nothing else was: the second-zombie fixture's player went back to its work at five health with a
+            // zombie closing (CI on #540; it passed alone, where the player drifts off the line). Off the line, what is left
+            // of the sum is the step across it, and the passing runs stepped aside so (three of five, 24 to 44 blocks
+            // across); on the line it steps across as well: to the side it can walk, else the side farther from the nearer
+            // mob, else to the left of the way from it (F-22c104a1).
+            HostileEntity nearer = hunters.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
+            Vec3d from = player.getPos().subtract(nearer.getPos());
+            from = new Vec3d(from.x, 0, from.z);
+            if (from.lengthSquared() < 1.0E-6) return Optional.empty();
+            from = from.normalize();
+            Vec3d left = new Vec3d(-from.z, 0, from.x), right = left.negate();
+            var navigator = new NativeNavigator(world);
+            boolean leftWalks = walkable(navigator, player, WayOffHeading.nearest(left.x, left.z));
+            boolean rightWalks = walkable(navigator, player, WayOffHeading.nearest(right.x, right.z));
+            if (leftWalks != rightWalks) away = leftWalks ? left : right;
+            else away = player.getPos().add(right.multiply(3)).squaredDistanceTo(nearer.getPos())
+                    > player.getPos().add(left.multiply(3)).squaredDistanceTo(nearer.getPos()) + 1.0E-6 ? right : left;
+            if (lastTick - pinchedToldAt > PINCHED_SPELL) {
+                KindredMod.LOGGER.info("{} pinched between {} mobs on one line: steps aside to {} degrees (F-22c104a1)", player.getName().getString(),
+                        hunters.size(), Math.round(Math.toDegrees(Math.atan2(away.z, away.x))));
+            }
+            pinchedToldAt = lastTick;
+        }
         String name = Registries.ENTITY_TYPE.getId(hunters.getFirst().getType()).getPath();
         // Back the way it came first, ground it knows it can walk: straight away from the mobs led live run 59 down
         // into a dark cave beyond its staircase, onto a creeper.
@@ -8064,6 +8088,9 @@ final class PortalRunCampaign {
     private boolean wayOffTold;
     /** Whether the last way off was turned for ground rather than straight away. */
     private boolean wayOffTurned;
+    /** When a back-off last found the player pinched on one line (F-22c104a1); a gap this long ends a spell, and its line. */
+    private long pinchedToldAt = Long.MIN_VALUE / 2;
+    static final long PINCHED_SPELL = 200;
     /**
      * How far a turned back-off aims: in f29e-on-505-echo-43893 a turned back-off at ten carried the player sixteen to
      * twenty blocks across a cave with the zombie keeping pace and striking, where straight away ended at the wall in three
