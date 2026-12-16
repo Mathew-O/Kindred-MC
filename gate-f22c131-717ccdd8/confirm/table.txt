@@ -1,0 +1,58 @@
+diag-holepit-079bdc2-404-echo-72860 | branch ppp | main ppp | averted,stuck [(0, 0), (2, 0), (2, 0)] | cleared
+e40a13-fe2ba3b-505-kindred-76991 | branch pFF | main FFF | averted,stuck [(0, 0), (0, 0), (0, 0)] | cleared
+   b2: Replay 1: died again, as it did (Kindred was slain by Zombie)
+   b3: Replay 1: died again, as it did (Kindred was slain by Zombie)
+   m1: Replay 1: died again, as it did (Kindred was slain by Zombie)
+   m2: Replay 1: died again, as it did (Kindred was slain by Zombie)
+   m3: Replay 1: died again, as it did (Kindred was slain by Zombie)
+e40a14-80b7150-31102026-sol-78892 | branch FFF | main FFp | averted,stuck [(1, 0), (2, 0), (0, 0)] | cleared
+   b1: Replay 1: died again, as it did (Sol was slain by Zombie)
+   b2: Replay 1: died again, as it did (Sol was slain by Zombie)
+   b3: Replay 1: died again, as it did (Sol was slain by Zombie)
+   m1: Replay 1: died again, as it did (Sol was slain by Zombie)
+   m2: Replay 1: died again, as it did (Sol was slain by Zombie)
+e40a16-922f4fd-101-echo-57638 | branch FFF | main FFF | averted,stuck [(0, 0), (0, 0), (0, 0)] | cleared
+   b1: Replay 1: died again, as it did (Echo was slain by Zombie)
+   b2: Replay 1: died again, as it did (Echo was slain by Zombie)
+   b3: Replay 1: died again, as it did (Echo was slain by Zombie)
+   m1: Replay 1: died again, as it did (Echo was slain by Zombie)
+   m2: Replay 1: died again, as it did (Echo was slain by Zombie)
+   m3: Replay 1: died again, as it did (Echo was slain by Zombie)
+e40a17-7bc5b42-8675309-sol-7023 | branch ppp | main Fpp | averted,stuck [(4, 5), (4, 5), (2, 5)] | cleared
+   m1: Replay 1: died again, as it did (Sol was slain by Zombie)
+e40a20-79a9aad-31102026-echo-102580 | branch FFF | main ppp | averted,stuck [(2, 0), (2, 0), (2, 0)] | CONFIRMED
+   b1: Replay 1: still in its stuck spell after 3600 ticks (out of its 8 blocks only for the last 914)
+   b2: Replay 1: still in its stuck spell after 3600 ticks (out of its 8 blocks only for the last 954)
+   b3: Replay 1: still in its stuck spell after 3600 ticks (out of its 8 blocks only for the last 955)
+e40a20-79a9aad-31102026-echo-82240 | branch pFp | main Fpp | averted,stuck [(0, 0), (0, 0), (1, 0)] | cleared
+   b2: Replay 1: still in its stuck spell after 3600 ticks
+   m1: Replay 1: still in its stuck spell after 3600 ticks (out of its 8 blocks only for the last 453)
+e40a20-79a9aad-31102026-sol-97112 | branch FFF | main ppF | averted,stuck [(2, 1), (0, 1), (4, 0)] | CONFIRMED
+   b1: Replay 1: died again, as it did (Sol was blown up by Creeper)
+   b2: Replay 1: died again, as it did (Sol was blown up by Creeper)
+   b3: Replay 1: died again, as it did (Sol was blown up by Creeper)
+   m3: Replay 1: died again, as it did (Sol was blown up by Creeper)
+e40a20-79a9aad-8675309-kindred-90640 | branch pFp | main pFF | averted,stuck [(0, 0), (0, 0), (0, 0)] | cleared
+   b2: Replay 1: still in its stuck spell after 3600 ticks (out of its 8 blocks only for the last 66)
+   m2: Replay 1: still in its stuck spell after 3600 ticks (out of its 8 blocks only for the last 790)
+   m3: Replay 1: died again, as it did (no progress for 3600 ticks)
+e40c1-eed2dc5-101-sol-29848 | branch pFp | main pFF | averted,stuck [(3, 0), (0, 0), (3, 0)] | cleared
+   b2: Replay 1: died again, as it did (Sol was slain by Spider)
+   m2: Replay 1: died again, as it did (Sol was slain by Spider)
+   m3: Replay 1: died again, as it did (Sol was slain by Spider)
+e40c1-eed2dc5-8675309-sol-114191 | branch FFF | main FFF | averted,stuck [(0, 0), (0, 0), (0, 0)] | cleared
+   b1: Replay 1: died again, as it did (Sol was slain by Zombie)
+   b2: Replay 1: died again, as it did (Sol was slain by Zombie)
+   b3: Replay 1: died again, as it did (Sol was slain by Zombie)
+   m1: Replay 1: died again, as it did (Sol was slain by Zombie)
+   m2: Replay 1: died again, as it did (Sol was slain by Zombie)
+   m3: Replay 1: died again, as it did (Sol was slain by Zombie)
+f29e-on-4h-20261030-sol-170874 | branch pFF | main ppp | averted,stuck [(1, 0), (2, 0), (1, 0)] | CONFIRMED
+   b2: Replay 1: died again, as it did (Sol was slain by Zombie)
+   b3: Replay 1: died again, as it did (Sol was slain by Zombie)
+f29e-on-4h-8675309-echo-88079 | branch FFp | main FFF | averted,stuck [(2, 0), (1, 0), (1, 0)] | cleared
+   b1: Replay 1: died again, as it did (Echo was shot by Skeleton)
+   b2: Replay 1: died again, as it did (Echo was shot by Skeleton)
+   m1: Replay 1: died again, as it did (Echo was shot by Skeleton)
+   m2: Replay 1: died again, as it did (Echo was shot by Skeleton)
+   m3: Replay 1: died again, as it did (Echo was shot by Skeleton)
