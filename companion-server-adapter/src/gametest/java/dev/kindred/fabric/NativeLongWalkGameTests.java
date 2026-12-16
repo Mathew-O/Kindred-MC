@@ -18,6 +18,12 @@ import net.minecraft.util.math.Vec3d;
  * 41 ticks (some 12 blocks). Each such count used one of the walk's four replans, and the fifth ended the walk
  * BLOCKED some 60 blocks along an open way. This is NativeToldLavaGameTests' corner walk's BLOCKED partway along its
  * open passage (F-22c131).
+ *
+ * The control: the same walk, its body held where it stands ten blocks in (the fixture puts it back each tick, as a body
+ * jammed against what its route does not show would be). It never reaches another waypoint, so the check still counts it
+ * stuck every 41 ticks, and its fifth count ends the walk BLOCKED: the same before the fix and after. A wall put down in
+ * the hallway would not do for this control: the walk's look ahead sees a wall and plans round or gives up before the
+ * stuck check is reached.
  */
 public final class NativeLongWalkGameTests implements FabricGameTest {
     /**
@@ -26,15 +32,29 @@ public final class NativeLongWalkGameTests implements FabricGameTest {
      */
     private static final int HALL = 95;
 
+    /** Where the control holds its body: this many blocks along the hallway. */
+    private static final int HELD_AT = 10;
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "longWalk", tickLimit = 1400)
     public void aLongStraightOpenHallwayIsWalkedToItsEndNotBlocked(TestContext context) {
+        walk(context, "Strider", false);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "longWalkHeld", tickLimit = 1400)
+    public void aWalkHeldWhereItStandsIsStillCountedStuckAndEndsBlocked(TestContext context) {
+        walk(context, "Holder", true);
+    }
+
+    /** The hallway walked; {@code held}, its body held where it stands {@link #HELD_AT} blocks in. */
+    private static void walk(TestContext context, String name, boolean held) {
         var f = new NativePaidSkillsGameTests.Fixture(context);
         BlockPos[] origin = new BlockPos[1];
-        int[] logged = {0};
+        int[] logged = {0}, heldFor = {-1};
+        Vec3d[] holdAt = {null};
         // 95 blocks at a walk is some 450 ticks; the limit leaves room for the walk's own start.
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, "Strider"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
@@ -64,12 +84,31 @@ public final class NativeLongWalkGameTests implements FabricGameTest {
                 })
                 // The walk under way, then over: a few ticks for it to start before its end is waited for.
                 .createAndAdd(() -> context.assertTrue(f.runtime.nativeActivityStatus(Actor.console(), f.id).work().contains("native_goto"), "Walking"))
-                .createAndAdd(() -> context.assertTrue(f.runtime.nativeActivityStatus(Actor.console(), f.id).phase().equals("IDLE"), "The walk ended"))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    // The control: from ten blocks in, put back where it was held each tick, its way still open ahead.
+                    if (held && holdAt[0] == null && player.getX() - origin[0].getX() >= HELD_AT) holdAt[0] = player.getPos();
+                    if (holdAt[0] != null) {
+                        heldFor[0]++;
+                        player.requestTeleport(holdAt[0].x, holdAt[0].y, holdAt[0].z);
+                        player.setVelocity(Vec3d.ZERO);
+                    }
+                    context.assertTrue(f.runtime.nativeActivityStatus(Actor.console(), f.id).phase().equals("IDLE"), "The walk ended");
+                })
                 .createAndAdd(() -> {
                     var activity = f.runtime.nativeActivityStatus(Actor.console(), f.id);
                     var player = f.player();
                     String where = String.format(java.util.Locale.ROOT, "%.1f of %d blocks along", player.getX() - origin[0].getX() - 0.5, HALL);
-                    if (logged[0]++ == 0) KindredMod.LOGGER.info("Long walk: {}, {}", where, activity.work());
+                    if (logged[0]++ == 0) KindredMod.LOGGER.info("Long walk{}: {}, {}", held ? " (held after " + heldFor[0] + " ticks)" : "", where, activity.work());
+                    if (held) {
+                        context.assertTrue(holdAt[0] != null, "Held ten blocks in: " + where);
+                        context.assertTrue(activity.work().startsWith("Blocked: Route to") && activity.work().contains("is blocked"),
+                                "A held walk still ends BLOCKED by its stuck check: " + activity.work() + ", " + where);
+                        // Its five counts of 41 ticks: the first may have begun before it was held (before the fix the count
+                        // ran on through the waypoints it walked), the other four all while held. Well inside 400 in all.
+                        context.assertTrue(heldFor[0] >= 4 * 41 && heldFor[0] <= 400, "Ended after its stuck counts, held " + heldFor[0] + " ticks");
+                        return;
+                    }
                     context.assertTrue(activity.work().startsWith("Completed native_goto"), "Walked to the end, not blocked: " + activity.work() + ", " + where);
                     context.assertTrue(player.getBlockPos().getSquaredDistance(origin[0].add(HALL, 0, 0)) <= 4, "At the far end: " + where);
                 })
