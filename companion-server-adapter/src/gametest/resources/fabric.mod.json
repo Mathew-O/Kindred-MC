@@ -181,6 +181,7 @@
       "dev.kindred.fabric.NativeFactionScoutHereGameTests",
       "dev.kindred.fabric.NativeFactionUndergroundGameTests",
       "dev.kindred.fabric.NativeFactionPlateauGameTests",
+      "dev.kindred.fabric.NativeFactionUnseenEndGameTests",
       "dev.kindred.fabric.NativeFactionSummitGameTests",
       "dev.kindred.fabric.NativeFactionLeavesGameTests",
       "dev.kindred.fabric.NativeFactionSurfaceGameTests",
