@@ -1,0 +1,60 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=none; edits=on; ticks=144000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; mode=factions",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 20261030,
+  "ticks": 144000,
+  "ticksRun": 144001,
+  "complete": true,
+  "days": 6.000,
+  "factions": {"audited": true, "note": "", "counts": {"events": 269, "factions": 3, "claims": 6, "captures": 0, "sales": 66, "purchases": 10, "listings": 0, "deliveries": 0, "deaths": 1, "kills": 0}, "violations": []},
+  "items": {"windows": 7209, "gained": 10046, "paid": 10046, "lapsed": 396, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 125.7, "snapshotMicrosMax": 9688.6, "tagMicrosMean": 114.3, "tagMicrosMax": 21454.7, "bySource": {"container.take:furnace": 84, "market.purchase": 55, "pickup:class_2248.method_36993": 8924, "pickup:class_3222.method_7329": 395, "pickup:class_52.method_331": 25, "screen:class_1707": 11, "screen:class_1714": 195, "screen:class_1723": 646, "use:item": 107}, "dropsByOrigin": {"class_1428.method_6007": 137, "class_1540.method_5773": 6, "class_2248.method_36993": 8990, "class_3222.method_7329": 63, "class_52.method_331": 131}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 19.95, "tickMsWorst": 1878.23, "tickMsWorstAt": 140215, "ticksOver50ms": 1512, "ticksOver200ms": 22, "heapMbMax": 1345, "samples": 7200},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 740, "stone_tools": 5020, "iron_ingot": 9220, "iron_pickaxe": 42020, "obsidian": 136052, "portal_lit": 139527, "nether_entered": 140220},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 32800, "x": 32, "y": 19, "z": -358, "attempt": 1}, {"tick": 36620, "x": 23, "y": 19, "z": -349, "attempt": 2}, {"tick": 111900, "x": -44, "y": 34, "z": -350, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 4041,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 27,
+      "bridgeSeconds": 16.8
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 860, "stone_tools": 3660, "iron_ingot": 13040, "iron_pickaxe": 35260, "obsidian": 91465},
+      "deaths": [
+        {"tick": 92620, "cause": "Sol tried to swim in lava", "x": -6, "y": -56, "z": 98, "light": 15, "timeOfDay": 20782, "dimension": "minecraft:overworld", "hunger": 9, "underSky": false, "stage": "Iron: Cast the portal frame from lava and water - Cast: fill a bucket with lava", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 87400, "x": -1, "y": -54, "z": 64, "attempt": 1}, {"tick": 138100, "x": 328, "y": 38, "z": 337, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 4343,
+      "chunkMinutes": 34675.2,
+      "bridgeBlocks": 1,
+      "bridgeSeconds": 0.6
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1300, "stone_tools": 9400, "iron_ingot": 5440, "iron_pickaxe": 34360, "obsidian": 47427, "portal_lit": 48276},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 4224,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 2,
+      "bridgeSeconds": 2.6
+    }
+  }
+}

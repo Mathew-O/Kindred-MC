@@ -1,0 +1,60 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=none; edits=on; ticks=144000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; mode=factions",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 20261030,
+  "ticks": 144000,
+  "ticksRun": 144001,
+  "complete": true,
+  "days": 6.000,
+  "factions": {"audited": true, "note": "", "counts": {"events": 195, "factions": 3, "claims": 0, "captures": 0, "sales": 41, "purchases": 16, "listings": 0, "deliveries": 0, "deaths": 1, "kills": 0}, "violations": []},
+  "items": {"windows": 7209, "gained": 8332, "paid": 8332, "lapsed": 645, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 126.1, "snapshotMicrosMax": 4216.9, "tagMicrosMean": 115.9, "tagMicrosMax": 12329.5, "bySource": {"container.take:furnace": 64, "market.purchase": 92, "pickup:class_2248.method_36993": 7422, "pickup:class_3222.method_7329": 426, "pickup:class_52.method_331": 36, "screen:class_1714": 241, "screen:class_1723": 622, "use:item": 74}, "dropsByOrigin": {"class_1428.method_6007": 28, "class_1540.method_5773": 6, "class_2248.method_36993": 7490, "class_3222.method_7329": 71, "class_4019.method_18289": 2, "class_52.method_331": 137}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 22.06, "tickMsWorst": 1360.35, "tickMsWorstAt": 88374, "ticksOver50ms": 6556, "ticksOver200ms": 29, "heapMbMax": 1372, "samples": 7200},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 820, "stone_tools": 5480, "iron_ingot": 19160, "iron_pickaxe": 69640},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 57960, "x": 84, "y": 44, "z": -288, "attempt": 1}, {"tick": 75160, "x": 85, "y": 43, "z": -289, "attempt": 1}, {"tick": 79480, "x": 83, "y": 44, "z": -287, "attempt": 2}, {"tick": 99540, "x": 64, "y": 44, "z": -291, "attempt": 3}, {"tick": 114160, "x": 53, "y": 47, "z": -223, "attempt": 4}, {"tick": 119520, "x": 57, "y": 39, "z": -210, "attempt": 5}, {"tick": 134760, "x": 56, "y": 39, "z": -211, "attempt": 6}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 4621,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 8,
+      "bridgeSeconds": 6.3
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 840, "stone_tools": 8400, "iron_ingot": 21680, "iron_pickaxe": 120580},
+      "deaths": [
+        {"tick": 38926, "cause": "Sol was shot by Skeleton", "x": -76, "y": 114, "z": -126, "light": 3, "timeOfDay": 15088, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "Interrupted: Pick up food", "stance": "PRESS_ON", "habits": "[]", "task": "Pick up food"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 134860, "x": 203, "y": 63, "z": -190, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 6315,
+      "chunkMinutes": 34675.2,
+      "bridgeBlocks": 5,
+      "bridgeSeconds": 2.2
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1240, "stone_tools": 5480, "iron_ingot": 8500, "iron_pickaxe": 24920, "obsidian": 68792, "portal_lit": 88373, "nether_entered": 90340},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 28820, "x": 191, "y": 20, "z": 25, "attempt": 1}, {"tick": 65640, "x": 215, "y": -52, "z": 39, "attempt": 2}, {"tick": 72400, "x": 214, "y": -54, "z": 40, "attempt": 1}, {"tick": 77320, "x": 214, "y": -54, "z": 42, "attempt": 2}, {"tick": 82800, "x": 214, "y": -54, "z": 32, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 4719,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 57,
+      "bridgeSeconds": 35.8
+    }
+  }
+}
