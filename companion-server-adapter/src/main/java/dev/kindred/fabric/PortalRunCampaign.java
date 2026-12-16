@@ -9565,9 +9565,10 @@ final class PortalRunCampaign {
      */
     private static boolean struckBackingOff(ServerPlayerEntity player) {
         if (player.hurtTime <= 0 || player.hurtTime > player.maxHurtTime - STRUCK_KEPT_PACE
-                || !(player.getAttacker() instanceof HostileEntity mob)) return false;
-        boolean inReach = mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity)
-                && !(mob instanceof net.minecraft.entity.ai.RangedAttackMob) && player.distanceTo(mob) < 3.0 && player.canSee(mob);
+                || !(player.getAttacker() instanceof MobEntity mob)) return false;
+        // On foot as F-25c6i's one list reads it: for a hostile mob the same as before (not a creeper, not a shooter).
+        boolean inReach = mob.isAlive() && mob.getTarget() == player && Threats.melee(mob)
+                && player.distanceTo(mob) < 3.0 && player.canSee(mob);
         return inReach && armed(player) && (player.getHealth() >= 6 || finishable(player, 5.0) != null);
     }
 

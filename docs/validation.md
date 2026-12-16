@@ -93,7 +93,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 ## A pillar step cut short once its block is down is recorded for what it did (F-25c6c) — 14 November 2026 (`claude/pillar-reconcile-1114`)
 
 - [F-25c6c: the staged fixture (3 of 3 failing before, 3 of 3 passing after), the 14 pillar fixture classes and the corpus gate (0 confirmed)](evidence/F-25c6c.md).
-- [F-25c6i](evidence/F-25c6i.md) (2026-12-16): one threat list for the survival rules (hoglin, slime, magma cube, ghast, shulker and phantom seen) and one health rule for the hoglin fight; `NativeHoglinFlipGameTests` fails on main (4 to 24 break-offs a staging), 24 of 24 here; 15 classes ×3 148 of 148; corpus 309 of 472, 2 confirmed, both cleared; zombie and creeper 0.33 over main's worst, in scenes it never touched.
+- [F-25c6i](evidence/F-25c6i.md) (2026-12-16): one threat list for the survival rules (hoglin, slime, magma cube, ghast, shulker and phantom seen) and one health rule for the hoglin fight; `NativeHoglinFlipGameTests` fails on main (4 to 24 break-offs a staging), 24 of 24 here; 15 classes ×3 148 of 148; corpus 309 of 472, 2 confirmed, both cleared; deaths by death_count.py within main's bar but creeper, drowned and witch 0.33 over, in scenes it never touched; slime deaths 6 to 0.
 
 ## Replay players acting after their own batch: not reproduced, closed (F-27a1) — 14 November 2026 (`claude/harness-bleed-1114`)
 
