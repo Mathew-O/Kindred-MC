@@ -1,2 +1,2 @@
-ls: cannot access 'companion-server-adapter/build/libs/': No such file or directory
-sha256sum: 'companion-server-adapter/build/libs/*.jar': No such file or directory
+kindred-mc-0.1.0-SNAPSHOT.jar
+8e73095adc0a2e1ac25b1f3a9f26a7e1acf9d9b660f07666e69ce2bbe857f8c3  companion-server-adapter/build/libs/kindred-mc-0.1.0-SNAPSHOT.jar
