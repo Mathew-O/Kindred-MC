@@ -70,3 +70,9 @@ branch e40c1-eed2dc5-8675309-sol-114191 2: 2 FAIL
 main e40c1-eed2dc5-8675309-sol-114191 2: 2 FAIL
 branch e40c1-eed2dc5-8675309-sol-114191 3: 2 FAIL
 main e40c1-eed2dc5-8675309-sol-114191 3: 2 FAIL
+branch e40c4-b23acc0-303-kindred-207782 1: 2 FAIL
+main e40c4-b23acc0-303-kindred-207782 1: 2 pass
+branch e40c4-b23acc0-303-kindred-207782 2: 2 pass
+main e40c4-b23acc0-303-kindred-207782 2: 2 pass
+branch e40c4-b23acc0-303-kindred-207782 3: 2 FAIL
+main e40c4-b23acc0-303-kindred-207782 3: 2 pass
