@@ -1,0 +1,8 @@
+main-1 (1edb4e88): 28 min, 119 required tests failed, attempt 1
+  main-1 instant advances 2108 in 152 player-seconds; all advances 5426
+  main-1     663  Branch mine for lava: advance
+  main-1     621  Tunnel past liquid toward lava: advance
+  main-1     525  dig toward elsewhere: advance
+  main-1     220  Branch mine for iron: advance
+  main-1      71  Tunnel for water (on along its own): advance
+  main-1       8  Cut through north for water: advance
