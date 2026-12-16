@@ -2385,6 +2385,11 @@ final class PlayerRuntime {
                         entry.skillId = skill;
                         entry.skillArgs = Map.copyOf(arguments);
                         entry.dispatchSource = proposedBy;
+                        // Where a faction walk was asked from, for its outcome line (F-35i2a): the body's own y and sky.
+                        entry.walkAskedFrom = proposedBy != null && proposedBy.startsWith("factionCandidates")
+                                && entry.nativeBody != null && entry.nativeBody.connected()
+                                ? " (asked at y " + entry.nativeBody.entity().getBlockY() + ", "
+                                + (FactionsPlayer.atSurface(entry.nativeBody.entity()) ? "at the surface" : "below the surface") + ")" : "";
                         entry.nativeTask = task;
                         UUID taskId = entry.currentTaskId != null ? entry.currentTaskId : UUID.randomUUID();
                         entry.lease = entry.runner.start(descriptor, arguments,
@@ -9251,8 +9256,9 @@ final class PlayerRuntime {
                     && entry.runner.reason().filter(r -> r.contains("broke off") || r.contains("Lost sight")).isPresent()) entry.fightStalledAt = server.getTicks();
             // Its label, or the routine that issued it: every outcome says where it came from (M-01).
             String label = outcomeLabel(entry, lifeLabel);
-            KindredMod.LOGGER.info("{} {} {}{}{}", entry.data.displayName(), entry.skillId, state,
-                    entry.runner.reason().map(r -> ": " + r).orElse(""), label.isEmpty() ? "" : " [" + label + "]");
+            KindredMod.LOGGER.info("{} {} {}{}{}{}", entry.data.displayName(), entry.skillId, state,
+                    entry.runner.reason().map(r -> ": " + r).orElse(""), label.isEmpty() ? "" : " [" + label + "]",
+                    factionWalk ? entry.walkAskedFrom : "");
             if ("native_fight".equals(entry.skillId)) KindredMod.LOGGER.info("{} fight ends {}{}: {}", entry.data.displayName(), state,
                     entry.runner.reason().map(r -> " (" + r + ")").orElse(""), fightState(entry.nativeBody == null ? null : entry.nativeBody.entity()));
             if (watch != null) entry.decided(server.getTicks(), entry.skillId + " " + state + entry.runner.reason().map(r -> ": " + r).orElse("")
@@ -20481,6 +20487,8 @@ final class PlayerRuntime {
         private String skillId;
         /** The routine that proposed the running task (M-01), and the one handed to the next dispatch. */
         private String dispatchSource = "", pendingSource;
+        /** A faction walk's body y and sky when it was asked, for its outcome line (F-35i2a); empty for other tasks. */
+        private String walkAskedFrom = "";
         /** The goal's stuck spells already kept as replays (F-27a), so that each is kept once. */
         private int spellsCaptured;
         /** The running skill's arguments, as it was started with them. */

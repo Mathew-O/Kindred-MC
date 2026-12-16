@@ -9550,6 +9550,27 @@ final class PortalRunCampaign {
 
     static final String DEEP_WATER_STOP = "In deep water; up for air first";
 
+    static final String STRUCK_BACKING_OFF = "Struck backing off; fight back";
+
+    /**
+     * Ticks after a blow at which the mob that struck a back-off must still be in reach for the back-off to stop. Measured
+     * on open ground: the sprinting back-off, knocked on by the blow, had the zombie at 3.0 blocks four ticks after it and
+     * 3.4 at five, past its reach; one that kept pace was still 1.1 off.
+     */
+    static final int STRUCK_KEPT_PACE = 5;
+
+    /**
+     * Struck at least {@link #STRUCK_KEPT_PACE} ticks ago by a mob on foot after the player (not a creeper, not a shooter)
+     * that is still in reach and in sight, armed, and at health a fight is kept up at: six, or the mob all but finished.
+     */
+    private static boolean struckBackingOff(ServerPlayerEntity player) {
+        if (player.hurtTime <= 0 || player.hurtTime > player.maxHurtTime - STRUCK_KEPT_PACE
+                || !(player.getAttacker() instanceof HostileEntity mob)) return false;
+        boolean inReach = mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity)
+                && !(mob instanceof net.minecraft.entity.ai.RangedAttackMob) && player.distanceTo(mob) < 3.0 && player.canSee(mob);
+        return inReach && armed(player) && (player.getHealth() >= 6 || finishable(player, 5.0) != null);
+    }
+
     String stopFor(ServerPlayerEntity player, Task running) {
         if (running != null && player.isInsideWall() && !running.label().startsWith("Dig out of")) return "Stuck in a wall; dig out first";
         // Sinking or swimming in a task that will not take it out of the water (a wait, a seal, a fight): up for air first.
@@ -9578,6 +9599,15 @@ final class PortalRunCampaign {
         }
         // A way out asked for: its walk under way stops where it is, as the goal gives out nothing more meanwhile (F-29).
         if (running != null && "native_goto".equals(running.skill()) && holdingForRescue(player)) return "A way out asked for; holding still";
+        // Struck from behind as it backs off by a mob on foot still in reach a few ticks after (it kept pace: a back-off
+        // pulling away from it walks on), the back-off breaks off for the fight, at the same health a fight is kept up at
+        // (six, or the mob all but finished), and it is counted gainless as a back-off that ended with the mob in reach is
+        // (A1), so the next plan fights it rather than back off again. Before, the walk ran on with the mob striking at its
+        // back until it ended (F-22c104a2).
+        if (running != null && running.label().startsWith("Back off") && struckBackingOff(player)) {
+            backOffEndedAt = lastTick;
+            return STRUCK_BACKING_OFF;
+        }
         if (running == null || running.label().startsWith("Back off") || running.label().startsWith("Run from")
                 || running.label().startsWith("Take cover") || running.label().startsWith("Hole up")
                 || running.label().startsWith("Hold the passage") || running.label().startsWith(OUT_OF_REACH)

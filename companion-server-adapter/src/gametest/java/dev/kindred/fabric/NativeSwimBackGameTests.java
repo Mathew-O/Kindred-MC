@@ -29,6 +29,15 @@ import net.minecraft.util.math.BlockPos;
 public final class NativeSwimBackGameTests implements FabricGameTest {
     /** The pool's reach from its middle each way. */
     static final int R = 40;
+    /**
+     * Its own ground, as wide as its pool and its homes (FixtureGround): laid from the 8-wide empty structure, the pool ran
+     * out over the plots tests before it had left, and they were left as they were in it. On main at 1edb4e88 with the
+     * told-lava tests in the same run, 1,210 blocks of their ground lay in the pool, stone its goal walked to and dry
+     * ground within the searches' 16, and STOOD never planned the swim back (CI run 49607928324, and locally).
+     */
+    static final String SEA = "kindred_gametest:sea";
+    /** The pool's middle within {@link #SEA}: the rim 41 west and the CARRIED home's stand 143 east fit inside it. */
+    static final BlockPos MIDDLE = new BlockPos(44, 7, 45);
     /** How far east of the pad the player is set out in the water: past the dry-ground searches' 16. */
     static final int OUT = 34;
     /** How far east of the pool's rim its home is. */
@@ -43,7 +52,7 @@ public final class NativeSwimBackGameTests implements FabricGameTest {
     static final int BOUND = 1200;
 
     /** It stood on the pad, then was set far out: it swims back to the pad and is out of the water within the bound. */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "swimBack", tickLimit = 2400)
+    @GameTest(templateName = SEA, skyAccess = true, batchId = "swimBack", tickLimit = 2400)
     public void farOutWithNoDryGroundInReachItSwimsBackToWhereItStoodDry(TestContext context) {
         run(context, Case.STOOD);
     }
@@ -53,13 +62,13 @@ public final class NativeSwimBackGameTests implements FabricGameTest {
      * its goal started again: it swims back to the pad all the same. On the failing shipped run (M-06m3) faction walks had
      * carried Eli out to sea from land about 220 blocks off its goal's last plan, and no swim back was planned.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "swimBackCarried", tickLimit = 2600)
+    @GameTest(templateName = SEA, skyAccess = true, batchId = "swimBackCarried", tickLimit = 2600)
     public void carriedFromWhereItsGoalLastPlannedItSwimsBackToWhereItStoodDryAllTheSame(TestContext context) {
         run(context, Case.CARRIED);
     }
 
     /** The control: never stood dry since in the water; nothing to swim back to: still in the water at the bound. */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "swimBackNever", tickLimit = 2400)
+    @GameTest(templateName = SEA, skyAccess = true, batchId = "swimBackNever", tickLimit = 2400)
     public void withNowhereItStoodDryItIsStillInTheWaterAsBefore(TestContext context) {
         run(context, Case.NEVER);
     }
@@ -81,7 +90,7 @@ public final class NativeSwimBackGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     world.setTimeOfDay(1000);
                     // p is the top water cell at the pool's middle; the pool's floor is four below it.
-                    BlockPos p = f.player().getBlockPos().up(6);
+                    BlockPos p = context.getAbsolutePos(MIDDLE);
                     at[0] = p;
                     FixtureGround.keep(context, p.add(-R - 1, -5, -R - 1), p.add(R + 1 + home + 2, 4, R + 1));
                     // Home, where its goal starts, well east of the pool: inland, away from the shore it will swim back to,
