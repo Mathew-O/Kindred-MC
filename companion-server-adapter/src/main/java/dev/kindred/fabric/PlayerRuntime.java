@@ -10938,7 +10938,20 @@ final class PlayerRuntime {
         // (F-35h2b). Asked first, a scout's walk took it at nightfall onto Blue's land, where it might dig nothing, and it
         // waited out the night unsheltered (CI GREEN, on main: about one run in ten).
         if (move.kind() != dev.kindred.core.factions.FactionPlay.Kind.DEFEND && nightYield(entry, play, player, tick)) return null;
-        BlockPos to = FactionsPlayer.destination(move, player);
+        boolean[] unseen = new boolean[1];
+        BlockPos to = FactionsPlayer.destination(move, player, unseen);
+        // No ground it sees to stand on at its walk's end (F-35i2a1): no walk asked, nothing refused or set aside; the next
+        // choice at the decision interval, as for an end in open water it saw (below).
+        if (unseen[0]) {
+            if (!move.target().equals(play.unseenLogged)) {
+                play.unseenLogged = move.target();
+                KindredMod.LOGGER.info("{} faction walk withheld: no ground seen to stand on at its end in {} ({} withheld in all)",
+                        player.getName().getString(), move.target(), ++play.unseenEnds);
+            } else play.unseenEnds++;
+            settledInFlight(entry, play, player, move);
+            play.move = null;
+            return null;
+        }
         if (to == null || FactionsPlayer.arrived(move, player, to)) {
             // There: weigh again at once, so a claim or capture is asked where it now stands.
             if (to != null) play.arrivedForTest(tick);

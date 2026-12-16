@@ -150,6 +150,9 @@ final class FactionsPlayer {
     int blockedWalks, refusalsCounted, blockedSettled;
     /** The task id of the faction walk whose move was settled while it ran, if any: for {@link #blockedSettled}. */
     UUID settledWalk;
+    /** Walks withheld for no ground seen at their end (F-35i2a1), and the place last logged, so its line is said once a place. */
+    long unseenEnds;
+    String unseenLogged;
     /** Faction walks that ended, however they ended: asked of the navigator at all (F-35j's fixtures). */
     int walksEnded;
     /** For the fixtures (F-35j1): each faction walk that ended, its target and tick, and each choice's tick; the last 64 of each. */
@@ -326,6 +329,14 @@ final class FactionsPlayer {
 
     /** Where a move goes: the nearest spot just inside its chunk, on the ground, or the faction's home; null when it has nowhere. */
     static BlockPos destination(FactionPlay.Choice move, ServerPlayerEntity player) {
+        return destination(move, player, new boolean[1]);
+    }
+
+    /**
+     * As {@link #destination(FactionPlay.Choice, ServerPlayerEntity)}; {@code unseen[0]} set, and null returned, when its end
+     * is in a loaded chunk and it sees no ground there to stand on, nor any along the way (F-35i2a1).
+     */
+    static BlockPos destination(FactionPlay.Choice move, ServerPlayerEntity player, boolean[] unseen) {
         var world = player.getServerWorld();
         if (move.kind() == FactionPlay.Kind.DEFEND) {
             // A home is "world:x,y,z" as /faction sethome writes it.
@@ -389,6 +400,15 @@ final class FactionsPlayer {
                 if (back == null) back = backAlong(player, x, z, WorldKnowledge.looksOverTheBrink(player, x - player.getX(), z - player.getZ(), BACK_LOOKS));
                 if (back != null) return back;
             }
+            // No ground it sees to stand on at the end, nor along the way (F-35i2a1): no walk, as a player does not set off
+            // for a point it cannot see to stand on. At its own height there the end was in mid-air or inside rock, and no
+            // route reached it from where it stood or a step from it: on Factions seed 109 on main 74513cf4, 35 of 37 faction
+            // walks refused for no route ended on a cell no one could stand on, at its own height 20 to 48 blocks off, and
+            // none of the 34 traced had a route from any cell beside it. Under an overhang or a branch it sees little ahead,
+            // and 93 of 99 walks asked there were refused (the F-35i2 arm, bases on). The place keeps its chances: it may be
+            // seen from elsewhere.
+            unseen[0] = true;
+            return null;
         }
         return new BlockPos(x, y, z);
     }
