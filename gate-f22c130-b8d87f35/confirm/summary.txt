@@ -64,3 +64,9 @@ branch e40a20-79a9aad-707-kindred-42100 2: 2 pass
 main e40a20-79a9aad-707-kindred-42100 2: 2 pass
 branch e40a20-79a9aad-707-kindred-42100 3: 2 FAIL
 main e40a20-79a9aad-707-kindred-42100 3: 2 pass
+branch e40c1-eed2dc5-8675309-sol-114191 1: 2 FAIL
+main e40c1-eed2dc5-8675309-sol-114191 1: 2 FAIL
+branch e40c1-eed2dc5-8675309-sol-114191 2: 2 FAIL
+main e40c1-eed2dc5-8675309-sol-114191 2: 2 FAIL
+branch e40c1-eed2dc5-8675309-sol-114191 3: 2 FAIL
+main e40c1-eed2dc5-8675309-sol-114191 3: 2 FAIL
