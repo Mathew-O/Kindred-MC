@@ -34,3 +34,9 @@ branch e40a20-79a9aad-8675309-kindred-90640 2: 2 FAIL; stuck endings 0; stuck co
 main e40a20-79a9aad-8675309-kindred-90640 2: 2 FAIL; stuck endings 0; stuck counts 0; averted 0
 branch e40a20-79a9aad-8675309-kindred-90640 3: 2 pass; stuck endings 0; stuck counts 0; averted 0
 main e40a20-79a9aad-8675309-kindred-90640 3: 2 FAIL; stuck endings 0; stuck counts 0; averted 0
+branch e40c1-eed2dc5-101-sol-29848 1: 2 pass; stuck endings 0; stuck counts 0; averted 3
+main e40c1-eed2dc5-101-sol-29848 1: 2 pass; stuck endings 0; stuck counts 0; averted 0
+branch e40c1-eed2dc5-101-sol-29848 2: 2 FAIL; stuck endings 0; stuck counts 0; averted 0
+main e40c1-eed2dc5-101-sol-29848 2: 2 FAIL; stuck endings 0; stuck counts 0; averted 0
+branch e40c1-eed2dc5-101-sol-29848 3: 2 pass; stuck endings 0; stuck counts 0; averted 3
+main e40c1-eed2dc5-101-sol-29848 3: 2 FAIL; stuck endings 0; stuck counts 0; averted 0
