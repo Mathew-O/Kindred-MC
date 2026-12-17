@@ -139,8 +139,12 @@ public final class Digger {
     private long settleSince;
     /** Cells it cleared on its way; a pit of its own is filled, not turned from. */
     private final Set<Long> dug = new HashSet<>();
-    /** F-22c130: the cells whose drop refusal has been said, once a cell and at most {@link #DROP_REFUSED_LINES} lines. */
-    private final Set<Long> dropRefusedSaid = new HashSet<>();
+    /**
+     * F-22c130: the cells whose drop refusal has been said, once a cell at each site and at most {@link #DROP_REFUSED_LINES}
+     * lines a site. A set of its own for each site, so a refusal at the face ahead is said even at a cell the tunnel's
+     * refusal has already named: the face ahead's line is the change's whole marker.
+     */
+    private final Set<Long> dropRefusedSaid = new HashSet<>(), faceRefusedSaid = new HashSet<>();
     private static final int DROP_REFUSED_LINES = 64;
     /** Cells its tunnels advanced into. */
     private final Set<Long> tunnelled = new HashSet<>();
@@ -688,7 +692,8 @@ public final class Digger {
      */
     private <T> boolean dropRefused(Body<T> body, Cell cell, String site) {
         boolean refused = dropRefused(body.world(), cell);
-        if (refused && dropRefusedSaid.size() < DROP_REFUSED_LINES && dropRefusedSaid.add(cell.asLong()))
+        Set<Long> said = "face ahead".equals(site) ? faceRefusedSaid : dropRefusedSaid;
+        if (refused && said.size() < DROP_REFUSED_LINES && said.add(cell.asLong()))
             body.diagnostic("F-22c130 drop refused (" + site + ") at " + cell.x() + ", " + cell.y() + ", " + cell.z() + " heading " + heading);
         return refused;
     }
