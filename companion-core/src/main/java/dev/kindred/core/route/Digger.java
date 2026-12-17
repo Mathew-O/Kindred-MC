@@ -526,7 +526,7 @@ public final class Digger {
     public <T> Optional<T> toward(Body<T> body, Cell lava, String label) {
         Cell feet = body.feet();
         int dx = lava.x() - feet.x(), dz = lava.z() - feet.z(), rise = lava.y() + 1 - feet.y();
-        if (dx == 0 && dz == 0) return rise > 0 ? climb(body, label) : rise < 0 ? digDown(body, lava.y() + 1, label) : Optional.empty();
+        if (dx == 0 && dz == 0) return vertical(body, lava.y() + 1, label);
         Side across = dx > 0 ? Side.EAST : Side.WEST, along = dz > 0 ? Side.SOUTH : Side.NORTH;
         boolean xFirst = Math.abs(dx) >= Math.abs(dz);
         Side major = xFirst ? across : along;
@@ -573,6 +573,17 @@ public final class Digger {
             bridgeDrops = false;
             heading = major;
         }
+    }
+
+    /**
+     * Straight up or down toward feet at {@code feetY}, from the column it is to be reached in: a staircase up along the
+     * heading if it is above, one down if it is below, nothing at that level. No tunnel along when the staircase is
+     * refused: the way to a place straight above or below is not along. {@link #toward} uses it in the lava's column, and
+     * the watchdog's move elsewhere in or beside its new place's column (F-25c4do2).
+     */
+    public <T> Optional<T> vertical(Body<T> body, int feetY, String label) {
+        int rise = feetY - body.feet().y();
+        return rise > 0 ? climb(body, label) : rise < 0 ? digDown(body, feetY, label) : Optional.empty();
     }
 
     /** A two-high tunnel forward along the heading, turning where that way is refused. */
