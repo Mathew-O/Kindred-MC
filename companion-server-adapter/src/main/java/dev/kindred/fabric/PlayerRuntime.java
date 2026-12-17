@@ -3725,10 +3725,9 @@ final class PlayerRuntime {
     }
 
     /** As {@link #mobCanReachToEat}, the mob found, or null: what a meal held back is logged with (F-25c4dh4). */
-    static net.minecraft.entity.mob.HostileEntity mobReachingToEat(ServerPlayerEntity player, double range) {
-        for (var mob : player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class,
-                player.getBoundingBox().expand(range, 2, range), m -> m.isAlive() && m.getTarget() == player
-                        && !(m instanceof net.minecraft.entity.ai.RangedAttackMob) && !(m instanceof net.minecraft.entity.mob.CreeperEntity))) {
+    static net.minecraft.entity.mob.MobEntity mobReachingToEat(ServerPlayerEntity player, double range) {
+        for (var mob : Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 2, range),
+                m -> m.isAlive() && m.getTarget() == player && Threats.melee(m), player, "meal held")) {
             double d2 = player.squaredDistanceTo(mob);
             if (d2 > range * range) continue;
             // Within two it can get at the player only if it sees it or a path reaches it: not through a wall (F-25c4dh3).
@@ -3751,8 +3750,8 @@ final class PlayerRuntime {
         if (player == null) return "no body";
         var world = player.getServerWorld();
         var mobs = new java.util.TreeMap<String, Integer>();
-        for (var mob : world.getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class, player.getBoundingBox().expand(8, 4, 8),
-                m -> m.isAlive() && player.squaredDistanceTo(m) <= 8 * 8))
+        for (var mob : Threats.in(world, player.getBoundingBox().expand(8, 4, 8),
+                m -> m.isAlive() && player.squaredDistanceTo(m) <= 8 * 8, player, "fight log"))
             mobs.merge(Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), 1, Integer::sum);
         var hunger = player.getHungerManager();
         BlockPos feet = player.getBlockPos();
@@ -5278,7 +5277,7 @@ final class PlayerRuntime {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         if (player.hurtTime == player.maxHurtTime && player.maxHurtTime > 0 && player.getRecentDamageSource() != null
-                && player.getRecentDamageSource().getAttacker() instanceof net.minecraft.entity.mob.HostileEntity) {
+                && player.getRecentDamageSource().getAttacker() != null && Threats.counted(player.getRecentDamageSource().getAttacker())) {
             entry.atlas.harmed(PortalRunCampaign.place(world, feet), world.isNight(), world.getTime(), 1);
         }
         if (tick % 20 != 0) return;
@@ -6664,8 +6663,8 @@ final class PlayerRuntime {
         entry.homeInReach = dev.kindred.core.survival.Nights.turnForHomeAt(toBed, 0) >= 0;
         boolean carries = player.getInventory().containsAny(stack -> stack.isIn(net.minecraft.registry.tag.ItemTags.BEDS));
         boolean fighting = player.hurtTime > 0 || player.getAttacker() != null
-                || !world.getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class, player.getBoundingBox().expand(12, 6, 12),
-                        mob -> mob.isAlive() && mob.getTarget() == player).isEmpty();
+                || !Threats.in(world, player.getBoundingBox().expand(12, 6, 12),
+                        mob -> mob.isAlive() && mob.getTarget() == player, player, "night").isEmpty();
         boolean personAsleep = overworld && world.getPlayers().stream().anyMatch(p -> !(p instanceof PreparedNativePlayer) && p.isSleeping());
         var decision = dev.kindred.core.survival.Nights.decide(new dev.kindred.core.survival.Nights.State(world.getTimeOfDay(), world.isThundering(),
                 overworld, ownRules, toBed, 0, carries, entry.campaign != null && goal && entry.campaign.nightWork(player), personAsleep, !fighting && !below));
@@ -7812,7 +7811,7 @@ final class PlayerRuntime {
         admission.release(entry.data.id());
         entry.currentTaskId = null;
         body.stopInputs();
-        boolean killedByMob = player.getAttacker() instanceof net.minecraft.entity.mob.HostileEntity;
+        boolean killedByMob = Threats.counted(player.getAttacker());
         entry.lastDeathTick = server.getTicks();
         entry.lastDeathByMob = killedByMob;
         // What its lessons read of the death (E-46): when in the world's time, how high, by night, under the sky, its
