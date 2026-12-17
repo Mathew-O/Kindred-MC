@@ -66,8 +66,6 @@ final class NativeGoToSkill implements SkillBody {
     private int edgeRefused;
     /** The walk has once found no route ending clear of edges and goes on with the plain safe stand rule (F-25c6h); once a walk. */
     private boolean edgeFellBack;
-    /** The walk has once found itself already on the best stand clear of edges it can reach, and said so (F-25c6h). */
-    private boolean edgeStayed;
     private NativeNavigator safety;
     private List<BlockPos> path;
     private boolean pathComplete;
@@ -290,25 +288,11 @@ final class NativeGoToSkill implements SkillBody {
                     target.toShortString(), found.expanded(), navigator.standable(start), navigator.standable(target),
                     world.getBlockState(target.down()), world.getBlockState(target), over.toShortString(), world.getBlockState(over));
             path = null;
-            // Edge clearance is a preference, not a requirement (F-25c6h), and two cases end here with no route. Already on
-            // a stand clear of edges, with none further on: it stays, as the edge-clear plan has it; falling back from there
-            // took the tunnel fixture's player a cell nearer the lava, two off it, and a blow put it in (1 of 10). Not on
-            // one (none reachable at all): planned once more on the safe stand rule alone, as main ends it, once a walk and
-            // never back; without it, a back-off in e40a16 14534's cave did not move at all and a skeleton shot the player.
-            if (edgeClear > 0 && safety.safeStand(start) && safety.clearOfEdges(start, edgeClear)) {
-                if (!edgeStayed) {
-                    edgeStayed = true;
-                    // With the nearest mob after the player and how far off, to read what a stay left it facing (log only).
-                    var hunter = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class,
-                                    player.getBoundingBox().expand(16, 6, 16), mob -> mob.isAlive() && mob.getTarget() == player)
-                            .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
-                    String near = hunter == null ? "no hunter within 16" : String.format(java.util.Locale.ROOT, "nearest hunter %s %.1f off",
-                            net.minecraft.registry.Registries.ENTITY_TYPE.getId(hunter.getType()).getPath(), player.distanceTo(hunter));
-                    KindredMod.LOGGER.info("{} walk toward {}: already on a stand clear of edges within {}, none further on; it stays, {} (F-25c6h)",
-                            player.getName().getString(), target.toShortString(), edgeClear, near);
-                }
-                return false;
-            }
+            // Edge clearance is a preference, not a requirement (F-25c6h): with no stand clear of edges in reach of the search,
+            // planned once more on the safe stand rule alone, as main ends it, once a walk and never back. Without it, a
+            // back-off in e40a16 14534's cave did not move at all and a skeleton shot the player. (A start-clear case that
+            // stayed put instead was dropped: a hurt player kept its stand with a zombie in reach, and zombie deaths rose,
+            // one-sided Mann-Whitney p = 0.030 over 6 runs a side.)
             if (edgeClear > 0 && !edgeFellBack) {
                 edgeFellBack = true;
                 double reach = edgeClear;
@@ -316,7 +300,7 @@ final class NativeGoToSkill implements SkillBody {
                 boolean found2 = plan();
                 // Said after the plan on the safe stand rule, with what it found: before it, the line said "ending on a
                 // safe stand" where that plan found no route either (the tunnel fixture's three back-offs).
-                KindredMod.LOGGER.info("{} walk toward {}: no stand clear of edges within {} reachable, its start not clear either; {} (F-25c6h)",
+                KindredMod.LOGGER.info("{} walk toward {}: no stand clear of edges within {} reachable; {} (F-25c6h)",
                         player.getName().getString(), target.toShortString(), reach, found2 ? "ending on a safe stand" : "none on a safe stand either");
                 return found2;
             }

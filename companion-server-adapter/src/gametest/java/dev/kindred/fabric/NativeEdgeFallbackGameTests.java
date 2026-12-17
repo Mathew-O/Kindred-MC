@@ -139,8 +139,8 @@ public final class NativeEdgeFallbackGameTests implements FabricGameTest {
 
     /**
      * The twin, from a zombie (F-25c6h): a back-off from hunters that all strike in melee is held clear of edges, and here
-     * no stand clear of edges is reachable, its start included; so it falls back to the plain safe rule ("its start not
-     * clear either; ending on a safe stand") and backs off. STAGED as the skeleton case, with a zombie eight blocks east
+     * no stand clear of edges is reachable; so it falls back to the plain safe rule ("no stand clear of edges within 1.6
+     * reachable; ending on a safe stand") and backs off. STAGED as the skeleton case, with a zombie eight blocks east
      * in the skeleton's place. The skeleton case is main's back-off now (a shooter among the hunters), with no fallback.
      */
     @GameTest(templateName = FixtureGround.WIDE, batchId = "edgeFallbackZombie", tickLimit = 900)
@@ -151,7 +151,7 @@ public final class NativeEdgeFallbackGameTests implements FabricGameTest {
         var appender = new AbstractAppender("edgeFallbackZombie", null, null, true, Property.EMPTY_ARRAY) {
             @Override public void append(LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
-                if (line.startsWith(name + " walk toward ") && line.contains("its start not clear either; ending on a safe stand")) fallbacks.add(line);
+                if (line.startsWith(name + " walk toward ") && line.contains("no stand clear of edges within") && line.endsWith("reachable; ending on a safe stand (F-25c6h)")) fallbacks.add(line);
                 if (line.startsWith("No route from ")) noRoutes.add(line);
             }
         };
