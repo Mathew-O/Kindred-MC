@@ -2385,6 +2385,11 @@ final class PlayerRuntime {
                         entry.skillId = skill;
                         entry.skillArgs = Map.copyOf(arguments);
                         entry.dispatchSource = proposedBy;
+                        // Where a faction walk was asked from, for its outcome line (F-35i2a): the body's own y and sky.
+                        entry.walkAskedFrom = proposedBy != null && proposedBy.startsWith("factionCandidates")
+                                && entry.nativeBody != null && entry.nativeBody.connected()
+                                ? " (asked at y " + entry.nativeBody.entity().getBlockY() + ", "
+                                + (FactionsPlayer.atSurface(entry.nativeBody.entity()) ? "at the surface" : "below the surface") + ")" : "";
                         entry.nativeTask = task;
                         UUID taskId = entry.currentTaskId != null ? entry.currentTaskId : UUID.randomUUID();
                         entry.lease = entry.runner.start(descriptor, arguments,
@@ -3720,10 +3725,9 @@ final class PlayerRuntime {
     }
 
     /** As {@link #mobCanReachToEat}, the mob found, or null: what a meal held back is logged with (F-25c4dh4). */
-    static net.minecraft.entity.mob.HostileEntity mobReachingToEat(ServerPlayerEntity player, double range) {
-        for (var mob : player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class,
-                player.getBoundingBox().expand(range, 2, range), m -> m.isAlive() && m.getTarget() == player
-                        && !(m instanceof net.minecraft.entity.ai.RangedAttackMob) && !(m instanceof net.minecraft.entity.mob.CreeperEntity))) {
+    static net.minecraft.entity.mob.MobEntity mobReachingToEat(ServerPlayerEntity player, double range) {
+        for (var mob : Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 2, range),
+                m -> m.isAlive() && m.getTarget() == player && Threats.melee(m), player, "meal held")) {
             double d2 = player.squaredDistanceTo(mob);
             if (d2 > range * range) continue;
             // Within two it can get at the player only if it sees it or a path reaches it: not through a wall (F-25c4dh3).
@@ -3746,8 +3750,8 @@ final class PlayerRuntime {
         if (player == null) return "no body";
         var world = player.getServerWorld();
         var mobs = new java.util.TreeMap<String, Integer>();
-        for (var mob : world.getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class, player.getBoundingBox().expand(8, 4, 8),
-                m -> m.isAlive() && player.squaredDistanceTo(m) <= 8 * 8))
+        for (var mob : Threats.in(world, player.getBoundingBox().expand(8, 4, 8),
+                m -> m.isAlive() && player.squaredDistanceTo(m) <= 8 * 8, player, "fight log"))
             mobs.merge(Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), 1, Integer::sum);
         var hunger = player.getHungerManager();
         BlockPos feet = player.getBlockPos();
@@ -5273,7 +5277,7 @@ final class PlayerRuntime {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         if (player.hurtTime == player.maxHurtTime && player.maxHurtTime > 0 && player.getRecentDamageSource() != null
-                && player.getRecentDamageSource().getAttacker() instanceof net.minecraft.entity.mob.HostileEntity) {
+                && player.getRecentDamageSource().getAttacker() != null && Threats.counted(player.getRecentDamageSource().getAttacker())) {
             entry.atlas.harmed(PortalRunCampaign.place(world, feet), world.isNight(), world.getTime(), 1);
         }
         if (tick % 20 != 0) return;
@@ -6659,8 +6663,8 @@ final class PlayerRuntime {
         entry.homeInReach = dev.kindred.core.survival.Nights.turnForHomeAt(toBed, 0) >= 0;
         boolean carries = player.getInventory().containsAny(stack -> stack.isIn(net.minecraft.registry.tag.ItemTags.BEDS));
         boolean fighting = player.hurtTime > 0 || player.getAttacker() != null
-                || !world.getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class, player.getBoundingBox().expand(12, 6, 12),
-                        mob -> mob.isAlive() && mob.getTarget() == player).isEmpty();
+                || !Threats.in(world, player.getBoundingBox().expand(12, 6, 12),
+                        mob -> mob.isAlive() && mob.getTarget() == player, player, "night").isEmpty();
         boolean personAsleep = overworld && world.getPlayers().stream().anyMatch(p -> !(p instanceof PreparedNativePlayer) && p.isSleeping());
         var decision = dev.kindred.core.survival.Nights.decide(new dev.kindred.core.survival.Nights.State(world.getTimeOfDay(), world.isThundering(),
                 overworld, ownRules, toBed, 0, carries, entry.campaign != null && goal && entry.campaign.nightWork(player), personAsleep, !fighting && !below));
@@ -7807,7 +7811,7 @@ final class PlayerRuntime {
         admission.release(entry.data.id());
         entry.currentTaskId = null;
         body.stopInputs();
-        boolean killedByMob = player.getAttacker() instanceof net.minecraft.entity.mob.HostileEntity;
+        boolean killedByMob = Threats.counted(player.getAttacker());
         entry.lastDeathTick = server.getTicks();
         entry.lastDeathByMob = killedByMob;
         // What its lessons read of the death (E-46): when in the world's time, how high, by night, under the sky, its
@@ -9252,8 +9256,9 @@ final class PlayerRuntime {
                     && entry.runner.reason().filter(r -> r.contains("broke off") || r.contains("Lost sight")).isPresent()) entry.fightStalledAt = server.getTicks();
             // Its label, or the routine that issued it: every outcome says where it came from (M-01).
             String label = outcomeLabel(entry, lifeLabel);
-            KindredMod.LOGGER.info("{} {} {}{}{}", entry.data.displayName(), entry.skillId, state,
-                    entry.runner.reason().map(r -> ": " + r).orElse(""), label.isEmpty() ? "" : " [" + label + "]");
+            KindredMod.LOGGER.info("{} {} {}{}{}{}", entry.data.displayName(), entry.skillId, state,
+                    entry.runner.reason().map(r -> ": " + r).orElse(""), label.isEmpty() ? "" : " [" + label + "]",
+                    factionWalk ? entry.walkAskedFrom : "");
             if ("native_fight".equals(entry.skillId)) KindredMod.LOGGER.info("{} fight ends {}{}: {}", entry.data.displayName(), state,
                     entry.runner.reason().map(r -> " (" + r + ")").orElse(""), fightState(entry.nativeBody == null ? null : entry.nativeBody.entity()));
             if (watch != null) entry.decided(server.getTicks(), entry.skillId + " " + state + entry.runner.reason().map(r -> ": " + r).orElse("")
@@ -20482,6 +20487,8 @@ final class PlayerRuntime {
         private String skillId;
         /** The routine that proposed the running task (M-01), and the one handed to the next dispatch. */
         private String dispatchSource = "", pendingSource;
+        /** A faction walk's body y and sky when it was asked, for its outcome line (F-35i2a); empty for other tasks. */
+        private String walkAskedFrom = "";
         /** The goal's stuck spells already kept as replays (F-27a), so that each is kept once. */
         private int spellsCaptured;
         /** The running skill's arguments, as it was started with them. */
