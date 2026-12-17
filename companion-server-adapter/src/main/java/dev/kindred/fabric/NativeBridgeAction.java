@@ -7,7 +7,6 @@ import dev.kindred.core.Checkpoint;
 import dev.kindred.core.ClaimRegistry;
 import dev.kindred.core.EditPolicy;
 import dev.kindred.core.WorkSetup;
-import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
@@ -301,8 +300,8 @@ final class NativeBridgeAction extends NativeRecordedAction {
     private boolean danger(net.minecraft.server.network.ServerPlayerEntity player, int next, long now) {
         if (now - lastShotAt <= SHOT_TICKS) return true;
         var world = player.getServerWorld();
-        boolean hostile = !world.getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(NEAR_MOB),
-                mob -> mob.isAlive() && mob.squaredDistanceTo(player) <= NEAR_MOB * NEAR_MOB && player.canSee(mob)).isEmpty();
+        boolean hostile = !Threats.in(world, player.getBoundingBox().expand(NEAR_MOB),
+                mob -> mob.isAlive() && mob.squaredDistanceTo(player) <= NEAR_MOB * NEAR_MOB && player.canSee(mob), player, "bridge").isEmpty();
         if (hostile) return true;
         boolean bucket = false;
         for (int s = 0; s < 9; s++) if (player.getInventory().getStack(s).isOf(Items.WATER_BUCKET)) bucket = true;
