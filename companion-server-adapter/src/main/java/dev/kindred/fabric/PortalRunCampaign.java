@@ -10,6 +10,7 @@ import dev.kindred.core.guide.Worth;
 import dev.kindred.core.survival.PlanPreferences;
 import dev.kindred.core.survival.PortalRunPlanner;
 import dev.kindred.core.survival.PortalRunSnapshot;
+import dev.kindred.core.tactics.WayOffHeading;
 import dev.kindred.core.survival.StrategyAdvice;
 import dev.kindred.core.survival.SurvivalGoal;
 import dev.kindred.core.survival.WorldFacts;
@@ -20,7 +21,7 @@ import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.mob.CreeperEntity;
 import net.minecraft.entity.mob.EndermanEntity;
-import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.passive.ChickenEntity;
 import net.minecraft.entity.passive.CowEntity;
 import net.minecraft.entity.passive.PassiveEntity;
@@ -718,6 +719,8 @@ final class PortalRunCampaign {
     /** As {@link #taskFinished(Task, boolean, long)}, with why a task that did not go did not: the runtime's word for it. */
     void taskFinished(Task task, boolean completed, long tick, String why) {
         bedTaskEnded(task, completed);
+        // A swim back to the dry ground it last stood on that did not get there: that cell given up, and as before (M-06m3).
+        if (task != null && !completed && BACK_TO_DRY_LABEL.equals(task.label())) dryMemory.swimFailed();
         roomDropEnded(task, completed);
         if (task != null && completed) {
             if (completedForTest.size() >= 64) completedForTest.removeFirst();
@@ -957,6 +960,8 @@ final class PortalRunCampaign {
         if (task != null && completed && ("native_cast".equals(task.skill()) || task.label().startsWith("Cast: fill"))) {
             castFailedFrom = null;
             castFailedStands.clear();
+            walkUpsFrom.clear();
+            walkUpBoundSaid.clear();
         }
         if (completed || task == null) return;
         // The same task failing again and again is set aside for a while, whatever it is, so the plan moves on.
@@ -1221,6 +1226,7 @@ final class PortalRunCampaign {
     /** {@link #STUCK_TICKS}, or less for a fixture that cannot wait minutes for the watchdog. */
     private long stuckTicks = STUCK_TICKS;
     private long stuckClock;
+    private long waitingLoggedFor = Long.MIN_VALUE; // F-25c4do: the spell whose "waiting" line was logged.
     private boolean lastActive;
     private int stuckLevel;
     private BlockPos relocate;
@@ -1514,12 +1520,54 @@ final class PortalRunCampaign {
                 lastFeet.toShortString(), relocate.toShortString(), stuckLevel);
     }
 
-    /** The move elsewhere of attempt {@code level}: a heading turned once more for each, and every third home. */
+    /** How far above its feet a move elsewhere goes when the plan's own step was a climb up (F-25c4do1). */
+    static final int RELOCATE_RISE = 24;
+
+    /**
+     * The move elsewhere of attempt {@code level}: a heading turned once more for each, and every third home. When the
+     * plan's own step was a climb up toward something (food, the surface, logs), the new place is up as well as along, not at
+     * its own level: hurt and out of food at Y=-47 in E-40's iteration 30 (`e40a30-63b97ac`, 505 Kindred), its climb toward
+     * the surface for food was put off by one sideways move after another at that depth. Nor is it a place it saw to be
+     * open water: far out at sea, two moves 24 on along the sea's surface came before the one home that ended the spell
+     * (FACTIONS A's shipped-configuration runs on 101; F-25c4do1), nor a cell of water it saw at a shore, where land within
+     * two makes the water not open. Every heading toward water, it goes home if it has one.
+     */
     private void relocateFor(int level) {
         Direction heading = digDirection();
         for (int i = 0; i < level; i++) heading = heading.rotateYClockwise();
-        relocateTo(level % 3 == 0 && home != null && home.getSquaredDistance(lastFeet) > 16 * 16 ? home : lastFeet.offset(heading, 24));
+        boolean homeFar = home != null && home.getSquaredDistance(lastFeet) > 16 * 16;
+        if (level % 3 == 0 && homeFar) {
+            relocateTo(home);
+            return;
+        }
+        int rise = climbWanted() ? RELOCATE_RISE : 0;
+        Direction first = heading;
+        for (int turn = 0; turn < 4; turn++) {
+            BlockPos to = lastFeet.offset(heading, 24).up(rise);
+            if (!knowledge.seenWaterColumn(to) && !knowledge.seenOpenWaterToward(lastFeet, to, FactionsPlayer.OPEN_WATER)) {
+                if (rise > 0 || turn > 0) KindredMod.LOGGER.info("F-25c4do1: the move elsewhere from {} goes to {}: {}{}", lastFeet.toShortString(),
+                        to.toShortString(), rise > 0 ? "up " + rise + " for the plan's own climb (" + progress + ")" : "along",
+                        turn > 0 ? ", " + turn + " heading(s) toward water it saw passed over" : "");
+                relocateTo(to);
+                return;
+            }
+            heading = heading.rotateYClockwise();
+        }
+        KindredMod.LOGGER.info("F-25c4do1: the move elsewhere from {}: every heading toward water it saw; {}", lastFeet.toShortString(),
+                homeFar ? "home, " + home.toShortString() : "on as before");
+        relocateTo(homeFar ? home : lastFeet.offset(first, 24).up(rise));
     }
+
+    /** Whether the plan's own step, when the spell came, was a climb up (F-25c4do1). */
+    private boolean climbWanted() {
+        // A climb toward something (food, the surface, logs), not the fallback "Climb to find another way", which is the
+        // plan with no way on: there, a move up was a target it could not walk to, where one at its own level walked and
+        // bridged it out of the spell (corpus e40a20-79a9aad-8675309-kindred-116320, in this change's gate).
+        return progress != null && progress.contains(" - Climb toward");
+    }
+
+    /** Where the move elsewhere under way is going, or null (fixtures only). */
+    BlockPos relocateTargetForTest() { return relocate; }
 
     /**
      * The watchdog's spell, three minutes with no progress, while a move elsewhere begun early for a rescue is under way
@@ -1756,6 +1804,15 @@ final class PortalRunCampaign {
     void stuckTicksForTest(long ticks) { stuckTicks = ticks; }
 
     /**
+     * For fixtures only, a setter: the eight-block cells from {@code from} to {@code to} stood in, as its watchdog records
+     * them when it walks there, and the heading its digs go along (F-25c4dq). Package-private; called from no main source.
+     */
+    void groundStoodInForTest(BlockPos from, BlockPos to, Direction heading) {
+        for (BlockPos cell : BlockPos.iterate(from, to)) seenCells.add(BlockPos.asLong(cell.getX() >> 3, cell.getY() >> 3, cell.getZ() >> 3));
+        digDirection(heading);
+    }
+
+    /**
      * What a rescue's adviser is told (F-29, F-29b), about a thousand tokens: where it is and how it is; the light, the time
      * and the hostile mobs it can see; the blocks round it nine by nine and five high as it sees them, each kind of block a
      * letter and what it cannot see a question mark; where it can walk each way and what stops it, how far it could climb
@@ -1774,7 +1831,7 @@ final class PortalRunCampaign {
                 .append(", health ").append(Math.round(player.getHealth())).append("/20, food ").append(player.getHungerManager().getFoodLevel())
                 .append("/20.\n");
         long time = world.getTimeOfDay() % 24_000;
-        int seen = world.getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(16, 8, 16),
+        int seen = Threats.in(world, player.getBoundingBox().expand(16, 8, 16),
                 mob -> mob.isAlive() && player.canSee(mob)).size();
         out.append("Light at its feet ").append(world.getLightLevel(feet)).append(", sky over it ").append(world.isSkyVisible(feet.up()) ? "open" : "closed")
                 .append("; ").append(world.isNight() ? "night" : "day").append(" (time ").append(time).append(" of 24000)")
@@ -2247,7 +2304,7 @@ final class PortalRunCampaign {
     private static boolean calm(ServerPlayerEntity player) {
         if (player.isTouchingWater() || player.isInLava() || player.isOnFire() || player.getAir() < player.getMaxAir()
                 || player.getHealth() < player.getMaxHealth() / 2 || player.getHungerManager().getFoodLevel() < 10) return false;
-        return player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(16, 8, 16), HostileEntity::isAlive).isEmpty();
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 8, 16), MobEntity::isAlive, player, "calm").isEmpty();
     }
 
     /** A hotbar slot holding a block it can place, a full block first; -1 for none. */
@@ -2379,9 +2436,9 @@ final class PortalRunCampaign {
         // Not with a mob at hand, nor an archer that sees it: a bridge out over a cavern is no place to be shot at (a skeleton
         // knocked it off one at night). A cavern always has a mob somewhere in it, so only these hold the way: waiting for
         // every mob within 16 to go, it waited out the spell.
-        boolean threatened = !self.getServerWorld().getEntitiesByClass(HostileEntity.class, self.getBoundingBox().expand(16, 8, 16),
+        boolean threatened = !Threats.in(self.getServerWorld(), self.getBoundingBox().expand(16, 8, 16),
                 mob -> mob.isAlive() && (mob.squaredDistanceTo(self) <= 6 * 6
-                        || mob instanceof net.minecraft.entity.mob.AbstractSkeletonEntity && mob.canSee(self))).isEmpty();
+                        || mob instanceof net.minecraft.entity.mob.AbstractSkeletonEntity && mob.canSee(self)), self, "relocate").isEmpty();
         // The move is kept meanwhile: the plan's own steps (a fight, cover) have the turn until then.
         if (threatened) return Optional.empty();
         Optional<Task> made = buildRoute(body, elsewhere, cell -> cell.getSquaredDistance(elsewhere) <= nearer * nearer, true, "make a way elsewhere");
@@ -2408,7 +2465,7 @@ final class PortalRunCampaign {
         sealNear.keySet().retainAll(ownCover.keySet());
         for (long key : ownCover.keySet()) {
             BlockPos cell = BlockPos.fromLong(key);
-            boolean near = !world.getEntitiesByClass(HostileEntity.class, new Box(cell).expand(COVER_MOB_NEAR), HostileEntity::isAlive).isEmpty();
+            boolean near = !Threats.in(world, new Box(cell).expand(COVER_MOB_NEAR), MobEntity::isAlive).isEmpty();
             if (near && sealNear.containsKey(key)) sealNear.put(key, lastTick);
             // A sealed passage is held a short while after the last mob went, as a player waits a moment before opening up
             // rather than dig out the instant a zombie steps back (F-25c4dc).
@@ -2425,13 +2482,13 @@ final class PortalRunCampaign {
      * hostile mob is within six of it and for {@link #SEAL_RELEASE} after, two minutes at most, and then the goal goes on.
      * In the open, with mobs on more than one side, or with one alone after it, nothing changes: it fights as before.
      */
-    private Optional<Task> sealPassage(NativePlayerBody body, HostileEntity close) {
+    private Optional<Task> sealPassage(NativePlayerBody body, MobEntity close) {
         var player = body.entity();
         var world = player.getServerWorld();
         if (close != null) return Optional.empty(); // One already in reach is past any seal: it is fought.
         BlockPos feet = player.getBlockPos();
-        var hunters = world.getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(12, 6, 12),
-                mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity));
+        var hunters = Threats.in(world, player.getBoundingBox().expand(12, 6, 12),
+                mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity) && !Threats.airborne(mob), player, "seal");
         int blocks = 0;
         var inventory = player.getInventory();
         for (int s = 0; s < 36; s++) if (SEALING.contains(inventory.getStack(s).getItem())) blocks += inventory.getStack(s).getCount();
@@ -2449,12 +2506,12 @@ final class PortalRunCampaign {
             }
         }
         if (hunters.size() < 2 || !underground(player) || world.getLightLevel(feet.up()) >= 8) return Optional.empty();
-        HostileEntity nearest = hunters.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
+        MobEntity nearest = hunters.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
         Vec3d to = nearest.getPos().subtract(player.getPos());
         Direction side = Direction.getFacing(to.x, 0, to.z);
         // All of them on that side, along the passage.
         Vec3d along = Vec3d.of(side.getVector());
-        for (HostileEntity mob : hunters) if (mob.getPos().subtract(player.getPos()).dotProduct(along) <= 0.5) return Optional.empty();
+        for (MobEntity mob : hunters) if (mob.getPos().subtract(player.getPos()).dotProduct(along) <= 0.5) return Optional.empty();
         // A passage one wide there: solid either side of the player's own cells, and of the cells to seal.
         BlockPos foot = feet.offset(side), head = foot.up();
         for (BlockPos cell : List.of(feet, feet.up(), foot, head)) {
@@ -2900,11 +2957,17 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": " + steps.getFirst().why();
             return Optional.empty();
         }
+        StringBuilder refusedSteps = new StringBuilder(); // F-25c4do: the stage's steps and why each gave nothing, for "waiting".
         for (PortalRunPlanner.Step step : steps) {
-            if (night && step.action() == PortalRunPlanner.Action.HUNT && snapshot.edibleFood() > 0) continue;
-            if (night && step.action() == PortalRunPlanner.Action.SEEK_FOOD) continue; // Looking about for animals is daylight work.
+            if (night && step.action() == PortalRunPlanner.Action.HUNT && snapshot.edibleFood() > 0) { refused(refusedSteps, step, "night, food in hand"); continue; }
+            if (night && step.action() == PortalRunPlanner.Action.SEEK_FOOD) { refused(refusedSteps, step, "night"); continue; } // Looking about for animals is daylight work.
+            digger.forgetLastEmpty();
             Optional<Task> task = realize(step, snapshot, body, policy);
-            if (task.isPresent() && setAside.getOrDefault(task.get(), Long.MIN_VALUE) > tick) continue;
+            if (task.isEmpty()) refused(refusedSteps, step, digger.lastEmpty().isEmpty() ? "no task" : "no task, " + digger.lastEmpty());
+            if (task.isPresent() && setAside.getOrDefault(task.get(), Long.MIN_VALUE) > tick) {
+                refused(refusedSteps, step, "set aside until " + setAside.get(task.get()) + " [" + task.get().label() + "]");
+                continue;
+            }
             if (task.isPresent()) {
                 progress = stageLabel(stage) + ": " + step.why() + " - " + task.get().label();
                 return task;
@@ -2946,7 +3009,32 @@ final class PortalRunCampaign {
             return drop;
         }
         progress = stageLabel(stage) + WAITING_FOR_A_STEP;
+        long spellStart = tick - stuckClock;
+        if (stuckSpells != waitingLoggedFor) {
+            waitingLoggedFor = stuckSpells; // Once a watchdog spell: the clock restarts on every small gain within one.
+            KindredMod.LOGGER.info("WAITING {} at {} tick {}, spell {} (its clock from {}), {}, tried elsewhere {}, tasks set aside {}, cells blocked {}, unreachable {}; buckets lava {} water {} empty {}, obsidian {}, site {}, chosen lava {}; steps: {}",
+                    player.getName().getString(), lastFeet.toShortString(), tick, stuckSpells, spellStart, stageLabel(stage), stuckLevel,
+                    setAside.values().stream().filter(until -> until > tick).count(),
+                    cellsAside.blockedUntil().values().stream().filter(until -> until > tick).count(),
+                    cellsAside.unreachableUntil().values().stream().filter(until -> until > tick).count(),
+                    ItemMoves.count(player.getInventory(), Items.LAVA_BUCKET), ItemMoves.count(player.getInventory(), Items.WATER_BUCKET),
+                    ItemMoves.count(player.getInventory(), Items.BUCKET), ItemMoves.count(player.getInventory(), Items.OBSIDIAN),
+                    portalSite == null ? "none" : portalSite.origin().toShortString(),
+                    castLava == null ? "none" : castLava.toShortString(), (legActive ? "the End trip's: " + stronghold.refusedSteps() + "; the portal's: " : "")
+                            + (refusedSteps.length() == 0 ? "none" : bounded(refusedSteps)));
+        }
         return Optional.empty();
+    }
+
+    /** F-25c4do: the "waiting" line's steps, cut at 1,200 characters so no one line can flood a long console. */
+    private static String bounded(CharSequence steps) {
+        return steps.length() <= 1200 ? steps.toString() : steps.subSequence(0, 1200) + " ... (" + (steps.length() - 1200) + " more characters)";
+    }
+
+    /** F-25c4do: one of the stage's steps that gave nothing, and why, for the once-a-spell "waiting" line. */
+    private static void refused(StringBuilder into, PortalRunPlanner.Step step, String why) {
+        if (into.length() > 0) into.append("; ");
+        into.append(step.action()).append(" (").append(step.why()).append("): ").append(why);
     }
 
     /**
@@ -2961,6 +3049,33 @@ final class PortalRunCampaign {
      */
     long surfacePlans, drySearches, drySearchNodes;
 
+    /** The swim back's label: its failure gives that cell up (M-06m3). */
+    static final String BACK_TO_DRY_LABEL = "Get out of the water: back to dry ground it stood on";
+    /** Where it last stood on dry ground, on its own feet, in which dimension (M-06m3). */
+    private final dev.kindred.core.route.DryMemory dryMemory = new dev.kindred.core.route.DryMemory();
+
+    /**
+     * Where it stands now, as the runtime's tick reads its body each second, whatever task drives it (M-06m3): remembered
+     * if it is dry ground under its own feet, a solid top out of the water; a cell of another dimension forgotten. Read
+     * of its own feet only. A faction walk had carried Eli out to sea from land about 220 blocks off its goal's last plan,
+     * and the cell its plans had seen it stand on was out of the swim back's reach.
+     */
+    void noteDry(net.minecraft.server.network.ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        String dimension = world.getRegistryKey().getValue().toString();
+        dryMemory.in(dimension);
+        BlockPos here = player.getBlockPos();
+        if (player.isOnGround() && !player.isTouchingWater() && world.getFluidState(here).isEmpty()
+                && world.getBlockState(here.down()).isSideSolidFullSquare(world, here.down(), net.minecraft.util.math.Direction.UP)) {
+            dryMemory.stoodDry(dimension, new dev.kindred.core.route.Cell(here.getX(), here.getY(), here.getZ()));
+        }
+    }
+
+    /** At its death or its respawn: no dry ground remembered to swim back to (M-06m3). */
+    void forgetDry() {
+        dryMemory.forget();
+    }
+
     /**
      * Swimming or sunk: up to air and dry ground before anything else. Short of breath with the surface straight
      * above, it swims up first; otherwise it heads for the nearest dry ground within reach, through the water if it
@@ -2969,6 +3084,8 @@ final class PortalRunCampaign {
      */
     private Optional<Task> surface(NativePlayerBody body) {
         var player = body.entity();
+        // Where it last stood on dry ground, on its own feet (M-06m3): what it swims back to with none in reach.
+        noteDry(player);
         if (!PlayerRuntime.inDeepWater(player) && !wadingTwoDeep(player)) return Optional.empty();
         surfacePlans++;
         // Swimming across on the way somewhere, head above water with breath to spare: the crossing goes on (the
@@ -3027,6 +3144,14 @@ final class PortalRunCampaign {
         var dry = drySearch(1, world, navigator, feet, 4000, 16, p -> !blocked(p) && !waterRound(world, p))
                 .or(() -> drySearch(2, world, navigator, feet, 4000, 16, p -> !blocked(p)));
         if (dry.isPresent()) return Optional.of(go(dry.get(), 0.8, true, "Get out of the water: to dry ground"));
+        // None in reach where it swims: back to the dry ground it last stood on, as a player swims back the way it came
+        // (M-06m3). Its own memory only, the cell it stood on; no look at what is there now. A swim there that fails gives
+        // it up until it stands dry again, and it does as before. In M-06k9's shipped runs a claim walk carried Kindred,
+        // and Sol, out to sea; every plan was "up for air", 14,488 and 21,059 of them, the shore 24 to 75 blocks back.
+        // Each swim back from nearer than the last (DryMemory): one that left it no nearer gives the cell up, so no new loop.
+        var back = dryMemory.swimBack(world.getRegistryKey().getValue().toString(), new dev.kindred.core.route.Cell(feet.getX(), feet.getY(), feet.getZ()))
+                .map(c -> new BlockPos(c.x(), c.y(), c.z())).filter(c -> !blocked(c));
+        if (back.isPresent()) return Optional.of(go(back.get(), 1.0, true, BACK_TO_DRY_LABEL));
         if (player.isSubmergedInWater() && above != null && !above.equals(feet)) {
             return Optional.of(go(above, 0.5, true, "Get out of the water: up for air"));
         }
@@ -3254,9 +3379,9 @@ final class PortalRunCampaign {
         // A long fall with nothing to break it lands it hurt: never among mobs, shield or no shield (F-25c4cp).
         boolean hurtLanding = !clutch && bestDrop > 12;
         Vec3d landed = Vec3d.ofBottomCenter(landing);
-        if ((hurtLanding || !shielded(player)) && !world.getEntitiesByClass(HostileEntity.class, new Box(landing).expand(12, 6, 12),
+        if ((hurtLanding || !shielded(player)) && !Threats.in(world, new Box(landing).expand(12, 6, 12),
                 mob -> mob.isAlive() && !(mob instanceof EndermanEntity)
-                        && (hurtLanding || !stranded || mob instanceof CreeperEntity && mob.squaredDistanceTo(landed) < 8 * 8)).isEmpty()) return Optional.empty();
+                        && (hurtLanding || !stranded || mob instanceof CreeperEntity && mob.squaredDistanceTo(landed) < 8 * 8), player, "jump down").isEmpty()) return Optional.empty();
         return Optional.of(new Task("native_goto", coords(best, Map.of("range", "0.8", "partial", "false",
                 "drop", String.valueOf(Math.min(deepest, bestDrop)))), clutch && bestDrop > 12 ? "Jump down from the ledge and break the fall with water" : "Jump down from the ledge"));
     }
@@ -3437,7 +3562,7 @@ final class PortalRunCampaign {
         if (blocks > KIT_WALK_MOST) return Optional.empty();
         if ((DROP_LIFE - nearest.getItemAge()) < KIT_WALKS_LEFT * KIT_TICKS_A_BLOCK * Math.max(1, blocks)) return Optional.empty();
         Box round = player.getBoundingBox().union(nearest.getBoundingBox()).expand(KIT_HOSTILE_SIGHT, 8, KIT_HOSTILE_SIGHT);
-        if (!world.getEntitiesByClass(HostileEntity.class, round, mob -> mob.isAlive() && (player.canSee(mob) || mob.canSee(nearest))).isEmpty()) {
+        if (!Threats.in(world, round, mob -> mob.isAlive() && (player.canSee(mob) || mob.canSee(nearest)), player, "kit").isEmpty()) {
             return Optional.empty();
         }
         return Optional.of(go(nearest.getBlockPos(), 0.8, true, "Recover its kit before the night near " + dropSite.toShortString()));
@@ -3455,7 +3580,7 @@ final class PortalRunCampaign {
      */
     private boolean watched(ServerWorld world, ItemEntity drop) {
         return dropsGuarded && dropSite != null && drop.getBlockPos().getSquaredDistance(dropSite) <= 12 * 12
-                && !world.getEntitiesByClass(HostileEntity.class, new Box(dropSite).expand(16, 8, 16), mob -> mob.isAlive() && mob.canSee(drop)).isEmpty();
+                && !Threats.in(world, new Box(dropSite).expand(16, 8, 16), mob -> mob.isAlive() && mob.canSee(drop)).isEmpty();
     }
 
     private String stageLabel(PortalRunPlanner.Stage stage) {
@@ -4088,12 +4213,47 @@ final class PortalRunCampaign {
             if (direction != digDirection()) spots.add(feet.offset(direction));
         }
         spots.add(feet.up().offset(digDirection().getOpposite()));
+        boolean castSkipped = false;
         for (BlockPos spot : spots) {
             if (!world.getBlockState(spot).isAir() || !world.getFluidState(spot).isEmpty() || blocked(spot)) continue;
             if (onTheWay(spot, feet)) continue;
+            // Never in the room kept for the bed it carries (F-22c127): the bed's room is cleared of whatever stands in it,
+            // the torch too, and the pocket dark again, the next torch went back in, lap after lap (iteration 30's 303
+            // Kindred, 541 times in under three minutes; 303 Echo, 547).
+            if (inBedRoom(spot)) continue;
+            // Never in a cell its frame's cast will clear (F-22c127a): cleared, the torch dropped, it was picked up and lit there
+            // again, lap after lap (iteration 31's 20261030, Kindred at 24, 63, 88: 181 laps in 27 seconds, 263 on the seed).
+            if (inCastClear(spot)) {
+                castSkipped = true;
+                continue;
+            }
             if (!world.getBlockState(spot.down()).isSideSolidFullSquare(world, spot.down(), Direction.UP) || !mayWork(body.entity(), spot)) continue;
             return Optional.of(new Task("native_place", coords(spot, Map.of("side", "up", "slot", String.valueOf(torch))),
                     "Place a torch at " + spot.toShortString()));
+        }
+        // Every open spot it tries in the cast's clear-set (beside a frame's corner, rock on its other sides): the nearest open
+        // cell clear of it within reach and two blocks, rather than the dark for good with torches in hand; with none, said
+        // once for the site.
+        if (castSkipped) {
+            BlockPos best = null;
+            double nearest = Double.MAX_VALUE;
+            for (BlockPos spot : BlockPos.iterate(feet.add(-2, 0, -2), feet.add(2, 1, 2))) {
+                if (spot.equals(feet) || spot.equals(feet.up()) || spots.contains(spot)) continue;
+                if (!world.getBlockState(spot).isAir() || !world.getFluidState(spot).isEmpty() || blocked(spot) || onTheWay(spot, feet) || inCastClear(spot)) continue;
+                if (!world.getBlockState(spot.down()).isSideSolidFullSquare(world, spot.down(), Direction.UP) || !mayWork(body.entity(), spot)) continue;
+                double away = eyeDistance(player, spot);
+                if (away > REACH || away >= nearest) continue;
+                nearest = away;
+                best = spot.toImmutable();
+            }
+            if (best != null) return Optional.of(new Task("native_place", coords(best, Map.of("side", "up", "slot", String.valueOf(torch))),
+                    "Place a torch at " + best.toShortString()));
+            PortalSite site = portalSite;
+            if (site != null && castLightSiteTold != siteKey(site)) {
+                castLightSiteTold = siteKey(site);
+                KindredMod.LOGGER.info("{} light: no spot clear of the cast of its frame at {} within reach of {}", player.getName().getString(),
+                        site.origin().toShortString(), feet.toShortString());
+            }
         }
         return Optional.empty();
     }
@@ -5243,7 +5403,21 @@ final class PortalRunCampaign {
     }
 
     private Optional<Task> descendOrTunnel(NativePlayerBody body, int top, int target, String what) {
-        return digger.descendOrTunnel(dig(body), top, target, what);
+        // A branch mine begun lays its legs where it has stood least: its own record of new ground, as an observation taken
+        // when the mine begins (F-25c4dq).
+        Side before = digger.heading();
+        digger.branchSeen(() -> {
+            var stoodIn = Set.copyOf(seenCells);
+            return c -> stoodIn.contains(BlockPos.asLong(c.x() >> 3, c.y() >> 3, c.z() >> 3));
+        });
+        var task = digger.descendOrTunnel(dig(body), top, target, what);
+        Cell laid = digger.takeBranchLaid();
+        if (laid != null) {
+            KindredMod.LOGGER.info("F-25c4dq-marker: {} branch mine for {} begun at {}: its legs laid {}, not {}, toward ground it has not stood in",
+                    body.entity().getName().getString(), what, pos(laid).toShortString(),
+                    digger.heading().name().toLowerCase(java.util.Locale.ROOT), before.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        return task;
     }
 
     /**
@@ -5388,7 +5562,7 @@ final class PortalRunCampaign {
      * A cell on the way it came, four to twelve steps back along its trail and within sixteen blocks, that leaves
      * every one of {@code hunters} at least two blocks further off than now.
      */
-    private Optional<BlockPos> trailAwayFrom(List<HostileEntity> hunters) {
+    private Optional<BlockPos> trailAwayFrom(List<MobEntity> hunters) {
         if (trail.size() < 3) return Optional.empty();
         int index = nearestOnTrail();
         var cells = new java.util.ArrayList<>(trail);
@@ -5398,7 +5572,7 @@ final class PortalRunCampaign {
             BlockPos cell = cells.get(i);
             if (cell.getSquaredDistance(lastFeet) > 16 * 16 || blocked(cell) || dangerous(cell)) continue;
             boolean away = true;
-            for (HostileEntity mob : hunters) {
+            for (MobEntity mob : hunters) {
                 double now = Math.sqrt(mob.getBlockPos().getSquaredDistance(lastFeet));
                 if (Math.sqrt(mob.getBlockPos().getSquaredDistance(cell)) < now + 2) { away = false; break; }
             }
@@ -5793,10 +5967,24 @@ final class PortalRunCampaign {
         if (slot < 0) return Optional.empty();
         if (slot >= 9) return Optional.of(swapToHotbar(body, slot, "Ready a block"));
         int blocks = inventory.getStack(slot).getCount();
+        var world = body.entity().getServerWorld();
+        // A bridge cell full of lava (F-25c4ds) is filled from where the player stands, against the faces round it, and
+        // never leaned out over: the run leans out past the edge to click the side of the block it stands on, so its body
+        // is over the lava before any block is there. On 8675309 in E-40's iteration 30 (`e40a30-63b97ac`) Echo, on "Climb
+        // to the cave toward lava: bridge 1", was twice over such a cell with "feet air, floor lava", its bridge cancelled
+        // each time, and died in it. A run stops short of one; at one, its block goes in from the edge.
+        BlockPos first = route.steps().getFirst().cells().getFirst();
+        if (lavaIn(world, first)) {
+            if (!first.equals(lavaFillLogged)) KindredMod.LOGGER.info("F-25c4ds: {} fills the lava at {} from where it stands, not bridging out over it",
+                    body.entity().getName().getString(), first.toShortString());
+            lavaFillLogged = first.toImmutable();
+            return routeEdit(body, route.steps().getFirst(), label);
+        }
         Direction along = null;
         int run = 0;
         for (var step : route.steps()) {
             if (step.kind() != NativeRoutePlanner.Kind.BRIDGE || run == NativeBridgeAction.MAX_RUN || run >= blocks) break;
+            if (lavaIn(world, step.cells().getFirst())) break;
             BlockPos from = step.from(), to = step.to();
             int dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ();
             if (to.getY() != from.getY() || Math.abs(dx) + Math.abs(dz) != 1 || !step.cells().getFirst().equals(to.down())) break;
@@ -5809,6 +5997,14 @@ final class PortalRunCampaign {
         BlockPos feet = route.steps().getFirst().from();
         return Optional.of(new Task("native_bridge", coords(feet, Map.of("dir", along.asString(), "n", String.valueOf(run), "slot", String.valueOf(slot))),
                 label + ": bridge " + run));
+    }
+
+    /** The last lava cell a bridge was filled at from the edge, so its line is logged once (F-25c4ds). */
+    private BlockPos lavaFillLogged;
+
+    /** Lava, still or flowing, in {@code cell} (F-25c4ds). */
+    private static boolean lavaIn(ServerWorld world, BlockPos cell) {
+        return world.getFluidState(cell).isIn(FluidTags.LAVA);
     }
 
     /**
@@ -6324,8 +6520,8 @@ final class PortalRunCampaign {
         if (bucket < 0 || inventory.getStack(bucket).getCount() > 1 && inventory.getEmptySlot() < 0) return Optional.empty();
         int block = wayBlockSlot(inventory);
         if (block < 0) return Optional.empty();
-        if (!world.getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(COVER_MOB_NEAR),
-                mob -> mob.isAlive() && player.canSee(mob)).isEmpty()) return Optional.empty();
+        if (!Threats.in(world, player.getBoundingBox().expand(COVER_MOB_NEAR),
+                mob -> mob.isAlive() && player.canSee(mob), player, "water overhead").isEmpty()) return Optional.empty();
         if (block >= 9) return Optional.of(swapToHotbar(body, block, "Ready a block"));
         overhead = Overhead.OPEN;
         overheadOpening = ceiling.toImmutable();
@@ -6793,6 +6989,12 @@ final class PortalRunCampaign {
     private final Map<Long, Integer> fillRefusals = new HashMap<>();
     /** Spots a cast was refused or failed from since the last one that worked; the next try is from somewhere else. */
     private final Set<Long> castFailedStands = new java.util.HashSet<>();
+    /** Game ticks a frame cell's water is waited on to drain before it is filled in (F-22c128). */
+    private static final long DRAIN_WAIT = 200;
+    /** A gap in the waiting this long, in game ticks, and the wait on that cell starts over. */
+    private static final long DRAIN_GAP = 60;
+    /** The cell whose water is waited on, since when, the last tick it was, and the last cell the fill-in was told for. */
+    private long drainCell = Long.MIN_VALUE, drainFrom, drainLast, drainTold = Long.MIN_VALUE;
 
     /**
      * The cast's bucket of lava: filled at a source it has seen (walked to a leg at a time when far off), else looked for
@@ -6841,8 +7043,57 @@ final class PortalRunCampaign {
                     .or(() -> toldLava(body)).or(() -> descendOrTunnel(body, LAVA_TOP, LAVA_TARGET, "lava"));
         }
         if (eyeDistance(player, castLava) > 4.2) return Optional.of(go(castLava, 2.5, false, "Cast: walk to the lava"));
-        if (feet.equals(castFailedFrom)) return Optional.of(go(castLava, 1.5, false, "Cast: walk up to the lava"));
+        if (feet.equals(castFailedFrom)) {
+            // A walk up that would end where it begins, or has already been offered from here, is not offered again (F-25c4dr).
+            // It is a goto of range 1.5: a source one across and one down is that near the feet, so the walk counted as
+            // arrived where it began and completed without a step; the cell it was refused from stayed the one the fill
+            // failed from, and the same walk was offered the next tick, the fill never tried again. In E-40 iteration 30's
+            // first batch it held the cast so, from `PortalRunCampaign.java:6823` on 853b686c (RUNNER 2's read).
+            if (Math.sqrt(feet.getSquaredDistance(castLava)) > WALK_UP + 0.01 && walkUpsFrom.add(feet.asLong())) {
+                return Optional.of(go(castLava, WALK_UP, false, WALK_UP_LABEL));
+            }
+            return besideItsLava(body, feet);
+        }
         return Optional.of(new Task("native_bucket", coords(castLava, Map.of("mode", "fill")), "Cast: fill a bucket with lava"));
+    }
+
+    /** How near the cast's walk up to its lava ends, and its label. */
+    private static final double WALK_UP = 1.5;
+    static final String WALK_UP_LABEL = "Cast: walk up to the lava", OPEN_OVER_LAVA = "Cast: open the rock over its lava at ";
+    /** Cells a walk up to the lava was offered from since the last fill or cast that took (F-25c4dr). */
+    private final Set<Long> walkUpsFrom = new java.util.HashSet<>();
+    /** Cells the bound was said at, once each, since the last fill or cast that took (F-25c4dr). */
+    private final Set<Long> walkUpBoundSaid = new java.util.HashSet<>();
+
+    /**
+     * With its fill refused from where it stands and no walk up that moves it, the lava beside it is reached otherwise
+     * (F-25c4dr): the rock over the source opened, where that is in reach and opens onto the lava alone, as its tunnel opens a
+     * cell over lava (F-25c4ac); else a dig toward the lava (F-25c4ad); else the fill once more from here, whose second
+     * refusal sets the source aside, as a refusal from closer up does.
+     */
+    private Optional<Task> besideItsLava(NativePlayerBody body, BlockPos feet) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos over = castLava.up();
+        Optional<Task> next = Optional.empty();
+        String how;
+        if (!passable(world, over) && !blocked(over) && onlyLavaBelow(world, over) && eyeDistance(player, over) <= REACH && body.miningEligible(over)) {
+            next = Optional.of(new Task("native_break", coords(over, Map.of("collect", "false", "over_lava", "true")), OPEN_OVER_LAVA + over.toShortString()));
+            how = "the rock over it opened";
+        } else {
+            next = digToward(body, castLava, "Cast: dig toward the lava at " + castLava.toShortString());
+            how = "a dig toward it";
+        }
+        if (next.isEmpty()) {
+            castFailedFrom = null;
+            next = Optional.of(new Task("native_bucket", coords(castLava, Map.of("mode", "fill")), "Cast: fill a bucket with lava"));
+            how = "the fill once more";
+        }
+        if (walkUpBoundSaid.add(feet.asLong())) {
+            KindredMod.LOGGER.info("F-25c4dr-marker: {} at {}, its fill of the lava at {} refused there, no walk up that moves it: {}",
+                    player.getName().getString(), feet.toShortString(), castLava.toShortString(), how);
+        }
+        return next;
     }
 
     /**
@@ -6978,7 +7229,38 @@ final class PortalRunCampaign {
             // minutes (F-25c4ai).
             for (BlockPos open : at[1] == 4 ? List.of(cell, cell.up(), site.front(at[0], 5)) : List.of(cell, cell.up())) {
                 if (world.getBlockState(open).isAir()) continue;
-                if (!world.getFluidState(open).isEmpty()) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Cast: let the water drain"));
+                if (!world.getFluidState(open).isEmpty()) {
+                    // Water left by the last cast drains in a moment; water that is still there after a while is no cast's, a
+                    // source or a flow from elsewhere, and is filled in with a block of its own, which the clearing digs out
+                    // after. Waited on without bound, on 707 Echo in E-40's iteration 30 (`e40a30r-63b97ac`) it stood "Cast:
+                    // let the water drain" for five and a half minutes, one block of its frame cast (F-22c128).
+                    long key = open.asLong();
+                    if (drainCell != key || lastTick - drainLast > DRAIN_GAP) {
+                        drainCell = key;
+                        drainFrom = lastTick;
+                    }
+                    drainLast = lastTick;
+                    // Once its bound has passed the cell is not waited on again: a step along the frame to fill it from would
+                    // otherwise start the wait over.
+                    if (drainTold != key && lastTick - drainFrom < DRAIN_WAIT) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Cast: let the water drain"));
+                    if (drainTold != key) {
+                        drainTold = key;
+                        String why = "the water at " + open.toShortString() + " has not drained in " + DRAIN_WAIT / 20 + " seconds; filling it in to dig it out";
+                        KindredMod.LOGGER.info("{} cast: {}", player.getName().getString(), why);
+                        event("Cast: " + why);
+                    }
+                    Optional<Task> fill = within(body, site, at[0], open, () -> placeBlock(body, open, "Cast: block the standing water at " + open.toShortString()));
+                    if (fill.isPresent()) return fill;
+                    // No block to fill it with, or none it can put there from here: the site is set aside, as one whose
+                    // cell cannot be cleared is, and the plan chooses again, rather than wait on water that does not drain.
+                    // (The plan gives the cast only with the frame's blocks in hand: with none left it gets more first.)
+                    KindredMod.LOGGER.info("{} gives up the frame site at {}: the water at {} does not drain and no block can be put in it from here",
+                            player.getName().getString(), site.origin().toShortString(), open.toShortString());
+                    abandonedSites.add(siteKey(site));
+                    clearTriedFrom.clear();
+                    portalSite = null;
+                    return Optional.empty();
+                }
                 if (clearableNow(body, open)) return Optional.of(clearAt(open, "Cast: clear " + open.toShortString()));
                 // Out of reach from where it stands, back from the lava say: nearer the frame first, and only a block it
                 // cannot dig from there gives the site up. In the live pair on 458d192 Echo, back from the lava with the
@@ -7069,6 +7351,24 @@ final class PortalRunCampaign {
     /** Do {@code then} from where the player stands if {@code cell} is in reach, else step along the front row to a spot that is. */
     private Optional<Task> within(NativePlayerBody body, PortalSite site, int across, BlockPos cell, java.util.function.Supplier<Optional<Task>> then) {
         backOnFloor(body, site);
+        // Its dig along the floor under way: on to its stand before any pour or mould. From inside its own tunnel the next
+        // cell came within reach by distance with no face of it in sight, and three refused pours set the cast aside, the
+        // goal climbing away (F-25c4bx2's staged runs).
+        if (digAlong && site.origin().equals(digBackSite) && body.entity().getBlockY() == site.origin().getY()) {
+            Optional<Task> along = alongTheFloor(body, site);
+            if (along.isPresent()) return along;
+        }
+        // At the floor's level off its stands, a pour already refused from where it stands: a stand it can walk to, else its
+        // dig along, before the same pour again. Within reach of the next cell by distance and no face of it in sight, three
+        // refused pours set the cast aside and it waited until its watchdog moved it (F-25c4bx2's corpus gate, run 1, e40a20's
+        // 20261030 Kindred).
+        BlockPos feet = body.entity().getBlockPos();
+        if (feet.getY() == site.origin().getY() && castFailedStands.contains(feet.asLong()) && !stands(site).contains(feet)) {
+            Optional<Task> closer = stepCloser(body, site, across, cell);
+            if (closer.isPresent()) return closer;
+            Optional<Task> along = backUp(body, site);
+            if (along.isPresent()) return along;
+        }
         Optional<Task> now = eyeDistance(body.entity(), cell) <= CAST_REACH + 0.3 ? then.get() : Optional.<Task>empty();
         if (now.isPresent()) return now;
         Optional<Task> closer = stepCloser(body, site, across, cell);
@@ -7105,11 +7405,14 @@ final class PortalRunCampaign {
             digBackSince = lastTick;
             digBackEmptyAt = Long.MIN_VALUE / 2;
             digBackBegun = false;
+            digAlong = false;
+            digAlongSaid = null;
         }
-        if (y >= site.origin().getY()) {
+        if (y > site.origin().getY()) {
             backOnFloor(body, site);
             return Optional.empty();
         }
+        if (y == site.origin().getY()) return alongTheFloor(body, site);
         if (y > digBackBestY) {
             digBackBestY = y;
             digBackSince = lastTick;
@@ -7134,6 +7437,72 @@ final class PortalRunCampaign {
         abandonedSites.add(siteKey(site));
         clearTriedFrom.clear();
         digBackSite = null;
+        portalSite = null;
+        return Optional.empty();
+    }
+
+    /** Its dig along the frame's floor to its stand, and its label (F-25c4bx2). */
+    static final String DIG_ALONG = "Cast: dig along to the frame";
+    private int digAlongBest;
+    private boolean digAlong;
+    private BlockPos digAlongSaid;
+
+    /**
+     * At the frame's floor's level with no stand it can walk to: along the floor to its stand, by the same dig as the dig back
+     * up ({@code Digger.toward} to the block under {@code site.stand()}, the frame's cells and mould kept), with the same two
+     * failures that give the site up (F-25c4bx2). In E-40 iteration 30, batch 1's 505 Kindred, its lava refilled and its dig
+     * back up done, stood at the floor's level three to six blocks from its stands through rock: "Cast: step closer" was
+     * refused to all five, nothing dug along, and the goal climbed away ("no way on from here - Climb to find another way").
+     * Its progress is the distance across to its stand; two spells of {@link #DIG_BACK_TICKS} that get no nearer, or two
+     * with no cell to dig, give the site up. Beside its stand, the stands are its to walk to again.
+     */
+    private Optional<Task> alongTheFloor(NativePlayerBody body, PortalSite site) {
+        var player = body.entity();
+        BlockPos feet = player.getBlockPos();
+        BlockPos stand = site.stand();
+        int across = Math.max(Math.abs(feet.getX() - stand.getX()), Math.abs(feet.getZ() - stand.getZ()));
+        if (across <= 1) {
+            if (digAlong) {
+                digAlong = false;
+                for (BlockPos s : stands(site)) cellsAside.put(s.asLong(), lastTick);
+                event("dug along to its frame's stand at " + stand.toShortString());
+            }
+            return Optional.empty();
+        }
+        if (!digAlong) {
+            digAlong = true;
+            digAlongBest = across;
+            digBackSince = lastTick;
+        }
+        if (across < digAlongBest) {
+            digAlongBest = across;
+            digBackSince = lastTick;
+        } else if (lastTick - digBackSince > DIG_BACK_TICKS) {
+            digBackFailures++;
+            digBackSince = lastTick;
+            event("its dig along to the frame at " + site.origin().toShortString() + " got no nearer in " + DIG_BACK_TICKS + " ticks");
+        }
+        Optional<Task> dig = digBackFailures < 2 ? digger.toward(new Dig(body, frameCells(site)), cell(stand.down()), DIG_ALONG) : Optional.empty();
+        if (dig.isPresent()) {
+            // Said once a site, where the dig along begins.
+            if (digAlongSaid == null) {
+                digAlongSaid = feet;
+                KindredMod.LOGGER.info("F-25c4bx2-marker: {} at its frame's floor at {}, no walk to a stand: digs along to its stand at {}, {} across",
+                        player.getName().getString(), feet.toShortString(), stand.toShortString(), across);
+            }
+            return dig;
+        }
+        if (digBackFailures < 2 && lastTick - digBackEmptyAt <= DIG_BACK_TICKS) return Optional.empty();
+        digBackEmptyAt = lastTick;
+        if (++digBackFailures < 2) return Optional.empty();
+        KindredMod.LOGGER.info("{} gives up the frame site at {}: no way along to it from {}", player.getName().getString(),
+                site.origin().toShortString(), feet.toShortString());
+        event("gives up the frame site at " + site.origin().toShortString() + ": no way along to it");
+        abandonedSites.add(siteKey(site));
+        clearTriedFrom.clear();
+        digBackSite = null;
+        digAlong = false;
+        digAlongSaid = null;
         portalSite = null;
         return Optional.empty();
     }
@@ -7387,11 +7756,11 @@ final class PortalRunCampaign {
         var player = body.entity();
         // A shooter with a clear line of fire that cannot be fought now (too hurt, or out of reach last time): get
         // out of its line of fire behind an owned block, as a player ducks behind cover.
-        HostileEntity shooter = shooter(player);
+        MobEntity shooter = shooter(player);
         // A mob on foot already in reach is past any block put up: no cover is taken while one is (in the first of B7's
         // second pairs, five of nine deaths were a zombie's or a spider's while the player held a block for cover from a
         // skeleton or a witch, or after a way off failed).
-        HostileEntity close = onFootInReach(player);
+        MobEntity close = onFootInReach(player);
         if (shooter != null && close == null && (player.getHealth() < 6 || ignoredFoes.getOrDefault(shooter.getUuid(), Long.MIN_VALUE) >= lastTick)) {
             Optional<Task> cover = cover(body, shooter);
             if (cover.isPresent()) return cover;
@@ -7420,22 +7789,62 @@ final class PortalRunCampaign {
         // cannot reach it (vanilla's attack box grows sideways, never up, and a hoglin stands 1.4 high), and it gives up
         // a target it cannot reach. Only with no way up is it fought. Gold armour calms piglins, not hoglins.
         net.minecraft.entity.mob.MobEntity hoglin = hoglinAfter(player);
+        boolean targeted = hoglin != null;
         // Up out of one's reach, it stays up while a hoglin is near and sees it: hoglins wander close by rather than
         // leave, and one came straight back for the player that climbed down beside it (the fixture, at first).
         if (hoglin == null && treedSince >= 0 && lastTick < treedSince + TREED_GIVE_UP) hoglin = hoglinNear(player);
-        if (hoglin == null) treedSince = -1;
+        if (hoglin == null) {
+            if (treedSince >= 0) treedOver(player);
+            treedSince = -1;
+        }
         if (hoglin != null && outOfReach(player, hoglin)) {
-            if (treedSince < 0) treedSince = lastTick;
+            if (treedSince < 0) {
+                treedSince = lastTick;
+                treedWaits = treedStrikes = 0;
+                treedNextNote = lastTick + TREED_GIVE_UP;
+                KindredMod.LOGGER.info("{} treed spell at {} in {}: {}", player.getName().getString(), player.getBlockPos().toShortString(),
+                        player.getServerWorld().getRegistryKey().getValue().getPath(), treedSeen(player, hoglin, targeted));
+            } else if (lastTick >= treedNextNote) {
+                // A spell still on: noted at TREED_GIVE_UP and every ten minutes after, so one that never ends shows.
+                treedNextNote = lastTick + 12000;
+                KindredMod.LOGGER.info("{} treed spell at {} still on after {} ticks, {} wait decision(s), {} strike(s): {}", player.getName().getString(),
+                        player.getBlockPos().toShortString(), lastTick - treedSince, treedWaits, treedStrikes, treedSeen(player, hoglin, targeted));
+            }
+            treedLast = treedSeen(player, hoglin, targeted);
             // Kept up there a good while with it in reach below: it is struck from up there, where it cannot strike
             // back. The one time a hoglin is fought by choice, and with no risk.
             if (lastTick - treedSince >= TREED_TICKS && armed(player) && player.squaredDistanceTo(hoglin) <= 3.0 * 3.0) {
+                treedStrikes++;
                 return Optional.of(strike(player, hoglin, OUT_OF_REACH + ": strike it from above"));
             }
-            return Optional.of(new Task("native_wait", Map.of("seconds", "2"), OUT_OF_REACH + ": wait it out"));
+            // Up TREED_GIVE_UP with one after it that keeps its distance, out of strike reach: it goes on with its work, as
+            // it does once none is after it, and leaves that one be as long again unless it closes in (HOGLIN_CLOSE), when
+            // it is fought or got away from as any other. In e40c5 one watching from afar held 31102026 Echo up some 109 of
+            // its 161 Nether minutes, the last 273 waits to the run's end (F-25c6f).
+            if (targeted && lastTick - treedSince >= TREED_GIVE_UP) {
+                KindredMod.LOGGER.info("{} treed spell given up at {} after {} ticks with the hoglin still after it: {}; going on (F-25c6f)",
+                        player.getName().getString(), player.getBlockPos().toShortString(), lastTick - treedSince, treedSeen(player, hoglin, true));
+                ignoredFoes.put(hoglin.getUuid(), lastTick + TREED_GIVE_UP);
+                treedOver(player);
+                treedSince = -1;
+                hoglin = null;
+            } else {
+                treedWaits++;
+                return Optional.of(new Task("native_wait", Map.of("seconds", "2"), OUT_OF_REACH + ": wait it out"));
+            }
         }
         // Up only with time to get there: a hoglin already on it tosses a player off a pillar half built (it killed the
         // fixture's player once that way, never fighting back). Then it has to be fought.
         if (hoglin != null && player.squaredDistanceTo(hoglin) > HOGLIN_CLOSE * HOGLIN_CLOSE && player.hurtTime == 0) {
+            Optional<Task> up = outOfReach(body, hoglin);
+            if (up.isPresent()) return up;
+        }
+        // Too hurt to fight it, as with any fight: below six, the hoglin neither all but finished nor within HOGLIN_CLOSE
+        // (cornered()), it is got out of reach of, struck or not. Never backed off from: it tosses a player that turns its
+        // back. Before, a player struck by it was given the fight at any health, and the fight broken off below six on the
+        // next tick: in e40c6 on 202 Sol, at three health, 26 fights given and broken off in two seconds until it killed the
+        // player (F-25c6i).
+        if (hoglin != null && tooHurtToFight(player)) {
             Optional<Task> up = outOfReach(body, hoglin);
             if (up.isPresent()) return up;
         }
@@ -7449,7 +7858,7 @@ final class PortalRunCampaign {
         // worse: a zombie keeps pace with a player walking off and strikes its back (the tunnel fixture's zombie
         // killed a player with an iron sword that turned to back off at five health).
         // A foe the last swing knocked a few steps back is still the fight, as the running fight itself counts it.
-        HostileEntity last = player.getHealth() < 6 ? finishable(player, foe != null && lastTick < foeUntil ? 5.0 : 3.0) : null;
+        MobEntity last = player.getHealth() < 6 ? finishable(player, foe != null && lastTick < foeUntil ? 5.0 : 3.0) : null;
         if (last != null) {
             foe = last.getUuid();
             foeUntil = lastTick + 100;
@@ -7479,7 +7888,7 @@ final class PortalRunCampaign {
             if (away.isPresent()) return away;
         }
         var threats = threats(player);
-        HostileEntity nearest = close != null ? close : threats.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        MobEntity nearest = close != null ? close : threats.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
         if (nearest == null) nearest = rememberedFoe(player);
         // Below six health threats() is empty by design; held from backing off, the one close behind it is still the fight.
         if (nearest == null && gainless) nearest = nearestHunterOnFoot(player, 4);
@@ -7491,7 +7900,7 @@ final class PortalRunCampaign {
         // Underground in a passage, a mob on foot is met where the player stands, as players hold a tunnel mouth,
         // rather than chased out into the open cave; for ten seconds at most, in case it never comes.
         boolean passage = underground(player) && player.getBlockPos().equals(snug);
-        if (passage && !(nearest instanceof net.minecraft.entity.ai.RangedAttackMob) && player.distanceTo(nearest) > 3.0) {
+        if (passage && !Threats.ranged(nearest) && player.distanceTo(nearest) > 3.0) {
             if (holdingSince < 0) holdingSince = lastTick;
             if (lastTick - holdingSince < 200) {
                 return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Hold the passage against " + name));
@@ -7503,34 +7912,48 @@ final class PortalRunCampaign {
         return Optional.of(new Task("native_fight", strike.args(), strike.label()));
     }
 
-    /** A mob on foot in reach and no way off from it: what {@link #defend} fights however hurt the player is. */
+    /**
+     * Below six health, with no mob on foot about it all but finished and a way off from what is in reach: the line below
+     * which a fight is broken off ({@link #stopFor}) and the hoglin not fought ({@link #defend}), one rule for both (F-25c6i).
+     */
+    private boolean tooHurtToFight(ServerPlayerEntity player) {
+        return player.getHealth() < 6 && finishable(player, 5.0) == null && !cornered(player);
+    }
+
+    /**
+     * A mob on foot in reach and no way off from it: what {@link #defend} fights however hurt the player is. A hoglin within
+     * {@link #HOGLIN_CLOSE} is one: no way up is quick enough for it there (in the fixture a pillar begun 3.6 off died at
+     * tick 16, the fight at 57), so it is fought on, not broken off below six and given again (F-25c6i).
+     */
     private boolean cornered(ServerPlayerEntity player) {
+        var hoglin = hoglinAfter(player);
+        // Struck by it within the last five seconds (vanilla keeps a player's attacker that long), it is in its reach whatever
+        // the height: two up, a hoglin 1.8 across still struck the fixture's player between its blows, and read as out of
+        // reach there, the fight was broken off a second time (F-25c6i).
+        if (hoglin != null && player.squaredDistanceTo(hoglin) <= HOGLIN_CLOSE * HOGLIN_CLOSE
+                && (!outOfReach(player, hoglin) || player.getAttacker() == hoglin)) return true;
         // Backing off from it has already gained nothing (A1): as good as no way off.
         return onFootInReach(player) != null && (lastTick < backOffGainlessUntil || backOffEndedAt > Long.MIN_VALUE
                 && lastTick - backOffEndedAt <= GAINLESS_CATCH || backOff(player).isEmpty());
     }
 
     /** The nearest mob on foot, not a creeper or a shooter, after the player within {@code range} blocks (A1). */
-    private static HostileEntity nearestHunterOnFoot(ServerPlayerEntity player, double range) {
-        return player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(range, 3, range),
-                        mob -> mob.isAlive() && mob.getTarget() == player && strikesOnFoot(mob))
+    private static MobEntity nearestHunterOnFoot(ServerPlayerEntity player, double range) {
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 3, range),
+                        mob -> mob.isAlive() && mob.getTarget() == player && Threats.melee(mob), player, "hunter on foot")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
-    /** A mob on foot that strikes in melee: not a creeper, not a shooter ({@link #nearestHunterOnFoot}'s test, A1). */
-    static boolean strikesOnFoot(HostileEntity mob) {
-        return !(mob instanceof CreeperEntity) && !(mob instanceof net.minecraft.entity.ai.RangedAttackMob);
-    }
 
     /** A mob on foot, not a creeper, after the player within {@code range} blocks (A1). */
     private static boolean huntedOnFootWithin(ServerPlayerEntity player, double range) {
-        return !player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(range, 3, range),
-                mob -> mob.isAlive() && mob.getTarget() == player && strikesOnFoot(mob)).isEmpty();
+        return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 3, range),
+                mob -> mob.isAlive() && mob.getTarget() == player && Threats.melee(mob), player, "hunted on foot").isEmpty();
     }
 
     private static int hunters(ServerPlayerEntity player) {
-        return player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(12, 6, 12),
-                mob -> mob.isAlive() && mob.getTarget() == player).size();
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(12, 6, 12),
+                mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "hunters").size();
     }
 
     /** Too hurt to fight: put distance between the player and whatever is after it. */
@@ -7539,11 +7962,11 @@ final class PortalRunCampaign {
         // while a skeleton went on shooting, and cover came too late.
         if (lastTick < backOffFailedUntil) return Optional.empty();
         var world = player.getServerWorld();
-        var hunters = world.getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(16, 6, 16),
-                mob -> mob.isAlive() && mob.getTarget() == player);
+        var hunters = Threats.in(world, player.getBoundingBox().expand(16, 6, 16),
+                mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "back off");
         if (hunters.isEmpty()) return Optional.empty();
         Vec3d away = Vec3d.ZERO;
-        for (HostileEntity mob : hunters) away = away.add(player.getPos().subtract(mob.getPos()).normalize());
+        for (MobEntity mob : hunters) away = away.add(player.getPos().subtract(mob.getPos()).normalize());
         if (away.lengthSquared() < 1.0E-4) return Optional.empty();
         String name = Registries.ENTITY_TYPE.getId(hunters.getFirst().getType()).getPath();
         // Ended only where a blow cannot knock it over lava or a deep drop (F-25c6h): its partial walk took a player in a
@@ -7553,7 +7976,7 @@ final class PortalRunCampaign {
         // Only from hunters that all strike in melee, whose blow is the knockback the reach is sized for. A creeper or a
         // shooter among them gives main's back-off: from a skeleton the danger is its arrows, and a back-off that stayed
         // on the stand it stood on, clear of edges, left the player in its line and it was shot (e40a16 14534, 3 of 3).
-        boolean melee = hunters.stream().allMatch(PortalRunCampaign::strikesOnFoot);
+        boolean melee = hunters.stream().allMatch(Threats::melee);
         // Back the way it came first, ground it knows it can walk: straight away from the mobs led live run 59 down
         // into a dark cave beyond its staircase, onto a creeper.
         Optional<BlockPos> back = trailAwayFrom(hunters);
@@ -7561,11 +7984,14 @@ final class PortalRunCampaign {
             return Optional.of(new Task("native_goto", coords(back.get(), backOffArgs("1", melee)),
                     "Back off from " + name + " the way it came"));
         }
-        away = away.normalize().multiply(10);
+        // Along ground it can walk: straight away into rock or over a drop was refused, or ended a step out (F-25c4dh5).
+        away = wayOff(player, away, "back off from " + name);
+        // A turned way off is kept short: off the wall, not across the cave with the mob keeping pace and striking.
+        boolean turned = wayOffTurned;
+        away = away.multiply(turned ? TURNED_REACH : 10);
         BlockPos target = BlockPos.ofFloored(player.getX() + away.x, player.getY(), player.getZ() + away.z);
         // At a sprint: walking, a zombie keeps pace and strikes the player's back all the way.
-        return Optional.of(new Task("native_goto", coords(target, backOffArgs("3", melee)),
-                "Back off from " + name));
+        return Optional.of(new Task("native_goto", coords(target, backOffArgs(turned ? "1" : "3", melee)), "Back off from " + name));
     }
 
     /** A back-off's walk: partial, at a sprint, and clear of edges only from hunters that all strike in melee (F-25c6h). */
@@ -7599,25 +8025,51 @@ final class PortalRunCampaign {
     static final double HOGLIN_CLOSE = 4.0;
     /** Up out of a hoglin's reach this long with it in reach below, the player strikes it from there. */
     static final long TREED_TICKS = 600;
-    /** Up there this long with a hoglin near but not after it, the player goes on with its work. */
+    /** Up there this long with a hoglin near but not after it, or after it from beyond strike reach (F-25c6f), the player goes on with its work. */
     static final long TREED_GIVE_UP = 1800;
     /** When the player got up out of a hoglin's reach, or -1. */
     private long treedSince = -1;
+    /** The treed spell's decisions to wait and to strike from above (a decision, not a two-second wait: it is decided again often), its next "still on" note, and its last hoglin as seen (F-25c6f, log only). */
+    private int treedWaits, treedStrikes;
+    private long treedNextNote;
+    private String treedLast = "";
+
+    /**
+     * The hoglin a treed player is kept up by, as the spell's line gives it (F-25c6f, log only): its kind, how far off
+     * (and across, on the level), how far below, whether it is after the player or only near, whether it is in strike
+     * reach (3 blocks), and whether the player is armed.
+     */
+    private String treedSeen(ServerPlayerEntity player, net.minecraft.entity.mob.MobEntity hoglin, boolean targeted) {
+        double dx = hoglin.getX() - player.getX(), dz = hoglin.getZ() - player.getZ();
+        return String.format(java.util.Locale.ROOT, "%s %.1f away (%.1f across), %.1f below, %s, %s; armed %s",
+                net.minecraft.registry.Registries.ENTITY_TYPE.getId(hoglin.getType()).getPath(), player.distanceTo(hoglin),
+                Math.sqrt(dx * dx + dz * dz), player.getY() - hoglin.getY(), targeted ? "after it" : "near, not after it",
+                player.squaredDistanceTo(hoglin) <= 3.0 * 3.0 ? "in strike reach" : "out of strike reach", armed(player) ? "yes" : "no");
+    }
+
+    /** The treed spell's end, as the decision ended it: no hoglin after the player, nor one near within the give-up time. */
+    private void treedOver(ServerPlayerEntity player) {
+        KindredMod.LOGGER.info("{} treed spell over at {} after {} ticks, {} wait decision(s), {} strike(s); last: {}", player.getName().getString(),
+                player.getBlockPos().toShortString(), lastTick - treedSince, treedWaits, treedStrikes, treedLast);
+    }
 
     /** A hoglin or a zoglin after this player and in sight, the nearest. */
     private net.minecraft.entity.mob.MobEntity hoglinAfter(ServerPlayerEntity player) {
-        return player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, player.getBoundingBox().expand(16, 6, 16),
-                        mob -> (mob instanceof net.minecraft.entity.mob.HoglinEntity || mob instanceof net.minecraft.entity.mob.ZoglinEntity)
-                                && mob.isAlive() && mob.getTarget() == player && player.canSee(mob))
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
+                        mob -> Threats.tosses(mob) && mob.isAlive() && mob.getTarget() == player && player.canSee(mob) && !leftBe(player, mob))
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
     /** A hoglin or a zoglin near enough to see this player and come back for it, whatever it is after now. */
     private net.minecraft.entity.mob.MobEntity hoglinNear(ServerPlayerEntity player) {
-        return player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, player.getBoundingBox().expand(16, 8, 16),
-                        mob -> (mob instanceof net.minecraft.entity.mob.HoglinEntity || mob instanceof net.minecraft.entity.mob.ZoglinEntity)
-                                && mob.isAlive() && player.canSee(mob))
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 8, 16),
+                        mob -> Threats.tosses(mob) && mob.isAlive() && player.canSee(mob) && !leftBe(player, mob))
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+    }
+
+    /** A hoglin a treed spell gave up on (F-25c6f), left be for a while unless it has closed in. */
+    private boolean leftBe(ServerPlayerEntity player, net.minecraft.entity.mob.MobEntity mob) {
+        return ignoredFoes.getOrDefault(mob.getUuid(), Long.MIN_VALUE) >= lastTick && player.squaredDistanceTo(mob) > HOGLIN_CLOSE * HOGLIN_CLOSE;
     }
 
     /** Already out of {@code hoglin}'s reach: its feet far enough below the player's. */
@@ -7644,23 +8096,118 @@ final class PortalRunCampaign {
         return Optional.of(new Task("native_pillar", coords(feet, Map.of("slot", String.valueOf(slot))), OUT_OF_REACH + ": pillar up"));
     }
 
+    /** How long a heading taken on a way off is kept for the next decision (F-25c4dh5): a back-off's own spell. */
+    static final long WAY_OFF_KEEP = 100;
+    /** How many cells along a heading must be walkable for it to count as a way off. */
+    static final int WAY_OFF_CELLS = 4;
+    /** The heading last taken on a way off, kept while it still gains and can be walked; -1 for none. */
+    private int wayOffHeading = -1;
+    /** When it was last taken. */
+    private long wayOffAt = Long.MIN_VALUE;
+    /** Whether this spell's turn for ground has been told. */
+    private boolean wayOffTold;
+    /** Whether the last way off was turned for ground rather than straight away. */
+    private boolean wayOffTurned;
     /**
-     * Sprint a dozen blocks straight away from a creeper; beyond seven its fuse goes out. Not held clear of edges, as a
-     * back-off is (F-25c6h): a creeper's danger is its blast while the run goes on, and an end turned down near a drop
-     * cut the run short or drew it out, and the creeper closed and blew (e40a23 101 Sol 90411, 34d402ce, 3 of 3).
+     * How far a turned back-off aims: in f29e-on-505-echo-43893 a turned back-off at ten carried the player sixteen to
+     * twenty blocks across a cave with the zombie keeping pace and striking, where straight away ended at the wall in three
+     * or four and it dug in. At six it gets off the wall, near the straight one's own few blocks.
      */
-    private static Task runFrom(ServerPlayerEntity player, CreeperEntity creeper) {
+    static final int TURNED_REACH = 6;
+
+    /**
+     * The direction to get away along, {@code away} straight from the threat (F-25c4dh5): {@code away} itself where the
+     * first few cells that way can be walked, else the walkable heading nearest it that still gains, the one taken last
+     * while it still gains and can be walked; straight away itself is never kept, so on open ground nothing changes. None, or a
+     * shooter after it: {@code away}, as before, and the walk is refused as it was.
+     */
+    private Vec3d wayOff(ServerPlayerEntity player, Vec3d away, String what) {
+        wayOffTurned = false;
+        // With a shooter after it, no turn: a walk along the turned heading kept it in the line of fire, where main's straight
+        // back-off was refused and cover taken (e40c1-eed2dc5-8675309-echo-173225, twice shot in dh5's first gate).
+        if (shooterAfter(player)) {
+            wayOffHeading = -1;
+            return away.normalize();
+        }
+        var navigator = new NativeNavigator(player.getServerWorld());
+        boolean spell = wayOffAt > Long.MIN_VALUE && lastTick - wayOffAt <= WAY_OFF_KEEP;
+        if (!spell) wayOffTold = false;
+        int straight = WayOffHeading.nearest(away.x, away.z);
+        var chosen = WayOffHeading.choose(away.x, away.z, i -> walkable(navigator, player, i), spell ? wayOffHeading : -1);
+        if (chosen.isEmpty()) {
+            wayOffHeading = -1;
+            return away.normalize();
+        }
+        int heading = chosen.getAsInt();
+        // Straight away is taken as it always was; only a turn is kept for the next decision.
+        if (heading == straight) {
+            wayOffHeading = -1;
+            return away.normalize();
+        }
+        wayOffHeading = heading;
+        wayOffAt = lastTick;
+        wayOffTurned = true;
+        if (!wayOffTold) {
+            wayOffTold = true;
+            KindredMod.LOGGER.info("{} heading turned for ground: {} straight away is {} degrees, not walkable; takes {} degrees", player.getName().getString(),
+                    what, Math.round(straight * 360.0 / WayOffHeading.HEADINGS), Math.round(heading * 360.0 / WayOffHeading.HEADINGS));
+        }
+        double[] unit = WayOffHeading.unit(heading);
+        return new Vec3d(unit[0], 0, unit[1]);
+    }
+
+    /** A shooter after the player within the back-off's own reach of sixteen blocks, as {@link #defend} tells them apart. */
+    private static boolean shooterAfter(ServerPlayerEntity player) {
+        return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
+                mob -> mob.isAlive() && mob.getTarget() == player && Threats.ranged(mob), player, "shooter after").isEmpty();
+    }
+
+    /**
+     * Whether the first {@link #WAY_OFF_CELLS} cells along heading {@code i} from the player's feet can be walked, by the
+     * route finder's own reading: each a stand level with the last, a step up with head room, or a drop no deeper than
+     * {@link NativeNavigator#MAX_SAFE_DROP}; a corner cut only with one side of it open. Local blocks only.
+     */
+    private static boolean walkable(NativeNavigator navigator, ServerPlayerEntity player, int i) {
+        double[] unit = WayOffHeading.unit(i);
+        BlockPos at = player.getBlockPos();
+        for (int k = 1; k <= WAY_OFF_CELLS; k++) {
+            int x = (int) Math.floor(player.getX() + unit[0] * k), z = (int) Math.floor(player.getZ() + unit[1] * k);
+            if (x == at.getX() && z == at.getZ()) continue;
+            if (Math.abs(x - at.getX()) > 1 || Math.abs(z - at.getZ()) > 1) return false;
+            BlockPos level = new BlockPos(x, at.getY(), z);
+            if (x != at.getX() && z != at.getZ()
+                    && !(navigator.clear(new BlockPos(x, at.getY(), at.getZ())) || navigator.clear(new BlockPos(at.getX(), at.getY(), z)))) return false;
+            BlockPos next = navigator.standable(level) ? level
+                    : navigator.standable(level.up()) && navigator.passable(at.up(2)) ? level.up() : null;
+            // Down off an edge no deeper than the route finder itself drops, the body's two cells open on the way.
+            for (int d = 1; next == null && d <= NativeNavigator.MAX_SAFE_DROP && navigator.passable(level.down(d - 1))
+                    && navigator.passable(level.down(d - 1).up()); d++) {
+                if (navigator.standable(level.down(d))) next = level.down(d);
+            }
+            if (next == null) return false;
+            at = next;
+        }
+        return true;
+    }
+
+    /**
+     * Sprint a dozen blocks away from a creeper, along ground it can walk; beyond seven its fuse goes out. Not held clear of
+     * edges, as a back-off from melee hunters is (F-25c6h): a creeper's danger is its blast while the run goes on, and an
+     * end turned down near a drop cut the run short or drew it out, and the creeper closed and blew (e40a23 101 Sol 90411,
+     * 34d402ce, 3 of 3).
+     */
+    private Task runFrom(ServerPlayerEntity player, CreeperEntity creeper) {
         Vec3d away = player.getPos().subtract(creeper.getPos()).multiply(1, 0, 1);
         if (away.lengthSquared() < 1.0E-4) away = player.getRotationVector().multiply(-1, 0, -1);
-        away = away.normalize().multiply(12);
+        away = wayOff(player, away, "run from creeper").multiply(12);
         BlockPos target = BlockPos.ofFloored(player.getX() + away.x, player.getY(), player.getZ() + away.z);
         return new Task("native_goto", coords(target, Map.of("range", "3", "partial", "true", "sprint", "true")), "Run from creeper");
     }
 
     /** The nearest skeleton-like shooter after the player with a clear line of fire to it. */
-    private static HostileEntity shooter(ServerPlayerEntity player) {
-        return player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(20, 10, 20),
-                        mob -> mob.isAlive() && mob.getTarget() == player && mob instanceof net.minecraft.entity.ai.RangedAttackMob && player.canSee(mob))
+    private static MobEntity shooter(ServerPlayerEntity player) {
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(20, 10, 20),
+                        mob -> mob.isAlive() && mob.getTarget() == player && Threats.ranged(mob) && player.canSee(mob), player, "shooter")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
@@ -7668,8 +8215,8 @@ final class PortalRunCampaign {
     /** A block between the player and the nearest mob after it, when there is nowhere to back off to. */
     private Optional<Task> coverFromHunters(NativePlayerBody body) {
         var player = body.entity();
-        return player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(16, 6, 16),
-                        mob -> mob.isAlive() && mob.getTarget() == player)
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
+                        mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "cover")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).flatMap(mob -> cover(body, mob));
     }
 
@@ -8080,7 +8627,7 @@ final class PortalRunCampaign {
     private static boolean safeForChore(ServerPlayerEntity player) {
         if (player.isTouchingWater() || player.isInLava() || player.isOnFire() || player.getAir() < player.getMaxAir()
                 || player.getHealth() < player.getMaxHealth() / 2) return false;
-        return player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(16, 8, 16), HostileEntity::isAlive).isEmpty();
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 8, 16), MobEntity::isAlive, player, "chore").isEmpty();
     }
 
     /** Until when the walk to its bed is set aside after getting nowhere, and how often it has been. */
@@ -8295,6 +8842,30 @@ final class PortalRunCampaign {
     private static int bedSlot(ServerPlayerEntity player) {
         for (int slot = 0; slot < 36; slot++) if (player.getInventory().getStack(slot).isIn(net.minecraft.registry.tag.ItemTags.BEDS)) return slot;
         return -1;
+    }
+
+    /**
+     * Whether {@code cell} is one its chosen frame's cast clears or builds on (F-22c127a): the frame's cells, the cells over
+     * them and the mould behind them ({@link #frameCells}), and the rows in front of the frame, which {@code clearPortalSite}
+     * clears of anything not replaceable (a torch is not) and the top cell's cast opens. A fixed set of at most 80 cells,
+     * read only while a frame site is chosen.
+     */
+    /** The frame site last said to leave it no spot for a torch clear of its cast (F-22c127a), said once a site. */
+    private long castLightSiteTold = Long.MIN_VALUE;
+
+    private boolean inCastClear(BlockPos cell) {
+        PortalSite site = portalSite;
+        if (site == null) return false;
+        if (frameCells(site).contains(cell.asLong())) return true;
+        for (int across = 0; across <= 3; across++) for (int up = 0; up <= 5; up++) if (site.front(across, up).equals(cell)) return true;
+        return false;
+    }
+
+    /** Whether {@code cell} is one of the four kept for the bed it carries tonight: its two cells and the two over them. */
+    private boolean inBedRoom(BlockPos cell) {
+        if (bedRoomFor == null) return false;
+        for (BlockPos half : bedRoomFor) if (cell.equals(half) || cell.equals(half.up())) return true;
+        return false;
     }
 
     /** Room for one half of a bed at {@code pos}: air, with air over it, on a solid top. */
@@ -8730,9 +9301,9 @@ final class PortalRunCampaign {
         var open = openings(world, feet);
         // A mob on foot already within reach is past any wall: fight it where the player stands. So is one it is
         // already fighting that a hit has only knocked a step or two back: it comes straight back.
-        boolean pressed = player.hurtTime > 0 || world.getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(4, 1.5, 4),
-                mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity)
-                        && (player.squaredDistanceTo(mob) < 2.5 * 2.5 || mob.getUuid().equals(foe) && lastTick <= foeUntil)).size() > 0;
+        boolean pressed = player.hurtTime > 0 || Threats.in(world, player.getBoundingBox().expand(4, 1.5, 4),
+                mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity) && !Threats.airborne(mob)
+                        && (player.squaredDistanceTo(mob) < 2.5 * 2.5 || mob.getUuid().equals(foe) && lastTick <= foeUntil), player, "hole up").size() > 0;
         net.minecraft.entity.LivingEntity danger = outmatchedBy(player);
         if (danger != null && pressed && !(danger instanceof CreeperEntity)) return Optional.empty();
         if (danger != null) {
@@ -8763,7 +9334,7 @@ final class PortalRunCampaign {
         }
         // A look before going in: a cave that shows mobs the player is no match for yet is walled off from the
         // passage it opened into, before any of them comes for it, and left alone for a while.
-        HostileEntity peril = pressed ? null : peril(player);
+        MobEntity peril = pressed ? null : peril(player);
         if (peril != null) {
             markDanger(peril.getBlockPos(), lastTick + CAVE_DANGER_TICKS);
             if (open.size() <= 4) {
@@ -8827,10 +9398,10 @@ final class PortalRunCampaign {
         var enderman = player.getServerWorld().getEntitiesByClass(EndermanEntity.class, player.getBoundingBox().expand(16, 6, 16),
                 mob -> mob.isAlive() && mob.getTarget() == player).stream().findFirst();
         if (enderman.isPresent() && swordTier(player) < 3) return enderman.get();
-        var hunters = player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(12, 6, 12),
-                mob -> mob.isAlive() && mob.getTarget() == player);
+        var hunters = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(12, 6, 12),
+                mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "outmatched");
         if (hunters.isEmpty()) return null;
-        HostileEntity shooter = shooter(player);
+        MobEntity shooter = shooter(player);
         if (shooter != null && !shield && (hunters.size() >= 2 || player.getHealth() < 16)) return shooter;
         // Advised to play safe: holed up four health sooner.
         float careful = stance() == StrategyAdvice.Stance.PLAY_SAFE ? 4 : 0;
@@ -8844,12 +9415,12 @@ final class PortalRunCampaign {
      * Mobs in view down here that the player is no match for yet, though none has come for it: a shooter or a
      * creeper, or two mobs at once, without a shield; three at once with one. The nearest of them, or null.
      */
-    private static HostileEntity peril(ServerPlayerEntity player) {
+    private static MobEntity peril(ServerPlayerEntity player) {
         boolean shield = player.getOffHandStack().isOf(Items.SHIELD);
-        var seen = player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(16, 8, 16),
-                mob -> mob.isAlive() && !(mob instanceof EndermanEntity) && player.canSee(mob));
+        var seen = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 8, 16),
+                mob -> mob.isAlive() && !(mob instanceof EndermanEntity) && !Threats.airborne(mob) && player.canSee(mob), player, "peril");
         boolean many = seen.size() >= (shield ? 3 : 2);
-        boolean deadly = !shield && seen.stream().anyMatch(mob -> mob instanceof net.minecraft.entity.ai.RangedAttackMob || mob instanceof CreeperEntity);
+        boolean deadly = !shield && seen.stream().anyMatch(mob -> Threats.ranged(mob) || mob instanceof CreeperEntity);
         if (!many && !deadly) return null;
         return seen.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
@@ -8937,9 +9508,9 @@ final class PortalRunCampaign {
     /** Blocks that fall: placed only into a cell over solid ground (F-25c4aq). */
     private static final Set<Item> RESTING = Set.of(Items.SAND, Items.RED_SAND, Items.GRAVEL);
 
-    private HostileEntity rememberedFoe(ServerPlayerEntity player) {
+    private MobEntity rememberedFoe(ServerPlayerEntity player) {
         if (foe == null || lastTick > foeUntil || player.getHealth() < 6 || ignoredFoes.getOrDefault(foe, Long.MIN_VALUE) >= lastTick) return null;
-        if (player.getServerWorld().getEntity(foe) instanceof HostileEntity mob && mob.isAlive() && mob.getTarget() == player
+        if (player.getServerWorld().getEntity(foe) instanceof MobEntity mob && Threats.counted(mob) && Threats.reachable(mob) && mob.isAlive() && mob.getTarget() == player
                 && !(mob instanceof EndermanEntity) && !(mob instanceof CreeperEntity)
                 && player.squaredDistanceTo(mob) < 24 * 24) {
             return mob;
@@ -8975,13 +9546,13 @@ final class PortalRunCampaign {
         steps.set(steps.size() - 1, PortalRunPlanner.castStep(snapshot));
     }
 
-    private List<HostileEntity> threats(ServerPlayerEntity player) {
+    private List<MobEntity> threats(ServerPlayerEntity player) {
         if (player.getHealth() < 6) return List.of();
-        return player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(16, 6, 16),
-                mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity) && player.canSee(mob)
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
+                mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity) && Threats.reachable(mob) && player.canSee(mob)
                         // An enderman is not chased (it out-teleports and out-hits early gear); it is struck when it comes close.
                         && !(mob instanceof EndermanEntity && player.squaredDistanceTo(mob) > 3.5 * 3.5)
-                        && (ignoredFoes.getOrDefault(mob.getUuid(), Long.MIN_VALUE) < lastTick || player.squaredDistanceTo(mob) < 4 * 4));
+                        && (ignoredFoes.getOrDefault(mob.getUuid(), Long.MIN_VALUE) < lastTick || player.squaredDistanceTo(mob) < 4 * 4), player, "threats");
     }
 
     /** Why the running goal task should stop, or null: a hostile after the player while other work runs, or a fight that has worn the player down. */
@@ -9005,6 +9576,28 @@ final class PortalRunCampaign {
 
     static final String DEEP_WATER_STOP = "In deep water; up for air first";
 
+    static final String STRUCK_BACKING_OFF = "Struck backing off; fight back";
+
+    /**
+     * Ticks after a blow at which the mob that struck a back-off must still be in reach for the back-off to stop. Measured
+     * on open ground: the sprinting back-off, knocked on by the blow, had the zombie at 3.0 blocks four ticks after it and
+     * 3.4 at five, past its reach; one that kept pace was still 1.1 off.
+     */
+    static final int STRUCK_KEPT_PACE = 5;
+
+    /**
+     * Struck at least {@link #STRUCK_KEPT_PACE} ticks ago by a mob on foot after the player (not a creeper, not a shooter)
+     * that is still in reach and in sight, armed, and at health a fight is kept up at: six, or the mob all but finished.
+     */
+    private static boolean struckBackingOff(ServerPlayerEntity player) {
+        if (player.hurtTime <= 0 || player.hurtTime > player.maxHurtTime - STRUCK_KEPT_PACE
+                || !(player.getAttacker() instanceof MobEntity mob)) return false;
+        // On foot as F-25c6i's one list reads it: for a hostile mob the same as before (not a creeper, not a shooter).
+        boolean inReach = mob.isAlive() && mob.getTarget() == player && Threats.melee(mob)
+                && player.distanceTo(mob) < 3.0 && player.canSee(mob);
+        return inReach && armed(player) && (player.getHealth() >= 6 || finishable(player, 5.0) != null);
+    }
+
     String stopFor(ServerPlayerEntity player, Task running) {
         if (running != null && player.isInsideWall() && !running.label().startsWith("Dig out of")) return "Stuck in a wall; dig out first";
         // Sinking or swimming in a task that will not take it out of the water (a wait, a seal, a fight): up for air first.
@@ -9027,11 +9620,21 @@ final class PortalRunCampaign {
         // Getting out of a hoglin's reach gives way to fighting it once it is on the player, still in reach.
         if (running != null && running.label().startsWith(OUT_OF_REACH)) {
             var after = hoglinAfter(player);
+            // Not when too hurt to fight it: the way up is then its way out, and stopped, the next plan only gave it again (F-25c6i).
             return after != null && !outOfReach(player, after) && (player.hurtTime > 0 || player.squaredDistanceTo(after) <= HOGLIN_CLOSE * HOGLIN_CLOSE)
-                    ? "The hoglin is on it; fight back" : null;
+                    && !tooHurtToFight(player) ? "The hoglin is on it; fight back" : null;
         }
         // A way out asked for: its walk under way stops where it is, as the goal gives out nothing more meanwhile (F-29).
         if (running != null && "native_goto".equals(running.skill()) && holdingForRescue(player)) return "A way out asked for; holding still";
+        // Struck from behind as it backs off by a mob on foot still in reach a few ticks after (it kept pace: a back-off
+        // pulling away from it walks on), the back-off breaks off for the fight, at the same health a fight is kept up at
+        // (six, or the mob all but finished), and it is counted gainless as a back-off that ended with the mob in reach is
+        // (A1), so the next plan fights it rather than back off again. Before, the walk ran on with the mob striking at its
+        // back until it ended (F-22c104a2).
+        if (running != null && running.label().startsWith("Back off") && struckBackingOff(player)) {
+            backOffEndedAt = lastTick;
+            return STRUCK_BACKING_OFF;
+        }
         if (running == null || running.label().startsWith("Back off") || running.label().startsWith("Run from")
                 || running.label().startsWith("Take cover") || running.label().startsWith("Hole up")
                 || running.label().startsWith("Hold the passage") || running.label().startsWith(OUT_OF_REACH)
@@ -9057,8 +9660,7 @@ final class PortalRunCampaign {
             // A mob a hit has just knocked a few steps back still counts as one in reach. Nor a fight the plan chose because
             // there is no way off from the mob in reach (F-27's first replay): in F-27's capture run Sol, its way off blocked,
             // had the fight it was given broken off at once three times running while three zombies struck it.
-            return player.getHealth() < 6 && !shielded && finishable(player, 5.0) == null && !cornered(player)
-                    ? "Badly hurt; break off the fight" : null;
+            return !shielded && tooHurtToFight(player) ? "Badly hurt; break off the fight" : null;
         }
         var hoglin = hoglinAfter(player);
         if (hoglin != null && !outOfReach(player, hoglin) && !running.label().startsWith("Fight hoglin") && !running.label().startsWith("Fight zoglin")) {
@@ -9112,7 +9714,7 @@ final class PortalRunCampaign {
 
     /** No hostile mob within earshot (sixteen blocks) of {@code pos}; endermen keep to themselves unless provoked. */
     private static boolean quietAround(ServerWorld world, BlockPos pos) {
-        return world.getEntitiesByClass(HostileEntity.class, new Box(pos).expand(16), mob -> mob.isAlive() && !(mob instanceof EndermanEntity)).isEmpty();
+        return Threats.in(world, new Box(pos).expand(16), mob -> mob.isAlive() && !(mob instanceof EndermanEntity)).isEmpty();
     }
 
     /** Pickaxes the player has broken, as vanilla's statistics count them. */
@@ -9153,17 +9755,16 @@ final class PortalRunCampaign {
     }
 
     /** The nearest mob on foot after the player, within reach, that two full swings of its best sword will kill. */
-    private static HostileEntity finishable(ServerPlayerEntity player) {
+    private static MobEntity finishable(ServerPlayerEntity player) {
         return finishable(player, 3.0);
     }
 
-    private static HostileEntity finishable(ServerPlayerEntity player, double reach) {
+    private static MobEntity finishable(ServerPlayerEntity player, double reach) {
         if (!armed(player)) return null;
         float damage = swordDamage(swordTier(player)) * 0.9f; // Allowing for a little armour.
-        return player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(reach, 1.5, reach),
-                        mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity)
-                                && !(mob instanceof net.minecraft.entity.ai.RangedAttackMob) && player.distanceTo(mob) < reach
-                                && player.canSee(mob) && NativePlayerBody.believedHealth(player, mob) <= 2 * damage)
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(reach, 1.5, reach),
+                        mob -> mob.isAlive() && mob.getTarget() == player && Threats.melee(mob) && player.distanceTo(mob) < reach
+                                && player.canSee(mob) && NativePlayerBody.believedHealth(player, mob) <= 2 * damage, player, "finishable")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
@@ -9177,11 +9778,11 @@ final class PortalRunCampaign {
      * cover into the skeleton's own cell ("Block placement produced no effect or was obstructed"), then, with no way off,
      * rested to heal in its line of fire and was shot (4 of 6 replays on main b7027be).
      */
-    private static HostileEntity onFootInReach(ServerPlayerEntity player) {
-        return player.getServerWorld().getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(3.0, 1.5, 3.0),
-                        mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity)
-                                && (!(mob instanceof net.minecraft.entity.ai.RangedAttackMob) || player.distanceTo(mob) < POINT_BLANK)
-                                && player.distanceTo(mob) < 3.0 && player.canSee(mob))
+    private static MobEntity onFootInReach(ServerPlayerEntity player) {
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(3.0, 1.5, 3.0),
+                        mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity) && !Threats.airborne(mob)
+                                && (!Threats.ranged(mob) || player.distanceTo(mob) < POINT_BLANK)
+                                && player.distanceTo(mob) < 3.0 && player.canSee(mob), player, "on foot in reach")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 

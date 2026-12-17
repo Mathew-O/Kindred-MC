@@ -1,0 +1,57 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=nether; edits=on; ticks=144000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 101,
+  "ticks": 144000,
+  "ticksRun": 144000,
+  "complete": true,
+  "days": 7.869,
+  "items": {"windows": 7209, "gained": 6758, "paid": 6758, "lapsed": 191, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 101.9, "snapshotMicrosMax": 16219.9, "tagMicrosMean": 104.7, "tagMicrosMax": 12303.5, "bySource": {"container.take:furnace": 86, "pickup:class_1536.method_6957": 7, "pickup:class_2248.method_36993": 5154, "pickup:class_3222.method_7329": 1126, "pickup:class_52.method_331": 59, "screen:class_1714": 63, "screen:class_1723": 371, "use:item": 83}, "dropsByOrigin": {"class_1428.method_6007": 178, "class_1536.method_6957": 10, "class_1540.method_5773": 2, "class_2248.method_36993": 5210, "class_3222.method_7329": 91, "class_52.method_331": 142, "class_9817.method_60959": 2}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 14.29, "tickMsWorst": 1293.49, "tickMsWorstAt": 1, "ticksOver50ms": 726, "ticksOver200ms": 14, "heapMbMax": 1023, "samples": 7200},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1340, "stone_tools": 2020, "iron_ingot": 18060, "iron_pickaxe": 39660, "obsidian": 84944, "portal_lit": 86553},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 58380, "x": -222, "y": 64, "z": -171, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 3902,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 860, "stone_tools": 1780, "iron_ingot": 6500, "iron_pickaxe": 61620, "obsidian": 75415, "portal_lit": 76096},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 2797,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1520, "stone_tools": 2480, "iron_ingot": 5960, "iron_pickaxe": 15100},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 7295,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 3,
+      "bridgeSeconds": 1.7
+    }
+  }
+}
