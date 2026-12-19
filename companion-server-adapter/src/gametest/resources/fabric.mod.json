@@ -172,6 +172,7 @@
       "dev.kindred.fabric.NativeAuctionGameTests",
       "dev.kindred.fabric.NativeCaveLedgeGameTests",
       "dev.kindred.fabric.NativeDeepPortalGameTests",
+      "dev.kindred.fabric.NativeSealedPortalGameTests",
       "dev.kindred.fabric.NativeAuctionScreenGameTests",
       "dev.kindred.fabric.NativeMarketScreenGameTests",
       "dev.kindred.fabric.NativeMarketHistoryGameTests",

@@ -501,6 +501,26 @@ final class StrongholdLeg {
     private double portalWalkFrom = -1;
     /** The step through this portal entry has been logged (F-25c6j): once an entry, cleared on stepping out. */
     private boolean stepThroughLogged;
+    /**
+     * A portal this far below the feet or more, with no way down to it made, is dug down to (F-25c6k): past the walk into
+     * it ({@link #PORTAL_NEAR}). On e40c8's 8675309 and 606 the portal was 97 down.
+     */
+    static final int PORTAL_FAR_BELOW = 7;
+    /** ...and at most this far off across, so the portal is under the player rather than off beyond the hills (F-25c6k). */
+    static final int PORTAL_BELOW_ACROSS = 12;
+    static final String DIG_TO_PORTAL = "Dig down to the portal";
+    /** How far off the portal was when a way to it was last made, or -1: the next made way that gains nothing is futile (F-25c6k). */
+    private double madeWayFrom = -1;
+    /** The Y its dig down to the portal began at, or {@link Integer#MIN_VALUE} when it is not digging down to it (F-25c6k). */
+    private int portalDescentFrom = Integer.MIN_VALUE;
+    /** Where its last dig down to the portal was refused, so it is not begun again from the same spot (F-25c6k). */
+    private BlockPos portalDescentRefusedAt;
+    /**
+     * Dug down to its portal's level (F-25c6k): the stair's foot is in the rock beside the portal's chamber, so a walk into
+     * it that gains nothing is followed by a way made into it, across, as the made way digs. -1 when not, else how far off
+     * the portal was when the walk into it was last asked for, or 0 before the first.
+     */
+    private double dugToPortalWalkFrom = -1;
 
     /**
      * Into the portal and stand in it until it takes the player across. A portal far off or deep (cast at the lava's
@@ -523,6 +543,7 @@ final class StrongholdLeg {
                         player.getName().getString(), world.getRegistryKey().getValue().getPath(), hunger.getFoodLevel(),
                         String.format(java.util.Locale.ROOT, "%.1f", hunger.getSaturationLevel()), PortalRunCampaign.foodHeld(player));
             }
+            dugToPortalWalkFrom = -1;
             return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "4"), PortalRunCampaign.IN_PORTAL));
         }
         stepThroughLogged = false;
@@ -539,8 +560,37 @@ final class StrongholdLeg {
         // rather than dig its way out to the portal in the dark. With the legs at night, a player sealed in five below
         // its portal dug out to it and back, and the night shelter's fixture (F-25c4bx) failed in the suite (F-35c1).
         if (off <= PORTAL_NEAR || campaign.dugInForTheNight(player)) {
+            if (portalDescentFrom != Integer.MIN_VALUE) {
+                endPortalDescent(player, feet, "within reach of the portal");
+                dugToPortalWalkFrom = 0;
+            }
             portalWalkFrom = -1;
+            madeWayFrom = -1;
+            // At the foot of its own stair down to the portal, a walk into it that got it no nearer is followed by a way
+            // made into it through the rock between (F-25c6k); elsewhere the walk into it, as before.
+            if (dugToPortalWalkFrom >= 0 && !campaign.dugInForTheNight(player)) {
+                boolean intoStalled = dugToPortalWalkFrom > 0 && off > dugToPortalWalkFrom - 1;
+                if (intoStalled) {
+                    dugToPortalWalkFrom = 0;
+                    BlockPos into = portal;
+                    return campaign.buildRoute(body, into, pos -> pos.getSquaredDistance(into) <= 1, false, "Make a way into the portal");
+                }
+                dugToPortalWalkFrom = off;
+            }
             return Optional.of(PortalRunCampaign.go(portal, 0.4, false, PortalRunCampaign.INTO_PORTAL));
+        }
+        // Digging down to it (F-25c6k): step on step, down the staircase the stronghold's descent digs, with its checks,
+        // to the portal's level; then on to it at that level as before.
+        if (portalDescentFrom != Integer.MIN_VALUE) {
+            if (feet.getY() <= portal.getY()) {
+                endPortalDescent(player, feet, "at the portal's level");
+                dugToPortalWalkFrom = 0;
+            } else {
+                Optional<PortalRunCampaign.Task> down = campaign.digDown(body, portal.getY(), DIG_TO_PORTAL);
+                if (down.isPresent()) return down;
+                portalDescentRefusedAt = feet;
+                endPortalDescent(player, feet, "refused (" + campaign.digRefusal() + "); back to the walk and the made way");
+            }
         }
         boolean stalled = portalWalkFrom >= 0 && off > portalWalkFrom - 2;
         portalWalkFrom = -1;
@@ -549,8 +599,38 @@ final class StrongholdLeg {
             portalWalkFrom = off;
             return Optional.of(PortalRunCampaign.go(toward, 2, true, TO_PORTAL));
         }
+        // A way to it made last time gained nothing, and the portal is far below, under it: no way made walks or digs down
+        // (the route planner digs only across and climbs), so it digs down to it. On e40c8's 8675309 Echo and 606 Sol
+        // stood over their portals 97 down for the rest of the run, the walk ending where they stood and every made way
+        // a partial plan of the 2,500 positions that only walked (14,857 and 11,881 "Walk to the portal" goal lines).
+        boolean wayFutile = madeWayFrom >= 0 && off > madeWayFrom - 2;
+        madeWayFrom = off;
+        int below = feet.getY() - portal.getY();
+        double across = Math.hypot(feet.getX() - portal.getX(), feet.getZ() - portal.getZ());
+        boolean refusedHere = portalDescentRefusedAt != null && portalDescentRefusedAt.getSquaredDistance(feet) <= 2 * 2;
+        if (wayFutile && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && !refusedHere) {
+            Optional<PortalRunCampaign.Task> down = campaign.digDown(body, portal.getY(), DIG_TO_PORTAL);
+            if (down.isPresent()) {
+                portalDescentFrom = feet.getY();
+                madeWayFrom = -1;
+                KindredMod.LOGGER.info("{} dig down to the portal: begun at {}, the portal at {}, {} below and {} across (F-25c6k)",
+                        player.getName().getString(), feet.toShortString(), portal.toShortString(), below,
+                        String.format(java.util.Locale.ROOT, "%.1f", across));
+                return down;
+            }
+            portalDescentRefusedAt = feet;
+            KindredMod.LOGGER.info("{} dig down to the portal: not begun at {}, refused ({}); the made way as before (F-25c6k)",
+                    player.getName().getString(), feet.toShortString(), campaign.digRefusal());
+        }
         BlockPos leg = toward;
         return campaign.buildRoute(body, leg, pos -> pos.getSquaredDistance(leg) <= 3 * 3, false, "Make a way to the portal");
+    }
+
+    /** The one line its dig down to the portal ends with (F-25c6k): from what Y to what Y, and why it ended. */
+    private void endPortalDescent(ServerPlayerEntity player, BlockPos feet, String why) {
+        KindredMod.LOGGER.info("{} dig down to the portal: from Y {} to Y {}, ended {} (F-25c6k)",
+                player.getName().getString(), portalDescentFrom, feet.getY(), why);
+        portalDescentFrom = Integer.MIN_VALUE;
     }
 
     private Optional<PortalRunCampaign.Task> fight(ServerPlayerEntity player, Class<? extends LivingEntity> type, double range, String label) {

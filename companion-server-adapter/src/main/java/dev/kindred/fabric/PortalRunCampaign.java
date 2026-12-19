@@ -5489,6 +5489,11 @@ final class PortalRunCampaign {
         return digger.digDown(dig(body), targetY, label);
     }
 
+    /** Why the last dig down or tunnel gave no step: each way's refusal, as the "waiting" line gives it (F-25c6k's log). */
+    String digRefusal() {
+        return digger.lastEmpty();
+    }
+
     /**
      * Stone for a build (E-08c), as the goal gets its own: stone in sight close by, else a staircase down to
      * {@code depth} and a tunnel along it, which is all stone. Every cell it digs is one {@code allowed} lets it: never
