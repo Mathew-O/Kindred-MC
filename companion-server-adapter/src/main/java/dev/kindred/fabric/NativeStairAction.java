@@ -104,6 +104,15 @@ final class NativeStairAction extends NativeRecordedAction {
      */
     private final StringBuilder flight = new StringBuilder();
     private boolean traced;
+    /**
+     * The flight's highest rise against the step's top, and the hand as it was at the jump: the selected slot, its item
+     * and the blocks in the staircase's slot. A change to the hand that is not its own placement is another task's or
+     * input's (an inventory step mid-air), and is named in the line.
+     */
+    private double peak;
+    private int jumpSelected, jumpBlocks;
+    private String jumpHand, touched;
+    private boolean jumpGround;
 
     /** A staircase from the given start, going the given ways, built with the block in a hotbar slot. */
     NativeStairAction(NativePlayerBody body, Supplier<ActionLease> lease, UUID worldId, Supplier<WorkSetup> setup,
@@ -203,6 +212,13 @@ final class NativeStairAction extends NativeRecordedAction {
         airTicks = 0;
         flight.setLength(0);
         traced = false;
+        var hand = player.getInventory();
+        jumpSelected = hand.selectedSlot;
+        jumpGround = player.isOnGround();
+        jumpHand = Registries.ITEM.getId(player.getMainHandStack().getItem()).getPath();
+        jumpBlocks = hand.getStack(slot).isOf(blockItem) ? hand.getStack(slot).getCount() : 0;
+        peak = Double.NEGATIVE_INFINITY;
+        touched = "";
         sample("jump");
         if (!steer(true)) return finish("Movement authority denied");
         return waiting();
@@ -500,6 +516,20 @@ final class NativeStairAction extends NativeRecordedAction {
         if (player.isOnGround()) flight.append('g');
         flight.append(String.format(java.util.Locale.ROOT, " v%.2f", velocity.y));
         if (player.hurtTime > 0) flight.append(" hurt").append(player.hurtTime);
+        peak = Math.max(peak, player.getY() - target.getY());
+        // The hand against the jump's: its own placements spend a block each and nothing else.
+        var hand = player.getInventory();
+        String item = Registries.ITEM.getId(player.getMainHandStack().getItem()).getPath();
+        int blocks = hand.getStack(slot).isOf(blockItem) ? hand.getStack(slot).getCount() : 0;
+        // The filler went in from the ground before the jump; only the step's own block is set in the air.
+        long spent = placing == null ? 0 : placing.stream().filter(q -> q.settled && !q.filler).count();
+        String now = (hand.selectedSlot != jumpSelected ? " selected " + jumpSelected + ">" + hand.selectedSlot : "")
+                + (!item.equals(jumpHand) ? " hand " + jumpHand + ">" + item : "")
+                + (blocks != jumpBlocks - spent ? " blocks " + jumpBlocks + ">" + blocks + " (" + spent + " placed)" : "");
+        if (!now.isEmpty() && !now.equals(touched)) {
+            touched = now;
+            flight.append(" TOUCHED").append(now);
+        }
     }
 
     /** The step's flight, logged when it ends without landing (F-25c6l2). */
@@ -511,9 +541,13 @@ final class NativeStairAction extends NativeRecordedAction {
         String set = placing == null ? "none" : placing.isEmpty() ? "ground already there"
                 : (placing.getFirst().filler ? "a filler and " : "no filler, ") + "the step against " + (block == null ? "?" : block.side)
                 + (block != null && block.settled ? ", set" : ", not set");
-        KindredMod.LOGGER.info("{} staircase step ended unlanded ({}): step {} of {} {} from {} to {}, {}, {} placed; feet against the landing cell by tick [{}]",
+        // Once a step, at its end: never a tick's line.
+        KindredMod.LOGGER.info("{} staircase step ended unlanded ({}): step {} of {} {} from {} to {}, {}, {} placed; the jump {}, its peak {} against the"
+                        + " step's top (it must pass {}); the hand {}; feet against the landing cell by tick [{}]",
                 body.entity().getName().getString(), why, step + 1, directions.size(), directions.get(Math.min(step, directions.size() - 1)),
-                feet.toShortString(), target.toShortString(), set, placed, flight);
+                feet.toShortString(), target.toShortString(), set, placed, jumpGround ? "from the ground" : "not from the ground",
+                peak == Double.NEGATIVE_INFINITY ? "none" : String.format(java.util.Locale.ROOT, "%.2f", peak),
+                CLEARANCE, touched.isEmpty() ? "untouched by any other task or input" : "touched:" + touched, flight);
     }
 
     @Override
