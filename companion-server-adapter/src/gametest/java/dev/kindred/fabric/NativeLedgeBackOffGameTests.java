@@ -43,7 +43,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeBackOffZombie", tickLimit = 1200)
     public void badlyHurtOnALedgeOverLavaItDoesNotBackOffTheEdgeFromAZombie(TestContext context) {
-        run(context, "Ledged", EntityType.ZOMBIE, true);
+        run(context, "Ledged", EntityType.ZOMBIE, Stand.LEDGE, 5);
     }
 
     /**
@@ -53,7 +53,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeBackOffCube", tickLimit = 1200)
     public void badlyHurtOnALedgeOverLavaItDoesNotBackOffTheEdgeFromAMagmaCube(TestContext context) {
-        run(context, "Ledgecube", EntityType.MAGMA_CUBE, true);
+        run(context, "Ledgecube", EntityType.MAGMA_CUBE, Stand.LEDGE, 5);
     }
 
     /**
@@ -65,10 +65,76 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeBackOffControl", tickLimit = 1200)
     public void badlyHurtWithSolidGroundBehindItStillBacksOff(TestContext context) {
-        run(context, "Floored", EntityType.ZOMBIE, false);
+        run(context, "Floored", EntityType.ZOMBIE, Stand.FLOOR, 5);
     }
 
-    private static void run(TestContext context, String name, EntityType<? extends MobEntity> type, boolean drop) {
+    /**
+     * In plain terms: an AI player at the end of a ledge high over lava, its back to the drop, with an angry piglin in front
+     * of it, is not knocked off the edge into the lava.
+     *
+     * Technical: F-25c6l, knockback. In e40c7 202 Sol fell 14 blocks into the lava sea backing off from a piglin. The stand
+     * of the ledge cases; the player at health 8 (the live falls were at 6 to 10); a piglin with a golden sword, made
+     * angry at the player and kept from turning to a zombified piglin in the overworld (STAGED: its anger is set, not
+     * earned), two blocks in front. Logs, as the other cases, whether a hit threw it off and what step was running.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeKnockPiglinBehind", tickLimit = 1200)
+    public void onALedgeEndWithAPiglinInFrontItIsNotKnockedIntoTheLava(TestContext context) {
+        run(context, "Knockpig", EntityType.PIGLIN, Stand.LEDGE, 8);
+    }
+
+    /**
+     * In plain terms: as above, with a big magma cube in front of it, as e40c8's 101 Sol had.
+     *
+     * Technical: F-25c6l, knockback. The ledge stand, health 8, a magma cube of size 3 two blocks in front (STAGED).
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeKnockCubeBehind", tickLimit = 1200)
+    public void onALedgeEndWithABigMagmaCubeInFrontItIsNotKnockedIntoTheLava(TestContext context) {
+        run(context, "Knockcube", EntityType.MAGMA_CUBE, Stand.LEDGE, 8);
+    }
+
+    /**
+     * In plain terms: on a bridge one block wide high over lava, as a fortress bridge or its own bridge is, facing an angry
+     * piglin along it, the player is not knocked off the side.
+     *
+     * Technical: F-25c6l, knockback with the edge to its side. STAGED: a netherrack bridge one wide from x -8 to 8 over the
+     * lava pool, the player at its middle facing along it at health 8, the piglin of the case above two blocks in front.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeKnockPiglinSide", tickLimit = 1200)
+    public void onABridgeWithAPiglinAlongItItIsNotKnockedOffTheSide(TestContext context) {
+        run(context, "Sidepig", EntityType.PIGLIN, Stand.BRIDGE, 8);
+    }
+
+    /**
+     * In plain terms: as above, with a big magma cube along the bridge.
+     *
+     * Technical: F-25c6l, knockback with the edge to its side. The bridge stand, health 8, a magma cube of size 3 (STAGED).
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeKnockCubeSide", tickLimit = 1200)
+    public void onABridgeWithABigMagmaCubeAlongItItIsNotKnockedOffTheSide(TestContext context) {
+        run(context, "Sidecube", EntityType.MAGMA_CUBE, Stand.BRIDGE, 8);
+    }
+
+    /**
+     * In plain terms: an AI player that came onto a ledge across its own one-block bridge over lava, badly hurt, backing
+     * off from a zombie the way it came, does not step off that bridge into the lava.
+     *
+     * Technical: F-25c6l, the retrace. 202 Sol fell on "Back off from piglin the way it came": the retrace follows trail
+     * cells and its walk, not a heading tried through {@code walkable()}. STAGED: the ledge stand with a netherrack bridge
+     * one wide carried on past its end from x 1 to 8 over the lava; the player set down at the bridge's far end (x 8) and
+     * moved one cell along it toward the ledge every ten ticks (a staged walk, so its trail holds the bridge's cells),
+     * ending at x -3 on the ledge; then health 5 and a zombie, its AI on, at the ledge's inner end (x -6), so the way it
+     * came leads back out onto the bridge.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeRetrace", tickLimit = 1600)
+    public void backingOffTheWayItCameAcrossItsOwnBridgeItDoesNotStepOffIt(TestContext context) {
+        run(context, "Retraced", EntityType.ZOMBIE, Stand.CATWALK, 5);
+    }
+
+    /** The ground each case stands on: see {@link #stand}. */
+    enum Stand { LEDGE, FLOOR, BRIDGE, CATWALK }
+
+    private static void run(TestContext context, String name, EntityType<? extends MobEntity> type, Stand ground, int health) {
+        boolean drop = ground != Stand.FLOOR;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> steps = watch(context, "ledge" + name, name);
         MobEntity[] mob = new MobEntity[1];
@@ -85,14 +151,16 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     world.setTimeOfDay(6000);
                     p[0] = f.player().getBlockPos().add(8, 17, 8).toImmutable();
-                    stand(context, p[0], drop);
+                    stand(context, p[0], ground);
                     var player = f.player();
-                    player.refreshPositionAndAngles(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5, 90, 0);
+                    // The catwalk case starts at the bridge's far end and is walked in (STAGED) after the goal's first turn.
+                    int startX = ground == Stand.CATWALK ? 8 : 0;
+                    player.refreshPositionAndAngles(p[0].getX() + startX + 0.5, p[0].getY(), p[0].getZ() + 0.5, 90, 0);
                     var inventory = player.getInventory();
                     inventory.clear();
                     inventory.setStack(0, new ItemStack(Items.STONE_SWORD));
                     player.equipStack(net.minecraft.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-                    player.setHealth(5);
+                    player.setHealth(health);
                     player.getHungerManager().setFoodLevel(10);
                     player.getHungerManager().setSaturationLevel(0);
                     context.runAtEveryTick(() -> {
@@ -103,7 +171,13 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                         if (mob[0].isAlive()) mob[0].setTarget(pl);
                         // Off the ledge only while alive on the stand: a death and its respawn elsewhere are not a fall.
                         boolean here = pl.isAlive() && pl.squaredDistanceTo(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5) < 24 * 24;
-                        boolean past = drop && here && (pl.getX() >= p[0].getX() + 1.0 || Math.abs(pl.getZ() - (p[0].getZ() + 0.5)) > 1.8);
+                        double sideways = Math.abs(pl.getZ() - (p[0].getZ() + 0.5));
+                        boolean past = drop && here && switch (ground) {
+                            case LEDGE -> pl.getX() >= p[0].getX() + 1.0 || sideways > 1.8;
+                            case BRIDGE -> sideways > 0.8;
+                            case CATWALK -> pl.getX() >= p[0].getX() + 1.0 ? sideways > 0.8 : sideways > 1.8;
+                            default -> false;
+                        };
                         boolean fell = here && pl.getY() < p[0].getY() - 0.6;
                         if (off[0] == null && (past || fell)) {
                             var bot = f.runtime.panelBots(Actor.console()).getFirst();
@@ -122,15 +196,31 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.campaignForTest(f.id).lastTickForTest() > 0, "The goal's first turn"))
                 .createAndAdd(() -> {
+                    if (ground != Stand.CATWALK) return;
+                    // STAGED walk: one cell along the bridge toward the ledge every ten ticks, so the trail holds the bridge.
+                    var pl = f.player();
+                    int x = (int) Math.floor(pl.getX()) - p[0].getX();
+                    if (x > -3 && context.getTick() % 10 == 0) pl.refreshPositionAndAngles(p[0].getX() + x - 1 + 0.5, p[0].getY(), p[0].getZ() + 0.5, 90, 0);
+                    context.assertTrue(x <= -3, "Walked in to x " + x);
+                })
+                .createAndAdd(() -> {
                     var world = context.getWorld();
                     var m = type.create(world);
-                    if (m instanceof net.minecraft.entity.mob.MagmaCubeEntity cube) cube.setSize(2, true);
+                    if (m instanceof net.minecraft.entity.mob.MagmaCubeEntity cube) cube.setSize(health > 5 ? 3 : 2, true);
                     if (m instanceof net.minecraft.entity.mob.ZombieEntity z) {
                         z.setBaby(false);
                         z.equipStack(net.minecraft.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
                     }
+                    if (m instanceof net.minecraft.entity.mob.PiglinEntity piglin) {
+                        // STAGED anger: a piglin made angry at the player, kept from turning in the overworld.
+                        piglin.setBaby(false);
+                        piglin.setImmuneToZombification(true);
+                        piglin.equipStack(net.minecraft.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.GOLDEN_SWORD));
+                        piglin.getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.ANGRY_AT, f.player().getUuid(), 600);
+                    }
                     var at = f.player().getPos();
-                    m.refreshPositionAndAngles(at.x - 2.0, p[0].getY(), at.z, -90, 0);
+                    double mx = ground == Stand.CATWALK ? p[0].getX() - 6 + 0.5 : at.x - 2.0;
+                    m.refreshPositionAndAngles(mx, p[0].getY(), ground == Stand.BRIDGE || ground == Stand.CATWALK ? p[0].getZ() + 0.5 : at.z, -90, 0);
                     m.setPersistent();
                     world.spawnEntity(m);
                     m.setTarget(f.player());
@@ -140,7 +230,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                     // Any step off the ledge is the failure: past its end the fall to the lava is certain.
                     context.assertTrue(off[0] == null, name + " went " + off[0] + "; steps " + steps);
                     context.assertTrue(ticks[0] >= 400, "Watched " + ticks[0] + " of 400 ticks");
-                    if (!drop) context.assertTrue(steps.stream().anyMatch(l -> l.contains("- Back off from")), "A back-off given: " + steps);
+                    if (ground == Stand.FLOOR) context.assertTrue(steps.stream().anyMatch(l -> l.contains("- Back off from")), "A back-off given: " + steps);
                 })
                 .createAndAdd(() -> {
                     var pl = f.player();
@@ -156,17 +246,25 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
     }
 
     /**
-     * The stand round {@code p}, the player's feet: a netherrack ledge three wide (z -1..1) from x -8 to 0, open air round
-     * it; with {@code drop}, open air past its end and a lava pool 15 below (x -9..9, z -6..6); without, the ledge carried
-     * on to x 8 and no lava.
+     * The stand round {@code p}, the player's feet (STAGED, netherrack over a lava pool 15 below, x -9..9, z -6..6, unless
+     * {@link Stand#FLOOR}): LEDGE, three wide (z -1..1) from x -8 to 0, open air past its end; FLOOR, the same carried on
+     * to x 8 and no lava; BRIDGE, one wide (z 0) from x -8 to 8; CATWALK, the ledge with a bridge one wide carried on from
+     * x 1 to 8.
      */
-    private static void stand(TestContext context, BlockPos p, boolean drop) {
+    private static void stand(TestContext context, BlockPos p, Stand ground) {
         var world = context.getWorld();
+        boolean drop = ground != Stand.FLOOR;
         FixtureGround.keep(context, p.add(-10, -16, -7), p.add(10, 4, 7));
         for (BlockPos at : BlockPos.iterate(p.add(-10, -16, -7), p.add(10, 4, 7))) {
             int dx = at.getX() - p.getX(), dy = at.getY() - p.getY(), dz = at.getZ() - p.getZ();
+            boolean floor = dy == -1 && switch (ground) {
+                case LEDGE -> Math.abs(dz) <= 1 && dx >= -8 && dx <= 0;
+                case FLOOR -> Math.abs(dz) <= 1 && dx >= -8 && dx <= 8;
+                case BRIDGE -> dz == 0 && Math.abs(dx) <= 8;
+                case CATWALK -> dx >= -8 && (dx <= 0 ? Math.abs(dz) <= 1 : dz == 0 && dx <= 8);
+            };
             var state = Blocks.AIR.getDefaultState();
-            if (dy == -1 && Math.abs(dz) <= 1 && dx >= -8 && (dx <= 0 || !drop)) state = Blocks.NETHERRACK.getDefaultState();
+            if (floor) state = Blocks.NETHERRACK.getDefaultState();
             else if (dy == -16) state = Blocks.NETHERRACK.getDefaultState();
             else if (dy == -15 && drop && Math.abs(dx) <= 9 && Math.abs(dz) <= 6) state = Blocks.LAVA.getDefaultState();
             world.setBlockState(at, state);
