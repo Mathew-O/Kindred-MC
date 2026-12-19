@@ -95,6 +95,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 - [F-25c6c: the staged fixture (3 of 3 failing before, 3 of 3 passing after), the 14 pillar fixture classes and the corpus gate (0 confirmed)](evidence/F-25c6c.md).
 - [F-25c6i](evidence/F-25c6i.md) (2026-12-16): one threat list for the survival rules (hoglin, slime, magma cube, ghast, shulker and phantom seen) and one health rule for the hoglin fight; `NativeHoglinFlipGameTests` fails on main (4 to 24 break-offs a staging), 24 of 24 here; 15 classes ×3 148 of 148; corpus 309 of 472, 2 confirmed, both cleared; deaths by death_count.py within main's bar but creeper, drowned and witch 0.33 over, in scenes it never touched; slime deaths 6 to 0.
 - [F-25c4dh6](evidence/F-25c4dh6.md) (2026-12-19): with no walkable way off, fight for a hazard straight away (a) or one melee mob alone (b′); Wallend and the tunnel pass, the gate 0 confirmed, the death bar failed (zombie 41.33 against 41, creeper 4.33 against 4, through (b′)); unshipped, open.
+- [F-25c6l3](evidence/F-25c6l3.md) (2026-12-19): knocked off an edge in a fight; the measured carries (2.42 in the air, 1.75 on the ground, within 30 degrees of the push line) and two forms that did not pass (Sidefall not down, fights 45 to 66 per cent longer); parked, open; F-25c6l1's 0 back-off falls in 30 runs on main.
 
 ## Replay players acting after their own batch: not reproduced, closed (F-27a1) — 14 November 2026 (`claude/harness-bleed-1114`)
 
