@@ -7974,8 +7974,152 @@ final class PortalRunCampaign {
         } else {
             holdingSince = -1;
         }
+        // F-25c6l3b: on a stand narrower than a hit's carry along the push line, the fight is taken to clear ground first.
+        Optional<Task> clear = toClearGround(player, nearest, name);
+        if (clear.isPresent()) return clear;
         Task strike = strike(player, nearest, "Fight " + name);
         return Optional.of(new Task("native_fight", strike.args(), strike.label()));
+    }
+
+    /**
+     * How far, walking, the player will go for clear ground before a melee fight (F-25c6l3b): a ledge's wide part or a
+     * bridge's end is usually within a dozen blocks of where a fight on it starts (Sidecube's bridge, the player at its
+     * middle, is 8 from either end), and much farther is a back-off with the mob on it the whole way.
+     */
+    static final int CLEAR_GROUND_WALK = 12;
+    /**
+     * How far a hit carries a player standing on the ground (F-25c6l3, its evidence): measured on main 8f728f73 from the 20
+     * ticks before each fall in `NativeLedgeBackOffGameTests` and `NativeBackOffEdgeGameTests`, 10 hits taken on the ground
+     * carried the player 0.75 to 1.75 blocks (Sidecube's magma cube the farthest, 1.74 and 1.75 at tick 57).
+     */
+    static final double GROUND_KNOCKBACK = 1.8;
+    /**
+     * How far either side of the push line (from the mob through the player, the way vanilla's base knockback goes) a hit
+     * may turn the player (F-25c6l3): from the same frames, 28 of 33 hits carried it within 30 degrees of that line (26
+     * within 22); the other five, 43 to 110, carried the player's own movement with them.
+     */
+    static final float PUSH_CONE = 30f;
+    /**
+     * Ticks before clear ground is looked for again from within {@link #CLEAR_GROUND_NEAR} of where none was found
+     * (F-25c6l3b): defend is asked again on every decision, and the search need not run on each of them; five seconds is
+     * long enough for the fight to have moved the player off that spot, or for the ground round it to be no different.
+     */
+    static final int CLEAR_GROUND_RETRY = 100;
+    /** Blocks from a spot where no clear ground was found within which the search is not run again (F-25c6l3b). */
+    static final double CLEAR_GROUND_NEAR = 2.0;
+    /** Ticks a walk to clear ground is kept to at most, before it is given up and that spot marked as having none. */
+    static final int CLEAR_GROUND_WALK_TICKS = 160;
+    /** The clear ground a walk is making for, the mob it is from, and when the walk began (F-25c6l3b). */
+    private BlockPos clearGround;
+    private java.util.UUID clearGroundFrom;
+    private long clearGroundSince;
+    /** Where clear ground was last looked for and none found, and until when not to look again near it (F-25c6l3b). */
+    private BlockPos noClearGroundAt;
+    private long noClearGroundUntil;
+
+    /**
+     * F-25c6l3b: a walk to clear ground before fighting {@code mob}, if the player stands where a hit could carry it over an
+     * edge along the push line and clear ground is within {@link #CLEAR_GROUND_WALK} by a way that does not pass the mob.
+     * Empty when the stand is clear, the mob is not one on foot that strikes in reach (a creeper, a shooter or a hoglin,
+     * which has its own ways), or no clear ground is within the walk: then the fight is as before.
+     */
+    private Optional<Task> toClearGround(ServerPlayerEntity player, MobEntity mob, String name) {
+        if (!Threats.melee(mob) || mob instanceof CreeperEntity || mob instanceof net.minecraft.entity.mob.HoglinEntity
+                || mob instanceof net.minecraft.entity.mob.ZoglinEntity) {
+            clearGround = null;
+            return Optional.empty();
+        }
+        var navigator = new NativeNavigator(player.getServerWorld());
+        // Committed to a walk already: kept to until there, given up, or the mob is gone.
+        if (clearGround != null) {
+            boolean there = player.getBlockPos().getSquaredDistance(clearGround) <= 1.0;
+            boolean stale = !mob.getUuid().equals(clearGroundFrom) || !mob.isAlive() || lastTick - clearGroundSince > CLEAR_GROUND_WALK_TICKS
+                    || !navigator.standable(clearGround);
+            if (!there && !stale) return Optional.of(clearGroundWalk(clearGround, name));
+            if (stale && !there) {
+                noClearGroundAt = player.getBlockPos();
+                noClearGroundUntil = lastTick + CLEAR_GROUND_RETRY;
+            }
+            clearGround = null;
+        }
+        if (!narrowStand(navigator, player.getX(), player.getY(), player.getZ(), mob)) return Optional.empty();
+        if (noClearGroundAt != null && lastTick < noClearGroundUntil
+                && player.getBlockPos().getSquaredDistance(noClearGroundAt) <= CLEAR_GROUND_NEAR * CLEAR_GROUND_NEAR) return Optional.empty();
+        BlockPos found = nearestClearGround(navigator, player, mob);
+        if (found == null) {
+            noClearGroundAt = player.getBlockPos();
+            noClearGroundUntil = lastTick + CLEAR_GROUND_RETRY;
+            KindredMod.LOGGER.info("{} narrow stand at {} against {}: no clear ground within {} (F-25c6l3b)",
+                    player.getName().getString(), player.getBlockPos().toShortString(), name, CLEAR_GROUND_WALK);
+            return Optional.empty();
+        }
+        clearGround = found;
+        clearGroundFrom = mob.getUuid();
+        clearGroundSince = lastTick;
+        KindredMod.LOGGER.info("{} narrow stand at {} against {}: walks to clear ground at {} (F-25c6l3b)",
+                player.getName().getString(), player.getBlockPos().toShortString(), name, found.toShortString());
+        return Optional.of(clearGroundWalk(found, name));
+    }
+
+    private static Task clearGroundWalk(BlockPos to, String name) {
+        return new Task("native_goto", coords(to, Map.of("range", "0.8", "partial", "true", "sprint", "true")), "To clear ground from " + name);
+    }
+
+    /**
+     * Whether a hit from {@code mob} could carry a player at x, y, z over an edge (F-25c6l3b): an edge within
+     * {@link NativeFightAction#GROUND_KNOCKBACK} along the line from the mob through the player, or turned up to
+     * {@link NativeFightAction#PUSH_CONE} either side of it, as F-25c6l3 measured a hit's carry. Read from the cells round
+     * the player's feet, as it sees them standing there.
+     */
+    private static boolean narrowStand(NativeNavigator navigator, double x, double y, double z, MobEntity mob) {
+        float push = (float) Math.toDegrees(Math.atan2(-(x - mob.getX()), z - mob.getZ()));
+        for (float turn : new float[]{0, -PUSH_CONE, PUSH_CONE}) {
+            if (!navigator.safeKnockback(x, y, z, push + turn, GROUND_KNOCKBACK)) return true;
+        }
+        return false;
+    }
+
+    /** Ground where a hit from any side carries the player over no edge: clear at {@link NativeFightAction#GROUND_KNOCKBACK} all round. */
+    private static boolean clearAllRound(NativeNavigator navigator, BlockPos feet) {
+        for (int heading = 0; heading < 360; heading += 45) {
+            if (!navigator.safeKnockback(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, heading, GROUND_KNOCKBACK)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * The nearest clear ground within {@link #CLEAR_GROUND_WALK} steps of the player (F-25c6l3b): a walk cell by cell, level
+     * or a block up or down, that does not come within 1.5 of the mob nor onto a hazard. Null if none.
+     */
+    private static BlockPos nearestClearGround(NativeNavigator navigator, ServerPlayerEntity player, MobEntity mob) {
+        BlockPos start = player.getBlockPos();
+        var seen = new java.util.HashSet<BlockPos>();
+        var frontier = new java.util.ArrayDeque<BlockPos>();
+        seen.add(start);
+        frontier.add(start);
+        for (int steps = 0; steps < CLEAR_GROUND_WALK && !frontier.isEmpty(); steps++) {
+            var next = new java.util.ArrayDeque<BlockPos>();
+            BlockPos best = null;
+            double bestFromMob = -1;
+            for (BlockPos at : frontier) {
+                for (var dir : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+                    for (int dy : new int[]{0, 1, -1}) {
+                        BlockPos cell = at.offset(dir).up(dy);
+                        if (!seen.add(cell) || !navigator.standable(cell) || navigator.hazard(cell)) continue;
+                        if (Math.hypot(cell.getX() + 0.5 - mob.getX(), cell.getZ() + 0.5 - mob.getZ()) < 1.5) continue;
+                        next.add(cell);
+                        if (clearAllRound(navigator, cell)) {
+                            double fromMob = cell.getSquaredDistance(mob.getPos());
+                            if (fromMob > bestFromMob) { best = cell; bestFromMob = fromMob; }
+                        }
+                        break;
+                    }
+                }
+            }
+            if (best != null) return best;
+            frontier = next;
+        }
+        return null;
     }
 
     static final String HOLD_AGAINST = "Hold against";

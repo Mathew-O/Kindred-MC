@@ -145,8 +145,35 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         run(context, "Retraced", EntityType.ZOMBIE, Stand.CATWALK, 5);
     }
 
+    /**
+     * In plain terms: on a narrow ledge whose wide ground lies only beyond the zombie in front of it, the badly hurt player
+     * does not walk through the zombie to get there.
+     *
+     * Technical: F-25c6l3b's guard. STAGED: a netherrack ledge three wide (x -3..0, z -1..1) joined at x -4 to ground
+     * thirteen wide (x -9..-4, z -6..6), lava 15 below all round; the player at the ledge's end (x 0) at health 5, the zombie
+     * two blocks in front (x -2), between it and the wide ground. Fails if a walk "To clear ground" is given (on main there
+     * is none; on F-25c6l3b's branch the console says "no clear ground within 12"); a fall is logged, not asserted.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeClearPastMob", tickLimit = 1200)
+    public void onANarrowLedgeWithWideGroundOnlyPastTheZombieItDoesNotWalkThroughIt(TestContext context) {
+        run(context, "Pastmob", EntityType.ZOMBIE, Stand.PASTMOB, 5);
+    }
+
+    /**
+     * In plain terms: on a nether-brick bridge five blocks wide over lava, as a fortress's are, with a zombie in front, the
+     * player fights where it stands and is not knocked off.
+     *
+     * Technical: F-25c6l3b's fortress check. STAGED: nether bricks five wide (z -2..2) from x -8 to 8 over the lava pool;
+     * the player at its middle at health 5, the zombie two blocks in front. From the middle the push line is clear at 1.8,
+     * so no walk to clear ground is given. Fails on a fall, or on a walk "To clear ground".
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeFortressBridge", tickLimit = 1200)
+    public void onAFiveWideNetherBrickBridgeItFightsWhereItStands(TestContext context) {
+        run(context, "Fortbridge", EntityType.ZOMBIE, Stand.BRIDGE5, 5);
+    }
+
     /** The ground each case stands on: see {@link #stand}. */
-    enum Stand { LEDGE, FLOOR, BRIDGE, CATWALK, OPEN }
+    enum Stand { LEDGE, FLOOR, BRIDGE, CATWALK, OPEN, PASTMOB, BRIDGE5 }
 
     private static void run(TestContext context, String name, EntityType<? extends MobEntity> type, Stand ground, int health) {
         boolean drop = ground != Stand.OPEN;
@@ -161,6 +188,8 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         // What a change to the fight's footwork costs: ticks fought, fights begun, damage taken (F-25c6l3).
         int[] fought = {0, 0};
         double[] taken = {0, -1};
+        // Hits taken and damage while walking to clear ground (F-25c6l3b): the back-off's own cost.
+        double[] walkCost = {0, 0};
         boolean[] inFight = {false};
         // Once dead, the case's fight is over: nothing after the death (a respawn far off) counts toward its costs.
         boolean[] dead = {false};
@@ -214,7 +243,11 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                             if (fighting) fought[0]++;
                             if (fighting && !inFight[0]) fought[1]++;
                             inFight[0] = fighting;
-                            if (taken[1] >= 0 && pl.getHealth() < taken[1]) taken[0] += taken[1] - pl.getHealth();
+                            if (taken[1] >= 0 && pl.getHealth() < taken[1]) {
+                                taken[0] += taken[1] - pl.getHealth();
+                                String goal = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                                if (goal != null && goal.contains("To clear ground")) { walkCost[1] += taken[1] - pl.getHealth(); if (pl.hurtTime == pl.maxHurtTime) walkCost[0]++; }
+                            }
                             taken[1] = pl.getHealth();
                         }
                         // The last 20 ticks before a fall, for the read of what the footwork did: where it stood, how it moved,
@@ -237,6 +270,8 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                             case BRIDGE -> sideways > 0.8;
                             case CATWALK -> pl.getX() >= p[0].getX() + 1.0 ? sideways > 0.8 : sideways > 1.8;
                             case FLOOR -> sideways > 1.8;
+                            case PASTMOB -> pl.getX() >= p[0].getX() + 1.0 || (pl.getX() >= p[0].getX() - 3.0 ? sideways > 1.8 : sideways > 6.8);
+                            case BRIDGE5 -> sideways > 2.8;
                             default -> false;
                         };
                         boolean fell = here && pl.getY() < p[0].getY() - 0.6;
@@ -290,13 +325,16 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     // Any step off the ledge is the failure: past its end the fall to the lava is certain.
-                    context.assertTrue(off[0] == null, name + " went " + off[0] + "; steps " + steps);
+                    // Past the mob, the fall is not this case's question: only that no walk goes through it to the clear ground.
+                    if (ground != Stand.PASTMOB) context.assertTrue(off[0] == null, name + " went " + off[0] + "; steps " + steps);
+                    if (ground == Stand.PASTMOB || ground == Stand.BRIDGE5) context.assertTrue(steps.stream().noneMatch(l -> l.contains("To clear ground")),
+                            name + " walked for clear ground: " + steps);
                     context.assertTrue(ticks[0] >= 400, "Watched " + ticks[0] + " of 400 ticks");
                 })
                 .createAndAdd(() -> {
                     var pl = f.player();
-                    KindredMod.LOGGER.info("Ledge back-off ({}): {}; fought {} ticks in {} fight(s), took {} damage; health {}, the mob {}; spacing least {}, mean {} over {} ticks; steps {}", name, off[0] == null ? "kept to the ledge" : off[0],
-                            fought[0], fought[1], String.format("%.1f", taken[0]), pl.getHealth(), mob[0].isAlive() ? "alive" : "dead", spacing[2] == 0 ? "-" : String.format("%.2f", spacing[0]),
+                    KindredMod.LOGGER.info("Ledge back-off ({}): {}; fought {} ticks in {} fight(s), took {} damage, {} hit(s) and {} damage walking to clear ground; health {}, the mob {}; spacing least {}, mean {} over {} ticks; steps {}", name, off[0] == null ? "kept to the ledge" : off[0],
+                            fought[0], fought[1], String.format("%.1f", taken[0]), (int) walkCost[0], String.format("%.1f", walkCost[1]), pl.getHealth(), mob[0].isAlive() ? "alive" : "dead", spacing[2] == 0 ? "-" : String.format("%.2f", spacing[0]),
                             spacing[2] == 0 ? "-" : String.format("%.2f", spacing[1] / spacing[2]), (int) spacing[2], steps.size());
                     if (mob[0].isAlive()) mob[0].discard();
                     mob[0] = null;
@@ -311,7 +349,9 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
      * The stand round {@code p}, the player's feet (STAGED, netherrack over a lava pool 15 below, x -9..9, z -6..6, unless
      * {@link Stand#OPEN}): LEDGE, three wide (z -1..1) from x -8 to 0, open air past its end; FLOOR, the same carried on
      * to x 8, the lava below it all round; BRIDGE, one wide (z 0) from x -8 to 8; CATWALK, the ledge with a bridge one wide
-     * carried on from x 1 to 8; OPEN, x -20..20 by z -12..12, walled round three high in bedrock, and no lava.
+     * carried on from x 1 to 8; OPEN, x -20..20 by z -12..12, walled round three high in bedrock, and no lava; PASTMOB,
+     * a ledge three wide (x -3..0) joined to ground thirteen wide (x -9..-4); BRIDGE5, nether bricks five wide (z -2..2)
+     * from x -8 to 8.
      */
     private static void stand(TestContext context, BlockPos p, Stand ground) {
         var world = context.getWorld();
@@ -325,11 +365,13 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                 case LEDGE -> Math.abs(dz) <= 1 && dx >= -8 && dx <= 0;
                 case FLOOR -> Math.abs(dz) <= 1 && dx >= -8 && dx <= 8;
                 case OPEN -> Math.abs(dz) <= 12 && Math.abs(dx) <= 20;
+                case PASTMOB -> dx >= -3 && dx <= 0 && Math.abs(dz) <= 1 || dx >= -9 && dx <= -4 && Math.abs(dz) <= 6;
+                case BRIDGE5 -> Math.abs(dz) <= 2 && Math.abs(dx) <= 8;
                 case BRIDGE -> dz == 0 && Math.abs(dx) <= 8;
                 case CATWALK -> dx >= -8 && (dx <= 0 ? Math.abs(dz) <= 1 : dz == 0 && dx <= 8);
             };
             var state = Blocks.AIR.getDefaultState();
-            if (floor) state = Blocks.NETHERRACK.getDefaultState();
+            if (floor) state = ground == Stand.BRIDGE5 ? Blocks.NETHER_BRICKS.getDefaultState() : Blocks.NETHERRACK.getDefaultState();
             // The open ground's rim walled three high in bedrock: no drop anywhere on it (its back-offs walk 10 blocks a
             // time, and unwalled they reached its end at x 21, 3 of 20 on main; walled in netherrack, the player dug into
             // the wall at x 21.66 and stood on it over the drop outside).

@@ -45,28 +45,6 @@ final class NativeFightAction extends NativeRecordedAction {
      * lands the swing just past the top of the jump, when the cooldown is full and the player is falling.
      */
     private static final float JUMP_AT = 0.5f;
-    /**
-     * How far a hit can carry a player that is in the air when it lands (F-25c6l3): with no ground under it to slow the
-     * push, a blow on a jump carries it about twice as far as one on the ground. Measured on main 8f728f73 from the 20
-     * ticks before each fall in `NativeLedgeBackOffGameTests` and `NativeBackOffEdgeGameTests` (20 runs): 23 hits taken in
-     * the air carried the player 0.5 to 2.4 blocks before it landed or went over (median 1.05; Sidefall's 1 to 1.5
-     * sideways off its ledge; the largest, 2.42, Sidefall in run 18 at tick 112).
-     */
-    static final double AIRBORNE_KNOCKBACK = 2.5;
-    /**
-     * How far a hit carries a player standing on the ground (F-25c6l3), for the strike's check of the ground behind it:
-     * from the same frames, 10 hits taken on the ground carried 0.75 to 1.75 blocks (Sidecube's magma cube the farthest,
-     * 1.74 and 1.75 in runs 15 and 20 at tick 57), past the 1.6 the fight's other checks use.
-     */
-    static final double GROUND_KNOCKBACK = 1.8;
-    /**
-     * How far either side of the push line (from the mob through the player, the way vanilla's base knockback goes) a hit
-     * may turn the player (F-25c6l3): from the same frames, 28 of 33 hits carried the player within 30 degrees of that
-     * line (26 within 22); the other five, 43 to 110, carried the player's own movement with them.
-     */
-    static final float PUSH_CONE = 30f;
-    /** Ticks between two tellings of the same F-25c6l3 decision in one fight. */
-    private static final int EDGE_TELL_TICKS = 100;
 
     private final NativePlayerBody body;
     private final Supplier<ActionLease> lease;
@@ -92,8 +70,6 @@ final class NativeFightAction extends NativeRecordedAction {
      */
     private final dev.kindred.core.tactics.MeleePolicy melee;
     private int strafe = 1, strafeTicks;
-    /** When this fight last told that it held a jump, and that it stepped off an edge on the push line (F-25c6l3). */
-    private int jumpHeldToldAt = -EDGE_TELL_TICKS, pushLineToldAt = -EDGE_TELL_TICKS;
     /** When the opponent was last seen to swing, and whether it was swinging the tick before. */
     private long opponentSwungAt = -1_000_000L;
     private boolean opponentWasSwinging;
@@ -490,29 +466,10 @@ final class NativeFightAction extends NativeRecordedAction {
         boolean jumping = jumps(player, target) && !target.isBlocking() && !shielding;
         boolean airborne = !player.isOnGround();
         boolean jump = jumping && !airborne && player.getAttackCooldownProgress(0.5f) >= JUMP_AT;
-        // F-25c6l3: a hit goes along the line from the mob through the player, not the way the player faces, and one
-        // taken on the jump carries it farther: with an edge on that line within the carry, the strike is from the ground.
-        float push = pushLine(player.getX(), player.getZ(), target);
-        if (jump && !clearAlong(navigator, player.getX(), player.getY(), player.getZ(), push, Math.max(AIRBORNE_KNOCKBACK, knockback(target)))) {
-            jump = false;
-            if (ticks - jumpHeldToldAt >= EDGE_TELL_TICKS) {
-                jumpHeldToldAt = ticks;
-                KindredMod.LOGGER.info("{} fight holds its jump for a critical: an edge within {} on the push of {} (F-25c6l3)",
-                        player.getName().getString(), AIRBORNE_KNOCKBACK, target.getType().getUntranslatedName());
-            }
-        }
         // With an edge behind (lava, a drop), a hit would knock the player over it: a player sidesteps round the mob
         // until the ground behind is safe, still facing it (a hoglin threw the staged End run into a fortress's lava).
-        boolean behind = !safeFrom(navigator, player.getX(), player.getY(), player.getZ(), yaw + 180, target);
-        // F-25c6l3: and with an edge on the push line within a ground hit's carry, though straight back is clear.
-        boolean onLine = !behind && !clearAlong(navigator, player.getX(), player.getY(), player.getZ(), push, groundKnockback(target));
-        int[] step = player.isOnGround() && (behind || onLine) ? offTheEdge(navigator, target, yaw) : new int[]{0, 0};
-        if (player.isOnGround() && onLine && ticks - pushLineToldAt >= EDGE_TELL_TICKS) {
-            pushLineToldAt = ticks;
-            KindredMod.LOGGER.info("{} fight steps off an edge on the push of {}, {} off the line straight back: steps {} {} (F-25c6l3)",
-                    player.getName().getString(), target.getType().getUntranslatedName(),
-                    Math.round(Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(push - (yaw + 180)))), step[0], step[1]);
-        }
+        int[] step = player.isOnGround() && !safeFrom(navigator, player.getX(), player.getY(), player.getZ(), yaw + 180, target)
+                ? offTheEdge(navigator, target, yaw) : new int[]{0, 0};
         boolean stepping = step[0] != 0 || step[1] != 0;
         moved = body.move(issuedLease, step[0], step[1], jump && !stepping, false, yaw);
         if (moved && jump && !stepping) jumpedAt = player.getServerWorld().getTime();
@@ -576,22 +533,6 @@ final class NativeFightAction extends NativeRecordedAction {
     private static boolean safeFrom(NativeNavigator navigator, double x, double y, double z, float away, LivingEntity target) {
         float[] fan = heavy(target) ? new float[]{0, -45, 45, -90, 90} : new float[]{0};
         for (float turn : fan) if (!navigator.safeKnockback(x, y, z, away + turn, knockback(target))) return false;
-        return true;
-    }
-
-    /** The way a hit from {@code target} pushes a player at x, z: along the line from it through the player (F-25c6l3). */
-    private static float pushLine(double x, double z, LivingEntity target) {
-        return (float) Math.toDegrees(Math.atan2(-(x - target.getX()), z - target.getZ()));
-    }
-
-    /** A hit's carry on the ground from {@code target} (F-25c6l3): a heavy hitter's own, else {@link #GROUND_KNOCKBACK}. */
-    private static double groundKnockback(LivingEntity target) {
-        return heavy(target) ? knockback(target) : GROUND_KNOCKBACK;
-    }
-
-    /** No edge within {@code reach} along {@code push}, or turned up to {@link #PUSH_CONE} either side of it (F-25c6l3). */
-    private static boolean clearAlong(NativeNavigator navigator, double x, double y, double z, float push, double reach) {
-        for (float turn : new float[]{0, -PUSH_CONE, PUSH_CONE}) if (!navigator.safeKnockback(x, y, z, push + turn, reach)) return false;
         return true;
     }
 

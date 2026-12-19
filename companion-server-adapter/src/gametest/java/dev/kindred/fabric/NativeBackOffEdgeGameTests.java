@@ -58,6 +58,8 @@ public final class NativeBackOffEdgeGameTests implements FabricGameTest {
         // What a change to the fight's footwork costs: ticks fought, fights begun, damage taken (F-25c6l3).
         int[] fought = {0, 0};
         double[] taken = {0, -1};
+        // Hits taken and damage while walking to clear ground (F-25c6l3b): the back-off's own cost.
+        double[] walkCost = {0, 0};
         boolean[] inFight = {false};
         // Once dead, the case's fight is over: nothing after the death (a respawn far off) counts toward its costs.
         boolean[] dead = {false};
@@ -119,7 +121,11 @@ public final class NativeBackOffEdgeGameTests implements FabricGameTest {
                             if (fighting) fought[0]++;
                             if (fighting && !inFight[0]) fought[1]++;
                             inFight[0] = fighting;
-                            if (taken[1] >= 0 && pl.getHealth() < taken[1]) taken[0] += taken[1] - pl.getHealth();
+                            if (taken[1] >= 0 && pl.getHealth() < taken[1]) {
+                                taken[0] += taken[1] - pl.getHealth();
+                                String goal = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                                if (goal != null && goal.contains("To clear ground")) { walkCost[1] += taken[1] - pl.getHealth(); if (pl.hurtTime == pl.maxHurtTime) walkCost[0]++; }
+                            }
                             taken[1] = pl.getHealth();
                         }
                         // The last 20 ticks before a fall, for the read of what the footwork did: where it stood, how it moved,
@@ -194,8 +200,8 @@ public final class NativeBackOffEdgeGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var pl = f.player();
-                    KindredMod.LOGGER.info("Back-off edge ({}): {}; fought {} ticks in {} fight(s), took {} damage; health {}, the mob {}; spacing least {}, mean {} over {} ticks; steps {}", name, off[0] != null ? off[0] : died[0] != null ? died[0] + " (not a fall)" : "kept to the walk",
-                            fought[0], fought[1], String.format("%.1f", taken[0]), pl.getHealth(), mob[0].isAlive() ? "alive" : "dead", spacing[2] == 0 ? "-" : String.format("%.2f", spacing[0]),
+                    KindredMod.LOGGER.info("Back-off edge ({}): {}; fought {} ticks in {} fight(s), took {} damage, {} hit(s) and {} damage walking to clear ground; health {}, the mob {}; spacing least {}, mean {} over {} ticks; steps {}", name, off[0] != null ? off[0] : died[0] != null ? died[0] + " (not a fall)" : "kept to the walk",
+                            fought[0], fought[1], String.format("%.1f", taken[0]), (int) walkCost[0], String.format("%.1f", walkCost[1]), pl.getHealth(), mob[0].isAlive() ? "alive" : "dead", spacing[2] == 0 ? "-" : String.format("%.2f", spacing[0]),
                             spacing[2] == 0 ? "-" : String.format("%.2f", spacing[1] / spacing[2]), (int) spacing[2], steps);
                     if (mob[0].isAlive()) mob[0].discard();
                     mob[0] = null;
