@@ -74,7 +74,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
      * In plain terms: the control. The same hurt player and zombie on ground with no edge within three blocks anywhere: it
      * does not fall, and the log says how far it kept from the zombie.
      *
-     * Technical: F-25c6l3's control. STAGED: netherrack from x -20 to 20 and z -12 to 12, walled round three high, no lava (on x -8..8 by z -6..6 the fight drifted off its end, 5 of 20 on main, and unwalled on this its back-offs reached the end, 3 of 20); health 5, the zombie two
+     * Technical: F-25c6l3's control. STAGED: netherrack from x -20 to 20 and z -12 to 12, walled round three high in bedrock, no lava (on x -8..8 by z -6..6 the fight drifted off its end, 5 of 20 on main; unwalled on this its back-offs reached the end, 3 of 20; walled in netherrack, the player dug into the wall and stood over the drop outside); health 5, the zombie two
      * blocks in front. Fails if it goes more than half a block down; logs its distance from the zombie each tick (least,
      * mean) and its steps, so a change to the fight near edges can be seen to leave the fight on open ground as it was.
      */
@@ -164,6 +164,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         boolean[] inFight = {false};
         // Once dead, the case's fight is over: nothing after the death (a respawn far off) counts toward its costs.
         boolean[] dead = {false};
+        int[] markersSeen = {0};
         double[] spacing = {Double.MAX_VALUE, 0, 0};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -192,6 +193,22 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                         var pl = f.player();
                         if (pl.hurtTime > 0) lastHurt[0] = ticks[0];
                         if (!pl.isAlive()) dead[0] = true;
+                        // Where the player stood when an F-25c6l3 decision was told, and the ground round it.
+                        for (int k = markersSeen[0]; k < steps.size(); k++) {
+                            String s = steps.get(k);
+                            if (!s.contains("(F-25c6l3)")) continue;
+                            BlockPos at = pl.getBlockPos();
+                            StringBuilder ring = new StringBuilder();
+                            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                                BlockPos c = at.add(dx, -1, dz);
+                                ring.append(context.getWorld().getBlockState(c).isAir() ? '.' : context.getWorld().getBlockState(at.add(dx, 0, dz)).isAir() ? '#' : 'W');
+                                if (dz == 2) ring.append('/');
+                            }
+                            KindredMod.LOGGER.info("Ledge back-off ({}) marker at feet {} {} {}, mob {} {}, floor round it {}: {}", name,
+                                    String.format("%.2f", pl.getX() - p[0].getX()), String.format("%.2f", pl.getY() - p[0].getY()), String.format("%.2f", pl.getZ() - p[0].getZ()),
+                                    String.format("%.2f", mob[0].getX() - pl.getX()), String.format("%.2f", mob[0].getZ() - pl.getZ()), ring, s);
+                        }
+                        markersSeen[0] = steps.size();
                         if (!dead[0] && pl.isAlive() && off[0] == null) {
                             boolean fighting = "native_fight".equals(f.runtime.panelBots(Actor.console()).getFirst().task());
                             if (fighting) fought[0]++;
@@ -294,7 +311,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
      * The stand round {@code p}, the player's feet (STAGED, netherrack over a lava pool 15 below, x -9..9, z -6..6, unless
      * {@link Stand#OPEN}): LEDGE, three wide (z -1..1) from x -8 to 0, open air past its end; FLOOR, the same carried on
      * to x 8, the lava below it all round; BRIDGE, one wide (z 0) from x -8 to 8; CATWALK, the ledge with a bridge one wide
-     * carried on from x 1 to 8; OPEN, x -20..20 by z -12..12, walled round three high, and no lava.
+     * carried on from x 1 to 8; OPEN, x -20..20 by z -12..12, walled round three high in bedrock, and no lava.
      */
     private static void stand(TestContext context, BlockPos p, Stand ground) {
         var world = context.getWorld();
@@ -313,9 +330,10 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
             };
             var state = Blocks.AIR.getDefaultState();
             if (floor) state = Blocks.NETHERRACK.getDefaultState();
-            // The open ground's rim walled three high: no drop anywhere on it (its back-offs walk 10 blocks a time,
-            // and unwalled they reached its end at x 21, 3 of 20 on main).
-            else if (ground == Stand.OPEN && dy >= 0 && dy <= 2 && (Math.abs(dx) == 21 || Math.abs(dz) == 13)) state = Blocks.NETHERRACK.getDefaultState();
+            // The open ground's rim walled three high in bedrock: no drop anywhere on it (its back-offs walk 10 blocks a
+            // time, and unwalled they reached its end at x 21, 3 of 20 on main; walled in netherrack, the player dug into
+            // the wall at x 21.66 and stood on it over the drop outside).
+            else if (ground == Stand.OPEN && dy >= 0 && dy <= 2 && (Math.abs(dx) == 21 || Math.abs(dz) == 13)) state = Blocks.BEDROCK.getDefaultState();
             else if (dy == -16) state = Blocks.NETHERRACK.getDefaultState();
             else if (dy == -15 && drop && Math.abs(dx) <= 9 && Math.abs(dz) <= 6) state = Blocks.LAVA.getDefaultState();
             world.setBlockState(at, state);
@@ -329,7 +347,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
             @Override public void append(LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
                 if (line.startsWith(name + " goal at ") || line.startsWith(name + " heading turned") || line.startsWith(name + " hazard spell")
-                        || line.startsWith(name + " died at ")) steps.add(line);
+                        || line.startsWith(name + " died at ") || line.startsWith(name + " fight holds") || line.startsWith(name + " fight steps")) steps.add(line);
             }
         };
         var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);
