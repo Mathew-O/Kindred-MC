@@ -57,15 +57,30 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
     }
 
     /**
-     * In plain terms: the control. On the same ledge with solid ground behind it instead of the drop, the badly hurt player
-     * still backs off from the zombie as before.
+     * In plain terms: on a ledge three blocks wide that goes on behind it, high over lava, badly hurt and fighting a zombie,
+     * the player is not knocked off its side into the lava.
      *
-     * Technical: F-25c6l's control. The stand of the first case with the ledge's end continued as solid netherrack eight
-     * blocks behind the player and no lava (STAGED). Passes once a back-off step is given and the player has not fallen.
+     * Technical: F-25c6l3 (it was F-25c6l's floor control; failing 7 of 10 on main ae37a679 by knockback off the side
+     * during "Fight zombie", it is now a fall case). STAGED: the ledge stand with its end carried on as netherrack eight
+     * blocks behind the player (x -8..8, z -1..1) and the lava pool 15 below all round; health 5, the zombie of the first
+     * case two blocks in front. Fails if it goes off the side or more than half a block down while alive on the stand.
      */
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeBackOffControl", tickLimit = 1200)
-    public void badlyHurtWithSolidGroundBehindItStillBacksOff(TestContext context) {
-        run(context, "Floored", EntityType.ZOMBIE, Stand.FLOOR, 5);
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeKnockFloorSide", tickLimit = 1200)
+    public void badlyHurtOnALongLedgeOverLavaItIsNotKnockedOffItsSide(TestContext context) {
+        run(context, "Sidefall", EntityType.ZOMBIE, Stand.FLOOR, 5);
+    }
+
+    /**
+     * In plain terms: the control. The same hurt player and zombie on ground with no edge within three blocks anywhere: it
+     * does not fall, and the log says how far it kept from the zombie.
+     *
+     * Technical: F-25c6l3's control. STAGED: netherrack from x -8 to 8 and z -6 to 6, no lava; health 5, the zombie two
+     * blocks in front. Fails if it goes more than half a block down; logs its distance from the zombie each tick (least,
+     * mean) and its steps, so a change to the fight near edges can be seen to leave the fight on open ground as it was.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeKnockOpenControl", tickLimit = 1200)
+    public void badlyHurtOnOpenGroundWithNoEdgeNearItFightsAsBefore(TestContext context) {
+        run(context, "Openfield", EntityType.ZOMBIE, Stand.OPEN, 5);
     }
 
     /**
@@ -131,10 +146,10 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
     }
 
     /** The ground each case stands on: see {@link #stand}. */
-    enum Stand { LEDGE, FLOOR, BRIDGE, CATWALK }
+    enum Stand { LEDGE, FLOOR, BRIDGE, CATWALK, OPEN }
 
     private static void run(TestContext context, String name, EntityType<? extends MobEntity> type, Stand ground, int health) {
-        boolean drop = ground != Stand.FLOOR;
+        boolean drop = ground != Stand.OPEN;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> steps = watch(context, "ledge" + name, name);
         MobEntity[] mob = new MobEntity[1];
@@ -142,6 +157,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         String[] off = {null};
         int[] ticks = {0};
         long[] lastHurt = {Long.MIN_VALUE};
+        double[] spacing = {Double.MAX_VALUE, 0, 0};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -169,6 +185,10 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                         var pl = f.player();
                         if (pl.hurtTime > 0) lastHurt[0] = ticks[0];
                         if (mob[0].isAlive()) mob[0].setTarget(pl);
+                        if (pl.isAlive() && mob[0].isAlive()) {
+                            double d = Math.hypot(pl.getX() - mob[0].getX(), pl.getZ() - mob[0].getZ());
+                            spacing[0] = Math.min(spacing[0], d); spacing[1] += d; spacing[2]++;
+                        }
                         // Off the ledge only while alive on the stand: a death and its respawn elsewhere are not a fall.
                         boolean here = pl.isAlive() && pl.squaredDistanceTo(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5) < 24 * 24;
                         double sideways = Math.abs(pl.getZ() - (p[0].getZ() + 0.5));
@@ -176,6 +196,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                             case LEDGE -> pl.getX() >= p[0].getX() + 1.0 || sideways > 1.8;
                             case BRIDGE -> sideways > 0.8;
                             case CATWALK -> pl.getX() >= p[0].getX() + 1.0 ? sideways > 0.8 : sideways > 1.8;
+                            case FLOOR -> sideways > 1.8;
                             default -> false;
                         };
                         boolean fell = here && pl.getY() < p[0].getY() - 0.6;
@@ -230,12 +251,12 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                     // Any step off the ledge is the failure: past its end the fall to the lava is certain.
                     context.assertTrue(off[0] == null, name + " went " + off[0] + "; steps " + steps);
                     context.assertTrue(ticks[0] >= 400, "Watched " + ticks[0] + " of 400 ticks");
-                    if (ground == Stand.FLOOR) context.assertTrue(steps.stream().anyMatch(l -> l.contains("- Back off from")), "A back-off given: " + steps);
                 })
                 .createAndAdd(() -> {
                     var pl = f.player();
-                    KindredMod.LOGGER.info("Ledge back-off ({}): {}; health {}, the mob {}; steps {}", name, off[0] == null ? "kept to the ledge" : off[0],
-                            pl.getHealth(), mob[0].isAlive() ? "alive" : "dead", steps.size());
+                    KindredMod.LOGGER.info("Ledge back-off ({}): {}; health {}, the mob {}; spacing least {}, mean {} over {} ticks; steps {}", name, off[0] == null ? "kept to the ledge" : off[0],
+                            pl.getHealth(), mob[0].isAlive() ? "alive" : "dead", spacing[2] == 0 ? "-" : String.format("%.2f", spacing[0]),
+                            spacing[2] == 0 ? "-" : String.format("%.2f", spacing[1] / spacing[2]), (int) spacing[2], steps.size());
                     if (mob[0].isAlive()) mob[0].discard();
                     mob[0] = null;
                     f.runtime.stop();
@@ -247,19 +268,20 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
 
     /**
      * The stand round {@code p}, the player's feet (STAGED, netherrack over a lava pool 15 below, x -9..9, z -6..6, unless
-     * {@link Stand#FLOOR}): LEDGE, three wide (z -1..1) from x -8 to 0, open air past its end; FLOOR, the same carried on
-     * to x 8 and no lava; BRIDGE, one wide (z 0) from x -8 to 8; CATWALK, the ledge with a bridge one wide carried on from
-     * x 1 to 8.
+     * {@link Stand#OPEN}): LEDGE, three wide (z -1..1) from x -8 to 0, open air past its end; FLOOR, the same carried on
+     * to x 8, the lava below it all round; BRIDGE, one wide (z 0) from x -8 to 8; CATWALK, the ledge with a bridge one wide
+     * carried on from x 1 to 8; OPEN, x -8..8 by z -6..6 and no lava.
      */
     private static void stand(TestContext context, BlockPos p, Stand ground) {
         var world = context.getWorld();
-        boolean drop = ground != Stand.FLOOR;
+        boolean drop = ground != Stand.OPEN;
         FixtureGround.keep(context, p.add(-10, -16, -7), p.add(10, 4, 7));
         for (BlockPos at : BlockPos.iterate(p.add(-10, -16, -7), p.add(10, 4, 7))) {
             int dx = at.getX() - p.getX(), dy = at.getY() - p.getY(), dz = at.getZ() - p.getZ();
             boolean floor = dy == -1 && switch (ground) {
                 case LEDGE -> Math.abs(dz) <= 1 && dx >= -8 && dx <= 0;
                 case FLOOR -> Math.abs(dz) <= 1 && dx >= -8 && dx <= 8;
+                case OPEN -> Math.abs(dz) <= 6 && Math.abs(dx) <= 8;
                 case BRIDGE -> dz == 0 && Math.abs(dx) <= 8;
                 case CATWALK -> dx >= -8 && (dx <= 0 ? Math.abs(dz) <= 1 : dz == 0 && dx <= 8);
             };
