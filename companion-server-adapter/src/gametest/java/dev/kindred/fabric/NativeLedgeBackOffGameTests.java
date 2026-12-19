@@ -176,21 +176,23 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
      * In plain terms: as above, with an angry zombified piglin in front, as a fortress has.
      *
      * Technical: F-25c6l3c's study. The stand of the case above; a zombified piglin with a golden sword, made angry at the
-     * player (STAGED: its anger is set, not earned), two blocks in front.
+     * player (STAGED: its anger is set, not earned), two blocks in front; health 8 (at 5 the player died to its blows
+     * before it could be knocked anywhere, 10 of 10).
      */
     @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeFortressBridgePigman", tickLimit = 1200)
     public void onAFiveWideNetherBrickBridgeWithAZombifiedPiglinItFightsWhereItStands(TestContext context) {
-        run(context, "Fortpigman", EntityType.ZOMBIFIED_PIGLIN, Stand.BRIDGE5, 5);
+        run(context, "Fortpigman", EntityType.ZOMBIFIED_PIGLIN, Stand.BRIDGE5, 8);
     }
 
     /**
      * In plain terms: as above, with a wither skeleton in front, as a fortress has.
      *
-     * Technical: F-25c6l3c's study. The stand of the case above; a wither skeleton with a stone sword two blocks in front.
+     * Technical: F-25c6l3c's study. The stand of the case above; a wither skeleton with a stone sword two blocks in front;
+     * health 8 (at 5 the player died to its blows first, 10 of 10).
      */
     @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeFortressBridgeWither", tickLimit = 1200)
     public void onAFiveWideNetherBrickBridgeWithAWitherSkeletonItFightsWhereItStands(TestContext context) {
-        run(context, "Fortwither", EntityType.WITHER_SKELETON, Stand.BRIDGE5, 5);
+        run(context, "Fortwither", EntityType.WITHER_SKELETON, Stand.BRIDGE5, 8);
     }
 
     /** The ground each case stands on: see {@link #stand}. */
@@ -206,6 +208,8 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         int[] ticks = {0};
         long[] lastHurt = {Long.MIN_VALUE};
         java.util.ArrayDeque<String> recent = new java.util.ArrayDeque<>();
+        // The whole case every 5 ticks, for F-25c6l3c's read of how the player reaches the edge: logged at a fall or the end.
+        List<String> trace = new java.util.ArrayList<>();
         // What a change to the fight's footwork costs: ticks fought, fights begun, damage taken (F-25c6l3).
         int[] fought = {0, 0};
         double[] taken = {0, -1};
@@ -278,6 +282,9 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                                 pl.isOnGround() ? "ground" : "air", pl.isSprinting() ? " sprint" : "", pl.hurtTime, mob[0].getX() - pl.getX(), mob[0].getZ() - pl.getZ(),
                                 f.runtime.panelBots(Actor.console()).getFirst().task()));
                         if (recent.size() > 20) recent.removeFirst();
+                        if (ticks[0] % 5 == 0 && !dead[0]) trace.add(String.format("t%d %.1f,%.1f %s mob %.1f,%.1f%s%s", ticks[0], pl.getX() - p[0].getX(), pl.getZ() - p[0].getZ(),
+                                f.runtime.panelBots(Actor.console()).getFirst().task(), mob[0].getX() - pl.getX(), mob[0].getZ() - pl.getZ(),
+                                mob[0] instanceof MobEntity mm && mm.getTarget() == pl ? " T" : " -", pl.hurtTime > 0 && pl.hurtTime == pl.maxHurtTime ? " HIT" : ""));
                         if (mob[0].isAlive()) mob[0].setTarget(pl);
                         if (!dead[0] && pl.isAlive() && mob[0].isAlive()) {
                             double d = Math.hypot(pl.getX() - mob[0].getX(), pl.getZ() - mob[0].getZ());
@@ -308,6 +315,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                                     since >= 0 && since <= 10 ? "KNOCKBACK (struck within 10 ticks)" : "WALK (not struck within 10 ticks)");
                             KindredMod.LOGGER.info("Ledge back-off ({}): {}", name, off[0]);
                             KindredMod.LOGGER.info("Ledge back-off ({}) before: {}", name, String.join(" | ", recent));
+                            KindredMod.LOGGER.info("Ledge back-off ({}) trace: {}", name, String.join(" | ", trace));
                             // The costs to the fall, the fall tick included (a failing case never reaches its closing line).
                             KindredMod.LOGGER.info("Ledge back-off ({}) costs to the fall: fought {} ticks in {} fight(s), took {} damage, {} hit(s) and {} damage walking to clear ground",
                                     name, fought[0], fought[1], String.format("%.1f", taken[0] + Math.max(0, taken[1] - pl.getHealth())), (int) walkCost[0], String.format("%.1f", walkCost[1]));
@@ -370,6 +378,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                     KindredMod.LOGGER.info("Ledge back-off ({}): {}; fought {} ticks in {} fight(s), took {} damage, {} hit(s) and {} damage walking to clear ground; health {}, the mob {}; spacing least {}, mean {} over {} ticks; steps {}", name, off[0] == null ? "kept to the ledge" : off[0],
                             fought[0], fought[1], String.format("%.1f", taken[0]), (int) walkCost[0], String.format("%.1f", walkCost[1]), pl.getHealth(), mob[0].isAlive() ? "alive" : "dead", spacing[2] == 0 ? "-" : String.format("%.2f", spacing[0]),
                             spacing[2] == 0 ? "-" : String.format("%.2f", spacing[1] / spacing[2]), (int) spacing[2], steps.size());
+                    if (off[0] == null) KindredMod.LOGGER.info("Ledge back-off ({}) trace: {}", name, String.join(" | ", trace));
                     if (mob[0].isAlive()) mob[0].discard();
                     mob[0] = null;
                     f.runtime.stop();
