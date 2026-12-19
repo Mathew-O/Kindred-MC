@@ -143,8 +143,9 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
                     litFrame(world, frame);
                     var site = new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1));
                     stage(context, f, o, site);
-                    // Iron picks, as a player past its portal's lighting carries: a staircase of 48 is some 140 blocks, more
-                    // than a stone pick's 131, and the crossing's gate wants a spare (two picks) or it goes back to prepare.
+                    // STAGED: two iron picks, not earned here. A staircase of 48 is some 140 blocks, more than a stone pick's
+                    // 131, and the crossing's gate wants a spare (two picks): with the crossing kit's two stone picks one wore
+                    // out at Y 3 of 0 and the goal went back to its Prepare stage for a spare (F-25c6k's evidence).
                     f.player().getInventory().setStack(1, new ItemStack(Items.IRON_PICKAXE));
                     f.player().getInventory().setStack(2, new ItemStack(Items.IRON_PICKAXE));
                 })

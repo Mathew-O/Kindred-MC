@@ -521,6 +521,8 @@ final class StrongholdLeg {
      * the portal was when the walk into it was last asked for, or 0 before the first.
      */
     private double dugToPortalWalkFrom = -1;
+    /** Its way made into the portal after a dig down to it has been logged (F-25c6k): once each time it digs down to it. */
+    private boolean madeWayIntoLogged;
 
     /**
      * Into the portal and stand in it until it takes the player across. A portal far off or deep (cast at the lava's
@@ -563,6 +565,7 @@ final class StrongholdLeg {
             if (portalDescentFrom != Integer.MIN_VALUE) {
                 endPortalDescent(player, feet, "within reach of the portal");
                 dugToPortalWalkFrom = 0;
+                madeWayIntoLogged = false;
             }
             portalWalkFrom = -1;
             madeWayFrom = -1;
@@ -573,6 +576,11 @@ final class StrongholdLeg {
                 if (intoStalled) {
                     dugToPortalWalkFrom = 0;
                     BlockPos into = portal;
+                    // Its own line, apart from the descent's (F-25c6k): a second way it acts, counted on its own, once a descent.
+                    if (!madeWayIntoLogged) KindredMod.LOGGER.info("{} make a way into the portal: at {}, the portal at {}, {} off, after its dig down to it (F-25c6k)",
+                            player.getName().getString(), feet.toShortString(), portal.toShortString(),
+                            String.format(java.util.Locale.ROOT, "%.1f", off));
+                    madeWayIntoLogged = true;
                     return campaign.buildRoute(body, into, pos -> pos.getSquaredDistance(into) <= 1, false, "Make a way into the portal");
                 }
                 dugToPortalWalkFrom = off;
@@ -585,6 +593,7 @@ final class StrongholdLeg {
             if (feet.getY() <= portal.getY()) {
                 endPortalDescent(player, feet, "at the portal's level");
                 dugToPortalWalkFrom = 0;
+                madeWayIntoLogged = false;
             } else {
                 Optional<PortalRunCampaign.Task> down = campaign.digDown(body, portal.getY(), DIG_TO_PORTAL);
                 if (down.isPresent()) return down;
