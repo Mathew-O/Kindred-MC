@@ -80,6 +80,7 @@
       "dev.kindred.fabric.NativeTripDownGameTests",
       "dev.kindred.fabric.NativePortalLightGameTests",
       "dev.kindred.fabric.NativeBucketGameTests",
+      "dev.kindred.fabric.NativeBucketOutcomeGameTests",
       "dev.kindred.fabric.NativeBreakOutcomeGameTests",
       "dev.kindred.fabric.NativeTreeSightGameTests",
       "dev.kindred.fabric.NativeLastResortFoodGameTests",
