@@ -21,8 +21,9 @@ import net.minecraft.util.math.BlockPos;
  * Technical, STAGED: the swim-back fixture's own ground ({@link NativeSwimBackGameTests#SEA}), a bedrock pool 40 out each
  * way and four deep, its rim three over the water; a bedrock stand 40 east of the rim. The founder founds a faction, its
  * goal the Nether portal; a claim of a chunk well east of the pool is staged as its chosen move. WATER: it is set in the
- * pool's middle, swimming, its head out; asserted: no faction walk asked within {@value #WATCH} ticks while it is in deep
- * water. On main a faction walk is asked at once from there: in the shipped configuration's runs (seed 101, 8 players)
+ * pool's middle, swimming, its head out; asserted: no faction walk asked (none running, ended or refused) from its
+ * founding to {@value #WATCH} ticks after its move is staged, while it is in deep water. Its play chooses a claim of its
+ * own at once, as in the field; on main its walk is asked from the water and refused for no route within the tick. On main a faction walk is asked at once from there: in the shipped configuration's runs (seed 101, 8 players)
  * faction walks asked from the sea carried Sol and Echo farther out, 900 s and 704 s, their goal's way out never the turn
  * (M-06m3a's read). LAND, the control: set on the stand; the same walk asked within {@value #WATCH} ticks, as before.
  */
@@ -97,9 +98,12 @@ public final class NativeFactionWaterYieldGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     long since = context.getTick() - staged[0];
-                    boolean walking = f.runtime.factionWalkingForTest(f.id);
+                    // A walk asked at all: running now, or already ended, refused or done (a refusal from the water comes
+                    // within the tick it is asked, as on main, so running alone would not see it).
+                    int asked = f.runtime.factionBlockedForTest(f.id)[0] + f.runtime.factionWalksEndedForTest(f.id).size();
+                    boolean walking = f.runtime.factionWalkingForTest(f.id) || asked > 0;
                     if (water) {
-                        context.assertTrue(!walking, "No faction walk asked from deep water: one asked " + since + " ticks after its move, at "
+                        context.assertTrue(!walking, "No faction walk asked from deep water: " + asked + " ended or refused by " + since + " ticks after its move, at "
                                 + player.getBlockPos().subtract(at[0]).toShortString() + " from the pool's middle");
                         if (since < WATCH) throw new net.minecraft.test.GameTestException("Watching: " + since);
                         KindredMod.LOGGER.info("Water-yield fixture (water): no faction walk asked in {} ticks; at {} from the pool's middle, in deep water {}",
