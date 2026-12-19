@@ -712,6 +712,17 @@ final class PortalRunCampaign {
         knowledge.scan(player);
     }
 
+    /**
+     * Whether a swim back to the dry ground it stood on is there to be had from where it is now (M-06m3a): remembered in
+     * this dimension, within reach, not given up, and not a cell set aside; as {@link #surface} would offer it.
+     */
+    boolean swimBackOffered(ServerPlayerEntity player) {
+        BlockPos feet = player.getBlockPos();
+        return dryMemory.swimBack(player.getServerWorld().getRegistryKey().getValue().toString(),
+                        new dev.kindred.core.route.Cell(feet.getX(), feet.getY(), feet.getZ()))
+                .map(c -> new BlockPos(c.x(), c.y(), c.z())).filter(c -> !blocked(c)).isPresent();
+    }
+
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
     void taskStarted(Task task, ServerPlayerEntity player) {
         if (task == null || !BACK_TO_DRY_LABEL.equals(task.label())) return;

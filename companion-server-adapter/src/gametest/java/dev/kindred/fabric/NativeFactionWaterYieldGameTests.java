@@ -14,35 +14,46 @@ import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 
 /**
- * In plain terms: a founder out in deep water asks no faction walk until it is out of it; its goal's way out of the water
- * has the turn, as a player swims ashore before walking on to claim land (M-06m3a). On land the same walk is asked as
- * before.
+ * In plain terms: a founder out in deep water that has dry ground it stood on to swim back to asks no faction walk until it
+ * is out; its goal's swim back has the turn, as a player swims ashore before walking on to claim land (M-06m3a). With no
+ * dry ground to swim back to (never stood dry since it was in the water) its walk is asked as before, so that a yield
+ * always leads to a swim back. On land the same walk is asked as before.
  *
  * Technical, STAGED: the swim-back fixture's own ground ({@link NativeSwimBackGameTests#SEA}), a bedrock pool 40 out each
- * way and four deep, its rim three over the water; a bedrock stand 40 east of the rim. The founder founds a faction, its
- * goal the Nether portal; a claim of a chunk well east of the pool is staged as its chosen move. WATER: it is set in the
- * pool's middle, swimming, its head out; asserted: no faction walk asked (none running, ended or refused) from its
- * founding to {@value #WATCH} ticks after its move is staged, while it is in deep water. Its play chooses a claim of its
- * own at once, as in the field; on main its walk is asked from the water and refused for no route within the tick. On main a faction walk is asked at once from there: in the shipped configuration's runs (seed 101, 8 players)
- * faction walks asked from the sea carried Sol and Echo farther out, 900 s and 704 s, their goal's way out never the turn
- * (M-06m3a's read). LAND, the control: set on the stand; the same walk asked within {@value #WATCH} ticks, as before.
+ * way and four deep, its rim three over the water; a bedrock stand 40 east of the rim. The goal is the Nether portal. The
+ * faction is founded once the body is where the case puts it, and its play chooses a claim there at once, as in the
+ * field; a claim of a chunk well east of the pool is staged as its move as well. STOOD: on the stand a while, its goal
+ * on, then set in the pool's middle, its head out (the stand 80 off, within the swim back's 128): asserted, no faction
+ * walk asked (none running, ended or refused) within {@value #WATCH} ticks of its move, in deep water. On main a walk is
+ * asked from the water at once and refused within the tick: in the shipped configuration's runs (seed 101, 8 players)
+ * faction walks asked from the sea carried Sol and Echo farther out, 900 s and 704 s (M-06m3a's read). NEVER: set straight
+ * in the pool, never having stood dry: its walk asked within {@value #WATCH} ticks, as before (held, it would tread water
+ * with only "up for air" to do). LAND, the control: on the stand; its walk asked within {@value #WATCH} ticks.
  */
 public final class NativeFactionWaterYieldGameTests implements FabricGameTest {
     private static final FactionSettings PACK = FactionSettings.parse(Map.of("border", "60000000"));
     /** Ticks it is watched once its move is staged. */
     static final int WATCH = 200;
 
-    @GameTest(templateName = NativeSwimBackGameTests.SEA, skyAccess = true, batchId = "factionWaterYield", tickLimit = 1200)
-    public void outInDeepWaterItAsksNoFactionWalkUntilItIsOut(TestContext context) {
-        run(context, true);
+    @GameTest(templateName = NativeSwimBackGameTests.SEA, skyAccess = true, batchId = "factionWaterYield", tickLimit = 1400)
+    public void outInDeepWaterWithDryGroundToSwimBackToItAsksNoFactionWalkUntilItIsOut(TestContext context) {
+        run(context, Case.STOOD);
     }
 
-    @GameTest(templateName = NativeSwimBackGameTests.SEA, skyAccess = true, batchId = "factionWaterYieldLand", tickLimit = 1200)
+    @GameTest(templateName = NativeSwimBackGameTests.SEA, skyAccess = true, batchId = "factionWaterYieldNever", tickLimit = 1400)
+    public void outInDeepWaterWithNoDryGroundToSwimBackToItsFactionWalkIsAskedAsBefore(TestContext context) {
+        run(context, Case.NEVER);
+    }
+
+    @GameTest(templateName = NativeSwimBackGameTests.SEA, skyAccess = true, batchId = "factionWaterYieldLand", tickLimit = 1400)
     public void onLandTheSameFactionWalkIsAskedAsBefore(TestContext context) {
-        run(context, false);
+        run(context, Case.LAND);
     }
 
-    private static void run(TestContext context, boolean water) {
+    enum Case { STOOD, NEVER, LAND }
+
+    private static void run(TestContext context, Case which) {
+        boolean water = which != Case.LAND, held = which == Case.STOOD;
         int r = NativeSwimBackGameTests.R, home = NativeSwimBackGameTests.HOME;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1100);
         BlockPos[] at = new BlockPos[1];
@@ -73,16 +84,23 @@ public final class NativeFactionWaterYieldGameTests implements FabricGameTest {
                     inventory.setStack(1, new ItemStack(Items.BREAD, 8));
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
+                    // First where the case puts it: on the stand (STOOD and LAND), or straight in the pool (NEVER).
+                    place(player, which == Case.NEVER ? p : p.add(r + home, 1, 0), which == Case.NEVER);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    staged[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    // STOOD: on the stand a while, its goal on and dry under its feet, then into the pool's middle.
+                    if (held) {
+                        context.assertTrue(context.getTick() - staged[0] >= 60 && player.isOnGround() && !player.isTouchingWater(), "On the stand a while");
+                        place(player, at[0], true);
+                    }
                     f.runtime.factionsWorldForTest(PACK);
                     f.runtime.factionsTickForTest();
                     f.runtime.factions().clockForTest(-50 * 3_600_000L);
                     context.assertTrue(f.runtime.faction(f.source, player.getUuid(), "create", List.of("Red", "RED")).accepted(), "Floater founds Red");
                     f.runtime.factions().clockForTest(0);
-                    BlockPos stand = water ? p : p.add(r + home, 1, 0);
-                    player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY() - (water ? 0.4 : 0), stand.getZ() + 0.5, player.getYaw(), player.getPitch());
-                    player.setVelocity(0, 0, 0);
-                    player.setAir(player.getMaxAir());
-                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {
                     var player = f.player();
@@ -102,23 +120,30 @@ public final class NativeFactionWaterYieldGameTests implements FabricGameTest {
                     // within the tick it is asked, as on main, so running alone would not see it).
                     int asked = f.runtime.factionBlockedForTest(f.id)[0] + f.runtime.factionWalksEndedForTest(f.id).size();
                     boolean walking = f.runtime.factionWalkingForTest(f.id) || asked > 0;
-                    if (water) {
+                    if (held) {
                         context.assertTrue(!walking, "No faction walk asked from deep water: " + asked + " ended or refused by " + since + " ticks after its move, at "
                                 + player.getBlockPos().subtract(at[0]).toShortString() + " from the pool's middle");
                         if (since < WATCH) throw new net.minecraft.test.GameTestException("Watching: " + since);
-                        KindredMod.LOGGER.info("Water-yield fixture (water): no faction walk asked in {} ticks; at {} from the pool's middle, in deep water {}",
+                        KindredMod.LOGGER.info("Water-yield fixture (stood dry): no faction walk asked in {} ticks; at {} from the pool's middle, in deep water {}",
                                 since, player.getBlockPos().subtract(at[0]).toShortString(), PlayerRuntime.inDeepWater(player));
                     } else {
                         if (!walking) {
-                            context.assertTrue(since <= WATCH, "Its faction walk asked from land within " + WATCH + " ticks");
+                            context.assertTrue(since <= WATCH, "Its faction walk asked within " + WATCH + " ticks (" + which + ")");
                             throw new net.minecraft.test.GameTestException("Not yet: " + since);
                         }
-                        KindredMod.LOGGER.info("Water-yield fixture (land): its faction walk asked {} ticks after its move", since);
+                        KindredMod.LOGGER.info("Water-yield fixture ({}): its faction walk asked {} ticks after its move", which, since);
                     }
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
+    }
+
+    /** At {@code cell}: on its floor, or in the water with its head out ({@code water}). */
+    private static void place(net.minecraft.server.network.ServerPlayerEntity player, BlockPos cell, boolean water) {
+        player.refreshPositionAndAngles(cell.getX() + 0.5, cell.getY() - (water ? 0.4 : 0), cell.getZ() + 0.5, player.getYaw(), player.getPitch());
+        player.setVelocity(0, 0, 0);
+        player.setAir(player.getMaxAir());
     }
 }

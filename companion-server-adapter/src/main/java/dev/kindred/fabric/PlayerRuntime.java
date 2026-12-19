@@ -10939,11 +10939,6 @@ final class PlayerRuntime {
         // (F-35h2b). Asked first, a scout's walk took it at nightfall onto Blue's land, where it might dig nothing, and it
         // waited out the night unsheltered (CI GREEN, on main: about one run in ten).
         if (move.kind() != dev.kindred.core.factions.FactionPlay.Kind.DEFEND && nightYield(entry, play, player, tick)) return null;
-        // Out in deep water, a walk other than to defend its land yields to the goal's way out of the water (M-06m3a), as a
-        // player swims ashore before walking on. Asked from the sea, faction walks carried Sol and Echo farther out in the
-        // shipped configuration's runs (seed 101, 8 players), for 900 s and 704 s, their goal's swim back never the turn.
-        // Its own body's water only; where a walk would end is judged as before (F-35j: only water it saw).
-        if (move.kind() != dev.kindred.core.factions.FactionPlay.Kind.DEFEND && waterYield(play, player, move)) return null;
         BlockPos to = FactionsPlayer.destination(move, player);
         if (to == null || FactionsPlayer.arrived(move, player, to)) {
             // There: weigh again at once, so a claim or capture is asked where it now stands.
@@ -10953,6 +10948,12 @@ final class PlayerRuntime {
             play.decidedAt = Long.MIN_VALUE / 2;
             return null;
         }
+        // Out in deep water, a walk other than to defend its land yields to the goal's swim back to the dry ground it stood on
+        // (M-06m3a), as a player swims ashore before walking on; only while that swim back is there to be had, so a yield
+        // always leads to one. Asked from the sea, faction walks carried Sol and Echo farther out in the shipped
+        // configuration's runs (seed 101, 8 players), for 900 s and 704 s, their goal's swim back never the turn. Its own
+        // body's water only; where a walk would end is judged as before (F-35j: only water it saw).
+        if (move.kind() != dev.kindred.core.factions.FactionPlay.Kind.DEFEND && waterYield(entry, play, player, move)) return null;
         // Its walk would end in open water it saw (F-35j): the place set aside at once, with no walk asked and no way made.
         // On Factions seed 303 the players' land is an island, and the places its faction play chose east of it were open
         // sea, refused leg after leg. Only what it saw counts; out of its sight the walk is asked as before.
@@ -11005,18 +11006,17 @@ final class PlayerRuntime {
     }
 
     /**
-     * Whether a faction walk waits this decision for the goal's dig-in for the night (F-35h2b): only at night, with a goal
-     * running, while the campaign may still shelter (not yet dug in, a part-dug shelter included), and never for nothing. The night's first
-     * decision yields once, so that the campaign is asked; after that only while the campaign's step was a dig-in for the
-     * night. Where it could not dig, the walk goes on at the next decision: a yield costs at most one.
+     * Whether its faction walk is held for the way out of deep water (M-06m3a): in deep water, with a campaign and a goal,
+     * and a swim back to dry ground it stood on there to be had now (this dimension's, within reach, not given up), so
+     * that a yield always leads to a swim back. With none (it never stood dry since, or the cell is given up or beyond
+     * reach) the walk goes on as before: held then, it would tread water with only "up for air" to do. Said once a spell
+     * in the water, the spell ended once it stands dry: swimming at the surface it is in deep water and out of it from one
+     * second to the next.
      */
-    /**
-     * Whether it is in deep water now, its faction walk held (M-06m3a); said once a spell in the water, the spell ended only
-     * once it stands dry: swimming at the surface it is in deep water and out of it from one second to the next.
-     */
-    private static boolean waterYield(FactionsPlayer play, ServerPlayerEntity player, dev.kindred.core.factions.FactionPlay.Choice move) {
+    private boolean waterYield(Entry entry, FactionsPlayer play, ServerPlayerEntity player, dev.kindred.core.factions.FactionPlay.Choice move) {
         if (player.isOnGround() && !player.isTouchingWater()) play.waterYieldSaid = false;
-        if (!inDeepWater(player)) return false;
+        if (!inDeepWater(player) || entry.campaign == null || goalOf(entry) == dev.kindred.core.survival.SurvivalGoal.NONE
+                || !entry.campaign.swimBackOffered(player)) return false;
         if (!play.waterYieldSaid) {
             play.waterYieldSaid = true;
             KindredMod.LOGGER.info("{} faction walk yields: in deep water ({} toward {}, at {})", player.getName().getString(),
@@ -11025,6 +11025,12 @@ final class PlayerRuntime {
         return true;
     }
 
+    /**
+     * Whether a faction walk waits this decision for the goal's dig-in for the night (F-35h2b): only at night, with a goal
+     * running, while the campaign may still shelter (not yet dug in, a part-dug shelter included), and never for nothing. The night's first
+     * decision yields once, so that the campaign is asked; after that only while the campaign's step was a dig-in for the
+     * night. Where it could not dig, the walk goes on at the next decision: a yield costs at most one.
+     */
     private boolean nightYield(Entry entry, FactionsPlayer play, ServerPlayerEntity player, long tick) {
         var campaign = entry.campaign;
         if (campaign == null || goalOf(entry) == dev.kindred.core.survival.SurvivalGoal.NONE || !campaign.wouldShelterForTheNight(player)) {
