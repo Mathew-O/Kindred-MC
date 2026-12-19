@@ -39,6 +39,18 @@ final class NativeGoToSkill implements SkillBody {
     private static final double MARGIN = 0.42;
     /** How many waypoints ahead a straight run may reach. */
     private static final int LOOK_AHEAD = 6;
+    /**
+     * The route-age replan (F-22c131): a route is fitted from the cell it was planned at, and the body steers up to
+     * {@link #LOOK_AHEAD} waypoints ahead and cuts its corners, so after a corner it stands off the rows the route kept to,
+     * and aiming back at them turns it to and fro. A route at least {@link #ROUTE_AGE_LENGTH} waypoints long (four of its
+     * steering windows) is planned once more, from the body's own cell, when {@link #ROUTE_AGE} waypoints along it (three
+     * windows), so the last window and more are fitted from where it stands. Once a walk; the new route never ages again.
+     * Before, a false stuck count did this by chance on long routes (about every 41 ticks along a straight way).
+     */
+    private static final int ROUTE_AGE_LENGTH = 4 * LOOK_AHEAD, ROUTE_AGE = 3 * LOOK_AHEAD;
+    /** Waypoints reached along the route in use; the route's length as planned; whether this walk's route has aged. */
+    private int reachedOnRoute, routeLength;
+    private boolean aged;
     /** Straight, clear blocks ahead for a sprint-jump (one carries three to four blocks). */
     private static final double JUMP_RUN = 5;
     /** Food levels for a sprint (vanilla's own floor) and for sprint-jumping, which costs twice the hunger. */
@@ -286,6 +298,8 @@ final class NativeGoToSkill implements SkillBody {
         // A new route: its first waypoint is where the progress is measured to (the reset below fires only as the index
         // moves on along this route, which it only ever does forward).
         progressIndex = index;
+        reachedOnRoute = 0;
+        routeLength = path.size();
         shadowBest = Double.MAX_VALUE;
         shadowTicks = 0;
         return true;
@@ -355,8 +369,22 @@ final class NativeGoToSkill implements SkillBody {
         // route (plan) sets it back, and plan sets progressIndex with it. So the reset fires once a waypoint reached, never
         // for a body that falls back and comes again to the same one (F-22c131).
         if (index != progressIndex) {
+            reachedOnRoute += index - progressIndex;
             progressIndex = index;
             bestDistance = Double.MAX_VALUE;
+        }
+        // The route-age replan: once a walk, on the ground, a long route planned again from where the body stands.
+        if (!aged && routeLength >= ROUTE_AGE_LENGTH && reachedOnRoute >= ROUTE_AGE && player.isOnGround() && !player.isTouchingWater()) {
+            aged = true;
+            KindredMod.LOGGER.info("{} walk toward {}: route-age replan, a route of {} waypoints planned again at {}, {} along it (F-22c131)",
+                    player.getName().getString(), target.toShortString(), routeLength, feet.toShortString(), reachedOnRoute);
+            if (!plan() && !replan()) {
+                body.stopInputs();
+                return Step.blocked("Route to " + target.toShortString() + " is blocked ahead", true);
+            }
+            next = path.get(index);
+            horizontal = Math.hypot(next.getX() + 0.5 - pos.x, next.getZ() + 0.5 - pos.z);
+            distance = horizontal + Math.abs(next.getY() - pos.y);
         }
         if (distance < shadowBest - 0.05) {
             shadowBest = distance;
