@@ -501,6 +501,12 @@ final class StrongholdLeg {
     private double portalWalkFrom = -1;
     /** The step through this portal entry has been logged (F-25c6j): once an entry, cleared on stepping out. */
     private boolean stepThroughLogged;
+    /** At or below this food, with nothing to eat, the crossing to the Nether is held for food (F-25c6j). */
+    static final int HUNGRY_CROSSING = 6;
+    /** When this hold began, and when it last had no step toward food to take; -1 for none. */
+    private long crossingHeldSince = -1, crossingHoldIdleSince = -1;
+    /** This hold has been given up: the crossing goes on without food, until it is over in the Nether. */
+    private boolean crossingHoldOver;
 
     /**
      * Into the portal and stand in it until it takes the player across. A portal far off or deep (cast at the lava's
@@ -526,6 +532,42 @@ final class StrongholdLeg {
             return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "4"), PortalRunCampaign.IN_PORTAL));
         }
         stepThroughLogged = false;
+        // Not through to the Nether hungry with nothing to eat (F-25c6j): at food 6 or less and no food held, food first,
+        // given up as the trip's own gathering is, with no step toward food for IDLE_TICKS or none got in STALL_TICKS. In
+        // E-40's consoles three of seven crossings began at food 6 or less or saturation 0, none was seen to eat after, and
+        // all three died within five minutes over there.
+        if (!overworld(player)) {
+            crossingHoldOver = false;
+            crossingHeldSince = -1;
+        } else {
+            var hunger = player.getHungerManager();
+            boolean hungry = hunger.getFoodLevel() <= HUNGRY_CROSSING && campaign.snapshot(body).edibleFood() == 0;
+            if (!hungry) {
+                crossingHeldSince = -1;
+                crossingHoldIdleSince = -1;
+            } else if (!crossingHoldOver) {
+                long now = campaign.lastTick();
+                String saturation = String.format(java.util.Locale.ROOT, "%.1f", hunger.getSaturationLevel());
+                if (crossingHeldSince < 0) {
+                    crossingHeldSince = now;
+                    crossingHoldIdleSince = -1;
+                    KindredMod.LOGGER.info("{} crossing held: hungry, nothing to eat (food {}, saturation {}) (F-25c6j)",
+                            player.getName().getString(), hunger.getFoodLevel(), saturation);
+                }
+                var food = campaign.foodForTheCrossing(body);
+                if (food.isPresent()) crossingHoldIdleSince = -1;
+                else if (crossingHoldIdleSince < 0) crossingHoldIdleSince = now;
+                String why = now - crossingHeldSince > FollowUps.STALL_TICKS ? "none got in " + FollowUps.STALL_TICKS + " ticks"
+                        : crossingHoldIdleSince >= 0 && now - crossingHoldIdleSince > FollowUps.IDLE_TICKS ? "nothing to be had here" : null;
+                if (why != null) {
+                    crossingHoldOver = true;
+                    KindredMod.LOGGER.info("{} crossing held: given up, {}; goes through at food {}, saturation {} (F-25c6j)",
+                            player.getName().getString(), why, hunger.getFoodLevel(), saturation);
+                } else {
+                    return Optional.of(food.orElseGet(() -> new PortalRunCampaign.Task("native_wait", Map.of("seconds", "2"), "Look for food before going through")));
+                }
+            }
+        }
         BlockPos portal = overworld(player) ? overworldPortal : nether(player) ? netherPortal : null;
         if (portal == null || !world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) {
             portal = campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, feet, b -> world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)).orElse(portal);

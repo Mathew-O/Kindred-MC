@@ -3744,6 +3744,19 @@ final class PortalRunCampaign {
         return smeltItem(body, meat.getItem(), count, "Cook " + count + " " + Registries.ITEM.getId(meat.getItem()).getPath().replace('_', ' '));
     }
 
+    /**
+     * A step toward food for a player with nothing to eat, held at its portal (F-25c6j): up toward the sky first from
+     * below ground, as the hurt-and-out-of-food spell climbs, then an animal hunted, a fish, or a look for animals; none
+     * outside the Overworld. The trip's own gathering had given up ("nothing more for the Nether trip to be had here") in
+     * e40c6 202 Sol's case, at Y -14 by its cast portal, and its own out-of-food hunt takes only an animal in sight.
+     */
+    Optional<Task> foodForTheCrossing(NativePlayerBody body) {
+        var player = body.entity();
+        if (!player.getServerWorld().getDimension().hasSkyLight()) return Optional.empty();
+        return underground(player) ? wayUp(body, "Climb toward the surface for food")
+                : hunt(body).or(() -> fish(body)).or(() -> groundBelow(player) ? explore(body, "animals") : Optional.empty());
+    }
+
     /** The food it holds, as the snapshot counts it ({@link #safeFood}), by item: "3 bread, 1 cooked beef", or "none" (F-25c6j). */
     static String foodHeld(ServerPlayerEntity player) {
         var counts = new java.util.LinkedHashMap<String, Integer>();
