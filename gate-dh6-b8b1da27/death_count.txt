@@ -1,0 +1,14 @@
+/home/user/km-spacer/gate-dh6-b8b1da27/branch-1.xml: total 92 creeper=5 drowned=9 fall=1 lava=9 other=2 skeleton=17 spider=6 warden=1 witch=1 zombie=41
+/home/user/km-spacer/gate-dh6-b8b1da27/branch-2.xml: total 90 creeper=4 drowned=9 fall=1 lava=9 other=2 skeleton=19 spider=5 warden=1 witch=1 zombie=39
+/home/user/km-spacer/gate-dh6-b8b1da27/branch-3.xml: total 88 creeper=4 drowned=9 fall=1 lava=9 other=2 skeleton=12 spider=5 warden=1 witch=1 zombie=44
+kind	branch-1.xml	branch-2.xml	branch-3.xml
+zombie	41	39	44
+skeleton	17	19	12
+lava	9	9	9
+drowned	9	9	9
+spider	6	5	5
+creeper	5	4	4
+other	2	2	2
+fall	1	1	1
+warden	1	1	1
+witch	1	1	1

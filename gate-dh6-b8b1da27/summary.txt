@@ -1,0 +1,10 @@
+F-25c4dh6 (a)+(b') re-gate, branch claude/movement-1217-backoffwall at b8b1da27, against gate-main-af18c3c6 (main runs in ../gate-main-af18c3c6).
+gate.sh: 3 runs, 9 flagged, 0 confirmed, 9 cleared: passes the three-part rule.
+Restart: the container restarted during the branch's confirm round 2 (scene 3 of 9). The confirm was resumed from that run
+with a copy of gate.sh whose corpus() skips a result already made in this gate; result files left from the earlier gate
+(older than this gate's results-1) were deleted first. results-1..3 and the first 11 confirm runs are this gate's own, from before the restart.
+Death bar (death_count.py, original kind; main in ../gate-main-af18c3c6): lava 9.0 vs 9.0 passes; zombie 41.33 vs main's worst 41 FAILS;
+creeper 4.33 vs 4 FAILS; fall 1 vs 0 (e40a15-dbf4e5c-505-kindred-38374, no marker from that body: noise by the fall rule).
+bystep.txt: each live death with a dh6 marker from its body within 10 s. acted-table.txt: those scenes, branch vs main.
+classes-*.xml: 19 related classes x3, 161 ok each. fixtures-*.xml: NativeBackOffWallGameTests + NativeKnockbackLavaGameTests on the branch;
+fixtures-main-*.xml: NativeBackOffWallGameTests on main af18c3c6.

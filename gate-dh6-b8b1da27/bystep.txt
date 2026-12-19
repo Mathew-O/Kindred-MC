@@ -1,0 +1,84 @@
+results-1.log	e40a16-922f4fd-505-sol-8079	R550e87a_1	zombie	fights:(b')
+results-1.log	e40c1-eed2dc5-101-sol-29848	R56e299a_1	zombie	fights:(b')
+results-1.log	e40c4-b23acc0-303-kindred-213748	Rc170d84_1	skeleton	fights:(b')
+results-1.log	e40c4-b23acc0-303-kindred-210785	Rc15b0e0_1	skeleton	walks
+results-1.log	f29e-on-4h-707-kindred-222518	R4b53409_1	fall	fights:(a)
+results-1.log	e40a14-80b7150-31102026-sol-78892	R3303cbd_1	zombie	walks
+results-1.log	e40c4-b23acc0-303-kindred-237417	Rc350261_1	zombie	fights:(b')
+results-1.log	e40a23-3115b1c-101-sol-135766	R75df303_1	zombie	fights:(b')
+results-1.log	e40a23-3115b1c-101-sol-110399	R73f6f82_1	zombie	fights:(b')
+results-1.log	e40a15-dbf4e5c-8675309-kindred-73164	Rb5d4427_1	zombie	fights:(b')
+results-1.log	e40c1-eed2dc5-20261030-kindred-113934	R1e1b683_1	spider	walks
+results-1.log	e40a17-7bc5b42-303-kindred-108090	Rf7435a6_1	warden	fights:(b')
+results-1.log	f29e-on-292680596-echo-63513	R7f91529_1	lava	fights:(b')
+results-1.log	e40a22-d2389c9-707-kindred-136143	Rfed9039_1	zombie	fights:(b')
+results-1.log	e40c4-b23acc0-303-kindred-216560	Rc186355_1	zombie	fights:(b')
+results-1.log	e40c4-b23acc0-303-kindred-218103	Rc193c58_1	zombie	fights:(b')
+results-1.log	e40a16-922f4fd-101-echo-82476	Rc140fc_1	zombie	fights:(b')
+results-1.log	factions-e40a16seeds-b7b4bec-8675309-echo-106722	R6fb1641_1	fall	walks
+results-2.log	e40a17-7bc5b42-707-kindred-7797	Ra3df8ee_1	skeleton	walks
+results-2.log	e40c4-b23acc0-303-kindred-209176	Rc0b9a12_1	spider	fights:(b')
+results-2.log	e40c4-b23acc0-303-kindred-237417	Rc350261_1	zombie	fights:(b')
+results-2.log	e40a15-dbf4e5c-8675309-kindred-73164	Rb5d4427_1	zombie	fights:(b')
+results-2.log	e40c4-b23acc0-303-kindred-196504	Rad44608_1	zombie	fights:(b')
+results-2.log	e40c1-eed2dc5-505-echo-42820	Ra6098c6_1	zombie	fights:(b')
+results-2.log	e40a22-d2389c9-505-echo-129201	Rbf82d72_1	creeper	fights:(a)
+results-2.log	e40a23-3115b1c-101-sol-90411	R55159fe_1	zombie	walks
+results-2.log	e40a17-7bc5b42-303-kindred-108090	Rf7435a6_1	warden	fights:(b')
+results-2.log	f29e-on-292680596-echo-63513	R7f91529_1	lava	fights:(a)
+results-2.log	e40a22-d2389c9-707-kindred-136143	Rfed9039_1	zombie	fights:(b')
+results-2.log	f29e-on-4h-8675309-sol-185291	R239fe6_1	zombie	fights:(b')
+results-2.log	e40c4-b23acc0-303-kindred-216560	Rc186355_1	zombie	fights:(b')
+results-2.log	e40c4-b23acc0-303-kindred-218103	Rc193c58_1	zombie	fights:(b')
+results-2.log	e40a16-922f4fd-101-echo-82476	Rc140fc_1	zombie	fights:(b')
+results-2.log	factions-e40a16seeds-b7b4bec-8675309-echo-106722	R6fb1641_1	fall	walks
+results-3.log	factions-e40a16seeds-b7b4bec-606-kindred-127222	R2a8b0d7_1	creeper	fights:(b')
+results-3.log	e40c4-b23acc0-303-kindred-210785	Rc15b0e0_1	zombie	fights:(b')
+results-3.log	e40a14-80b7150-31102026-sol-78892	R3303cbd_1	zombie	walks
+results-3.log	e40c4-b23acc0-303-kindred-237417	Rc350261_1	zombie	fights:(b')
+results-3.log	e40a23-3115b1c-101-sol-135766	R75df303_1	zombie	fights:(b')
+results-3.log	e40a23-3115b1c-101-sol-110399	R73f6f82_1	zombie	fights:(b')
+results-3.log	e40a22-d2389c9-707-sol-24111	Re69d0a5_1	zombie	fights:(b')
+results-3.log	e40a15-dbf4e5c-8675309-kindred-73164	Rb5d4427_1	zombie	fights:(b')
+results-3.log	e40c4-b23acc0-303-kindred-196504	Rad44608_1	zombie	fights:(b')
+results-3.log	e40a13-fe2ba3b-505-sol-43879	R9efb034_1	zombie	fights:(b')
+results-3.log	e40c1-eed2dc5-20261030-kindred-113934	R1e1b683_1	spider	walks
+results-3.log	e40a15-dbf4e5c-8675309-kindred-69308	Rb51edac_1	zombie	fights:(b')
+results-3.log	e40a17-7bc5b42-303-kindred-108090	Rf7435a6_1	warden	fights:(b')
+results-3.log	e40a15-dbf4e5c-8675309-kindred-37265	Rb26bb61_1	spider	walks
+results-3.log	e40c4-b23acc0-303-kindred-216560	Rc186355_1	zombie	fights:(b')
+results-3.log	e40a16-922f4fd-101-echo-82476	Rc140fc_1	zombie	fights:(b')
+results-3.log	factions-e40a16seeds-b7b4bec-8675309-echo-106722	R6fb1641_1	zombie	walks
+
+creeper	fights:(a)	1
+creeper	fights:(b')	1
+creeper	marker	2
+creeper	none	11
+drowned	none	7
+enderman	none	3
+fall	fights:(a)	1
+fall	marker	3
+fall	none	4
+fall	walks	2
+husk	none	2
+lava	fights:(a)	1
+lava	fights:(b')	1
+lava	marker	2
+lava	none	20
+other	none	24
+skeleton	fights:(b')	1
+skeleton	marker	3
+skeleton	none	60
+skeleton	walks	2
+spider	fights:(b')	1
+spider	marker	4
+spider	none	8
+spider	walks	3
+stray	none	1
+warden	fights:(b')	3
+warden	marker	3
+witch using magic	none	3
+zombie	fights:(b')	30
+zombie	marker	34
+zombie	none	82
+zombie	walks	4
