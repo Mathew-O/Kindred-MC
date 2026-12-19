@@ -564,19 +564,15 @@ final class NativeGoToSkill implements SkillBody {
                 aim = candidate;
             }
         }
-        // With no long straight run in sight, a point a little way along the route rather than the next block's centre,
-        // as a player steers along a way rather than from block to block: no sharp swing to a waypoint a lane over and
-        // barely ahead (F-10g's hallway snapped 45 degrees in a tick past a block put in its way).
-        Vec3d aimAt = centre(aim);
-        if (level && flat(pos, aim) < PURSUIT) {
-            for (double ahead : new double[] {PURSUIT, PURSUIT - 1}) {
-                Vec3d carrot = alongRoute(pos, ahead);
-                if (carrot != null && straight(navigator, pos, carrot, false)) {
-                    aimAt = carrot;
-                    break;
-                }
-            }
-        }
+        // One aim on level ground (F-22c131a): the point PURSUIT blocks along the route from where the body stands on it,
+        // brought nearer only where the straight line to it is not clear, standable and dry. Before, the aim switched
+        // between kinds (the furthest straight waypoint, a point along the route near one, a waypoint's centre), and at
+        // each switch the heading jumped one way and back. A player steers along a way, not at its waypoints (F-10g's
+        // hallway: no sharp swing to a waypoint a lane over and barely ahead).
+        Vec3d aimAt = level ? pursuit(navigator, pos) : null;
+        if (aimAt == null) aimAt = centre(aim);
+        // The straight run ahead, for the sprint-jump and the eyes: as far as the furthest waypoint in a straight line.
+        double run = flat(pos, aim);
         double dx = aimAt.x - pos.x;
         double dz = aimAt.z - pos.z;
         double horizontal = Math.hypot(dx, dz);
@@ -596,18 +592,68 @@ final class NativeGoToSkill implements SkillBody {
         boolean sprinting = leapt || forward == 1.0f && !stepUp && !inWater && turn < 30 && food >= SPRINT_FOOD
                 && (sprint || levelAhead && !nearGoal && straight(navigator, pos, next, false));
         // A sprint-jump: lined up, a long clear run ahead with head room all the way, and food for its extra hunger.
-        boolean sprintJump = sprinting && grounded && !leapt && turn < 12 && horizontal >= JUMP_RUN && food >= JUMP_FOOD
+        boolean sprintJump = sprinting && grounded && !leapt && turn < 12 && run >= JUMP_RUN && food >= JUMP_FOOD
                 && toGoal > range + JUMP_RUN && straight(navigator, pos, aim, true);
         if (sprintJump) leapt = true;
         boolean jump = (grounded && (stepUp || player.horizontalCollision || sprintJump))
                 || (inWater && (next.getY() >= Math.floor(pos.y) || player.isSubmergedInWater()));
         // Eyes a few blocks down the way, a little higher for a step up.
-        float pitch = stepUp ? -5f : Math.clamp((float) Math.toDegrees(Math.atan2(player.getStandingEyeHeight() - 0.8, Math.max(2.5, Math.min(horizontal, 6)))), 0f, 25f);
+        float pitch = stepUp ? -5f : Math.clamp((float) Math.toDegrees(Math.atan2(player.getStandingEyeHeight() - 0.8, Math.max(2.5, Math.min(run, 6)))), 0f, 25f);
         return body.walk(lease.get(), forward, 0, jump, sprinting, yaw, pitch);
     }
 
-    /** How far along the route the steering looks when no long straight run is in sight. */
-    private static final double PURSUIT = 2.5;
+    /**
+     * How far along the route the steering looks (F-22c131a). Between the 2.5 the steering looked along the route near a
+     * waypoint and the six waypoints it looked ahead along a straight run: a corner is rounded over about this many blocks
+     * each side, wide of the corner block by up to a block, which {@link #straight} checks for the body's width.
+     */
+    private static final double PURSUIT = 4.0;
+    /** How much nearer the aim is brought at a time where the straight line to it is refused. */
+    private static final double PURSUIT_STEP = 0.25;
+
+    /**
+     * The aim on level ground: the point {@link #PURSUIT} blocks along the route from the body's place on it, or nearer, the
+     * furthest of those the body can go to in a straight line over standable, dry ground; null when none is.
+     */
+    private Vec3d pursuit(NativeNavigator navigator, Vec3d pos) {
+        for (double ahead = PURSUIT; ahead >= 2 * PURSUIT_STEP - 1e-9; ahead -= PURSUIT_STEP) {
+            Vec3d point = alongLevel(pos, ahead);
+            if (point != null && straight(navigator, pos, point, false) && dry(navigator, pos, point)) return point;
+        }
+        return null;
+    }
+
+    /**
+     * {@link #alongRoute}, but held at the last waypoint on the next waypoint's level when the route changes level or ends
+     * first: never past a step, a drop or the goal.
+     */
+    private Vec3d alongLevel(Vec3d pos, double ahead) {
+        Vec3d point = alongRoute(pos, ahead);
+        if (point != null) return point;
+        int y = path.get(index).getY();
+        int last = index;
+        while (last + 1 < path.size() && path.get(last + 1).getY() == y) last++;
+        return centre(path.get(last));
+    }
+
+    /**
+     * No water or other fluid at the feet or just under them, for the body's width, along the straight line from
+     * {@code pos} to {@code to}: where {@link #straight} asks only for standable ground (F-22c131a).
+     */
+    private static boolean dry(NativeNavigator navigator, Vec3d pos, Vec3d to) {
+        var terrain = navigator.terrain();
+        int y = (int) Math.floor(to.y + 0.01);
+        int steps = Math.max(1, (int) Math.ceil(Math.hypot(to.x - pos.x, to.z - pos.z) / 0.25));
+        for (int i = 0; i <= steps; i++) {
+            double x = pos.x + (to.x - pos.x) * i / steps, z = pos.z + (to.z - pos.z) * i / steps;
+            for (double ox = -MARGIN; ox <= MARGIN + 0.01; ox += 2 * MARGIN) for (double oz = -MARGIN; oz <= MARGIN + 0.01; oz += 2 * MARGIN) {
+                int cx = (int) Math.floor(x + ox), cz = (int) Math.floor(z + oz);
+                if (terrain.fluid(cx, y, cz) != dev.kindred.core.route.Terrain.Fluid.NONE
+                        || terrain.fluid(cx, y - 1, cz) != dev.kindred.core.route.Terrain.Fluid.NONE) return false;
+            }
+        }
+        return true;
+    }
 
     /**
      * The point {@code ahead} blocks along the route from {@code pos}, through the next waypoint and on, keeping to
