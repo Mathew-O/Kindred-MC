@@ -14,23 +14,23 @@ import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 
 /**
- * In plain terms: a founder out in deep water that has dry ground it stood on to swim back to asks no faction walk until it
- * is out; its goal's swim back has the turn, as a player swims ashore before walking on to claim land (M-06m3a). With no
- * dry ground to swim back to (never stood dry since it was in the water) its walk is asked as before, so that a yield
- * always leads to a swim back. On land the same walk is asked as before.
+ * In plain terms: a guard (M-06m3a). A founder out in deep water with dry ground it stood on to swim back to asks no
+ * faction walk until it is out: its goal's swim back has the turn, as a player swims ashore before walking on to claim
+ * land. With no dry ground to swim back to (never stood dry since it was in the water) its walk is asked as before. On
+ * land the same walk is asked as before. All three pass on main before M-06m3a as after it: main already gives an offered
+ * swim back the turn over the faction walk. What failed in the field was the offer given up at its second asking, before
+ * any swim set out ({@code DryMemoryTest}), after which the faction walks carried Sol and Echo farther out to sea.
  *
  * Technical, STAGED: the swim-back fixture's own ground ({@link NativeSwimBackGameTests#SEA}), a bedrock pool 40 out each
  * way and four deep, its rim three over the water; a bedrock stand 40 east of the rim. The goal is the Nether portal. The
- * faction is founded once the body is where the case puts it, and its play chooses a claim there at once, as in the
- * field; a claim of a chunk well east of the pool is staged as its move as well. STOOD: on the stand a while, its goal
- * on, then set in the pool's middle, its head out (the stand 80 off, within the swim back's 128): asserted, no faction
- * walk asked (none running, ended or refused) within {@value #WATCH} ticks of its move, in deep water. On main a walk is
- * asked from the water at once and refused within the tick: in the shipped configuration's runs (seed 101, 8 players)
- * faction walks asked from the sea carried Sol and Echo farther out, 900 s and 704 s (M-06m3a's read). NEVER: set straight
- * in the pool, never having stood dry: its walk asked within {@value #WATCH} ticks, as before (held, it would tread water
- * with only "up for air" to do). LAND, the control: on the stand; its walk asked within {@value #WATCH} ticks.
+ * faction is founded on the tick the body is set where the case puts it, and a claim of a chunk well east of the pool is
+ * staged as its move. STOOD: on the stand a while, its goal on; its goal stopped, set in the pool's middle, its head out
+ * (the stand 80 off, within the swim back's 128), and its goal started again on the same tick: asserted, no faction walk
+ * asked (none running, ended or refused) within {@value #WATCH} ticks of its move. NEVER: set straight in the pool, never
+ * having stood dry: its walk asked within {@value #WATCH} ticks. LAND: on the stand; its walk asked within
+ * {@value #WATCH} ticks.
  */
-public final class NativeFactionWaterYieldGameTests implements FabricGameTest {
+public final class NativeFactionWalkFromWaterGameTests implements FabricGameTest {
     private static final FactionSettings PACK = FactionSettings.parse(Map.of("border", "60000000"));
     /** Ticks it is watched once its move is staged. */
     static final int WATCH = 200;
