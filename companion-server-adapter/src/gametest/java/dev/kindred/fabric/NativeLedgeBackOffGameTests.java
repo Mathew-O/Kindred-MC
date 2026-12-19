@@ -74,7 +74,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
      * In plain terms: the control. The same hurt player and zombie on ground with no edge within three blocks anywhere: it
      * does not fall, and the log says how far it kept from the zombie.
      *
-     * Technical: F-25c6l3's control. STAGED: netherrack from x -8 to 8 and z -6 to 6, no lava; health 5, the zombie two
+     * Technical: F-25c6l3's control. STAGED: netherrack from x -20 to 20 and z -12 to 12, no lava (on x -8..8 by z -6..6 the fight drifted off its end, 5 of 20 on main); health 5, the zombie two
      * blocks in front. Fails if it goes more than half a block down; logs its distance from the zombie each tick (least,
      * mean) and its steps, so a change to the fight near edges can be seen to leave the fight on open ground as it was.
      */
@@ -279,18 +279,20 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
      * The stand round {@code p}, the player's feet (STAGED, netherrack over a lava pool 15 below, x -9..9, z -6..6, unless
      * {@link Stand#OPEN}): LEDGE, three wide (z -1..1) from x -8 to 0, open air past its end; FLOOR, the same carried on
      * to x 8, the lava below it all round; BRIDGE, one wide (z 0) from x -8 to 8; CATWALK, the ledge with a bridge one wide
-     * carried on from x 1 to 8; OPEN, x -8..8 by z -6..6 and no lava.
+     * carried on from x 1 to 8; OPEN, x -20..20 by z -12..12 and no lava.
      */
     private static void stand(TestContext context, BlockPos p, Stand ground) {
         var world = context.getWorld();
         boolean drop = ground != Stand.OPEN;
-        FixtureGround.keep(context, p.add(-10, -16, -7), p.add(10, 4, 7));
-        for (BlockPos at : BlockPos.iterate(p.add(-10, -16, -7), p.add(10, 4, 7))) {
+        // The open ground is wide (a fight on it drifts back a block or so a blow: 9 blocks in 136 ticks on main).
+        BlockPos min = ground == Stand.OPEN ? p.add(-21, -16, -13) : p.add(-10, -16, -7), max = ground == Stand.OPEN ? p.add(21, 4, 13) : p.add(10, 4, 7);
+        FixtureGround.keep(context, min, max);
+        for (BlockPos at : BlockPos.iterate(min, max)) {
             int dx = at.getX() - p.getX(), dy = at.getY() - p.getY(), dz = at.getZ() - p.getZ();
             boolean floor = dy == -1 && switch (ground) {
                 case LEDGE -> Math.abs(dz) <= 1 && dx >= -8 && dx <= 0;
                 case FLOOR -> Math.abs(dz) <= 1 && dx >= -8 && dx <= 8;
-                case OPEN -> Math.abs(dz) <= 6 && Math.abs(dx) <= 8;
+                case OPEN -> Math.abs(dz) <= 12 && Math.abs(dx) <= 20;
                 case BRIDGE -> dz == 0 && Math.abs(dx) <= 8;
                 case CATWALK -> dx >= -8 && (dx <= 0 ? Math.abs(dz) <= 1 : dz == 0 && dx <= 8);
             };
