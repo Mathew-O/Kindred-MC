@@ -90,6 +90,9 @@ public final class NativeBlazeReachGameTests implements FabricGameTest {
                         boolean shell = y == -1 || y == ROOF || Math.abs(x) == FLOOR + 1 || Math.abs(z) == FLOOR + 1;
                         nether.setBlockState(at, (shell ? Blocks.NETHER_BRICKS : Blocks.AIR).getDefaultState());
                     }
+                    // Only this case's blaze in it: a case that failed leaves its own, and the two cases' halls overlap.
+                    nether.getEntitiesByClass(BlazeEntity.class, new net.minecraft.util.math.Box(feet).expand(FLOOR + 8, ROOF + 8, FLOOR + 8), e -> true)
+                            .forEach(BlazeEntity::discard);
                     player.extinguish();
                     player.setVelocity(0, 0, 0);
                     player.fallDistance = 0;
