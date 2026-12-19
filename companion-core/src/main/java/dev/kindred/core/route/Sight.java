@@ -310,9 +310,11 @@ public final class Sight {
                 continue;
             }
             // A face under water is not a face a walking player can work from, except obsidian, which forms
-            // under the water poured to make it.
-            if (!world.fluidEmpty(x, y, z) && kind == Kind.OBSIDIAN && world.water(x, y, z)) return true;
-            if (world.fluidEmpty(x, y, z) && (world.air(x, y, z) || !world.opaqueFullCube(x, y, z))) return true;
+            // under the water poured to make it. The side read once (M-06k10): in the shipped configuration's
+            // spark read on main af18c3c6 the sweep's fluid checks here were 10.2% of the ticks over 50 ms.
+            int face = world.face(x, y, z);
+            if (face == SightWorld.FACE_WATER && kind == Kind.OBSIDIAN) return true;
+            if (face == SightWorld.FACE_AIR || face == SightWorld.FACE_OPEN) return true;
         }
         return false;
     }
