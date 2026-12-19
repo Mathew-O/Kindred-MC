@@ -712,6 +712,16 @@ final class PortalRunCampaign {
         knowledge.scan(player);
     }
 
+    /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
+    void taskStarted(Task task, ServerPlayerEntity player) {
+        if (task == null || !BACK_TO_DRY_LABEL.equals(task.label())) return;
+        BlockPos feet = player.getBlockPos();
+        String dim = player.getServerWorld().getRegistryKey().getValue().toString();
+        dryMemory.setOut(dim, new dev.kindred.core.route.Cell(feet.getX(), feet.getY(), feet.getZ()));
+        KindredMod.LOGGER.info("{} swim back set out: from {} to {}", player.getName().getString(), feet.toShortString(),
+                dryMemory.cell().map(c -> c.x() + ", " + c.y() + ", " + c.z()).orElse("none"));
+    }
+
     void taskFinished(Task task, boolean completed, long tick) {
         taskFinished(task, completed, tick, "");
     }
