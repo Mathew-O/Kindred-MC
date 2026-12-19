@@ -1,0 +1,59 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 8675309,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.000,
+  "items": {"windows": 14409, "gained": 10397, "paid": 10397, "lapsed": 434, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 75.2, "snapshotMicrosMax": 15941.0, "tagMicrosMean": 72.8, "tagMicrosMax": 8154.6, "bySource": {"container.take:furnace": 68, "pickup:class_1428.method_6007": 1, "pickup:class_1540.method_5773": 1, "pickup:class_2248.method_36993": 8045, "pickup:class_3222.method_7329": 1995, "pickup:class_52.method_331": 53, "pickup:class_9817.method_60959": 2, "screen:class_1714": 101, "screen:class_1723": 482, "use:item": 83}, "dropsByOrigin": {"class_1428.method_6007": 704, "class_1540.method_5773": 2, "class_2248.method_36993": 8073, "class_3222.method_7329": 200, "class_52.method_331": 164, "class_9817.method_60959": 2}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 14.54, "tickMsWorst": 1325.41, "tickMsWorstAt": 59908, "ticksOver50ms": 643, "ticksOver200ms": 7, "heapMbMax": 1229, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 460, "stone_tools": 2000, "iron_ingot": 9240, "iron_pickaxe": 22900, "obsidian": 45731, "portal_lit": 48834},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 1747,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 900, "stone_tools": 2460, "iron_ingot": 10620, "iron_pickaxe": 19660, "obsidian": 55094, "portal_lit": 57476, "nether_entered": 61080},
+      "deaths": [
+        {"tick": 78928, "cause": "Sol burned to death", "x": 264, "y": 77, "z": 2, "light": 13, "timeOfDay": 7090, "dimension": "minecraft:the_nether", "hunger": 14, "underSky": false, "stage": "End: Fortress: Find a Nether fortress for blazes - Make a way east for a fortress", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 4298,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 123,
+      "bridgeSeconds": 50.8
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1340, "stone_tools": 3780, "iron_ingot": 12280, "iron_pickaxe": 61280},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 51760, "x": 49, "y": 19, "z": 27, "attempt": 1}, {"tick": 55860, "x": 93, "y": 19, "z": 52, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 4843,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    }
+  }
+}

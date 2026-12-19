@@ -1,0 +1,64 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 202,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 13.579,
+  "items": {"windows": 14409, "gained": 10760, "paid": 10760, "lapsed": 795, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 113.7, "snapshotMicrosMax": 35551.7, "tagMicrosMean": 124.7, "tagMicrosMax": 7581.2, "bySource": {"container.take:furnace": 123, "pickup:class_1308.method_6099": 2, "pickup:class_1428.method_6007": 3, "pickup:class_1536.method_6957": 1, "pickup:class_2248.method_36993": 8836, "pickup:class_3222.method_7329": 1327, "pickup:class_52.method_331": 88, "screen:class_1714": 132, "screen:class_1723": 954, "use:item": 89}, "dropsByOrigin": {"class_1308.method_6099": 2, "class_1428.method_6007": 503, "class_1536.method_6957": 1, "class_1540.method_5773": 10, "class_2248.method_36993": 8772, "class_3222.method_7329": 271, "class_52.method_331": 187}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 16.01, "tickMsWorst": 2588.00, "tickMsWorstAt": 215639, "ticksOver50ms": 1122, "ticksOver200ms": 5, "heapMbMax": 1012, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 5140, "stone_tools": 7600, "iron_ingot": 19100, "iron_pickaxe": 47600, "obsidian": 69130, "portal_lit": 70883},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 2595,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 10380, "stone_tools": 11700, "iron_ingot": 15760, "iron_pickaxe": 35040, "obsidian": 210531, "portal_lit": 211956, "nether_entered": 215640},
+      "deaths": [
+        {"tick": 37750, "cause": "Sol was slain by Zombie", "x": -132, "y": 46, "z": 14, "light": 5, "timeOfDay": 9052, "dimension": "minecraft:overworld", "hunger": 14, "underSky": false, "stage": "Iron: fight back - Run from creeper", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 55208, "cause": "Sol was slain by Zombie", "x": -130, "y": 35, "z": 70, "light": 0, "timeOfDay": 11296, "dimension": "minecraft:overworld", "hunger": 13, "underSky": false, "stage": "Iron: fight back - Back off from skeleton the way it came", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 98781, "cause": "Sol was slain by Slime", "x": -185, "y": -12, "z": -114, "light": 3, "timeOfDay": 16839, "dimension": "minecraft:overworld", "hunger": 16, "underSky": false, "stage": "Iron: Cast the portal frame from lava and water - Dig down toward lava: clear -185, -12, -113", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO]", "task": "nothing"},
+        {"tick": 216253, "cause": "Sol tried to swim in lava to escape Piglin", "x": -12, "y": 30, "z": 16, "light": 15, "timeOfDay": 14311, "dimension": "minecraft:the_nether", "hunger": 10, "underSky": false, "stage": "End: Blaze rods: inventory full - Drop surplus cobbled deepslate", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "Drop surplus cobbled deepslate"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 10342,
+      "chunkMinutes": 69340.7,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 6.4
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1140, "stone_tools": 7540, "iron_ingot": 15580, "iron_pickaxe": 35040},
+      "deaths": [
+        {"tick": 82877, "cause": "Echo suffocated in a wall", "x": -111, "y": -33, "z": -118, "light": 0, "timeOfDay": 935, "dimension": "minecraft:overworld", "hunger": 16, "underSky": false, "stage": "Interrupted: Climb toward the surface for food: clear -111, -31, -119 by hand", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 58220, "x": -200, "y": 3, "z": -87, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 7506,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    }
+  }
+}
