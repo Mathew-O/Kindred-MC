@@ -162,6 +162,8 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         int[] fought = {0, 0};
         double[] taken = {0, -1};
         boolean[] inFight = {false};
+        // Once dead, the case's fight is over: nothing after the death (a respawn far off) counts toward its costs.
+        boolean[] dead = {false};
         double[] spacing = {Double.MAX_VALUE, 0, 0};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -189,7 +191,8 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                         ticks[0]++;
                         var pl = f.player();
                         if (pl.hurtTime > 0) lastHurt[0] = ticks[0];
-                        if (pl.isAlive() && off[0] == null) {
+                        if (!pl.isAlive()) dead[0] = true;
+                        if (!dead[0] && pl.isAlive() && off[0] == null) {
                             boolean fighting = "native_fight".equals(f.runtime.panelBots(Actor.console()).getFirst().task());
                             if (fighting) fought[0]++;
                             if (fighting && !inFight[0]) fought[1]++;
@@ -205,7 +208,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                                 f.runtime.panelBots(Actor.console()).getFirst().task()));
                         if (recent.size() > 20) recent.removeFirst();
                         if (mob[0].isAlive()) mob[0].setTarget(pl);
-                        if (pl.isAlive() && mob[0].isAlive()) {
+                        if (!dead[0] && pl.isAlive() && mob[0].isAlive()) {
                             double d = Math.hypot(pl.getX() - mob[0].getX(), pl.getZ() - mob[0].getZ());
                             spacing[0] = Math.min(spacing[0], d); spacing[1] += d; spacing[2]++;
                         }
