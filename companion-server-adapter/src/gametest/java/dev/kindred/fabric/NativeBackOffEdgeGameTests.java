@@ -54,6 +54,7 @@ public final class NativeBackOffEdgeGameTests implements FabricGameTest {
         String[] off = {null};
         int[] ticks = {0};
         long[] lastHurt = {Long.MIN_VALUE};
+        java.util.ArrayDeque<String> recent = new java.util.ArrayDeque<>();
         boolean[] sprintedBefore = {false};
         int[] walked = {0};
         String[] died = {null};
@@ -105,6 +106,13 @@ public final class NativeBackOffEdgeGameTests implements FabricGameTest {
                         if (mob[0] == null) { sprintedBefore[0] = pl.isSprinting(); return; }
                         ticks[0]++;
                         if (pl.hurtTime > 0) lastHurt[0] = ticks[0];
+                        // The last 20 ticks before a fall, for the read of what the footwork did: where it stood, how it moved,
+                        // whether it was on the ground, its hurt time, where the mob was from it, and its step.
+                        recent.addLast(String.format("t%d feet %.2f %.2f %.2f v %.2f %.2f %.2f %s%s hurt %d mob %.2f %.2f %s", ticks[0],
+                                pl.getX() - p[0].getX(), pl.getY() - p[0].getY(), pl.getZ() - p[0].getZ(), pl.getVelocity().x, pl.getVelocity().y, pl.getVelocity().z,
+                                pl.isOnGround() ? "ground" : "air", pl.isSprinting() ? " sprint" : "", pl.hurtTime, mob[0].getX() - pl.getX(), mob[0].getZ() - pl.getZ(),
+                                f.runtime.panelBots(Actor.console()).getFirst().task()));
+                        if (recent.size() > 20) recent.removeFirst();
                         if (mob[0].isAlive()) mob[0].setTarget(pl);
                         boolean here2 = pl.isAlive() && pl.getServerWorld().getRegistryKey() == World.NETHER
                                 && pl.squaredDistanceTo(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5) < 32 * 32;
@@ -120,6 +128,7 @@ public final class NativeBackOffEdgeGameTests implements FabricGameTest {
                                     pl.getVelocity().x, pl.getVelocity().y, pl.getVelocity().z, sprintedBefore[0], pl.hurtTime, since,
                                     bot.task(), goal, path, since >= 0 && since <= 10 ? "KNOCKBACK (struck within 10 ticks)" : "WALK (not struck within 10 ticks)");
                             KindredMod.LOGGER.info("Back-off edge ({}): {}", name, off[0]);
+                            KindredMod.LOGGER.info("Back-off edge ({}) before: {}", name, String.join(" | ", recent));
                         }
                         sprintedBefore[0] = pl.isSprinting();
                     });

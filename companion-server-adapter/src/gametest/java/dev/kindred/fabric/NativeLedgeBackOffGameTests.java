@@ -157,6 +157,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         String[] off = {null};
         int[] ticks = {0};
         long[] lastHurt = {Long.MIN_VALUE};
+        java.util.ArrayDeque<String> recent = new java.util.ArrayDeque<>();
         double[] spacing = {Double.MAX_VALUE, 0, 0};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -184,6 +185,13 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                         ticks[0]++;
                         var pl = f.player();
                         if (pl.hurtTime > 0) lastHurt[0] = ticks[0];
+                        // The last 20 ticks before a fall, for the read of what the footwork did: where it stood, how it moved,
+                        // whether it was on the ground, its hurt time, where the mob was from it, and its step.
+                        recent.addLast(String.format("t%d feet %.2f %.2f %.2f v %.2f %.2f %.2f %s%s hurt %d mob %.2f %.2f %s", ticks[0],
+                                pl.getX() - p[0].getX(), pl.getY() - p[0].getY(), pl.getZ() - p[0].getZ(), pl.getVelocity().x, pl.getVelocity().y, pl.getVelocity().z,
+                                pl.isOnGround() ? "ground" : "air", pl.isSprinting() ? " sprint" : "", pl.hurtTime, mob[0].getX() - pl.getX(), mob[0].getZ() - pl.getZ(),
+                                f.runtime.panelBots(Actor.console()).getFirst().task()));
+                        if (recent.size() > 20) recent.removeFirst();
                         if (mob[0].isAlive()) mob[0].setTarget(pl);
                         if (pl.isAlive() && mob[0].isAlive()) {
                             double d = Math.hypot(pl.getX() - mob[0].getX(), pl.getZ() - mob[0].getZ());
@@ -211,6 +219,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                                     pl.getVelocity().x, pl.getVelocity().y, pl.getVelocity().z, pl.hurtTime, since, bot.task(), goal, path,
                                     since >= 0 && since <= 10 ? "KNOCKBACK (struck within 10 ticks)" : "WALK (not struck within 10 ticks)");
                             KindredMod.LOGGER.info("Ledge back-off ({}): {}", name, off[0]);
+                            KindredMod.LOGGER.info("Ledge back-off ({}) before: {}", name, String.join(" | ", recent));
                         }
                     });
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
