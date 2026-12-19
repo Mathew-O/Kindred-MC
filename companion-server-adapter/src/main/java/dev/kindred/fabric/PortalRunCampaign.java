@@ -5932,12 +5932,16 @@ final class PortalRunCampaign {
             for (int s = 0; s < 36; s++) if (SEALING.contains(inventory.getStack(s).getItem())) blocks += inventory.getStack(s).getCount();
         }
         var allowance = new NativeRoutePlanner.Allowance(cell -> diggableLater(body, cell), cell -> !blocked(cell), blocks);
+        // A way that has come back hopeless lately is not planned again until its cooldown is out (futile plans).
+        var memo = futile(world, feet, target);
+        if (memo != null && world.getTime() < memo.until) return Optional.empty();
         long started = System.nanoTime();
         var route = new NativeRoutePlanner(new NativeNavigator(world), allowance).find(feet, target, goal, ROUTE_NODES, 48);
         long millis = (System.nanoTime() - started) / 1_000_000;
         // Planned on the server thread: a slow plan shows in the log, so live runs can tell whether it costs ticks.
         if (millis >= 20) KindredMod.LOGGER.info("{} planned a way toward {} in {} ms ({} positions, {})", player.getName().getString(),
                 target.toShortString(), millis, route.expanded(), route.complete() ? "complete" : "partial");
+        judgePlan(player, world, feet, target, route);
         if (route.steps().isEmpty()) return Optional.empty();
         // The cells this way stands in and goes through, kept from the light of its torches while it is the way (F-22c70).
         wayCells.clear();
@@ -5967,6 +5971,98 @@ final class PortalRunCampaign {
      * run in 15). Kept for the plan's own life, not a time: a long pillar or stair takes as long as it takes.
      */
     private final Set<Long> wayCells = new HashSet<>();
+
+    /**
+     * A way toward {@code target} whose plans have come back hopeless: partial, and ending no nearer the target than the
+     * player has stood. {@code best} is the nearest it has stood (blocks), {@code failures} the hopeless plans in a row,
+     * {@code until} the world tick before which it is not planned again, and {@code near} the blocks round where it was
+     * judged ({@code at}), so a change there (its own dig or placement, or the world's) lets it be planned at once; a
+     * step to and fro changes nothing there.
+     */
+    private static final class Futile {
+        final BlockPos target;
+        final net.minecraft.registry.RegistryKey<net.minecraft.world.World> dimension;
+        double best;
+        int failures;
+        long until;
+        /** Where it was judged, and the blocks round there then. */
+        BlockPos at;
+        int near;
+
+        Futile(BlockPos target, net.minecraft.registry.RegistryKey<net.minecraft.world.World> dimension, double best) {
+            this.target = target.toImmutable();
+            this.dimension = dimension;
+            this.best = best;
+        }
+    }
+
+    /** The first hopeless plan's wait (ticks); it doubles with each in a row, to at most {@link #FUTILE_MAX}. */
+    static final int FUTILE_FIRST = 20, FUTILE_MAX = 1200;
+    /** Targets this close are one way (a goal's stand a block either side); a target further off is a new goal. */
+    private static final double FUTILE_SAME = 2;
+    /** Blocks nearer the target than it has stood that count as getting on (not a cell's to and fro). */
+    private static final double FUTILE_GAIN = 2;
+    /** At most this many ways remembered; the oldest goes first. */
+    private static final int FUTILE_KEPT = 4;
+    private final java.util.ArrayDeque<Futile> futile = new java.util.ArrayDeque<>();
+
+    /**
+     * The memo of the way toward {@code target}, kept up to date for where the player stands: forgotten once it has got
+     * on (stood {@link #FUTILE_GAIN} nearer than ever) or the blocks round where it was judged have changed; null when
+     * there is none.
+     */
+    private Futile futile(ServerWorld world, BlockPos feet, BlockPos target) {
+        Futile memo = null;
+        for (var m : futile) {
+            if (m.dimension == world.getRegistryKey() && Math.sqrt(m.target.getSquaredDistance(target)) <= FUTILE_SAME) { memo = m; break; }
+        }
+        if (memo == null) return null;
+        double distance = Math.sqrt(feet.getSquaredDistance(target));
+        if (distance <= memo.best - FUTILE_GAIN || memo.at != null && near(world, memo.at) != memo.near) {
+            futile.remove(memo);
+            return null;
+        }
+        return memo;
+    }
+
+    /**
+     * After a plan toward {@code target}: one that ends no nearer than the player has stood, partial, starts or lengthens
+     * the way's cooldown (logged once as it starts); any other forgets it.
+     */
+    private void judgePlan(net.minecraft.server.network.ServerPlayerEntity player, ServerWorld world, BlockPos feet, BlockPos target,
+                           NativeRoutePlanner.Route route) {
+        double here = Math.sqrt(feet.getSquaredDistance(target));
+        var memo = futile(world, feet, target);
+        double best = memo == null ? here : Math.min(memo.best, here);
+        double end = route.steps().isEmpty() ? here : Math.sqrt(route.steps().getLast().to().getSquaredDistance(target));
+        if (route.complete() || end < best - 1) {
+            if (memo != null) futile.remove(memo);
+            return;
+        }
+        if (memo == null) {
+            memo = new Futile(target, world.getRegistryKey(), best);
+            futile.addLast(memo);
+            while (futile.size() > FUTILE_KEPT) futile.removeFirst();
+        }
+        memo.best = best;
+        memo.failures++;
+        long wait = Math.min((long) FUTILE_FIRST << Math.min(memo.failures - 1, 16), FUTILE_MAX);
+        memo.until = world.getTime() + wait;
+        memo.at = feet.toImmutable();
+        memo.near = near(world, feet);
+        KindredMod.LOGGER.info("{} route toward {} futile (partial, no gain; ends {} blocks off, it has stood {} off) {} in a row: no plan for {} s",
+                player.getName().getString(), target.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", end),
+                String.format(java.util.Locale.ROOT, "%.1f", best), memo.failures, wait / 20);
+    }
+
+    /** The blocks within two of {@code feet}, as one number: a change among them is a change to the way's start (125 reads). */
+    private static int near(ServerWorld world, BlockPos feet) {
+        int hash = 1;
+        for (BlockPos at : BlockPos.iterate(feet.add(-2, -2, -2), feet.add(2, 2, 2))) {
+            hash = 31 * hash + net.minecraft.block.Block.getRawIdFromState(world.getBlockState(at));
+        }
+        return hash;
+    }
     /** Farther than this from every cell of its last way, the player has left it and the way's cells are no longer kept. */
     static final int WAY_LEFT = 8;
 
