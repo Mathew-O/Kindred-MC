@@ -1,0 +1,65 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 404,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.000,
+  "items": {"windows": 14409, "gained": 16096, "paid": 16096, "lapsed": 544, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 102.1, "snapshotMicrosMax": 7978.3, "tagMicrosMean": 109.9, "tagMicrosMax": 8254.2, "bySource": {"container.take:furnace": 84, "pickup:class_2248.method_36993": 10419, "pickup:class_3222.method_7329": 5340, "pickup:class_52.method_331": 39, "screen:class_1714": 86, "screen:class_1723": 547, "use:item": 125}, "dropsByOrigin": {"class_1428.method_6007": 103, "class_1540.method_5773": 23, "class_1560.method_6099": 2, "class_2248.method_36993": 10107, "class_3222.method_7329": 405, "class_52.method_331": 283}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 14.79, "tickMsWorst": 1763.92, "tickMsWorstAt": 67974, "ticksOver50ms": 587, "ticksOver200ms": 15, "heapMbMax": 1071, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1880, "stone_tools": 3380, "iron_ingot": 11300, "iron_pickaxe": 52700, "diamond": 173440, "obsidian": 69051},
+      "deaths": [
+        {"tick": 112826, "cause": "Kindred suffocated in a wall", "x": 100, "y": 49, "z": 58, "light": 0, "timeOfDay": 16988, "dimension": "minecraft:overworld", "hunger": 0, "underSky": false, "stage": "Iron: no progress here for a while - try elsewhere, toward 30, 64, -53", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "try elsewhere, toward 30, 64, -53"},
+        {"tick": 127484, "cause": "Kindred was shot by Skeleton", "x": 74, "y": 65, "z": -116, "light": 10, "timeOfDay": 7646, "dimension": "minecraft:overworld", "hunger": 10, "underSky": false, "stage": "Wood: fight back - Take cover from skeleton", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 43560, "x": 22, "y": 20, "z": -31, "attempt": 1}, {"tick": 81980, "x": 80, "y": 11, "z": 114, "attempt": 1}, {"tick": 92380, "x": 101, "y": 47, "z": 92, "attempt": 2}, {"tick": 96680, "x": 100, "y": 47, "z": 91, "attempt": 3}, {"tick": 107040, "x": 99, "y": 52, "z": 63, "attempt": 1}, {"tick": 111360, "x": 97, "y": 52, "z": 64, "attempt": 2}, {"tick": 162800, "x": 33, "y": 24, "z": -75, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 6927,
+      "chunkMinutes": 69350.4,
+      "bridgeBlocks": 8,
+      "bridgeSeconds": 3.8
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 980, "stone_tools": 2720, "iron_ingot": 13020, "iron_pickaxe": 51500, "obsidian": 65891, "portal_lit": 66840},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 1972,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 480, "stone_tools": 5800, "iron_ingot": 13480, "iron_pickaxe": 43360, "obsidian": 65943, "portal_lit": 74163},
+      "deaths": [
+        {"tick": 4608, "cause": "Echo drowned", "x": 31, "y": 58, "z": -52, "light": 14, "timeOfDay": 4770, "dimension": "minecraft:overworld", "hunger": 16, "underSky": false, "stage": "Stone: Get out of the water: up for air", "stance": "PRESS_ON", "habits": "[]", "task": "Get out of the water: up for air"},
+        {"tick": 5376, "cause": "Echo drowned", "x": 31, "y": 58, "z": -52, "light": 14, "timeOfDay": 5538, "dimension": "minecraft:overworld", "hunger": 19, "underSky": false, "stage": "Stone: Get out of the water: up for air", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 51283, "cause": "Echo was shot by Skeleton", "x": 52, "y": 53, "z": -99, "light": 0, "timeOfDay": 3445, "dimension": "minecraft:overworld", "hunger": 8, "underSky": false, "stage": "Iron: fight back - Fight skeleton", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 95467, "cause": "Echo was slain by Zombie", "x": 26, "y": 59, "z": 8, "light": 11, "timeOfDay": 23629, "dimension": "minecraft:overworld", "hunger": 14, "underSky": false, "stage": "End: Prepare: fight back - Back off from zombie the way it came", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO, SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 4396,
+      "chunkMinutes": 69340.7,
+      "bridgeBlocks": 2,
+      "bridgeSeconds": 2.5
+    }
+  }
+}
