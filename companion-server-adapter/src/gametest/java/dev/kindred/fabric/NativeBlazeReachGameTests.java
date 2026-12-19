@@ -18,7 +18,10 @@ import net.minecraft.world.World;
  * once, as before.
  *
  * Technical, STAGED: the End goal walks the player through a lit portal (as {@link NativeStrongholdGameTests}), stocked
- * for the Nether with a stone sword. In the Nether a floor of nether bricks is laid round where it stands, open above, and
+ * for the Nether with a stone sword. In the Nether a floor of nether bricks is laid round where it stands, open above, the
+ * ground round the portal it came through included, only the portal and its obsidian kept: where the portal came out by
+ * the lava sea, ground left as the world had it there was a ledge or a drop, and the player stood on it, a fight neither
+ * closing nor striking for its 300 ticks (1 run in 10 failed both cases so). And
  * a blaze is set {@value #FAR} blocks off (or {@value #NEAR}, the control) and three up, in clear sight, held in place
  * with its AI off. In e40c7 on 303 the plan asked "Fight blaze" for a blaze it saw within the snapshot's 32 while the
  * fight breaks off at once beyond 24 ({@link NativeFightAction#REACH}): three fights broke off in one second, and no
@@ -73,10 +76,12 @@ public final class NativeBlazeReachGameTests implements FabricGameTest {
                     var player = f.player();
                     ServerWorld nether = player.getServerWorld();
                     BlockPos feet = player.getBlockPos();
-                    // A floor of nether bricks round where it stands, open above, clear of the portal it came through.
+                    // A floor of nether bricks round where it stands, open above, round the portal it came through too:
+                    // only the portal and its obsidian kept (STAGED).
                     for (int x = -FLOOR; x <= FLOOR; x++) for (int z = -FLOOR; z <= FLOOR; z++) {
-                        if (Math.abs(x) <= 3 && Math.abs(z) <= 3) continue;
-                        nether.setBlockState(feet.add(x, -1, z), Blocks.NETHER_BRICKS.getDefaultState());
+                        var under = nether.getBlockState(feet.add(x, -1, z));
+                        if (!under.isOf(Blocks.NETHER_PORTAL) && !under.isOf(Blocks.OBSIDIAN))
+                            nether.setBlockState(feet.add(x, -1, z), Blocks.NETHER_BRICKS.getDefaultState());
                         for (int y = 0; y <= 8; y++) {
                             var at = feet.add(x, y, z);
                             var state = nether.getBlockState(at);
