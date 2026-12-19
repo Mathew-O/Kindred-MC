@@ -394,6 +394,14 @@ final class WorldKnowledge {
         @Override public boolean fluidEmpty(int x, int y, int z) { return state(x, y, z).getFluidState().isEmpty(); }
         @Override public boolean water(int x, int y, int z) { return state(x, y, z).getFluidState().isIn(FluidTags.WATER); }
         @Override public boolean opaqueFullCube(int x, int y, int z) { return state(x, y, z).isOpaqueFullCube(world, new BlockPos(x, y, z)); }
+        @Override public int face(int x, int y, int z) {
+            // One read of the block for all four questions (M-06k10), each answered as its own method answers it.
+            BlockState state = state(x, y, z);
+            var fluid = state.getFluidState();
+            if (!fluid.isEmpty()) return fluid.isIn(FluidTags.WATER) ? FACE_WATER : FACE_FLUID;
+            if (state.isAir()) return FACE_AIR;
+            return state.isOpaqueFullCube(world, new BlockPos(x, y, z)) ? FACE_OPAQUE : FACE_OPEN;
+        }
         @Override public boolean log(int x, int y, int z) { return state(x, y, z).isIn(BlockTags.LOGS); }
         @Override public boolean leaves(int x, int y, int z) { return state(x, y, z).isIn(BlockTags.LEAVES); }
         @Override public boolean collisionEmpty(int x, int y, int z) {
