@@ -474,7 +474,7 @@ final class StrongholdLeg {
             case CRAFT -> campaign.craft(body, step.item());
             case ENTER_PORTAL -> enterPortal(body);
             case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");
-            case FIGHT_BLAZE -> fight(player, BlazeEntity.class, 32, "Fight blaze");
+            case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
             case SEEK_BLAZE -> seekBlaze(body);
             case FIGHT_ENDERMAN -> fight(player, EndermanEntity.class, 24, "Fight enderman");
             case SEEK_ENDERMAN -> seekEnderman(body);
@@ -552,6 +552,32 @@ final class StrongholdLeg {
         BlockPos leg = toward;
         return campaign.buildRoute(body, leg, pos -> pos.getSquaredDistance(leg) <= 3 * 3, false, "Make a way to the portal");
     }
+
+    /**
+     * A mob it sees within {@code range}: fought when within the fight's own reach ({@link NativeFightAction#REACH}), as
+     * the fight measures it; otherwise closed on first (F-25c6m). The close is a wary walk, the {@code wanted()} kinds let
+     * be, ending on ground it can stand on within {@link #CLOSE} of the mob, as the navigator finds it with its hazard
+     * rules; never to the mob's own cell (a blaze hovers). Its sight of a blaze reaches 32 in a box, the fight's reach
+     * 24: in e40c7 on 303 the fight was asked for a blaze beyond it and broke off at once, three times in a second, and
+     * no rod was taken. The close ends nearer than the fight's reach, so the next plan fights.
+     */
+    private Optional<PortalRunCampaign.Task> fightOrClose(ServerPlayerEntity player, Class<? extends LivingEntity> type, double range,
+                                                          String fightLabel, String closeLabel) {
+        LivingEntity mob = visibleMob(player, type, range);
+        if (mob == null) return Optional.empty();
+        if (player.squaredDistanceTo(mob) <= NativeFightAction.REACH * NativeFightAction.REACH) return fight(player, type, range, fightLabel);
+        if (!mob.getUuid().equals(closingOn)) {
+            closingOn = mob.getUuid();
+            KindredMod.LOGGER.info("F-25c6m: {} closes on the {} {} blocks off before fighting it", player.getName().getString(),
+                    mob.getType().getName().getString().toLowerCase(java.util.Locale.ROOT), Math.round(Math.sqrt(player.squaredDistanceTo(mob))));
+        }
+        return Optional.of(PortalRunCampaign.goWary(mob.getBlockPos(), CLOSE, true, closeLabel, wanted()));
+    }
+
+    /** How near a close on a mob ends, in blocks: well within the fight's reach, so the handoff does not flap (F-25c6m). */
+    static final double CLOSE = 12;
+    /** The mob last closed on, so that its line is said once (F-25c6m). */
+    private java.util.UUID closingOn;
 
     private Optional<PortalRunCampaign.Task> fight(ServerPlayerEntity player, Class<? extends LivingEntity> type, double range, String label) {
         LivingEntity mob = visibleMob(player, type, range);
