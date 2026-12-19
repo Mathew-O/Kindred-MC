@@ -5857,6 +5857,10 @@ final class PortalRunCampaign {
             PortalRunCampaign.this.event(line);
             KindredMod.LOGGER.info("{} digs: {}", player.getName().getString(), line);
         }
+        // F-22c130: the dig's diagnostic lines, to the console only; never an event the strategist is told of.
+        @Override public void diagnostic(String line) {
+            KindredMod.LOGGER.info("{} digs (diagnostic): {}", player.getName().getString(), line);
+        }
         @Override public boolean onGround() { return player.isOnGround(); }
         @Override public boolean swimming() { return PlayerRuntime.inDeepWater(player); }
         @Override public boolean groundBelow() { return PortalRunCampaign.groundBelow(player); }
