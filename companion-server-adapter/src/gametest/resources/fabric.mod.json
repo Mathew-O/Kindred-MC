@@ -298,7 +298,8 @@
       "dev.kindred.fabric.NativePitPocketGameTests",
       "dev.kindred.fabric.NativeHeldToFightGameTests",
       "dev.kindred.fabric.NativeTunnelPocketGameTests",
-      "dev.kindred.fabric.NativeLedgeBackOffGameTests"
+      "dev.kindred.fabric.NativeLedgeBackOffGameTests",
+      "dev.kindred.fabric.NativeStairOverLavaGameTests"
     ]
   },
   "depends": {

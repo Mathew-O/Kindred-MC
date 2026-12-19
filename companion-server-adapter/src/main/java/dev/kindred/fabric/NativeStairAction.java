@@ -97,6 +97,13 @@ final class NativeStairAction extends NativeRecordedAction {
     private Step result;
     private boolean halted, unknown;
     private CompletableFuture<ActionRecord> flush;
+    /**
+     * The step under way's flight, tick by tick from its jump (F-25c6l2): where the feet were against the step's landing
+     * cell, whether on the ground, the rise, and any hurt. Logged only when a step ends without landing, so a fall from a
+     * staircase can be told apart: no lift on the jump, a lift short of the step, or a hit in the air.
+     */
+    private final StringBuilder flight = new StringBuilder();
+    private boolean traced;
 
     /** A staircase from the given start, going the given ways, built with the block in a hotbar slot. */
     NativeStairAction(NativePlayerBody body, Supplier<ActionLease> lease, UUID worldId, Supplier<WorkSetup> setup,
@@ -194,6 +201,9 @@ final class NativeStairAction extends NativeRecordedAction {
             }
         }
         airTicks = 0;
+        flight.setLength(0);
+        traced = false;
+        sample("jump");
         if (!steer(true)) return finish("Movement authority denied");
         return waiting();
     }
@@ -207,6 +217,7 @@ final class NativeStairAction extends NativeRecordedAction {
     /** In the air: the block under the feet once they clear it, the next step readied, and the landing. Null once landed. */
     private Step air() {
         var player = body.entity();
+        sample(String.valueOf(airTicks));
         Placement block = placing.isEmpty() ? null : placing.getLast();
         // A step onto ground already there places nothing: the next is readied as soon as it is off the ground.
         if (block == null && ahead == null && airTicks == 1 && step + 1 < directions.size()) ahead = plan(target, directions.get(step + 1));
@@ -347,6 +358,7 @@ final class NativeStairAction extends NativeRecordedAction {
 
     /** Ends the flight with the steps climbed: completed if it climbed any, else refused with {@code reason}. */
     private Step finish(String reason) {
+        if (airTicks >= 0 && reason != null) traceFlight(reason);
         if (step == 0 && placed == 0) return end(Step.blocked(reason != null ? reason : "The staircase produced no effect", true));
         return end(Step.completed(Map.of("steps", String.valueOf(step), "blocks", String.valueOf(placed),
                 "pos", body.entity().getBlockPos().toShortString(), "stopped", reason == null ? "flight done" : reason)));
@@ -477,8 +489,36 @@ final class NativeStairAction extends NativeRecordedAction {
         return Step.running(Map.of("step", String.valueOf(step), "blocks", String.valueOf(placed), "durableAction", phase()), false);
     }
 
+    /** One tick of the step's flight: the feet against the landing cell's bottom centre, on the ground, rise, hurt. */
+    private void sample(String tick) {
+        if (target == null || flight.length() > 1600) return;
+        var player = body.entity();
+        var velocity = player.getVelocity();
+        if (!flight.isEmpty()) flight.append(' ');
+        flight.append(tick).append(':').append(String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f", player.getX() - (target.getX() + 0.5),
+                player.getY() - target.getY(), player.getZ() - (target.getZ() + 0.5)));
+        if (player.isOnGround()) flight.append('g');
+        flight.append(String.format(java.util.Locale.ROOT, " v%.2f", velocity.y));
+        if (player.hurtTime > 0) flight.append(" hurt").append(player.hurtTime);
+    }
+
+    /** The step's flight, logged when it ends without landing (F-25c6l2). */
+    private void traceFlight(String why) {
+        if (target == null || feet == null) return;
+        if (traced) return;
+        traced = true;
+        Placement block = placing == null || placing.isEmpty() ? null : placing.getLast();
+        String set = placing == null ? "none" : placing.isEmpty() ? "ground already there"
+                : (placing.getFirst().filler ? "a filler and " : "no filler, ") + "the step against " + (block == null ? "?" : block.side)
+                + (block != null && block.settled ? ", set" : ", not set");
+        KindredMod.LOGGER.info("{} staircase step ended unlanded ({}): step {} of {} {} from {} to {}, {}, {} placed; feet against the landing cell by tick [{}]",
+                body.entity().getName().getString(), why, step + 1, directions.size(), directions.get(Math.min(step, directions.size() - 1)),
+                feet.toShortString(), target.toShortString(), set, placed, flight);
+    }
+
     @Override
     CompletableFuture<ActionRecord> close() {
+        if (!halted && result == null && airTicks >= 0) traceFlight("stopped in the air");
         halted = true;
         body.stopInputs();
         if (flush == null) flush = closeAll();
