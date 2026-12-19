@@ -230,6 +230,7 @@
       "dev.kindred.fabric.NativeDryMissGameTests",
       "dev.kindred.fabric.NativeSwimBackGameTests",
       "dev.kindred.fabric.NativeFactionWaterYieldGameTests",
+      "dev.kindred.fabric.NativeSightFaceGameTests",
       "dev.kindred.fabric.NativeLogsKeptOutGameTests",
       "dev.kindred.fabric.NativeKnowledgeCapGameTests",
       "dev.kindred.fabric.NativeKnownLogsKeptOutGameTests",
