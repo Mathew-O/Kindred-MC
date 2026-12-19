@@ -1,2 +1,6 @@
 branch-1 (e7c42172): 27 min, 117 required tests failed, attempt 1
   branch-1 face ahead 16; tunnel 1260; lava deaths 6
+branch-1 pushed: 8d04ef53
+branch-2 cut by a restart at about 03:27; rerun whole
+branch-2 (e7c42172): 33 min, 118 required tests failed, attempt 1
+  branch-2 face ahead 22; tunnel 1333; lava deaths 6
