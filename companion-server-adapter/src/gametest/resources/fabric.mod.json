@@ -144,6 +144,7 @@
       "dev.kindred.fabric.NativeCustomsGameTests",
       "dev.kindred.fabric.NativeSkinGameTests",
       "dev.kindred.fabric.NativeStrongholdGameTests",
+      "dev.kindred.fabric.NativeBlazeReachGameTests",
       "dev.kindred.fabric.NativeBoatGameTests",
       "dev.kindred.fabric.NativeDynamicPathGameTests",
       "dev.kindred.fabric.NativeFollowUpGameTests",
