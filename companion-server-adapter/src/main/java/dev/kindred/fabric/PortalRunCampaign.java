@@ -8075,14 +8075,29 @@ final class PortalRunCampaign {
         // Along ground it can walk: straight away into rock or over a drop was refused, or ended a step out (F-25c4dh5).
         away = wayOff(player, away, "back off from " + name);
         if (wayOffNone) {
-            // No walkable way that gains, and none back the way it came: no back-off, so a mob in reach corners it and it
-            // fights. Before, straight away was walked all the same, into the wall: in a dead end one cell deep a zombie at
-            // its mouth killed the player mid-walk, never struck, 5 of 5 on main (F-25c4dh6). Every decision so changed
-            // says so, once each 200 ticks.
+            // No walkable heading that gains, and none back the way it came. That is not yet no route away: the route
+            // finder can wind round a corner beyond the few straight cells read, as main's partial walk did (at three
+            // gate scenes main lived where fighting there died). So one partial search toward straight away decides.
+            // A route that ends at least WAY_OFF_GAIN blocks farther from the hunters, and keeps off lava, fire and the
+            // like, is walked as main walked it. None: no back-off, so a mob in reach corners it and it fights. Before,
+            // straight away was walked all the same, into the wall: in a dead end one cell deep a zombie at its mouth
+            // killed the player mid-walk, never struck, 5 of 5 on main (F-25c4dh6). Either way it says which, once each
+            // 200 ticks.
+            Vec3d reach = away.normalize().multiply(10);
+            BlockPos straightOff = BlockPos.ofFloored(player.getX() + reach.x, player.getY(), player.getZ() + reach.z);
+            String route = routeAway(player, hunters, straightOff);
+            if (route == null) {
+                if (lastTick - noWayOffToldAt >= NO_WAY_OFF_TELL) {
+                    noWayOffToldAt = lastTick;
+                    KindredMod.LOGGER.info("{} no walkable heading from {} at {}, but a route away; walks it (F-25c4dh6)",
+                            player.getName().getString(), name, player.getBlockPos().toShortString());
+                }
+                return Optional.of(new Task("native_goto", coords(straightOff, Map.of("range", "3", "partial", "true", "sprint", "true")), "Back off from " + name));
+            }
             if (lastTick - noWayOffToldAt >= NO_WAY_OFF_TELL) {
                 noWayOffToldAt = lastTick;
-                KindredMod.LOGGER.info("{} no walkable way off from {} at {} (F-25c4dh6)", player.getName().getString(), name,
-                        player.getBlockPos().toShortString());
+                KindredMod.LOGGER.info("{} no walkable way off from {} at {}: {} (F-25c4dh6)", player.getName().getString(), name,
+                        player.getBlockPos().toShortString(), route);
             }
             return Optional.empty();
         }
@@ -8197,6 +8212,45 @@ final class PortalRunCampaign {
     /** Whether the last way off was turned for ground rather than straight away. */
     private boolean wayOffTurned;
     /** The last {@link #wayOff} found no walkable heading that gains (with no shooter after it): straight away is returned. */
+    /** How much farther from the hunters a partial route must end to be walked when no straight heading is (F-25c4dh6). */
+    static final double WAY_OFF_GAIN = 2.0;
+    /** The one search's budget: the walk itself searches again with its own. */
+    static final int ROUTE_AWAY_NODES = 1_500;
+
+    /**
+     * Null when a partial route from the player's feet toward {@code target} ends at least {@link #WAY_OFF_GAIN} blocks
+     * farther from the nearest of {@code hunters} than the player is, with no node beside a hazard; else why not. One
+     * search, at decision time; local blocks only.
+     */
+    private static String routeAway(ServerPlayerEntity player, List<MobEntity> hunters, BlockPos target) {
+        var navigator = new NativeNavigator(player.getServerWorld()).throughDoors();
+        BlockPos start = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
+        var found = navigator.find(start, target, cell -> cell.isWithinDistance(target, 3), ROUTE_AWAY_NODES, 24);
+        if (found.nodes().size() < 2) return "no route";
+        // Past the mob is no way off: the route finder walks through mobs, the body does not.
+        for (BlockPos node : found.nodes().subList(1, found.nodes().size())) {
+            for (MobEntity mob : hunters) {
+                if (Vec3d.ofBottomCenter(node).squaredDistanceTo(mob.getPos()) < 2.0 * 2.0) {
+                    return "the route passes the " + Registries.ENTITY_TYPE.getId(mob.getType()).getPath() + " at " + mob.getBlockPos().toShortString();
+                }
+            }
+        }
+        for (BlockPos node : found.nodes()) {
+            for (BlockPos near : BlockPos.iterate(node.add(-1, -1, -1), node.add(1, 1, 1))) {
+                if (navigator.hazard(near)) return "the route passes a hazard at " + near.toShortString();
+            }
+        }
+        BlockPos end = found.end();
+        Vec3d endAt = Vec3d.ofBottomCenter(end);
+        double before = Double.MAX_VALUE, after = Double.MAX_VALUE;
+        for (MobEntity mob : hunters) {
+            before = Math.min(before, mob.getPos().distanceTo(player.getPos()));
+            after = Math.min(after, mob.getPos().distanceTo(endAt));
+        }
+        if (after - before < WAY_OFF_GAIN) return String.format(java.util.Locale.ROOT, "the route ends %.1f blocks farther, under %.0f", after - before, WAY_OFF_GAIN);
+        return null;
+    }
+
     private boolean wayOffNone;
     /** When the back-off last said it had no walkable way off, and how often it may say so (F-25c4dh6). */
     private long noWayOffToldAt = Long.MIN_VALUE / 2;
