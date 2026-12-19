@@ -57,7 +57,16 @@ public class NativeBucketOutcomeGameTests implements FabricGameTest {
         run(context, "Loser", Stage.GONE);
     }
 
-    private enum Stage { REFILLED, MISSED, GONE }
+    /**
+     * A second control: the fill taken at water and the source set back, but the bucket that comes of it is one of lava.
+     * No fill of that water explains a bucket of lava, so the outcome is still left to reconcile.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bucketWrongFluid", tickLimit = 400)
+    public void aFillAtWaterThatGainsABucketOfLavaIsStillLeftToReconcile(TestContext context) {
+        run(context, "Mixer", Stage.WRONG_FLUID);
+    }
+
+    private enum Stage { REFILLED, MISSED, GONE, WRONG_FLUID }
 
     private static void run(TestContext context, String name, Stage stage) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 300);
@@ -114,8 +123,13 @@ public class NativeBucketOutcomeGameTests implements FabricGameTest {
                         staged[0] = true;
                         context.getWorld().setBlockState(water[0], Blocks.WATER.getDefaultState());
                         if (stage == Stage.GONE) inventory.removeStack(1, 1);
+                        if (stage == Stage.WRONG_FLUID) {
+                            for (int slot = 0; slot < inventory.size(); slot++) {
+                                if (inventory.getStack(slot).isOf(Items.WATER_BUCKET)) inventory.setStack(slot, new ItemStack(Items.LAVA_BUCKET));
+                            }
+                        }
                         KindredMod.LOGGER.info("Bucket outcome ({}): the fill taken {} ticks after it was asked for; the source set back{}", name,
-                                context.getTick() - asked[0], stage == Stage.GONE ? ", and a cobblestone held gone" : "");
+                                context.getTick() - asked[0], stage == Stage.GONE ? ", and a cobblestone held gone" : stage == Stage.WRONG_FLUID ? ", and the bucket made one of lava" : "");
                     }
                     if (stage == Stage.MISSED && !staged[0] && ItemMoves.count(inventory, Items.GRAVEL) > 0) {
                         staged[0] = true;
@@ -131,12 +145,17 @@ public class NativeBucketOutcomeGameTests implements FabricGameTest {
                     String held = inventory == null ? "nothing: its body is out of the world" : ItemMoves.count(inventory, Items.BUCKET) + " empty, " + ItemMoves.count(inventory, Items.WATER_BUCKET)
                             + " water, " + ItemMoves.count(inventory, Items.GRAVEL) + " gravel, " + ItemMoves.count(inventory, Items.COBBLESTONE) + " cobblestone";
                     KindredMod.LOGGER.info("Bucket outcome ({}): {}; holds {}", name, record, held);
-                    if (stage == Stage.GONE) {
+                    if (stage == Stage.GONE || stage == Stage.WRONG_FLUID) {
                         context.assertTrue(record != null && record.state() == ActionRecord.State.UNCERTAIN,
-                                "Something held gone is still left to reconcile: " + record + "; holds " + held);
+                                "Still left to reconcile: " + record + "; holds " + held);
                     } else {
-                        context.assertTrue(record == null || record.state() != ActionRecord.State.UNCERTAIN, "Not left to reconcile: " + record + "; holds " + held);
+                        context.assertTrue(record != null && record.state() != ActionRecord.State.UNCERTAIN, "Not left to reconcile: " + record + "; holds " + held);
                         context.assertTrue(inventory != null, "Its body still in the world: " + record);
+                        // Settled by what it holds, with the outcome's own marker in its evidence.
+                        var settled = stage == Stage.REFILLED ? ActionRecord.State.VERIFIED : ActionRecord.State.FAILED;
+                        String marker = stage == Stage.REFILLED ? "settled as filled: the cell a source again" : "settled as no effect: loose items picked up";
+                        context.assertTrue(record.state() == settled && String.valueOf(record).contains(marker),
+                                "Settled " + settled + ", \"" + marker + "\": " + record);
                         if (stage == Stage.REFILLED) {
                             context.assertTrue(staged[0], "The fill was taken");
                             context.assertTrue(ItemMoves.count(inventory, Items.WATER_BUCKET) == 1 && ItemMoves.count(inventory, Items.BUCKET) == 0,

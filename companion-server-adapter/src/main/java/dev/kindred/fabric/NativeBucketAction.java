@@ -56,6 +56,8 @@ final class NativeBucketAction extends NativeRecordedAction {
     private boolean halted, unknown, used;
     private int settleTicks;
     private int filledBefore, pouredBefore, emptyBefore, waterBefore, lavaBefore;
+    /** A fill's source, as it was asked for: lava, else water (F-25c4bp2: the bucket gained must be of it). */
+    private boolean fillsLava;
     private Step result;
     private CompletableFuture<ActionRecord> flush;
 
@@ -75,6 +77,7 @@ final class NativeBucketAction extends NativeRecordedAction {
         var fluid = world.getFluidState(target);
         if (mode == Mode.FILL) {
             if (!fluid.isStill()) throw new IllegalArgumentException("Only a fluid source can fill a bucket");
+            fillsLava = fluid.isIn(FluidTags.LAVA);
             held = Items.BUCKET;
             if (fillAim().isEmpty()) throw new IllegalArgumentException("The fluid source is not in reach or sight");
         } else if (mode == Mode.POUR_LAVA) {
@@ -261,13 +264,16 @@ final class NativeBucketAction extends NativeRecordedAction {
         }
     }
 
-    /** A fill's own outcome by what it holds alone: one empty bucket given up, one filled more, nothing else held gone. */
+    /**
+     * A fill's own outcome by what it holds alone: this use made (not denied), one empty bucket given up and one bucket more
+     * of the target's own fluid (water from water, lava from lava), the other kind as before, nothing else held gone.
+     */
     private boolean filledOnly() {
-        if (mode != Mode.FILL) return false;
+        if (mode != Mode.FILL || !used) return false;
         var inventory = body.entity().getInventory();
-        int filled = ItemMoves.count(inventory, Items.WATER_BUCKET) + ItemMoves.count(inventory, Items.LAVA_BUCKET);
-        return filled == filledBefore + 1 && ItemMoves.count(inventory, Items.BUCKET) == emptyBefore - 1
-                && before.onlyGainedApart(body, Items.BUCKET, 1);
+        int water = ItemMoves.count(inventory, Items.WATER_BUCKET), lava = ItemMoves.count(inventory, Items.LAVA_BUCKET);
+        boolean gained = fillsLava ? lava == lavaBefore + 1 && water == waterBefore : water == waterBefore + 1 && lava == lavaBefore;
+        return gained && ItemMoves.count(inventory, Items.BUCKET) == emptyBefore - 1 && before.onlyGainedApart(body, Items.BUCKET, 1);
     }
 
     /** Its empty, water and lava buckets as many as before the use. */
