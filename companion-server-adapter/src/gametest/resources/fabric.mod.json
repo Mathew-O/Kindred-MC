@@ -283,8 +283,6 @@
       "dev.kindred.fabric.NativeCostGameTests",
       "dev.kindred.fabric.NativeDrySpawnGameTests",
       "dev.kindred.fabric.NativeHazardSpellLogGameTests",
-      "dev.kindred.fabric.NativeEdgeFallbackGameTests",
-      "dev.kindred.fabric.NativeMixedHuntersBackOffGameTests",
       "dev.kindred.fabric.NativeTreedSpellLogGameTests",
       "dev.kindred.fabric.NativeHoglinHoldGameTests",
       "dev.kindred.fabric.NativeHoglinFlipGameTests",

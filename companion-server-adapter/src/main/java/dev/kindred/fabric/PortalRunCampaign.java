@@ -8041,7 +8041,6 @@ final class PortalRunCampaign {
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
-
     /** A mob on foot, not a creeper, after the player within {@code range} blocks (A1). */
     private static boolean huntedOnFootWithin(ServerPlayerEntity player, double range) {
         return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 3, range),
@@ -8066,19 +8065,11 @@ final class PortalRunCampaign {
         for (MobEntity mob : hunters) away = away.add(player.getPos().subtract(mob.getPos()).normalize());
         if (away.lengthSquared() < 1.0E-4) return Optional.empty();
         String name = Registries.ENTITY_TYPE.getId(hunters.getFirst().getType()).getPath();
-        // Ended only where a blow cannot knock it over lava or a deep drop (F-25c6h): its partial walk took a player in a
-        // one-wide tunnel to a lava cell's edge, and the zombie's next blow put it in (3 of 5 staged, on main). The same
-        // reach for every hunter: a heavier hitter's (a ravager's, a piglin brute's) is not sourced from the pinned
-        // version yet, and is left for later.
-        // Only from hunters that all strike in melee, whose blow is the knockback the reach is sized for. A creeper or a
-        // shooter among them gives main's back-off: from a skeleton the danger is its arrows, and a back-off that stayed
-        // on the stand it stood on, clear of edges, left the player in its line and it was shot (e40a16 14534, 3 of 3).
-        boolean melee = hunters.stream().allMatch(Threats::melee);
         // Back the way it came first, ground it knows it can walk: straight away from the mobs led live run 59 down
         // into a dark cave beyond its staircase, onto a creeper.
         Optional<BlockPos> back = trailAwayFrom(hunters);
         if (back.isPresent()) {
-            return Optional.of(new Task("native_goto", coords(back.get(), backOffArgs("1", melee)),
+            return Optional.of(new Task("native_goto", coords(back.get(), Map.of("range", "1", "partial", "true", "sprint", "true")),
                     "Back off from " + name + " the way it came"));
         }
         // Along ground it can walk: straight away into rock or over a drop was refused, or ended a step out (F-25c4dh5).
@@ -8088,20 +8079,8 @@ final class PortalRunCampaign {
         away = away.multiply(turned ? TURNED_REACH : 10);
         BlockPos target = BlockPos.ofFloored(player.getX() + away.x, player.getY(), player.getZ() + away.z);
         // At a sprint: walking, a zombie keeps pace and strikes the player's back all the way.
-        return Optional.of(new Task("native_goto", coords(target, backOffArgs(turned ? "1" : "3", melee)), "Back off from " + name));
+        return Optional.of(new Task("native_goto", coords(target, Map.of("range", turned ? "1" : "3", "partial", "true", "sprint", "true")), "Back off from " + name));
     }
-
-    /** A back-off's walk: partial, at a sprint, and clear of edges only from hunters that all strike in melee (F-25c6h). */
-    private static Map<String, String> backOffArgs(String range, boolean melee) {
-        return melee ? Map.of("range", range, "partial", "true", "sprint", "true", "edge_clear", BACK_OFF_CLEAR)
-                : Map.of("range", range, "partial", "true", "sprint", "true");
-    }
-
-    /**
-     * How far a blow carries a player, as {@code NativeFightAction.knockback} counts it for an ordinary mob: a back-off's end
-     * is kept that far from lava and deep drops (F-25c6h).
-     */
-    static final String BACK_OFF_CLEAR = "1.6";
 
     /**
      * A creeper close by that is after the player or already hissing. One that could not be fought is left alone
@@ -8287,12 +8266,7 @@ final class PortalRunCampaign {
         return true;
     }
 
-    /**
-     * Sprint a dozen blocks away from a creeper, along ground it can walk; beyond seven its fuse goes out. Not held clear of
-     * edges, as a back-off from melee hunters is (F-25c6h): a creeper's danger is its blast while the run goes on, and an
-     * end turned down near a drop cut the run short or drew it out, and the creeper closed and blew (e40a23 101 Sol 90411,
-     * 34d402ce, 3 of 3).
-     */
+    /** Sprint a dozen blocks away from a creeper, along ground it can walk; beyond seven its fuse goes out. */
     private Task runFrom(ServerPlayerEntity player, CreeperEntity creeper) {
         Vec3d away = player.getPos().subtract(creeper.getPos()).multiply(1, 0, 1);
         if (away.lengthSquared() < 1.0E-4) away = player.getRotationVector().multiply(-1, 0, -1);
