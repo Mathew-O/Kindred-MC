@@ -131,6 +131,10 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 
 - [M-06k10](evidence/M-06k10.md): what a player sees shown unchanged. `SightExposedEquivalenceTest` (1,271,808 comparisons against the rule as it was) 2 of 2. `NativeSightFaceGameTests` (real blocks, 4,968 cell-kinds) 3 of 3. `SightTest` and `DiggerTest` pass. The related water and faction classes 18 of 18 ×3. No corpus gate, by the lead's ruling, exposure being unchanged. Spark re-read, seed 101, 8 players, bases off: mean tick 38.0 → 29.4 ms against main `af18c3c6`, one run a side.
 
+## Out at sea, faction walks wait for the way out; a swim back counts once it sets out (M-06m3a) — 19 December 2026 (`claude/m06m3a-water-yield-1219`)
+
+- [M-06m3a](evidence/M-06m3a.md): `NativeFactionWaterYieldGameTests` (STAGED) water 0 of 3 on main, 3 of 3 after; land 3 of 3 both. `DryMemoryTest` 6 of 6, its new case failing on main. The faction classes 65 of 65 ×3; the water classes 20 of 20 ×3. The corpus gate passes, and the death bar is cleared by the lead (one extra drowned-mob death and one extra fall, in scenes no changed line acted in). The shipped pair: 3 swim backs dispatched and completed, each ending its spell; longest spell 98 s against main's 838 s; 0 drownings.
+
 ## A player far out in water swims back to the dry ground it last stood on (M-06m3) — 28 November 2026 (`claude/m06m3-swim-back-to-dry-1123`)
 
 - [M-06m3](evidence/M-06m3.md): the fixture (STAGED, asserting the mechanism) stood dry and carried 0 of 3 before, 3 of 3 after, never stood dry unchanged; `DryMemoryTest` 5 of 5; the 12 water classes 20 of 20 ×3; the corpus gate passes (two confirmed scenes cleared), drownings and water loops as the baseline. The shipped pair, one run a side, had no long water spell: no outcome claimed. In progress: a live read of a long spell resolved by a swim back.
