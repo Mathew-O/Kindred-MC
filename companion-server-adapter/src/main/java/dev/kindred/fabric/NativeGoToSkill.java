@@ -39,6 +39,13 @@ final class NativeGoToSkill implements SkillBody {
     private static final double MARGIN = 0.42;
     /** How many waypoints ahead a straight run may reach. */
     private static final int LOOK_AHEAD = 6;
+    /**
+     * How far past {@link #LOOK_AHEAD} the aim may reach, in waypoints, once all of the first few are in a straight line:
+     * a body that has cut a corner aims past the row it left, not back at it (F-22c131). Every waypoint skipped stays on
+     * the same level, in a straight line over standable ground with no hazard, and dry ({@link #dry}); never while the
+     * route keeps out of mobs' notice, which a straight line does not.
+     */
+    private static final int FAR_AHEAD = 16;
     /** Straight, clear blocks ahead for a sprint-jump (one carries three to four blocks). */
     private static final double JUMP_RUN = 5;
     /** Food levels for a sprint (vanilla's own floor) and for sprint-jumping, which costs twice the hunger. */
@@ -602,10 +609,22 @@ final class NativeGoToSkill implements SkillBody {
         BlockPos aim = next;
         boolean level = !inWater && onLevel(pos, next);
         if (level && straight(navigator, pos, next, false)) {
-            for (int k = index + 1; k <= Math.min(path.size() - 1, index + LOOK_AHEAD); k++) {
+            int k = index + 1;
+            for (; k <= Math.min(path.size() - 1, index + LOOK_AHEAD); k++) {
                 BlockPos candidate = path.get(k);
                 if (candidate.getY() != next.getY() || !straight(navigator, pos, candidate, false)) break;
                 aim = candidate;
+            }
+            // All the first few in a straight line: on as far as the route stays level, straight and dry (F-22c131). Along
+            // a route rounding a corner the waypoints keep to the row it rounded on, while the body cuts toward the next;
+            // aimed only a few ahead, it turned back toward that row and then away again. A walk that once replanned from
+            // a false stuck count met the same corner on a route from where it stood, and did not.
+            if (k > index + LOOK_AHEAD && engage == null) {
+                for (; k <= Math.min(path.size() - 1, index + FAR_AHEAD); k++) {
+                    BlockPos candidate = path.get(k);
+                    if (candidate.getY() != next.getY() || !straight(navigator, pos, candidate, false) || !dry(navigator, pos, candidate)) break;
+                    aim = candidate;
+                }
             }
         }
         // With no long straight run in sight, a point a little way along the route rather than the next block's centre,
@@ -707,6 +726,27 @@ final class NativeGoToSkill implements SkillBody {
                 BlockPos cell = BlockPos.ofFloored(x + ox, y, z + oz);
                 if (!navigator.standable(cell) || navigator.hazard(cell) || navigator.portal(cell)) return false;
                 if (headRoom && !navigator.passable(cell.up(2))) return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * No water or other fluid at the feet or just under them, for the body's whole width, all along the straight line from
+     * {@code pos} to the centre of {@code to}: a stretch a straight line may skip, where {@link #straight} asks only for
+     * standable ground (F-22c131).
+     */
+    private static boolean dry(NativeNavigator navigator, Vec3d pos, BlockPos to) {
+        var terrain = navigator.terrain();
+        double tx = to.getX() + 0.5, tz = to.getZ() + 0.5;
+        int y = to.getY();
+        int steps = Math.max(1, (int) Math.ceil(Math.hypot(tx - pos.x, tz - pos.z) / 0.25));
+        for (int i = 0; i <= steps; i++) {
+            double x = pos.x + (tx - pos.x) * i / steps, z = pos.z + (tz - pos.z) * i / steps;
+            for (double ox = -MARGIN; ox <= MARGIN + 0.01; ox += 2 * MARGIN) for (double oz = -MARGIN; oz <= MARGIN + 0.01; oz += 2 * MARGIN) {
+                int cx = (int) Math.floor(x + ox), cz = (int) Math.floor(z + oz);
+                if (terrain.fluid(cx, y, cz) != dev.kindred.core.route.Terrain.Fluid.NONE
+                        || terrain.fluid(cx, y - 1, cz) != dev.kindred.core.route.Terrain.Fluid.NONE) return false;
             }
         }
         return true;
