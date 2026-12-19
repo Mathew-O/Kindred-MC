@@ -11010,12 +11010,13 @@ final class PlayerRuntime {
      * decision yields once, so that the campaign is asked; after that only while the campaign's step was a dig-in for the
      * night. Where it could not dig, the walk goes on at the next decision: a yield costs at most one.
      */
-    /** Whether it is in deep water now, its faction walk held (M-06m3a); said once a spell in the water. */
+    /**
+     * Whether it is in deep water now, its faction walk held (M-06m3a); said once a spell in the water, the spell ended only
+     * once it stands dry: swimming at the surface it is in deep water and out of it from one second to the next.
+     */
     private static boolean waterYield(FactionsPlayer play, ServerPlayerEntity player, dev.kindred.core.factions.FactionPlay.Choice move) {
-        if (!inDeepWater(player)) {
-            play.waterYieldSaid = false;
-            return false;
-        }
+        if (player.isOnGround() && !player.isTouchingWater()) play.waterYieldSaid = false;
+        if (!inDeepWater(player)) return false;
         if (!play.waterYieldSaid) {
             play.waterYieldSaid = true;
             KindredMod.LOGGER.info("{} faction walk yields: in deep water ({} toward {}, at {})", player.getName().getString(),
