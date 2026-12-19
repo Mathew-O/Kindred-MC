@@ -1569,6 +1569,15 @@ final class PortalRunCampaign {
     /** The tick of its last turn, 0 before its first (fixtures only): a move begun before then has its clock from tick 0. */
     long lastTickForTest() { return lastTick; }
 
+    /**
+     * A back-off that just ended with a mob on foot in reach, as the goal itself marks one gainless (fixtures only,
+     * F-25c4dh7): held from backing off or holing up for {@link #GAINLESS_HOLD} ticks from its last turn.
+     */
+    void backOffGainlessForTest() {
+        backOffEndedAt = lastTick;
+        backOffGainlessUntil = lastTick + GAINLESS_HOLD;
+    }
+
     /** Where the move elsewhere under way is going, or null (fixtures only). */
     BlockPos relocateTargetForTest() { return relocate; }
 
@@ -7929,7 +7938,7 @@ final class PortalRunCampaign {
         // Not from a mob on foot in reach once backing off from it has gained nothing: that one is fought (A1).
         // One close behind it counts as well as one in reach: it strikes again at the end of each walk (the staged second
         // zombie's player backed off four times so, two of them already gainless, and was killed backing off).
-        boolean gainless = lastTick < backOffGainlessUntil && (close != null || huntedOnFootWithin(player, 4));
+        boolean gainless = heldToFight(player);
         if (!gainless && (player.getHealth() < 6 || player.getHealth() < 14 && hunters(player) >= 3)) {
             Optional<Task> away = backOff(player).or(() -> close == null ? coverFromHunters(body) : Optional.empty());
             if (away.isEmpty() && close == null) away = holdPinched(player);
@@ -8025,6 +8034,34 @@ final class PortalRunCampaign {
         }
         return Optional.of(new Task("native_wait", Map.of("seconds", "1"), HOLD_AGAINST + " " + name));
     }
+
+    /**
+     * Held from backing off with a mob on foot close (F-25c4dh7): a back-off that ended with one in reach gained nothing,
+     * and until {@link #backOffGainlessUntil} {@link #defend} fights the one in reach or close behind it, within 4, however
+     * hurt. The running fight's break-off agrees: in E-40 iteration 32 it counted the player cornered only with one in reach,
+     * so below six health it cancelled that fight at once and the next turn gave it again (707 Echo, 45 times in a second).
+     */
+    private boolean heldToFight(ServerPlayerEntity player) {
+        return heldToFight(player, false);
+    }
+
+    private boolean heldToFight(ServerPlayerEntity player, boolean breakOff) {
+        if (lastTick >= backOffGainlessUntil) return false;
+        var close = onFootInReach(player);
+        boolean held = close != null || huntedOnFootWithin(player, 4);
+        // Once a hold: the fight goes on where it would have been broken off, with no mob in reach yet.
+        if (held && breakOff && close == null && heldToFightTold != backOffGainlessUntil) {
+            heldToFightTold = backOffGainlessUntil;
+            var behind = nearestHunterOnFoot(player, 4);
+            KindredMod.LOGGER.info("F-25c4dh7: {} held to fight at {} health, the mob {} off: the fight goes on, not broken off",
+                    player.getName().getString(), String.format("%.1f", player.getHealth()),
+                    behind == null ? "?" : String.format("%.1f", player.distanceTo(behind)));
+        }
+        return held;
+    }
+
+    /** The hold whose fight going on was last told, so it is told once a hold. */
+    private long heldToFightTold = Long.MIN_VALUE;
 
     /**
      * Below six health, with no mob on foot about it all but finished and a way off from what is in reach: the line below
@@ -9748,7 +9785,8 @@ final class PortalRunCampaign {
             // A mob a hit has just knocked a few steps back still counts as one in reach. Nor a fight the plan chose because
             // there is no way off from the mob in reach (F-27's first replay): in F-27's capture run Sol, its way off blocked,
             // had the fight it was given broken off at once three times running while three zombies struck it.
-            return !shielded && tooHurtToFight(player) ? "Badly hurt; break off the fight" : null;
+            // Nor one the goal gave as held from backing off (F-25c4dh7): broken off, it was only given again the next turn.
+            return !shielded && tooHurtToFight(player) && !heldToFight(player, true) ? "Badly hurt; break off the fight" : null;
         }
         var hoglin = hoglinAfter(player);
         if (hoglin != null && !outOfReach(player, hoglin) && !running.label().startsWith("Fight hoglin") && !running.label().startsWith("Fight zoglin")) {
