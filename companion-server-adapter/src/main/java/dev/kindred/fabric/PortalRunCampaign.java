@@ -8074,7 +8074,14 @@ final class PortalRunCampaign {
         }
         // Along ground it can walk: straight away into rock or over a drop was refused, or ended a step out (F-25c4dh5).
         away = wayOff(player, away, "back off from " + name);
-        if (wayOffNone) {
+        // Only where the straight walk is refused for a hazard (a), or one mob on foot alone is after it (b'), is no
+        // walkable heading taken for a fight. Elsewhere main's own straight walk stands: outmatched by two or three
+        // zombies at a sealed hole with only cobblestone (303-kindred-196504), the walk into the seal lived where the
+        // fight died, 1 of 3 against 3 of 3 (F-25c4dh6).
+        String hazard = wayOffNone ? straightHazard(player, away) : null;
+        String alone = wayOffNone && hazard == null ? aloneOnFoot(player, hunters) : null;
+        if (wayOffNone && (hazard != null || alone != null)) {
+            String part = hazard != null ? "(a) straight away " + hazard : "(b') " + alone;
             // No walkable heading that gains, and none back the way it came. That is not yet no route away: the route
             // finder can wind round a corner beyond the few straight cells read, as main's partial walk did (at three
             // gate scenes main lived where fighting there died). So one partial search toward straight away decides.
@@ -8089,15 +8096,15 @@ final class PortalRunCampaign {
             if (route == null) {
                 if (lastTick - noWayOffToldAt >= NO_WAY_OFF_TELL) {
                     noWayOffToldAt = lastTick;
-                    KindredMod.LOGGER.info("{} no walkable heading from {} at {}, but a route away; walks it (F-25c4dh6)",
-                            player.getName().getString(), name, player.getBlockPos().toShortString());
+                    KindredMod.LOGGER.info("{} no walkable heading from {} at {}, {}, but a route away; walks it (F-25c4dh6)",
+                            player.getName().getString(), name, player.getBlockPos().toShortString(), part);
                 }
                 return Optional.of(new Task("native_goto", coords(straightOff, Map.of("range", "3", "partial", "true", "sprint", "true")), "Back off from " + name));
             }
             if (lastTick - noWayOffToldAt >= NO_WAY_OFF_TELL) {
                 noWayOffToldAt = lastTick;
-                KindredMod.LOGGER.info("{} no walkable way off from {} at {}: {} (F-25c4dh6)", player.getName().getString(), name,
-                        player.getBlockPos().toShortString(), route);
+                KindredMod.LOGGER.info("{} no walkable way off from {} at {}: {}; fights, {} (F-25c4dh6)", player.getName().getString(), name,
+                        player.getBlockPos().toShortString(), route, part);
             }
             return Optional.empty();
         }
@@ -8216,6 +8223,52 @@ final class PortalRunCampaign {
     static final double WAY_OFF_GAIN = 2.0;
     /** The one search's budget: the walk itself searches again with its own. */
     static final int ROUTE_AWAY_NODES = 1_500;
+
+    /**
+     * Why straight away is not walkable, when the reason is a hazard: lava, fire or the like in or under one of its first
+     * WAY_OFF_CELLS cells, or an open drop deeper than the route finder's own safe drop. Null for rock, or nothing found:
+     * the re-read of what {@code walkable} refused, not a second test of the heading (F-25c4dh6 (a)).
+     */
+    private static String straightHazard(ServerPlayerEntity player, Vec3d away) {
+        var navigator = new NativeNavigator(player.getServerWorld());
+        double[] unit = WayOffHeading.unit(WayOffHeading.nearest(away.x, away.z));
+        BlockPos at = player.getBlockPos();
+        for (int k = 1; k <= WAY_OFF_CELLS; k++) {
+            int x = (int) Math.floor(player.getX() + unit[0] * k), z = (int) Math.floor(player.getZ() + unit[1] * k);
+            if (x == at.getX() && z == at.getZ()) continue;
+            BlockPos level = new BlockPos(x, at.getY(), z);
+            for (BlockPos cell : new BlockPos[] {level, level.down(), level.up()}) {
+                if (navigator.hazard(cell)) return "passes a hazard at " + cell.toShortString();
+            }
+            BlockPos next = navigator.standable(level) ? level
+                    : navigator.standable(level.up()) && navigator.passable(at.up(2)) ? level.up() : null;
+            if (next == null && navigator.passable(level) && navigator.passable(level.up())) {
+                int d = 1;
+                while (d <= NativeNavigator.MAX_SAFE_DROP && navigator.passable(level.down(d - 1)) && navigator.passable(level.down(d - 1).up())
+                        && !navigator.standable(level.down(d))) d++;
+                if (d > NativeNavigator.MAX_SAFE_DROP && navigator.passable(level.down(d - 1))) {
+                    return "drops deeper than " + NativeNavigator.MAX_SAFE_DROP + " at " + level.toShortString();
+                }
+                if (d <= NativeNavigator.MAX_SAFE_DROP && navigator.standable(level.down(d))) next = level.down(d);
+            }
+            if (next == null) return null;
+            at = next;
+        }
+        return null;
+    }
+
+    /**
+     * One mob on foot alone after the player, none of them a creeper, an enderman or a shooter: the one case of no walkable
+     * heading that is fought at any health (F-25c4dh6 (b')). Null otherwise.
+     */
+    private String aloneOnFoot(ServerPlayerEntity player, List<MobEntity> hunters) {
+        if (hunters.size() != 1 || !Threats.melee(hunters.getFirst()) || hunters.getFirst() instanceof EndermanEntity) return null;
+        if (creeperAfter(player) != null || shooter(player) != null) return null;
+        var enderman = player.getServerWorld().getEntitiesByClass(EndermanEntity.class, player.getBoundingBox().expand(16, 6, 16),
+                mob -> mob.isAlive() && mob.getTarget() == player);
+        if (!enderman.isEmpty()) return null;
+        return "one " + Registries.ENTITY_TYPE.getId(hunters.getFirst().getType()).getPath() + " alone on foot";
+    }
 
     /**
      * Null when a partial route from the player's feet toward {@code target} ends at least {@link #WAY_OFF_GAIN} blocks

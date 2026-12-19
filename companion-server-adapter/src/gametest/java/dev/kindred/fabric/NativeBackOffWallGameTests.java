@@ -28,10 +28,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * only and counts for nothing on the ladder): a placed mob, health set to 5, an iron sword given; a dead end one cell deep
  * and two high under a roof, its mouth to the south, no blocks to hand. Main: killed mid-walk, never struck, 5 of 5.
  * Controls, each still a back-off: open ground; the same dead end with a step up at its back, the only way that gains; a
- * skeleton at the mouth, whose back-off keeps its straight walk. A creeper at the mouth is logged, not asserted.
+ * skeleton at the mouth, whose back-off keeps its straight walk. A creeper at the mouth is logged, not asserted. And
+ * 303-kindred-196504's case, staged: two zombies at the mouth, cobblestone in hand and no sword, seventeen health; there
+ * main's own straight walk stands (it lived 2 of 3 in the corpus where the fight died 3 of 3), so no fight is taken for
+ * want of a way off.
  */
 public final class NativeBackOffWallGameTests implements FabricGameTest {
-    private enum Case { DEAD_END, STEP_UP, OPEN, SHOOTER, CREEPER }
+    private enum Case { DEAD_END, STEP_UP, OPEN, SHOOTER, CREEPER, PACK }
 
     private static final int WATCH = 300;
 
@@ -63,6 +66,12 @@ public final class NativeBackOffWallGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "backOffWallCreeper", tickLimit = 1000)
     public void badlyHurtInADeadEndWithACreeperAtItsMouthWhatItDoesIsLogged(TestContext context) {
         run(context, "Wallboom", Case.CREEPER);
+    }
+
+    /** Control, 303-kindred-196504 staged: two zombies at the mouth, only cobblestone. Main's own walk stands: no fight for want of a way off. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "backOffWallPack", tickLimit = 1000)
+    public void inADeadEndWithTwoZombiesAtItsMouthAndOnlyCobblestoneItKeepsMainsWalk(TestContext context) {
+        run(context, "Wallpack", Case.PACK);
     }
 
     private static void run(TestContext context, String name, Case which) {
@@ -127,10 +136,11 @@ public final class NativeBackOffWallGameTests implements FabricGameTest {
                     player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                     var inventory = player.getInventory();
                     inventory.clear();
-                    inventory.setStack(0, new ItemStack(Items.IRON_SWORD)); // STAGED: given.
+                    // STAGED: given (the pack: cobblestone only, as at 303-kindred-196504's Wood stage).
+                    inventory.setStack(0, which == Case.PACK ? new ItemStack(Items.COBBLESTONE, 16) : new ItemStack(Items.IRON_SWORD));
                     inventory.selectedSlot = 0;
-                    player.setHealth(5); // STAGED: set.
-                    player.getHungerManager().setFoodLevel(4);
+                    player.setHealth(which == Case.PACK ? 17 : 5); // STAGED: set.
+                    player.getHungerManager().setFoodLevel(which == Case.PACK ? 20 : 4);
                     player.getHungerManager().setSaturationLevel(0);
                     // STAGED: placed at the mouth (on open ground, two blocks south), after the player.
                     EntityType<? extends MobEntity> type = switch (which) {
@@ -142,6 +152,11 @@ public final class NativeBackOffWallGameTests implements FabricGameTest {
                     mob[0] = FixtureGround.hostile(context, type, relative);
                     mob[0].equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
                     if (which == Case.SHOOTER) mob[0].equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+                    if (which == Case.PACK) {
+                        var second = FixtureGround.hostile(context, EntityType.ZOMBIE, new net.minecraft.util.math.Vec3d(3.5, 2, 5.5));
+                        second.equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+                        second.setTarget(player);
+                    }
                     mob[0].setTarget(player);
                     start[0] = world.getTime();
                     startHealth[0] = mob[0].getHealth();
@@ -172,6 +187,7 @@ public final class NativeBackOffWallGameTests implements FabricGameTest {
                             context.assertTrue(!backOffs.isEmpty(), "It still backed off: " + end[0]);
                             context.assertTrue(noWay.isEmpty(), "It never said it had no walkable way off: " + end[0]);
                         }
+                        case PACK -> context.assertTrue(noWay.isEmpty(), "Outmatched by two zombies, no fight was taken for want of a way off: " + end[0]);
                         case CREEPER -> { }
                     }
                     f.runtime.stop();
