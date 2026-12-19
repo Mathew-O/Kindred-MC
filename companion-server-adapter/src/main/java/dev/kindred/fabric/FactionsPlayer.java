@@ -150,6 +150,8 @@ final class FactionsPlayer {
     int blockedWalks, refusalsCounted, blockedSettled;
     /** The task id of the faction walk whose move was settled while it ran, if any: for {@link #blockedSettled}. */
     UUID settledWalk;
+    /** Whether its faction walk's yield to deep water was said this spell in the water (M-06m3a). */
+    boolean waterYieldSaid;
     /** Faction walks that ended, however they ended: asked of the navigator at all (F-35j's fixtures). */
     int walksEnded;
     /** For the fixtures (F-35j1): each faction walk that ended, its target and tick, and each choice's tick; the last 64 of each. */

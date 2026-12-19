@@ -10937,6 +10937,11 @@ final class PlayerRuntime {
         // (F-35h2b). Asked first, a scout's walk took it at nightfall onto Blue's land, where it might dig nothing, and it
         // waited out the night unsheltered (CI GREEN, on main: about one run in ten).
         if (move.kind() != dev.kindred.core.factions.FactionPlay.Kind.DEFEND && nightYield(entry, play, player, tick)) return null;
+        // Out in deep water, a walk other than to defend its land yields to the goal's way out of the water (M-06m3a), as a
+        // player swims ashore before walking on. Asked from the sea, faction walks carried Sol and Echo farther out in the
+        // shipped configuration's runs (seed 101, 8 players), for 900 s and 704 s, their goal's swim back never the turn.
+        // Its own body's water only; where a walk would end is judged as before (F-35j: only water it saw).
+        if (move.kind() != dev.kindred.core.factions.FactionPlay.Kind.DEFEND && waterYield(play, player, move)) return null;
         BlockPos to = FactionsPlayer.destination(move, player);
         if (to == null || FactionsPlayer.arrived(move, player, to)) {
             // There: weigh again at once, so a claim or capture is asked where it now stands.
@@ -11003,6 +11008,20 @@ final class PlayerRuntime {
      * decision yields once, so that the campaign is asked; after that only while the campaign's step was a dig-in for the
      * night. Where it could not dig, the walk goes on at the next decision: a yield costs at most one.
      */
+    /** Whether it is in deep water now, its faction walk held (M-06m3a); said once a spell in the water. */
+    private static boolean waterYield(FactionsPlayer play, ServerPlayerEntity player, dev.kindred.core.factions.FactionPlay.Choice move) {
+        if (!inDeepWater(player)) {
+            play.waterYieldSaid = false;
+            return false;
+        }
+        if (!play.waterYieldSaid) {
+            play.waterYieldSaid = true;
+            KindredMod.LOGGER.info("{} faction walk yields: in deep water ({} toward {}, at {})", player.getName().getString(),
+                    move.kind(), move.target(), player.getBlockPos().toShortString());
+        }
+        return true;
+    }
+
     private boolean nightYield(Entry entry, FactionsPlayer play, ServerPlayerEntity player, long tick) {
         var campaign = entry.campaign;
         if (campaign == null || goalOf(entry) == dev.kindred.core.survival.SurvivalGoal.NONE || !campaign.wouldShelterForTheNight(player)) {
