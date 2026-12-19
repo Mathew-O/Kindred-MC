@@ -1566,6 +1566,9 @@ final class PortalRunCampaign {
         return progress != null && progress.contains(" - Climb toward");
     }
 
+    /** The tick of its last turn, 0 before its first (fixtures only): a move begun before then has its clock from tick 0. */
+    long lastTickForTest() { return lastTick; }
+
     /** Where the move elsewhere under way is going, or null (fixtures only). */
     BlockPos relocateTargetForTest() { return relocate; }
 
@@ -2407,6 +2410,7 @@ final class PortalRunCampaign {
         }
         relocateDig = true;
         int dx = relocate.getX() - lastFeet.getX(), dz = relocate.getZ() - lastFeet.getZ();
+        if (inOrBesideColumn(dx, dz)) return relocateInColumn(body, dx, dz);
         boolean alongX = Math.abs(dx) >= Math.abs(dz);
         Direction major = alongX ? (dx >= 0 ? Direction.EAST : Direction.WEST) : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
         Direction minor = alongX ? (dz >= 0 ? Direction.SOUTH : Direction.NORTH) : (dx >= 0 ? Direction.EAST : Direction.WEST);
@@ -2528,6 +2532,41 @@ final class PortalRunCampaign {
     }
 
     /** A climb on a move elsewhere: its step up is a level the move never steps back down from. */
+    /** In the new place's own column, or a cell from it either way (F-25c4do2). */
+    static boolean inOrBesideColumn(int dx, int dz) {
+        return Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
+    }
+
+    /**
+     * In or beside its new place's column, the move goes straight up or down to it, a staircase across the column, and
+     * never along: the dig along took EAST for dx = dz = 0, advanced to x+1, then WEST, and back, until it was within four
+     * or out of time. In E-40's iteration 31 "dig toward elsewhere: advance" was 573 completions that each came at once,
+     * the largest busy-work family (404 Sol, 5 below; 606 Kindred, 6 below; 8675309 Sol, 32 above, its climb refused once
+     * and the move digging along after). Up or down is {@code Digger.vertical}, the lava cast's own way in its lava's
+     * column. Its staircase refused, the move ends at once.
+     */
+    private Optional<Task> relocateInColumn(NativePlayerBody body, int dx, int dz) {
+        relocateLevel = false; // A climb refused before: here, the way is up again.
+        if (dx != 0 || dz != 0) digDirection(Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? Direction.EAST : Direction.WEST) : (dz > 0 ? Direction.SOUTH : Direction.NORTH));
+        String way = relocate.getY() > lastFeet.getY() ? "up" : "down";
+        if (!relocate.equals(relocateColumnLogged)) {
+            relocateColumnLogged = relocate;
+            KindredMod.LOGGER.info("F-25c4do2: the move elsewhere from {} toward {} goes {} in its column, not along", lastFeet.toShortString(),
+                    relocate.toShortString(), way);
+        }
+        Optional<Task> step = digger.vertical(dig(body), relocate.getY(), "dig toward elsewhere");
+        if (step.isEmpty()) {
+            KindredMod.LOGGER.info("F-25c4do2: the move elsewhere from {} toward {}: no way {} in its column ({}); it ends", lastFeet.toShortString(),
+                    relocate.toShortString(), way, digger.lastEmpty());
+            endRelocating();
+            return Optional.empty();
+        }
+        return step.get().label().endsWith(": step up") ? climbed(step) : step;
+    }
+
+    /** The new place whose column hand-off was last logged (F-25c4do2), so the marker is once a move. */
+    private BlockPos relocateColumnLogged;
+
     private Optional<Task> climbed(Optional<Task> up) {
         if (up.get().label().endsWith(": step up")) relocateFloor = Math.max(relocateFloor, lastFeet.getY() + 1);
         return up;
@@ -7876,6 +7915,7 @@ final class PortalRunCampaign {
         boolean gainless = lastTick < backOffGainlessUntil && (close != null || huntedOnFootWithin(player, 4));
         if (!gainless && (player.getHealth() < 6 || player.getHealth() < 14 && hunters(player) >= 3)) {
             Optional<Task> away = backOff(player).or(() -> close == null ? coverFromHunters(body) : Optional.empty());
+            if (away.isEmpty() && close == null) away = holdPinched(player);
             if (away.isPresent() || close == null) return away;
         }
         // No weapon in hand (just respawned, say): a fist fight with a zombie or a skeleton is lost, so keep away, as
@@ -7912,6 +7952,63 @@ final class PortalRunCampaign {
         return Optional.of(new Task("native_fight", strike.args(), strike.label()));
     }
 
+    static final String HOLD_AGAINST = "Hold against";
+    /** How long one spell of holds may run (five seconds) before it falls through to what was done before (F-22c104a1). */
+    static final long PINCH_HOLD_CAP = 100;
+    /** A gap this long between holds ends a spell of them. */
+    static final long PINCH_SPELL_GAP = 40;
+    private long pinchSince = Long.MIN_VALUE, pinchLast = Long.MIN_VALUE;
+    private boolean pinchCapTold;
+
+    /**
+     * Pinched on one line by mobs on foot, one each side, none yet in reach: their steps away cancel and no back-off is
+     * given. It holds where it stands, its weapon in hand, until one comes into reach and is fought; before, with nothing
+     * given, the goal went back to its work, and a walk turned the player's back on the zombie closing: CI on #540, struck
+     * from behind at five health and killed. Standing is what the second-zombie fixture's passing runs did, fighting at five
+     * health, where a step aside was struck first (2.4 in every run). Only against mobs on foot; a spell of holds ends
+     * after {@link #PINCH_HOLD_CAP} as before (F-22c104a1).
+     */
+    private Optional<Task> holdPinched(ServerPlayerEntity player) {
+        var hunters = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
+                mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "hold");
+        if (hunters.size() < 2) return Optional.empty();
+        Vec3d away = Vec3d.ZERO;
+        for (MobEntity mob : hunters) away = away.add(player.getPos().subtract(mob.getPos()).normalize());
+        if (away.lengthSquared() >= 1.0E-4) return Optional.empty();
+        // Mobs on foot as F-25c6i's one list reads them (for a hostile mob: not a creeper, not a shooter).
+        if (!hunters.stream().allMatch(Threats::melee)) {
+            return Optional.empty();
+        }
+        MobEntity nearer = hunters.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
+        String name = Registries.ENTITY_TYPE.getId(nearer.getType()).getPath();
+        if (pinchLast < lastTick - PINCH_SPELL_GAP) {
+            pinchSince = lastTick;
+            pinchCapTold = false;
+            KindredMod.LOGGER.info("{} pinched on one line by {} mobs on foot, the nearer {} {} off: holds (F-22c104a1)", player.getName().getString(),
+                    hunters.size(), name, String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(player.squaredDistanceTo(nearer))));
+        }
+        pinchLast = lastTick;
+        if (lastTick - pinchSince >= PINCH_HOLD_CAP) {
+            if (!pinchCapTold) {
+                pinchCapTold = true;
+                KindredMod.LOGGER.info("{} pinched hold capped after {} ticks; as before (F-22c104a1)", player.getName().getString(), lastTick - pinchSince);
+            }
+            return Optional.empty();
+        }
+        var inventory = player.getInventory();
+        var held = inventory.getStack(inventory.selectedSlot);
+        if (!held.isIn(ItemTags.SWORDS) && !held.isIn(ItemTags.AXES)) {
+            for (int slot = 0; slot < 9; slot++) {
+                var stack = inventory.getStack(slot);
+                if (stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)) {
+                    return Optional.of(new Task("native_swap", Map.of("source", String.valueOf(slot), "target", String.valueOf(inventory.selectedSlot)),
+                            HOLD_AGAINST + " " + name + ": weapon to hand"));
+                }
+            }
+        }
+        return Optional.of(new Task("native_wait", Map.of("seconds", "1"), HOLD_AGAINST + " " + name));
+    }
+
     /**
      * Below six health, with no mob on foot about it all but finished and a way off from what is in reach: the line below
      * which a fight is broken off ({@link #stopFor}) and the hoglin not fought ({@link #defend}), one rule for both (F-25c6i).
@@ -7944,7 +8041,6 @@ final class PortalRunCampaign {
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
-
     /** A mob on foot, not a creeper, after the player within {@code range} blocks (A1). */
     private static boolean huntedOnFootWithin(ServerPlayerEntity player, double range) {
         return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 3, range),
@@ -7969,19 +8065,11 @@ final class PortalRunCampaign {
         for (MobEntity mob : hunters) away = away.add(player.getPos().subtract(mob.getPos()).normalize());
         if (away.lengthSquared() < 1.0E-4) return Optional.empty();
         String name = Registries.ENTITY_TYPE.getId(hunters.getFirst().getType()).getPath();
-        // Ended only where a blow cannot knock it over lava or a deep drop (F-25c6h): its partial walk took a player in a
-        // one-wide tunnel to a lava cell's edge, and the zombie's next blow put it in (3 of 5 staged, on main). The same
-        // reach for every hunter: a heavier hitter's (a ravager's, a piglin brute's) is not sourced from the pinned
-        // version yet, and is left for later.
-        // Only from hunters that all strike in melee, whose blow is the knockback the reach is sized for. A creeper or a
-        // shooter among them gives main's back-off: from a skeleton the danger is its arrows, and a back-off that stayed
-        // on the stand it stood on, clear of edges, left the player in its line and it was shot (e40a16 14534, 3 of 3).
-        boolean melee = hunters.stream().allMatch(Threats::melee);
         // Back the way it came first, ground it knows it can walk: straight away from the mobs led live run 59 down
         // into a dark cave beyond its staircase, onto a creeper.
         Optional<BlockPos> back = trailAwayFrom(hunters);
         if (back.isPresent()) {
-            return Optional.of(new Task("native_goto", coords(back.get(), backOffArgs("1", melee)),
+            return Optional.of(new Task("native_goto", coords(back.get(), Map.of("range", "1", "partial", "true", "sprint", "true")),
                     "Back off from " + name + " the way it came"));
         }
         // Along ground it can walk: straight away into rock or over a drop was refused, or ended a step out (F-25c4dh5).
@@ -7991,20 +8079,8 @@ final class PortalRunCampaign {
         away = away.multiply(turned ? TURNED_REACH : 10);
         BlockPos target = BlockPos.ofFloored(player.getX() + away.x, player.getY(), player.getZ() + away.z);
         // At a sprint: walking, a zombie keeps pace and strikes the player's back all the way.
-        return Optional.of(new Task("native_goto", coords(target, backOffArgs(turned ? "1" : "3", melee)), "Back off from " + name));
+        return Optional.of(new Task("native_goto", coords(target, Map.of("range", turned ? "1" : "3", "partial", "true", "sprint", "true")), "Back off from " + name));
     }
-
-    /** A back-off's walk: partial, at a sprint, and clear of edges only from hunters that all strike in melee (F-25c6h). */
-    private static Map<String, String> backOffArgs(String range, boolean melee) {
-        return melee ? Map.of("range", range, "partial", "true", "sprint", "true", "edge_clear", BACK_OFF_CLEAR)
-                : Map.of("range", range, "partial", "true", "sprint", "true");
-    }
-
-    /**
-     * How far a blow carries a player, as {@code NativeFightAction.knockback} counts it for an ordinary mob: a back-off's end
-     * is kept that far from lava and deep drops (F-25c6h).
-     */
-    static final String BACK_OFF_CLEAR = "1.6";
 
     /**
      * A creeper close by that is after the player or already hissing. One that could not be fought is left alone
@@ -8190,12 +8266,7 @@ final class PortalRunCampaign {
         return true;
     }
 
-    /**
-     * Sprint a dozen blocks away from a creeper, along ground it can walk; beyond seven its fuse goes out. Not held clear of
-     * edges, as a back-off from melee hunters is (F-25c6h): a creeper's danger is its blast while the run goes on, and an
-     * end turned down near a drop cut the run short or drew it out, and the creeper closed and blew (e40a23 101 Sol 90411,
-     * 34d402ce, 3 of 3).
-     */
+    /** Sprint a dozen blocks away from a creeper, along ground it can walk; beyond seven its fuse goes out. */
     private Task runFrom(ServerPlayerEntity player, CreeperEntity creeper) {
         Vec3d away = player.getPos().subtract(creeper.getPos()).multiply(1, 0, 1);
         if (away.lengthSquared() < 1.0E-4) away = player.getRotationVector().multiply(-1, 0, -1);

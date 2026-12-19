@@ -31,7 +31,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * the meeting, five health, an iron sword and bread; a zombie in the alcove a little east of south; a lava source in the
  * tunnel's floor four blocks west; night, NORMAL difficulty.
  *
- * Asserted: never in the lava over {@link #WATCH} ticks (main put it in 2 of 5 here). Not asserted, reported in its log
+ * F-25c6h1's reproduction (STAGED, this branch only): on main af18c3c6 the player is in the lava 6 of 10 here, every
+ * back-off ending at x -2.9, a cell from it; F-25c6h's forced way out alone made it 7 of 10.
+ *
+ * Asserted: never in the lava over {@link #WATCH} ticks (main put it in 2 of 5 here at d71b4dc6). Not asserted, reported in its log
  * line: whether it died, where each back-off ended and whether that end was clear of edges, and whether the forced way
  * out (F-25c6h's (C)) fired. The assertion was narrowed before merge to F-25c6h's claim: at five health a NORMAL zombie
  * wins the fight now and then (3 of 54 runs on the branch, none in the lava), and that is not this test's to settle.
@@ -112,10 +115,9 @@ public final class NativeKnockbackLavaGameTests implements FabricGameTest {
                     int now = (int) (context.getTick() - since[0]);
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (!progress.equals(last[0])) {
-                        // Where a back-off ended, and whether clear of edges within a zombie's blow (reported, not asserted).
-                        if (backingOff[0]) ends.append(String.format(java.util.Locale.ROOT, " x %+.1f clear %s;",
-                                player.getX() - context.getAbsolutePos(new BlockPos(MID, 2, MID)).getX() - 0.5,
-                                new NativeNavigator(player.getServerWorld()).clearOfEdges(player.getBlockPos(), Double.parseDouble(PortalRunCampaign.BACK_OFF_CLEAR))));
+                        // Where a back-off ended (reported, not asserted).
+                        if (backingOff[0]) ends.append(String.format(java.util.Locale.ROOT, " x %+.1f;",
+                                player.getX() - context.getAbsolutePos(new BlockPos(MID, 2, MID)).getX() - 0.5));
                         backingOff[0] = progress.contains("Back off from");
                         last[0] = progress;
                         steps.append(" @").append(now).append(' ').append(progress).append(String.format(java.util.Locale.ROOT, " (x %+.1f)",

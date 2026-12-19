@@ -60,12 +60,6 @@ final class NativeGoToSkill implements SkillBody {
     static final double CENTRE_WITHIN = 0.4;
     /** Ended only on a stand with nothing that harms beside it, as on a walk someone asked for (E-49). */
     private boolean safe;
-    /** With {@link #safe}, the reach across its level a stand must also be clear of lava and deep drops within (F-25c6h); 0 for none. */
-    private double edgeClear;
-    /** Stands passed over only for an edge within {@link #edgeClear} since the last plan, for the marker line (F-25c6h). */
-    private int edgeRefused;
-    /** The walk has once found no route ending clear of edges and goes on with the plain safe stand rule (F-25c6h); once a walk. */
-    private boolean edgeFellBack;
     private NativeNavigator safety;
     private List<BlockPos> path;
     private boolean pathComplete;
@@ -142,30 +136,12 @@ final class NativeGoToSkill implements SkillBody {
         if (Math.sqrt(feet.getSquaredDistance(target)) > range + 0.01) return false;
         if (!safe) return true;
         if (safety == null) safety = new NativeNavigator(body.entity().getServerWorld());
-        return stands(feet);
-    }
-
-    /** A stand it may end on: a safe one (E-49), and clear of edges within {@link #edgeClear} when that is asked (F-25c6h). */
-    private boolean stands(BlockPos feet) {
-        if (!safety.safeStand(feet)) return false;
-        if (edgeClear <= 0 || safety.clearOfEdges(feet, edgeClear)) return true;
-        edgeRefused++;
-        return false;
+        return safety.safeStand(feet);
     }
 
     /** Ends only on a safe stand (E-49), and an unfinished route only on one too. */
     NativeGoToSkill safely() {
         safe = true;
-        return this;
-    }
-
-    /**
-     * As {@link #safely()}, its end also clear of lava and of deep drops within {@code reach} across its level (F-25c6h):
-     * a back-off ends where a blow of that reach cannot knock the player over an edge.
-     */
-    NativeGoToSkill safelyClearOfEdges(double reach) {
-        safe = true;
-        edgeClear = Math.max(0, reach);
         return this;
     }
 
@@ -261,7 +237,7 @@ final class NativeGoToSkill implements SkillBody {
         if (hold < 0) navigator.jumpingGaps(player.getHungerManager().getFoodLevel() >= SPRINT_FOOD ? 2 : 1);
         if (safe) {
             safety = new NativeNavigator(player.getServerWorld());
-            navigator.endingOnly(this::stands);
+            navigator.endingOnly(safety::safeStand);
         }
         if (engage != null) navigator.avoiding(dangers());
         if (shun != null) navigator.shunning(shun);
@@ -269,11 +245,7 @@ final class NativeGoToSkill implements SkillBody {
         // edge of the next, it is where it was asked to be (searched from the edge, the walk was "no walkable route").
         BlockPos over = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
         BlockPos start = goalReached(over) ? over : restingOn(player, navigator);
-        edgeRefused = 0;
         var found = navigator.find(start, target, this::goalReached, maxNodes, 96);
-        // Once a plan held clear of edges, however many it refused, so such plans can be counted (F-25c6h).
-        if (edgeClear > 0) KindredMod.LOGGER.info("{} walk toward {} kept clear of edges: refused {} stand(s) within {} of lava or a deep drop (F-25c6h)",
-                player.getName().getString(), target.toShortString(), edgeRefused, edgeClear);
         // A body over an edge searches from the block below its feet; when that is the goal, the route is the step off.
         boolean below = found.complete() && found.nodes().size() == 1 && goalReached(found.nodes().getFirst());
         if (found.nodes().size() < 2 && !goalReached(start) && !below || !found.complete() && !partial) {
@@ -288,22 +260,6 @@ final class NativeGoToSkill implements SkillBody {
                     target.toShortString(), found.expanded(), navigator.standable(start), navigator.standable(target),
                     world.getBlockState(target.down()), world.getBlockState(target), over.toShortString(), world.getBlockState(over));
             path = null;
-            // Edge clearance is a preference, not a requirement (F-25c6h): with no stand clear of edges in reach of the search,
-            // planned once more on the safe stand rule alone, as main ends it, once a walk and never back. Without it, a
-            // back-off in e40a16 14534's cave did not move at all and a skeleton shot the player. (A start-clear case that
-            // stayed put instead was dropped: a hurt player kept its stand with a zombie in reach, and zombie deaths rose,
-            // one-sided Mann-Whitney p = 0.030 over 6 runs a side.)
-            if (edgeClear > 0 && !edgeFellBack) {
-                edgeFellBack = true;
-                double reach = edgeClear;
-                edgeClear = 0;
-                boolean found2 = plan();
-                // Said after the plan on the safe stand rule, with what it found: before it, the line said "ending on a
-                // safe stand" where that plan found no route either (the tunnel fixture's three back-offs).
-                KindredMod.LOGGER.info("{} walk toward {}: no stand clear of edges within {} reachable; {} (F-25c6h)",
-                        player.getName().getString(), target.toShortString(), reach, found2 ? "ending on a safe stand" : "none on a safe stand either");
-                return found2;
-            }
             return false;
         }
         path = found.nodes();
