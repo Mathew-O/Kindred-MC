@@ -74,7 +74,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
      * In plain terms: the control. The same hurt player and zombie on ground with no edge within three blocks anywhere: it
      * does not fall, and the log says how far it kept from the zombie.
      *
-     * Technical: F-25c6l3's control. STAGED: netherrack from x -20 to 20 and z -12 to 12, no lava (on x -8..8 by z -6..6 the fight drifted off its end, 5 of 20 on main); health 5, the zombie two
+     * Technical: F-25c6l3's control. STAGED: netherrack from x -20 to 20 and z -12 to 12, walled round three high, no lava (on x -8..8 by z -6..6 the fight drifted off its end, 5 of 20 on main, and unwalled on this its back-offs reached the end, 3 of 20); health 5, the zombie two
      * blocks in front. Fails if it goes more than half a block down; logs its distance from the zombie each tick (least,
      * mean) and its steps, so a change to the fight near edges can be seen to leave the fight on open ground as it was.
      */
@@ -158,6 +158,10 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         int[] ticks = {0};
         long[] lastHurt = {Long.MIN_VALUE};
         java.util.ArrayDeque<String> recent = new java.util.ArrayDeque<>();
+        // What a change to the fight's footwork costs: ticks fought, fights begun, damage taken (F-25c6l3).
+        int[] fought = {0, 0};
+        double[] taken = {0, -1};
+        boolean[] inFight = {false};
         double[] spacing = {Double.MAX_VALUE, 0, 0};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -185,6 +189,14 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                         ticks[0]++;
                         var pl = f.player();
                         if (pl.hurtTime > 0) lastHurt[0] = ticks[0];
+                        if (pl.isAlive() && off[0] == null) {
+                            boolean fighting = "native_fight".equals(f.runtime.panelBots(Actor.console()).getFirst().task());
+                            if (fighting) fought[0]++;
+                            if (fighting && !inFight[0]) fought[1]++;
+                            inFight[0] = fighting;
+                            if (taken[1] >= 0 && pl.getHealth() < taken[1]) taken[0] += taken[1] - pl.getHealth();
+                            taken[1] = pl.getHealth();
+                        }
                         // The last 20 ticks before a fall, for the read of what the footwork did: where it stood, how it moved,
                         // whether it was on the ground, its hurt time, where the mob was from it, and its step.
                         recent.addLast(String.format("t%d feet %.2f %.2f %.2f v %.2f %.2f %.2f %s%s hurt %d mob %.2f %.2f %s", ticks[0],
@@ -263,8 +275,8 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var pl = f.player();
-                    KindredMod.LOGGER.info("Ledge back-off ({}): {}; health {}, the mob {}; spacing least {}, mean {} over {} ticks; steps {}", name, off[0] == null ? "kept to the ledge" : off[0],
-                            pl.getHealth(), mob[0].isAlive() ? "alive" : "dead", spacing[2] == 0 ? "-" : String.format("%.2f", spacing[0]),
+                    KindredMod.LOGGER.info("Ledge back-off ({}): {}; fought {} ticks in {} fight(s), took {} damage; health {}, the mob {}; spacing least {}, mean {} over {} ticks; steps {}", name, off[0] == null ? "kept to the ledge" : off[0],
+                            fought[0], fought[1], String.format("%.1f", taken[0]), pl.getHealth(), mob[0].isAlive() ? "alive" : "dead", spacing[2] == 0 ? "-" : String.format("%.2f", spacing[0]),
                             spacing[2] == 0 ? "-" : String.format("%.2f", spacing[1] / spacing[2]), (int) spacing[2], steps.size());
                     if (mob[0].isAlive()) mob[0].discard();
                     mob[0] = null;
@@ -279,7 +291,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
      * The stand round {@code p}, the player's feet (STAGED, netherrack over a lava pool 15 below, x -9..9, z -6..6, unless
      * {@link Stand#OPEN}): LEDGE, three wide (z -1..1) from x -8 to 0, open air past its end; FLOOR, the same carried on
      * to x 8, the lava below it all round; BRIDGE, one wide (z 0) from x -8 to 8; CATWALK, the ledge with a bridge one wide
-     * carried on from x 1 to 8; OPEN, x -20..20 by z -12..12 and no lava.
+     * carried on from x 1 to 8; OPEN, x -20..20 by z -12..12, walled round three high, and no lava.
      */
     private static void stand(TestContext context, BlockPos p, Stand ground) {
         var world = context.getWorld();
@@ -298,6 +310,9 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
             };
             var state = Blocks.AIR.getDefaultState();
             if (floor) state = Blocks.NETHERRACK.getDefaultState();
+            // The open ground's rim walled three high: no drop anywhere on it (its back-offs walk 10 blocks a time,
+            // and unwalled they reached its end at x 21, 3 of 20 on main).
+            else if (ground == Stand.OPEN && dy >= 0 && dy <= 2 && (Math.abs(dx) == 21 || Math.abs(dz) == 13)) state = Blocks.NETHERRACK.getDefaultState();
             else if (dy == -16) state = Blocks.NETHERRACK.getDefaultState();
             else if (dy == -15 && drop && Math.abs(dx) <= 9 && Math.abs(dz) <= 6) state = Blocks.LAVA.getDefaultState();
             world.setBlockState(at, state);

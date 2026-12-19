@@ -55,6 +55,11 @@ public final class NativeBackOffEdgeGameTests implements FabricGameTest {
         int[] ticks = {0};
         long[] lastHurt = {Long.MIN_VALUE};
         java.util.ArrayDeque<String> recent = new java.util.ArrayDeque<>();
+        // What a change to the fight's footwork costs: ticks fought, fights begun, damage taken (F-25c6l3).
+        int[] fought = {0, 0};
+        double[] taken = {0, -1};
+        boolean[] inFight = {false};
+        double[] spacing = {Double.MAX_VALUE, 0, 0};
         boolean[] sprintedBefore = {false};
         int[] walked = {0};
         String[] died = {null};
@@ -106,6 +111,14 @@ public final class NativeBackOffEdgeGameTests implements FabricGameTest {
                         if (mob[0] == null) { sprintedBefore[0] = pl.isSprinting(); return; }
                         ticks[0]++;
                         if (pl.hurtTime > 0) lastHurt[0] = ticks[0];
+                        if (pl.isAlive() && off[0] == null) {
+                            boolean fighting = "native_fight".equals(f.runtime.panelBots(Actor.console()).getFirst().task());
+                            if (fighting) fought[0]++;
+                            if (fighting && !inFight[0]) fought[1]++;
+                            inFight[0] = fighting;
+                            if (taken[1] >= 0 && pl.getHealth() < taken[1]) taken[0] += taken[1] - pl.getHealth();
+                            taken[1] = pl.getHealth();
+                        }
                         // The last 20 ticks before a fall, for the read of what the footwork did: where it stood, how it moved,
                         // whether it was on the ground, its hurt time, where the mob was from it, and its step.
                         recent.addLast(String.format("t%d feet %.2f %.2f %.2f v %.2f %.2f %.2f %s%s hurt %d mob %.2f %.2f %s", ticks[0],
@@ -114,6 +127,10 @@ public final class NativeBackOffEdgeGameTests implements FabricGameTest {
                                 f.runtime.panelBots(Actor.console()).getFirst().task()));
                         if (recent.size() > 20) recent.removeFirst();
                         if (mob[0].isAlive()) mob[0].setTarget(pl);
+                        if (pl.isAlive() && mob[0].isAlive()) {
+                            double d = Math.hypot(pl.getX() - mob[0].getX(), pl.getZ() - mob[0].getZ());
+                            spacing[0] = Math.min(spacing[0], d); spacing[1] += d; spacing[2]++;
+                        }
                         boolean here2 = pl.isAlive() && pl.getServerWorld().getRegistryKey() == World.NETHER
                                 && pl.squaredDistanceTo(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5) < 32 * 32;
                         boolean fell = here2 && (pl.getY() < p[0].getY() - drop - 1.5 || pl.isInLava());
@@ -174,8 +191,9 @@ public final class NativeBackOffEdgeGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var pl = f.player();
-                    KindredMod.LOGGER.info("Back-off edge ({}): {}; health {}, the mob {}; steps {}", name, off[0] != null ? off[0] : died[0] != null ? died[0] + " (not a fall)" : "kept to the walk",
-                            pl.getHealth(), mob[0].isAlive() ? "alive" : "dead", steps);
+                    KindredMod.LOGGER.info("Back-off edge ({}): {}; fought {} ticks in {} fight(s), took {} damage; health {}, the mob {}; spacing least {}, mean {} over {} ticks; steps {}", name, off[0] != null ? off[0] : died[0] != null ? died[0] + " (not a fall)" : "kept to the walk",
+                            fought[0], fought[1], String.format("%.1f", taken[0]), pl.getHealth(), mob[0].isAlive() ? "alive" : "dead", spacing[2] == 0 ? "-" : String.format("%.2f", spacing[0]),
+                            spacing[2] == 0 ? "-" : String.format("%.2f", spacing[1] / spacing[2]), (int) spacing[2], steps);
                     if (mob[0].isAlive()) mob[0].discard();
                     mob[0] = null;
                     f.runtime.stop();
