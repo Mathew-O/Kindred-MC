@@ -2576,6 +2576,7 @@ final class PortalRunCampaign {
         lastTick = tick;
         lastFeet = body.entity().getBlockPos().toImmutable();
         noteWorkableGround(body.entity(), lastFeet);
+        notchClimbed(body.entity());
         pacedWhere();
         atlasWorld = body.entity().getServerWorld();
         holdCover(body.entity().getServerWorld());
@@ -5818,6 +5819,23 @@ final class PortalRunCampaign {
             return Optional.of(clearAt(landing, label + ": cut a notch at " + landing.toShortString() + " by hand"));
         }
         return Optional.empty();
+    }
+
+    /**
+     * Up the rise from its notch: stranded no longer, nor its climb held. Both held on up there, within three blocks of where
+     * its walks were refused, and its next plans walked it back down off the bank, "Head back up toward home" and "back the
+     * way it came" (the staged fixture's eighth copy, 3,605 ticks to its wood; F-22c90).
+     */
+    private void notchClimbed(ServerPlayerEntity player) {
+        if (notchFrom == null || lastFeet.getY() < notchFrom.getY() + 2 || horizontalSquared(lastFeet, notchFrom) > 3 * 3) return;
+        if (!player.isOnGround()) return;
+        KindredMod.LOGGER.info("{} notch climbed to {} from {}: stranded no longer{} (F-22c90)", player.getName().getString(),
+                lastFeet.toShortString(), notchFrom.toShortString(), stranded() ? ", it was" : "");
+        strandedWalks = 0;
+        strandedAt = null;
+        surfaceClimbTick = Long.MIN_VALUE / 2;
+        notchFrom = null;
+        notchSide = null;
     }
 
     /** Sand or gravel resting directly on {@code cell}: dug out, it comes down into it. */
