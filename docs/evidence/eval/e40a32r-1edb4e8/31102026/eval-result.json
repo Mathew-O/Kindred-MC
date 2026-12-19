@@ -1,0 +1,59 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=nether; edits=on; ticks=144000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 31102026,
+  "ticks": 144000,
+  "ticksRun": 144000,
+  "complete": true,
+  "days": 6.000,
+  "items": {"windows": 7209, "gained": 8341, "paid": 8341, "lapsed": 180, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 96.2, "snapshotMicrosMax": 16640.0, "tagMicrosMean": 100.5, "tagMicrosMax": 6152.8, "bySource": {"container.take:furnace": 83, "pickup:class_1540.method_5773": 2, "pickup:class_2248.method_36993": 6807, "pickup:class_3222.method_7329": 1208, "pickup:class_52.method_331": 53, "screen:class_1714": 65, "screen:class_1723": 260, "use:item": 43}, "dropsByOrigin": {"class_1540.method_5773": 9, "class_2248.method_36993": 6609, "class_3222.method_7329": 124, "class_52.method_331": 274}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 14.96, "tickMsWorst": 2557.71, "tickMsWorstAt": 1, "ticksOver50ms": 346, "ticksOver200ms": 11, "heapMbMax": 1189, "samples": 7200},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 7060, "stone_tools": 7480, "iron_ingot": 12240, "iron_pickaxe": 58080},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 4986,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 10460, "stone_tools": 12380, "iron_ingot": 15340, "iron_pickaxe": 25660, "obsidian": 50349, "portal_lit": 52995},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 3072,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 11840, "stone_tools": 13440, "iron_ingot": 18600, "iron_pickaxe": 33060},
+      "deaths": [
+        {"tick": 5187, "cause": "Echo suffocated in a wall", "x": 188, "y": 86, "z": 145, "light": 0, "timeOfDay": 5349, "dimension": "minecraft:overworld", "hunger": 15, "underSky": false, "stage": "Wood: hurt and out of food - To where it last saw game at 181, 89, 127: walk on", "stance": "PRESS_ON", "habits": "[]", "task": "To where it last saw game at 181, 89, 127: walk on"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 5412,
+      "chunkMinutes": 34675.2,
+      "bridgeBlocks": 1,
+      "bridgeSeconds": 0.6
+    }
+  }
+}
