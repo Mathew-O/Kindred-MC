@@ -377,4 +377,35 @@ class DiggerTest {
         for (int x = -10; x <= 10; x++) scene.set(x, 0, 9, Block.AIR).set(x, 1, 9, Block.AIR);
         assertTrue(digger.climb(new Timed(scene, new Cell(0, 0, 9), tick + 3000, events), "Up").isPresent(), "moved off: under the water again it tries");
     }
+    /**
+     * F-22c130: a 2 by 2 pocket on a floor one block thick, every wall round it standing over a drop three deep (Echo on
+     * e40a31r's 8675309, Echo-12380: x 16..17, z 69..70, its floor at Y=41 over a cave). The tunnel refuses each wall for its
+     * drop ("a drop ahead"), and its advance walked the pocket's own dug cells again for a face beyond that it would not
+     * dig: round the four cells, about ten advances a second for 38 seconds, nothing broken. Driven as the campaign drives
+     * it: each advance walked and marked tunnelled, as {@code PortalRunCampaign} marks a completed ": advance".
+     */
+    @Test
+    void inAPocketWhoseWallsAllStandOverADropItDoesNotWalkItsOwnCellsRoundForEver() {
+        var scene = new Scene();
+        for (int x = 0; x <= 1; x++) for (int z = 0; z <= 1; z++) scene.set(x, 0, z, Block.AIR).set(x, 1, z, Block.AIR);
+        for (int x = -1; x <= 2; x++) for (int z = -1; z <= 2; z++) {
+            if (x >= 0 && x <= 1 && z >= 0 && z <= 1) continue;
+            for (int y = -3; y <= -1; y++) scene.set(x, y, z, Block.AIR);
+        }
+        var digger = new Digger();
+        Cell feet = new Cell(1, 0, 1);
+        digger.tunnelled(feet);
+        int run = 0, most = 0;
+        StringBuilder steps = new StringBuilder();
+        for (int i = 0; i < 40; i++) {
+            Optional<String> step = digger.tunnel(new Body(scene, feet), "Tunnel past liquid toward iron", false);
+            if (i < 12) steps.append(step.orElse("empty")).append("; ");
+            if (step.isEmpty() || !step.get().endsWith(": advance")) break;
+            String[] at = step.get().substring(3, step.get().indexOf(" Tunnel")).split(", ");
+            feet = new Cell(Integer.parseInt(at[0]), Integer.parseInt(at[1]), Integer.parseInt(at[2]));
+            digger.tunnelled(feet);
+            most = Math.max(most, ++run);
+        }
+        assertTrue(most <= 4, "advances in a row with nothing dug, its walls all over a drop: " + most + " (" + steps + ")");
+    }
 }
