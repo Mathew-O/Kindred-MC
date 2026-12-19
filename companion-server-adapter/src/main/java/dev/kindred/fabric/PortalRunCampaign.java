@@ -5788,6 +5788,16 @@ final class PortalRunCampaign {
                 return climb(body, label + ": up onto its notch");
             }
         }
+        // Up on its notch, and on up the bank the same way: stepped up onto it, its next plan, still stranded, walked it back
+        // the way it came, down off the bank again (the staged fixture's second copy, 3,620 ticks to its wood).
+        if (notchFrom != null && notchSide != null && feet.getY() > notchFrom.getY() && feet.getY() <= notchFrom.getY() + 2
+                && horizontalSquared(feet, notchFrom) <= 2 * 2) {
+            BlockPos step = feet.offset(notchSide);
+            if (!passable(world, step) && passable(world, step.up()) && passable(world, step.up(2))) {
+                digDirection(notchSide);
+                return climb(body, label + ": on up the bank");
+            }
+        }
         for (Direction side : Direction.Type.HORIZONTAL) {
             BlockPos step = feet.offset(side);
             BlockPos landing = step.up();
