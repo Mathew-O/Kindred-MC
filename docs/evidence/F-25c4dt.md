@@ -3,7 +3,7 @@
 Date: 2026-12-19
 Agent / branch: Claude (CI GREEN) / `claude/ci-green-1219-foodhand`, from main `2933f74e`
 Build: the class runs' builds, successful
-Status: closed 2026-12-19, not a bug (the lead's ruling). The log-only change is in the PR, and the lead merges it.
+Status: done 2026-12-19: no behaviour bug (the lead's ruling); the log-only change goes in with F-22c134's PR (#559, #558 folded into it), and the lead merges it.
 
 Filed by REFACTOR from F-22c134's trace. In `NativeBackOffFlipGameTests`' "fights both and lives" (main `af18c3c6`, the failing run), two lines came in one tick:
 - "Pacebehind meal held back: zombie 0.9 blocks off can get at it (… weapon cooked_porkchop …)";

@@ -39,6 +39,28 @@ public interface SightWorld {
     /** Whether the block is an opaque full cube: one a face beside it is hidden by. */
     boolean opaqueFullCube(int x, int y, int z);
 
+    /** {@link #face}: a block holding water. */
+    int FACE_WATER = 0;
+    /** {@link #face}: a block holding a fluid other than water. */
+    int FACE_FLUID = 1;
+    /** {@link #face}: air, no fluid. */
+    int FACE_AIR = 2;
+    /** {@link #face}: no fluid, not air, not an opaque full cube: a face beside it shows. */
+    int FACE_OPEN = 3;
+    /** {@link #face}: no fluid, an opaque full cube: a face beside it is hidden. */
+    int FACE_OPAQUE = 4;
+
+    /**
+     * What a face beside the block meets there, as {@link #fluidEmpty}, {@link #water}, {@link #air} and
+     * {@link #opaqueFullCube} together say it: one of the FACE_ values. One question in place of up to four, for
+     * {@link Sight#exposed}'s six sides (M-06k10); a world that reads each block once answers it from one read.
+     */
+    default int face(int x, int y, int z) {
+        if (!fluidEmpty(x, y, z)) return water(x, y, z) ? FACE_WATER : FACE_FLUID;
+        if (air(x, y, z)) return FACE_AIR;
+        return opaqueFullCube(x, y, z) ? FACE_OPAQUE : FACE_OPEN;
+    }
+
     /** Whether the block is a log or wood, of any tree. */
     boolean log(int x, int y, int z);
 

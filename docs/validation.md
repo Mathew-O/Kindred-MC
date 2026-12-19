@@ -127,6 +127,10 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 
 - [M-06i: a tree on land it may not work set aside in its plan](evidence/M-06i.md#a-tree-on-land-it-may-not-work-set-aside-in-its-plan-2026-11-11-claudem06i-refused-logs-1111).
 
+## The sight sweep reads each side of a candidate once (M-06k10) — 19 December 2026 (`claude/m06k10-sight-fluid-1219`)
+
+- [M-06k10](evidence/M-06k10.md): what a player sees shown unchanged. `SightExposedEquivalenceTest` (1,271,808 comparisons against the rule as it was) 2 of 2. `NativeSightFaceGameTests` (real blocks, 4,968 cell-kinds) 3 of 3. `SightTest` and `DiggerTest` pass. The related water and faction classes 18 of 18 ×3. No corpus gate, by the lead's ruling, exposure being unchanged. Spark re-read, seed 101, 8 players, bases off: mean tick 38.0 → 29.4 ms against main `af18c3c6`, one run a side.
+
 ## A player far out in water swims back to the dry ground it last stood on (M-06m3) — 28 November 2026 (`claude/m06m3-swim-back-to-dry-1123`)
 
 - [M-06m3](evidence/M-06m3.md): the fixture (STAGED, asserting the mechanism) stood dry and carried 0 of 3 before, 3 of 3 after, never stood dry unchanged; `DryMemoryTest` 5 of 5; the 12 water classes 20 of 20 ×3; the corpus gate passes (two confirmed scenes cleared), drownings and water loops as the baseline. The shipped pair, one run a side, had no long water spell: no outcome claimed. In progress: a live read of a long spell resolved by a swim back.
