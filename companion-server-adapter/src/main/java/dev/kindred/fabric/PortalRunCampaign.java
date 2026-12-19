@@ -8074,6 +8074,18 @@ final class PortalRunCampaign {
         }
         // Along ground it can walk: straight away into rock or over a drop was refused, or ended a step out (F-25c4dh5).
         away = wayOff(player, away, "back off from " + name);
+        if (wayOffNone) {
+            // No walkable way that gains, and none back the way it came: no back-off, so a mob in reach corners it and it
+            // fights. Before, straight away was walked all the same, into the wall: in a dead end one cell deep a zombie at
+            // its mouth killed the player mid-walk, never struck, 5 of 5 on main (F-25c4dh6). Every decision so changed
+            // says so, once each 200 ticks.
+            if (lastTick - noWayOffToldAt >= NO_WAY_OFF_TELL) {
+                noWayOffToldAt = lastTick;
+                KindredMod.LOGGER.info("{} no walkable way off from {} at {} (F-25c4dh6)", player.getName().getString(), name,
+                        player.getBlockPos().toShortString());
+            }
+            return Optional.empty();
+        }
         // A turned way off is kept short: off the wall, not across the cave with the mob keeping pace and striking.
         boolean turned = wayOffTurned;
         away = away.multiply(turned ? TURNED_REACH : 10);
@@ -8184,6 +8196,11 @@ final class PortalRunCampaign {
     private boolean wayOffTold;
     /** Whether the last way off was turned for ground rather than straight away. */
     private boolean wayOffTurned;
+    /** The last {@link #wayOff} found no walkable heading that gains (with no shooter after it): straight away is returned. */
+    private boolean wayOffNone;
+    /** When the back-off last said it had no walkable way off, and how often it may say so (F-25c4dh6). */
+    private long noWayOffToldAt = Long.MIN_VALUE / 2;
+    static final long NO_WAY_OFF_TELL = 200;
     /**
      * How far a turned back-off aims: in f29e-on-505-echo-43893 a turned back-off at ten carried the player sixteen to
      * twenty blocks across a cave with the zombie keeping pace and striking, where straight away ended at the wall in three
@@ -8199,6 +8216,7 @@ final class PortalRunCampaign {
      */
     private Vec3d wayOff(ServerPlayerEntity player, Vec3d away, String what) {
         wayOffTurned = false;
+        wayOffNone = false;
         // With a shooter after it, no turn: a walk along the turned heading kept it in the line of fire, where main's straight
         // back-off was refused and cover taken (e40c1-eed2dc5-8675309-echo-173225, twice shot in dh5's first gate).
         if (shooterAfter(player)) {
@@ -8212,6 +8230,7 @@ final class PortalRunCampaign {
         var chosen = WayOffHeading.choose(away.x, away.z, i -> walkable(navigator, player, i), spell ? wayOffHeading : -1);
         if (chosen.isEmpty()) {
             wayOffHeading = -1;
+            wayOffNone = true;
             return away.normalize();
         }
         int heading = chosen.getAsInt();
