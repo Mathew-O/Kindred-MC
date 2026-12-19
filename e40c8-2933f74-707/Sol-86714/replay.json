@@ -1,0 +1,509 @@
+{
+  "kind": "death",
+  "player": "Sol",
+  "tick": 86714,
+  "dimension": "minecraft:the_nether",
+  "origin": [
+    45,
+    33,
+    10
+  ],
+  "size": [
+    33,
+    17,
+    33
+  ],
+  "at": [
+    16.437962127258047,
+    8.28543357244616,
+    16.04102649981302
+  ],
+  "yaw": -104.701584,
+  "pitch": 63.719208,
+  "health": 17.54,
+  "food": 15,
+  "saturation": 0.0,
+  "air": 300,
+  "absorption": 0.0,
+  "effects": [],
+  "inventory": [
+    {
+      "slot": 0,
+      "stack": {
+        "id": "minecraft:torch",
+        "count": 1
+      }
+    },
+    {
+      "slot": 1,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 41
+      }
+    },
+    {
+      "slot": 2,
+      "stack": {
+        "id": "minecraft:stone_pickaxe",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 11
+        }
+      }
+    },
+    {
+      "slot": 3,
+      "stack": {
+        "id": "minecraft:stone_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 40
+        }
+      }
+    },
+    {
+      "slot": 4,
+      "stack": {
+        "id": "minecraft:gold_ingot",
+        "count": 3
+      }
+    },
+    {
+      "slot": 5,
+      "stack": {
+        "id": "minecraft:water_bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 6,
+      "stack": {
+        "id": "minecraft:flint_and_steel",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 1
+        }
+      }
+    },
+    {
+      "slot": 7,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 8,
+      "stack": {
+        "id": "minecraft:bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 9,
+      "stack": {
+        "id": "minecraft:rabbit_hide",
+        "count": 3
+      }
+    },
+    {
+      "slot": 10,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 11,
+      "stack": {
+        "id": "minecraft:stick",
+        "count": 25
+      }
+    },
+    {
+      "slot": 12,
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 8
+      }
+    },
+    {
+      "slot": 13,
+      "stack": {
+        "id": "minecraft:iron_ingot",
+        "count": 3
+      }
+    },
+    {
+      "slot": 14,
+      "stack": {
+        "id": "minecraft:gold_nugget",
+        "count": 7
+      }
+    },
+    {
+      "slot": 15,
+      "stack": {
+        "id": "minecraft:spruce_planks",
+        "count": 7
+      }
+    },
+    {
+      "slot": 16,
+      "stack": {
+        "id": "minecraft:flint",
+        "count": 11
+      }
+    },
+    {
+      "slot": 17,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 18,
+      "stack": {
+        "id": "minecraft:ender_pearl",
+        "count": 1
+      }
+    },
+    {
+      "slot": 19,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 20,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 21,
+      "stack": {
+        "id": "minecraft:bone",
+        "count": 2
+      }
+    },
+    {
+      "slot": 22,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 46
+      }
+    },
+    {
+      "slot": 23,
+      "stack": {
+        "id": "minecraft:netherrack",
+        "count": 3
+      }
+    },
+    {
+      "slot": 24,
+      "stack": {
+        "id": "minecraft:coal",
+        "count": 7
+      }
+    },
+    {
+      "slot": 25,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 26,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 27,
+      "stack": {
+        "id": "minecraft:string",
+        "count": 1
+      }
+    },
+    {
+      "slot": 28,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 29,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 31,
+      "stack": {
+        "id": "minecraft:arrow",
+        "count": 2
+      }
+    },
+    {
+      "slot": 32,
+      "stack": {
+        "id": "minecraft:rabbit_foot",
+        "count": 1
+      }
+    },
+    {
+      "slot": 34,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 38,
+      "stack": {
+        "id": "minecraft:iron_chestplate",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 10
+        }
+      }
+    },
+    {
+      "slot": 40,
+      "stack": {
+        "id": "minecraft:shield",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 14
+        }
+      }
+    }
+  ],
+  "selected": 1,
+  "timeOfDay": 14714,
+  "raining": false,
+  "thundering": false,
+  "difficulty": "easy",
+  "goal": "DRAGON",
+  "stage": "End: Fortress: Find a Nether fortress for blazes - Explore east for a fortress",
+  "task": "nothing",
+  "stance": "PRESS_ON",
+  "habits": "[SPARE_PICKAXE]",
+  "cause": "Sol tried to swim in lava",
+  "ticks": 1200,
+  "memory": {
+    "version": 1,
+    "blocked": [
+      {
+        "at": [
+          14,
+          7,
+          17
+        ],
+        "left": 2351
+      }
+    ],
+    "failures": [
+      {
+        "at": [
+          14,
+          7,
+          17
+        ],
+        "n": 1
+      }
+    ],
+    "approaches": [],
+    "unreachable": [],
+    "coverHeld": [],
+    "treesGivenUp": [],
+    "dug": [],
+    "tunnelled": [],
+    "visitedCaves": [],
+    "setAside": [],
+    "known": {
+      "STONE": [
+        [
+          13,
+          5,
+          16
+        ],
+        [
+          14,
+          6,
+          16
+        ]
+      ],
+      "GRAVEL": [
+        [
+          19,
+          0,
+          9
+        ],
+        [
+          4,
+          2,
+          24
+        ],
+        [
+          4,
+          2,
+          25
+        ],
+        [
+          5,
+          2,
+          24
+        ],
+        [
+          5,
+          2,
+          25
+        ],
+        [
+          6,
+          0,
+          0
+        ],
+        [
+          6,
+          2,
+          24
+        ],
+        [
+          6,
+          2,
+          25
+        ],
+        [
+          6,
+          2,
+          26
+        ],
+        [
+          7,
+          2,
+          25
+        ],
+        [
+          8,
+          0,
+          1
+        ],
+        [
+          8,
+          2,
+          25
+        ],
+        [
+          8,
+          2,
+          26
+        ],
+        [
+          9,
+          0,
+          1
+        ],
+        [
+          10,
+          0,
+          2
+        ],
+        [
+          11,
+          0,
+          2
+        ],
+        [
+          12,
+          0,
+          2
+        ],
+        [
+          13,
+          0,
+          2
+        ],
+        [
+          14,
+          0,
+          2
+        ],
+        [
+          15,
+          0,
+          2
+        ],
+        [
+          16,
+          0,
+          6
+        ],
+        [
+          16,
+          0,
+          5
+        ],
+        [
+          17,
+          0,
+          8
+        ],
+        [
+          18,
+          0,
+          9
+        ]
+      ],
+      "CAVE": [
+        [
+          13,
+          6,
+          16
+        ],
+        [
+          14,
+          7,
+          16
+        ]
+      ]
+    },
+    "exploreStalls": 27,
+    "exploreFailures": 16,
+    "stuckSpells": 1,
+    "stuckLevel": 0,
+    "leftOut": 7151
+  },
+  "log": [
+    "[20:52:35] [Server thread/INFO]: Sol native_break COMPLETED [Mine nether gold ore at 29, 49, 20]",
+    "[20:52:37] [Server thread/INFO]: Sol native_goto COMPLETED [Make a way north for a fortress]",
+    "[20:52:37] [Server thread/INFO]: Sol native_goto CANCELLED: A hostile mob is attacking; fight back first [Walk to nether gold ore at 38, 38, 16]",
+    "[20:52:39] [Server thread/INFO]: Sol native_fight COMPLETED [Fight skeleton]",
+    "[20:52:40] [Server thread/INFO]: Sol native_goto COMPLETED [Walk to nether gold ore at 38, 38, 16]",
+    "[20:52:40] [Server thread/INFO]: Sol native_break COMPLETED [Mine nether gold ore at 38, 38, 16]",
+    "[20:52:42] [Server thread/INFO]: Sol native_goto COMPLETED [Walk to the crafting table]",
+    "[20:52:42] [Server thread/INFO]: Sol native_craft COMPLETED [Craft gold ingot from nuggets]",
+    "[20:52:42] [Server thread/INFO]: Sol native_goto COMPLETED [Walk to nether gold ore at 38, 38, 17]",
+    "[20:52:43] [Server thread/INFO]: Sol native_break COMPLETED [Mine nether gold ore at 38, 38, 17]",
+    "[20:52:43] [Server thread/INFO]: Sol native_goto COMPLETED [Pick up gold nugget]",
+    "[20:52:43] [Server thread/INFO]: Sol native_goto COMPLETED [Cut through east for a fortress: advance]",
+    "[20:52:44] [Server thread/INFO]: Sol native_goto COMPLETED [Climb above the lava sea for a fortress]",
+    "[20:52:45] [Server thread/INFO]: Sol native_goto COMPLETED [Make a way east for a fortress: walk on]",
+    "[20:52:45] [Server thread/INFO]: Sol native_goto COMPLETED [Climb above the lava sea for a fortress: walk on]",
+    "[20:52:46] [Server thread/INFO]: Sol native_pillar COMPLETED [Climb above the lava sea for a fortress: pillar up]",
+    "[20:52:46] [Server thread/INFO]: Sol native_stair COMPLETED [Climb above the lava sea for a fortress: stairs up 1]",
+    "[20:52:46] [Server thread/INFO]: Sol native_break CANCELLED: Hazard/threat detected: urgent retreat required [Make a way east for a fortress: dig 59, 40, 27]",
+    "[20:52:46] [Server thread/INFO]: Sol native_lava_escape CANCELLED: The player died [from evaluateEssentialSurvivalCandidates:3836]",
+    "[20:52:46] [Server thread/INFO]: Sol died at 61, 41, 26: Sol tried to swim in lava (tick 86714, day, under cover, hunger 14, armour 6, holding cobbled_deepslate, a shield; doing \"native_lava_escape\" in \"End: Fortress: Find a Nether fortress for blazes - Explore east for a fortress\"; stance PRESS_ON, focus NONE, habits [SPARE_PICKAXE])"
+  ]
+}
