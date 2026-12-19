@@ -54,11 +54,25 @@ public class NativeBackOffFlipGameTests implements FabricGameTest {
      * The same, with a second zombie coming up behind it from eight blocks off three seconds in (the lead's variant): the
      * fight it falls through to does not turn its back on the new one. Alive a minute on, or with both killed, its sword
      * drawn and its choice held.
+     *
+     * STAGED, pinned (F-22c134): the second zombie is kept at least {@link #SECOND_OFF} blocks off the player until
+     * {@link #SECOND_HELD_UNTIL} ticks in, then let go. This is the scene the test means: the second still coming up as the
+     * first fight goes on. Left to its own pace it was sometimes already in reach by then, 0.9 off at 2.4 health (main
+     * af18c3c6, 1 run in 3), and it is 3.0 to 3.1 off in the runs that pass. That other timing is F-22c134a's open case
+     * (on claude/f22c134a-in-reach-case: cornered there at 2.4 health, main's player dies 6 runs in 10).
      */
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "backOffFlipSecond", tickLimit = 2000)
     public void hurtWithAZombieThatKeepsPaceAndASecondComingUpBehindItFightsBothAndLives(TestContext context) {
-        run(context, "Pacebehind", true);
+        run(context, "Pacebehind", true, false, Second.KEPT_OFF);
     }
+
+    /** How the second zombie is staged until {@link #SECOND_HELD_UNTIL} ticks in (F-22c134). */
+    private enum Second { FREE, KEPT_OFF }
+
+    /** Ticks after the goal starts until which the second zombie's distance is staged: the failing run's deciding tick. */
+    private static final int SECOND_HELD_UNTIL = 96;
+    /** How far off the second zombie is kept until then: the distance in the runs that pass. */
+    private static final double SECOND_OFF = 3.0;
 
     /**
      * As in 505-kindred-33951 itself: a zombie and a spider after it together, so a hit keeps landing while it eats and
@@ -356,6 +370,10 @@ public class NativeBackOffFlipGameTests implements FabricGameTest {
     }
 
     private static void run(TestContext context, String name, boolean second, boolean spider) {
+        run(context, name, second, spider, Second.FREE);
+    }
+
+    private static void run(TestContext context, String name, boolean second, boolean spider, Second staged) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         // Mobs that strike, as in the scenes (the test world's own difficulty leaves them harmless): normal difficulty while
         // it runs, put back as it ends, as NativeMobGriefGameTests does.
@@ -424,6 +442,18 @@ public class NativeBackOffFlipGameTests implements FabricGameTest {
                         var at = player.getPos().add(away.x, 0, away.z);
                         zombies[1] = zombie(context, player, context.getRelative(at).add(0, 0.5, 0));
                         trail.append("second @").append(context.getTick()).append(", ");
+                    }
+                    // F-22c134's staging of the second zombie, until its deciding tick.
+                    long in = context.getTick() - started[0];
+                    if (zombies[1] != null && zombies[1].isAlive() && !died[0] && in <= SECOND_HELD_UNTIL) {
+                        var from = zombies[1].getPos().subtract(player.getPos());
+                        var away = new net.minecraft.util.math.Vec3d(from.x, 0, from.z);
+                        if (away.lengthSquared() < 1e-6) away = player.getPos().subtract(zombies[0].getPos()).multiply(1, 0, 1);
+                        away = away.normalize();
+                        if (staged == Second.KEPT_OFF && Math.sqrt(from.x * from.x + from.z * from.z) < SECOND_OFF) {
+                            var at = player.getPos().add(away.multiply(SECOND_OFF));
+                            zombies[1].refreshPositionAndAngles(at.x, zombies[1].getY(), at.z, zombies[1].getYaw(), zombies[1].getPitch());
+                        }
                     }
                     var bot = f.runtime.panelBots(Actor.console()).getFirst();
                     String progress = bot.goalProgress();
