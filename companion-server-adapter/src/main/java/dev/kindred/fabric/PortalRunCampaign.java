@@ -3744,6 +3744,19 @@ final class PortalRunCampaign {
         return smeltItem(body, meat.getItem(), count, "Cook " + count + " " + Registries.ITEM.getId(meat.getItem()).getPath().replace('_', ' '));
     }
 
+    /** The food it holds, as the snapshot counts it ({@link #safeFood}), by item: "3 bread, 1 cooked beef", or "none" (F-25c6j). */
+    static String foodHeld(ServerPlayerEntity player) {
+        var counts = new java.util.LinkedHashMap<String, Integer>();
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            ItemStack stack = inventory.getStack(slot);
+            if (stack.isEmpty() || !stack.contains(DataComponentTypes.FOOD) || !safeFood(stack)) continue;
+            counts.merge(Registries.ITEM.getId(stack.getItem()).getPath().replace('_', ' '), stack.getCount(), Integer::sum);
+        }
+        if (counts.isEmpty()) return "none";
+        return String.join(", ", counts.entrySet().stream().map(e -> e.getValue() + " " + e.getKey()).toList());
+    }
+
     private static boolean safeFood(ItemStack stack) {
         return !stack.isOf(Items.ROTTEN_FLESH) && !stack.isOf(Items.SPIDER_EYE) && !stack.isOf(Items.POISONOUS_POTATO)
                 && !stack.isOf(Items.PUFFERFISH) && !stack.isOf(Items.CHICKEN) && !stack.isOf(Items.CHORUS_FRUIT);
