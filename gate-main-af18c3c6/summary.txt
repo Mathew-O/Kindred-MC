@@ -1,0 +1,20 @@
+main-1 (af18c3c6): full corpus, 123 testcases failed, finished 2026-12-19 07:54 UTC
+main-2 (af18c3c6): full corpus, 126 testcases failed, finished 2026-12-19 08:24 UTC
+main-3 (af18c3c6): full corpus, 113 testcases failed, finished 2026-12-19 08:55 UTC
+
+Deaths (death_count.py):
+main-1.xml: total 86 creeper=3 drowned=9 lava=9 other=1 skeleton=16 spider=6 warden=1 witch=2 zombie=39
+main-2.xml: total 89 creeper=2 drowned=9 lava=9 other=2 skeleton=16 spider=8 warden=1 witch=1 zombie=41
+main-3.xml: total 77 creeper=4 drowned=9 lava=9 other=1 skeleton=14 spider=4 warden=1 witch=1 zombie=34
+kind	main-1.xml	main-2.xml	main-3.xml
+zombie	39	41	34
+skeleton	16	16	14
+drowned	9	9	9
+lava	9	9	9
+spider	6	8	4
+creeper	3	2	4
+witch	2	1	1
+other	1	2	1
+warden	1	1	1
+
+Bar for branches off af18c3c6 or later (LEAD 2026-12-19): lava mean <= main's mean; every other kind's mean <= main's worst run. Run with runCorpus --max-workers=2 under the gate lock, world emptied before each run.
