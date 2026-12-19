@@ -115,7 +115,8 @@ public final class NativeNavigationGameTests implements FabricGameTest {
      * When                 Ticks     Jumps  Max turn  Reversals
      * Before F-10d         166-170   0      67°       6-8
      * At F-10d             113-114   7      7.3°      1
-     * Main 2933f74e        110       7      13.7°     2, with the false stuck re-plan
+     * Main af18c3c6,       110       7      13.7°     2, with the false stuck re-plan
+     *   and 2933f74e
      * F-22c131 (#547)      110       7      13.7°     4
      * </pre>
      * The reversal bound was raised from three to four by the owner's decision on 2026-12-19 (F-22c131): with the false

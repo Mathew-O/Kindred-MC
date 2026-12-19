@@ -67,6 +67,11 @@ public final class NativeLongWalkGameTests implements FabricGameTest {
                     for (int x = (o.getX() - 2) >> 4; x <= (o.getX() + HALL + 2) >> 4; x++) for (int z = (o.getZ() - 3) >> 4; z <= (o.getZ() + 3) >> 4; z++) {
                         world.setChunkForced(x, z, true);
                     }
+                    // Let go as the test ends, passed or failed: a walk ended BLOCKED fails it before its last step.
+                    FixtureGround.whenDone(context, () -> {
+                        for (int x = (o.getX() - 2) >> 4; x <= (o.getX() + HALL + 2) >> 4; x++)
+                            for (int z = (o.getZ() - 3) >> 4; z <= (o.getZ() + 3) >> 4; z++) world.setChunkForced(x, z, false);
+                    });
                     for (int x = -2; x <= HALL + 2; x++) for (int z = -3; z <= 3; z++) for (int y = -1; y <= 5; y++) {
                         boolean shell = Math.abs(z) <= 2 && (y == -1 || y == 4 || Math.abs(z) == 2 || x == -2 || x == HALL + 2);
                         world.setBlockState(o.add(x, y, z), shell ? stone : Blocks.AIR.getDefaultState());
@@ -112,12 +117,7 @@ public final class NativeLongWalkGameTests implements FabricGameTest {
                     context.assertTrue(activity.work().startsWith("Completed native_goto"), "Walked to the end, not blocked: " + activity.work() + ", " + where);
                     context.assertTrue(player.getBlockPos().getSquaredDistance(origin[0].add(HALL, 0, 0)) <= 4, "At the far end: " + where);
                 })
-                .createAndAdd(() -> {
-                    var world = context.getWorld();
-                    for (int x = (origin[0].getX() - 2) >> 4; x <= (origin[0].getX() + HALL + 2) >> 4; x++)
-                        for (int z = (origin[0].getZ() - 3) >> 4; z <= (origin[0].getZ() + 3) >> 4; z++) world.setChunkForced(x, z, false);
-                    f.runtime.stop();
-                })
+                .createAndAdd(() -> f.runtime.stop())
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
