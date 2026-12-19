@@ -499,6 +499,8 @@ final class StrongholdLeg {
     static final String TO_PORTAL = "Walk to the portal";
     /** How far off the portal was when its last leg was given out, or -1 (F-35c). */
     private double portalWalkFrom = -1;
+    /** The step through this portal entry has been logged (F-25c6j): once an entry, cleared on stepping out. */
+    private boolean stepThroughLogged;
 
     /**
      * Into the portal and stand in it until it takes the player across. A portal far off or deep (cast at the lava's
@@ -511,8 +513,19 @@ final class StrongholdLeg {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         if (world.getBlockState(feet).isOf(Blocks.NETHER_PORTAL)) {
+            // What it takes across, once an entry (F-25c6j): its food and saturation and the food it holds. In E-40's
+            // consoles a crossing's food was never logged; three of seven crossings began at food 6 or less or saturation
+            // 0, none was seen to eat after, and all three died within five minutes on the other side.
+            if (!stepThroughLogged) {
+                stepThroughLogged = true;
+                var hunger = player.getHungerManager();
+                KindredMod.LOGGER.info("{} steps through the portal from {}: food {}, saturation {}, food held {} (F-25c6j)",
+                        player.getName().getString(), world.getRegistryKey().getValue().getPath(), hunger.getFoodLevel(),
+                        String.format(java.util.Locale.ROOT, "%.1f", hunger.getSaturationLevel()), PortalRunCampaign.foodHeld(player));
+            }
             return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "4"), PortalRunCampaign.IN_PORTAL));
         }
+        stepThroughLogged = false;
         BlockPos portal = overworld(player) ? overworldPortal : nether(player) ? netherPortal : null;
         if (portal == null || !world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) {
             portal = campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, feet, b -> world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)).orElse(portal);
