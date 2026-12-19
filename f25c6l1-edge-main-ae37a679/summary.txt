@@ -1,0 +1,1 @@
+F-25c6l1 on main ae37a679: NativeBackOffEdgeGameTests (claude/movement-1219-ledge-backoff 5d6e7d3e) x10 as edge-*.xml; REFACTOR's NativeLedgeBackOffGameTests unchanged x10 as ledge-refactor-*.xml. No back-off walk fell; the failures are knockback.
