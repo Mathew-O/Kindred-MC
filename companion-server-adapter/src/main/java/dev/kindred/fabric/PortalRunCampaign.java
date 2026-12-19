@@ -5778,6 +5778,17 @@ final class PortalRunCampaign {
     private Direction notchSide;
     /** The last notch line said, so that each is said once a place (F-22c90). */
     private String notchSaid;
+    /**
+     * The cells whose notch it refused for what rests on them, each said once: moving between two such cells, a player in a
+     * desert scene said its refusals 759 times over three runs (F-22c90). Log only; the refusal itself is as before.
+     */
+    private final Set<Long> notchRefused = new java.util.LinkedHashSet<>() {
+        @Override public boolean add(Long cell) {
+            if (contains(cell)) return false;
+            if (size() >= 256) remove(iterator().next());
+            return super.add(cell);
+        }
+    };
     /** Blocks quick to punch by hand: sand, gravel, dirt, grass, about a second each (F-22c90). */
     private static final float NOTCH_HARDNESS = 0.6f;
 
@@ -5799,6 +5810,7 @@ final class PortalRunCampaign {
             BlockPos landing = feet.offset(notchSide).up();
             if (passable(world, landing) && passable(world, landing.up()) && !passable(world, landing.down())) {
                 digDirection(notchSide);
+                sayNotch(player, "step up onto it, into " + landing.toShortString() + " from " + feet.toShortString());
                 return climb(body, label + ": up onto its notch");
             }
         }
@@ -5809,6 +5821,7 @@ final class PortalRunCampaign {
             BlockPos step = feet.offset(notchSide);
             if (!passable(world, step) && passable(world, step.up()) && passable(world, step.up(2))) {
                 digDirection(notchSide);
+                sayNotch(player, "step on up the bank, into " + step.up().toShortString() + " from " + feet.toShortString());
                 return climb(body, label + ": on up the bank");
             }
         }
@@ -5820,7 +5833,7 @@ final class PortalRunCampaign {
             if (eyeDistance(player, landing) > REACH || blocked(landing) || blocked(step)) continue;
             BlockState top = world.getBlockState(landing);
             if (fallsOn(world, landing)) {
-                sayNotch(player, "refused at " + landing.toShortString() + ": " + Registries.BLOCK.getId(world.getBlockState(landing.up()).getBlock()).getPath() + " over it would come down into the cell it steps into");
+                if (notchRefused.add(landing.asLong())) sayNotch(player, "refused at " + landing.toShortString() + ": " + Registries.BLOCK.getId(world.getBlockState(landing.up()).getBlock()).getPath() + " over it would come down into the cell it steps into");
                 continue;
             }
             if (!passable(world, landing.up(2))) continue;
