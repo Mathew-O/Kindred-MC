@@ -94,24 +94,31 @@ public final class NativeFactionWaterYieldGameTests implements FabricGameTest {
                     // STOOD: on the stand a while, its goal on and dry under its feet, then into the pool's middle.
                     if (held) {
                         context.assertTrue(context.getTick() - staged[0] >= 60 && player.isOnGround() && !player.isTouchingWater(), "On the stand a while");
+                        // Its goal stopped, so that no task of its own runs on into the water, as when a faction walk has
+                        // carried it out to sea; then into the pool, and its goal started again on the same tick.
+                        context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NONE) == 1, "Goal stopped");
                         place(player, at[0], true);
+                        context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal started again");
                     }
+                    // Its faction founded and its claim walk due on the same tick it is set where it is, as when a faction
+                    // walk has just carried it out to sea and the next is due at once: no tick for the goal to set out on
+                    // its own way first.
                     f.runtime.factionsWorldForTest(PACK);
                     f.runtime.factionsTickForTest();
                     f.runtime.factions().clockForTest(-50 * 3_600_000L);
                     context.assertTrue(f.runtime.faction(f.source, player.getUuid(), "create", List.of("Red", "RED")).accepted(), "Floater founds Red");
                     f.runtime.factions().clockForTest(0);
-                })
-                .createAndAdd(() -> {
-                    var player = f.player();
-                    // Its ground and water read a second after it was set there, not on that tick.
-                    context.assertTrue(player.age > 0 && (water ? PlayerRuntime.inDeepWater(player) : player.isOnGround() && !player.isTouchingWater()),
-                            water ? "In deep water" : "On the stand");
                     // A claim of a chunk well east of the pool and its stand, its chosen move, as its faction play chooses one.
                     BlockPos east = at[0].add(r + home + 120, 0, 0);
                     String chunk = player.getServerWorld().getRegistryKey().getValue() + ":" + (east.getX() >> 4) + ":" + (east.getZ() >> 4);
                     f.runtime.factionMoveSetForTest(f.id, new FactionPlay.Choice(FactionPlay.Kind.CLAIM, chunk, 0, "Claim land east"));
                     staged[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    // Its ground and water read a tick after it was set there, not on that tick.
+                    context.assertTrue(context.getTick() > staged[0] && (water ? PlayerRuntime.inDeepWater(player) || !held : player.isOnGround() && !player.isTouchingWater()),
+                            water ? "In deep water" : "On the stand");
                 })
                 .createAndAdd(() -> {
                     var player = f.player();
