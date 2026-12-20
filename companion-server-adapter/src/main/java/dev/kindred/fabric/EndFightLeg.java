@@ -175,13 +175,12 @@ final class EndFightLeg {
         EnderDragonEntity dragon = dragon(world);
         if (dragon != null) dragonSeen = true;
         boolean exit = exitPortal(player).isPresent();
-        // The dragon's death as it perceives it (F-22c135h): its exit portal seen, or the dragon seen in its death throes
-        // (in reach of its eyes, the beams that break from it are plain across the island). On main the portal's blocks
-        // were read at the island's middle, seen or not, and only they told it the dragon was dead.
-        if (dragonSeen && dragon == null && !deathWatched
-                && !world.getEntitiesByClass(EnderDragonEntity.class, player.getBoundingBox().expand(DEATH_SEEN), d -> d.ticksSinceDeath > 0).isEmpty()) {
+        // The dragon's death as it perceives it (F-22c135h): its exit portal seen, or the fight's health bar, shown to it,
+        // at nothing. On main the portal's blocks were read at the island's middle, seen or not, and only they told it the
+        // dragon was dead.
+        if (dragonSeen && dragon == null && !deathWatched && deathShown(player)) {
             deathWatched = true;
-            KindredMod.LOGGER.info("{} saw the dragon die (F-22c135h)", player.getName().getString());
+            KindredMod.LOGGER.info("{} shown the dragon's bar at nothing: the dragon dead (F-22c135h)", player.getName().getString());
         }
         if (dragonSeen && dragon == null && (exit || deathWatched)) dragonKilled = true;
         int dragonHealth = dragon == null ? 0 : Math.round(dragon.getHealth());
@@ -284,8 +283,17 @@ final class EndFightLeg {
         return dragons.isEmpty() ? null : dragons.getFirst();
     }
 
-    /** How far off it sees the dragon's death throes (F-22c135h): the island's reach and the sky over it. */
-    private static final double DEATH_SEEN = 160;
+    /**
+     * Whether the dragon fight's health bar, as shown to it, stands at nothing (F-22c135h): it is among the bar's players
+     * (vanilla shows the bar to players in the fight's area) and the bar's health is 0, as it is through the dragon's
+     * death throes. What a human in the fight is shown, whatever its line of sight.
+     */
+    static boolean deathShown(ServerPlayerEntity player) {
+        var fight = player.getServerWorld().getEnderDragonFight();
+        if (fight == null) return false;
+        var bar = ((dev.kindred.fabric.mixin.DragonFightBarAccessor) fight).kindred$bossBar();
+        return bar.getPlayers().contains(player) && bar.getPercent() <= 0;
+    }
     /** The sight lines a look at the fountain casts at most (F-22c135h). */
     private static final int EXIT_RAYS = 4;
 
