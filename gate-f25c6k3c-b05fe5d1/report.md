@@ -1,0 +1,98 @@
+# Failure corpus on b05fe5d11 (main 8b9e74ad4, the merge-base with origin/main): 319 of 472 scenes pass (67.6%) over 3 runs
+
+Passing 319, failing 79, intermittent 74 (an intermittent scene passed some runs and failed others; it is not counted as a pass).
+
+| Class | Pass | Intermittent | Fail | Scenes |
+| --- | --- | --- | --- | --- |
+| death: zombie | 75 | 27 | 25 | 127 |
+| death: skeleton | 55 | 13 | 9 | 77 |
+| death: drowned | 27 | 2 | 8 | 37 |
+| stuck: hemmed in | 21 | 3 | 8 | 32 |
+| stuck: busy-work loop | 25 | 1 | 2 | 28 |
+| death: spider | 14 | 8 | 1 | 23 |
+| stuck: mining for a find | 12 | 4 | 2 | 18 |
+| death: lava | 8 | 2 | 8 | 18 |
+| stuck: hole or pit | 11 | 2 | 2 | 15 |
+| stuck: no walkable route | 8 | 3 | 2 | 13 |
+| death: creeper | 9 | 2 | 2 | 13 |
+| stuck: water loop | 3 | 1 | 6 | 10 |
+| death: fell | 9 | 1 | 0 | 10 |
+| death: suffocation | 9 | 1 | 0 | 10 |
+| death: husk | 4 | 2 | 0 | 6 |
+| death: other | 3 | 1 | 0 | 4 |
+| death: slime | 3 | 0 | 0 | 3 |
+| death: cave spider | 2 | 0 | 1 | 3 |
+| death: phantom | 2 | 1 | 0 | 3 |
+| death: enderman | 3 | 0 | 0 | 3 |
+| death: witch | 2 | 0 | 1 | 3 |
+| stuck: refused target repeated | 2 | 0 | 0 | 2 |
+| stuck: waiting for daylight or a teammate | 1 | 0 | 1 | 2 |
+| death: polar bear | 2 | 0 | 0 | 2 |
+| waking: its death in the box | 2 | 0 | 0 | 2 |
+| death: warden | 0 | 0 | 1 | 1 |
+| death: zombie villager | 1 | 0 | 0 | 1 |
+| death: fire | 1 | 0 | 0 | 1 |
+| blocked: reconciliation, a falling block | 1 | 0 | 0 | 1 |
+| stuck: ledge, aquifer side | 1 | 0 | 0 | 1 |
+| death: badly hurt, the hungry climb dug on with a zombie in reach | 1 | 0 | 0 | 1 |
+| death: stray | 1 | 0 | 0 | 1 |
+| waking: its death outside the box | 1 | 0 | 0 | 1 |
+
+| Kind | Pass | Intermittent | Fail | Scenes |
+| --- | --- | --- | --- | --- |
+| death | 230 | 60 | 56 | 346 |
+| fixture | 3 | 0 | 0 | 3 |
+| respawn | 3 | 0 | 0 | 3 |
+| stuck | 83 | 14 | 23 | 120 |
+
+| Mode | Pass | Intermittent | Fail | Scenes | Pass rate |
+| --- | --- | --- | --- | --- | --- |
+| factions | 53 | 14 | 6 | 73 | 72.6% |
+| survival | 266 | 60 | 73 | 399 | 66.7% |
+
+Waking scenes, its armour back on at the budget's end (reported, not the pass), by run: 2 of 3, 1 of 3, 1 of 3
+
+Replay players still acting after their own batch, by run: 0, 1, 0 (should be 0)
+
+Staged scenes (contract fixtures run as scenes):
+- f-25c4bp1-gravel-707: pass (NativeBreakOutcomeGameTests.aBlockThatFallsFromItsCellBeforeItsBreakWhileSomethingIsPickedUpLeavesNoBreakToReconcile)
+- f-25c4cp-ledge-505: pass (NativeCavernLedgeGameTests.onACavernsLedgeWithAnAquiferBehindItItGetsOffTheLedge)
+- f-25c4dd-cornered-starving: pass (NativePortalCampaignGameTests.badlyHurtAndStarvingWithAZombieOnItItStopsItsClimbAndFights)
+
+Baseline: 3354cb33 over 3 runs.
+
+Flagged: passing on the baseline, now failing in 2 or more of 3 run(s): 4 — e40a15-dbf4e5c-8675309-echo-87839, e40a17-7bc5b42-8675309-sol-7023, e40c1-eed2dc5-101-echo-59004, f29e-on-891567637-kindred-93075
+Known intermittent among the flagged (expected; the rule is unchanged): 3 — e40a17-7bc5b42-8675309-sol-7023 (added 2026-11-23 at the 3354cb33 re-baseline (LOOPS): it passed all 3 of that baseline's runs, and the 16cb7a2 baseline counts it intermittent (it failed some of its 6 runs)); e40c1-eed2dc5-101-echo-59004 (added 2026-11-23 at the 3354cb33 re-baseline (LOOPS): it passed all 3 of that baseline's runs, and the 16cb7a2 baseline counts it intermittent (it failed some of its 6 runs)); f29e-on-891567637-kindred-93075 (added 2026-11-23 at the 3354cb33 re-baseline (LOOPS): it passed all 3 of that baseline's runs, and the 16cb7a2 baseline counts it intermittent (it failed some of its 6 runs))
+Confirmed (blocks): 0
+Cleared: 4 — e40a15-dbf4e5c-8675309-echo-87839 (branch failed 1 of 3, main passed 3 of 3); e40a17-7bc5b42-8675309-sol-7023 (branch failed 2 of 3, main passed 1 of 3); e40c1-eed2dc5-101-echo-59004 (branch failed 2 of 3, main passed 1 of 3); f29e-on-891567637-kindred-93075 (branch failed 0 of 3, main passed 3 of 3)
+Gate: passes
+Newly passing against the baseline: 29 — diag-factions303-079bdc2-303-echo-27140, diag-holepit-079bdc2-202-echo-80627, diag-holepit-079bdc2-8675309-echo-34560, e40a13-fe2ba3b-101-echo-5287, e40a16-922f4fd-505-kindred-76363, e40a17-7bc5b42-707-sol-48263, e40a17-7bc5b42-8675309-sol-38092, e40a20-79a9aad-101-sol-26800, e40a20-79a9aad-202-echo-110820, e40a20-79a9aad-202-kindred-57987, e40a20-79a9aad-20261030-kindred-131420, e40a20-79a9aad-505-echo-52752, e40a20-79a9aad-505-kindred-8833, e40a20-79a9aad-707-echo-80020, e40a20-79a9aad-707-kindred-42100, e40a20-79a9aad-8675309-kindred-119960, e40a20-79a9aad-8675309-kindred-130860, e40a20-79a9aad-8675309-kindred-90640, e40a22-d2389c9-202-kindred-48843, e40a23-3115b1c-101-sol-87674, e40c4-b23acc0-303-kindred-235741, f29e-on-4h-202-sol-244548, f29e-on-4h-707-kindred-222518, f29e-on-4h-8675309-kindred-20101, f29e-on-4h-8675309-kindred-31280, factions-e40a16seeds-b7b4bec-20261030-echo-41484, factions-e40a16seeds-b7b4bec-20261030-sol-120608, factions-e40a16seeds-b7b4bec-31102026-kindred-17463, factions-e40a16seeds-b7b4bec-707-sol-44222
+
+Corpus world before each run (emptied every time):
+- results-1: corpus world held 0 MB; emptied
+- results-2: corpus world held 454 MB; emptied
+- results-3: corpus world held 454 MB; emptied
+- confirm-branch-1.1: corpus world held 453 MB; emptied
+- confirm-branch-1.2: corpus world held 13 MB; emptied
+- confirm-branch-1.3: corpus world held 10 MB; emptied
+- confirm-branch-1.4: corpus world held 10 MB; emptied
+- confirm-branch-2.1: corpus world held 12 MB; emptied
+- confirm-branch-2.2: corpus world held 12 MB; emptied
+- confirm-branch-2.3: corpus world held 12 MB; emptied
+- confirm-branch-2.4: corpus world held 13 MB; emptied
+- confirm-branch-3.1: corpus world held 12 MB; emptied
+- confirm-branch-3.2: corpus world held 12 MB; emptied
+- confirm-branch-3.3: corpus world held 11 MB; emptied
+- confirm-branch-3.4: corpus world held 10 MB; emptied
+- confirm-main-1.1: corpus world held 0 MB; emptied
+- confirm-main-1.2: corpus world held 12 MB; emptied
+- confirm-main-1.3: corpus world held 11 MB; emptied
+- confirm-main-1.4: corpus world held 13 MB; emptied
+- confirm-main-2.1: corpus world held 12 MB; emptied
+- confirm-main-2.2: corpus world held 12 MB; emptied
+- confirm-main-2.3: corpus world held 10 MB; emptied
+- confirm-main-2.4: corpus world held 11 MB; emptied
+- confirm-main-3.1: corpus world held 12 MB; emptied
+- confirm-main-3.2: corpus world held 12 MB; emptied
+- confirm-main-3.3: corpus world held 12 MB; emptied
+- confirm-main-3.4: corpus world held 10 MB; emptied
