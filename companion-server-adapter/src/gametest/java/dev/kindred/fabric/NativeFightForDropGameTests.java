@@ -29,7 +29,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * spawner") had no count; on the way to the End the campaign's watchdog is off. Now the leg's clock
  * ({@link LegHeadwayClock}) counts them: headway is a rod (a pearl or eye) newly held or a blow that takes the mob
  * fought to a new low, one clock an item and dimension; a spell sets aside the spawner waited by (for the session) and
- * the mobs fought or closed on (until one comes within the fight's reach from beyond it).
+ * the mobs fought or closed on (until one's health falls, from any blow: the lead's ruling D).
  *
  * STAGED, every case: across on its own End goal through a lit portal, stocked as
  * {@link NativeStrongholdGameTests#stockedForTheNether} stocks it; in the Nether a closed hall built round where it came
@@ -50,10 +50,20 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
     static final int ISLAND = 4;
     /** Ticks after the first spell before a wait or close counts against it: the progress line is a plan pass behind it. */
     static final int GRACE = 200;
-    /** The blaze, east of its feet and three up, over the lava: beyond the fight's reach, within the plan's sight (32). */
+    /**
+     * The blaze, east of its feet and three up, over the islet: within the fight's reach (24), with ground it sees within
+     * strike range of it (F-25c6m2's {@code strikeGround}), so its plan asks "Fight blaze", pass after pass, and the fight
+     * can never get there. On main from F-25c6m2 on a blaze over open lava is neither fought nor closed on, and one beyond
+     * reach over ground it cannot get to is closed on until the stands are found unreachable: those end of themselves.
+     */
+    static final int NEAR = 16;
+    /**
+     * The islet under the blaze, this far out each way from its column: netherrack (ground it sees; a sight line passes
+     * through barrier), across the lava from the island, no way there.
+     */
+    static final int ISLET = 3;
+    /** The drifting case: the blaze taken out of the fight's reach, over open lava, then back over the islet. */
     static final int FAR = 28;
-    /** The drifting case: the blaze brought within the fight's reach, still over the lava, never to be struck there. */
-    static final int DRIFT_IN = 16;
     /** The drifting, struck and fresh cases: what each stages, this long after the first spell (the drift for this long). */
     static final int DRIFT_AT = 1200, DRIFT_FOR = 600;
     /** The struck case: what the staged blow takes off the blaze set aside. */
@@ -69,9 +79,10 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
     static final int SPAWNER_HALL = 12, SPAWNER_ROOF = 7, SPAWNER_OFF = 6, CAP = 4;
 
     /**
-     * A blaze it sees across a lava moat it cannot cross, held there (STAGED: its AI off, nothing in its kit to bridge
-     * with). Asked: a stuck spell in the fight for blaze rods within {@link #FIRST} ticks of the blaze being set; then, two
-     * more clocks, that one spell only, the blaze set aside once, one move elsewhere, no close on it again; never struck.
+     * A blaze it sees across a lava moat it cannot cross, {@value #NEAR} off over an islet it cannot get to, held there
+     * (STAGED: its AI off, nothing in its kit to bridge with). Asked: a stuck spell in the fight for blaze rods within
+     * {@link #FIRST} ticks of the blaze being set; then, two more clocks, that one spell only, the blaze set aside once,
+     * one move elsewhere, no fight or close on it again; never struck.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fightForRodsMoat", tickLimit = TICKS)
     public void aBlazeItCanNeverGetAtEndsInOneStuckSpell(TestContext context) {
@@ -79,9 +90,10 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
     }
 
     /**
-     * As the moat case, the blaze brought within the fight's reach ({@value #DRIFT_IN} off) {@value #DRIFT_AT} ticks after
-     * the first spell for {@value #DRIFT_FOR}, still over the lava, then back. The fight is melee only: in its reach is not
-     * where it can strike. Asked (the lead's ruling D): not taken up as it comes in; over the two clocks, one spell only.
+     * As the moat case, the blaze taken out of the fight's reach ({@value #FAR} off, over open lava) {@value #DRIFT_AT}
+     * ticks after the first spell for {@value #DRIFT_FOR}, then back within it over the islet. The fight is melee only: in
+     * its reach is not where it can strike. Asked (the lead's ruling D): not taken up as it comes back in; over the two
+     * clocks, one spell only.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fightForRodsDrift", tickLimit = TICKS)
     public void aBlazeDriftingIntoReachOverLavaIsNotTakenUpAgain(TestContext context) {
@@ -194,10 +206,15 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
                     for (int slot = 0; slot < inventory.size(); slot++) {
                         if (inventory.getStack(slot).isOf(net.minecraft.item.Items.COBBLESTONE)) inventory.setStack(slot, ItemStack.EMPTY);
                     }
-                    // A barrier hall, its floor lava but for the island it stands on: no brick, so no fortress.
+                    // A barrier hall, its floor lava but for the island it stands on and the islet under the blaze: no brick,
+                    // so no fortress.
                     BlockPos feet = at[0] = NetherHall.build(context, player, MOAT_HALL, MOAT_ROOF, 2, Blocks.BARRIER.getDefaultState(),
-                            (x, y, z) -> y == -1 && (Math.abs(x) > ISLAND || Math.abs(z) > ISLAND) ? Blocks.LAVA.getDefaultState() : null, false);
-                    blaze[0] = blaze(context, nether, feet, FAR, 3);
+                            // The island's and the islet's floor netherrack, ground it can see (a sight line passes through
+                            // barrier): F-25c6m2 fights a blaze only over ground it sees within strike range.
+                            (x, y, z) -> y != -1 ? null
+                                    : Math.abs(x - NEAR) <= ISLET && Math.abs(z) <= ISLET || Math.abs(x) <= ISLAND && Math.abs(z) <= ISLAND
+                                    ? Blocks.NETHERRACK.getDefaultState() : Blocks.LAVA.getDefaultState(), false);
+                    blaze[0] = blaze(context, nether, feet, NEAR, 3);
                     spellsBefore[0] = f.runtime.campaignForTest(f.id).stuckSpells();
                     ticks[0] = 0;
                     context.runAtEveryTick(() -> {
@@ -209,7 +226,7 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
                             return;
                         }
                         clearMobs(pl.getServerWorld(), at[0], MOAT_HALL, blaze[0], blaze[1]);
-                        boolean closing = progress(f).contains(" - Close on the blaze");
+                        boolean closing = progress(f).contains(" - Close on the blaze") || progress(f).contains(" - Fight blaze");
                         if (first[0] < 0) {
                             if (closing) closesBefore[0]++;
                             return;
@@ -219,8 +236,8 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
                         switch (mode) {
                             case HELD -> { }
                             case DRIFT -> {
-                                // STAGED: brought within the fight's reach for a while, still over the lava, then back.
-                                double x = since >= DRIFT_AT && since < DRIFT_AT + DRIFT_FOR ? DRIFT_IN : FAR;
+                                // STAGED: taken out of the fight's reach for a while, over open lava, then back over the islet.
+                                double x = since >= DRIFT_AT && since < DRIFT_AT + DRIFT_FOR ? FAR : NEAR;
                                 if (since == DRIFT_AT) staged[0]++;
                                 if (blaze[0].isAlive() && Math.abs(blaze[0].getX() - (at[0].getX() + 0.5 + x)) > 0.1) {
                                     blaze[0].refreshPositionAndAngles(at[0].getX() + 0.5 + x, at[0].getY() + 3, at[0].getZ() + 0.5, 0, 0);
@@ -254,7 +271,7 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     context.assertTrue(f.player() != null, "Its body still there, " + ticks[0] + " ticks after the blaze");
-                    context.assertTrue(rodSpells(lines, name) > 0, "A stuck spell in the fight for blaze rods, the blaze " + FAR + " off across the lava, within "
+                    context.assertTrue(rodSpells(lines, name) > 0, "A stuck spell in the fight for blaze rods, the blaze " + NEAR + " off across the lava, within "
                             + FIRST + " ticks: " + ticks[0] + " so far, lines " + lines + " - " + progress(f));
                     first[0] = ticks[0];
                 })
@@ -268,7 +285,7 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
                     long spells = rodSpells(lines, name);
                     float health = blaze[0].getHealth(), max = blaze[0].getMaxHealth();
                     KindredMod.LOGGER.info("Blaze spells ({}, {}): first at {} ticks of the blaze, watched {} more; {} spell(s), {} counted in stuckSpells, "
-                                    + "{} set aside, {} taken up, {} move(s) elsewhere, {} staged; {} close pass(es) before the first spell, {} after its grace; "
+                                    + "{} set aside, {} taken up, {} move(s) elsewhere, {} staged; {} fight or close pass(es) before the first spell, {} after its grace; "
                                     + "the blaze set aside at {} of {}; fresh blazes {}, {} of them hurt, a rod held {} ticks after the first spell; lines {}",
                             name, mode, first[0], ticks[0] - first[0], spells, counted, setAside, takenUp, rescues, staged[0], closesBefore[0], closesAfter[0], health, max,
                             fresh[0], freshHurt[0], rodAt[0], lines);
@@ -279,7 +296,7 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
                         case HELD, DRIFT -> {
                             context.assertTrue(spells == 1, "One spell in the fight for blaze rods over the two clocks: " + lines);
                             context.assertTrue(takenUp == 0, "Not taken up: its health never fell, " + health + " of " + max);
-                            context.assertTrue(closesAfter[0] == 0, "No close on the blaze set aside: " + closesAfter[0] + " pass(es)");
+                            context.assertTrue(closesAfter[0] == 0, "No fight or close on the blaze set aside: " + closesAfter[0] + " pass(es)");
                             context.assertTrue(health >= max, "Never struck: " + health + " of " + max);
                         }
                         case STRUCK -> context.assertTrue(takenUp == 1, "Taken up again once its health fell: " + takenUp + " time(s), " + lines);
