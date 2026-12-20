@@ -112,7 +112,10 @@ public final class NativeMarketGameTests implements FabricGameTest {
                     // The intent's write can already be done when its callback is attached, and the sale then settles at
                     // once, inside sell, before anyone could leave: whole the other way (sold, paid exactly). Otherwise
                     // the seller is gone before the intent is written: the sale must not happen, and nothing may move.
-                    settledFirst[0] = !replies.isEmpty();
+                    // Settled is told from the seller's stacks, never from a reply: a sale settled inside sell takes the
+                    // ingots at once and says "Sold" only once the seller's file is written, a tick or more later
+                    // (M-06g3; "Cancelled: [Sold for 306.68 coins]", #599's run 50680833995).
+                    settledFirst[0] = cleo[0].getInventory().count(Items.IRON_INGOT) == 0;
                     server.getPlayerManager().remove(cleo[0]);
                 })
                 .createAndAdd(() -> {
