@@ -1,0 +1,157 @@
+package dev.kindred.fabric;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * In plain terms: on the way to the End, a player whose walk to its portal stops getting any nearer is counted stuck
+ * after three minutes of trying, and only then: a detour, a wait, a meal or a fight on the way never counts against it.
+ *
+ * Technical: F-25c6k3 (slice b; the lead's four traces). {@link LegHeadwayClock} on scripted distance traces, one pass
+ * every {@code STEP} ticks, the bound {@link PortalRunCampaign#STUCK_TICKS} (3,600).
+ */
+class LegHeadwayClockTest {
+    private static final long BOUND = PortalRunCampaign.STUCK_TICKS;
+    private static final long STEP = 20;
+    private static final String WALK = "the walk to the portal 100, 64, 0 overworld";
+
+    /** Passes at the walk, {@code off} each, for {@code ticks} ticks; true if a spell came due on any of them. */
+    private static boolean walk(LegHeadwayClock clock, double off, long ticks) {
+        boolean spell = false;
+        for (long t = 0; t < ticks; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(WALK, off, false);
+            spell |= clock.spell(BOUND);
+        }
+        return spell;
+    }
+
+    @Test
+    void aDetourWithNoNewBestForLessThanTheBoundThenHeadwayIsNoSpell() {
+        var clock = new LegHeadwayClock();
+        clock.pass(WALK, 40, false);
+        assertFalse(walk(clock, 41, 3000), "3,000 ticks round an obstacle, no nearer than its best");
+        assertEquals(3000, clock.worked());
+        assertFalse(walk(clock, 39.4, STEP), "a new best 0.6 nearer");
+        assertEquals(0, clock.worked(), "headway: the clock back to 0");
+        assertFalse(walk(clock, 41, 3000), "another detour, under the bound again");
+    }
+
+    @Test
+    void noNewBestForTheBoundIsASpell() {
+        var clock = new LegHeadwayClock();
+        clock.pass(WALK, 40, false);
+        assertFalse(walk(clock, 40, BOUND - STEP), "not yet");
+        assertTrue(walk(clock, 40, 2 * STEP), "past 3,600 ticks with no headway: a spell");
+        clock.spellCounted(40);
+        assertEquals(0, clock.worked(), "counted, the clock starts again");
+        assertFalse(clock.spell(BOUND));
+    }
+
+    @Test
+    void aGainOfLessThanHalfABlockFromItsBestIsNoHeadway() {
+        var clock = new LegHeadwayClock();
+        clock.pass(WALK, 40, false);
+        boolean spell = false;
+        // Edging 0.4 nearer and back, again and again: never 0.5 below the best.
+        for (int i = 0; i * 2 * STEP <= BOUND + 4 * STEP; i++) {
+            spell |= walk(clock, 39.6, STEP);
+            spell |= walk(clock, 40, STEP);
+        }
+        assertTrue(spell, "0.4 nearer, again and again, is no headway");
+        assertEquals(40, clock.best(), 0, "its best never moved");
+    }
+
+    @Test
+    void steadyGainsAddUpAgainstTheBest() {
+        // A 0.4 gain a pass that keeps going is ground made: it is measured against the best, not the last pass, so the
+        // second 0.4 is 0.8 below the best and headway.
+        var clock = new LegHeadwayClock();
+        clock.pass(WALK, 40, false);
+        double off = 40;
+        boolean spell = false;
+        for (long t = 0; t <= 2 * BOUND; t += STEP) {
+            off -= 0.4;
+            spell |= walk(clock, off, STEP);
+        }
+        assertFalse(spell, "a steady walk in is never stuck");
+    }
+
+    @Test
+    void crossingThePortalsNearReachBothWaysIsOneClockNeverReset() {
+        var clock = new LegHeadwayClock();
+        clock.pass(WALK, 8, false);
+        assertFalse(walk(clock, 5.5, STEP), "in past PORTAL_NEAR (6): a new best, 2.5 nearer");
+        assertEquals(0, clock.worked());
+        boolean spell = false;
+        // Out past 6 and back in, never nearer than 5.5: the key is the same walk on both sides, so no reset.
+        for (long t = 0; t <= BOUND + 4 * STEP; t += 4 * STEP) {
+            spell |= walk(clock, 6.5, 2 * STEP);
+            spell |= walk(clock, 5.6, 2 * STEP);
+        }
+        assertTrue(spell, "one clock across the near reach, both ways: the spell comes due");
+        assertEquals(WALK, clock.key());
+        assertEquals(5.5, clock.best(), 0);
+    }
+
+    @Test
+    void anotherStepOfThePlanPausesTheClockAndKeepsItsBest() {
+        var clock = new LegHeadwayClock();
+        clock.pass(WALK, 40, false);
+        walk(clock, 40, 3000);
+        // Gathering for the way, a follow-up gate: passes with no step of the walk's.
+        for (long t = 0; t < 20_000; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(null, 0, false);
+        }
+        // The interval right after its last pass at the walk was the walk's; nothing after it.
+        assertEquals(3000 + STEP, clock.worked(), "paused, not counted and not reset");
+        assertEquals(40, clock.best(), 0);
+        assertTrue(walk(clock, 40, 700), "back at the walk, the same clock: 600 more is past the bound");
+    }
+
+    @Test
+    void timeSpentOnATaskOfItsOwnIsNotTheWalks() {
+        var clock = new LegHeadwayClock();
+        clock.pass(WALK, 40, false);
+        walk(clock, 40, 3000);
+        // Eating or a fight under the arbiter between two passes at the walk: that interval is not counted.
+        clock.elsewhere();
+        clock.elapsed(5000);
+        assertEquals(3000, clock.worked());
+        clock.pass(WALK, 40, false);
+        assertFalse(clock.spell(BOUND));
+    }
+
+    @Test
+    void aWaitIsTimedForItsLineOnceAndNeverCounted() {
+        var clock = new LegHeadwayClock();
+        clock.pass(WALK, 40, false);
+        walk(clock, 40, 1000);
+        boolean logged = false;
+        int lines = 0;
+        for (long t = 0; t < 3 * BOUND; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(WALK, 40, true);
+            assertFalse(clock.spell(BOUND), "a wait is never a spell");
+            if (clock.waitToLog(BOUND)) lines++;
+        }
+        assertEquals(1, lines, "its line once past 3,600 ticks");
+        // The interval right after its last pass at the walk was the walk's; nothing of the wait.
+        assertEquals(1000 + STEP, clock.worked(), "the wait not counted");
+    }
+
+    @Test
+    void anotherPortalOrDimensionStartsAfresh() {
+        var clock = new LegHeadwayClock();
+        clock.pass(WALK, 40, false);
+        walk(clock, 40, 3000);
+        clock.elapsed(STEP);
+        clock.pass("the walk to the portal 12, 70, 0 the_nether", 60, false);
+        assertEquals(0, clock.worked());
+        assertEquals(60, clock.best(), 0);
+    }
+}

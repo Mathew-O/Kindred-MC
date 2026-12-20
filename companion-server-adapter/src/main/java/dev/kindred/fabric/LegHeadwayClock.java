@@ -1,0 +1,104 @@
+package dev.kindred.fabric;
+
+/**
+ * In plain terms: on the way to the End, how long the step under way has gone without getting any nearer (F-25c6k3).
+ * The campaign's watchdog is off for the whole leg; this is the leg's own. A step with somewhere to get to says on every
+ * pass what it is getting to and how far off it is; time spent working at it with no new best distance is time stuck.
+ *
+ * Technical: F-25c6k3 (slices a and b). Pure: no Minecraft object. {@link #pass} is called once a planning pass with
+ * the step's key (what it is getting to, in which dimension: the walk to a portal keeps one key on both sides of the
+ * near walk's reach, so crossing it neither starts a second clock nor resets this one), its distance, and whether it is
+ * waiting; {@link #elapsed} credits the game time since the last pass to what that pass was doing. Time is credited to
+ * the clock only while the last pass was working at the step and nothing else ran in between ({@link #elsewhere}): a
+ * task of the runtime's own (eating, a fight under the arbiter) or another step of the plan (gathering for the way,
+ * the follow-up gates) pauses it, never resets it. A wait (in the portal, dug in for the night, a passive step) is
+ * timed apart, for the log only.
+ */
+final class LegHeadwayClock {
+    /** How much nearer than its best a step must get for headway: a new best at least this far below the last one. */
+    static final double HEADWAY = 0.5;
+
+    private String key;
+    private double best = Double.MAX_VALUE;
+    private long worked;
+    private long waited;
+    private boolean waitLogged;
+    private boolean working;
+    private boolean waiting;
+    private boolean elsewhere;
+
+    /**
+     * A pass at the step {@code key}, {@code off} from what it is getting to: a new key starts afresh, and a new best at
+     * least {@link #HEADWAY} below the last is headway, the clock back to 0. A wait never moves the best. A null key is
+     * a pass with no such step (another step of the plan): it pauses the clock, which keeps its key and best.
+     */
+    void pass(String key, double off, boolean waiting) {
+        this.elsewhere = false;
+        if (key == null) {
+            this.working = false;
+            this.waiting = false;
+            return;
+        }
+        if (!key.equals(this.key)) {
+            this.key = key;
+            this.best = off;
+            this.worked = 0;
+            this.waited = 0;
+            this.waitLogged = false;
+        } else if (!waiting && off <= best - HEADWAY) {
+            this.best = off;
+            this.worked = 0;
+        }
+        this.working = !waiting;
+        this.waiting = waiting;
+    }
+
+    /** The game time since the last pass, credited to what that pass was doing unless something else ran meanwhile. */
+    void elapsed(long ticks) {
+        if (ticks <= 0 || elsewhere) return;
+        if (working) worked += ticks;
+        else if (waiting) waited += ticks;
+    }
+
+    /** Something other than the step ran since the last pass (the runtime's own task, a fight): that time is not the step's. */
+    void elsewhere() {
+        elsewhere = true;
+    }
+
+    /** The step has gone {@code bound} ticks of work with no headway. */
+    boolean spell(long bound) {
+        return working && worked > bound;
+    }
+
+    /** A spell was counted: the clock starts again from where it stands. */
+    void spellCounted(double off) {
+        worked = 0;
+        best = off;
+    }
+
+    /** True once a key, when a wait has gone past {@code bound}: the wait is logged, never counted. */
+    boolean waitToLog(long bound) {
+        if (!waiting || waitLogged || waited <= bound) return false;
+        waitLogged = true;
+        return true;
+    }
+
+    /** Off the leg (another goal, the leg not under way): everything forgotten. */
+    void reset() {
+        key = null;
+        best = Double.MAX_VALUE;
+        worked = 0;
+        waited = 0;
+        waitLogged = false;
+        working = false;
+        waiting = false;
+        elsewhere = false;
+    }
+
+    String key() { return key; }
+    double best() { return best; }
+    long worked() { return worked; }
+    long waited() { return waited; }
+    boolean working() { return working; }
+    boolean waiting() { return waiting; }
+}
