@@ -1905,6 +1905,14 @@ final class PlayerRuntime {
         return nativeTask(source, id, task.get().skill(), task.get().args());
     }
 
+    /** Test-only: a cell set aside in its campaign until {@code until}, as a failed route edit's cell is (F-25c6k1's fixture). */
+    boolean setAsideForTest(UUID id, BlockPos pos, long until) {
+        Entry entry = entries.get(id);
+        if (entry == null || entry.campaign == null) return false;
+        entry.campaign.setAside(pos, until);
+        return true;
+    }
+
     /** One recorded shot from the bow in {@code hotbarSlot} at the entity {@code target}, as the dragon goal takes it (E-39b). */
     int nativeShoot(ServerCommandSource source, UUID id, int hotbarSlot, UUID target) {
         return nativeTask(source, id, "native_shoot", Map.of("slot", String.valueOf(hotbarSlot), "target", target.toString()));
