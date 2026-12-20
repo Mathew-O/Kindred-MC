@@ -116,6 +116,14 @@ final class StrongholdLeg {
     private long fortressMadeWayUntil = -1;
     /** The cell beside the fortress's seen brick the walk last aimed at, told once (F-25c6n). */
     private BlockPos fortressAim;
+    /**
+     * Fortresses given up after a stuck spell on the walk there (F-25c6k3, slice c): a brick within
+     * {@link #FORTRESS_AREA} of one is the same fortress, never taken as the fortress again, so one it can never reach
+     * gets one spell, not a spell every clock. Not kept across a restart: the fortress recalled then gets one more.
+     */
+    private final Set<BlockPos> fortressesSetAside = new HashSet<>();
+    /** How near a brick is to a fortress set aside to be counted part of it (F-25c6k3, slice c). */
+    static final int FORTRESS_AREA = 32;
     /** Chunk columns it has explored through in this dimension: a heading back over them is a poor one. */
     private final Set<Long> explored = new HashSet<>();
     private StrongholdRunPlanner.Stage stage;
@@ -227,7 +235,7 @@ final class StrongholdLeg {
             if (arrived) portalAt(world, feet).ifPresent(p -> overworldPortal = p);
         } else if (nether(player)) {
             if (arrived) netherPortal = portalAt(world, feet).orElse(feet.toImmutable());
-            if (fortress == null) campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet, p -> true).ifPresent(p -> fortress = p);
+            if (fortress == null) campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet, p -> !setAside(p)).ifPresent(p -> fortress = p);
             if (fortress == null) lookFar(player);
         }
         if (endPortal == null && overworld(player)) {
@@ -303,6 +311,8 @@ final class StrongholdLeg {
             var kind = WorldKnowledge.classify(world.getBlockState(at));
             if (kind == WorldKnowledge.Kind.NETHER_BRICK) {
                 campaign.knowledge().remember(kind, at);
+                // A fortress it gave up (F-25c6k3, slice c) is not the fortress again: the look goes on round.
+                if (setAside(at)) continue;
                 fortress = at.toImmutable();
                 KindredMod.LOGGER.info("{} sees a fortress at {}", player.getName().getString(), at.toShortString());
                 return;
@@ -588,17 +598,41 @@ final class StrongholdLeg {
     /** The walk to its portal's stage name for the leg's clock and its line (F-25c6k3): near and far alike. */
     static final String WALK_TO_PORTAL = "the walk to the portal";
 
+    /**
+     * The walk to a fortress it saw, the stage name for the leg's clock and its line (F-25c6k3, slice c): its walk, its
+     * made way and its explore on toward it alike, judged by the fortress's brick getting nearer.
+     */
+    static final String WALK_TO_FORTRESS = "the walk to the fortress";
+
     /** The step's headway on this pass, or null when the step given out has none (F-25c6k3). */
     Headway headway() { return headway; }
 
     void clearHeadway() { headway = null; }
 
     /**
-     * The campaign counted a spell with no headway for the step under way (F-25c6k3): the walk into its portal is begun
-     * afresh after the move elsewhere, its memory of the approach forgotten as for another portal.
+     * The campaign counted a spell with no headway for the step under way, at {@code stage} (F-25c6k3): the walk into its
+     * portal is begun afresh after the move elsewhere, its memory of the approach forgotten as for another portal. A spell
+     * on the walk to the fortress (slice c) sets that fortress aside ({@link #fortressesSetAside}): the plan goes back to
+     * finding one, and a fortress it can never reach is not walked at again, clock after clock. Returns the fortress set
+     * aside, or null.
      */
-    void noHeadway() {
+    BlockPos noHeadway(String stage) {
         approachPortal = null;
+        if (!WALK_TO_FORTRESS.equals(stage) || fortress == null) return null;
+        BlockPos given = fortress;
+        fortressesSetAside.add(given);
+        fortress = null;
+        fortressAim = null;
+        fortressWalkFrom = -1;
+        fortressMadeWayUntil = -1;
+        exploreFrom = null;
+        return given;
+    }
+
+    /** Whether {@code brick} is part of a fortress set aside after a stuck spell (F-25c6k3, slice c). */
+    private boolean setAside(BlockPos brick) {
+        for (BlockPos given : fortressesSetAside) if (given.getSquaredDistance(brick) <= FORTRESS_AREA * FORTRESS_AREA) return true;
+        return false;
     }
 
     private Optional<PortalRunCampaign.Task> enterPortal(NativePlayerBody body) {
@@ -964,6 +998,9 @@ final class StrongholdLeg {
         var player = body.entity();
         BlockPos feet = player.getBlockPos();
         double off = Math.sqrt(fortress.getSquaredDistance(feet));
+        // Its headway, the walk, the made way and the explore on toward it alike, is the fortress's brick getting nearer
+        // (F-25c6k3, slice c): one clock for the fortress in this dimension, whichever of the three is given out.
+        headway = new Headway(WALK_TO_FORTRESS, fortress, off, null);
         long now = campaign.lastTick();
         // A walk there that got no closer (a partial route ending where it began; staged run 9 walked there 293 times
         // from one spot) is given up for a made way, and the made way kept to for FORTRESS_MADE_WAY_TICKS: the stall is
