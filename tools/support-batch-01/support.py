@@ -311,6 +311,101 @@ def entrypoints(root: Path) -> dict:
             'scope': 'Static: the GameTest classes under the gametest sources against fabric.mod.json, and no thread sleep or park in them; runs nothing.'}
 
 
+# The native suite split across parallel CI jobs (F-22c69): each shard runs a share of the registered GameTest classes,
+# chosen here, and CI's `build` job checks that every class ran in exactly one shard. Each class's seconds come from a
+# main run's gametest-results.xml (GAMETEST_TIMES, refreshed with `support.py shard-times <xml>`); a class not yet timed
+# counts as the median. Longest first, each to the shard with the least time so far: the same list on any machine.
+GAMETEST_TIMES = 'tools/support-batch-01/gametest-times.json'
+
+
+def registered(root: Path) -> list[str]:
+    listed = json.loads(read_bytes(root / GAMETEST_MOD)).get('entrypoints', {}).get('fabric-gametest', [])
+    if not isinstance(listed, list) or not all(isinstance(name, str) for name in listed):
+        raise ValueError('fabric-gametest entrypoints must be a list of class names')
+    return listed
+
+
+def shard_plan(root: Path, count: int) -> list[list[str]]:
+    if count < 1:
+        raise ValueError('The shard count must be at least 1')
+    listed = registered(root)
+    path = root / GAMETEST_TIMES
+    times = json.loads(read_bytes(path)) if path.is_file() else {}
+    known = sorted(float(times[name]) for name in listed if name in times)
+    median = known[len(known) // 2] if known else 1.0
+    weight = {name: float(times.get(name, median)) for name in listed}
+    shards = [[] for _ in range(count)]
+    load = [0.0] * count
+    for name in sorted(dict.fromkeys(listed), key=lambda name: (-weight[name], name)):
+        index = min(range(count), key=lambda i: (load[i], i))
+        shards[index].append(name)
+        load[index] += weight[name]
+    return shards
+
+
+def shard(root: Path, index: int, count: int, output: Path) -> dict:
+    """Narrows this checkout's GameTest list to shard `index` of `count` (1-based), for one CI job's throwaway checkout,
+    and writes the classes it kept to `output` for the aggregate check. Never run it in a checkout you will commit."""
+    if not 1 <= index <= count:
+        raise ValueError('The shard index must be between 1 and the shard count')
+    classes = shard_plan(root, count)[index - 1]
+    mod = root / GAMETEST_MOD
+    data = json.loads(read_bytes(mod))
+    data['entrypoints']['fabric-gametest'] = classes
+    mod.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps({'index': index, 'count': count, 'classes': classes}, indent=2) + '\n', encoding='utf-8')
+    return {'index': index, 'count': count, 'classes': len(classes), 'problems': [] if classes else ['This shard has no classes'],
+            'scope': 'Narrows the GameTest entrypoints of this checkout to one shard; runs nothing.'}
+
+
+def simple_name(name: str) -> str:
+    return name.rsplit('.', 1)[-1].lower()
+
+
+def shards_check(root: Path, count: int, shard_dir: Path) -> dict:
+    """Every registered GameTest class ran in exactly one shard: each shard's list is the plan's, the lists' union is the
+    entrypoint list, and each shard's results hold tests of its own classes only, and of each of them."""
+    listed = registered(root)
+    plan = shard_plan(root, count)
+    problems = []
+    seen = {}
+    for index in range(1, count + 1):
+        folder = shard_dir / str(index)
+        record = folder / 'classes.json'
+        results = folder / 'gametest-results.xml'
+        if not record.is_file():
+            problems.append(f'Shard {index} left no class list'); continue
+        classes = json.loads(read_bytes(record)).get('classes', [])
+        if classes != plan[index - 1]:
+            problems.append(f'Shard {index} ran a list other than the plan\'s')
+        for name in classes:
+            seen.setdefault(name, []).append(index)
+        if not results.is_file():
+            problems.append(f'Shard {index} left no gametest-results.xml'); continue
+        ran = {case.get('name', '').split('.', 1)[0] for case in ET.fromstring(read_bytes(results)).iter('testcase')}
+        own = {simple_name(name) for name in classes}
+        problems += [f'Shard {index} ran tests of {name}, not one of its classes' for name in sorted(ran - own)]
+        problems += [f'Shard {index} ran no test of {name}' for name in classes if simple_name(name) not in ran]
+    problems += [f'{name} ran in no shard' for name in listed if name not in seen]
+    problems += [f'{name} ran in shards {seen[name]}' for name in sorted(seen) if len(seen[name]) > 1]
+    problems += [f'{name} ran but is not registered' for name in sorted(seen) if name not in listed]
+    return {'registered': len(listed), 'shards': count, 'ran': len(seen), 'problems': problems,
+            'scope': 'The shards\' class lists and results against the entrypoint list; runs nothing.'}
+
+
+def shard_times(root: Path, report: Path) -> dict:
+    """Per-class seconds from one full run's gametest-results.xml, for GAMETEST_TIMES."""
+    by_simple = {simple_name(name): name for name in registered(root)}
+    times = {}
+    for case in ET.fromstring(read_bytes(report)).iter('testcase'):
+        name = by_simple.get(case.get('name', '').split('.', 1)[0])
+        if name:
+            times[name] = round(times.get(name, 0.0) + float(case.get('time', '0')), 1)
+    (root / GAMETEST_TIMES).write_text(json.dumps(dict(sorted(times.items())), indent=1) + '\n', encoding='utf-8')
+    return {'classes': len(times), 'seconds': round(sum(times.values()), 1), 'unmatched': sorted(set(by_simple.values()) - set(times))}
+
+
 def manifest(root: Path) -> dict:
     data = json.loads(read_bytes(root / 'release-manifest.json'))
     props = dict(re.findall(r'^([\w.]+)=(.+)$', read_bytes(root / 'gradle.properties').decode(), re.M))
@@ -381,6 +476,9 @@ def main(argv=None) -> int:
     for command in ('tracker', 'manifest', 'preflight', 'entrypoints'):
         sub.add_parser(command)
     p = sub.add_parser('jar'); p.add_argument('file', type=Path)
+    p = sub.add_parser('shard'); p.add_argument('index', type=int); p.add_argument('count', type=int); p.add_argument('output', type=Path)
+    p = sub.add_parser('shards-check'); p.add_argument('count', type=int); p.add_argument('shard_dir', type=Path)
+    p = sub.add_parser('shard-times'); p.add_argument('report', type=Path)
     args = parser.parse_args(argv); root = args.root.resolve()
     try:
         if args.command == 'summary': result = reports(args.reports)
@@ -392,6 +490,9 @@ def main(argv=None) -> int:
         elif args.command == 'manifest': result = manifest(root)
         elif args.command == 'entrypoints': result = entrypoints(root)
         elif args.command == 'jar': result = jar(args.file)
+        elif args.command == 'shard': result = shard(root, args.index, args.count, args.output)
+        elif args.command == 'shards-check': result = shards_check(root, args.count, args.shard_dir)
+        elif args.command == 'shard-times': result = shard_times(root, args.report)
         else: result = preflight(root)
         print(json.dumps(result, indent=2, sort_keys=True))
         failed = any(result.get(key) for key in ('problems', 'regressed', 'missing', 'newly_skipped', 'flaky', 'incomplete', 'always_failed', 'duplicate_ids', 'missing_dated_evidence', 'live_edit_markers', 'out_of_order'))

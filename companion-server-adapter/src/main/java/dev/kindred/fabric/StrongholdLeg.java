@@ -116,6 +116,8 @@ final class StrongholdLeg {
     private long fortressMadeWayUntil = -1;
     /** The cell beside the fortress's seen brick the walk last aimed at, told once (F-25c6n). */
     private BlockPos fortressAim;
+    /** The fortress last told to have no cell seen open beside its brick, told once (F-25c6n2's log line for F-25c6n). */
+    private BlockPos fortressNoStand;
     /**
      * Fortresses given up after a stuck spell on the walk there (F-25c6k3, slice c): a brick within
      * {@link #FORTRESS_AREA} of one is the same fortress, never taken as the fortress again, so one it can never reach
@@ -861,29 +863,140 @@ final class StrongholdLeg {
 
     /**
      * A mob it sees within {@code range}: fought when within the fight's own reach ({@link NativeFightAction#REACH}), as
-     * the fight measures it; otherwise closed on first (F-25c6m). The close is a wary walk, the {@code wanted()} kinds let
-     * be, ending on ground it can stand on within {@link #CLOSE} of the mob, as the navigator finds it with its hazard
-     * rules; never to the mob's own cell (a blaze hovers). Its sight of a blaze reaches 32 in a box, the fight's reach
-     * 24: in e40c7 on 303 the fight was asked for a blaze beyond it and broke off at once, three times in a second, and
-     * no rod was taken. The close ends nearer than the fight's reach, so the next plan fights.
+     * the fight measures it; otherwise closed on first (F-25c6m). Its sight of a blaze reaches 32 in a box, the fight's
+     * reach 24: in e40c7 on 303 the fight was asked for a blaze beyond it and broke off at once, three times in a second,
+     * and no rod was taken.
+     *
+     * F-25c6m2, judged only from what it sees ({@link WorldKnowledge.Looks#firstSeen}, at most {@value #SAFE_LOOKS} sight
+     * lines a decision): the close ends on a stand within {@link #CLOSE} of the mob with no lava in the nine cells round
+     * its feet nor two on toward the mob, each of those cells seen ({@link #safeNear}); with none seen, no close is
+     * asked. Within reach, a fight is asked only where it sees ground within strike range of the mob's column
+     * ({@link #strikeGround}); a blaze over open lava is not fought from the rim. Either way the trip's next step has the
+     * turn (the blaze looked for about the fortress, or on across the Nether), and the next plan asks again, so a blaze
+     * that comes within reach is fought then. Over open lava the close walked to the rim and the fight, unable to close
+     * in, stood there its 300 ticks, again and again: at a lava edge for most of 2,400 ticks in the probe, where a
+     * fireball's knock would put it in the lava.
      */
     private Optional<PortalRunCampaign.Task> fightOrClose(ServerPlayerEntity player, Class<? extends LivingEntity> type, double range,
                                                           String fightLabel, String closeLabel) {
         LivingEntity mob = visibleMob(player, type, range);
         if (mob == null) return Optional.empty();
-        if (player.squaredDistanceTo(mob) <= NativeFightAction.REACH * NativeFightAction.REACH) return fight(player, type, range, fightLabel);
+        String name = player.getName().getString(), kind = mob.getType().getName().getString().toLowerCase(Locale.ROOT);
+        long off = Math.round(Math.sqrt(player.squaredDistanceTo(mob)));
+        var looks = WorldKnowledge.looks(player, SAFE_LOOKS);
+        var navigator = new NativeNavigator(player.getServerWorld());
+        if (player.squaredDistanceTo(mob) <= NativeFightAction.REACH * NativeFightAction.REACH) {
+            if (strikeGround(player, mob, looks, navigator)) return fight(player, type, range, fightLabel);
+            if (!mob.getUuid().equals(noStrikeFor)) {
+                noStrikeFor = mob.getUuid();
+                KindredMod.LOGGER.info("F-25c6m2: {} sees no ground within strike range of the {} {} blocks off; no fight asked", name, kind, off);
+            }
+            return Optional.empty();
+        }
+        Optional<BlockPos> stand = safeNear(player, mob, looks, navigator);
+        if (stand.isEmpty()) {
+            if (!mob.getUuid().equals(noSafeFor)) {
+                noSafeFor = mob.getUuid();
+                KindredMod.LOGGER.info("F-25c6m2: {} sees no safe ground near the {} {} blocks off; no close asked", name, kind, off);
+            }
+            return Optional.empty();
+        }
         if (!mob.getUuid().equals(closingOn)) {
             closingOn = mob.getUuid();
-            KindredMod.LOGGER.info("F-25c6m: {} closes on the {} {} blocks off before fighting it", player.getName().getString(),
-                    mob.getType().getName().getString().toLowerCase(java.util.Locale.ROOT), Math.round(Math.sqrt(player.squaredDistanceTo(mob))));
+            KindredMod.LOGGER.info("F-25c6m: {} closes on the {} {} blocks off before fighting it, to {}", name, kind, off, stand.get().toShortString());
         }
-        return Optional.of(PortalRunCampaign.goWary(mob.getBlockPos(), CLOSE, true, closeLabel, wanted()));
+        return Optional.of(PortalRunCampaign.goWary(stand.get(), 1, true, closeLabel, wanted()));
     }
 
     /** How near a close on a mob ends, in blocks: well within the fight's reach, so the handoff does not flap (F-25c6m). */
     static final double CLOSE = 12;
-    /** The mob last closed on, so that its line is said once (F-25c6m). */
-    private java.util.UUID closingOn;
+    /** Sight lines a decision may cast to judge ground near a mob (F-25c6m2). */
+    static final int SAFE_LOOKS = 96;
+    /** How far down from the mob a stand is looked for, and how far below it the mob may hover for a strike (F-25c6m2). */
+    static final int BELOW = 6, STRIKE_BELOW = 4;
+    /** The mob last closed on, and the last with no safe ground or no ground to strike from, so each line is said once. */
+    private java.util.UUID closingOn, noSafeFor, noStrikeFor;
+
+    /**
+     * F-25c6m2: the nearest stand to it within {@link #CLOSE} of the mob's column that it sees as safe: a stand it can
+     * stand on with its floor seen, and the nine floor cells round its feet and the two on toward the mob each seen and
+     * none of them lava (nor lava at the feet's own height). A cell it cannot see is not known safe. Nothing unseen is
+     * read: the place's own blocks rule a candidate out before a sight line is spent on it, as {@code firstSeen} allows.
+     */
+    private Optional<BlockPos> safeNear(ServerPlayerEntity player, LivingEntity mob, WorldKnowledge.Looks looks, NativeNavigator navigator) {
+        var world = player.getServerWorld();
+        BlockPos column = mob.getBlockPos();
+        var stands = new ArrayList<BlockPos>();
+        int r = (int) CLOSE;
+        for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+            if (dx * dx + dz * dz > CLOSE * CLOSE) continue;
+            for (int dy = 0; dy >= -BELOW; dy--) {
+                BlockPos feet = column.add(dx, dy, dz);
+                if (!world.isChunkLoaded(feet)) break;
+                if (navigator.standable(feet)) {
+                    if (clearOfLava(world, feet, column)) stands.add(feet);
+                    break;
+                }
+            }
+        }
+        stands.sort(java.util.Comparator.comparingDouble(b -> b.getSquaredDistance(player.getBlockPos())));
+        for (BlockPos feet : stands) {
+            if (looks.rays() >= SAFE_LOOKS) break;
+            if (campaign.blocked(feet) || campaign.unreachable(feet)) continue;
+            if (seenAll(looks, floorAround(feet, column))) return Optional.of(feet);
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * F-25c6m2: ground it sees within strike range of the mob's column: a stand within two of it, the mob at most
+     * {@link #STRIKE_BELOW} over the stand, its floor seen.
+     */
+    private boolean strikeGround(ServerPlayerEntity player, LivingEntity mob, WorldKnowledge.Looks looks, NativeNavigator navigator) {
+        var world = player.getServerWorld();
+        BlockPos column = mob.getBlockPos();
+        var floors = new ArrayList<BlockPos>();
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            for (int dy = 1; dy >= -STRIKE_BELOW; dy--) {
+                BlockPos feet = column.add(dx, dy, dz);
+                if (!world.isChunkLoaded(feet)) break;
+                if (navigator.standable(feet)) {
+                    floors.add(feet.down());
+                    break;
+                }
+            }
+        }
+        floors.sort(java.util.Comparator.comparingDouble(b -> b.getSquaredDistance(player.getBlockPos())));
+        return looks.firstSeen(floors, b -> true).isPresent();
+    }
+
+    /** No lava in {@link #floorAround}, nor at the feet's height over it (F-25c6m2). */
+    private static boolean clearOfLava(ServerWorld world, BlockPos feet, BlockPos mob) {
+        for (BlockPos at : floorAround(feet, mob)) {
+            if (world.getFluidState(at).isIn(net.minecraft.registry.tag.FluidTags.LAVA)
+                    || world.getFluidState(at.up()).isIn(net.minecraft.registry.tag.FluidTags.LAVA)) return false;
+        }
+        return true;
+    }
+
+    /** The nine floor cells round {@code feet} and the floor cell two on from it toward {@code mob}: with the nine, the two on toward it (F-25c6m2). */
+    private static List<BlockPos> floorAround(BlockPos feet, BlockPos mob) {
+        var cells = new ArrayList<BlockPos>();
+        BlockPos floor = feet.down();
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) cells.add(floor.add(dx, 0, dz));
+        double hx = mob.getX() - feet.getX(), hz = mob.getZ() - feet.getZ(), length = Math.hypot(hx, hz);
+        if (length >= 1) for (int step = 2; step <= 2; step++) {
+            BlockPos on = BlockPos.ofFloored(feet.getX() + 0.5 + hx / length * step, floor.getY(), feet.getZ() + 0.5 + hz / length * step);
+            if (!cells.contains(on)) cells.add(on);
+        }
+        return cells;
+    }
+
+    /** Each of {@code cells} seen from its eyes, one sight line each (F-25c6m2). */
+    private static boolean seenAll(WorldKnowledge.Looks looks, List<BlockPos> cells) {
+        for (BlockPos cell : cells) if (looks.firstSeen(List.of(cell), b -> true).isEmpty()) return false;
+        return true;
+    }
 
     /**
      * Which way its next step down goes (F-25c6k): its staircase winds down on a ring beside the portal's column, in the
@@ -1024,16 +1137,17 @@ final class StrongholdLeg {
             return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "3"), "Wait by the blaze spawner"));
         }
         // Along the fortress to bricks not yet walked to, a couple of dozen blocks on.
-        var on = campaign.knowledge().best(world, WorldKnowledge.Kind.NETHER_BRICK,
+        // F-25c6n2: room over a brick counts only as seen open from its eyes ({@link #seenOpen}), never read from the world.
+        var on = seenOpenOver(player, keep -> campaign.knowledge().best(world, WorldKnowledge.Kind.NETHER_BRICK,
                 b -> Math.abs(Math.sqrt(b.getSquaredDistance(feet)) - 24),
-                b -> !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b) && world.getBlockState(b.up()).isAir());
+                b -> keep.test(b) && !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b)), 1);
         if (on.isPresent()) {
             visited.add(cell(on.get()));
             return Optional.of(PortalRunCampaign.goWary(on.get().up(), 2, true, "Walk along the fortress for blazes", wanted()));
         }
         // By the fortress with no brick walk left from here (it stands below, across lava): a way made onto it.
-        var onto = campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet,
-                b -> world.getBlockState(b.up()).isAir() && world.getBlockState(b.up(2)).isAir() && !campaign.blocked(b.up()));
+        var onto = seenOpenOver(player, keep -> campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet,
+                b -> keep.test(b) && !campaign.blocked(b.up())), 2);
         if (onto.isPresent() && onto.get().up().getSquaredDistance(feet) > 3 * 3) {
             BlockPos stand = onto.get().up();
             Optional<PortalRunCampaign.Task> made = campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 2 * 2, false,
@@ -1049,8 +1163,8 @@ final class StrongholdLeg {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         if (nether(player)) {
-            var forest = campaign.knowledge().best(world, WorldKnowledge.Kind.WARPED,
-                    b -> b.getSquaredDistance(feet), b -> !visited.contains(cell(b)) && !campaign.unreachable(b) && world.getBlockState(b.up()).isAir());
+            var forest = seenOpenOver(player, keep -> campaign.knowledge().best(world, WorldKnowledge.Kind.WARPED,
+                    b -> b.getSquaredDistance(feet), b -> keep.test(b) && !visited.contains(cell(b)) && !campaign.unreachable(b)), 1);
             if (forest.isPresent() && forest.get().getSquaredDistance(feet) > 6 * 6) {
                 visited.add(cell(forest.get()));
                 return Optional.of(PortalRunCampaign.go(forest.get().up(), 3, true, "Walk into the warped forest for endermen"));
@@ -1090,6 +1204,12 @@ final class StrongholdLeg {
             }
             fortressWalkFrom = off;
             return Optional.of(PortalRunCampaign.goWary(aim, 3, true, "Walk to the fortress", wanted()));
+        }
+        if (aim == null && now >= fortressMadeWayUntil && !fortress.equals(fortressNoStand)) {
+            // Where main walked at the brick itself: told once a fortress, so the made way taken instead is in the log.
+            fortressNoStand = fortress;
+            KindredMod.LOGGER.info("{} fortress at {}: no cell seen open beside it; makes a way (F-25c6n)", player.getName().getString(),
+                    fortress.toShortString());
         }
         BlockPos target = fortress;
         Optional<PortalRunCampaign.Task> made = madeWayToFortress(body, feet, target);
@@ -1142,6 +1262,30 @@ final class StrongholdLeg {
         var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, to,
                 net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
         return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+    }
+
+    /** How many remembered blocks one search looks over before it gives up for this plan (F-25c6n2). */
+    static final int SEEN_OPEN_TRIES = 8;
+
+    /**
+     * F-25c6n2: the block {@code query} picks (best or nearest, as its caller asks) among those not set aside, whose
+     * {@code cells} cells above it it sees open ({@link #seenOpen}); one it does not see open over is set aside and the
+     * query asked again, at most {@value #SEEN_OPEN_TRIES} times, so at most {@value #SEEN_OPEN_TRIES} x {@code cells}
+     * sight lines a search. Room over a block it has not seen is not room to it: the walk there learns by trying.
+     */
+    private static Optional<BlockPos> seenOpenOver(ServerPlayerEntity player,
+            java.util.function.Function<java.util.function.Predicate<BlockPos>, Optional<BlockPos>> query, int cells) {
+        Set<BlockPos> shut = new HashSet<>();
+        for (int i = 0; i < SEEN_OPEN_TRIES; i++) {
+            Optional<BlockPos> found = query.apply(b -> !shut.contains(b));
+            if (found.isEmpty()) return found;
+            BlockPos b = found.get();
+            boolean open = true;
+            for (int up = 1; up <= cells && open; up++) open = seenOpen(player, b.up(up));
+            if (open) return found;
+            shut.add(b.toImmutable());
+        }
+        return Optional.empty();
     }
 
     /**
