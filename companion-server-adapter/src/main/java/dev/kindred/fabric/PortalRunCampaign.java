@@ -2573,6 +2573,18 @@ final class PortalRunCampaign {
             return Optional.of(relocateWalk);
         }
         relocateDig = true;
+        // Back to a frame site well below it: its staircase down and along to the stand, the frame's cells kept, Digger.toward's
+        // refusals of liquid and drops as they are. With no cell to dig, the way back is shut (F-25c4bx4). Ahead of the move's
+        // own column rule (F-25c4do2), which keeps no frame cells: over its stand, the staircase goes on down to it.
+        PortalSite back = relocateSite;
+        if (back != null && back == portalSite && relocate.getY() < lastFeet.getY() - 2) {
+            Optional<Task> down = digger.toward(new Dig(body, frameCells(back)), cell(back.stand().down()),
+                    "Cast: dig back down toward the frame at " + back.origin().toShortString());
+            if (down.isPresent()) return down;
+            giveUpStranded(body, "no way dug down to it");
+            endRelocating();
+            return Optional.empty();
+        }
         int dx = relocate.getX() - lastFeet.getX(), dz = relocate.getZ() - lastFeet.getZ();
         if (inOrBesideColumn(dx, dz)) return relocateInColumn(body, dx, dz);
         boolean alongX = Math.abs(dx) >= Math.abs(dz);
@@ -2584,17 +2596,6 @@ final class PortalRunCampaign {
         if (!relocateLevel && relocate.getY() > lastFeet.getY() + 2) {
             Optional<Task> up = climb(body, "dig toward elsewhere");
             if (up.isPresent()) return climbed(up);
-        }
-        // Back to a frame site well below it: its staircase down and along to the stand, the frame's cells kept, Digger.toward's
-        // refusals of liquid and drops as they are. With no cell to dig, the way back is shut (F-25c4bx4).
-        PortalSite back = relocateSite;
-        if (back != null && back == portalSite && relocate.getY() < lastFeet.getY() - 2) {
-            Optional<Task> down = digger.toward(new Dig(body, frameCells(back)), cell(back.stand().down()),
-                    "Cast: dig back down toward the frame at " + back.origin().toShortString());
-            if (down.isPresent()) return down;
-            giveUpStranded(body, "no way dug down to it");
-            endRelocating();
-            return Optional.empty();
         }
         relocateLevel = true;
         int floor = Math.max(relocate.getY(), relocateFloor);
