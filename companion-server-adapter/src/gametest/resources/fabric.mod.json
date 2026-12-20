@@ -80,6 +80,7 @@
       "dev.kindred.fabric.NativeTripDownGameTests",
       "dev.kindred.fabric.NativePortalLightGameTests",
       "dev.kindred.fabric.NativeBucketGameTests",
+      "dev.kindred.fabric.NativeBucketOutcomeGameTests",
       "dev.kindred.fabric.NativeBreakOutcomeGameTests",
       "dev.kindred.fabric.NativeTreeSightGameTests",
       "dev.kindred.fabric.NativeLastResortFoodGameTests",
@@ -303,6 +304,8 @@
       "dev.kindred.fabric.NativeHeldToFightGameTests",
       "dev.kindred.fabric.NativeTunnelPocketGameTests",
       "dev.kindred.fabric.NativeStairOverLavaGameTests",
+      "dev.kindred.fabric.NativeFutilePlanGameTests",
+      "dev.kindred.fabric.NativeLavafallEscapeGameTests",
       "dev.kindred.fabric.NativeFortressWalkGameTests",
       "dev.kindred.fabric.NativeBlazeSeekSeenGameTests"
     ]

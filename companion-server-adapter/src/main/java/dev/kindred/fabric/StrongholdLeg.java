@@ -577,6 +577,29 @@ final class StrongholdLeg {
      * made there, down a stair or through the rock as a player digs. Asked for as one walk, it was refused every time:
      * e40c2-d640518's 707 "Goto target is too far for one route" 555 times, and "No walkable route" on three seeds.
      */
+    /**
+     * What the leg's step under way is judged by (F-25c6k3): its stage and target, how far off the target is, and the
+     * reason when the step is a wait that is no time stuck. Set by a step that has one, on the pass that gives it out;
+     * the campaign clears it before each pass. On the way to the End the campaign's watchdog is off: a step with no
+     * bound of its own, given out again and again with no headway, ended nowhere.
+     */
+    record Headway(String stage, BlockPos target, double off, String waiting) { }
+
+    private Headway headway;
+
+    /** The step's headway on this pass, or null when the step given out has none (F-25c6k3). */
+    Headway headway() { return headway; }
+
+    void clearHeadway() { headway = null; }
+
+    /**
+     * The campaign counted a spell with no headway for the step under way (F-25c6k3): the walk into its portal is begun
+     * afresh after the move elsewhere, its memory of the approach forgotten as for another portal.
+     */
+    void noHeadway() {
+        approachPortal = null;
+    }
+
     private Optional<PortalRunCampaign.Task> enterPortal(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
@@ -595,6 +618,7 @@ final class StrongholdLeg {
             if (descentPortal != null) endPortalDescent(player, feet, "in the portal");
             dugToPortalWalkFrom = -1;
             makingWayInto = false;
+            headway = new Headway("in the portal", feet.toImmutable(), 0, "in the portal, its crossing not yet come");
             return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "4"), PortalRunCampaign.IN_PORTAL));
         }
         stepThroughLogged = false;
@@ -649,6 +673,9 @@ final class StrongholdLeg {
         // rather than dig its way out to the portal in the dark. With the legs at night, a player sealed in five below
         // its portal dug out to it and back, and the night shelter's fixture (F-25c4bx) failed in the suite (F-35c1).
         if (off <= PORTAL_NEAR || campaign.dugInForTheNight(player)) {
+            // Its headway is the portal getting nearer, its ways into it made included (F-25c6k3): within reach and unable
+            // to step in, no other bound ends this.
+            headway = new Headway("walk into the portal", portal.toImmutable(), off, campaign.dugInForTheNight(player) ? "dug in for the night" : null);
             portalWalkFrom = -1;
             madeWayFrom = -1;
             // At the foot of its own stair down to the portal, a walk into it that got it no nearer is followed by a way
