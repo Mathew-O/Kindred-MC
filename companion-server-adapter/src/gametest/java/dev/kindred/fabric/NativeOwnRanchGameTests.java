@@ -777,7 +777,7 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchHerd", tickLimit = 6000)
     public void itsCowPenRunOnceItBreedsThePairAgainAfterTheWait(TestContext context) {
-        herdAgain(context, false, false, false);
+        herdAgain(context, false, false, false, false);
     }
 
     /**
@@ -788,7 +788,7 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchHerdCalfOut", tickLimit = 6000)
     public void aCalfThatSlipsOutAsItGoesInIsBroughtBackBeforeItIsDone(TestContext context) {
-        herdAgain(context, true, false, false);
+        herdAgain(context, true, false, false, false);
     }
 
     /**
@@ -801,7 +801,7 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchHerdGateway", tickLimit = 6000)
     public void inTheShutGatesCellAsItTurnsBackForACalfItStillBringsTheCalfIn(TestContext context) {
-        herdAgain(context, false, true, false);
+        herdAgain(context, false, true, false, false);
     }
 
     /**
@@ -815,13 +815,26 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchHerdGatewayBlocked", tickLimit = 6000)
     public void aCalfInTheGatewayIsBroughtInFirstAndTheCowBehindItAfter(TestContext context) {
-        herdAgain(context, false, false, true);
+        herdAgain(context, false, false, true, false);
+    }
+
+    /**
+     * As the one before, staged (F-22c88b) as the run left on main's CI (`c9559a07`, job 155957352529): the first tick it
+     * is leaving the pen from inside, the gate shut (shut by the fixture if it stood open), the player set once on the east
+     * fence's top, where CI's stood when the
+     * run was done (the pen's (6,+1,3), from (5,0,4) inside in the same second). A stand on the fence is out, as the ranch
+     * has it; the cow set outside the shut gate as it leaves from there, as from south of the gate. Held: the same as the one
+     * before.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchHerdGatewayFence", tickLimit = 6000)
+    public void leftOverTheFenceTopTheCowOutsideIsStillBroughtInAfterTheCalf(TestContext context) {
+        herdAgain(context, false, false, true, true);
     }
 
     /** The ranch's wait for a led animal to come in ({@code Ranch.COME_IN}), and the margin a blocked gateway is held past it. */
     private static final long COME_IN = 300, HOLD_MARGIN = 200;
 
-    private static void herdAgain(TestContext context, boolean calfOut, boolean gateway, boolean blocked) {
+    private static void herdAgain(TestContext context, boolean calfOut, boolean gateway, boolean blocked, boolean fenceTop) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 5500);
         BlockPos o = NativeBaseGameTests.origin(context);
         BlockPos[] trunks = {o.add(34, 7, 10), o.add(34, 7, 22)};
@@ -833,6 +846,7 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
         CowEntity[] pair = new CowEntity[2];
         String[] slipped = {null}, calfSet = {null}, inGate = {null}, cowSet = {null}, heldAt = {null}, released = {null}, failed = {null};
         long[] heldFrom = {-1};
+        String[] onFence = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Herder"))
@@ -925,10 +939,28 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     // Staged (F-22c129): once it has left and shut the gate, one cow set once just outside it; then, the player
                     // inside with the gate open, the calf held in the gateway's cell each tick until the ranch leads it, at most
                     // its wait to come in and HOLD_MARGIN more.
+                    // Staged (F-22c88b): the first tick it is leaving from inside, before any cow is set outside, the gate shut (shut
+                    // here if it stood open) and the player set once on the east fence's top, as CI's stood when its run was done.
+                    if (fenceTop && onFence[0] == null && cowSet[0] == null && player != null && inPen(cowPen, player.getBlockPos())
+                            && status.contains("leaving the pen")) {
+                        if (gateOpen) {
+                            world.setBlockState(gate, world.getBlockState(gate).with(net.minecraft.block.FenceGateBlock.OPEN, false));
+                            gateOpen = false;
+                        }
+                        BlockPos top = cowPen.add(6, 0, 3);
+                        player.refreshPositionAndAngles(top.getX() + 0.5, top.getY() + 1.5, top.getZ() + 0.5, player.getYaw(), player.getPitch());
+                        player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        onFence[0] = "the player at " + player.getPos() + ", on " + world.getBlockState(top) + ", tick " + world.getTime();
+                        KindredMod.LOGGER.info("Own herd: STAGED (F-22c88b), the player set on the fence's top as it left, {}", onFence[0]);
+                    }
                     if (blocked && player != null) {
                         String diagnosis = f.runtime.ranchDiagnosisForTest(f.id).orElse("");
                         String cow = pair[1].getUuidAsString().substring(0, 8), young = calf[0].getUuidAsString().substring(0, 8);
-                        if (cowSet[0] == null && !inPen(cowPen, player.getBlockPos()) && !gateOpen && player.getBlockPos().getZ() > gate.getZ()
+                        // Out of the pen however it left, through the gate or over a fence (F-22c88b: on main's CI, c9559a07, it stood
+                        // on the east fence's top as it left, never south of the gate, and nothing was set); not in the gate's own cell,
+                        // which is neither in nor out.
+                        boolean inGateCell = player.getBlockX() == gate.getX() && player.getBlockZ() == gate.getZ();
+                        if (cowSet[0] == null && !inPen(cowPen, player.getBlockPos()) && !inGateCell && !gateOpen
                                 && status.contains("leaving the pen")) {
                             pair[1].refreshPositionAndAngles(gate.getX() + 0.5, gate.getY(), gate.getZ() + 1.5, 0, 0);
                             pair[1].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
@@ -970,6 +1002,7 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     KindredMod.LOGGER.info("Own herd: {}; {} cows and {} calves penned", f.runtime.ownPens(f.id), adults, calves);
                     if (calfOut) context.assertTrue(slipped[0] != null, "The calf set outside the gate as it went in");
                     if (failed[0] != null) throw new net.minecraft.test.GameTestException(failed[0]);
+                    if (fenceTop) context.assertTrue(onFence[0] != null, "Staged: the player on the fence's top as it left");
                     if (blocked) context.assertTrue(heldAt[0] != null && released[0] != null, "Staged: a cow outside the shut gate (" + cowSet[0]
                             + "), the calf held in the gateway (" + heldAt[0] + ") and released as the player acted on it (" + released[0] + ")");
                     if (gateway) context.assertTrue(inGate[0] != null, "Staged: the calf outside the shut gate (" + calfSet[0] + ") and the player in the gate's cell as it turned back");
