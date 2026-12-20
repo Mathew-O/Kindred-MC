@@ -293,10 +293,27 @@ public final class Worth {
 
     /**
      * What one of an item is worth by its kind (F-38): the median of what the table makes the kind's vanilla members, those
-     * it names; food counts toward food. Null for an item of no such kind.
+     * it names; food counts toward food. A food vanilla does not write is worth its nutrition instead (F-38f). Null for an
+     * item of no such kind.
      */
     private static Info peers(String item) {
         Capabilities facts = Capabilities.current();
+        // A food vanilla does not write (a mod's), with a food component the server read: worth its nutrition (F-38f), at
+        // the median worth a nutrition point of the vanilla foods the table names. Vanilla's own keep the median below.
+        var food = facts.food(item);
+        if (food.isPresent() && food.get().nutrition() > 0 && !VanillaIds.foods().containsKey(Capabilities.normalize(item))) {
+            List<Double> perPoint = new java.util.ArrayList<>();
+            for (var member : VanillaIds.foods().entrySet()) {
+                Info known = ITEMS.get(member.getKey());
+                if (known != null && member.getValue().nutrition() > 0) perPoint.add(known.minutes() * known.per() / member.getValue().nutrition());
+            }
+            if (!perPoint.isEmpty()) {
+                java.util.Collections.sort(perPoint);
+                int n = perPoint.size();
+                double median = n % 2 == 1 ? perPoint.get(n / 2) : (perPoint.get(n / 2 - 1) + perPoint.get(n / 2)) / 2;
+                return new Info(item, 1, median * food.get().nutrition(), DERIVED_USEFUL, FOOD);
+            }
+        }
         for (VanillaIds.Group kind : KINDS) {
             if (!facts.is(kind, item)) continue;
             List<Double> worths = new java.util.ArrayList<>();

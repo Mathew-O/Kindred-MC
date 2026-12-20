@@ -38,17 +38,15 @@ jobs:
         run: python3 tools/support-batch-01/support.py tracker
       - name: Check every GameTest class is registered
         run: python3 tools/support-batch-01/support.py entrypoints
-  build:
+  # F-22c69: the build is three jobs. `junit` builds the mod and runs the JUnit tests and the demo; five `gametests`
+  # shards run the native suite beside it, each a fifth of the GameTest classes by time (support.py shard); and `build`,
+  # the required check, passes only when both did, every class ran in exactly one shard and every test passed. On
+  # 20 December the one-job build took 89 minutes, 71 of them the GameTests run one after another in one server.
+  junit:
     runs-on: ubuntu-latest
-    # The build and the whole native suite: on 2 November the suite outgrew 60 minutes (cut off at about 93%), and on
-    # 12 November 90 (#263's run cancelled partway through the GameTests; build jobs that day 77 to 88 minutes). This is
-    # the job's wall-clock limit, not a game-side timeout; the suite is to be split across parallel jobs (F-22c69).
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -60,20 +58,131 @@ jobs:
       - name: Run contract demonstration
         id: testkit
         run: bash ./gradlew --no-daemon :companion-testkit:run
+      - name: Record the steps' outcomes
+        if: always()
+        run: |
+          mkdir -p build/ci-steps
+          printf '{"build": "%s", "testkit": "%s"}\n' '${{ steps.build.outcome }}' '${{ steps.testkit.outcome }}' > build/ci-steps/junit.json
+      - name: Keep the JUnit reports for the summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            build/ci-steps/
+            companion-*/build/test-results/test/TEST-*.xml
+          if-no-files-found: warn
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kindred-mc-development
+          path: companion-server-adapter/build/libs/kindred-mc-*.jar
+          if-no-files-found: error
+  gametests:
+    runs-on: ubuntu-latest
+    # This is the job's wall-clock limit, not a game-side timeout: a shard takes about a fifth of the suite (about 15
+    # minutes of tests), so a hung shard fails in an hour rather than two.
+    timeout-minutes: 60
+    strategy:
+      # Every shard runs to its end, so one failure never hides another shard's results.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Narrow this checkout's GameTest list to shard ${{ matrix.shard }} of 5
+        run: python3 tools/support-batch-01/support.py shard ${{ matrix.shard }} 5 build/ci-shard/classes.json
       - name: Run native GameTests
-        id: native
-        run: bash ./gradlew --no-daemon :companion-server-adapter:runGametest
+        run: |
+          set -o pipefail
+          bash ./gradlew --no-daemon :companion-server-adapter:runGametest 2>&1 | tee build/ci-shard-gametest.log
+      - name: Keep this shard's results and its fixtures' outside-the-plot and other-dimension lines
+        if: always()
+        run: |
+          mkdir -p build/ci-shard
+          cp companion-server-adapter/build/gametest-results.xml build/ci-shard/ || true
+          grep -a -E 'Fixture ground (outside its plot|in [a-z0-9_.-]+:[a-z0-9_/.-]+):' build/ci-shard-gametest.log > build/ci-shard/outside-plot.txt || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gametest-shard-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/ci-shard/
+          if-no-files-found: warn
+          retention-days: 3
+  build:
+    needs: [junit, gametests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: junit-reports-${{ github.run_id }}-${{ github.run_attempt }}
+        continue-on-error: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: gametest-shard-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/gametest-shards
+        continue-on-error: true
+      - name: Put each shard's results under its number
+        run: |
+          for dir in build/gametest-shards/gametest-shard-*; do
+            [ -d "$dir" ] || continue
+            n=${dir#build/gametest-shards/gametest-shard-}; n=${n%%-*}
+            mv "$dir" "build/gametest-shards/$n"
+          done
+          ls -R build/gametest-shards || true
+      - name: Check every GameTest class ran in exactly one shard
+        id: shards
+        run: python3 tools/support-batch-01/support.py shards-check 5 build/gametest-shards
       - name: Summarize this run, including missing or failed tests
         if: always()
         env:
-          BUILD_OUTCOME: ${{ steps.build.outcome }}
-          TESTKIT_OUTCOME: ${{ steps.testkit.outcome }}
-          NATIVE_OUTCOME: ${{ steps.native.outcome }}
-        run: >-
-          python3 tools/support-batch-01/ci_report.py
-          --build-outcome "$BUILD_OUTCOME"
-          --testkit-outcome "$TESTKIT_OUTCOME"
-          --native-outcome "$NATIVE_OUTCOME"
+          NATIVE_RESULT: ${{ needs.gametests.result }}
+        run: |
+          build=not_run testkit=not_run
+          if [ -f build/ci-steps/junit.json ]; then
+            build=$(python3 -c 'import json; print(json.load(open("build/ci-steps/junit.json"))["build"] or "not_run")')
+            testkit=$(python3 -c 'import json; print(json.load(open("build/ci-steps/junit.json"))["testkit"] or "not_run")')
+          fi
+          native=$NATIVE_RESULT; [ "$native" = "skipped" ] && native=not_run
+          python3 tools/support-batch-01/ci_report.py \
+            --build-outcome "$build" --testkit-outcome "$testkit" --native-outcome "$native" \
+            $(for i in 1 2 3 4 5; do printf -- '--native-report build/gametest-shards/%s/gametest-results.xml ' "$i"; done)
+      - name: List the fixtures' outside-the-plot lines from every shard
+        if: always()
+        run: |
+          mkdir -p build/ci-evidence
+          out=build/ci-evidence/outside-plot.txt; : > "$out"
+          for i in 1 2 3 4 5; do
+            f=build/gametest-shards/$i/outside-plot.txt
+            [ -f "$f" ] && sed "s/^/shard $i: /" "$f" >> "$out"
+          done
+          warn=$(grep -c '/WARN\]' "$out" || true); all=$(wc -l < "$out")
+          { echo; echo "### Fixture ground outside its plot, or in another dimension"; echo
+            echo "$all lines across the shards, $warn of them warnings (blocks left outside the plot); all in \`outside-plot.txt\` of the evidence artifact."
+            if [ "$warn" -gt 0 ]; then echo; echo '```'; grep '/WARN\]' "$out" | head -50; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Every job and shard succeeded
+        if: always()
+        env:
+          JUNIT_RESULT: ${{ needs.junit.result }}
+          NATIVE_RESULT: ${{ needs.gametests.result }}
+        run: |
+          echo "junit: $JUNIT_RESULT; gametests: $NATIVE_RESULT"
+          [ "$JUNIT_RESULT" = success ] && [ "$NATIVE_RESULT" = success ]
       - name: Retain test evidence even when validation fails
         if: always()
         uses: actions/upload-artifact@v4
@@ -81,12 +190,7 @@ jobs:
           name: kindred-validation-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             build/ci-evidence/
+            build/gametest-shards/
             companion-*/build/test-results/test/TEST-*.xml
-            companion-server-adapter/build/gametest-results.xml
           if-no-files-found: warn
           retention-days: 14
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kindred-mc-development
-          path: companion-server-adapter/build/libs/kindred-mc-*.jar
-          if-no-files-found: error
