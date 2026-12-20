@@ -7291,13 +7291,16 @@ final class PlayerRuntime {
     /**
      * The ground a bring's line and crossing are first planned over (F-22c135g): what it has seen, and the column the
      * villager stands on, which it sees it standing on (behind its own lectern the ground under it is hidden, the villager
-     * is not). Any other column it has not looked at is no ground to lay a line on.
+     * is not). Of that column only what a player infers from a villager standing there: the block under its feet solid
+     * and standable, at that height, with the villager's own two cells open over it; its kind and anything over those two
+     * cells are not read from the world (the lead's limit). Any other column it has not looked at is no ground to lay a
+     * line on.
      */
     private static dev.kindred.core.construction.BaseSite.Ground lineGround(Entry entry, ServerWorld world, net.minecraft.entity.Entity villager) {
         var seen = entry.seenGround.ground(world);
         if (villager == null || !villager.isOnGround()) return seen;
         int vx = villager.getBlockX(), vz = villager.getBlockZ();
-        var under = Optional.of(SeenGround.column(SeenGround.describe(world, vx, villager.getBlockY() - 1, vz)));
+        var under = Optional.of(new dev.kindred.core.construction.BaseSite.Column(villager.getBlockY() - 1, true, 2, false));
         return (x, z) -> x == vx && z == vz && seen.at(x, z).isEmpty() ? under : seen.at(x, z);
     }
 
