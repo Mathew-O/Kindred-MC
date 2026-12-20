@@ -730,16 +730,28 @@ final class StrongholdLeg {
     }
 
     /**
-     * F-25c6n: a cell to walk to beside the fortress's brick it saw: one of the nether bricks it knows (seen) within 8 of
-     * that brick, with room to stand on it (two cells of air above, as the walk along the fortress reads them), the
-     * nearest to the player. Null if none; the made way is then the way there.
+     * F-25c6n: a cell to walk to beside the fortress's brick it saw: one of the nether bricks it has seen (its knowledge,
+     * which keeps only blocks a sight line reached) within 8 of that brick, with the two cells above it seen open from its
+     * eyes ({@link #seenOpen}), the nearest to the player. Null if none; the made way is then the way there.
      */
     private BlockPos fortressStand(ServerPlayerEntity player) {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         return campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet,
-                        b -> b.getSquaredDistance(fortress) <= 8 * 8 && world.getBlockState(b.up()).isAir() && world.getBlockState(b.up(2)).isAir())
+                        b -> b.getSquaredDistance(fortress) <= 8 * 8 && seenOpen(player, b.up()) && seenOpen(player, b.up(2)))
                 .map(BlockPos::up).orElse(null);
+    }
+
+    /**
+     * F-25c6n: whether the player sees {@code cell} open from its eyes: a sight line to the cell's middle meets nothing that
+     * collides. The cell is then known open by its own look, not read from the world unseen.
+     */
+    private static boolean seenOpen(ServerPlayerEntity player, BlockPos cell) {
+        var eye = player.getEyePos();
+        var to = net.minecraft.util.math.Vec3d.ofCenter(cell);
+        var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, to,
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;
     }
 
     /**
