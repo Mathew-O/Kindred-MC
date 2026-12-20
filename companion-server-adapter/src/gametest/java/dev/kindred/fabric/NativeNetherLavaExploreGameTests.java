@@ -107,6 +107,8 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     NativeStrongholdGameTests.litPortal(context);
+                    // Day, as the other portal fixtures: at night the End goal waits for daylight before the portal.
+                    context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
                     player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
@@ -174,6 +176,8 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     NativeStrongholdGameTests.litPortal(context);
+                    // Day, as the other portal fixtures: at night the End goal waits for daylight before the portal.
+                    context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
                     player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
