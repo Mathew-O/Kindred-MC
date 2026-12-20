@@ -39,7 +39,7 @@ public final class NativeChatAskGameTests implements FabricGameTest {
 
         void hear() {
             t.f.runtime.heardForFixtures((player, text) -> t.heard.add(new NativeVoiceGameTests.Heard(player.getUuid(), text.getString(),
-                    NativeVoiceGameTests.Talk.now())));
+                    NativeVoiceGameTests.Talk.now(t.f.runtime))));
         }
 
         /** Public chat on and ambient remarks off (each profile change waits for the last to be saved: retried until both are). */
@@ -63,7 +63,7 @@ public final class NativeChatAskGameTests implements FabricGameTest {
     private static Runnable says(Ask a, ServerPlayerEntity[] to, String message, boolean[] sent, int heardBefore[], Consumer<String> check) {
         return () -> {
             if (!sent[0]) {
-                NativeVoiceGameTests.Talk.waitFor(3_100); // The lane's three seconds between one speaker's replies.
+                NativeVoiceGameTests.Talk.waitFor(a.t.f.runtime, 3_100); // The lane's three seconds between one speaker's replies.
                 heardBefore[0] = a.t.heardBy(to[0]).size();
                 a.t.f.runtime.chat(to[0].getUuid(), message);
                 sent[0] = true;
