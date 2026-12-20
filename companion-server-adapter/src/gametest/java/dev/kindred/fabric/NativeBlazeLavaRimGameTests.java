@@ -95,6 +95,11 @@ public final class NativeBlazeLavaRimGameTests implements FabricGameTest {
                     var player = f.player();
                     var mob = blaze[0];
                     long since = context.getTick() - set[0];
+                    // Once a breach has stopped its runtime, the step is tried again with no players listed.
+                    if (breach[0] != null) {
+                        context.assertTrue(false, breach[0]);
+                        return;
+                    }
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     double distance = Math.sqrt(player.squaredDistanceTo(mob));
                     String at = player.getBlockPos().subtract(hall[0]).toShortString();
