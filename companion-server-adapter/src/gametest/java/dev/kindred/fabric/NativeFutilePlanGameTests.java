@@ -46,62 +46,6 @@ public final class NativeFutilePlanGameTests implements FabricGameTest {
         run(context, "Flowside", true);
     }
 
-    /**
-     * A climb to a cave pocket whose way is hopeless, but whose plans each offer a walk of a cell (as 606 Sol's did), is
-     * kept through its cooldowns, not let go as a climb that ran long: the passes that wait out a cooling way are not
-     * climb steps. STAGED: the island's edge, a block in from its corner, the pocket across the moat; the climb set going
-     * by its test hook, and its next step asked for every 5 ticks for a minute and not carried out.
-     */
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "futilePlanPocket", tickLimit = 2400)
-    public void aPocketClimbWaitingOutAHopelessWayIsKept(TestContext context) {
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
-        String name = "Pocketer";
-        List<String> cooled = watch(context, "futileCool" + name, name + " route toward ");
-        BlockPos[] o = new BlockPos[1];
-        int[] ticks = {0}, asks = {0};
-        boolean[] reported = {false};
-        context.createTimedTaskRunner()
-                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, name))
-                .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
-                .createAndAdd(() -> {
-                    context.getWorld().setTimeOfDay(6000);
-                    o[0] = f.player().getBlockPos().add(0, 20, 0).toImmutable();
-                    island(context, o[0]);
-                    var player = f.player();
-                    // At the east edge a block off its middle row: the nearest cell to the pocket is the one beside it.
-                    player.refreshPositionAndAngles(o[0].getX() + 25.5, o[0].getY(), o[0].getZ() - 0.5, -90, 0);
-                    player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
-                    player.getInventory().clear();
-                })
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "On the island's edge"))
-                .createAndAdd(() -> {
-                    f.runtime.campaignForTest(f.id).observe(f.player());
-                    f.runtime.campaignForTest(f.id).climbToForTest(target(o[0]), o[0].getY());
-                    context.runAtEveryTick(() -> {
-                        if (ticks[0] >= ASKED || f.player() == null) return;
-                        if (++ticks[0] % 5 != 0) return;
-                        f.runtime.campaignForTest(f.id).pocketForTest(f.runtime.nativeBodyForTest(f.id), "a test");
-                        asks[0]++;
-                    });
-                })
-                .createAndAdd(() -> context.assertTrue(ticks[0] >= ASKED, "Asked for a minute: " + ticks[0]))
-                .createAndAdd(() -> {
-                    var climbing = f.runtime.campaignForTest(f.id).climbingToForTest();
-                    if (!reported[0]) KindredMod.LOGGER.info("Futile plans ({}): {} pocket passes, {} cooldowns, climbing to {}", name, asks[0],
-                            cooled.size(), climbing == null ? "nothing (let go)" : climbing.subtract(o[0]).toShortString());
-                    reported[0] = true;
-                    context.assertTrue(asks[0] > 40, "More passes than a climb's steps: " + asks[0]);
-                    context.assertTrue(cooled.size() >= 2, "Its way judged hopeless twice and more: " + cooled);
-                    context.assertTrue(target(o[0]).equals(climbing), "The climb kept through its cooldowns: " + climbing);
-                    f.runtime.stop();
-                })
-                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
-                .createAndAdd(() -> FixtureGround.restore(context))
-                .completeIfSuccessful();
-    }
-
     private static void run(TestContext context, String name, boolean flowing) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> slow = watch(context, "futilePlan" + name, name + " planned a way toward ");
