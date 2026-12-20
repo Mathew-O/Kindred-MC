@@ -303,7 +303,8 @@
       "dev.kindred.fabric.NativeHeldToFightGameTests",
       "dev.kindred.fabric.NativeTunnelPocketGameTests",
       "dev.kindred.fabric.NativeStairOverLavaGameTests",
-      "dev.kindred.fabric.NativeFortressWalkGameTests"
+      "dev.kindred.fabric.NativeFortressWalkGameTests",
+      "dev.kindred.fabric.NativeBlazeSeekSeenGameTests"
     ]
   },
   "depends": {
