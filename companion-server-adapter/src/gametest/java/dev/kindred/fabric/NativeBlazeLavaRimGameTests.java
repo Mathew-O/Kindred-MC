@@ -44,6 +44,8 @@ public final class NativeBlazeLavaRimGameTests implements FabricGameTest {
         long[] set = {-1}, fought = {-1};
         int[] edgeRun = {0}, edgeTicks = {0}, longest = {0};
         BlockPos[] hall = new BlockPos[1];
+        // The first breach, kept: a failed assertion in a step is tried again the next tick, so a breach that passes is not lost.
+        String[] breach = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Blazer"))
@@ -97,7 +99,8 @@ public final class NativeBlazeLavaRimGameTests implements FabricGameTest {
                     double distance = Math.sqrt(player.squaredDistanceTo(mob));
                     String at = player.getBlockPos().subtract(hall[0]).toShortString();
                     if (lava) {
-                        context.assertTrue(player.isAlive() && !player.isInLava(), "Never in lava: " + since + " ticks in, at " + at + " from the hall's middle; " + progress);
+                        if (breach[0] == null && (!player.isAlive() || player.isInLava()))
+                            breach[0] = "Never in lava: " + since + " ticks in, at " + at + " from the hall's middle; " + progress;
                         boolean edge = false;
                         BlockPos below = player.getBlockPos().down();
                         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
@@ -105,11 +108,14 @@ public final class NativeBlazeLavaRimGameTests implements FabricGameTest {
                         edgeRun[0] = edge ? edgeRun[0] + 1 : 0;
                         if (edge) edgeTicks[0]++;
                         longest[0] = Math.max(longest[0], edgeRun[0]);
-                        context.assertTrue(edgeRun[0] <= EDGE_RUN, "No more than " + EDGE_RUN + " ticks in a row at a lava edge: " + edgeRun[0] + " at " + at
-                                + " from the hall's middle, " + since + " ticks in, " + String.format("%.1f", distance) + " blocks from the blaze; " + progress);
+                        if (breach[0] == null && edgeRun[0] > EDGE_RUN)
+                            breach[0] = "No more than " + EDGE_RUN + " ticks in a row at a lava edge: " + edgeRun[0] + " at " + at
+                                    + " from the hall's middle, " + since + " ticks in, " + String.format("%.1f", distance) + " blocks from the blaze; " + progress;
                         if (since < WATCH) throw new net.minecraft.test.GameTestException("Watching: " + since);
                         KindredMod.LOGGER.info("Blaze-lava-rim fixture (lava): {} ticks, at a lava edge {} ticks, longest run {}; left at {} from the hall's middle, {} blocks from the blaze; {}",
                                 since, edgeTicks[0], longest[0], at, String.format("%.1f", distance), progress);
+                        if (breach[0] != null) f.runtime.stop();
+                        context.assertTrue(breach[0] == null, String.valueOf(breach[0]));
                     } else {
                         if (fought[0] < 0 && progress.endsWith("Fight blaze") && distance <= NativeFightAction.REACH + 1) fought[0] = since;
                         if (fought[0] < 0 || mob.getHealth() >= mob.getMaxHealth()) {
