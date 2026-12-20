@@ -49,6 +49,11 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
 
     private static void scene(TestContext context, Case c) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        // A blast hurts by the difficulty (none at peaceful): normal for this test, put back as it ends.
+        var server = context.getWorld().getServer();
+        var difficulty = server.getSaveProperties().getDifficulty();
+        FixtureGround.whenDone(context, () -> server.setDifficulty(difficulty, true));
+        server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
         BlockPos[] origin = new BlockPos[1];
         CreeperEntity[] creeper = new CreeperEntity[1];
         long[] litAt = {-1};
