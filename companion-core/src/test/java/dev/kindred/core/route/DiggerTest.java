@@ -190,6 +190,35 @@ class DiggerTest {
         assertEquals(Side.EAST, digger.heading(), "its heading kept");
     }
 
+    /**
+     * On a shelf over a drop, the cast's staircase refused every way, so it tunnels along its own level; water stands in the
+     * way it set out, so it turns, and keeps the way it turned to on the next call, wherever the lava's major way now lies,
+     * until a new dig forgets it. Re-set from the lava's major way on every call, past the lava's line the way flipped back
+     * along the tunnel just dug and the tunnel went to and fro for good: #394's CI, run 43842018263 (F-25c4dj1).
+     */
+    @Test
+    void alongItsLevelTheCastKeepsTheWayItTurnedToUntilANewDig() {
+        var digger = new Digger();
+        // Its pocket on a shelf one block thick, a drop of seven under the shelf all round; water east of it, feet and head.
+        var scene = pocket().set(1, 0, 0, Block.WATER).set(1, 1, 0, Block.WATER);
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) for (int y = -8; y <= -2; y++) scene.set(x, y, z, Block.AIR);
+        Cell lava = new Cell(6, -9, 1);
+        // East is the lava's major way; the water there turns the tunnel south (clockwise), and south is cleared.
+        assertEquals(Optional.of("break Cast: clear 0, 1, 1"), digger.toward(new Body(scene, new Cell(0, 0, 0)), lava, "Cast"));
+        assertEquals(Side.SOUTH, digger.heading());
+        // A block on, south of the lava's line, east of it: the lava's major way is now west, back along its own tunnel, and
+        // the way kept is south.
+        // Still on the shelf, the drop under it on every side.
+        var on = new Scene();
+        on.set(7, 0, 2, Block.AIR).set(7, 1, 2, Block.AIR);
+        for (int x = 4; x <= 10; x++) for (int z = -1; z <= 6; z++) for (int y = -8; y <= -2; y++) on.set(x, y, z, Block.AIR);
+        assertEquals(Optional.of("break Cast: clear 7, 1, 3"), digger.toward(new Body(on, new Cell(7, 0, 2)), lava, "Cast"), "the way it turned to, kept");
+        assertEquals(Side.SOUTH, digger.heading());
+        // A new dig: the way forgotten, and set again from the lava's major way, west.
+        digger.forgetTunnelled();
+        assertEquals(Optional.of("break Cast: clear 6, 1, 2"), digger.toward(new Body(on, new Cell(7, 0, 2)), lava, "Cast"), "set again from the lava, west");
+    }
+
     @Test
     void aTargetNoWalkReachedIsSkippedWithItsColumnUntilItsBackOffEndsAndThePlayerHasMovedOff() {
         var ledger = new SetAside();
@@ -347,5 +376,36 @@ class DiggerTest {
         // Moved off: ten along from where it gave up, out of the box, under the same water, the wait out.
         for (int x = -10; x <= 10; x++) scene.set(x, 0, 9, Block.AIR).set(x, 1, 9, Block.AIR);
         assertTrue(digger.climb(new Timed(scene, new Cell(0, 0, 9), tick + 3000, events), "Up").isPresent(), "moved off: under the water again it tries");
+    }
+    /**
+     * F-22c130: a 2 by 2 pocket on a floor one block thick, every wall round it standing over a drop three deep (Echo on
+     * e40a31r's 8675309, Echo-12380: x 16..17, z 69..70, its floor at Y=41 over a cave). The tunnel refuses each wall for its
+     * drop ("a drop ahead"), and its advance walked the pocket's own dug cells again for a face beyond that it would not
+     * dig: round the four cells, about ten advances a second for 38 seconds, nothing broken. Driven as the campaign drives
+     * it: each advance walked and marked tunnelled, as {@code PortalRunCampaign} marks a completed ": advance".
+     */
+    @Test
+    void inAPocketWhoseWallsAllStandOverADropItDoesNotWalkItsOwnCellsRoundForEver() {
+        var scene = new Scene();
+        for (int x = 0; x <= 1; x++) for (int z = 0; z <= 1; z++) scene.set(x, 0, z, Block.AIR).set(x, 1, z, Block.AIR);
+        for (int x = -1; x <= 2; x++) for (int z = -1; z <= 2; z++) {
+            if (x >= 0 && x <= 1 && z >= 0 && z <= 1) continue;
+            for (int y = -3; y <= -1; y++) scene.set(x, y, z, Block.AIR);
+        }
+        var digger = new Digger();
+        Cell feet = new Cell(1, 0, 1);
+        digger.tunnelled(feet);
+        int run = 0, most = 0;
+        StringBuilder steps = new StringBuilder();
+        for (int i = 0; i < 40; i++) {
+            Optional<String> step = digger.tunnel(new Body(scene, feet), "Tunnel past liquid toward iron", false);
+            if (i < 12) steps.append(step.orElse("empty")).append("; ");
+            if (step.isEmpty() || !step.get().endsWith(": advance")) break;
+            String[] at = step.get().substring(3, step.get().indexOf(" Tunnel")).split(", ");
+            feet = new Cell(Integer.parseInt(at[0]), Integer.parseInt(at[1]), Integer.parseInt(at[2]));
+            digger.tunnelled(feet);
+            most = Math.max(most, ++run);
+        }
+        assertTrue(most <= 4, "advances in a row with nothing dug, its walls all over a drop: " + most + " (" + steps + ")");
     }
 }

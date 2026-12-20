@@ -55,7 +55,7 @@ public final class Navigator {
      * What one search has worked out, so each test is made once: a search asks the same few hundred cells about many
      * times over. A navigator lives for one search or one tick, so nothing here goes stale.
      */
-    private final CellMemo passables = new CellMemo(), standables = new CellMemo(), costs = new CellMemo();
+    private final CellMemo passables = new CellMemo(), standables = new CellMemo(), costs = new CellMemo(), leaves = new CellMemo();
     private final int maxDrop;
     private List<Danger> dangers = List.of();
     /** An extra cost for each block of the route at a place, as its atlas weighs a night's danger there (F-30); none by default. */
@@ -132,6 +132,7 @@ public final class Navigator {
     public void forgetPassage() {
         passables.clear();
         standables.clear();
+        leaves.clear();
     }
 
     /**
@@ -158,6 +159,11 @@ public final class Navigator {
                 }
             }
         }
+        // A goal no move ends in (F-22c74): a drop under a pocket one high, in a cell two high with stone over the pocket,
+        // that no step, drop or jump gets into. Searched in full, the 6,000 positions over the open ground above went
+        // before it said so, for 18 of 26 refused pickups. Asked by the same moves the search makes; when no cell near it
+        // has one that ends in it, only a short search is made, for the nearest it can come.
+        if (!origin.equals(target) && !goal.test(origin) && !enterable(target, goal)) maxNodes = Math.min(maxNodes, UNENTERABLE_NODES);
         record Node(Cell pos, double g, double f) { }
         var open = new PriorityQueue<Node>((a, b) -> Double.compare(a.f(), b.f()));
         Map<Cell, Double> best = new HashMap<>();
@@ -197,6 +203,38 @@ public final class Navigator {
             }
         }
         return new Path(trace(parent, closest), false, expanded);
+    }
+
+    /** The search's positions for a goal no move ends in: enough for the nearest it can come, no more (F-22c74). */
+    static final int UNENTERABLE_NODES = 512;
+    /** How far round its target a goal must lie, all of it, for {@link #enterable} to judge it. */
+    private static final int GOAL_BOX = 3;
+
+    /**
+     * Whether some move the search makes ends in the goal round {@code target}: a stand or water within a step, a jump or
+     * a drop of it whose own moves reach a cell the goal takes. Only a goal that lies wholly within {@value #GOAL_BOX}
+     * of its target, no cell of the box's edge in it, is judged; any wider goal is enterable to it. A necessary condition
+     * only: a goal it says is enterable may still be out of the search's reach.
+     */
+    public boolean enterable(Cell target, Predicate<Cell> goal) {
+        var cells = new java.util.HashSet<Cell>();
+        for (int dx = -GOAL_BOX; dx <= GOAL_BOX; dx++) for (int dy = -GOAL_BOX; dy <= GOAL_BOX; dy++) for (int dz = -GOAL_BOX; dz <= GOAL_BOX; dz++) {
+            Cell c = target.add(dx, dy, dz);
+            if (!goal.test(c)) continue;
+            if (Math.abs(dx) == GOAL_BOX || Math.abs(dy) == GOAL_BOX || Math.abs(dz) == GOAL_BOX || !loaded(c)) return true;
+            if (standable(c) || swimmable(c)) cells.add(c);
+        }
+        if (cells.isEmpty()) return true;
+        int reach = Math.max(1, gapJump + 1);
+        int drop = Math.min(fallCap, Math.max(MAX_WATER_DROP, maxDrop));
+        for (int dx = -GOAL_BOX - reach; dx <= GOAL_BOX + reach; dx++) for (int dz = -GOAL_BOX - reach; dz <= GOAL_BOX + reach; dz++) {
+            for (int dy = -GOAL_BOX - 1; dy <= GOAL_BOX + drop; dy++) {
+                Cell from = target.add(dx, dy, dz);
+                if (cells.contains(from) || !loaded(from) || !standable(from) && !swimmable(from)) continue;
+                for (Move move : moves(from)) if (cells.contains(move.to())) return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -251,6 +289,8 @@ public final class Navigator {
         return path;
     }
 
+    private static final Side[] SIDES = Side.values();
+
     private static final int[][] HORIZONTAL = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 
     /** Every move a body standing at the given spot can make next, with what each costs. */
@@ -262,6 +302,11 @@ public final class Navigator {
             Cell flat = from.add(d[0], 0, d[1]);
             if (!loaded(flat)) continue;
             if (diagonal && (!clear(from.add(d[0], 0, 0)) || !clear(from.add(0, 0, d[1])))) continue;
+            // An open door's leaf along a side is not crossed (E-71b1a): round a corner, both ways past it, as with the
+            // corner cutting above; straight, at feet and head, and a step up's jump at the height above as well.
+            if (diagonal ? !crosses(from, d[0], 0, 0, 1) || !crosses(from.add(d[0], 0, 0), 0, d[1], 0, 1)
+                    || !crosses(from, 0, d[1], 0, 1) || !crosses(from.add(0, 0, d[1]), d[0], 0, 0, 1)
+                    : !crosses(from, d[0], d[1], 0, 1)) continue;
             double base = diagonal ? 1.414 : 1.0;
             if (clear(flat) && (standable(flat) || swimmable(flat))) {
                 moves.add(new Move(flat, base * terrainCost(flat)));
@@ -270,7 +315,7 @@ public final class Navigator {
             if (diagonal) continue;
             // Step up: the next block is an obstacle we can jump onto, with headroom above both positions.
             Cell up = flat.up();
-            if (clear(up) && (standable(up) || swimmable(up)) && passable(from.up(2)) && !hazard(flat)) {
+            if (clear(up) && (standable(up) || swimmable(up)) && passable(from.up(2)) && !hazard(flat) && crosses(from, d[0], d[1], 2, 2)) {
                 moves.add(new Move(up, 2.0 * terrainCost(up)));
                 continue;
             }
@@ -347,9 +392,16 @@ public final class Navigator {
      * ground {@code allowed} refuses: the search follows routes, so dry ground behind a ceiling or across a wall, however
      * close, is passed over.
      */
+    /** The positions the last {@link #nearestReachableDryStand} search expanded, for the cost line's count (M-06k9). */
+    private int lastDryStandExpanded;
+
+    /** The positions the last {@link #nearestReachableDryStand} search expanded; 0 before any. */
+    public int lastDryStandExpanded() { return lastDryStandExpanded; }
+
     public Optional<Cell> nearestReachableDryStand(Cell from, int maxNodes, int maxHorizontalRadius, Predicate<Cell> allowed) {
         Path path = find(from, from, feet -> standable(feet) && dry(feet) && dry(feet.down()) && allowed.test(feet),
                 maxNodes, maxHorizontalRadius);
+        lastDryStandExpanded = path.expanded();
         return path.complete() && !path.nodes().isEmpty() ? Optional.of(path.nodes().getLast()) : Optional.empty();
     }
 
@@ -373,6 +425,32 @@ public final class Navigator {
             if (standable(landing)) return true;
         }
         return false;
+    }
+
+    /**
+     * Whether a body crosses from a cell to the one beside it (a block along x or along z), at each height from
+     * {@code lo} to {@code hi} above it: no leaf along the side between them, in the one it leaves or the one it enters.
+     * A cell's leaf is {@link Terrain#leaf}: an open door's, whose cell a body passes through but not across its leaf.
+     */
+    private boolean crosses(Cell from, int dx, int dz, int lo, int hi) {
+        Side out = dx > 0 ? Side.EAST : dx < 0 ? Side.WEST : dz > 0 ? Side.SOUTH : Side.NORTH;
+        Side in = out.clockwise().clockwise();
+        Cell to = from.add(dx, 0, dz);
+        for (int k = lo; k <= hi; k++) {
+            if (leaf(from.up(k)) == out || leaf(to.up(k)) == in) return false;
+        }
+        return true;
+    }
+
+    /** The side a leaf lies along in a cell, remembered as the passable cells are; none for a cell not loaded. */
+    private Side leaf(Cell pos) {
+        long key = pos.asLong();
+        double known = leaves.get(key, 0);
+        if (known == 0) {
+            Side side = loaded(pos) ? terrain.leaf(pos.x(), pos.y(), pos.z()) : null;
+            leaves.put(key, known = side == null ? 1 : side.ordinal() + 2);
+        }
+        return known == 1 ? null : SIDES[(int) known - 2];
     }
 
     /** Feet and head positions are both free of collision and hazards. */

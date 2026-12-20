@@ -1,0 +1,63 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 31102026,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.000,
+  "items": {"windows": 14409, "gained": 13642, "paid": 13642, "lapsed": 566, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 97.6, "snapshotMicrosMax": 5292.0, "tagMicrosMean": 113.8, "tagMicrosMax": 5811.5, "bySource": {"container.take:furnace": 91, "pickup:class_1540.method_5773": 1, "pickup:class_1560.method_6099": 1, "pickup:class_2248.method_36993": 8949, "pickup:class_3222.method_7329": 4552, "pickup:class_52.method_331": 99, "screen:class_1714": 69, "screen:class_1723": 287, "use:item": 159}, "dropsByOrigin": {"class_1308.method_6099": 3, "class_1540.method_5773": 9, "class_1560.method_6099": 1, "class_2248.method_36993": 8915, "class_3222.method_7329": 376, "class_4215.method_43392": 2, "class_4836.method_6099": 1, "class_4838.method_30089": 1, "class_52.method_331": 507}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 16.70, "tickMsWorst": 2769.86, "tickMsWorstAt": 90370, "ticksOver50ms": 1101, "ticksOver200ms": 25, "heapMbMax": 1332, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 30800, "stone_tools": 32820, "iron_ingot": 55680, "iron_pickaxe": 140260, "obsidian": 167945, "portal_lit": 195252, "nether_entered": 221260},
+      "deaths": [
+        {"tick": 228046, "cause": "Kindred tried to swim in lava", "x": 158, "y": 31, "z": 341, "light": 15, "timeOfDay": 12208, "dimension": "minecraft:the_nether", "hunger": 14, "underSky": false, "stage": "End: Fortress: Find a Nether fortress for blazes - Look round for a way on", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 41700, "x": 120, "y": 24, "z": 425, "attempt": 1}, {"tick": 76240, "x": 152, "y": 23, "z": 357, "attempt": 1}, {"tick": 105940, "x": 45, "y": 66, "z": 271, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 11153,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 21,
+      "bridgeSeconds": 14.6
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 3460, "stone_tools": 4160, "iron_ingot": 11700, "iron_pickaxe": 28440, "obsidian": 78830, "portal_lit": 88972, "nether_entered": 90380},
+      "deaths": [
+        {"tick": 98137, "cause": "Sol was slain by Piglin", "x": 116, "y": 38, "z": 272, "light": 4, "timeOfDay": 2299, "dimension": "minecraft:the_nether", "hunger": 20, "underSky": false, "stage": "End: Fortress: fight back - Back off from piglin", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 4636,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 127,
+      "bridgeSeconds": 93.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 2840, "stone_tools": 4500, "iron_ingot": 8660, "iron_pickaxe": 14920, "obsidian": 49782},
+      "deaths": [
+        {"tick": 169366, "cause": "Echo was slain by Spider", "x": -33, "y": 17, "z": 161, "light": 8, "timeOfDay": 1528, "dimension": "minecraft:overworld", "hunger": 16, "underSky": false, "stage": "Wood: fight back - Run from creeper", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 27240, "x": 109, "y": 21, "z": 184, "attempt": 1}, {"tick": 101500, "x": 27, "y": -25, "z": 163, "attempt": 1}, {"tick": 199400, "x": 196, "y": 65, "z": 20, "attempt": 1}, {"tick": 223400, "x": 287, "y": 57, "z": -22, "attempt": 1}, {"tick": 243520, "x": 249, "y": 68, "z": 17, "attempt": 2}, {"tick": 247200, "x": 228, "y": 70, "z": 17, "attempt": 3}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 9732,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    }
+  }
+}

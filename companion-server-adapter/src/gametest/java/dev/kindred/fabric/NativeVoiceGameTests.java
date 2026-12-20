@@ -63,8 +63,12 @@ public final class NativeVoiceGameTests implements FabricGameTest {
             return answer.apply(conversation);
         }
 
+        /** How many times it was asked for the stance (a consultation): the strategist's own use, apart from the voice. */
+        int advised;
+
         @Override
         public CompletableFuture<Outcome> advise(String report, List<StrategyAdvice.Place> reported) {
+            advised++;
             return CompletableFuture.completedFuture(new Outcome(Optional.empty(), 0, 0, 0, 0, Optional.of("a fixture's stub gives no advice")));
         }
 
@@ -89,17 +93,18 @@ public final class NativeVoiceGameTests implements FabricGameTest {
             f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, edits);
         }
 
-        static long now() { return System.nanoTime() / 1_000_000; }
+        /** The social lane's clock of {@code runtime}, which {@link #waitFor} moves on (F-22c101); each runtime's own (F-22c31a). */
+        static long now(PlayerRuntime runtime) { return runtime.socialNow(); }
 
         /**
-         * Waits {@code millis} of real time on the server thread. The social lane keeps real time (a player's three
-         * seconds between direct replies, the typing delay) while the test server runs up to ten times faster, so a
-         * gap in real time is waited out here rather than counted in ticks.
+         * Moves the social lane's clock on by {@code millis} (F-22c101). Its gaps (a player's three seconds between direct
+         * replies, the typing delay) are kept in real time while the test server runs up to ten times faster. This once
+         * parked the server thread for them in real time, and every test running beside it stalled with it: 6.2 s ticks
+         * on CI, a slice expiring under a running skill, a request's reservation expiring before it was acknowledged.
+         * Nothing is waited for now; the lane's clock alone is moved on: {@code runtime}'s own, no other test's (F-22c31a).
          */
-        static void waitFor(long millis) {
-            long until = System.nanoTime() + millis * 1_000_000;
-            long left;
-            while ((left = until - System.nanoTime()) > 0) java.util.concurrent.locks.LockSupport.parkNanos(left);
+        static void waitFor(PlayerRuntime runtime, long millis) {
+            runtime.moveSocialClockForFixtures(millis);
         }
 
         /** A mock player at {@code at} in the test's own coordinates, facing {@code yaw}. */
@@ -145,7 +150,7 @@ public final class NativeVoiceGameTests implements FabricGameTest {
 
         void listen() {
             f.runtime.strategistForFixtures(stub);
-            f.runtime.heardForFixtures((player, text) -> heard.add(new Heard(player.getUuid(), text.getString(), now())));
+            f.runtime.heardForFixtures((player, text) -> heard.add(new Heard(player.getUuid(), text.getString(), now(f.runtime))));
         }
 
         List<Heard> heardBy(ServerPlayerEntity player) {
@@ -205,6 +210,69 @@ public final class NativeVoiceGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * The strategist and the voice are separate switches (RUNNER 2's keyed run, 2026-11-14: {@code strategist=off;
+     * voice=on} consulted on the stance every 20 to 40 s). With the advice and rescues off, as {@code strategist=off}
+     * sets them whatever the voice, Echo at work on a goal is never asked for its stance, and a faction line from it is
+     * still said in its own words. The control, with the advice on, is asked.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "voiceAlone", tickLimit = 1600)
+    public void withTheVoiceOnAndTheStrategistOffNoStanceIsAskedAndItsLinesAreStillVoiced(TestContext context) {
+        voiceAlone(context, false);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "voiceAloneControl", tickLimit = 1600)
+    public void withTheStrategistOnItsStanceIsAsked(TestContext context) {
+        voiceAlone(context, true);
+    }
+
+    private static void voiceAlone(TestContext context, boolean strategistOn) {
+        var t = new Talk(context, true); // World edits on: a goal needs them.
+        var f = t.f;
+        var server = context.getWorld().getServer();
+        long[] since = {-1};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Runtime ready"))
+                .createAndAdd(() -> t.createOwned(context))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> t.quiet(context))
+                .createAndAdd(() -> {
+                    // As EvalBootstrap applies a scenario: strategist=off turns advice and rescues off, whatever the voice.
+                    f.runtime.advice(strategistOn);
+                    f.runtime.rescue(strategistOn);
+                    t.listen();
+                    f.runtime.setFactionOf(id -> id.equals(f.id) || id.equals(t.owner.getUuid()) ? "oak" : "");
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "Echo on a goal");
+                    since[0] = server.getTicks();
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.goalStepForTest(f.id) != null, "Its goal at work");
+                    if (strategistOn) context.assertTrue(t.stub.advised > 0, "The control: with the strategist on, its stance is asked");
+                    else context.assertTrue(server.getTicks() - since[0] >= 400, "Four hundred ticks at work");
+                })
+                .createAndAdd(() -> {
+                    if (strategistOn) return;
+                    context.assertTrue(t.stub.advised == 0, "No stance asked with the strategist off: " + t.stub.advised);
+                    t.stub.answer = conversation -> Stub.says("Raid on birch's east wall at dusk, be there.");
+                    var d = f.runtime.wire().send(dev.kindred.core.wire.Message.of("faction.raid_planned", f.id, dev.kindred.core.wire.Scope.faction("oak"),
+                            raid("birch's east wall", "dusk"), List.of()));
+                    context.assertTrue(d.sent() && d.phrase().size() == 1, "Said to the owner: " + d);
+                })
+                .createAndAdd(() -> {
+                    if (!strategistOn) {
+                        var heard = t.heardBy(t.owner).stream().map(Heard::text).toList();
+                        context.assertTrue(heard.contains("[faction] Echo: Raid on birch's east wall at dusk, be there."), "Still voiced, in its own words: " + heard);
+                        context.assertTrue(t.stub.advised == 0, "And still no stance asked: " + t.stub.advised);
+                        var bridge = f.runtime.strategistForTest();
+                        context.assertTrue(bridge.usedToday(null, StrategistBridge.Use.VOICE) > 0 && bridge.usedToday(null, StrategistBridge.Use.ADVICE) == 0,
+                                "Charged to the voice's budget alone: voice " + bridge.usedToday(null, StrategistBridge.Use.VOICE) + ", advice "
+                                        + bridge.usedToday(null, StrategistBridge.Use.ADVICE));
+                    }
+                    t.cleanup(context);
+                })
+                .completeIfSuccessful();
+    }
+
     /** A raid's facts, the target then when, in that order (the plain line says them so). */
     private static Map<String, dev.kindred.core.wire.Fact> raid(String target, String when) {
         var facts = new java.util.LinkedHashMap<String, dev.kindred.core.wire.Fact>();
@@ -235,6 +303,8 @@ public final class NativeVoiceGameTests implements FabricGameTest {
         ServerPlayerEntity[] far = {null};
         UUID[] task = {null};
         long[] asked = {0};
+        // How far this runtime's social clock had been moved at the ask (F-22c31a's diagnostic).
+        long[] aheadAsked = {0};
         String line = "Chopping logs for a table.";
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Runtime ready"))
@@ -260,7 +330,8 @@ public final class NativeVoiceGameTests implements FabricGameTest {
                     task[0] = action.taskId();
                 })
                 .createAndAdd(() -> {
-                    asked[0] = Talk.now();
+                    asked[0] = Talk.now(f.runtime);
+                    aheadAsked[0] = f.runtime.socialAheadForFixtures();
                     f.runtime.chat(t.owner.getUuid(), "Echo, what are you doing?");
                 })
                 .createAndAdd(() -> context.assertTrue(!t.heardBy(t.owner).isEmpty(), "The owner heard a reply"))
@@ -273,8 +344,12 @@ public final class NativeVoiceGameTests implements FabricGameTest {
                     var reply = t.heardBy(t.owner).getFirst();
                     context.assertTrue(reply.text().equals("[Kindred] Echo: " + line), "The model's line, as the lane writes it: " + reply.text());
                     long took = reply.at() - asked[0];
+                    // With how far its social clock was moved by fixtures over the wait: on #565's and #562's CI (8294 and 9316 ms) the
+                    // clock was one shared by every runtime, moved on by the tests beside it as it waited (F-22c31a).
                     context.assertTrue(took >= SpeechTiming.delayMillis(line) - 5 && took <= Strategist.CHAT_DEADLINE.toMillis(),
-                            "After the typing delay (" + SpeechTiming.delayMillis(line) + " ms), within the deadline: " + took + " ms");
+                            "After the typing delay (" + SpeechTiming.delayMillis(line) + " ms), within the deadline: " + took + " ms"
+                                    + "; its social clock moved by fixtures " + aheadAsked[0] + " ms at the ask, "
+                                    + f.runtime.socialAheadForFixtures() + " ms at the check");
                     context.assertTrue(t.heardBy(far[0]).isEmpty(), "Nothing to a player forty blocks off: " + t.heard);
                     var action = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
                     // With what ran instead, its kind and state, and the work line: on #77's CI (run 42544269231) the action was
@@ -286,6 +361,59 @@ public final class NativeVoiceGameTests implements FabricGameTest {
                     t.cleanup(context);
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /**
+     * A fixture of clock isolation, not of the voice path (F-22c31a), STAGED after #565's and #562's CI: the owner's
+     * question answered as in {@link #theOwnerAsksWhatItIsDoingAndHearsTheModelsLineInTime}, while a second runtime (a
+     * test beside it, as it were) moves its own social clock on three times 3100 ms, as the voice batch's tests moved
+     * theirs while that test waited (8294 and 9316 ms measured there, the model's line enqueued in the asking tick). Each
+     * runtime keeps its own clock: the reply still comes after the typing delay and within the chat lane's deadline, by
+     * the asking runtime's clock. In its own batch, so that the second runtime's moves reach no other test.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "voiceClockApart", tickLimit = 1200)
+    public void aNeighboursSocialClockMovedOnDoesNotMoveTheAskersReplyLate(TestContext context) {
+        var neighbour = new NativePaidSkillsGameTests.Fixture(context);
+        var t = new Talk(context, false);
+        var f = t.f;
+        long[] asked = {0};
+        long[] aheadAsked = {0};
+        long[] neighbourMoved = {0};
+        String line = "Just keeping busy out here.";
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady() && neighbour.runtime.isReady(), "Runtimes ready"))
+                .createAndAdd(() -> t.createOwned(context))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> t.quiet(context))
+                .createAndAdd(() -> {
+                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                    t.listen();
+                    t.stub.answer = conversation -> Stub.says(line);
+                })
+                .createAndAdd(() -> context.assertTrue(idle(f), "Settled"))
+                .createAndAdd(() -> {
+                    asked[0] = f.runtime.socialNow();
+                    aheadAsked[0] = f.runtime.socialAheadForFixtures();
+                    f.runtime.chat(t.owner.getUuid(), "Echo, what are you doing?");
+                    // STAGED: the test beside it moves its own clock on as it waits, three times past a player's three seconds.
+                    long before = neighbour.runtime.socialNow();
+                    for (int i = 0; i < 3; i++) neighbour.runtime.moveSocialClockForFixtures(3_100);
+                    neighbourMoved[0] = neighbour.runtime.socialNow() - before;
+                })
+                .createAndAdd(() -> context.assertTrue(!t.heardBy(t.owner).isEmpty(), "The owner heard a reply"))
+                .createAndAdd(() -> {
+                    var reply = t.heardBy(t.owner).getFirst();
+                    context.assertTrue(reply.text().equals("[Kindred] Echo: " + line), "The model's line: " + reply.text());
+                    long took = reply.at() - asked[0];
+                    context.assertTrue(took >= SpeechTiming.delayMillis(line) - 5 && took <= Strategist.CHAT_DEADLINE.toMillis(),
+                            "After the typing delay (" + SpeechTiming.delayMillis(line) + " ms), within the deadline: " + took + " ms"
+                                    + "; the neighbour's clock moved " + neighbourMoved[0] + " ms; the asker's moved by fixtures "
+                                    + aheadAsked[0] + " ms at the ask, " + f.runtime.socialAheadForFixtures() + " ms at the check");
+                    t.cleanup(context);
+                    neighbour.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete() && neighbour.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
 
@@ -312,7 +440,7 @@ public final class NativeVoiceGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(idle(f), "Settled"))
                 .createAndAdd(() -> {
                     f.runtime.chat(bystander[0].getUuid(), "Echo, what are you doing?");
-                    Talk.waitFor(3_000);
+                    Talk.waitFor(f.runtime, 3_000);
                 })
                 .createAndAdd(() -> {
                     context.assertTrue(t.heardBy(bystander[0]).isEmpty(), "No reply to a bystander in private: " + t.heard);
@@ -446,11 +574,11 @@ public final class NativeVoiceGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(idle(f), "Settled"))
                 .createAndAdd(() -> {
                     f.runtime.chat(t.owner.getUuid(), "Echo, what are you doing?");
-                    Talk.waitFor(3_100); // Past the player's three seconds between direct replies.
+                    Talk.waitFor(f.runtime, 3_100); // Past the player's three seconds between direct replies.
                 })
                 .createAndAdd(() -> {
                     f.runtime.chat(bystander[0].getUuid(), "Echo, nice day?");
-                    Talk.waitFor(3_100);
+                    Talk.waitFor(f.runtime, 3_100);
                 })
                 .createAndAdd(() -> {
                     context.assertTrue(t.heard.isEmpty() && t.stub.asked.size() == 1, "Nothing said yet, one conversation out: " + t.heard);
@@ -497,7 +625,7 @@ public final class NativeVoiceGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.nativeStatuses(Actor.console()).getFirst().stopped(), "Stop latched"))
                 .createAndAdd(() -> f.runtime.chat(t.owner.getUuid(), "Echo, come on, let's go mining"))
                 .createAndAdd(() -> context.assertTrue(!t.heardBy(t.owner).isEmpty(), "The owner heard a reply"))
-                .createAndAdd(() -> Talk.waitFor(2_000))
+                .createAndAdd(() -> Talk.waitFor(f.runtime, 2_000))
                 .createAndAdd(() -> {
                     var conversation = t.stub.asked.getFirst();
                     context.assertTrue(conversation.text().contains("You are stopped"), "Told it is stopped: " + conversation.text());
@@ -532,13 +660,13 @@ public final class NativeVoiceGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                     // No strategist: only what the lane says is heard.
-                    f.runtime.heardForFixtures((player, text) -> t.heard.add(new Heard(player.getUuid(), text.getString(), Talk.now())));
+                    f.runtime.heardForFixtures((player, text) -> t.heard.add(new Heard(player.getUuid(), text.getString(), Talk.now(f.runtime))));
                     bystander[0] = t.player(context, new Vec3d(6.5, 2, 3.5), 90);
                 })
                 .createAndAdd(() -> context.assertTrue(idle(f), "Settled"))
                 .createAndAdd(() -> {
                     f.runtime.chat(bystander[0].getUuid(), "Echo, what are you doing?");
-                    Talk.waitFor(3_100); // Past the player's three seconds between direct replies.
+                    Talk.waitFor(f.runtime, 3_100); // Past the player's three seconds between direct replies.
                 })
                 .createAndAdd(() -> f.runtime.chat(t.owner.getUuid(), "Echo, what are you doing?"))
                 .createAndAdd(() -> context.assertTrue(!t.heardBy(t.owner).isEmpty(), "Its controller is answered in private: " + t.heard))
@@ -566,15 +694,15 @@ public final class NativeVoiceGameTests implements FabricGameTest {
                 .createAndAdd(() -> t.createOwned(context))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> {
-                    f.runtime.heardForFixtures((player, text) -> t.heard.add(new Heard(player.getUuid(), text.getString(), Talk.now())));
+                    f.runtime.heardForFixtures((player, text) -> t.heard.add(new Heard(player.getUuid(), text.getString(), Talk.now(f.runtime))));
                     bystander[0] = t.player(context, new Vec3d(6.5, 2, 3.5), 90);
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                 })
                 .createAndAdd(() -> {
-                    Talk.waitFor(20); // Real time for the lane's own clock.
+                    Talk.waitFor(f.runtime, 20); // Real time for the lane's own clock.
                     context.assertTrue(!t.heardBy(t.owner).isEmpty(), "A remark to its controller: " + t.heard);
                 })
-                .createAndAdd(() -> Talk.waitFor(1_000))
+                .createAndAdd(() -> Talk.waitFor(f.runtime, 1_000))
                 .createAndAdd(() -> {
                     context.assertTrue(t.heardBy(bystander[0]).isEmpty(), "Nothing to a bystander in private: " + t.heard);
                     t.cleanup(context);

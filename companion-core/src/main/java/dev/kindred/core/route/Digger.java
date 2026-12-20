@@ -46,6 +46,11 @@ public final class Digger {
         boolean breakableNow(Cell cell);
         /** Rock a player with no pickaxe at all can still punch through. */
         boolean handClearable(Cell cell);
+        /**
+         * Rock a player with no pickaxe could punch through once beside it: as {@link #handClearable}, less the reach and the
+         * line of sight, which hold only from there (F-25c4dp).
+         */
+        default boolean handClearableLater(Cell cell) { return handClearable(cell); }
         /** A block with nothing to collide with that a walk will not go through (a cobweb), cleared by hand. */
         boolean snareClearable(Cell cell);
         /** A block it may open from where it stands to show the lava under it: in reach, allowed, and one its tools break. */
@@ -75,6 +80,8 @@ public final class Digger {
         Optional<T> fill(Cell cell, String label);
         /** A line for its log of what the dig found and why it stopped; nothing by default. */
         default void event(String line) {}
+        /** A diagnostic line for the console only, never the strategist's events; nothing by default (F-22c130). */
+        default void diagnostic(String line) {}
     }
 
     /** Branch mining: legs this long, side steps this wide (two solid blocks between legs, each wall seen). */
@@ -96,6 +103,12 @@ public final class Digger {
     private static final int MAX_SAFE_DROP = Navigator.MAX_SAFE_DROP;
 
     private Side heading = Side.NORTH;
+    /**
+     * The way {@link #toward} tunnels along its own level while its staircase is refused, and the lava it is for: kept from
+     * one call to the next, turns and all, until a staircase step opens or the lava changes (F-25c4dj1).
+     */
+    private Side alongLevel;
+    private Cell alongLevelFor;
     private int tunnelFloor = Integer.MIN_VALUE, tunnelTurns = 4;
     /** Whether a tunnel bridges any drop ahead with a block of its own, as one toward lava at its level does (F-25c4ak). */
     private boolean bridgeDrops;
@@ -126,6 +139,13 @@ public final class Digger {
     private long settleSince;
     /** Cells it cleared on its way; a pit of its own is filled, not turned from. */
     private final Set<Long> dug = new HashSet<>();
+    /**
+     * F-22c130: the cells whose drop refusal has been said, once a cell at each site and at most {@link #DROP_REFUSED_LINES}
+     * lines a site. A set of its own for each site, so a refusal at the face ahead is said even at a cell the tunnel's
+     * refusal has already named: the face ahead's line is the change's whole marker.
+     */
+    private final Set<Long> dropRefusedSaid = new HashSet<>(), faceRefusedSaid = new HashSet<>();
+    private static final int DROP_REFUSED_LINES = 64;
     /** Cells its tunnels advanced into. */
     private final Set<Long> tunnelled = new HashSet<>();
     /** Pillars beside the water refused where it stood, and until when they count (F-25c4bf). */
@@ -133,6 +153,12 @@ public final class Digger {
     private final Map<Long, Long> pillarMissesUntil = new HashMap<>();
     private int branchRun;
     private boolean branchSide, branchStepping;
+    /** When it last went on with a branch mine; one not gone on with for {@link #BRANCH_BEGINS_AFTER} ticks begins afresh. */
+    private long lastBranchTick = -1;
+    private static final long BRANCH_BEGINS_AFTER = 600;
+    /** Its record of ground stood in, asked for when a branch mine begins, and where one was last laid elsewhere (F-25c4dq). */
+    private java.util.function.Supplier<java.util.function.Predicate<Cell>> seenGround;
+    private Cell branchLaid;
 
     // ------------------------------------------------------------------ state the campaign shares
 
@@ -179,8 +205,15 @@ public final class Digger {
     /** The cells its tunnels advanced into, read-only (F-27a). */
     public Set<Long> tunnelledCells() { return java.util.Collections.unmodifiableSet(tunnelled); }
 
-    /** The cells its tunnels advanced into, forgotten: a dead end paced once more is fine after a move elsewhere. */
-    public void forgetTunnelled() { tunnelled.clear(); }
+    /**
+     * The cells its tunnels advanced into, forgotten: a dead end paced once more is fine after a move elsewhere. So too the way
+     * {@link #toward} was tunnelling along its level: a new dig sets out afresh (F-25c4dj1).
+     */
+    public void forgetTunnelled() {
+        tunnelled.clear();
+        alongLevel = null;
+        alongLevelFor = null;
+    }
 
     /**
      * A branch mine's leg a block on: after a leg of {@link #BRANCH_LEG} blocks, a quarter turn to step {@link #BRANCH_STEP}
@@ -273,6 +306,13 @@ public final class Digger {
 
     // ------------------------------------------------------------------ down
 
+    /** F-25c4do: why the last dig down or tunnel gave nothing, way by way; a diagnostic, read by the "waiting" line. */
+    private String lastEmpty = "";
+
+    public String lastEmpty() { return lastEmpty; }
+
+    public void forgetLastEmpty() { lastEmpty = ""; }
+
     /**
      * Toward {@code target} height for {@code what}: over the void nothing; above {@code top} (or within three of the
      * target), a staircase down, or with water or lava under every way down, a tunnel on until the ground below is solid;
@@ -280,7 +320,7 @@ public final class Digger {
      */
     public <T> Optional<T> descendOrTunnel(Body<T> body, int top, int target, String what) {
         // Over the void there is nothing below to reach: digging would only spend the island.
-        if (!body.groundBelow()) return Optional.empty();
+        if (!body.groundBelow()) { lastEmpty = "over the void"; return Optional.empty(); }
         int y = body.feet().y();
         // Looking for lava, a cell with lava under it is opened to see it (F-25c4ac).
         boolean lava = what.equals("lava");
@@ -289,7 +329,86 @@ public final class Digger {
             return digDown(body, target, "Dig down toward " + what).or(() -> tunnel(body, "Tunnel past liquid toward " + what, lava));
         }
         // At the richest depth with no ore or cave in view: branch mine, legs zigzagging through fresh stone.
+        branchBegins(body);
         return tunnel(body, "Branch mine for " + what, lava);
+    }
+
+    /**
+     * A branch mine begun lays its legs where it has stood least (F-25c4dq). Where the first four legs of its heading would
+     * run through {@value #BRANCH_SEEN_TURN} or more eight-block cells it has stood in (the cells its watchdog counts as new
+     * ground once), it takes, of the four headings for its first leg and the two sides its steps between legs may go, the
+     * one through the fewest; ties go to the heading and side it has. Below that, and where all round it is new ground, it
+     * mines as before. Leg length, step and alternation are as they were.
+     *
+     * In main's holepit scene (`diag-holepit-079bdc2-8675309-kindred-111140`), a mine begun near where it had walked laid its
+     * legs back across that ground: leg after leg swept through ground it had stood in, every step fresh rock and no iron
+     * found, its watchdog's clock never set back. In E-40 iteration 29, 8 of 112 stuck spells were such a working mine.
+     */
+    private <T> void branchBegins(Body<T> body) {
+        long now = body.now();
+        boolean begins = lastBranchTick < 0 || now - lastBranchTick > BRANCH_BEGINS_AFTER;
+        lastBranchTick = now;
+        if (!begins || seenGround == null) return;
+        var seen = seenGround.get();
+        if (seen == null) return;
+        Cell feet = body.feet();
+        // Only where its heading runs back into ground it has stood in: the cell it stands in, and one beside it as the grid
+        // falls, are no reason to turn, so where all round it is new it mines as before.
+        int here = seenAhead(feet, heading, branchSide, seen);
+        if (here < BRANCH_SEEN_TURN) return;
+        Side bestLeg = heading;
+        boolean bestSide = branchSide;
+        int best = here;
+        for (Side leg : Side.HORIZONTAL) {
+            for (boolean side : new boolean[] {false, true}) {
+                if (leg == heading && side == branchSide) continue;
+                int score = seenAhead(feet, leg, side, seen);
+                if (score < best) {
+                    best = score;
+                    bestLeg = leg;
+                    bestSide = side;
+                }
+            }
+        }
+        if (bestLeg == heading && bestSide == branchSide) return;
+        heading = bestLeg;
+        branchSide = bestSide;
+        branchRun = 0;
+        branchStepping = false;
+        branchLaid = feet;
+    }
+
+    /** Eight-block cells its heading must run into, stood in, before a branch mine begun turns its legs (F-25c4dq). */
+    private static final int BRANCH_SEEN_TURN = 3;
+
+    /** Eight-block cells stood in that the first four legs from {@code feet} along {@code leg} would cover (F-25c4dq). */
+    private static int seenAhead(Cell feet, Side leg, boolean side, java.util.function.Predicate<Cell> seen) {
+        Side step = side ? leg.counterclockwise() : leg.clockwise();
+        var cells = new HashSet<Long>();
+        int stoodIn = 0;
+        for (int along = 0; along <= BRANCH_LEG; along++) {
+            for (int over = 0; over <= 3 * BRANCH_STEP; over++) {
+                Cell at = feet.add(leg.dx * along + step.dx * over, 0, leg.dz * along + step.dz * over);
+                long key = (((long) (at.x() >> 3)) << 32) ^ ((at.z() >> 3) & 0xffffffffL);
+                if (cells.add(key) && seen.test(at)) stoodIn++;
+            }
+        }
+        return stoodIn;
+    }
+
+    /**
+     * The player's own record of the eight-block cells it has stood in, as an observation: asked for once, when a branch mine
+     * begins (F-25c4dq). Null for none.
+     */
+    public void branchSeen(java.util.function.Supplier<java.util.function.Predicate<Cell>> seen) {
+        seenGround = seen;
+    }
+
+    /** Where a branch mine was last begun with its legs laid elsewhere than its heading, once; then null (F-25c4dq). */
+    public Cell takeBranchLaid() {
+        Cell laid = branchLaid;
+        branchLaid = null;
+        return laid;
     }
 
     /**
@@ -306,9 +425,11 @@ public final class Digger {
         Cell feet = body.feet();
         if (feet.y() <= targetY) return tunnel(body, label);
         var world = body.world();
+        StringBuilder why = new StringBuilder("dig down:"); // F-25c4do: each way's refusal, for the "waiting" line.
         for (int turn = 0; turn < 4; turn++) {
             Cell ahead = feet.offset(heading);
             Cell step = ahead.down();
+            String no = null;
             List<Cell> clear = List.of(ahead.up(), ahead, step);
             // Water or lava under the step: that way down ends in it, so turn before digging anything there. Nor is a
             // step dug that opens onto a drop deeper than the navigator allows, a cave's ceiling: that leaves only a
@@ -320,6 +441,8 @@ public final class Digger {
                     // fallback carries it off sideways to dig down elsewhere (live runs 52 and 56 dug back down into
                     // the cave under spawn they had died in).
                     || body.dangerBelow(step) || !allowed.test(step.down());
+            if (refused) no = fluid(world, step.down()) != Terrain.Fluid.NONE ? "liquid under the step" : !landingWithin(world, step, feet) ? "a drop past the step"
+                    : !body.groundBelow() && passable(world, step.down()) ? "the void" : body.dangerBelow(step) ? "danger below" : "below not allowed";
             // Nor a step it would not then take, its landing set aside or by liquid, checked as below once the step is
             // open: dug anyway, the step stood open over a drop, its tunnel filled it as a pit, and the staircase dug it
             // out again. On 505 in E-40's iteration 12 (`e40a12-66a7c0a`) Kindred did so hundreds of times, then waited
@@ -327,13 +450,17 @@ public final class Digger {
             if (!refused) {
                 Cell landing = step;
                 while (passable(world, landing.down()) && landing.y() > feet.y() - MAX_SAFE_DROP) landing = landing.down();
-                if (liquidNear(world, landing) || body.blocked(landing)) refused = true;
+                if (liquidNear(world, landing) || body.blocked(landing)) { refused = true; no = liquidNear(world, landing) ? "liquid by the landing" : "landing set aside"; }
             }
             for (Cell cell : clear) {
-                if (!allowed.test(cell)) refused = true;
+                if (!allowed.test(cell)) { refused = true; if (no == null) no = "cell not allowed"; }
                 if (refused) break;
                 if (passable(world, cell)) continue;
-                if (body.blocked(cell) || liquidNear(world, cell) || body.islandEdge(cell)) { refused = true; break; }
+                if (body.blocked(cell) || liquidNear(world, cell) || body.islandEdge(cell)) {
+                    refused = true;
+                    no = (body.blocked(cell) ? "set aside " : liquidNear(world, cell) ? "liquid by " : "island edge ") + at(cell);
+                    break;
+                }
                 if (body.breakableNow(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell)));
                 // A night shelter is dug by hand when there is no pickaxe: slow in rock, but better than waiting in the
                 // open (live run 59 died four times at night on the surface just after respawning with nothing).
@@ -341,6 +468,7 @@ public final class Digger {
                     return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand"));
                 }
                 refused = true;
+                no = "cannot break " + at(cell);
                 break;
             }
             if (!refused) {
@@ -351,9 +479,12 @@ public final class Digger {
                     steppedDown = true;
                     return Optional.of(body.go(landing, 0.4, false, label + ": step down"));
                 }
+                no = "landing unsafe";
             }
+            why.append(' ').append(heading).append(' ').append(no).append(';');
             heading = heading.clockwise();
         }
+        lastEmpty = why.toString();
         return Optional.empty();
     }
 
@@ -398,18 +529,41 @@ public final class Digger {
      * the lava (F-25c4ad). The staircases turn where a cell is refused. The tunnel goes only the two ways that close on
      * the lava, and bridges a drop on the way with a block of its own: turned aside by a cave's drop at every step,
      * Kindred, in the live pair on 64c298d, tunnelled 81 blocks west at the lava's level, past the lava it saw across the
-     * cave (F-25c4ak). With neither way open it digs nothing.
+     * cave (F-25c4ak). With neither way open it digs nothing. Its staircase refused every way, it tunnels along its own level
+     * to ground it can stair down from (F-25c4dj).
      */
     public <T> Optional<T> toward(Body<T> body, Cell lava, String label) {
         Cell feet = body.feet();
         int dx = lava.x() - feet.x(), dz = lava.z() - feet.z(), rise = lava.y() + 1 - feet.y();
-        if (dx == 0 && dz == 0) return rise > 0 ? climb(body, label) : rise < 0 ? digDown(body, lava.y() + 1, label) : Optional.empty();
+        if (dx == 0 && dz == 0) return vertical(body, lava.y() + 1, label);
         Side across = dx > 0 ? Side.EAST : Side.WEST, along = dz > 0 ? Side.SOUTH : Side.NORTH;
         boolean xFirst = Math.abs(dx) >= Math.abs(dz);
         Side major = xFirst ? across : along;
         heading = major;
         if (rise > 0) return climb(body, label);
-        if (rise < 0) return digDown(body, lava.y() + 1, label);
+        if (rise < 0) {
+            Optional<T> down = digDown(body, lava.y() + 1, label);
+            if (down.isPresent()) {
+                alongLevel = null;
+                return down;
+            }
+            // Its staircase refused every way, a drop under each step (it stands on a shelf over a cave): along its own level
+            // instead, turning where a way is refused, to ground it can stair down from; the next call stairs down there.
+            // Before, it dug nothing, and the cast's walk to the lava was offered every tick: in E-40's iteration 23
+            // (`e40a23-3115b1c`) 505 Sol was refused 1,346 walks to one pool's sources in 47 s (F-25c4dj).
+            // The way along is kept from call to call, as the tunnel turned it, not set again from where the lava lies: past
+            // the lava's line the major way flipped back along the tunnel just dug, then over the drop and back, and the
+            // tunnel advanced to and fro for the rest of its time. On #394's CI (run 43842018263) the cast set out for the
+            // pool's source a block south of the alcove's line and advanced 295 times with no lava in 2,400 ticks (F-25c4dj1).
+            if (alongLevel == null || !lava.equals(alongLevelFor)) {
+                alongLevel = major;
+                alongLevelFor = lava;
+            }
+            heading = alongLevel;
+            Optional<T> onLevel = tunnel(body, label);
+            alongLevel = heading;
+            return onLevel;
+        }
         List<Side> ways = (xFirst ? dz : dx) == 0 ? List.of(major) : List.of(major, xFirst ? along : across);
         int floor = tunnelFloor, turns = tunnelTurns;
         try {
@@ -430,6 +584,17 @@ public final class Digger {
         }
     }
 
+    /**
+     * Straight up or down toward feet at {@code feetY}, from the column it is to be reached in: a staircase up along the
+     * heading if it is above, one down if it is below, nothing at that level. No tunnel along when the staircase is
+     * refused: the way to a place straight above or below is not along. {@link #toward} uses it in the lava's column, and
+     * the watchdog's move elsewhere in or beside its new place's column (F-25c4do2).
+     */
+    public <T> Optional<T> vertical(Body<T> body, int feetY, String label) {
+        int rise = feetY - body.feet().y();
+        return rise > 0 ? climb(body, label) : rise < 0 ? digDown(body, feetY, label) : Optional.empty();
+    }
+
     /** A two-high tunnel forward along the heading, turning where that way is refused. */
     public <T> Optional<T> tunnel(Body<T> body, String label) {
         return tunnel(body, label, false);
@@ -443,28 +608,36 @@ public final class Digger {
     public <T> Optional<T> tunnel(Body<T> body, String label, boolean revealLava) {
         var world = body.world();
         Cell feet = body.feet();
+        StringBuilder why = new StringBuilder("tunnel:"); // F-25c4do: each way's refusal, for the "waiting" line.
         for (int turn = 0; turn < tunnelTurns; turn++) {
             Cell ahead = feet.offset(heading);
             // A drop under the way ahead, too deep to step down and not one it would bridge: that way is not dug into at
             // all. Dug, its cells were the steps a climb back would have stood on: in the ten seeds on `e9d33c0` Kindred's
             // branch mine on 505 came out on the crust over a cavern 34 deep, dug the crust out on three sides, found a drop
             // under each, and waited there for 97 minutes with no step left to climb (F-25c4bb).
-            if (passable(world, ahead.down()) && passable(world, ahead.down(2)) && !bridgeDrops && !dug.contains(ahead.down().asLong())) {
+            if (dropRefused(body, ahead, "tunnel")) {
+                why.append(' ').append(heading).append(" a drop ahead;");
                 heading = heading.clockwise();
                 continue;
             }
             boolean refused = false;
+            String no = null;
             for (Cell cell : List.of(ahead.up(), ahead)) {
                 if (passable(world, cell)) continue;
                 if (revealLava && cell.equals(ahead) && passable(world, ahead.up()) && !body.blocked(cell) && onlyLavaBelow(world, cell)
                         && body.opensOverLava(cell)) {
                     return Optional.of(body.openOverLava(cell, label + ": open " + at(cell) + " over lava"));
                 }
-                if (body.blocked(cell) || liquidNear(world, cell) || body.islandEdge(cell)) { refused = true; break; }
+                if (body.blocked(cell) || liquidNear(world, cell) || body.islandEdge(cell)) {
+                    refused = true;
+                    no = (body.blocked(cell) ? "set aside " : liquidNear(world, cell) ? "liquid by " : "island edge ") + at(cell);
+                    break;
+                }
                 if (body.breakableNow(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell)));
                 // Its pickaxe gone, out from under the water by hand, as its climb goes up by hand (F-25c4bu).
                 if (tunnelByHand && body.handClearable(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand"));
                 refused = true;
+                no = "cannot break " + at(cell);
                 break;
             }
             // Walking dug ground again is fine on the way to rock it can dig; pacing a dead-end corridor is not.
@@ -486,8 +659,15 @@ public final class Digger {
                 Optional<T> fill = body.fill(ahead.down(), label + ": fill " + at(ahead.down()));
                 if (fill.isPresent()) return fill;
             }
+            if (no == null) {
+                no = tunnelled.contains(ahead.asLong()) && !passable(world, ahead.down()) ? "dug corridor, no fresh face"
+                        : fluid(world, ahead) != Terrain.Fluid.NONE || liquidNear(world, ahead) ? "liquid at or by " + at(ahead)
+                        : body.blocked(ahead) ? "set aside " + at(ahead) : "no step " + at(ahead);
+            }
+            why.append(' ').append(heading).append(' ').append(no).append(';');
             heading = heading.clockwise();
         }
+        lastEmpty = why.toString();
         return Optional.empty();
     }
 
@@ -506,8 +686,33 @@ public final class Digger {
     }
 
     /**
+     * A drop under {@code cell}, too deep to step down and not one it would bridge: the tunnel never digs into it (F-25c4bb).
+     * One test for both the tunnel's refusal and {@link #diggableFaceAhead}: the face beyond a dug cell was read as one it
+     * could dig while the tunnel refused it for its drop, and the advance walked the dug cells round for ever. In E-40's
+     * iteration 31 (`e40a31r-0f30534`, 8675309, Echo-12380) Echo, in a 2 by 2 pocket on a floor one block thick over a cave,
+     * every wall over three blocks of air, stepped round its four cells about ten times a second for 38 seconds (F-22c130).
+     */
+    private boolean dropRefused(DigTerrain world, Cell cell) {
+        return passable(world, cell.down()) && passable(world, cell.down(2)) && !bridgeDrops && !dug.contains(cell.down().asLong());
+    }
+
+    /**
+     * {@link #dropRefused(DigTerrain, Cell)}, its refusal said to the console once a cell, at most
+     * {@link #DROP_REFUSED_LINES} lines: the change's marker for the corpus gate, a diagnostic that acts on nothing
+     * (F-22c130). {@code site} is "tunnel" (the refusal main already made) or "face ahead" (the one this row adds).
+     */
+    private <T> boolean dropRefused(Body<T> body, Cell cell, String site) {
+        boolean refused = dropRefused(body.world(), cell);
+        Set<Long> said = "face ahead".equals(site) ? faceRefusedSaid : dropRefusedSaid;
+        if (refused && said.size() < DROP_REFUSED_LINES && said.add(cell.asLong()))
+            body.diagnostic("F-22c130 drop refused (" + site + ") at " + cell.x() + ", " + cell.y() + ", " + cell.z() + " heading " + heading);
+        return refused;
+    }
+
+    /**
      * Along the heading from {@code start}, over open floored ground for up to eight blocks, the first rock
-     * face is one this player could dig: not set aside, no liquid at it, and a block its tools can harvest.
+     * face is one this player could dig: not set aside, no liquid at it, a block its tools can harvest, and not over a drop
+     * the tunnel refuses (F-22c130).
      */
     private <T> boolean diggableFaceAhead(Body<T> body, Cell start) {
         var world = body.world();
@@ -516,6 +721,7 @@ public final class Digger {
             Cell next = at.offset(heading);
             boolean open = passable(world, next) && passable(world, next.up());
             if (!open) {
+                if (dropRefused(body, next, "face ahead")) return false;
                 for (Cell face : List.of(next, next.up())) {
                     if (passable(world, face)) continue;
                     if (body.blocked(face) || liquidNear(world, face) || !body.harvestable(face)) return false;
@@ -547,6 +753,9 @@ public final class Digger {
         // The block over its head refused, for sand or gravel resting on it or a liquid beside it: then so is every way up
         // from here (F-25c4bd).
         boolean headRoomRefused = false;
+        // The block over its head one it may neither break with its tools nor clear by hand, iron ore over a climb by hand
+        // (F-25c4dp): then so is every way up from here, and only a step aside goes on.
+        boolean headRoomHard = false;
         // The ways whose step up was refused for a liquid beside the landing, not for the block over its head (F-25c4bf).
         var besideWater = new ArrayList<Side>();
         // A cell with nothing in it to collide with is room to climb through only if a walk will go through it too: a
@@ -581,6 +790,7 @@ public final class Digger {
                 // its last one climbing out and stood at Y 54 for good).
                 if (body.handClearable(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand"));
                 if (body.snareClearable(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand"));
+                headRoomHard |= cell.equals(feet.up(2));
                 refused = true;
             }
             // The block over its head once up there, sand or gravel resting on it, dug from here first: what rests on it
@@ -699,8 +909,24 @@ public final class Digger {
             }
         }
         if (headRoomRefused && !swimming) {
-            Optional<T> aside = fromBeside(body, feet, label, now);
+            Optional<T> aside = fromBeside(body, feet, label, now, false);
             if (aside.isPresent()) return aside;
+        }
+        // Under a block it may not dig at all, the same step aside, into a pocket whose own head room it may dig (F-25c4dp).
+        // In E-40 iteration 29 (main `9a0921b5`), batch 2's 707 Kindred, its pickaxe gone, climbed by hand from y -23 to
+        // y -13 in deepslate and came up under deepslate iron ore, iron ore also west of it and north of its head: no step
+        // up was offered, and it stood there to its spell (its replay world, Kindred-78320).
+        if (headRoomHard && !headRoomRefused && !swimming && body.onGround()) {
+            Optional<T> aside = fromBeside(body, feet, label, now, true);
+            if (aside.isPresent()) {
+                // Said once a place: the way aside takes several steps, each asked for from here.
+                if (!feet.equals(hardAsideFrom)) {
+                    hardAsideFrom = feet;
+                    body.event("the block over its head at " + feet.x() + ", " + (feet.y() + 2) + ", " + feet.z()
+                            + " one it may not dig: a way aside round it");
+                }
+                return aside;
+            }
         }
         // Under a hole up through the ceiling, nothing beside it to climb onto: up into the hole on blocks of its own, as a
         // player gets back up the way it fell or dug down (F-25c4be).
@@ -761,7 +987,7 @@ public final class Digger {
      * wide to such a block, and stood there to the end of the run (F-25c4bd). On 31102026 Sol had sandstone with four sand
      * on it over its head at Y=64, 6 stuck spells. On 101 Kindred had stone at Y=55 with a pocket of water beside it, 16.
      */
-    private <T> Optional<T> fromBeside(Body<T> body, Cell feet, String label, long now) {
+    private <T> Optional<T> fromBeside(Body<T> body, Cell feet, String label, long now, boolean hard) {
         var world = body.world();
         if (fallingOver(world, feet, 8, 1)) {
             return Optional.of(body.settle(label + ": let what falls settle"));
@@ -771,7 +997,7 @@ public final class Digger {
         // A pocket beside it whose head room it may dig or is clear: into it, and up from there.
         for (Side way : ways) {
             Cell side = feet.offset(way);
-            if (pocket(world, side) && !body.blocked(side) && !headRoomRefused(world, side)) {
+            if (pocket(world, side) && !body.blocked(side) && !headRoomRefused(world, side) && (!hard || headRoomDiggable(body, side))) {
                 heading = way;
                 asideFrom = feet;
                 asideTo = side;
@@ -801,6 +1027,7 @@ public final class Digger {
             Cell side = feet.offset(way);
             if (passable(world, side.down()) || body.blocked(side) || body.blocked(side.up())) continue;
             if (!passable(world, side.up(2)) && liquidNear(world, side.up(2))) continue;
+            if (hard && !headRoomDiggable(body, side)) continue; // Not into another pocket under what it may not dig (F-25c4dp).
             Cell cell = !passable(world, side.up()) ? side.up() : side;
             if (passable(world, cell)) continue;
             Optional<T> dig = digBeside(body, cell, label + ": dig a pocket beside it");
@@ -896,6 +1123,19 @@ public final class Digger {
     /** The block over a player's head there with sand or gravel resting on it, which would come down on it if dug out. */
     private static boolean capped(DigTerrain world, Cell feet) {
         return !passable(world, feet.up(2)) && falls(world, feet.up(3));
+    }
+
+    /** Where it last began a way aside from under a block it may not dig, for its line said once a place (F-25c4dp). */
+    private Cell hardAsideFrom;
+
+    /**
+     * The block over a player's head there open, or one it may dig there with its tools or by hand (F-25c4dp): the head room
+     * a step aside goes into, from under a block it may not dig.
+     */
+    private static <T> boolean headRoomDiggable(Body<T> body, Cell feet) {
+        Cell over = feet.up(2);
+        if (passable(body.world(), over)) return true;
+        return !body.blocked(over) && !liquidNear(body.world(), over) && (body.harvestable(over) || body.handClearableLater(over));
     }
 
     /** The block over a player's head there not to be dug: sand or gravel resting on it, or a liquid beside it. */

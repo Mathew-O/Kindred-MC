@@ -212,6 +212,14 @@ final class WorldKnowledge {
         return sight.seenOpenWaterToward(cell(from), cell(to), run);
     }
 
+    /** Whether the column of {@code pos} is water it saw (F-25c4do1); nothing is read from the world. */
+    boolean seenWaterColumn(BlockPos pos) { return sight.seenWaterColumn(pos.getX(), pos.getZ()); }
+
+    /** Where {@link #seenOpenWaterToward} first meets a column not seen as water, {x, z}, or null (M-06m1, fixtures' logs). */
+    int[] waterLookBreak(BlockPos from, BlockPos to, int run) {
+        return sight.waterLookBreak(cell(from), cell(to), run);
+    }
+
     /** Lowest-scoring remembered block of a kind that still matches the world and the caller's filter. */
     Optional<BlockPos> best(ServerWorld world, Kind kind, java.util.function.ToDoubleFunction<BlockPos> score, Predicate<BlockPos> filter) {
         return sight.best(new WorldSight(world, null), sight(kind), c -> score.applyAsDouble(pos(c)), c -> filter.test(pos(c))).map(WorldKnowledge::pos);
@@ -267,6 +275,8 @@ final class WorldKnowledge {
         private final int cap;
         private final java.util.HashMap<Long, Optional<BlockPos>> tops = new java.util.HashMap<>();
         private final java.util.HashMap<Long, Optional<BlockPos>> ground = new java.util.HashMap<>();
+        /** For each column whose ground it looked at and did not see, the block its sight line met instead (M-06i2c5). */
+        private final java.util.HashMap<Long, BlockPos> met = new java.util.HashMap<>();
         /** Every decision's sight lines and time, for the evidence's cost per call (F-35m). */
         static long calls, raysCast, nanos;
 
@@ -282,6 +292,17 @@ final class WorldKnowledge {
             return top(ground, x, z, net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES);
         }
 
+        /**
+         * The block its sight line to the column's ground met, where {@link #ground} was asked and it did not see that
+         * ground: what stood in the way, already seen by that one sight line; empty otherwise. No sight line is cast.
+         */
+        Optional<BlockPos> metToward(int x, int z) {
+            return Optional.ofNullable(met.get(BlockPos.asLong(x, 0, z)));
+        }
+
+        /** Its eyes, for one decision. */
+        Vec3d eye() { return new Vec3d(eye[0], eye[1], eye[2]); }
+
         /** The top block of the column, leaves and fluids counted (the sea's surface), if it can see it. */
         Optional<BlockPos> top(int x, int z) {
             return top(tops, x, z, net.minecraft.world.Heightmap.Type.MOTION_BLOCKING);
@@ -294,7 +315,9 @@ final class WorldKnowledge {
             if (sight.rays >= cap) return Optional.empty();
             long start = System.nanoTime();
             int before = sight.rays;
+            sight.lastHit = null;
             Optional<BlockPos> seen = Sight.seenTop(sight, eye, x, z, (cx, cz) -> world.getTopY(type, cx, cz)).map(WorldKnowledge::pos);
+            if (seen.isEmpty() && cache == ground && sight.rays > before && sight.lastHit != null) met.put(key, pos(sight.lastHit));
             nanos += System.nanoTime() - start;
             calls++;
             raysCast += sight.rays - before;
@@ -329,13 +352,15 @@ final class WorldKnowledge {
      * game's own ray cast from the player (its shape context), and the blocks of the section a scan is reading taken from
      * that section, as the sweep read them.
      */
-    private static final class WorldSight implements SightWorld {
+    static final class WorldSight implements SightWorld {
         private final ServerWorld world;
         private final ServerPlayerEntity player;
         private ChunkSection section;
         private int sectionX, sectionY, sectionZ;
         /** Sight lines cast through this view (F-35m's cap). */
         int rays;
+        /** The block the last sight line cast met, null if it met none (M-06i2c5). */
+        Cell lastHit;
 
         WorldSight(ServerWorld world, ServerPlayerEntity player) {
             this.world = world;
@@ -369,6 +394,14 @@ final class WorldKnowledge {
         @Override public boolean fluidEmpty(int x, int y, int z) { return state(x, y, z).getFluidState().isEmpty(); }
         @Override public boolean water(int x, int y, int z) { return state(x, y, z).getFluidState().isIn(FluidTags.WATER); }
         @Override public boolean opaqueFullCube(int x, int y, int z) { return state(x, y, z).isOpaqueFullCube(world, new BlockPos(x, y, z)); }
+        @Override public int face(int x, int y, int z) {
+            // One read of the block for all four questions (M-06k10), each answered as its own method answers it.
+            BlockState state = state(x, y, z);
+            var fluid = state.getFluidState();
+            if (!fluid.isEmpty()) return fluid.isIn(FluidTags.WATER) ? FACE_WATER : FACE_FLUID;
+            if (state.isAir()) return FACE_AIR;
+            return state.isOpaqueFullCube(world, new BlockPos(x, y, z)) ? FACE_OPAQUE : FACE_OPEN;
+        }
         @Override public boolean log(int x, int y, int z) { return state(x, y, z).isIn(BlockTags.LOGS); }
         @Override public boolean leaves(int x, int y, int z) { return state(x, y, z).isIn(BlockTags.LEAVES); }
         @Override public boolean collisionEmpty(int x, int y, int z) {
@@ -393,7 +426,8 @@ final class WorldKnowledge {
             rays++;
             BlockHitResult hit = world.raycast(new RaycastContext(new Vec3d(ax, ay, az), new Vec3d(bx, by, bz), RaycastContext.ShapeType.COLLIDER,
                     fluids ? RaycastContext.FluidHandling.ANY : RaycastContext.FluidHandling.NONE, player));
-            return hit.getType() == HitResult.Type.MISS ? null : cell(hit.getBlockPos());
+            lastHit = hit.getType() == HitResult.Type.MISS ? null : cell(hit.getBlockPos());
+            return lastHit;
         }
     }
 }

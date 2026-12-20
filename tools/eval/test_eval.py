@@ -282,6 +282,35 @@ class KeepWorldTest(unittest.TestCase):
             self.assertFalse((folder / 'world-kept').exists())
             self.assertFalse((folder / 'world').exists())
 
+    def test_04_what_a_restart_needs_is_kept_too(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = self.seed(root)
+            world = folder / 'world'
+            (world / 'level.dat').write_bytes(b'level')
+            (world / 'data').mkdir()
+            (world / 'data' / 'raids.dat').write_bytes(b'raids')
+            (world / 'kindred' / 'memory').mkdir(parents=True)
+            (world / 'kindred' / 'memory' / 'Sol.json').write_text('{}', encoding='utf-8')
+            (world / 'kindred' / 'mode.properties').write_text('mode=factions\n', encoding='utf-8')
+            (world / 'kindred' / 'edits.properties').write_text('maxNativePlayers=8\n', encoding='utf-8')
+            run.finish(folder, self.Done(), 0, keep_world=True)
+            kept = folder / 'world-kept'
+            self.assertEqual(b'level', (kept / 'level.dat').read_bytes())
+            self.assertEqual(b'raids', (kept / 'data' / 'raids.dat').read_bytes())
+            self.assertEqual('{}', (kept / 'kindred' / 'memory' / 'Sol.json').read_text(encoding='utf-8'))
+            self.assertEqual('mode=factions\n', (kept / 'kindred' / 'mode.properties').read_text(encoding='utf-8'))
+            self.assertEqual('maxNativePlayers=8\n', (kept / 'kindred' / 'edits.properties').read_text(encoding='utf-8'))
+            self.assertFalse(world.exists())
+
+    def test_05_a_world_without_them_keeps_what_it_has(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = self.seed(root)
+            run.finish(folder, self.Done(), 0, keep_world=True)
+            kept = folder / 'world-kept'
+            self.assertFalse((kept / 'level.dat').exists())
+            self.assertFalse((kept / 'kindred').exists())
+            self.assertTrue((kept / 'region' / 'r.0.0.mca').is_file())
+
 
 class BridgeMeasureTest(unittest.TestCase):
     """E-71a: bridge blocks a second, per player and for the team, over every bridge run."""
@@ -307,6 +336,226 @@ class BridgeMeasureTest(unittest.TestCase):
             s = score.score(FreeSwitchTest().run_dir(root, {}), use_metrics=False)
         self.assertNotIn('teamBridgeBlocksPerSecond', s['team'])
         self.assertNotIn('Bridge blocks', score.markdown(s))
+
+
+# A stand-in for run.py's main with the server replaced by a stub child: argv[1] is how the stub takes SIGTERM
+# ("term": it ends; "ignore": it must be killed), argv[2] what stops run.py ("signal" or "error"), argv[3] the folder.
+STOPPED_RUN = r"""
+import importlib.util, os, subprocess, sys, time
+from pathlib import Path
+spec = importlib.util.spec_from_file_location('run', sys.argv[4])
+run = importlib.util.module_from_spec(spec); spec.loader.exec_module(run)
+stub, how, root = sys.argv[1], sys.argv[2], Path(sys.argv[3])
+code = {'term': 'import os, time', 'ignore': 'import os, signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN)'}[stub]
+code += '; open("pid", "w").write(str(os.getpid())); time.sleep(600)'
+real = subprocess.Popen
+run.subprocess.Popen = lambda command, **kw: real([sys.executable, '-c', code], cwd=kw['cwd'], stdout=kw['stdout'], stderr=kw['stderr'])
+run.pinned = lambda: ('m', 'l', 'f')
+run.launcher = lambda cache, minecraft, loader: root / 'launcher.jar'
+run.fabric_api_jar = lambda fabric: None
+run.vanilla_server = lambda cache, minecraft: None
+run.prepare = lambda folder, *rest: folder.mkdir(parents=True, exist_ok=True)
+run.STOP_WAIT = 1
+if how == 'error':
+    real_sleep = time.sleep
+    def sleep(seconds):
+        while not (root / 'out' / 'stub' / '1' / 'pid').exists():
+            real_sleep(0.05)
+        run.time.sleep = real_sleep  # once: the stop's own waits sleep as usual
+        raise RuntimeError('a fault in the loop')
+    run.time.sleep = sleep
+(root / 'stub.jar').write_bytes(b'jar')
+sys.argv = ['run.py', '--jar', str(root / 'stub.jar'), '--name', 'stub', '--seeds', '1', '--out', str(root / 'out')]
+run.main()
+"""
+
+
+class StopTest(unittest.TestCase):
+    """A stopped run.py leaves no server behind (a server left running keeps playing and, with a key, spending)."""
+
+    def stopped(self, stub, how, sig=None):
+        import os, signal, subprocess, time
+        with tempfile.TemporaryDirectory() as root:
+            script = Path(root) / 'stopped_run.py'
+            script.write_text(STOPPED_RUN, encoding='utf-8')
+            wrapper = subprocess.Popen([sys.executable, str(script), stub, how, root, str(HERE / 'run.py')],
+                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            pid_file = Path(root) / 'out' / 'stub' / '1' / 'pid'
+            deadline = time.time() + 30
+            while not (pid_file.exists() and pid_file.read_text()) and time.time() < deadline and wrapper.poll() is None:
+                time.sleep(0.05)
+            pid = int(pid_file.read_text())
+            if sig is not None:
+                wrapper.send_signal(sig)
+            out, _ = wrapper.communicate(timeout=30)
+            time.sleep(0.2)
+            with self.assertRaises(ProcessLookupError, msg='the stub server is still running'):
+                os.kill(pid, 0)
+            return wrapper.returncode, out
+
+    def test_01_sigterm_stops_the_server_and_says_so(self):
+        import signal
+        code, out = self.stopped('term', 'signal', signal.SIGTERM)
+        self.assertEqual(128 + signal.SIGTERM, code)
+        self.assertIn("seed 1: server stopped (pid", out)
+        self.assertIn("on run.py's SIGTERM", out)
+
+    def test_02_sigint_kills_a_server_that_ignores_the_stop(self):
+        import signal
+        code, out = self.stopped('ignore', 'signal', signal.SIGINT)
+        self.assertEqual(128 + signal.SIGINT, code)
+        self.assertIn("seed 1: server killed after 1 s (pid", out)
+        self.assertIn("on run.py's SIGINT", out)
+
+    def test_03_a_fault_in_the_loop_stops_the_server_too(self):
+        code, out = self.stopped('term', 'error')
+        self.assertNotEqual(0, code)
+        self.assertIn('RuntimeError: a fault in the loop', out)
+        self.assertIn("seed 1: server stopped (pid", out)
+        self.assertIn("on run.py's exit", out)
+
+
+class BlockedTest(unittest.TestCase):
+    """E-40: blocks for reconciliation, scored apart from stuck minutes."""
+    SOL, ECHO = '9e26ad61-0d9a-4812-a5fc-67ec7ccf5078', 'df828ada-60b1-415f-8a3f-86a161d71c49'
+
+    def console(self, root, echo_comes_back):
+        lines = ['[10:00:00] [Server thread/INFO]: Allocated Sol (%s). Preparing its native body.' % self.SOL,
+                 '[10:00:00] [Server thread/INFO]: Allocated Echo (%s). Preparing its native body.' % self.ECHO,
+                 '[10:00:00] [Server thread/INFO]: Evaluation run: /tick sprint 24000',
+                 '[10:00:10] [Server thread/INFO]: Evaluation run: thinking at tick 12000: 1 slices',
+                 '[10:00:15] [Server thread/ERROR]: Native player %s blocked: Native action outcome requires reconciliation' % self.SOL,
+                 'java.lang.IllegalStateException: Native break outcome requires reconciliation (The block changed before an attributable break)',
+                 '[10:00:15] [Server thread/INFO]: Sol picked up 1 minecraft:gravel',
+                 '[10:00:16] [Server thread/ERROR]: Native player %s blocked: Native action outcome requires reconciliation' % self.ECHO,
+                 'java.lang.IllegalStateException: Attack item conservation check failed; reconcile']
+        if echo_comes_back:
+            lines.append('[10:00:18] [Server thread/INFO]: Echo native_goto COMPLETED [Explore north for animals]')
+        lines.append('[10:00:20] [Server thread/INFO]: Evaluation run: thinking at tick 24000: 1 slices')
+        path = Path(root) / 'console.txt'
+        path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+        return path
+
+    def test_01_a_block_lasts_to_the_next_completed_action_or_the_run_end(self):
+        with tempfile.TemporaryDirectory() as root:
+            found = score.blocked_of(self.console(root, True), 24000)
+        self.assertEqual(18000, found['Sol'][0]['tick'])
+        self.assertEqual(5.0, found['Sol'][0]['minutes'])  # to the run's end: 6,000 ticks; its own pickup does not end it
+        self.assertTrue(found['Sol'][0]['reason'].startswith('Native break outcome requires reconciliation'))
+        self.assertEqual(19200, found['Echo'][0]['tick'])
+        self.assertEqual(2.0, found['Echo'][0]['minutes'])  # to its next completed action, 2,400 ticks on
+        self.assertEqual('Attack item conservation check failed; reconcile', found['Echo'][0]['reason'])
+
+    def test_02_scored_apart_from_stuck_minutes(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / 'b' / '101'
+            folder.mkdir(parents=True)
+            self.console(folder, False)
+            players = {n: {'stages': {}, 'deaths': [], 'deathsNotListed': 0, 'stuck': [{'tick': 6000, 'x': 0, 'y': 0, 'z': 0}], 'tokens': 0}
+                       for n in ('Sol', 'Echo', 'Kindred')}
+            result = {'scenario': 'goal=nether; ticks=24000', 'kind': 'earned', 'build': 'x', 'seed': 101, 'ticks': 24000,
+                      'ticksRun': 24000, 'complete': True, 'policy': {}, 'players': players}
+            (folder / 'eval-result.json').write_text(json.dumps(result), encoding='utf-8')
+            s = score.score(folder.parent, use_metrics=False)
+        seed = s['perSeed']['101']['players']
+        self.assertEqual((1, 5.0), (seed['Sol']['blockedForReconciliation'], seed['Sol']['blockedMinutes']))
+        self.assertEqual((1, 4.0), (seed['Echo']['blockedForReconciliation'], seed['Echo']['blockedMinutes']))
+        self.assertEqual((0, 0), (seed['Kindred']['blockedForReconciliation'], seed['Kindred']['blockedMinutes']))
+        self.assertNotIn('blocks', seed['Kindred'])
+        self.assertEqual([3, 3, 3], [seed[n]['stuckMinutes'] for n in ('Sol', 'Echo', 'Kindred')])  # unchanged by a block
+        self.assertEqual(9.0, s['team']['blockedMinutes']['median'])
+        self.assertIn('| Blocked for reconciliation, game minutes, the team (apart from stuck) | 9', score.markdown(s))
+
+    def test_03_no_console_no_blocks(self):
+        self.assertEqual({}, score.blocked_of(None, 24000))
+
+
+
+# A stand-in server for the stall watcher (M-06k4a): it logs a stop that reaches "Saving worlds" and, with argv[1]
+# "hang", never saves; with "save", it saves and exits. The watcher's bounds are cut to seconds.
+STALLED_RUN = r"""
+import importlib.util, subprocess, sys, time
+from pathlib import Path
+spec = importlib.util.spec_from_file_location('run', sys.argv[3])
+run = importlib.util.module_from_spec(spec); spec.loader.exec_module(run)
+how, root = sys.argv[1], Path(sys.argv[2])
+code = 'import sys, time; print("Stopping server"); print("Saving worlds", flush=True); '
+code += {'hang': 'time.sleep(600)', 'save': 'time.sleep(1); print("ThreadedAnvilChunkStorage: All dimensions are saved", flush=True)'}[how]
+real = subprocess.Popen
+# The server's start only (it alone runs in the seed's folder); the dump's own jstack runs as it is.
+run.subprocess.Popen = lambda command, **kw: (real([sys.executable, '-c', code], cwd=kw['cwd'], stdout=kw['stdout'], stderr=kw['stderr'])
+                                              if 'cwd' in kw else real(command, **kw))
+run.pinned = lambda: ('m', 'l', 'f')
+run.launcher = lambda cache, minecraft, loader: root / 'launcher.jar'
+run.fabric_api_jar = lambda fabric: None
+run.vanilla_server = lambda cache, minecraft: None
+def prepare(folder, *rest):
+    (folder / 'world' / 'region').mkdir(parents=True, exist_ok=True)
+    (folder / 'world' / 'level.dat').write_bytes(b'l')
+    (folder / 'world' / 'region' / 'r.0.0.mca').write_bytes(b'r')
+run.prepare = prepare
+run.STALL, run.STALL_KILL = 2, 8
+real_dump = run.dump_stall
+run.dump_stall = lambda folder, process: real_dump(folder, process, dumps=2, apart=0)
+(root / 'stub.jar').write_bytes(b'jar')
+sys.argv = ['run.py', '--jar', str(root / 'stub.jar'), '--name', 'stub', '--seeds', '1', '--out', str(root / 'out')]
+run.main()
+"""
+
+
+class StallTest(unittest.TestCase):
+    """A stop that hangs at "Saving worlds" is dumped, then killed, before --timeout (M-06k4a)."""
+
+    def test_01_the_decision_from_the_console(self):
+        self.assertEqual(('none', None), run.stall_action('Starting\n', None, 100))
+        self.assertEqual(('watch', 100), run.stall_action('Stopping server\nSaving worlds\n', None, 100))
+        self.assertEqual(('watch', 100), run.stall_action('Saving worlds\n', 100, 100 + run.STALL - 1))
+        self.assertEqual(('dump', 100), run.stall_action('Saving worlds\n', 100, 100 + run.STALL))
+        self.assertEqual(('kill', 100), run.stall_action('Saving worlds\n', 100, 100 + run.STALL_KILL))
+        self.assertEqual(('none', None), run.stall_action('Saving worlds\nAll dimensions are saved\n', 100, 100 + run.STALL_KILL))
+
+    def stalled(self, how):
+        import subprocess
+        with tempfile.TemporaryDirectory() as root:
+            script = Path(root) / 'stalled_run.py'
+            script.write_text(STALLED_RUN, encoding='utf-8')
+            done = subprocess.run([sys.executable, str(script), how, root, str(HERE / 'run.py')], capture_output=True, text=True, timeout=90)
+            stall = Path(root) / 'out' / 'stub' / '1' / 'stall'
+            files = sorted(p.name for p in stall.iterdir()) if stall.is_dir() else []
+            world = (stall / 'world-files.txt').read_text(encoding='utf-8') if (stall / 'world-files.txt').is_file() else ''
+            info = json.loads((stall.parent / 'run.json').read_text(encoding='utf-8'))
+            return done.stdout + done.stderr, files, world, info
+
+    def test_02_a_hung_stop_is_dumped_then_killed(self):
+        out, files, world, info = self.stalled('hang')
+        self.assertIn('seed 1: its stop has stood at "Saving worlds"', out)
+        self.assertIn('seed 1: its stop hung', out)
+        self.assertIn('seed 1 ended: exit -9', out)
+        self.assertEqual(['threads-1.txt', 'threads-2.txt', 'world-files.txt'], files)
+        self.assertIn('level.dat', world)
+        self.assertIn('region/r.0.0.mca', world)
+        self.assertEqual('stall/', info['stopHung']['dumps'])  # counted in its own record, not silent
+        self.assertGreaterEqual(info['stopHung']['killedAfter'], 8)
+
+    def test_03_a_stop_that_saves_is_left_alone(self):
+        out, files, world, info = self.stalled('save')
+        self.assertNotIn('its stop', out)
+        self.assertIn('seed 1 ended: exit 0', out)
+        self.assertEqual([], files)
+        self.assertNotIn('stopHung', info)
+
+    def test_04_the_summary_says_so(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / 'b' / '109'
+            folder.mkdir(parents=True)
+            players = {n: {'stages': {}, 'deaths': [], 'deathsNotListed': 0, 'stuck': [], 'tokens': 0} for n in ('Sol', 'Echo', 'Kindred')}
+            result = {'scenario': 'goal=none; mode=factions; ticks=144000', 'kind': 'earned', 'build': 'x', 'seed': 109, 'ticks': 144000,
+                      'ticksRun': 144001, 'complete': True, 'policy': {}, 'players': players}
+            (folder / 'eval-result.json').write_text(json.dumps(result), encoding='utf-8')
+            (folder / 'run.json').write_text(json.dumps({'exit': -9, 'stopHung': {'killedAfter': 600, 'dumps': 'stall/'}}), encoding='utf-8')
+            s = score.score(folder.parent, use_metrics=False)
+        self.assertEqual({'109': {'killedAfter': 600, 'dumps': 'stall/'}}, s['stopHung'])
+        self.assertIn('Seed 109: stop hung past Saving worlds, killed at 600 s, dumps in stall/ (M-06k4a).', score.markdown(s))
 
 
 if __name__ == '__main__':

@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -144,7 +145,9 @@ def prepare(folder, seed, jar, api, vanilla, recipes=None, policy=()):
 
 def environment(scenario):
     """The server's environment: yours less every KINDRED_ setting and model key, then the scenario; the strategist's
-    key and settings only when the scenario says strategist=on or voice=on (the voice speaks through the strategist)."""
+    key and settings only when the scenario says strategist=on or voice=on (the voice speaks through the strategist's
+    connection). With voice=on and strategist=off the server asks no stance, question or rescue of the model (E-20d):
+    the key is passed for the voice's lines alone."""
     env = {k: v for k, v in os.environ.items() if k not in MODEL_NAMES and not k.startswith("KINDRED_")}
     wants_model = any(part.replace(" ", "").lower() in ("strategist=on", "voice=on") for part in scenario.split(";"))
     if wants_model:
@@ -192,6 +195,17 @@ def finish(folder, process, started, keep_world=False):
         for db in sorted((folder / "world" / "kindred").glob("companions.sqlite*")) if (folder / "world" / "kindred").is_dir() else []:
             (folder / "world-kept" / "kindred").mkdir(parents=True, exist_ok=True)
             shutil.copy2(db, folder / "world-kept" / "kindred" / db.name)
+        # And what a restart of the world needs beside them (M-06k8): its level.dat (world time, gamerules, spawn), the
+        # world's saved data, and Kindred's memory files and its mode and edit settings, so a kept world can be started
+        # again as the server left it, not only read.
+        for name in ("level.dat", "data", "kindred/memory", "kindred/mode.properties", "kindred/edits.properties"):
+            source = folder / "world" / name
+            target = folder / "world-kept" / name
+            if source.is_dir():
+                shutil.copytree(source, target, dirs_exist_ok=True)
+            elif source.is_file():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, target)
         # And the run's players' own saves (F-26d): inventory, health and place as the run left them, so a stuck place
         # can be staged with what its player really carried. Only the players the result names, by the ids the
         # server's usercache.json gives their names; every save there is, if either file is missing.
@@ -221,6 +235,108 @@ def recipes_for(given, seed):
         kept = path / str(seed) / "rescue-recipes.json"
         return kept if kept.is_file() else None
     return path if path.is_file() else None
+
+
+# A stop that hangs (M-06k4a): twice an evaluation run's own stop logged "Saving worlds" and never saved (M-06k4's walk,
+# 20 minutes, and M-06i2c5's comparison, until --timeout), vanilla's shutdown waiting on a chunk that never unloaded.
+# Where the console has stood at "Saving worlds" STALL seconds with no "All dimensions are saved", the server's threads
+# are dumped and the world's file times noted, in the seed's stall/ folder (kept with its log); at STALL_KILL it is
+# killed, its result already written.
+STALL = 120
+STALL_KILL = 600
+SAVING, SAVED = "Saving worlds", "All dimensions are saved"
+
+
+def stall_action(console_text, since, now):
+    """What a server's stop calls for, from its console so far: (action, since), action one of "none" (not stopping, or
+    saved), "watch" (stopping, not yet STALL), "dump" (STALL reached) or "kill" (STALL_KILL reached); `since` is when
+    "Saving worlds" was first seen (None before), carried from one call to the next."""
+    if SAVING not in console_text or SAVED in console_text:
+        return "none", None
+    since = now if since is None else since
+    if now - since >= STALL_KILL:
+        return "kill", since
+    if now - since >= STALL:
+        return "dump", since
+    return "watch", since
+
+
+def note_stall(folder, killed_after):
+    """Adds to the seed's run.json that its stop stood at "Saving worlds" (`stopHung`): killed after `killed_after` seconds
+    there, or None where it saved in the end; the dumps in stall/."""
+    path = folder / "run.json"
+    info = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    info["stopHung"] = {"killedAfter": killed_after, "dumps": "stall/"}
+    path.write_text(json.dumps(info) + "\n", encoding="utf-8")
+
+
+def tail(path, size=65536):
+    """The last `size` bytes of a file as text; empty if it cannot be read."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - size))
+            return f.read().decode("utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def dump_stall(folder, process, dumps=3, apart=10):
+    """Three thread dumps of the stuck server, `apart` seconds apart, and the world's file times, into folder/stall/."""
+    stall = folder / "stall"
+    stall.mkdir(exist_ok=True)
+    tool = ["jstack", "-l", str(process.pid)] if shutil.which("jstack") else ["jcmd", str(process.pid), "Thread.print", "-l"]
+    for i in range(1, dumps + 1):
+        with open(stall / ("threads-%d.txt" % i), "w", encoding="utf-8") as out:
+            try:
+                subprocess.run(tool, stdout=out, stderr=subprocess.STDOUT, timeout=60)
+            except (OSError, subprocess.TimeoutExpired) as failure:
+                out.write("no dump: %s\n" % failure)
+        if i < dumps:
+            time.sleep(apart)
+    lines = []
+    world = folder / "world"
+    for pattern in ("level.dat", "level.dat_old", "session.lock", "region/*.mca", "DIM-1/region/*.mca", "DIM1/region/*.mca",
+                    "kindred/companions.sqlite*"):
+        for path in sorted(world.glob(pattern)):
+            st = path.stat()
+            lines.append("%s %d %s" % (time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(st.st_mtime)), st.st_size, path.relative_to(world)))
+    (stall / "world-files.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+# A stopped run must stop its servers: a server left behind keeps playing, and with a model key keeps spending.
+STOP_WAIT = 60  # seconds a server is given to stop cleanly after SIGTERM before it is killed
+
+
+class Stopped(Exception):
+    """run.py was sent SIGTERM or SIGINT."""
+
+    def __init__(self, signum):
+        super().__init__(signal.Signals(signum).name)
+        self.signum = signum
+
+
+def on_signal(signum, frame):
+    raise Stopped(signum)
+
+
+def stop_servers(running, why, wait=None):
+    """Stops every server still running: SIGTERM, a wait of `wait` seconds (STOP_WAIT), then a kill. One line for each."""
+    wait = STOP_WAIT if wait is None else wait
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, signal.SIG_IGN)  # the stop is bounded; a second signal must not cut it short
+    for seed, folder, process, console, started in running:
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(wait)
+                how = "stopped"
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+                how = "killed after %d s" % wait
+            print("seed %s: server %s (pid %d) on %s" % (seed, how, process.pid, why), flush=True)
+        console.close()
 
 
 def main():
@@ -263,6 +379,22 @@ def main():
                                                        "loader": loader, "fabricApi": fabric, "launcher": start.name, "policy": args.policy}, indent=1) + "\n", encoding="utf-8")
     print("build %s, %d seeds, scenario: %s, parallel %d" % (name, len(seed_list), args.scenario, args.parallel), flush=True)
     pending, running = list(seed_list), []
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, on_signal)
+    why = "run.py's exit"
+    try:
+        run_seeds(args, out, name, jar, api, vanilla, start, pending, running)
+    except Stopped as stopped:
+        why = "run.py's " + str(stopped)
+        sys.exit(128 + stopped.signum)
+    finally:
+        stop_servers(running, why)
+    print("done: %s" % (out / name), flush=True)
+
+
+def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
+    """Starts the seeds' servers, parallel at a time, and finishes each as it ends; `running` holds those not ended."""
+    stalls = {}
     while pending or running:
         while pending and len(running) < args.parallel:
             seed = pending.pop(0)
@@ -272,10 +404,24 @@ def main():
             process = subprocess.Popen(["java", "-Xmx" + args.memory, "-jar", str(start), "nogui"], cwd=folder, env=environment(args.scenario),
                                        stdin=subprocess.DEVNULL, stdout=console, stderr=subprocess.STDOUT)
             running.append((seed, folder, process, console, time.time()))
+            stalls[seed] = [None, False, None]
             print("seed %s started" % seed, flush=True)
         time.sleep(5)
         for item in list(running):
             seed, folder, process, console, started = item
+            if process.poll() is None:
+                console.flush()
+                action, stalls[seed][0] = stall_action(tail(folder / "console.txt"), stalls[seed][0], time.time())
+                if action in ("dump", "kill") and not stalls[seed][1]:
+                    stalls[seed][1] = True
+                    print("seed %s: its stop has stood at \"%s\" %d s; threads dumped to %s" % (seed, SAVING, time.time() - stalls[seed][0],
+                                                                                         folder / "stall"), flush=True)
+                    dump_stall(folder, process)
+                if action == "kill":
+                    print("seed %s: its stop hung %d s at \"%s\"; killed" % (seed, time.time() - stalls[seed][0], SAVING), flush=True)
+                    stalls[seed][2] = round(time.time() - stalls[seed][0])
+                    process.kill()
+                    process.wait()
             if process.poll() is None and time.time() - started > args.timeout:
                 process.terminate()
                 try:
@@ -286,10 +432,12 @@ def main():
                 continue
             console.close()
             ok, ticks = finish(folder, process, started, args.keep_world)
+            if stalls[seed][1]:
+                # Counted, not silent: the run's own record says its stop hung, for the summary and the census (M-06k4a).
+                note_stall(folder, stalls[seed][2])
             print("seed %s ended: exit %s, result %s, ticks run %s, %d s" % (seed, process.returncode, "kept" if ok else "MISSING", ticks,
                                                                              time.time() - started), flush=True)
             running.remove(item)
-    print("done: %s" % (out / name), flush=True)
 
 
 if __name__ == "__main__":

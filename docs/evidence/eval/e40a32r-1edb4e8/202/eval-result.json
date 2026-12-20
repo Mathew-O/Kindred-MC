@@ -1,0 +1,63 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=nether; edits=on; ticks=144000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 202,
+  "ticks": 144000,
+  "ticksRun": 144000,
+  "complete": true,
+  "days": 7.365,
+  "items": {"windows": 7209, "gained": 8224, "paid": 8224, "lapsed": 285, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 104.6, "snapshotMicrosMax": 29409.7, "tagMicrosMean": 97.3, "tagMicrosMax": 8416.4, "bySource": {"container.take:furnace": 124, "pickup:class_1428.method_6007": 3, "pickup:class_1540.method_5773": 3, "pickup:class_2248.method_36993": 6171, "pickup:class_3222.method_7329": 1149, "pickup:class_52.method_331": 152, "screen:class_1714": 96, "screen:class_1723": 756, "use:item": 55}, "dropsByOrigin": {"class_1428.method_6007": 344, "class_1540.method_5773": 11, "class_2248.method_36993": 6171, "class_3222.method_7329": 227, "class_52.method_331": 203}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 15.37, "tickMsWorst": 758.70, "tickMsWorstAt": 5838, "ticksOver50ms": 1054, "ticksOver200ms": 10, "heapMbMax": 1352, "samples": 7200},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1380, "stone_tools": 2180, "iron_ingot": 8140, "iron_pickaxe": 18100},
+      "deaths": [
+        {"tick": 52476, "cause": "Kindred tried to swim in lava", "x": -71, "y": -48, "z": -131, "light": 14, "timeOfDay": 13400, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "Iron: Cast the portal frame from lava and water - Dig down toward lava: step down", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 96461, "cause": "Kindred was shot by Skeleton", "x": -133, "y": 39, "z": 21, "light": 0, "timeOfDay": 9385, "dimension": "minecraft:overworld", "hunger": 15, "underSky": false, "stage": "Iron: fight back - Run from creeper", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 141000, "x": 202, "y": 64, "z": -113, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 6568,
+      "chunkMinutes": 34670.4,
+      "bridgeBlocks": 14,
+      "bridgeSeconds": 7.8
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 2480, "stone_tools": 3940, "iron_ingot": 19720, "iron_pickaxe": 89300, "obsidian": 91098, "portal_lit": 92049},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 32340, "x": -79, "y": 21, "z": 137, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 2950,
+      "chunkMinutes": 34680.0,
+      "bridgeBlocks": 11,
+      "bridgeSeconds": 4.3
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 3720, "stone_tools": 5260, "iron_ingot": 9540, "iron_pickaxe": 19840},
+      "deaths": [
+        {"tick": 48349, "cause": "Echo tried to swim in lava to escape Zombie", "x": -91, "y": -38, "z": -148, "light": 15, "timeOfDay": 9273, "dimension": "minecraft:overworld", "hunger": 9, "underSky": false, "stage": "Iron: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 89683, "cause": "Echo was slain by Zombie", "x": -147, "y": -25, "z": -134, "light": 0, "timeOfDay": 2607, "dimension": "minecraft:overworld", "hunger": 15, "underSky": false, "stage": "Iron: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 139900, "x": -58, "y": 57, "z": -117, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 8063,
+      "chunkMinutes": 34670.4,
+      "bridgeBlocks": 14,
+      "bridgeSeconds": 6.6
+    }
+  }
+}

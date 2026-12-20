@@ -163,6 +163,15 @@ final class RanchRunner {
                     .map(a -> a.kind().noun() + (a.adult() ? "" : " (young)") + " " + a.id().toString().substring(0, 8) + " at " + a.at().x() + "," + a.at().y() + "," + a.at().z()).toList(),
                     ranch.diagnosis());
         }
+        // F-22c124, diagnostic: as it turns from leaving to bring one back, where it stands against the pen and its gate cell,
+        // whether the gate is open, and where each of its kind outside the pen stands (the existing lines give its feet only
+        // as it began to leave and as it ended).
+        if (before.equals("leaving the pen") && ranch.phase().startsWith("bringing a")) {
+            KindredMod.LOGGER.info("Ranch turned back at {}: standing at {} ({}), the gate cell {} {}, outside the pen {}", origin.toShortString(),
+                    seen.feet(), ranch.inside(seen.feet()) ? "inside" : seen.feet().x() == ranch.gate().x() && seen.feet().z() == ranch.gate().z() ? "in the gateway" : "outside",
+                    ranch.gate(), seen.gateOpen() ? "open" : "shut", seen.animals().stream().filter(a -> !ranch.inside(a.at()))
+                            .map(a -> a.kind().noun() + (a.adult() ? "" : " (young)") + " " + a.id().toString().substring(0, 8) + " at " + a.at().x() + "," + a.at().y() + "," + a.at().z()).toList());
+        }
         progress = ranch.phase();
         return switch (step) {
             case Ranch.Step.Build b -> buildPen(body, campaign);
@@ -260,11 +269,38 @@ final class RanchRunner {
      */
     private BlockPos cell(BlockPos at, double x, double z, ServerWorld world) {
         var state = world.getBlockState(at);
-        if (!state.isIn(BlockTags.FENCES) && !(state.getBlock() instanceof FenceGateBlock && !state.get(FenceGateBlock.OPEN))) return at;
-        int cx = at.getX(), cz = at.getZ();
-        if (cz == origin.getZ() || cz == origin.getZ() + ranch.depth() - 1) cz += z < at.getZ() + 0.5 ? -1 : 1;
-        if (cx == origin.getX() || cx == origin.getX() + ranch.width() - 1) cx += x < at.getX() + 0.5 ? -1 : 1;
-        return new BlockPos(cx, at.getY(), cz);
+        boolean fence = state.isIn(BlockTags.FENCES);
+        boolean shutGate = state.getBlock() instanceof FenceGateBlock && !state.get(FenceGateBlock.OPEN);
+        boolean acrossZ = shutGate && state.get(FenceGateBlock.FACING).getAxis() == net.minecraft.util.math.Direction.Axis.Z;
+        int[] c = cellOf(fence, shutGate, acrossZ, at.getX(), at.getZ(), x, z, origin.getX(), origin.getZ(), ranch.width(), ranch.depth());
+        return new BlockPos(c[0], at.getY(), c[1]);
+    }
+
+    /**
+     * How far inside a face of a shut gate's cell, across its thin axis, a middle overlaps the gate: its collision spans
+     * 0.375 to 0.625 of the cell and a body is 0.6 wide, so 0.075, and a little over so that one pressed flush against a
+     * face does not flicker between cells (F-22c129).
+     */
+    static final double GATE_FACE = 0.075 + 1e-3;
+
+    /**
+     * The cell for a middle at {@code x}, {@code z} whose block is {@code ax}, {@code az}: that block's, unless it is a fence
+     * or a shut gate of the ring, when it is the cell beside on the middle's own side; but a middle well inside a shut gate,
+     * overlapping it across its thin axis ({@code acrossZ} when that is z), is in the gate's own cell (F-22c129). Shifted
+     * out of the shut gate's cell as one pressed against it, a player in the gate itself was read as just outside, its walk
+     * round to the gate's front asked from there, with no standable start, refused, and the calf it went for given up
+     * (CI run 45143611807; the fixture `inTheShutGatesCellAsItTurnsBackForACalfItStillBringsTheCalfIn`).
+     */
+    static int[] cellOf(boolean fence, boolean shutGate, boolean acrossZ, int ax, int az, double x, double z, int ox, int oz, int width, int depth) {
+        if (!fence && !shutGate) return new int[] {ax, az};
+        if (shutGate) {
+            double across = acrossZ ? z - az : x - ax;
+            if (across > GATE_FACE && across < 1 - GATE_FACE) return new int[] {ax, az};
+        }
+        int cx = ax, cz = az;
+        if (cz == oz || cz == oz + depth - 1) cz += z < az + 0.5 ? -1 : 1;
+        if (cx == ox || cx == ox + width - 1) cx += x < ax + 0.5 ? -1 : 1;
+        return new int[] {cx, cz};
     }
 
     /** Every post of the ring a fence and the gate a gate; a gate swung round by opening still counts. */
@@ -314,6 +350,33 @@ final class RanchRunner {
         return task;
     }
 
+    /**
+     * A spot no block of its own goes (F-22c91): its pen's footprint, fences and gate included, and a block round it, and
+     * the gate's approach two out, from the floor below to two above. Set down inside the pen, its crafting table was a
+     * step a penned chicken hopped the fence by; set down at the fence, at the gate's front, it would stand in the way
+     * the herd is led in and the player walks out.
+     */
+    boolean keepOff(BlockPos spot) {
+        if (spot.getY() < origin.getY() - 1 || spot.getY() > origin.getY() + 2) return false;
+        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
+        Pos gate = null;
+        for (var block : pen.placed(new Pos(origin.getX(), origin.getY(), origin.getZ()), 0)) {
+            minX = Math.min(minX, block.at().x()); maxX = Math.max(maxX, block.at().x());
+            minZ = Math.min(minZ, block.at().z()); maxZ = Math.max(maxZ, block.at().z());
+            if (block.spec().block().endsWith("_fence_gate")) gate = block.at();
+        }
+        int x = spot.getX(), z = spot.getZ();
+        if (x >= minX - 1 && x <= maxX + 1 && z >= minZ - 1 && z <= maxZ + 1) return true;
+        if (gate == null) return false;
+        // Two out from the gate, a block either side of its line.
+        int dx = gate.x() == minX ? -1 : gate.x() == maxX ? 1 : 0, dz = gate.z() == minZ ? -1 : gate.z() == maxZ ? 1 : 0;
+        for (int side = -1; side <= 1; side++) {
+            int ax = gate.x() + 2 * dx + (dx == 0 ? side : 0), az = gate.z() + 2 * dz + (dz == 0 ? side : 0);
+            if (x == ax && z == az) return true;
+        }
+        return false;
+    }
+
     /** Craft {@code item} from {@code planks} planks and {@code sticks} sticks: the sticks and planks first if short. */
     private Optional<PortalRunCampaign.Task> craft(NativePlayerBody body, PortalRunCampaign campaign, String item, int planks, int sticks) {
         var inventory = body.entity().getInventory();
@@ -333,7 +396,8 @@ final class RanchRunner {
         // At a crafting table: one close by, else one it carries set down, else one made from four planks.
         var made = campaign.craft(body, recipe);
         if (made.isPresent() || campaign.tableNear(body)) return made;
-        if (inventory.count(Items.CRAFTING_TABLE) > 0) return campaign.placeTable(body);
+        // Never in or at its own pen (F-22c91): set down inside it, the table was a step a penned chicken hopped the fence by.
+        if (inventory.count(Items.CRAFTING_TABLE) > 0) return campaign.placeTable(body, this::keepOff);
         if (inventory.count(plank) < 4) {
             if (inventory.count(log) == 0) {
                 done = true;

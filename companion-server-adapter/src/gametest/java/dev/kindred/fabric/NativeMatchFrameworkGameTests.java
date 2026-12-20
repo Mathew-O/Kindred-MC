@@ -53,6 +53,8 @@ public final class NativeMatchFrameworkGameTests implements FabricGameTest {
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> {
+                    // Its ring, a block past its plot, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-1, 1, -1)), context.getAbsolutePos(new BlockPos(8, 4, 12)));
                     for (int x = -1; x <= 8; x++) for (int z = -1; z <= 12; z++) {
                         if (x > -1 && x < 8 && z > -1 && z < 12) continue;
                         for (int y = 2; y <= 4; y++) context.setBlockState(x, y, z, Blocks.STONE);
@@ -242,6 +244,8 @@ public final class NativeMatchFrameworkGameTests implements FabricGameTest {
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> {
+                    // Its ring, a block past its plot, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-1, 1, -1)), context.getAbsolutePos(new BlockPos(8, 4, 8)));
                     for (int x = -1; x <= 8; x++) for (int z = -1; z <= 8; z++) {
                         if (x > -1 && x < 8 && z > -1 && z < 8) continue;
                         for (int y = 2; y <= 4; y++) context.setBlockState(x, y, z, Blocks.STONE);
@@ -311,6 +315,13 @@ public final class NativeMatchFrameworkGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
+                    // Its arena's field, wider than its plot, put back as the test ends, passed or failed
+                    // (F-22c75b): left standing, its fences and blocks lay in or beside a later test's plot.
+                    // Up to the battle's arena box's top (its plots and 34 over them, F-22c75b): the battle snapshots that box
+                    // as it starts and writes back whatever changed as it is put back, at the stop. Falling water caught in it
+                    // over this field was written back there, 21 to 24 up, above a box kept to 20 (CI on #408, its restore's
+                    // frames in "Fluid set outside kept ground").
+                    FixtureGround.keep(context, o.add(-6, 1, -4), o.add(40, 36, 22));
                     for (int x = -4; x <= 40; x++) for (int z = -4; z <= 22; z++) {
                         world.setBlockState(o.add(x, 1, z), Blocks.STONE.getDefaultState());
                         for (int y = 2; y <= 20; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());

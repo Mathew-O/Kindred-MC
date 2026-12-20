@@ -283,6 +283,11 @@ KINDRED_STRATEGIST_MODEL=<model id>            optional; the provider's default 
 KINDRED_STRATEGIST_PACE=steady|realtime        optional; default steady (see below)
 KINDRED_STRATEGIST_DAILY_TOKENS=<tokens>       optional; daily budget for all players (steady 100000, realtime 10000000)
 KINDRED_STRATEGIST_PLAYER_DAILY_TOKENS=<n>     optional; daily budget per player (steady 50000, realtime 5000000)
+KINDRED_VOICE_DAILY_TOKENS=<tokens>            optional; the voice's own daily budget for all players (default as advice's)
+KINDRED_VOICE_PLAYER_DAILY_TOKENS=<n>          optional; the voice's own daily budget per player (default as advice's)
+KINDRED_CHRONICLE_DAILY_TOKENS=<tokens>        optional; the Chronicle's pages' own daily budget for all players (default as advice's)
+KINDRED_CHRONICLE_PLAYER_DAILY_TOKENS=<n>      optional; the pages' own daily budget per player (default as advice's)
+KINDRED_ADVICE=off                             optional; no stance and no questions asked of it (the voice and the pages, if used, still are)
 KINDRED_STRATEGIST_EFFORT=low|medium|high      optional; default low
 KINDRED_STRATEGIST_THINKING=off|on             optional; default off
 ```
@@ -300,6 +305,18 @@ OPENROUTER_API_KEY    openai/gpt-4o-mini
 ```
 Model line-ups change often: check the provider's current list, and set `KINDRED_STRATEGIST_MODEL` if a default has been retired. With several keys set, the first in this list is used unless `KINDRED_STRATEGIST_PROVIDER` names one. A single `KINDRED_STRATEGIST_API_KEY` also works; its provider is recognised by the key's prefix (`sk-ant-`, `sk-or-`, `gsk_`, `xai-`, `AIza`, then `sk-` for OpenAI), and a Mistral or DeepSeek key needs the provider named. Any other server speaking OpenAI's chat completions, such as a local Ollama or LM Studio, needs only `KINDRED_STRATEGIST_BASE_URL` and `KINDRED_STRATEGIST_MODEL`, and no key. All but Anthropic go through the JDK's HTTP client and the Gson the server already carries, so they also work from the release jar. The reply is asked for with a strict JSON schema (JSON mode for DeepSeek, or once more in JSON mode when a provider refuses the schema) and validated in core exactly as Claude's is. Anthropic's own models can be reached from the release jar the same way: `KINDRED_STRATEGIST_PROVIDER=openai-compatible`, `KINDRED_STRATEGIST_BASE_URL=https://api.anthropic.com/v1`, the key in `KINDRED_STRATEGIST_API_KEY` and the model named. Every request to Anthropic's server then asks for no thinking, as the SDK route does: its newer models otherwise think first, and a rescue's short reply came back empty (F-29). Nothing is cached on that route, so each consultation reads its whole report, about 6,700 tokens.
 The pace sets how closely it follows play. Steady asks on the big changes (the goal starting, a death, a new stage) and otherwise every few minutes, within the contract's default budgets. Real time asks as often as the planning lane allows (every ten seconds per player at most), and also whenever something new happens: a fight with a new foe, a hit that costs six health or more, nightfall or daybreak. Its advice lapses after a minute of game time unless renewed. Answers come back in about two seconds: requests go at low effort without thinking first, with the instructions cached. Measured on one report, that was about 1.9 seconds every time, against 2.8 to 4.0 at the model's own default, with the same advice. Before the Minecraft guide was added (below), a question cost about $0.00013 with the instructions cached, so real time at the full rate was about five cents an hour per player; the guide is cached with the instructions, and a question now reads about 4,500 cached tokens and sends 200 to 300.
+
+**Each use has its own budget (E-20d).** The stance, its questions and rescue plans share advice's budgets (the two
+`KINDRED_STRATEGIST_*_DAILY_TOKENS`). The voice's talk and Wire lines, and the Chronicle's pages, each have their own,
+the same sizes unless set. One use's budget spent leaves the others' untouched; the per-minute rates are shared. For
+the voice without stance consultations, set `KINDRED_ADVICE=off` (and `KINDRED_RESCUE=off` for no rescue plans). An
+evaluation run's `strategist=off` does the same, whatever its `voice` is set to.
+
+**What each call cost (F-19g).** Every stance, voice and Chronicle page call logs one line:
+`<name> strategist call: in 6852, cache read 6500, cache write 0, out 108 tokens, 1931 ms` (or `voice call:`, `chronicle
+call:`). "Cache read" tokens were served from the prompt cache, which is billed at a tenth. "Cache write" tokens were
+written to it. The OpenAI-compatible route does not report writes, and says `n/a`. A stance call whose cache read stays
+0 call after call is not being cached (F-19f). A page is never cached as built: its instructions are too short to cache.
 
 It also has a say in what comes next (F-19c). A reply may set a focus for the same five minutes: food first (hunt, and by day go out and look for animals when none is in sight, until well stocked) or wood first (logs while a tree stands). A reply's note may also teach a habit the player keeps in that world from then on: carry three more food, pack a second spare pickaxe for the work below, dig its own way rather than explore caves, or dig in for the night at dusk. A habit needs a note saying why, at most four are kept, and the strategist can retire one. A focus or a habit only reorders or resizes the route's ordinary jobs; fights, shelter and healing still come first. The habits live with their notes in the memory file below (shown as `"habit": "MORE_FOOD"` on a note). Delete the note, or the file, to make the player drop a habit; each goal the player starts in that world gets the habits it has learned there.
 
@@ -505,7 +522,7 @@ KINDRED_VOICE=off                              optional; the fixed replies only,
 
 Cost: each reply is one request on the chat lane, apart from the planning lane, with an eight-second deadline and 120 output tokens at most. It is reserved at about 1,000 tokens and settled to what it used. Replies count against the same rates (six a minute per player, twelve in all) and the same daily budgets as the strategist's advice: `KINDRED_STRATEGIST_PLAYER_DAILY_TOKENS` (steady pace 50,000) and `KINDRED_STRATEGIST_DAILY_TOKENS` (steady pace 100,000). Nonstop chat with one player spends the player's steady budget in about six to eight minutes; after that the fixed replies carry on, and the log's one "budget is spent" line says so. Raise the two budgets for a chattier server, or set `KINDRED_VOICE=off`. The log says `Kindred voice on` at start and, for each reply, `<Echo> Chopping logs for a table. (to Steve, 1,180 in / 22 out, 1.4 s)`, or `Echo voice: no line (<why>); the fixed reply instead (...)`. The last six lines between a player and each speaker go with the next request for five minutes, in memory only, and the count of replies is kept in the player's model-context file as `conversations`.
 
-News an AI player sends on the Wire (its faction's, its team's, its side's) is said to the people who hear it in its own words too when the voice is on: the same chat lane, rates and budgets as a reply, one request for each person who hears it. What it says is kept only if every fact of the news is in it as given and it adds no number of its own; otherwise, or when its lane is busy or out of budget, they hear the plain line (`[faction] Echo: raid planned: target birch's east wall, when dusk.`), as with the voice off. The log says `Echo voice: its words for faction.raid_planned dropped a fact or added one; the plain line instead` when that happens.
+News an AI player sends on the Wire (its faction's, its team's, its side's) is said to the people who hear it in its own words too when the voice is on: the same chat lane, rates and budgets as a reply, one request for each person who hears it. What it says is kept only if every fact of the news is in it as given and it adds no number of its own; otherwise, or when its lane is busy or out of budget, they hear the plain line (`[faction] Echo: raid planned: target birch's east wall, when dusk.`), as with the voice off. When that happens the log names the test the words failed, the news's facts and the words themselves, as `Echo voice: its words for faction.raid_planned refused, dropped the fact target "birch's east wall"; the plain line instead. Facts: target "birch's east wall", when "dusk"; its words: "We raid at dusk."`. The other reasons are `added the number N, which no fact or the plain line has`, `more than one line`, `a command`, `too long`, `no reply` and `an empty reply`. Only in-game text is logged.
 
 #### Asks in chat (E-20b)
 Whoever may command a native player (its controller or an operator) can also ask it in chat to come over ("Echo, come here"), wait a moment, stop, or toss them some of an item it carries ("Echo, toss me some bread"). The model's reply carries the ask. The player says its reply, then does what the matching command does, through the same code and with the speaker's own authority, so every check the command makes is made again:
@@ -811,7 +828,7 @@ copies no build and follows no one.
 
 ## Trading with villagers
 
-A player that comes by a villager at work (not a nitwit, a child, one asleep or one trading with someone) opens its trading screen to see what it offers, as you would, and remembers it. It knows what each profession usually buys and sells, and weighs each offer by what it is worth to it as it stands, against what an emerald costs it to earn: the cheapest of the villager's trades it can feed with what it can spare (wheat from its field, paper from its sugar cane, sticks from its trees). It buys what is worth more to it than it costs (a Mending book, diamond kit better than its own, ender pearls its run is short of), selling what it can spare for the emeralds, and never what its run needs; it buys only what it can pay for, and says what it traded: "I sold 48 paper for 2 emeralds and bought a Mending book for 2 emeralds and a book." What is worth buying but beyond it, or sold out until the villager restocks, it tells you of once and comes back for. A villager with nothing worth trading it lets be until it has restocked. It never trades during a match. Holding a lectern, by a villager with no job it makes a librarian of its own, as players do: it puts the lectern down, looks at the librarian's offers without trading (a trade would lock them), and if nothing is worth keeping breaks the lectern and puts it down again for new ones, until a librarian is worth keeping or it gives up and takes its lectern back, and says which. A trading hall (`/aiplayer build tradinghall-<cells>`) is a row of cells along a corridor, one villager to a cell: its bed along the cell, the villager's floor before it, and its job block across the cell's front at the villager's feet, under a lintel, which shuts it in; you trade with it across the open block above the job block, from the corridor. The corridor is walled, lit and shut by a door against zombies, and open to the sky. With bases on (`/aiplayer bases on`), a player whose base has a stage standing and that keeps a villager worth a cell (a librarian it rerolled and kept, or a villager it has looked at whose offers are worth keeping to it) builds a trading hall of three cells of its own accord, on the nearest flat open ground to its base and clear of it, in its base's wood, before its next stage: "A villager worth keeping, and a cell to keep it in: a trading hall of 3 cells." It is kept in the player's record of its bases (`kindred/memory/<player>.bases.json`, as `hall`) and taken up again if begun. Once it stands it is kept whole as a base is: its own blocks gone or out of place (a wall blown out, a lintel, a roof plank) are put back, and nothing else; a cell's front shut with its villager's job block is left as it is, and nothing is repaired while it is bringing a villager home. You can also order one with the command above. Its beds come through its needs as any short block does: it shears sheep of the bed's colour with shears it holds (making a pair from two iron it can spare), picks up their wool and makes the beds at a crafting table with three planks each; with no shears it hunts sheep instead, one wool a sheep, never those of the kind its ranch pens or a named one. A villager it keeps, within 48 blocks of its hall and not yet in a cell, it brings home by minecart once it holds what that takes (the rails the line needs, a minecart, the villager's job block and a plain block such as dirt, one more for each block of a bridge over water): it takes the hall's door off, lays a line from behind the villager into a free cell, pushes its cart into the villager and on into the cell, shuts the cell with the villager's job block, takes up its rails (the one on the cell's floor it leaves, as players do) and puts the door back, and says so: "I've brought the librarian home: it's in its cell in my trading hall." Short of rails or a minecart, it makes them from iron it can spare at a crafting table near it; short of the iron, it goes and gets it as its run does, mining iron ore, finding fuel, putting a furnace down and smelting it. Across water the line runs over a bridge of plain blocks it puts down from the bank it is on and takes back after its rails. A villager that steps off the line before the cart comes it follows, laying the line again from where it now stands. A villager that strolls (its AI on) it holds first, if it has a boat and a pickaxe for its hall's stone: it puts the boat down just beside the villager, which the boat takes up, lays the line from where it sits, takes out the wall over the hall's door and the cell's lintel (a villager in a boat in a cart rides a block higher, and would put its eyes into them) and pushes the cart into the boat, which it takes up with the villager in it. In the cell it puts the lintel back and, so that the villager is never loose while the cell's front is open, leaves the cart in the cell: it takes up the front's rail, puts the job block across the front, breaks the boat (its item falls in the cell, out of reach, and stays there) and puts the wall back with the door; the line it lays for a boat needs three blocks open over it. Across water it cannot bridge with what it holds, it rows such a villager over in its boat, as players do: it gets in with it, rows across to a bank no more than a block over the water within 64 blocks, gets out and lays the line along the bank past the boat, and the cart takes the boat up from the water as it rolls by. It builds nothing on the water. It brings only a villager that has traded (one moved before it has would let its job go and its offers with it). Given up part way, it takes back what it put down first. It never breaks a village's own lectern; this needs the server's AI world edits on. The villagers it has looked at, with their offers, those it lets be a while and those it has told of are kept across restarts in `kindred/memory/<uuid>.villagers.json`; a file that cannot be read is set aside as `.villagers.json.unreadable`.
+A player that comes by a villager at work (not a nitwit, a child, one asleep or one trading with someone) opens its trading screen to see what it offers, as you would, and remembers it. It knows what each profession usually buys and sells, and weighs each offer by what it is worth to it as it stands, against what an emerald costs it to earn: the cheapest of the villager's trades it can feed with what it can spare (wheat from its field, paper from its sugar cane, sticks from its trees). It buys what is worth more to it than it costs (a Mending book, diamond kit better than its own, ender pearls its run is short of), selling what it can spare for the emeralds, and never what its run needs; it buys only what it can pay for, and says what it traded: "I sold 48 paper for 2 emeralds and bought a Mending book for 2 emeralds and a book." What is worth buying but beyond it, or sold out until the villager restocks, it tells you of once and comes back for. A villager with nothing worth trading it lets be until it has restocked. It never trades during a match. Holding a lectern, by a villager with no job it makes a librarian of its own, as players do: it puts the lectern down, looks at the librarian's offers without trading (a trade would lock them), and if nothing is worth keeping breaks the lectern and puts it down again for new ones, until a librarian is worth keeping or it gives up and takes its lectern back, and says which. A trading hall (`/aiplayer build tradinghall-<cells>`) is a row of cells along a corridor, one villager to a cell: its bed along the cell, the villager's floor before it, and its job block across the cell's front at the villager's feet, under a lintel, which shuts it in; you trade with it across the open block above the job block, from the corridor. The corridor is walled, lit and shut by a door against zombies, and open to the sky. Its cells stand a wall two thick apart (a hall of three cells is 9 blocks wide): a villager sleeps in the bed it has claimed from within two blocks of it, through a wall, and across one wall it could sleep in the next cell's bed and wake in that cell. A hall built before this stands as it was built, one wall between its cells, and is repaired as it was built, never moved; its villagers can still sleep across those walls until it is rebuilt. With bases on (`/aiplayer bases on`), a player whose base has a stage standing and that keeps a villager worth a cell (a librarian it rerolled and kept, or a villager it has looked at whose offers are worth keeping to it) builds a trading hall of three cells of its own accord, on the nearest flat open ground to its base and clear of it, in its base's wood, before its next stage: "A villager worth keeping, and a cell to keep it in: a trading hall of 3 cells." It is kept in the player's record of its bases (`kindred/memory/<player>.bases.json`, as `hall`) and taken up again if begun. Once it stands it is kept whole as a base is: its own blocks gone or out of place (a wall blown out, a lintel, a roof plank) are put back, and nothing else; a cell's front shut with its villager's job block is left as it is, and nothing is repaired while it is bringing a villager home. You can also order one with the command above. Its beds come through its needs as any short block does: it shears sheep of the bed's colour with shears it holds (making a pair from two iron it can spare), picks up their wool and makes the beds at a crafting table with three planks each; with no shears it hunts sheep instead, one wool a sheep, never those of the kind its ranch pens or a named one. A villager it keeps, within 48 blocks of its hall and not yet in a cell, it brings home by minecart once it holds what that takes (the rails the line needs, a minecart, the villager's job block and a plain block such as dirt, one more for each block of a bridge over water): it takes the hall's door off, lays a line from behind the villager into a free cell, pushes its cart into the villager and on into the cell, shuts the cell with the villager's job block, takes up its rails (the one on the cell's floor it leaves, as players do) and puts the door back, and says so: "I've brought the librarian home: it's in its cell in my trading hall." Short of rails or a minecart, it makes them from iron it can spare at a crafting table near it; short of the iron, it goes and gets it as its run does, mining iron ore, finding fuel, putting a furnace down and smelting it. Across water the line runs over a bridge of plain blocks it puts down from the bank it is on and takes back after its rails. A villager that steps off the line before the cart comes it follows, laying the line again from where it now stands. A villager that strolls (its AI on) it holds first, if it has a boat and a pickaxe for its hall's stone: it puts the boat down just beside the villager, which the boat takes up, lays the line from where it sits, takes out the wall over the hall's door and the cell's lintel (a villager in a boat in a cart rides a block higher, and would put its eyes into them) and pushes the cart into the boat, which it takes up with the villager in it. In the cell it puts the lintel back and, so that the villager is never loose while the cell's front is open, leaves the cart in the cell: it takes up the front's rail, puts the job block across the front, breaks the boat (its item falls in the cell, out of reach, and stays there) and puts the wall back with the door; the line it lays for a boat needs three blocks open over it. Across water it cannot bridge with what it holds, it rows such a villager over in its boat, as players do: it gets in with it, rows across to a bank no more than a block over the water within 64 blocks, gets out and lays the line along the bank past the boat, and the cart takes the boat up from the water as it rolls by. It builds nothing on the water. It brings only a villager that has traded (one moved before it has would let its job go and its offers with it). Given up part way, it takes back what it put down first. It never breaks a village's own lectern; this needs the server's AI world edits on. The villagers it has looked at, with their offers, those it lets be a while and those it has told of are kept across restarts in `kindred/memory/<uuid>.villagers.json`; a file that cannot be read is set aside as `.villagers.json.unreadable`.
 
 ## Factions mode: factions and power (M-06c)
 
@@ -828,17 +845,32 @@ on the first start (10 members, power 0 to 10 starting at 10, −2 a qualifying 
 Walked from the console on a fresh server on 2026-11-11 ([evidence](evidence/M-06j1.md)):
 
 1. Build the server from `packs/factions/` (its README): the seven mods by the index's links, each checked against its
-   SHA-512; the Fabric server launcher for 1.21.1 with Loader 0.19.5; the Kindred jar; the pack's `server.properties`,
-   `config/kindred/factions.properties` and `config/textile_backup.json5`. Back up the empty world first: start the
-   pack once without the Kindred jar, stop it, archive `world/`, then add the jar (walked 2026-11-12).
+   SHA-512; the Fabric server launcher for 1.21.1 with Loader 0.19.5 (Fabric's own download, for example
+   `https://meta.fabricmc.net/v2/versions/loader/1.21.1/0.19.5/1.1.2/server/jar` with installer 1.1.2, the newest stable
+   on 2026-11-22); the Kindred jar; the pack's `server.properties`, `config/kindred/factions.properties` and
+   `config/textile_backup.json5`. The first start stops at once until you have read Minecraft's EULA and set `eula=true`
+   in `eula.txt`; that is yours to accept. Back up the empty world first: start the pack once without the Kindred jar,
+   stop it, archive `world/`, then add the jar (walked 2026-11-12 and 2026-11-22).
 2. Start it, then at the console: `aiplayer mode world factions`, then `faction admin hub` (the safe zone, the borders,
-   the hub built). The mode is kept across restarts.
+   the hub built), then `aiplayer edits on`: without it AI players break and place nothing, so they cannot gather,
+   claim land worth having or build (it is the `autonomousEdits` setting in `<world>/kindred/edits.properties`). The
+   mode and the edits are kept across restarts.
 3. Pre-generate with Chunky (the README's commands); `spark tps` after should read 20. Use
    `spark heapsummary --save-to-file`, never the default, which uploads to spark's public paste site.
-4. AI players: `aiplayer native create <name>` puts one where the command stands. The console stands at world spawn,
-   inside the hub once it is built, so create the first with
-   `execute positioned ~20 ~ ~20 positioned over world_surface run aiplayer native create <name>`, and the rest beside it
-   with `execute at <first> positioned ~2 ~ ~ positioned over world_surface run ...`. Act for one with
+4. AI players: at the console, `aiplayer native create <name>` for each. It puts the player beside where the command
+   stands, on dry, solid ground with a free cell. When there is none right there (a spawn by water: seed 101's,
+   2026-11-22), it looks for dry ground round that spot the way a human joining the world is placed: within the
+   `spawnRadius` game rule (10 blocks unless changed), never on water, only in land already loaded (M-06i4a). The
+   console stands at the world spawn, so from the console that is round the spawn, as for a joining human. With no dry
+   ground in reach it refuses, "Make room on solid ground in an already loaded area". To choose another place, let
+   vanilla pick dry land further out and create the player there (walked 2026-11-22 for three):
+   ```
+   summon minecraft:marker ~ ~ ~ {Tags:["spot"]}
+   spreadplayers ~ ~ 0 40 false @e[tag=spot]
+   execute at @e[tag=spot,limit=1] run aiplayer native create <name>
+   kill @e[tag=spot]
+   ```
+   Act for one with
    `/faction as <player> <request>` (`create`, `invite`, `join`, `claim`, `coins`, `shop price <item>`, `ah list`, ...).
    The auction house works the same way: `/faction as <player> ah sell <start> [buyNow] [hours]` lists what the player
    holds (25 coins a listing, five at a time, 48 hours unless given), `ah buy <id>` pays the buy-now price, and the seller
@@ -866,7 +898,9 @@ In a faction world:
 
 - `/faction create <name> <tag> [colour]`, `invite|uninvite|kick|promote|demote|leader <player>`, `join <faction>`,
   `leave`, `ally|truce|enemy <faction>`, `sethome`, `home` (tells where it is; with `/aiplayer teleport allow`, takes a person there), `colour <dye>`,
-  `disband`, `info [faction]`, `list`, `power [player]`. People and AI players use the same rules; an operator makes a
+  `disband`, `info [faction]`, `list`, `power [player]`. These are a player's requests: at the console, even `list` and
+  `info` need `faction as <player> list` (or `info`, `coins`); a bare `faction list` there answers "Only a player makes
+  faction requests". People and AI players use the same rules; an operator makes a
   request for an AI player with `/faction as <player> <request>`.
 - The leader alone sets ranks, hands over the lead, chooses the colour (one of the sixteen dyes) and disbands; officers
   invite, kick members and set relations and the home. A truce needs both factions to declare at least a truce, an
@@ -879,8 +913,19 @@ In a faction world:
 - Disk: the World Record (`kindred/companions.sqlite` and its `-wal`) grows with the number of players and what they do, and nothing
   is pruned but settled action history. Measured with 3 AI players on seed 101 at 72 game days a real day (dragon goal, a build of
   2026-11-09): 11.3 MB after the first game day, 40.5 MB after twelve; about 4 MB a game day at first, then 1.3 to 1.8 MB.
-  The daily `Kindred cost:` log line shows the database's size and what was written, by kind. Keep the disk well ahead of it
-  for a long run; for eight players and a month, see "A month-long run: what grows on disk" below.
+  The daily `Kindred cost:` log line shows the database's size and what was written, by kind. It reads
+  `Kindred cost: world day N: …`, where N is the world's own day (its game time in whole days, from 1), so a restart goes
+  on with the world's count; logs from before this fix read `Kindred cost: day N: …`, counted from that start. Keep the
+  disk well ahead of it for a long run; for eight players and a month, see "A month-long run: what grows on disk" below.
+  The same line counts the messages the Wire refused since start, by why and on which channel, for example
+  `Wire 3 refused since start (BUDGET on team 1, DUPLICATE on faction 2)` (F-34e). It never says what a refused message
+  said, who sent it or to whom. A refusal now and then is routine (a channel's minute spent, the same news twice), but a
+  count that keeps climbing on one channel means news players should have had is not going out.
+  It also gives `native.disconnects N since start`: AI players taken off the server from outside, either a connection the
+  server closed (a kick, a duplicate login) or a removal from the player list by anything but the player itself. Each one
+  is also logged at WARN as it happens, with the player's name, the reason where there is one, and where it came from
+  (`<name>: its native connection was closed under its body (...)` or `<name>: taken off the player list from outside its
+  body, ...`). A count above 0 that you did not cause is worth reporting.
 - Land (M-06d): `/faction claim` claims the chunk you stand in for 100 coins (an officer or the leader), the first
   anywhere legal and the rest touching your land, never next to another faction's land (allies excepted), never within
   500 blocks of spawn, beyond the border, in the Nether or the End, or over capacity (the lesser of power and 80);
@@ -931,11 +976,108 @@ console command here was run on a real server start on 2026-11-14 (main `9d33596
 way F-31g's restart soak ran: a world made, a plain start, play, a kill (SIGKILL), and the start after it. The
 answers quoted are that run's. Players' names, ids and places are that run's; yours differ.
 
+### Before the month run (M-06k7)
+
+The pack's settings as shipped (`packs/factions/config/kindred/factions.properties`, confirmed with Session A
+2026-11-15; Kindred writes the same file on a first start if it is missing, and refuses an unknown key or an
+out-of-range value, naming it):
+
+| Setting | Shipped | What it means over a month at 8 players |
+| --- | --- | --- |
+| `maxMembers`, `startPower`, `maxPower` | 10, 10, 10 | |
+| `deathLoss`, `regenSeconds` | 2, 3600 | five PvP deaths put a member at 0 power; it comes back one an hour online |
+| `claimCap`, `claimCost` | 80, 100 coins | per faction |
+| `spawnExclusion`, `safeRadius` | 500, 64 blocks | every first claim is a walk of 500 blocks or more from spawn; the hub's safe zone is 64 |
+| `pairCooldownSeconds`, `newAccountSeconds` | 1200, 3600 | |
+| `newFactionShieldHours`, `raidShieldMinutes` | 48, 30 | |
+| `startCoins`, `border` | 500, 8000 | |
+| `auctionSalePercent`, `auctionListingFee`, `auctionListings`, `auctionHours` | 3, 25, 5, 48 | the market's own prices are code, not settings |
+
+Set before the first start, and leave:
+- **Bases off.** `/aiplayer bases off` is the default (`bases=false` in `edits.properties`; the pack ships none). With
+  bases on, today's founders at spawn chase a claim target inside the 500-block exclusion and can end with no land
+  (Session A: 64 of 65 walks refused on seed 20261030). Bases stay off until M-06i2a and M-06i2b show bases on no
+  slower.
+- **The dragon fight off** (the default; `/aiplayer dragonfight on` turns it on). The standing goal is then the End portal.
+- **Memory:** `-Xms8G -Xmx10G` on the 12 GB host (the pack's README).
+- **Backups:** Textile Backup every 3 hours and at each stop, the last 16 kept (`config/textile_backup.json5`).
+- **The locked rules** (power from PvP deaths and online hours, raids only on overclaimed land, protected territory)
+  are not settings. Nothing to set.
+
+**Every day, read the pre-flight report.** It reads the console's `Kindred cost:` lines (one a game day, and one at
+each stop) and, with the server stopped, a copy of the Record. It tells the two forms apart by the word `world`: a
+`world day N` line is the world's day and goes on over a restart, so growth is read day to day across stops; an older
+`day N` line counts from its start, so a drop in the number begins a new start and growth is never read across one:
+
+```
+tools/soak/preflight.py --console logs/latest.log --heap-max-mb 10240
+tools/soak/preflight.py --console logs/latest.log --db check/companions.sqlite --heap-max-mb 10240   # after a stop
+```
+
+It prints, per game day:
+- the database's size, and its growth measured between the days;
+- the server's ticks since the line before: how many, the mean, the 99th, how many over 50 ms, the longest;
+- the heap, and its high water;
+- the Wire's refusals by reason and channel;
+- refused attempts on factions' land, written and over a faction's cap;
+- `native.disconnects`;
+- each AI player's knowledge web: the facts it holds, and how many of them it keeps for good (F-32d). A fact told on
+  the Wire stays until something replaces it, so those can grow past the web's bound of 20,000. Growth between day
+  lines is also shown, as facts kept for good a game day;
+- the WARN lines grouped by kind, and every ERROR line with its time, the player and the tick.
+
+A month's size is shown only as a projection, so labelled, from the last measured day. It ends with a verdict:
+
+- **STOP, and call someone before playing on:**
+  - the copy's integrity check is not `ok`;
+  - any `ledger_check` differs, or an ERROR says a ledger differs from the World Record;
+  - the heap's high water above 90% of `-Xmx`.
+
+  The report exits with status 2. Keep the console log and the copy for whoever looks.
+- **WATCH, and look again tomorrow:**
+  - a day's p99 tick above 50 ms, or more than 5% of its ticks over 50 ms;
+  - refused attempts over a faction's daily cap (someone hammering a border);
+  - `native.disconnects` rising;
+  - a web keeping more than 20,000 facts for good (`KnowledgeWeb.MAX_RELATIONS`), past what its bound can trim;
+  - any other ERROR line;
+  - unresolved actions in a copy (settle them at the next start, below).
+
+The 50 ms line is the tick's budget. F-31g measured 23.6 ms mean at 20 tps with 8 players, and M-06k's 12-game-day
+rules run 26.93 ms mean with 3.66% over 50 ms. A day near those is as measured before.
+
+#### Go or no-go for the month run (M-06k8)
+
+Fill this in from the soak before the owner starts the month (RUNNER 2's, `tools/eval/run.py` as in
+[M-06k7](evidence/M-06k7.md): 8 players, the factions pack's defaults, bases off, 20 ticks a second, 36 game days, then
+`tools/soak/preflight.py --console <run>/console.txt --db <copy> --heap-max-mb 10240`).
+- **Go** needs every row with a threshold within it, and no STOP.
+- A row marked **open** has no threshold yet: its soak figure is to be read by the lead and the owner, not passed
+  or failed here.
+- A threshold is either set in code (the report's), or follows from a measured bound; none is guessed.
+
+| Check | Threshold, and where it comes from | Measured before, and on what | Tonight's soak |
+| --- | --- | --- | --- |
+| Heap ceiling | STOP if the high water is over 90% of `-Xmx`: 9,216 MB of `-Xmx10G` (`preflight.py`, `HEAP_STOP_SHARE`) | 1,069 MB at most at 20 tps, 8 players, 13 minutes; 1,336 MB at most in a 30-minute start, 6 GB heap (F-31g); 4,651 MB and 1,704 MB, 72,000 ticks, 8 players, `-Xmx10G`, spark on, on `af18c3c6` ([M-06k](evidence/M-06k.md), 2026-12-19) | |
+| Database size | open: the host's free disk is not recorded here. The month is a projection, about 16.5 to 18 GB over 2,160 game days, with the Record kept as today (F-31c's option A, the owner's decision pending; the storage table above) | 66.5 MB after 6 game days with its write-ahead log, 8 players (`keepdb8-4c92b41`); 58.4 MB after five starts (F-31g) | |
+| Database growth a game day | open: the report shows it, and a month only as a projection | about 12 MB on days 1 and 2, then 6.2 to 8.9 MB (7.7 a day over days 3 to 6), 8 players (`keepdb8-4c92b41`); about 13 MB, game days 1.5 to 3, 8 players (F-31g, s1) | |
+| Write-ahead log | open: the report does not read it. The measured bound is about 4.2 MB, back to 4 MB after a checkpoint (`journal_size_limit`, F-31f) | at most 4.19 MB over five starts (F-31g); 61.6 to 77.6 MB during a day-30 ledger check, its 25 to 36 s, then 4.0 MB 10 s after (F-31f, a synthetic 1,994 MB store) | |
+| A restart's knowledge-web rebuild | open: the start line `Knowledge web rebuilt from the Record: …` (F-32c, #360) | the read 2 to 5 ms on a 3,000,000-event Record on sqlite-jdbc 3.50.3, with or without `ANALYZE` (F-32c); 0 to 1 ms at GameTest restarts | |
+| Log volume a game day | open | `latest.log` 1.46 MB, with a 0.44 MB `.gz`, over 6 game days, 8 players (`keepdb8-4c92b41`); 4.9 MB (0.28 MB gzipped) over 12 days, 3 players (`keepdb-101-d640518`) | |
+| Mean tick | WATCH, per day, if the p99 is over 50 ms or more than 5% of ticks are (`preflight.py`, `P99_WATCH_MS`, `OVER50_WATCH_SHARE`); no threshold on the mean itself | 23.6 ms, 1.3% over 50 ms, 8 players at 20 tps, early game (F-31g); 26.93 ms, 3.66% over 50 ms, 12 game days, 8 players, sprint on (M-06k); 38.0 and 38.2 ms, 5.1% and 7.3% over 50 ms, 8 players, bases off, sprint off, on this 4-core container, which does not hold 20 tps with 8 players (M-06k, `af18c3c6`, 2026-12-19) | |
+| p99 tick | as above | `tick query` P99 37.5 to 55.1 ms, once 188.2 ms (F-31g); 52 to 95 ms a game day, every day WATCH, on this container (M-06k, `af18c3c6`, 2026-12-19) | |
+| Worst tick | open: the report gives the longest, with its tick, and judges nothing on it | 307 ms, the run's third tick (F-31g); 1,126.47 ms, with 27 ticks over 200 ms, 12 game days, 8 players, sprint on (M-06k); 1,092 ms and 446 ms, with 3 and 2 ticks over 200 ms, shipped configuration (M-06k, `af18c3c6`, 2026-12-19) | |
+| STOP lines | none for a go: an integrity check not `ok`, a `ledger_check` that differs, or a heap over its 90% (`preflight.py`) | none in the reports so far ([M-06k7](evidence/M-06k7.md) has the report on GameTest consoles only) | |
+| ERROR lines | each read, by kind, and each one WATCH (`preflight.py`); open whether any count stops a go | not yet counted on a soak; 0 in two 72,000-tick runs of the shipped configuration (M-06k, `af18c3c6`, 2026-12-19) | |
+
 ### Every start
 
 1. **Start the server.** Kindred loads its records first and says how many:
    `Kindred AI-player foundation ready: 8 durable records; ...`. No AI player is in the world yet; none comes back by
-   itself (F-31g, finding 1).
+   itself (F-31g, finding 1). Just after, the knowledge web is rebuilt from the Record (F-32c):
+   `Knowledge web rebuilt from the Record: 7 events, read in 0 ms on the writer, replayed in 0 ms; the world's web 3
+   relations, 2 AI players' webs holding 0` (a GameTest's restart). Its read and replay grow only with claims and Wire news, not with the
+   whole Record: 2 to 5 ms for the read on a 3,000,000-event Record (F-32c). No threshold is set yet; the month's own
+   figures come from RUNNER 2's soak. A web keeps at most 20,000 relations.
 2. **See where each stands:** `aiplayer native list`. One line a player:
    - `Kindred (<id>): ESTABLISHED, offline; stopped. Native body is offline; explicit connect is required.` Ready to
      connect.
@@ -1024,14 +1166,42 @@ The factions themselves, from the console (an operator acts as a player):
 
 ### Stopping
 
-`stop` at the console. Kindred writes its records and the players' memory first, then vanilla saves the world: two
-seconds on the walk. Wait for `All dimensions are saved` before you take a backup.
+First `save-all flush` at the console, and wait for `Saved the game`; then `stop`. Kindred writes its records and the
+players' memory first, then vanilla saves the world: two seconds on the walk. Wait for `All dimensions are saved` before
+you take a backup.
 
-Once on the walk, the evaluation run's own stop (not a console `stop`) spun for 20 minutes in vanilla's chunk saving
-after Kindred had written everything, and was killed. That is reported (M-06k4's evidence) and not seen at a console
-stop. If a stop ever hangs past `Saving worlds`, kill it and treat the next start as after a crash.
+The save first is in place until a hang is understood (M-06k4a). Twice an evaluation run's own stop (not a console
+`stop`) logged `Saving worlds` and then never saved, vanilla waiting on a chunk that would not unload: 20 minutes on the
+walk (M-06k4's evidence), and until it was killed in one of 73 evaluation runs (M-06k4a's). Kindred had written
+everything both times. Saved just before, a stop that hangs loses nothing built since the last autosave. If a stop ever
+hangs past `Saving worlds`, kill it and treat the next start as after a crash.
 
 ## A month-long run: what grows on disk
+
+**Schema 14 cannot be undone (F-31b1).** The first start of a build with the action bound moves the database
+(`companions.sqlite`) to schema 14. Older builds refuse a schema 14 database at start, and nothing moves it back. The
+only way back is a copy of `<world>/kindred/` taken, with the server stopped, before that first start. Settled action
+history older than 30 game days (10 real hours) is then pruned: each action's row and summary go, and an
+`action.pruned` tally a game day keeps how many by state and the first and last of them. A day pruned over several
+passes has several tallies, and its figures are their sum. Unresolved actions, and any action that was ever uncertain,
+are kept whatever their age.
+
+**Schema 15 cannot be undone either (F-34c2a).** The first start of a build with the refusals' bound moves the
+database to schema 15. Older builds refuse it at start; the same copy of `<world>/kindred/`, taken before that first
+start, is the only way back. Refused attempts on a faction's land (`territory.refused`, F-34c2) are then kept 30 game
+days by their own time and pruned after the action bound, on the same agreeing check, with a `territory.pruned` tally
+a game day: how many of each kind of attempt, the total, and the first and last. The database itself refuses to delete
+a refusal younger than that. In the soak report, refusals pruned this way are counted as pruned, not lost.
+
+**What is written as a refused attempt (F-34c2).** Only an attempt the guard actually stopped, on land a faction owns:
+a break (or the start of digging), placing or using a block, a frame, stand or storage cart broken or used, an
+explosion a player set off, and a player's shot that would have changed the block (a burning arrow, a fire charge, a
+wind charge, a potion, a channeling trident; a plain arrow's miss is not). Only the block acted on counts. A safe zone, the wilderness, and an AI player's plans (which ask the
+guard all the time) write nothing; an AI player's own refused dig is written as a person's would be. One a minute is
+written for each player and chunk, and at most 100 a game day for each faction's land; the rest is only counted, in
+the cost line's `territory refusals N written, M the same minute's and K over a faction's daily cap`. The Record keeps
+who tried, for an audit. Each one written is then told to the land's faction on its channel, for example
+`[faction] Someone tried to break a block on our land at <chunk>`: an AI player by its name, a person only as "Someone".
 
 Each figure names the run it was measured on. Sizes scale with the number of players and with what they do.
 
@@ -1040,13 +1210,13 @@ Each figure names the run it was measured on. Sizes scale with the number of pla
 
 | What | Where | What bounds it | Measured |
 | --- | --- | --- | --- |
-| The World Record and ledgers | `<world>/kindred/companions.sqlite` | Nothing but F-31b's fold of settled action history (see F-31c) | **8 players:** 20.9 MB after day 1, 66.5 MB after day 6 (with its write-ahead log); about 12 MB a game day on days 1 and 2, then 6.2 to 8.9 (7.7 a day over days 3 to 6). **3 players, before the fold:** 11.3 MB after day 1, 40.5 MB after day 12; 1.3 to 1.8 MB a game day on days 8 to 12 |
+| The World Record and ledgers | `<world>/kindred/companions.sqlite` | F-31b's fold of settled action history, and F-31b1's bound: settled actions older than 30 game days pruned with a day's tally. The journal is not bounded (see F-31c) | **8 players:** 20.9 MB after day 1, 66.5 MB after day 6 (with its write-ahead log); about 12 MB a game day on days 1 and 2, then 6.2 to 8.9 (7.7 a day over days 3 to 6). **3 players, before the fold:** 11.3 MB after day 1, 40.5 MB after day 12; 1.3 to 1.8 MB a game day on days 8 to 12 |
 | Its write-ahead log | `companions.sqlite-wal` | SQLite's checkpoint every 1,000 pages. The store has one connection and one writer thread, so nothing holds the checkpoint off. Folded in and removed at a clean stop | About 4.2 MB at most: 4,173,592 bytes over 52,001 events in a probe; 4,169,472 on keepdb-101; none left after keepdb8's clean stop |
 | Region files | `<world>/region`, `entities`, `poi`, and the same under `DIM-1`, `DIM1` | Grow as new chunks are walked, so the world border bounds them | **8 players, 6 days:** overworld 27.1 MB region, 1.5 MB entities, 0.1 MB poi; Nether 15.0 MB region, 0.6 MB entities; no End. **3 players, 12 days:** 22.6 MB, overworld only |
 | The server log | `logs/latest.log`, rotated daily to `.log.gz` | Rotated, never deleted by the server | **8 players:** 1.46 MB of `latest.log` and a 0.44 MB `.gz` over the 6 days. **3 players, 12 days:** 4.9 MB (0.28 MB gzipped) |
 | Death and stuck replays | `kindred/replays/` (beside the world) | Written only with `KINDRED_REPLAYS=on` (on by default in evaluation runs); at most one a minute per player; never pruned | **8 players, 6 days:** 20 replays, 11.2 MB. **3 players, 12 days:** 3 replays, 2.0 MB. For a month run, leave it off or clear it by hand |
 | Encounter records | `kindred/encounters/<player>/` | Each fight's file stops at about 100 kB; the newest 50 are kept a player | 6.3 MB in 96 files for 8 players after 6 days; at most about 5 MB a player |
-| Players' memory, with each atlas | `<world>/kindred/memory/` | An atlas keeps at most 4,096 chunks, 1,024 danger cells and 64 shelters; `.stores.json`, one entry per store it uses and per sighting at one | 376 kB for 8 players: atlases 23 to 46 kB each, peers 8 to 10 kB each |
+| Players' memory, with each atlas | `<world>/kindred/memory/` | An atlas keeps at most 4,096 chunks, 1,024 danger cells and 64 shelters; `.stores.json`, one entry per store it uses and per sighting at one | 376 kB for 8 players: atlases 23 to 46 kB each, peers 8 to 10 kB each. Each file is written whole and forced to disk (F-31h). One that cannot be read at a start, after a power loss say, is set aside as `<name>.corrupt-<date and time>` (a stores or villagers file as `<name>.unreadable`) and named in one warning, and that player starts with none of that part. Nothing is deleted: look there before deleting anything |
 | Settings and small files | `edits.properties`, `world.uuid`, `model-context/` | Fixed | Under 10 kB |
 
 **A month at 8 players.** The projection rests on these assumptions:

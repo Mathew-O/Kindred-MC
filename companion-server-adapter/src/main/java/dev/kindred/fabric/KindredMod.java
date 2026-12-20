@@ -48,6 +48,11 @@ public final class KindredMod implements ModInitializer {
     private static boolean hearingAmbience;
     /** Whether a stuck player asks the strategist for a way out (F-29): {@code KINDRED_RESCUE=off} turns it off. */
     private static boolean rescue;
+    /**
+     * Whether the strategist is asked for advice (its stance and its questions): {@code KINDRED_ADVICE=off} turns it off, so
+     * a server can have the voice and no stance consultations, a separate switch with a separate budget.
+     */
+    private static boolean advice;
     /** The watch page (E-48), when {@code KINDRED_WATCH_PORT} and {@code KINDRED_WATCH_TOKEN} are set: off otherwise. */
     private static WatchServer watch;
     /** The server's customs (E-47), learned only from those who opted in for themselves: kept while the server runs. */
@@ -91,6 +96,9 @@ public final class KindredMod implements ModInitializer {
                 if (receivingRuntime != null && runtime == receivingRuntime) receivingRuntime.chat(senderId, content);
             });
         });
+        // A server stall of seconds logged with what ran in it (F-22c101, a diagnostic).
+        TickPauseLog.register();
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_SERVER_TICK.register(TickPauseLog::tickStarted);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_SERVER_TICK.register(server -> {
             // Work handed back from other threads first, every runtime's, as each tick starts (F-26a).
             PlayerRuntime.runHandedBack(server);
@@ -103,6 +111,7 @@ public final class KindredMod implements ModInitializer {
         lessons = !"off".equalsIgnoreCase(String.valueOf(System.getenv("KINDRED_LESSONS")).trim());
         atlas = !"off".equalsIgnoreCase(String.valueOf(System.getenv("KINDRED_ATLAS")).trim());
         rescue = !"off".equalsIgnoreCase(String.valueOf(System.getenv("KINDRED_RESCUE")).trim());
+        advice = !"off".equalsIgnoreCase(String.valueOf(System.getenv("KINDRED_ADVICE")).trim());
         hearingAmbience = "on".equalsIgnoreCase(String.valueOf(System.getenv("KINDRED_HEARING_AMBIENCE")).trim());
         if (eval != null) {
             net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> eval.tick(server, runtime));
@@ -110,6 +119,7 @@ public final class KindredMod implements ModInitializer {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (customs != null) customs.tick(server.getTicks());
         });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(TickPauseLog::tickEnded);
         // F-38: core asks the server's own tags what things are, once they are bound and after each reload.
         ServerLifecycleEvents.SERVER_STARTED.register(KindredCapabilities::refresh);
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
@@ -131,6 +141,10 @@ public final class KindredMod implements ModInitializer {
             if (!rescue) {
                 runtime.rescue(false);
                 LOGGER.info("Rescue plans are off (KINDRED_RESCUE=off)");
+            }
+            if (!advice) {
+                runtime.advice(false);
+                LOGGER.info("The strategist's advice is off (KINDRED_ADVICE=off): no stance and no questions are asked of it; the voice, if on, still speaks");
             }
             if (hearingAmbience) {
                 runtime.hearingAmbience(true);
@@ -167,16 +181,30 @@ public final class KindredMod implements ModInitializer {
                 !(player instanceof net.minecraft.server.network.ServerPlayerEntity builder) || runtime == null || runtime.mayEditAt(builder, pos));
         // A faction's land and the safe zones (M-06d): only its members break, place or use anything there, people and AI
         // players alike; doors, buttons, chests and levers included, and a double chest's other half.
-        net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, entity) ->
-                !(player instanceof net.minecraft.server.network.ServerPlayerEntity someone) || TerritoryGuard.mayChange(someone, pos));
+        // Each refusal of a real attempt here is also written for the land's faction (F-34c2), within its limits.
+        net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, entity) -> {
+            if (!(player instanceof net.minecraft.server.network.ServerPlayerEntity someone) || TerritoryGuard.mayChange(someone, pos)) return true;
+            TerritoryGuard.refused(someone, world, pos, "break");
+            return false;
+        });
         net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             if (!(player instanceof net.minecraft.server.network.ServerPlayerEntity someone)) return net.minecraft.util.ActionResult.PASS;
-            boolean allowed = TerritoryGuard.mayChange(someone, hit.getBlockPos()) && TerritoryGuard.mayChange(someone, hit.getBlockPos().offset(hit.getSide()));
-            return allowed ? net.minecraft.util.ActionResult.PASS : net.minecraft.util.ActionResult.FAIL;
+            var at = hit.getBlockPos();
+            var beside = at.offset(hit.getSide());
+            boolean here = TerritoryGuard.mayChange(someone, at);
+            if (here && TerritoryGuard.mayChange(someone, beside)) return net.minecraft.util.ActionResult.PASS;
+            // Written only for the block acted on (Session A's review): the place beside when placing, the block itself when
+            // using. Opening one's own door whose face looks into another's chunk is refused as before, and writes nothing.
+            boolean placing = someone.getStackInHand(hand).getItem() instanceof net.minecraft.item.BlockItem;
+            var acted = placing ? beside : at;
+            if (!(placing ? TerritoryGuard.mayChange(someone, beside) : here)) TerritoryGuard.refused(someone, world, acted, placing ? "place" : "use");
+            return net.minecraft.util.ActionResult.FAIL;
         });
-        net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) ->
-                !(player instanceof net.minecraft.server.network.ServerPlayerEntity someone) || TerritoryGuard.mayChange(someone, pos)
-                        ? net.minecraft.util.ActionResult.PASS : net.minecraft.util.ActionResult.FAIL);
+        net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
+            if (!(player instanceof net.minecraft.server.network.ServerPlayerEntity someone) || TerritoryGuard.mayChange(someone, pos)) return net.minecraft.util.ActionResult.PASS;
+            TerritoryGuard.refused(someone, world, pos, "break");
+            return net.minecraft.util.ActionResult.FAIL;
+        });
         // In a faction world, a hit from one player on another lands only between enemy factions' members, never in a safe
         // zone (M-06f, D7): melee, arrows and anything else a player's hit is, the attacker told why.
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
@@ -186,12 +214,18 @@ public final class KindredMod implements ModInitializer {
             return TerritoryGuard.strikeRefusal(attacker, target, matchAllows) == null;
         });
         // Frames, stands, paintings and storage carts on a faction's land are its own too.
-        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
-                !(player instanceof net.minecraft.server.network.ServerPlayerEntity someone) || !TerritoryGuard.blockLike(entity)
-                        || TerritoryGuard.mayChange(someone, entity.getBlockPos()) ? net.minecraft.util.ActionResult.PASS : net.minecraft.util.ActionResult.FAIL);
-        net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
-                !(player instanceof net.minecraft.server.network.ServerPlayerEntity someone) || !TerritoryGuard.blockLike(entity)
-                        || TerritoryGuard.mayChange(someone, entity.getBlockPos()) ? net.minecraft.util.ActionResult.PASS : net.minecraft.util.ActionResult.FAIL);
+        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            if (!(player instanceof net.minecraft.server.network.ServerPlayerEntity someone) || !TerritoryGuard.blockLike(entity)
+                    || TerritoryGuard.mayChange(someone, entity.getBlockPos())) return net.minecraft.util.ActionResult.PASS;
+            TerritoryGuard.refused(someone, world, entity.getBlockPos(), "use");
+            return net.minecraft.util.ActionResult.FAIL;
+        });
+        net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            if (!(player instanceof net.minecraft.server.network.ServerPlayerEntity someone) || !TerritoryGuard.blockLike(entity)
+                    || TerritoryGuard.mayChange(someone, entity.getBlockPos())) return net.minecraft.util.ActionResult.PASS;
+            TerritoryGuard.refused(someone, world, entity.getBlockPos(), "break");
+            return net.minecraft.util.ActionResult.FAIL;
+        });
         net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             if (!(player instanceof net.minecraft.server.network.ServerPlayerEntity builder) || runtime == null) return net.minecraft.util.ActionResult.PASS;
             boolean placing = !player.getStackInHand(hand).isEmpty() && player.getStackInHand(hand).getItem() instanceof net.minecraft.item.BlockItem;

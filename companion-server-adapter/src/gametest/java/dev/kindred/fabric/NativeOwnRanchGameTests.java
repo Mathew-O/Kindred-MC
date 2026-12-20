@@ -27,6 +27,21 @@ import net.minecraft.util.math.Box;
 public final class NativeOwnRanchGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanch", tickLimit = 9000)
     public void withItsCabinStandingItKeepsAPairOfCowsItHasSeen(TestContext context) {
+        ownRanch(context, false);
+    }
+
+    /**
+     * As the first, staged (F-22c109) as on train 2's CI (`562601a3`, job 156205376039), where three wheat were fed: the first
+     * tick it is breeding the pair with one of them fed (seven wheat held), the other, unfed, set once just outside the shut
+     * gate (a move). On CI one cow was fed, the other was led in again, and both were fed after: the first one's feed spent.
+     * Held: the same as the first, two wheat fed in all.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchRefetch", tickLimit = 9000)
+    public void itsSecondCowOutAsItBreedsTheFirstFedIsNotFedAgain(TestContext context) {
+        ownRanch(context, true);
+    }
+
+    private static void ownRanch(TestContext context, boolean refetch) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 8500);
         BlockPos o = NativeBaseGameTests.origin(context);
         BlockPos[] trunks = {o.add(34, 7, 10), o.add(34, 7, 22)};
@@ -34,6 +49,16 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
         BlockPos cabinAt = home.add(-3, 0, -3);
         java.util.UUID[] cows = new java.util.UUID[2];
         long[] doneAt = {-1};
+        // The check of the pen last logged while it had not passed (F-22c109), and when: see below.
+        String[] lastShort = {null};
+        long[] lastShortAt = {-1};
+        // F-22c109: the unfed cow set outside the shut gate as it breeds with the other fed (null until then).
+        String[] outAsBred = {null};
+        // F-22c109: each wheat it feeds, against the pair's love: the wheat held last tick, each cow's love last tick and how
+        // often it has come into love; a wheat gone with no cow come newly into love is a wrong feed.
+        int[] lastWheat = {-1}, wrongFeeds = {0}, feeds = {0}, refeeds = {0};
+        java.util.Map<java.util.UUID, Boolean> wasInLove = new java.util.HashMap<>();
+        java.util.Map<java.util.UUID, Integer> loves = new java.util.HashMap<>();
         // Every task it ends says where it came from (M-01): its label, or the routine that proposed it.
         var unlabelled = new java.util.ArrayList<String>();
         int[] ended = {0};
@@ -49,7 +74,7 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     f.runtime.createNative(f.source, "Drover");
                 })
                 .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> context.assertTrue(f.player() != null && f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     NativeBaseGameTests.ground(context, trunks);
@@ -80,6 +105,9 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     BlockPos rel = home.add(12, 0, 4).subtract(context.getAbsolutePos(BlockPos.ORIGIN));
                     cows[0] = context.spawnEntity(EntityType.COW, rel).getUuid();
                     cows[1] = context.spawnEntity(EntityType.COW, rel.add(1, 0, 2)).getUuid();
+                })
+                .createAndAdd(lookRound(context))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
                     f.runtime.fixBaseStyle(f.id, dev.kindred.core.construction.BuildStyle.CLASSIC);
                 })
@@ -97,6 +125,49 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var pen = f.runtime.ownRanch(f.id).orElseThrow();
+                    // Each wheat fed watched (F-22c109): a wheat gone must have brought a cow of the pair newly into love; one that
+                    // comes into love again (its love run out before its mate was back) is a re-feed, logged, not wrong.
+                    {
+                        var w = context.getWorld();
+                        int wheat = held(f, Items.WHEAT), cameIn = 0;
+                        for (var cow : w.getEntitiesByClass(CowEntity.class, new Box(new BlockPos(pen.x(), pen.y(), pen.z())).expand(48),
+                                c -> c.getUuid().equals(cows[0]) || c.getUuid().equals(cows[1]))) {
+                            boolean now = cow.isInLove();
+                            if (now && !wasInLove.getOrDefault(cow.getUuid(), false)) {
+                                cameIn++;
+                                int n = loves.merge(cow.getUuid(), 1, Integer::sum);
+                                if (n > 1) refeeds[0]++;
+                            }
+                            wasInLove.put(cow.getUuid(), now);
+                        }
+                        if (lastWheat[0] >= 0 && wheat < lastWheat[0]) {
+                            int spent = lastWheat[0] - wheat;
+                            feeds[0] += spent;
+                            if (spent > cameIn) {
+                                wrongFeeds[0] += spent - cameIn;
+                                KindredMod.LOGGER.info("Own ranch: a wheat fed with no cow come newly into love, tick {}", w.getTime());
+                            }
+                        }
+                        lastWheat[0] = wheat;
+                    }
+                    // Staged (F-22c109): the first tick it is breeding with one wheat fed and the gate shut, the pair's unfed cow set
+                    // once just outside the gate, so that it is led in again with the other fed.
+                    var world = context.getWorld();
+                    BlockPos post = new BlockPos(pen.x(), pen.y(), pen.z());
+                    BlockPos gate = post.add(3, 0, 6);
+                    if (refetch && outAsBred[0] == null && f.runtime.ranchStatus(f.id).orElse("").contains("breeding")
+                            && held(f, Items.WHEAT) == 7 && world.getBlockState(gate).isOf(Blocks.OAK_FENCE_GATE)
+                            && !world.getBlockState(gate).get(net.minecraft.block.FenceGateBlock.OPEN)) {
+                        for (var cow : world.getEntitiesByClass(CowEntity.class, new Box(post).expand(8),
+                                c -> (c.getUuid().equals(cows[0]) || c.getUuid().equals(cows[1])) && !c.isInLove())) {
+                            cow.refreshPositionAndAngles(gate.getX() + 0.5, gate.getY(), gate.getZ() + 1.5, 0, 0);
+                            cow.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                            outAsBred[0] = "cow " + cow.getUuidAsString().substring(0, 8) + " at " + cow.getBlockPos().subtract(post).toShortString()
+                                    + " from the pen's post, tick " + world.getTime();
+                            KindredMod.LOGGER.info("Own ranch: STAGED (F-22c109), the unfed cow set outside the shut gate as it breeds, {}", outAsBred[0]);
+                            break;
+                        }
+                    }
                     context.assertTrue(pen.complete() && f.runtime.ranchStatus(f.id).isEmpty(), "Ranch run: " + f.runtime.ranchStatus(f.id).orElse("")
                             + " / " + f.runtime.buildStatus(f.id).orElse(""));
                     doneAt[0] = context.getWorld().getTime();
@@ -121,8 +192,30 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                         where.append(cow.getUuid().equals(cows[0]) || cow.getUuid().equals(cows[1]) ? "pair " : "other ").append(cow.getBlockPos().subtract(post).toShortString())
                                 .append(cow.isBaby() ? " young" : "").append(cow.isInLove() ? " in love" : "").append("; ");
                     }
+                    // Diagnostic (F-22c109): CI saw 30 s of "2 cows and 0 calves penned" after a calf was born in the pen, then
+                    // a second breeding, and the run failed on the wheat, the cows' places lost with the earlier message
+                    // (main run 44855124187). Each new count short of the pair and a calf is logged with where every cow
+                    // stands, and again every ten seconds while it lasts.
+                    long now = world.getTime();
+                    if (!(adults == 2 && calves == 1)) {
+                        String counts = adults + " cows, " + calves + " calves, " + held(f, Items.WHEAT) + " wheat";
+                        if (!counts.equals(lastShort[0]) || now - lastShortAt[0] >= 200) {
+                            lastShort[0] = counts;
+                            lastShortAt[0] = now;
+                            KindredMod.LOGGER.info("Own ranch not yet as it should be, {} ticks after its run: {}; the gate {}; cows from the pen's post: {}",
+                                    now - doneAt[0], counts, world.getBlockState(post.add(3, 0, 6)).get(net.minecraft.block.FenceGateBlock.OPEN) ? "open" : "shut", where);
+                        }
+                    }
                     context.assertTrue(adults == 2 && calves == 1, "The pair penned and a calf: " + adults + " and " + calves + "; cows from the pen's post: " + where);
-                    context.assertTrue(held(f, Items.WHEAT) == 6, "Two wheat fed: " + held(f, Items.WHEAT));
+                    if (refetch) context.assertTrue(outAsBred[0] != null, "Staged: the unfed cow outside the shut gate as it bred");
+                    // Every wheat fed brought a cow of the pair newly into love, and a calf was born (above): not "two wheat",
+                    // which assumed a cow's love never runs out before its mate is back. On train 2's CI (job 156205376039) one
+                    // cow's love ran out while the other was led in again, and it was rightly fed a second time (F-22c109).
+                    KindredMod.LOGGER.info("Own ranch: {} wheat fed ({} held), {} re-fed after its love ran out, {} with no cow come into love",
+                            feeds[0], held(f, Items.WHEAT), refeeds[0], wrongFeeds[0]);
+                    context.assertTrue(wrongFeeds[0] == 0 && feeds[0] >= 2 && feeds[0] == 8 - held(f, Items.WHEAT),
+                            "Each wheat fed to a cow not in love: " + feeds[0] + " fed, " + wrongFeeds[0] + " with no cow come into love, "
+                                    + refeeds[0] + " re-fed; " + held(f, Items.WHEAT) + " held");
                 })
                 // Ten seconds on, no second ranch begun.
                 .createAndAdd(() -> {
@@ -155,7 +248,7 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Henwife"))
                 .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> context.assertTrue(f.player() != null && f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     NativeBaseGameTests.ground(context, trunks);
@@ -192,6 +285,9 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     BlockPos rel = home.add(12, 0, 4).subtract(context.getAbsolutePos(BlockPos.ORIGIN));
                     context.spawnEntity(EntityType.CHICKEN, rel);
                     context.spawnEntity(EntityType.CHICKEN, rel.add(1, 0, 2));
+                })
+                .createAndAdd(lookRound(context))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
                     f.runtime.fixBaseStyle(f.id, dev.kindred.core.construction.BuildStyle.CLASSIC);
                 })
@@ -220,7 +316,101 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     KindredMod.LOGGER.info("Own ranch with earned seeds: {} chickens and {} chicks penned; {} seeds left", adults, chicks,
                             held(f, Items.WHEAT_SEEDS));
                     // Bred with two seeds, and it was given none: the seeds were earned.
-                    context.assertTrue(adults == 2 && chicks == 1, "The pair penned and a chick: " + adults + " and " + chicks);
+                    context.assertTrue(adults == 2 && chicks == 1, "The pair penned and a chick: " + adults + " and " + chicks + "; "
+                            + fromPost(world, ChickenEntity.class, pen));
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    /**
+     * Its crafting table never set down in its own pen (F-22c91): the chicken ranch as above, with Henwife set at the middle
+     * of its pen's site as it turns to the pen's gate, so that the table it sets down for the gate's craft goes down within
+     * reach of the pen's middle. Set inside, the table was a step a penned chicken hopped onto and over the fence by; the
+     * pair were found outside the shut pen (1 run in 6 of the class on main). Staged: the player's position at that moment
+     * only; nothing is given.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchTable", tickLimit = 12000)
+    public void itsCraftingTableIsNeverSetDownInItsOwnPen(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 11500);
+        BlockPos o = NativeBaseGameTests.origin(context);
+        BlockPos[] trunks = {o.add(34, 7, 10), o.add(34, 7, 22)};
+        BlockPos home = o.add(16, 7, 16);
+        BlockPos cabinAt = home.add(-3, 0, -3);
+        boolean[] moved = {false};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Henwife"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player() != null && f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    NativeBaseGameTests.ground(context, trunks);
+                    walled(context);
+                    world.setTimeOfDay(1000);
+                    var cabin = Houses.of(Houses.Stage.CABIN, "oak", "cobblestone");
+                    for (var b : cabin.placed(BuildRunner.pos(cabinAt), 0)) {
+                        try {
+                            world.setBlockState(BuildRunner.blockPos(b.at()),
+                                    BlockArgumentParser.block(Registries.BLOCK.getReadOnlyWrapper(), b.spec().toString(), false).blockState());
+                        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException failure) {
+                            throw new RuntimeException(failure);
+                        }
+                    }
+                    var player = f.player();
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    // Stone tools, fourteen logs and seeds enough: no table near, none held.
+                    ItemStack[] held = {new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_AXE), new ItemStack(Items.OAK_LOG, 14),
+                            new ItemStack(Items.BREAD, 16), new ItemStack(Items.WHEAT_SEEDS, 4)};
+                    for (int slot = 0; slot < held.length; slot++) inventory.setStack(slot, held[slot]);
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                    BlockPos stand = home.add(8, 0, 0);
+                    player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 0, 0);
+                    BlockPos rel = home.add(12, 0, 4).subtract(context.getAbsolutePos(BlockPos.ORIGIN));
+                    context.spawnEntity(EntityType.CHICKEN, rel);
+                    context.spawnEntity(EntityType.CHICKEN, rel.add(1, 0, 2));
+                })
+                .createAndAdd(lookRound(context))
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
+                    f.runtime.fixBaseStyle(f.id, dev.kindred.core.construction.BuildStyle.CLASSIC);
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.stageBaseForTest(f.id,
+                        new PlayerMemoryStore.Base("cabin", "minecraft:overworld", cabinAt.getX(), cabinAt.getY(), cabinAt.getZ(), true)), "Its cabin recorded"))
+                .createAndAdd(() -> context.assertTrue(f.runtime.setBases(f.source, true) == 1, "Bases on"))
+                .createAndAdd(() -> {
+                    // Staged: the moment the ranch turns to its gate, Henwife at the middle of its pen's site.
+                    var pen = f.runtime.ownRanch(f.id);
+                    String status = f.runtime.ranchStatus(f.id).orElse("");
+                    context.assertTrue(pen.isPresent() && status.contains("pen's gate"), "Turned to the pen's gate: " + status + " / " + pen);
+                    BlockPos middle = new BlockPos(pen.get().x() + 3, pen.get().y(), pen.get().z() + 3);
+                    f.player().refreshPositionAndAngles(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5, 0, 0);
+                    moved[0] = true;
+                })
+                .createAndAdd(() -> {
+                    var pen = f.runtime.ownRanch(f.id).orElseThrow();
+                    context.assertTrue(pen.complete() && f.runtime.ranchStatus(f.id).isEmpty(), "Ranch run: " + f.runtime.ranchStatus(f.id).orElse(""));
+                })
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    var pen = f.runtime.ownRanch(f.id).orElseThrow();
+                    BlockPos post = new BlockPos(pen.x(), pen.y(), pen.z());
+                    var tables = new StringBuilder();
+                    // In the pen, at its fence a block round, or in the gate's approach two out.
+                    for (int x = -1; x <= 7; x++) for (int z = -1; z <= 8; z++) for (int y = -1; y <= 1; y++) {
+                        if (z == 8 && (x < 2 || x > 4)) continue;
+                        if (world.getBlockState(post.add(x, y, z)).isOf(Blocks.CRAFTING_TABLE)) tables.append(' ').append(new BlockPos(x, y, z).toShortString()).append(';');
+                    }
+                    context.assertTrue(moved[0] && tables.isEmpty(), "No crafting table in or at its own pen; from the post:" + tables);
+                    var penned = world.getEntitiesByClass(ChickenEntity.class, new Box(post).expand(8),
+                            c -> c.getBlockX() > post.getX() && c.getBlockX() < post.getX() + 6 && c.getBlockZ() > post.getZ() && c.getBlockZ() < post.getZ() + 6);
+                    long adults = penned.stream().filter(c -> !c.isBaby()).count(), chicks = penned.stream().filter(ChickenEntity::isBaby).count();
+                    context.assertTrue(adults == 2 && chicks == 1, "The pair penned and a chick: " + adults + " and " + chicks + "; "
+                            + fromPost(world, ChickenEntity.class, pen));
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
@@ -247,7 +437,7 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Granger"))
                 .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> context.assertTrue(f.player() != null && f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     NativeBaseGameTests.ground(context, trunks);
@@ -284,6 +474,9 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     BlockPos rel = home.add(12, 0, 4).subtract(context.getAbsolutePos(BlockPos.ORIGIN));
                     context.spawnEntity(EntityType.COW, rel);
                     context.spawnEntity(EntityType.COW, rel.add(1, 0, 2));
+                })
+                .createAndAdd(lookRound(context))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
                     f.runtime.fixBaseStyle(f.id, dev.kindred.core.construction.BuildStyle.CLASSIC);
                 })
@@ -302,7 +495,16 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                             if (world.getBlockState(at).isOf(Blocks.FARMLAND) && world.getBlockState(at.up()).isOf(Blocks.WHEAT)) sown++;
                         }
                     }
-                    context.assertTrue(sown == 4, "Its plot sown: " + plot + ", " + sown + " of 4 / " + f.runtime.ranchNote(f.id) + " / "
+                    StringBuilder cells = new StringBuilder();
+                    if (plot.isPresent()) {
+                        BlockPos corner = new BlockPos(plot.get().x(), plot.get().y(), plot.get().z());
+                        for (int dx = 0; dx < 2; dx++) for (int dz = 0; dz < 2; dz++) {
+                            BlockPos at = corner.add(dx, 0, dz);
+                            cells.append(dx).append(',').append(dz).append(' ').append(world.getBlockState(at).getBlock().getTranslationKey().replace("block.minecraft.", ""))
+                                    .append(" under ").append(world.getBlockState(at.up()).getBlock().getTranslationKey().replace("block.minecraft.", "")).append("; ");
+                        }
+                    }
+                    context.assertTrue(sown == 4, "Its plot sown: " + plot + ", " + sown + " of 4 (" + cells + ") / " + f.runtime.ranchNote(f.id) + " / "
                             + (f.player() == null ? "-" : "hoe " + f.player().getInventory().count(Items.WOODEN_HOE) + ", seeds " + f.player().getInventory().count(Items.WHEAT_SEEDS)
                             + ", planks " + f.player().getInventory().count(Items.OAK_PLANKS) + ", sticks " + f.player().getInventory().count(Items.STICK)
                             + ", tables held " + f.player().getInventory().count(Items.CRAFTING_TABLE) + ", tables about " + tablesAbout(world, f.player().getBlockPos())
@@ -337,7 +539,8 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     int resown = 0;
                     for (int dx = 0; dx < 2; dx++) for (int dz = 0; dz < 2; dz++) if (world.getBlockState(corner.add(dx, 1, dz)).isOf(Blocks.WHEAT)) resown++;
                     KindredMod.LOGGER.info("Own ranch with grown wheat: {} cows and {} calves penned; plot sown again {} of 4", adults, calves, resown);
-                    context.assertTrue(adults == 2 && calves == 1, "The pair penned and a calf, fed wheat it grew: " + adults + " and " + calves);
+                    context.assertTrue(adults == 2 && calves == 1, "The pair penned and a calf, fed wheat it grew: " + adults + " and " + calves + "; "
+                            + fromPost(world, CowEntity.class, pen));
                     var cells = new StringBuilder();
                     for (int dx = 0; dx < 2; dx++) for (int dz = 0; dz < 2; dz++) {
                         cells.append(Registries.BLOCK.getId(world.getBlockState(corner.add(dx, 0, dz)).getBlock()).getPath()).append('/')
@@ -370,7 +573,7 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Swineherd"))
                 .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> context.assertTrue(f.player() != null && f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     NativeBaseGameTests.ground(context, trunks);
@@ -399,6 +602,9 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     BlockPos rel = home.add(12, 0, 4).subtract(context.getAbsolutePos(BlockPos.ORIGIN));
                     context.spawnEntity(EntityType.PIG, rel);
                     context.spawnEntity(EntityType.PIG, rel.add(1, 0, 2));
+                })
+                .createAndAdd(lookRound(context))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
                     f.runtime.fixBaseStyle(f.id, dev.kindred.core.construction.BuildStyle.CLASSIC);
                 })
@@ -417,8 +623,8 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                         }
                     }
                     context.assertTrue(planted == 1, "Its one carrot planted: " + plot + ", " + planted + " / " + f.runtime.ranchNote(f.id) + " / "
-                            + (f.player() == null ? "-" : "hoe " + f.player().getInventory().count(Items.WOODEN_HOE) + ", carrots " + f.player().getInventory().count(Items.CARROT)));
-                    context.assertTrue(f.player().getInventory().count(Items.CARROT) == 0, "The one it had is in the ground");
+                            + (f.player() == null ? "-" : "hoe " + f.player().getInventory().count(Items.WOODEN_HOE) + ", carrots " + held(f, Items.CARROT)));
+                    context.assertTrue(held(f, Items.CARROT) == 0, "The one it had is in the ground");
                     context.assertTrue(f.runtime.ownRanch(f.id).isEmpty(), "No ranch before the carrots: " + f.runtime.ownRanch(f.id));
                 })
                 .createAndAdd(() -> {
@@ -437,25 +643,90 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     var pen = f.runtime.ownRanch(f.id);
                     context.assertTrue(pen.isPresent() && pen.get().kind().equals("PIG") && pen.get().complete(),
                             "A pig ranch of its own, run, after the harvest: " + pen + " / " + f.runtime.ranchNote(f.id) + " / " + f.runtime.ranchStatus(f.id).orElse("")
-                            + " / carrots " + f.player().getInventory().count(Items.CARROT) + ", ripened " + ripened[0]);
+                            + " / carrots " + held(f, Items.CARROT) + ", ripened " + ripened[0]);
                 })
                 .createAndAdd(() -> {
-                    var world = context.getWorld();
-                    var pen = f.runtime.ownRanch(f.id).orElseThrow();
-                    BlockPos post = new BlockPos(pen.x(), pen.y(), pen.z());
-                    var penned = world.getEntitiesByClass(net.minecraft.entity.passive.PigEntity.class, new Box(post).expand(8),
-                            c -> c.getBlockX() > post.getX() && c.getBlockX() < post.getX() + 6 && c.getBlockZ() > post.getZ() && c.getBlockZ() < post.getZ() + 6);
-                    long adults = penned.stream().filter(c -> !c.isBaby()).count(), young = penned.stream().filter(c -> c.isBaby()).count();
-                    KindredMod.LOGGER.info("Own ranch with grown carrots: {} pigs and {} piglets penned; ripened {} times; {} carrots left",
-                            adults, young, ripened[0], f.player().getInventory().count(Items.CARROT));
-                    context.assertTrue(adults == 2 && young == 1, "The pair penned and a piglet, fed carrots it grew: " + adults + " and " + young);
-                    // Planted only until it had the few it wanted (the first version farmed a fast-ripening plot 43 times).
-                    context.assertTrue(ripened[0] <= 6, "Planted only for what it wanted: ripened " + ripened[0] + " times, "
-                            + f.player().getInventory().count(Items.CARROT) + " carrots left");
+                    pigsPenned(context, f, f.runtime.ownRanch(f.id).orElseThrow(), ripened[0]);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    /**
+     * What a pen check found, for its failure message (F-22c91): the pen as its player records it (kind, post, complete),
+     * its fences and gate as they stand, and each animal of the kind within 48 blocks of its post, by its block's offset
+     * from the post (inside is 1 to 5 each way), young or not.
+     */
+    private static String fromPost(net.minecraft.server.world.ServerWorld world, Class<? extends net.minecraft.entity.passive.AnimalEntity> kind,
+                                   PlayerMemoryStore.Pen pen) {
+        BlockPos post = new BlockPos(pen.x(), pen.y(), pen.z());
+        int fences = 0;
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) {
+            if (x != 0 && x != 6 && z != 0 && z != 6) continue;
+            if (world.getBlockState(post.add(x, 0, z)).isOf(Blocks.OAK_FENCE)) fences++;
+        }
+        var gate = world.getBlockState(post.add(3, 0, 6));
+        var where = new StringBuilder("the pen " + pen.kind() + " at " + post.toShortString() + (pen.complete() ? " complete" : " not complete")
+                + ", " + fences + " fences, the gate " + (gate.isOf(Blocks.OAK_FENCE_GATE)
+                        ? (gate.get(net.minecraft.block.FenceGateBlock.OPEN) ? "open" : "shut") : "not there") + "; from its post:");
+        for (var animal : world.getEntitiesByClass(kind, new Box(post).expand(48), a -> true)) {
+            where.append(' ').append(animal.getBlockPos().subtract(post).toShortString()).append(animal.isBaby() ? " young" : "").append(';');
+        }
+        return where.toString();
+    }
+
+    /** The pig ranch's last check, retried till it holds: the pair penned and a piglet, and planted only for what it wanted. */
+    private static void pigsPenned(TestContext context, NativePaidSkillsGameTests.Fixture f, PlayerMemoryStore.Pen pen, int ripened) {
+        var world = context.getWorld();
+        BlockPos post = new BlockPos(pen.x(), pen.y(), pen.z());
+        var penned = world.getEntitiesByClass(net.minecraft.entity.passive.PigEntity.class, new Box(post).expand(8),
+                c -> c.getBlockX() > post.getX() && c.getBlockX() < post.getX() + 6 && c.getBlockZ() > post.getZ() && c.getBlockZ() < post.getZ() + 6);
+        long adults = penned.stream().filter(c -> !c.isBaby()).count(), young = penned.stream().filter(c -> c.isBaby()).count();
+        KindredMod.LOGGER.info("Own ranch with grown carrots: {} pigs and {} piglets penned; ripened {} times; {} carrots left",
+                adults, young, ripened, held(f, Items.CARROT));
+        context.assertTrue(adults == 2 && young == 1, "The pair penned and a piglet, fed carrots it grew: " + adults + " and " + young + "; "
+                + fromPost(world, net.minecraft.entity.passive.PigEntity.class, pen));
+        // Planted only until it had the few it wanted (the first version farmed a fast-ripening plot 43 times).
+        context.assertTrue(ripened <= 6, "Planted only for what it wanted: ripened " + ripened + " times, "
+                + held(f, Items.CARROT) + " carrots left");
+    }
+
+    /**
+     * The pig ranch's last check with its player's body gone from the server (F-22c92): it fails as a test's assertion, never
+     * as an exception out of the step. On #357's CI (run 43722834395, attempt 2) the check's log line read the inventory of a
+     * player no longer there, the NullPointerException left the retried step and the game-test server crashed, taking every
+     * test after it. Staged: a player established, then the fixture's handle on it pointed at no body, a pig pen with no pigs.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ownRanchNoBody", tickLimit = 400)
+    public void withItsPlayerGoneTheRanchCheckFailsAsAnAssertionNotACrash(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 300);
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Gone"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    java.util.UUID body = f.nativeId;
+                    f.nativeId = java.util.UUID.randomUUID();
+                    String outcome;
+                    try {
+                        context.assertTrue(f.player() == null, "Staged: no body for the fixture's player");
+                        BlockPos at = context.getAbsolutePos(BlockPos.ORIGIN);
+                        pigsPenned(context, f, new PlayerMemoryStore.Pen("minecraft:overworld", at.getX(), at.getY(), at.getZ(), "PIG", true, 0), 0);
+                        outcome = "passed with no pigs";
+                    } catch (net.minecraft.test.GameTestException failed) {
+                        outcome = "failed: " + failed.getMessage();
+                    } catch (RuntimeException crash) {
+                        outcome = "threw " + crash;
+                    } finally {
+                        f.nativeId = body;
+                    }
+                    KindredMod.LOGGER.info("Ranch check with no body: {}", outcome);
+                    context.assertTrue(outcome.startsWith("failed: The pair penned"), "The check failed as an assertion, not by throwing: " + outcome);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
 
@@ -477,7 +748,7 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Shepherd"))
                 .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> context.assertTrue(f.player() != null && f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     NativeBaseGameTests.ground(context, trunks);
@@ -515,6 +786,9 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     BlockPos rel = home.add(12, 0, 4).subtract(context.getAbsolutePos(BlockPos.ORIGIN));
                     sheep[0] = context.spawnEntity(EntityType.SHEEP, rel).getUuid();
                     sheep[1] = context.spawnEntity(EntityType.SHEEP, rel.add(1, 0, 2)).getUuid();
+                })
+                .createAndAdd(lookRound(context))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
                     f.runtime.fixBaseStyle(f.id, dev.kindred.core.construction.BuildStyle.CLASSIC);
                 })
@@ -576,6 +850,77 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchHerd", tickLimit = 6000)
     public void itsCowPenRunOnceItBreedsThePairAgainAfterTheWait(TestContext context) {
+        herdAgain(context, false, false, false, false, false);
+    }
+
+    /**
+     * As the last, staged (F-22c86): as it steps into the pen through the open gate, the pen's calf is set once on the grass
+     * just outside the gate, as one slipped out in CI on #344 (`ad8e28a`, run 43688229639) and was left there, the run said
+     * done ("A young cow born in the pen") with the pair and one calf penned. Held: the calf it began with is brought back in
+     * before it is done, the pair and two calves penned.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchHerdCalfOut", tickLimit = 6000)
+    public void aCalfThatSlipsOutAsItGoesInIsBroughtBackBeforeItIsDone(TestContext context) {
+        herdAgain(context, true, false, false, false, false);
+    }
+
+    /**
+     * As the first, staged (F-22c129) as the calf left on main's CI (`1b6b2f9d`'s branch, run 45143611807): its cow pen run
+     * again, as it has left the pen and shut the gate, its calf is set once just outside the gate, so it turns back to bring
+     * it in; and the first tick it is bringing the calf back, the gate still shut, the player is set once in the gate's own
+     * cell, where CI's stood. On CI its walk round to the gate's front had no route from there, was refused twice more and
+     * the calf given up ("its walk refused"), the run done "No cows in sight to bring in; 1 got out". Held: the pair and the
+     * calves penned before it is done, as the first.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchHerdGateway", tickLimit = 6000)
+    public void inTheShutGatesCellAsItTurnsBackForACalfItStillBringsTheCalfIn(TestContext context) {
+        herdAgain(context, false, true, false, false, false);
+    }
+
+    /**
+     * As the first, staged (F-22c129) as the pig ranch on main's CI (`0ca2d9c9`, run 45277563010), where a piglet in the
+     * open gateway kept the pig behind it out: once it has left and shut the gate, one cow set once just outside the gate,
+     * so it turns back for it; then, the player inside with the gate open, the calf held in the gateway's cell each tick
+     * (STAGED) until the player acts on it (the ranch leading it), and released then. On CI the pig behind was given up as
+     * one that "would not come in", the run done "Only one pig in the pen; ... 2 got out": that give-up fails this at once,
+     * as CI's reason. No act on the calf within the ranch's wait to come in and 200 ticks more fails it outright: only
+     * acting on the one in the gateway can pass, not a longer wait. Held: the pair and the calves penned before it is done.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchHerdGatewayBlocked", tickLimit = 6000)
+    public void aCalfInTheGatewayIsBroughtInFirstAndTheCowBehindItAfter(TestContext context) {
+        herdAgain(context, false, false, true, false, false);
+    }
+
+    /**
+     * As the one before, staged (F-22c88b) as the run left on main's CI (`c9559a07`, job 155957352529): the first tick it
+     * is leaving the pen, the gate shut (shut by the fixture if it stood open), the player set once on the east
+     * fence's top, where CI's stood when the
+     * run was done (the pen's (6,+1,3), from (5,0,4) inside in the same second). A stand on the fence is out, as the ranch
+     * has it; the cow set outside the shut gate as it leaves from there, as from south of the gate. Held: the same as the one
+     * before.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchHerdGatewayFence", tickLimit = 6000)
+    public void leftOverTheFenceTopTheCowOutsideIsStillBroughtInAfterTheCalf(TestContext context) {
+        herdAgain(context, false, false, true, true, false);
+    }
+
+    /**
+     * As the one with the calf in the gateway, staged (F-22c88b) as #548's CI ran it (`81b579ce`, job 153976436148): the cow
+     * set outside the shut gate as it leaves, and then, the first tick it is bringing that cow back with the gate still shut,
+     * the player set once on the cell four before the gate, outside, where its lead round to the front makes for: so the gate
+     * is opened from outside,
+     * where #548's opened it ("Lead the cow round to the front of the gate", "Open the gate", the cow in by itself). The calf is
+     * then held in the gateway as in the one before, wherever the player stands. Held: the same.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchHerdGatewayOutside", tickLimit = 6000)
+    public void openedFromOutsideTheCalfInTheGatewayIsStillBroughtInFirst(TestContext context) {
+        herdAgain(context, false, false, true, false, true);
+    }
+
+    /** The ranch's wait for a led animal to come in ({@code Ranch.COME_IN}), and the margin a blocked gateway is held past it. */
+    private static final long COME_IN = 300, HOLD_MARGIN = 200;
+
+    private static void herdAgain(TestContext context, boolean calfOut, boolean gateway, boolean blocked, boolean fenceTop, boolean fromOutside) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 5500);
         BlockPos o = NativeBaseGameTests.origin(context);
         BlockPos[] trunks = {o.add(34, 7, 10), o.add(34, 7, 22)};
@@ -583,11 +928,17 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
         BlockPos cabinAt = home.add(-3, 0, -3);
         BlockPos cowPen = o.add(22, 7, 27);
         long[] staged = {0}, doneAt = {-1};
+        CowEntity[] calf = new CowEntity[1];
+        CowEntity[] pair = new CowEntity[2];
+        String[] slipped = {null}, calfSet = {null}, inGate = {null}, cowSet = {null}, heldAt = {null}, released = {null}, failed = {null};
+        long[] heldFrom = {-1};
+        String[] onFence = {null};
+        String[] heldOutside = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Herder"))
                 .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> context.assertTrue(f.player() != null && f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     NativeBaseGameTests.ground(context, trunks);
@@ -609,9 +960,10 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                         world.setBlockState(cowPen.add(x, 0, z), x == 3 && z == 6 ? Blocks.OAK_FENCE_GATE.getDefaultState() : Blocks.OAK_FENCE.getDefaultState());
                     }
                     BlockPos inPen = cowPen.add(2, 0, 2).subtract(context.getAbsolutePos(BlockPos.ORIGIN));
-                    context.spawnEntity(EntityType.COW, inPen);
-                    context.spawnEntity(EntityType.COW, inPen.add(2, 0, 2));
-                    context.spawnEntity(EntityType.COW, inPen.add(2, 0, 0)).setBaby(true);
+                    pair[0] = context.spawnEntity(EntityType.COW, inPen);
+                    pair[1] = context.spawnEntity(EntityType.COW, inPen.add(2, 0, 2));
+                    calf[0] = context.spawnEntity(EntityType.COW, inPen.add(2, 0, 0));
+                    calf[0].setBaby(true);
                     var player = f.player();
                     var inventory = player.getInventory();
                     inventory.clear();
@@ -622,6 +974,9 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(20);
                     BlockPos stand = home.add(8, 0, 0);
                     player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 0, 0);
+                })
+                .createAndAdd(lookRound(context))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
                     f.runtime.fixBaseStyle(f.id, dev.kindred.core.construction.BuildStyle.CLASSIC);
                 })
@@ -638,6 +993,109 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.ranchStatus(f.id).isPresent(),
                         "Its cow pen taken up again: " + f.runtime.ownPens(f.id) + " / " + f.runtime.ranchNote(f.id) + " / " + f.runtime.baseNote(f.id)))
                 .createAndAdd(() -> {
+                    // Staged: the first tick it stands in the pen's interior with the gate open, the calf it began with set
+                    // on the grass two blocks outside the gate.
+                    var world = context.getWorld();
+                    var player = f.player();
+                    BlockPos gate = cowPen.add(3, 0, 6);
+                    if (calfOut && slipped[0] == null && player != null && inPen(cowPen, player.getBlockPos())
+                            && world.getBlockState(gate).getOrEmpty(net.minecraft.block.FenceGateBlock.OPEN).orElse(false)) {
+                        calf[0].refreshPositionAndAngles(gate.getX() + 0.5, gate.getY(), gate.getZ() + 2.5, 0, 0);
+                        calf[0].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        slipped[0] = "at " + calf[0].getBlockPos().toShortString() + ", tick " + world.getTime();
+                        KindredMod.LOGGER.info("Own herd: the calf set outside the gate as it went in, {}", slipped[0]);
+                    }
+                    // Staged (F-22c129): once it has left the pen and shut the gate behind it, its calf set once just outside the
+                    // gate; then the first tick it is bringing the calf back, the gate still shut, the player set once in the
+                    // gate's own cell, as CI's stood there.
+                    boolean gateOpen = world.getBlockState(gate).getOrEmpty(net.minecraft.block.FenceGateBlock.OPEN).orElse(false);
+                    String status = f.runtime.ranchStatus(f.id).orElse("");
+                    if (gateway && calfSet[0] == null && player != null && !inPen(cowPen, player.getBlockPos()) && !gateOpen
+                            && player.getBlockPos().getZ() > gate.getZ() && status.contains("leaving the pen")) {
+                        calf[0].refreshPositionAndAngles(gate.getX() + 0.5, gate.getY(), gate.getZ() + 1.5, 0, 0);
+                        calf[0].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        calfSet[0] = "at " + calf[0].getBlockPos().toShortString() + ", tick " + world.getTime();
+                        KindredMod.LOGGER.info("Own herd: STAGED, the calf set just outside the shut gate as it left, {}", calfSet[0]);
+                    }
+                    if (gateway && calfSet[0] != null && inGate[0] == null && player != null && !gateOpen && status.contains("bringing a cow back")) {
+                        player.refreshPositionAndAngles(gate.getX() + 0.5, gate.getY(), gate.getZ() + 0.5, player.getYaw(), player.getPitch());
+                        player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        inGate[0] = "the player at " + player.getBlockPos().toShortString() + ", the calf at " + calf[0].getBlockPos().toShortString() + ", tick " + world.getTime();
+                        KindredMod.LOGGER.info("Own herd: STAGED, the player set in the shut gate's cell as it turned back for the calf, {}", inGate[0]);
+                    }
+                    // Staged (F-22c129): once it has left and shut the gate, one cow set once just outside it; then, the player
+                    // inside with the gate open, the calf held in the gateway's cell each tick until the ranch leads it, at most
+                    // its wait to come in and HOLD_MARGIN more.
+                    // Staged (F-22c88b): the first tick it is leaving the pen, before any cow is set outside, the gate shut (shut here
+                    // if it stood open) and the player set once on the east fence's top, as CI's stood when its run was done.
+                    // Wherever it stands that tick (F-22c88b: in 1 of 10 runs the first tick seen leaving had the player already out
+                    // through the gate, and set the cow first; the staging, not the ranch, failed), as long as no cow is set yet.
+                    if (fenceTop && onFence[0] == null && cowSet[0] == null && player != null
+                            && status.contains("leaving the pen")) {
+                        if (gateOpen) {
+                            world.setBlockState(gate, world.getBlockState(gate).with(net.minecraft.block.FenceGateBlock.OPEN, false));
+                            gateOpen = false;
+                        }
+                        BlockPos top = cowPen.add(6, 0, 3);
+                        player.refreshPositionAndAngles(top.getX() + 0.5, top.getY() + 1.5, top.getZ() + 0.5, player.getYaw(), player.getPitch());
+                        player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        onFence[0] = "the player at " + player.getPos() + ", on " + world.getBlockState(top) + ", tick " + world.getTime();
+                        KindredMod.LOGGER.info("Own herd: STAGED (F-22c88b), the player set on the fence's top as it left, {}", onFence[0]);
+                    }
+                    if (blocked && player != null) {
+                        String diagnosis = f.runtime.ranchDiagnosisForTest(f.id).orElse("");
+                        String cow = pair[1].getUuidAsString().substring(0, 8), young = calf[0].getUuidAsString().substring(0, 8);
+                        // Out of the pen however it left, through the gate or over a fence (F-22c88b: on main's CI, c9559a07, it stood
+                        // on the east fence's top as it left, never south of the gate, and nothing was set); not in the gate's own cell,
+                        // which is neither in nor out.
+                        boolean inGateCell = player.getBlockX() == gate.getX() && player.getBlockZ() == gate.getZ();
+                        if (cowSet[0] == null && !inPen(cowPen, player.getBlockPos()) && !inGateCell && !gateOpen
+                                && status.contains("leaving the pen")) {
+                            pair[1].refreshPositionAndAngles(gate.getX() + 0.5, gate.getY(), gate.getZ() + 1.5, 0, 0);
+                            pair[1].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                            cowSet[0] = "cow " + cow + " at " + pair[1].getBlockPos().toShortString() + ", tick " + world.getTime();
+                            KindredMod.LOGGER.info("Own herd: STAGED, a cow set just outside the shut gate as it left, {}", cowSet[0]);
+                        }
+                        // Staged (F-22c88b), from outside: the first tick it brings the cow back with the gate still shut, the player
+                        // set once on the cell its lead round to the gate's front makes for, outside, four before the gate: so the gate
+                        // is opened from outside, as #548's CI opened it. Set once and let go: held there each tick, its own walk to
+                        // that cell had no progress and the cow was given up (a first version; not counted).
+                        if (fromOutside && heldOutside[0] == null && cowSet[0] != null && heldFrom[0] < 0 && !gateOpen && status.contains("bringing a cow back")) {
+                            BlockPos before = gate.south(4);
+                            player.refreshPositionAndAngles(before.getX() + 0.5, before.getY(), before.getZ() + 0.5, 0, 0);
+                            player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                            {
+                                heldOutside[0] = "the player at " + player.getBlockPos().toShortString() + ", tick " + world.getTime();
+                                KindredMod.LOGGER.info("Own herd: STAGED (F-22c88b), the player set outside before the shut gate as it brings the cow back, {}", heldOutside[0]);
+                            }
+                        }
+                        // The calf held from the first tick the gate is open while it brings the cow back, wherever the player stands
+                        // (F-22c88b: on #548's CI, 81b579ce, it opened the gate from outside and the cow walked in by itself; the hold,
+                        // asked only of a player inside, never began, and the test failed on its own staging with all four penned).
+                        if (cowSet[0] != null && released[0] == null && failed[0] == null && heldFrom[0] < 0 && gateOpen
+                                && status.contains("bringing a cow back")) heldFrom[0] = world.getTime();
+                        if (heldFrom[0] >= 0 && released[0] == null && failed[0] == null) {
+                            if (diagnosis.contains(cow + " would not come in")) {
+                                failed[0] = "the cow behind the gateway's calf given up as one that would not come in, CI's reason: " + diagnosis;
+                            } else if (diagnosis.endsWith("leading " + young) && heldAt[0] != null) {
+                                // Released only once held (F-22c88b: with the hold begun wherever the player stands, in 1 of 10 runs the
+                                // ranch was already leading the calf the tick the gate opened, and it was "released" before ever held).
+                                released[0] = "tick " + world.getTime() + ", " + (world.getTime() - heldFrom[0]) + " ticks held: " + diagnosis;
+                                KindredMod.LOGGER.info("Own herd: the calf in the gateway released, the player acting on it, {}", released[0]);
+                            } else if (world.getTime() - heldFrom[0] > COME_IN + HOLD_MARGIN) {
+                                failed[0] = "no act on the gateway's calf within " + COME_IN + " + " + HOLD_MARGIN + " ticks; released at the cap: " + diagnosis;
+                            } else {
+                                calf[0].refreshPositionAndAngles(gate.getX() + 0.5, gate.getY(), gate.getZ() + 0.5, 0, 0);
+                                calf[0].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                                if (heldAt[0] == null) {
+                                    heldAt[0] = "tick " + world.getTime() + ", the player at " + player.getBlockPos().toShortString();
+                                    KindredMod.LOGGER.info("Own herd: STAGED, the calf held in the gateway's cell, {}", heldAt[0]);
+                                }
+                            }
+                            if (failed[0] != null) KindredMod.LOGGER.info("Own herd: {}", failed[0]);
+                        }
+                    }
+                    if (failed[0] != null) throw new net.minecraft.test.GameTestException(failed[0]);
                     var pens = f.runtime.ownPens(f.id);
                     context.assertTrue(pens.size() == 1 && pens.get(0).ranAt() > staged[0] && f.runtime.ranchStatus(f.id).isEmpty(),
                             "Run again: " + f.runtime.ranchStatus(f.id).orElse("") + " / " + pens);
@@ -649,7 +1107,20 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                             && c.getBlockX() < cowPen.getX() + 6 && c.getBlockZ() > cowPen.getZ() && c.getBlockZ() < cowPen.getZ() + 6);
                     long adults = penned.stream().filter(c -> !c.isBaby()).count(), calves = penned.stream().filter(CowEntity::isBaby).count();
                     KindredMod.LOGGER.info("Own herd: {}; {} cows and {} calves penned", f.runtime.ownPens(f.id), adults, calves);
-                    context.assertTrue(adults == 2 && calves == 2, "The pair and two calves penned: " + adults + " and " + calves);
+                    if (calfOut) context.assertTrue(slipped[0] != null, "The calf set outside the gate as it went in");
+                    if (failed[0] != null) throw new net.minecraft.test.GameTestException(failed[0]);
+                    if (fenceTop) context.assertTrue(onFence[0] != null, "Staged: the player on the fence's top as it left");
+                    if (fromOutside) context.assertTrue(heldOutside[0] != null && heldAt[0] != null,
+                            "Staged: the player set outside before the shut gate (" + heldOutside[0] + ") and the calf held as the gate opened (" + heldAt[0] + ")");
+                    if (blocked) context.assertTrue(heldAt[0] != null && released[0] != null, "Staged: a cow outside the shut gate (" + cowSet[0]
+                            + "), the calf held in the gateway (" + heldAt[0] + ") and released as the player acted on it (" + released[0] + ")");
+                    if (gateway) context.assertTrue(inGate[0] != null, "Staged: the calf outside the shut gate (" + calfSet[0] + ") and the player in the gate's cell as it turned back");
+                    // Every cow about, where, and whether in the pen's interior (F-22c86: #335's "1 and 2" had all four in at
+                    // its run's end).
+                    String herd = world.getEntitiesByClass(CowEntity.class, new Box(cowPen).expand(24), CowEntity::isAlive).stream()
+                            .map(c -> (c.isBaby() ? "calf " : "cow ") + c.getUuidAsString().substring(0, 8) + " at " + c.getBlockPos().toShortString()
+                                    + (inPen(cowPen, c.getBlockPos()) ? " in" : " OUT")).toList().toString();
+                    context.assertTrue(adults == 2 && calves == 2, "The pair and two calves penned: " + adults + " and " + calves + "; cows about " + herd);
                     context.assertTrue(held(f, Items.WHEAT) == 6, "Two wheat fed: " + held(f, Items.WHEAT));
                 })
                 // Ten seconds on, not bred again before the next wait.
@@ -664,11 +1135,26 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /** Within the pen's interior: its fences' cells excluded. */
+    private static boolean inPen(BlockPos pen, BlockPos at) {
+        return at.getX() > pen.getX() && at.getX() < pen.getX() + 6 && at.getZ() > pen.getZ() && at.getZ() < pen.getZ() + 6;
+    }
+
     /**
      * Staged: a low wall round the laid field's edge, where the ground drops three blocks to the stone beyond. Animals
      * that wander off it can no longer be fetched back (no walk the player or they can climb back up), and in suite runs
      * a chicken or a cow wandered off one run in four or so.
      */
+    /**
+     * Staged (F-35m1): {@value NativeTradingHallGameTests#LOOK_ROUND} ticks stood by its cabin before it plays, its sweep
+     * looking round there, as a player that built the cabin has seen the ground round it. Sited only on ground it has
+     * seen, its pen waited on that look; the routine work it did meanwhile used the wood its fences take.
+     */
+    static Runnable lookRound(TestContext context) {
+        int[] looked = {0};
+        return () -> context.assertTrue(++looked[0] >= NativeTradingHallGameTests.LOOK_ROUND, "Looking round its cabin");
+    }
+
     static void walled(TestContext context) {
         var world = context.getWorld();
         BlockPos o = NativeBaseGameTests.origin(context);

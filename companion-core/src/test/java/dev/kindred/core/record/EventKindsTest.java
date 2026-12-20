@@ -15,13 +15,13 @@ import org.junit.jupiter.api.Test;
  */
 class EventKindsTest {
     /** The saved values, spelled out: a registry must never change what is already on disk. */
-    private static final Set<String> SAVED = Set.of("action", "action.folded", "journal", "claim", "unclaim", "capture", "death", "match",
+    private static final Set<String> SAVED = Set.of("action", "action.folded", "action.pruned", "journal", "claim", "unclaim", "capture", "death", "match",
             "ledger_check", "faction.create", "faction.invite", "faction.join", "faction.leave", "faction.rank", "faction.wish",
             "faction.home", "faction.colour", "faction.disband", "power.online", "power.loss", "power.set", "account.seen",
             "faction.vulnerable", "faction.secure", "coins", "safe.zone", "market.sale", "market.buy", "market.baseline",
             "market.signal", "auction.list", "auction.bid", "auction.close", "auction.cancel", "auction.order",
             "auction.order.fill", "auction.order.cancel", "auction.delivering", "auction.delivered", "message", "correction",
-            "team.state", "chronicle.page", "policy.set");
+            "team.state", "chronicle.page", "policy.set", "territory.refused", "territory.pruned");
 
     @Test
     void kindredsOwnKindsAreRegisteredWithTheirSavedValues() {

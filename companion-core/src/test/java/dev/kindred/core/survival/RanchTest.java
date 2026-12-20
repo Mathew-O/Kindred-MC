@@ -217,6 +217,48 @@ class RanchTest {
     }
 
     @Test
+    void oneOfTheHerdItBeganWithThatSlipsOutAsItGoesInIsBroughtBackBeforeItIsDone() {
+        // F-22c86: the pen built, the pair and their calf in it as the run begins; the calf walks out through the gate it
+        // opened to go in, before it shut them in. In CI on #344 such a calf was never counted, and the run said done.
+        var ranch = ranch();
+        var daisy = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(2, 64, 2), true, false, false);
+        var bess = new Ranch.Animal(BESS, Ranch.Kind.COW, new Pos(4, 64, 2), true, false, false);
+        var calf = new Ranch.Animal(CALF, Ranch.Kind.COW, new Pos(3, 64, 2), false, false, false);
+        var calfOut = new Ranch.Animal(CALF, Ranch.Kind.COW, new Pos(3, 64, 9), false, false, false);
+        assertEquals(new Ranch.Step.Gate(true, "Open the gate"),
+                ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, false, 8, List.of(daisy, bess, calf), 0)));
+        assertInstanceOf(Ranch.Step.Go.class, ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, true, 8, List.of(daisy, bess, calfOut), 10)));
+        assertEquals(new Ranch.Step.Gate(false, "Shut the cows in"),
+                ranch.next(new Ranch.Observation(new Pos(3, 64, 5), true, true, 8, List.of(daisy, bess, calfOut), 20)));
+        // The pair not ready: it leaves, out through the gate and shuts it behind.
+        ranch.next(new Ranch.Observation(new Pos(3, 64, 5), true, false, 8, List.of(daisy, bess, calfOut), 30));
+        ranch.next(new Ranch.Observation(new Pos(3, 64, 5), true, true, 8, List.of(daisy, bess, calfOut), 40));
+        ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, true, 8, List.of(daisy, bess, calfOut), 50));
+        var back = ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, false, 8, List.of(daisy, bess, calfOut), 60));
+        assertFalse(back instanceof Ranch.Step.Done, "not done with the calf it began with outside: " + back);
+        assertEquals("bringing a cow back into the pen", ranch.phase());
+    }
+
+    @Test
+    void anAnimalOfAnotherKindInThePenAsTheRunBeginsIsNotCountedItsOwn() {
+        // F-22c86: only its own kind join the herd it began with; a sheep that stood in the cow pen and wandered off is not
+        // fetched back as one of its cows.
+        var ranch = ranch();
+        var daisy = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(2, 64, 2), true, false, false);
+        var bess = new Ranch.Animal(BESS, Ranch.Kind.COW, new Pos(4, 64, 2), true, false, false);
+        UUID woolly = new UUID(0, 9);
+        var sheep = new Ranch.Animal(woolly, Ranch.Kind.SHEEP, new Pos(3, 64, 2), true, false, false);
+        var sheepOut = new Ranch.Animal(woolly, Ranch.Kind.SHEEP, new Pos(3, 64, 9), true, false, false);
+        ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, false, 8, List.of(daisy, bess, sheep), 0));
+        ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, true, 8, List.of(daisy, bess, sheepOut), 10));
+        ranch.next(new Ranch.Observation(new Pos(3, 64, 5), true, true, 8, List.of(daisy, bess, sheepOut), 20));
+        ranch.next(new Ranch.Observation(new Pos(3, 64, 5), true, false, 8, List.of(daisy, bess, sheepOut), 30));
+        ranch.next(new Ranch.Observation(new Pos(3, 64, 5), true, true, 8, List.of(daisy, bess, sheepOut), 40));
+        ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, true, 8, List.of(daisy, bess, sheepOut), 50));
+        assertInstanceOf(Ranch.Step.Done.class, ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, false, 8, List.of(daisy, bess, sheepOut), 60)));
+    }
+
+    @Test
     void oneThatWalksBackInOnItsOwnWhileItIsOutsideIsShutInFromInsideThePen() {
         var ranch = ranch();
         var daisy = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(2, 64, 2), true, false, false);
@@ -287,6 +329,120 @@ class RanchTest {
         ranch.next(seen(3, 1, true, 8, 0, cow(DAISY, 3, 3), cow(BESS, 4, 4)));
         assertInstanceOf(Ranch.Step.Gate.class, ranch.next(seen(3, 5, true, 8, 10, cow(DAISY, 3, 3), cow(BESS, 4, 4))));
         assertEquals(new Ranch.Step.Gate(true, "Open the gate for the cow"), ranch.next(seen(3, 5, false, 8, 20, cow(DAISY, 3, 3), cow(BESS, 3, 6))));
+    }
+
+    @Test
+    void aYoungOneBornAndOutOfTheGateBeforeItIsCountedIsBroughtInNotLeftOut() {
+        // F-22c102 (#359's CI): the pair fed, their young one born, and out at the gate before the run counted it, the gate
+        // opened meanwhile to fetch one of the pair again. Counting only young inside the pen, the run took the pair for
+        // "not ready to breed again yet" and left, done with the lamb outside. Now it is counted as born, and brought in.
+        var ranch = ranch();
+        ranch.next(seen(3, 1, true, 8, 0, cow(DAISY, 3, 3), cow(BESS, 4, 4)));
+        ranch.next(seen(3, 5, true, 8, 10, cow(DAISY, 3, 3), cow(BESS, 4, 4)));
+        ranch.next(seen(3, 5, false, 8, 20, cow(DAISY, 3, 1), cow(BESS, 5, 1)));
+        assertEquals(DAISY, assertInstanceOf(Ranch.Step.Feed.class, ranch.next(seen(3, 3, false, 8, 30, cow(DAISY, 3, 1), cow(BESS, 5, 1)))).animal());
+        var daisyInLove = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(3, 64, 1), true, false, true);
+        assertEquals(BESS, assertInstanceOf(Ranch.Step.Feed.class, ranch.next(seen(4, 2, false, 7, 40, daisyInLove, cow(BESS, 5, 1)))).animal());
+        // Bred: the pair cooling, and their calf already out past the gate.
+        var daisy = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(3, 64, 3), true, false, false);
+        var bess = new Ranch.Animal(BESS, Ranch.Kind.COW, new Pos(4, 64, 4), true, false, false);
+        var calfOut = new Ranch.Animal(CALF, Ranch.Kind.COW, new Pos(3, 64, 8), false, false, false);
+        var steps = new ArrayList<Ranch.Step>();
+        steps.add(ranch.next(new Ranch.Observation(new Pos(3, 64, 5), true, false, 6, List.of(daisy, bess, calfOut), 60)));
+        steps.add(ranch.next(new Ranch.Observation(new Pos(3, 64, 5), true, true, 6, List.of(daisy, bess, calfOut), 70)));
+        steps.add(ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, true, 6, List.of(daisy, bess, calfOut), 80)));
+        var after = ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, false, 6, List.of(daisy, bess, calfOut), 90));
+        assertFalse(after instanceof Ranch.Step.Done, "not done with its calf outside: " + steps + " then " + after);
+        assertEquals("bringing a cow back into the pen", ranch.phase(), "after " + steps + " then " + after);
+        assertTrue(ranch.bred(), "the calf counted as born");
+    }
+
+    @Test
+    void leavingAndPushedIntoTheGatewayAsTheGateOpensItWalksOutRatherThanShutTheGateOnItself() {
+        // F-22c105 (#417's CI): leaving, the pen crowded at its gate, the gate opened and the player stood in the gateway
+        // itself, pushed there by the cows: its cell is the fence's line, so not inside the pen, and the run took it for out
+        // and shut the gate behind. Shut on its cell, the gate put it back in the pen, and it opened the gate again, 15
+        // times, until its look back began from inside and found no walk to the gate's front. Now, in the gateway with the
+        // gate open, it walks on out.
+        var ranch = ranch();
+        ranch.next(seen(3, 1, true, 8, 0, cow(DAISY, 3, 3), cow(BESS, 4, 4)));
+        ranch.next(seen(3, 5, true, 8, 10, cow(DAISY, 3, 3), cow(BESS, 4, 4)));
+        ranch.next(seen(3, 5, false, 8, 20, cow(DAISY, 3, 1), cow(BESS, 5, 1)));
+        assertEquals(DAISY, assertInstanceOf(Ranch.Step.Feed.class, ranch.next(seen(3, 3, false, 8, 30, cow(DAISY, 3, 1), cow(BESS, 5, 1)))).animal());
+        var daisyInLove = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(3, 64, 1), true, false, true);
+        assertEquals(BESS, assertInstanceOf(Ranch.Step.Feed.class, ranch.next(seen(4, 2, false, 7, 40, daisyInLove, cow(BESS, 5, 1)))).animal());
+        // Bred: their calf born in the pen, and the run leaves.
+        var daisy = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(3, 64, 3), true, false, false);
+        var bess = new Ranch.Animal(BESS, Ranch.Kind.COW, new Pos(5, 64, 2), true, false, false);
+        var calfIn = new Ranch.Animal(CALF, Ranch.Kind.COW, new Pos(2, 64, 2), false, false, false);
+        var open = ranch.next(new Ranch.Observation(new Pos(3, 64, 5), true, false, 6, List.of(daisy, bess, calfIn), 60));
+        assertEquals(new Ranch.Step.Gate(true, "Open the gate to leave"), open);
+        // The gate open, the player in the gateway (the gate's own cell, on the fence's line).
+        var next = ranch.next(new Ranch.Observation(new Pos(3, 64, 6), true, true, 6, List.of(daisy, bess, calfIn), 70));
+        var out = assertInstanceOf(Ranch.Step.Go.class, next, "in the gateway, walked on out, not the gate shut on it: " + next);
+        assertEquals(new Pos(3, 64, 7), out.target());
+        // Out past the gateway, the gate is shut behind as before.
+        assertEquals(new Ranch.Step.Gate(false, "Shut the gate behind"),
+                ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, true, 6, List.of(daisy, bess, calfIn), 80)));
+    }
+
+    @Test
+    void leavingFromTheGatewayWithTheGateShutItOpensTheGateAndWalksOutRatherThanFetchFromThere() {
+        // F-22c124 (#493's CI, run 45143611807): leaving, the player stood in the gateway (the gate's own cell, on the fence's
+        // line) with the gate shut, a calf penned before it in the gateway too. Not inside the pen, the gate shut, and one
+        // penned out of it: the run took the player for out and turned to bring the calf back, and its walk round to the
+        // gate's front, from within the shut gate's cell, had no route ("1 got out"). The gate-open case's twin (F-22c105):
+        // in the gateway, open or shut, it is not out yet; it opens the gate and walks on out.
+        var ranch = ranch();
+        ranch.next(seen(3, 1, true, 8, 0, cow(DAISY, 3, 3), cow(BESS, 4, 4)));
+        ranch.next(seen(3, 5, true, 8, 10, cow(DAISY, 3, 3), cow(BESS, 4, 4)));
+        ranch.next(seen(3, 5, false, 8, 20, cow(DAISY, 3, 1), cow(BESS, 5, 1)));
+        assertEquals(DAISY, assertInstanceOf(Ranch.Step.Feed.class, ranch.next(seen(3, 3, false, 8, 30, cow(DAISY, 3, 1), cow(BESS, 5, 1)))).animal());
+        var daisyInLove = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(3, 64, 1), true, false, true);
+        assertEquals(BESS, assertInstanceOf(Ranch.Step.Feed.class, ranch.next(seen(4, 2, false, 7, 40, daisyInLove, cow(BESS, 5, 1)))).animal());
+        // Bred: their calf born in the pen, and the run leaves.
+        var daisy = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(3, 64, 3), true, false, false);
+        var bess = new Ranch.Animal(BESS, Ranch.Kind.COW, new Pos(5, 64, 2), true, false, false);
+        var calfIn = new Ranch.Animal(CALF, Ranch.Kind.COW, new Pos(2, 64, 2), false, false, false);
+        assertEquals(new Ranch.Step.Gate(true, "Open the gate to leave"),
+                ranch.next(new Ranch.Observation(new Pos(3, 64, 5), true, false, 6, List.of(daisy, bess, calfIn), 60)));
+        // The gate still shut, the player and the calf in the gateway, as CI's log has them both at the end.
+        var calfInGateway = new Ranch.Animal(CALF, Ranch.Kind.COW, new Pos(3, 64, 6), false, false, false);
+        var next = ranch.next(new Ranch.Observation(new Pos(3, 64, 6), true, false, 6, List.of(daisy, bess, calfInGateway), 70));
+        assertEquals(new Ranch.Step.Gate(true, "Open the gate to leave"), next, "in the shut gateway, the gate opened to go out, not a fetch from there: " + next);
+        assertEquals("leaving the pen", ranch.phase());
+        // Out past the gateway with the gate open and the calf still in the gateway: the gate is not shut on it a while.
+        var wait = ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, true, 6, List.of(daisy, bess, calfInGateway), 80));
+        assertEquals(new Ranch.Step.Wait(false, "Wait for the cow to step off the gateway"), wait);
+        // The calf steps back into the pen: the gate shut behind, nothing got out.
+        assertEquals(new Ranch.Step.Gate(false, "Shut the gate behind"),
+                ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, true, 6, List.of(daisy, bess, calfIn), 90)));
+        var done = assertInstanceOf(Ranch.Step.Done.class, ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, false, 6, List.of(daisy, bess, calfIn), 100)));
+        assertFalse(done.outcome().contains("got out"), "None got out: " + done.outcome());
+    }
+
+    @Test
+    void aCalfThatStaysInTheGatewayIsWaitedForAWhileThenTheGateShutAndItBroughtBack() {
+        // F-22c124: one in the gateway is waited for only a while (CLEAR); then the gate is shut, and the one still out of
+        // the pen is brought back from outside, where the player now is.
+        var ranch = ranch();
+        ranch.next(seen(3, 1, true, 8, 0, cow(DAISY, 3, 3), cow(BESS, 4, 4)));
+        ranch.next(seen(3, 5, true, 8, 10, cow(DAISY, 3, 3), cow(BESS, 4, 4)));
+        ranch.next(seen(3, 5, false, 8, 20, cow(DAISY, 3, 1), cow(BESS, 5, 1)));
+        ranch.next(seen(3, 3, false, 8, 30, cow(DAISY, 3, 1), cow(BESS, 5, 1)));
+        var daisyInLove = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(3, 64, 1), true, false, true);
+        ranch.next(seen(4, 2, false, 7, 40, daisyInLove, cow(BESS, 5, 1)));
+        var daisy = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(3, 64, 3), true, false, false);
+        var bess = new Ranch.Animal(BESS, Ranch.Kind.COW, new Pos(5, 64, 2), true, false, false);
+        var calfIn = new Ranch.Animal(CALF, Ranch.Kind.COW, new Pos(2, 64, 2), false, false, false);
+        ranch.next(new Ranch.Observation(new Pos(3, 64, 5), true, false, 6, List.of(daisy, bess, calfIn), 60));
+        var calfInGateway = new Ranch.Animal(CALF, Ranch.Kind.COW, new Pos(3, 64, 6), false, false, false);
+        assertInstanceOf(Ranch.Step.Wait.class, ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, true, 6, List.of(daisy, bess, calfInGateway), 70)));
+        assertEquals(new Ranch.Step.Gate(false, "Shut the gate behind"),
+                ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, true, 6, List.of(daisy, bess, calfInGateway), 70 + Ranch.CLEAR + 1)));
+        var calfOut = new Ranch.Animal(CALF, Ranch.Kind.COW, new Pos(3, 64, 8), false, false, false);
+        ranch.next(new Ranch.Observation(new Pos(3, 64, 7), true, false, 6, List.of(daisy, bess, calfOut), 80 + Ranch.CLEAR));
+        assertEquals("bringing a cow back into the pen", ranch.phase());
     }
 
     @Test

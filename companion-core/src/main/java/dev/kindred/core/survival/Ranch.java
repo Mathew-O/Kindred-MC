@@ -127,8 +127,14 @@ public final class Ranch {
     private long catchSince = -1;
     private Phase phase = Phase.BUILD;
     private UUID leading;
+    /**
+     * One of its kind standing in the open gateway while it waits inside for another to come in, drawn in first (F-22c129);
+     * the one it was waiting on, led again once the gateway is clear; and when the drawing began.
+     */
+    private UUID blocker, behind;
+    private long blockedSince = -1;
     private int relined;
-    private long waitingSince = -1, clearSince = -1;
+    private long waitingSince = -1, clearSince = -1, gatewaySince = -1;
     /** Whether the animal it leads has been brought round to the front of the gate. */
     private boolean lined;
     private final Set<UUID> givenUp = new HashSet<>();
@@ -148,6 +154,8 @@ public final class Ranch {
     /** How far from the gate it goes looking for a stray: twice the range it fetches from, and no farther. */
     private static final int SEARCH = 2 * RANGE;
     private int youngBefore = -1;
+    /** The young of its kind it saw as it first began to breed them (F-22c102); null until then. */
+    private Set<UUID> youngAtBreed;
     private String outcome = "";
     private boolean bred;
     /** The animals it shut in, and the young born to them: those it checks are still in as it leaves. */
@@ -245,9 +253,29 @@ public final class Ranch {
             phase = Phase.BUILD;
             return new Step.Build();
         }
-        if (phase == Phase.BUILD) phase = Phase.FETCH;
+        if (phase == Phase.BUILD) {
+            phase = Phase.FETCH;
+            // The herd it began with, the young too, counted penned at once: one that slips out through the open gate as it
+            // goes in, before the gate shuts on them, is brought back before it is done (F-22c86: in CI on #344 a calf walked
+            // out so, never counted, and the run said done with it outside).
+            seen.animals().stream().filter(a -> a.kind() == kind && inside(a.at())).forEach(a -> penned.add(a.id()));
+        }
         var adultsIn = seen.animals().stream().filter(a -> a.kind() == kind && a.adult() && inside(a.at())).toList();
         boolean in = inside(seen.feet());
+        // Born since its breeding began, and out at the gate before it was counted (the gate opened meanwhile to fetch
+        // one of the pair again): bred all the same, and penned, so that it is brought in as one that slipped out is.
+        // Counting only young in the pen, the run took the pair for not ready to breed again and left with the lamb
+        // outside (#359's CI) (F-22c102).
+        if (youngAtBreed != null && !bred && phase != Phase.LEAVE && phase != Phase.RETURN) {
+            var born = seen.animals().stream().filter(a -> a.kind() == kind && !a.adult() && !youngAtBreed.contains(a.id())
+                    && a.at().distanceSquared(gate()) <= (long) RANGE * RANGE).toList();
+            if (!born.isEmpty()) {
+                bred = true;
+                born.forEach(a -> penned.add(a.id()));
+                seen.animals().stream().filter(a -> a.kind() == kind && inside(a.at())).forEach(a -> penned.add(a.id()));
+                return leave(seen, "A young " + kind.noun() + " born in the pen");
+            }
+        }
         if (phase == Phase.RETURN) {
             var out = escaped(seen);
             if (out.isEmpty()) {
@@ -290,6 +318,11 @@ public final class Ranch {
             }
             phase = Phase.BREED;
             youngBefore = (int) seen.animals().stream().filter(a -> a.kind() == kind && !a.adult() && inside(a.at())).count();
+            // The young of its kind it sees as it first begins to breed them, anywhere: any other later is born of it.
+            if (youngAtBreed == null) {
+                youngAtBreed = new HashSet<>();
+                seen.animals().stream().filter(a -> a.kind() == kind && !a.adult()).forEach(a -> youngAtBreed.add(a.id()));
+            }
             waitingSince = -1;
         }
         if (phase == Phase.BREED) {
@@ -330,8 +363,26 @@ public final class Ranch {
             return new Step.Feed(next.id(), "Feed a " + kind.noun() + " " + foodName());
         }
         // Leaving: out through the gate and shut it behind, the food put away so nothing follows.
-        if (in) return out(seen, "Open the gate to leave", "Out of the pen");
-        if (seen.gateOpen()) return gate(seen, false, outside(), false, "Shut the gate behind");
+        // In the gateway itself, with the gate open, it is not out yet: walked on out (F-22c105). Pushed into the gateway by
+        // the cows as the gate opened, it was taken for out and the gate shut on it, which put it back in the pen; it opened
+        // the gate again, 15 times, and looked back for the calf outside from within the shut pen (#417's CI).
+        // And with the gate shut (F-22c124): in the gateway with the gate shut, it is not out either. Taken for out, it looked
+        // back from within the shut gate's cell for a calf penned there with it, and its walk round to the gate's front had
+        // no route ("1 got out", #493's CI): it opens the gate and walks on out, as from inside.
+        boolean inGateway = seen.feet().x() == gate().x() && seen.feet().z() == gate().z();
+        if (in || inGateway) return out(seen, "Open the gate to leave", "Out of the pen");
+        if (seen.gateOpen()) {
+            // One it penned standing in the gateway is neither in nor out, as the player there is not: the gate is not shut on
+            // it while it is there, for a while, so that it steps in or out first (F-22c124). Shut on it, it was taken for one
+            // that got out from where it stood in the shut gate's cell.
+            boolean animalInGateway = seen.animals().stream().anyMatch(a -> penned.contains(a.id()) && a.at().x() == gate().x() && a.at().z() == gate().z());
+            if (animalInGateway) {
+                if (gatewaySince < 0) gatewaySince = seen.tick();
+                if (seen.tick() - gatewaySince <= CLEAR) return new Step.Wait(false, "Wait for the " + kind.noun() + " to step off the gateway");
+            }
+            gatewaySince = -1;
+            return gate(seen, false, outside(), false, "Shut the gate behind");
+        }
         // The gate shut, it looks back: one that slipped out as it left is brought back in, a few times at most.
         var out = escaped(seen);
         if (!out.isEmpty() && returns < RETURNS && seen.food() > 0) {
@@ -382,6 +433,49 @@ public final class Ranch {
     }
 
     private Step fetch(Observation seen, boolean in, int adultsIn, java.util.function.Predicate<Animal> wanted) {
+        // In the gate's own cell it is neither in nor out, as LEAVE has it (F-22c124): out of the gateway first, the gate opened
+        // if shut, never a walk asked from there. Set in the shut gate's cell as it turned back for a calf outside, its walk
+        // round to the gate's front had no standable start, was refused three times and the calf given up ("its walk
+        // refused"), the run done "No cows in sight to bring in; 1 got out" (CI run 45143611807) (F-22c129).
+        if (!in && seen.feet().x() == gate().x() && seen.feet().z() == gate().z()) return out(seen, "Open the gate", "Out of the gateway");
+        // One of its kind in the open gateway while it waits inside keeps the one behind it out: drawn in off the gateway first,
+        // counted penned, and then the one behind led again, its wait to come in begun again (F-22c129). Waited past instead,
+        // the pig behind a piglet in the gateway was given up as one that "would not come in", the run done "Only one pig in
+        // the pen; no other in sight; 2 got out" (main's CI, run 45277563010). One that will not come off the gateway in its
+        // own wait to come in is given up likewise, never waited on for good.
+        if (in && seen.gateOpen()) {
+            var inGateway = seen.animals().stream().filter(a -> a.kind() == kind && a.at().x() == gate().x() && a.at().z() == gate().z()
+                    && !givenUp.contains(a.id()) && (leading == null || !a.id().equals(leading) || a.id().equals(blocker))).findFirst();
+            if (inGateway.isPresent() && (leading != null || blocker != null)) {
+                var b = inGateway.get();
+                if (!b.id().equals(blocker)) {
+                    behind = blocker == null ? leading : behind;
+                    blocker = b.id();
+                    blockedSince = seen.tick();
+                    penned.add(b.id());
+                }
+                leading = b.id();
+                goingFor = b.id();
+                waitingSince = -1;
+                if (seen.tick() - blockedSince > COME_IN) {
+                    givenUp.add(b.id());
+                    givenUpWhy.put(b.id(), "would not come off the gateway");
+                    leading = behind;
+                    blocker = behind = null;
+                    blockedSince = -1;
+                    return new Step.Wait(false, "That " + kind.noun() + " will not come off the gateway");
+                }
+                String draw = "Draw the " + kind.noun() + " in off the gateway";
+                return Math.sqrt(far().distanceSquared(seen.feet())) > 1.5 ? go(far(), 1, true, LEG, draw) : new Step.Wait(true, draw);
+            }
+        }
+        if (blocker != null) {
+            // The gateway clear: the one behind led again, its wait begun again.
+            leading = behind;
+            blocker = behind = null;
+            blockedSince = -1;
+            waitingSince = -1;
+        }
         // Where it last saw each it might bring in: one that wanders off while it works is looked for there.
         for (var a : seen.animals()) {
             if (a.kind() == kind && wanted.test(a) && !inside(a.at())) lastSeen.put(a.id(), a.at());

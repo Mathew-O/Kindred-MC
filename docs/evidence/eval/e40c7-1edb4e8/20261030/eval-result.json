@@ -1,0 +1,62 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 20261030,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 17.168,
+  "items": {"windows": 14409, "gained": 12673, "paid": 12673, "lapsed": 444, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 78.8, "snapshotMicrosMax": 12354.8, "tagMicrosMean": 88.4, "tagMicrosMax": 12050.7, "bySource": {"container.take:furnace": 88, "pickup:class_1428.method_6007": 1, "pickup:class_2248.method_36993": 8765, "pickup:class_3222.method_7329": 3558, "pickup:class_52.method_331": 29, "screen:class_1714": 86, "screen:class_1723": 507, "use:item": 83}, "dropsByOrigin": {"class_1428.method_6007": 60, "class_1540.method_5773": 28, "class_2248.method_36993": 8739, "class_3222.method_7329": 296, "class_4019.method_18291": 2, "class_4215.method_43392": 1, "class_52.method_331": 308}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 16.43, "tickMsWorst": 1251.70, "tickMsWorstAt": 60098, "ticksOver50ms": 653, "ticksOver200ms": 8, "heapMbMax": 1192, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 400, "stone_tools": 2040, "iron_ingot": 13300, "iron_pickaxe": 23120, "obsidian": 56098, "portal_lit": 60074, "nether_entered": 61080},
+      "deaths": [
+        {"tick": 84596, "cause": "Kindred went up in flames", "x": -38, "y": 35, "z": 103, "light": 14, "timeOfDay": 12758, "dimension": "minecraft:the_nether", "hunger": 4, "underSky": false, "stage": "End: Fortress: Find a Nether fortress for blazes - Cut through east for a fortress: advance", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 177066, "cause": "Kindred was shot by Skeleton", "x": -39, "y": 72, "z": 25, "light": 13, "timeOfDay": 6108, "dimension": "minecraft:overworld", "hunger": 5, "underSky": false, "stage": "End: Prepare: fight back - Take cover from skeleton", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 11284,
+      "chunkMinutes": 69350.4,
+      "bridgeBlocks": 21,
+      "bridgeSeconds": 13.4
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 420, "stone_tools": 1900, "iron_ingot": 17440, "iron_pickaxe": 34240, "obsidian": 63749, "portal_lit": 66449, "nether_entered": 67280},
+      "deaths": [
+        {"tick": 76061, "cause": "Sol was slain by Enderman", "x": 117, "y": 42, "z": 90, "light": 0, "timeOfDay": 4223, "dimension": "minecraft:the_nether", "hunger": 2, "underSky": false, "stage": "End: Fortress: fight back - Back off from enderman the way it came", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 3227,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 5660, "stone_tools": 7280, "iron_ingot": 14380, "iron_pickaxe": 29780},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 3158,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    }
+  }
+}

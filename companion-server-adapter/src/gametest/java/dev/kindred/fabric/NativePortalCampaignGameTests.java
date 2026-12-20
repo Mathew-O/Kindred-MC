@@ -40,7 +40,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     f.player().getInventory().setStack(0, new ItemStack(Items.IRON_SWORD));
                     f.player().getInventory().setStack(1, new ItemStack(Items.BREAD, 5));
-                    husk[0] = context.spawnMob(net.minecraft.entity.EntityType.HUSK, new net.minecraft.util.math.Vec3d(1.5, 2, 6.5));
+                    husk[0] = FixtureGround.hostile(context, net.minecraft.entity.EntityType.HUSK, new net.minecraft.util.math.Vec3d(1.5, 2, 6.5));
                     husk[0].setTarget(f.player());
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
@@ -139,7 +139,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     player.setHealth(8);
                     player.getHungerManager().setFoodLevel(10); // No natural healing while it fights.
                     player.getHungerManager().setSaturationLevel(0);
-                    zombie[0] = context.spawnMob(net.minecraft.entity.EntityType.ZOMBIE, new net.minecraft.util.math.Vec3d(1.5, 2, 6.5));
+                    zombie[0] = FixtureGround.hostile(context, net.minecraft.entity.EntityType.ZOMBIE, new net.minecraft.util.math.Vec3d(1.5, 2, 6.5));
                     zombie[0].setTarget(player);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
@@ -277,7 +277,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     BlockPos feet = player.getBlockPos();
                     BlockPos a = context.getAbsolutePos(new BlockPos(1, 2, 1)), b = context.getAbsolutePos(new BlockPos(6, 2, 6));
                     BlockPos corner = feet.getSquaredDistance(a) > feet.getSquaredDistance(b) ? new BlockPos(1, 2, 1) : new BlockPos(6, 2, 6);
-                    skeleton[0] = context.spawnMob(net.minecraft.entity.EntityType.SKELETON, net.minecraft.util.math.Vec3d.ofBottomCenter(corner));
+                    skeleton[0] = FixtureGround.hostile(context, net.minecraft.entity.EntityType.SKELETON, net.minecraft.util.math.Vec3d.ofBottomCenter(corner));
                     skeleton[0].equipStack(net.minecraft.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
                     skeleton[0].setTarget(player);
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
@@ -366,7 +366,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     player.getInventory().setStack(0, new ItemStack(Items.IRON_SWORD));
                     player.getInventory().setStack(1, new ItemStack(Items.BREAD, 5));
                     player.getInventory().offHand.set(0, new ItemStack(Items.SHIELD));
-                    creeper[0] = context.spawnMob(net.minecraft.entity.EntityType.CREEPER, new net.minecraft.util.math.Vec3d(1.5, 2, 6.5));
+                    creeper[0] = FixtureGround.hostile(context, net.minecraft.entity.EntityType.CREEPER, new net.minecraft.util.math.Vec3d(1.5, 2, 6.5));
                     creeper[0].setTarget(player);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
@@ -409,6 +409,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     // where it stands, one cell of passage south, and a dark three-deep cave beyond.
                     var world = context.getWorld();
                     BlockPos p = f.player().getBlockPos().toImmutable();
+                    // Its ground, past its plot, and what its player sets in it, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, p.add(-4, -2, -3), p.add(4, 5, 6));
                     for (int x = -3; x <= 3; x++) for (int z = -2; z <= 5; z++) for (int y = -1; y <= 3; y++) {
                         boolean air = (x == 0 && (z == 0 || z == 1) && (y == 0 || y == 1))
                                 || (Math.abs(x) <= 2 && z >= 2 && z <= 4 && y >= 0 && y <= 2);
@@ -473,6 +475,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     BlockPos p = f.player().getBlockPos().toImmutable();
+                    // Its ground, past its plot, and what its player sets in it, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, p.add(-4, -2, -3), p.add(4, 5, 6));
                     for (int x = -3; x <= 3; x++) for (int z = -2; z <= 5; z++) for (int y = -1; y <= 3; y++) {
                         boolean air = (x == 0 && (z == 0 || z == 1) && (y == 0 || y == 1))
                                 || (Math.abs(x) <= 2 && z >= 2 && z <= 4 && y >= 0 && y <= 2);
@@ -537,6 +541,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     BlockPos p = f.player().getBlockPos().toImmutable();
+                    // Its ground, past its plot, and what its player sets in it, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, p.add(-4, -2, -3), p.add(4, 6, 6));
                     for (int x = -3; x <= 3; x++) for (int z = -2; z <= 5; z++) for (int y = -1; y <= 4; y++) {
                         boolean air = (x == 0 && (z == 0 || z == 1) && (y == 0 || y == 1))
                                 || (Math.abs(x) <= 2 && z >= 2 && z <= 4 && y >= 0 && y <= 3);
@@ -646,7 +652,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     f.player().getInventory().setStack(0, new ItemStack(Items.BREAD, 5));
-                    zombie[0] = context.spawnMob(net.minecraft.entity.EntityType.ZOMBIE, new net.minecraft.util.math.Vec3d(1.5, 2, 6.5));
+                    zombie[0] = FixtureGround.hostile(context, net.minecraft.entity.EntityType.ZOMBIE, new net.minecraft.util.math.Vec3d(1.5, 2, 6.5));
                     zombie[0].setTarget(f.player());
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
@@ -693,7 +699,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     BlockPos feet = player.getBlockPos();
                     BlockPos a = context.getAbsolutePos(new BlockPos(1, 2, 1)), b = context.getAbsolutePos(new BlockPos(6, 2, 6));
                     BlockPos corner = feet.getSquaredDistance(a) > feet.getSquaredDistance(b) ? new BlockPos(1, 2, 1) : new BlockPos(6, 2, 6);
-                    skeleton[0] = context.spawnMob(net.minecraft.entity.EntityType.SKELETON, net.minecraft.util.math.Vec3d.ofBottomCenter(corner));
+                    skeleton[0] = FixtureGround.hostile(context, net.minecraft.entity.EntityType.SKELETON, net.minecraft.util.math.Vec3d.ofBottomCenter(corner));
                     skeleton[0].equipStack(net.minecraft.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
                     skeleton[0].setTarget(player);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
@@ -733,6 +739,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     BlockPos p = f.player().getBlockPos().toImmutable();
+                    // Its ground, past its plot, and what its player sets in it, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, p.add(-4, -2, -3), p.add(4, 5, 6));
                     mouth[0] = p;
                     for (int x = -3; x <= 3; x++) for (int z = -2; z <= 5; z++) for (int y = -1; y <= 3; y++) {
                         boolean air = (x == 0 && z >= 0 && z <= 2 && (y == 0 || y == 1))
@@ -799,6 +807,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     BlockPos p = f.player().getBlockPos().toImmutable();
+                    // Its ground, past its plot, and what its player sets in it, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, p.add(-4, -2, -3), p.add(4, 5, 6));
                     mouth[0] = p;
                     for (int x = -3; x <= 3; x++) for (int z = -2; z <= 5; z++) for (int y = -1; y <= 3; y++) {
                         boolean air = (x == 0 && (z == 0 || z == 1) && (y == 0 || y == 1))
@@ -916,7 +926,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     player.getInventory().setStack(0, new ItemStack(Items.WOODEN_SWORD)); // A long fight, so the creeper comes mid-way.
                     player.getInventory().setStack(1, new ItemStack(Items.BREAD, 5));
                     player.getInventory().offHand.set(0, new ItemStack(Items.SHIELD));
-                    husk[0] = context.spawnMob(net.minecraft.entity.EntityType.HUSK, new net.minecraft.util.math.Vec3d(1.5, 2, 6.5));
+                    husk[0] = FixtureGround.hostile(context, net.minecraft.entity.EntityType.HUSK, new net.minecraft.util.math.Vec3d(1.5, 2, 6.5));
                     husk[0].setTarget(player);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
@@ -1157,7 +1167,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     f.player().getInventory().setStack(0, new ItemStack(Items.IRON_SWORD));
                     f.player().getInventory().setStack(1, new ItemStack(Items.BREAD, 5));
-                    husk[0] = context.spawnMob(net.minecraft.entity.EntityType.HUSK, new net.minecraft.util.math.Vec3d(6.5, 2, 6.5));
+                    husk[0] = FixtureGround.hostile(context, net.minecraft.entity.EntityType.HUSK, new net.minecraft.util.math.Vec3d(6.5, 2, 6.5));
                     husk[0].setTarget(f.player());
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
@@ -1213,7 +1223,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     inventory.setStack(0, new ItemStack(Items.IRON_SWORD));
                     inventory.setStack(1, new ItemStack(Items.BREAD, 5));
                     inventory.setStack(2, new ItemStack(Items.COBBLESTONE, 16));
-                    skeleton[0] = context.spawnMob(net.minecraft.entity.EntityType.SKELETON, new net.minecraft.util.math.Vec3d(6.5, 2, 6.5));
+                    skeleton[0] = FixtureGround.hostile(context, net.minecraft.entity.EntityType.SKELETON, new net.minecraft.util.math.Vec3d(6.5, 2, 6.5));
                     skeleton[0].setTarget(f.player());
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
@@ -1272,7 +1282,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(10); // No natural healing while it fights.
                     player.getHungerManager().setSaturationLevel(0);
                     BlockPos at = player.getBlockPos();
-                    skeleton[0] = context.spawnMob(net.minecraft.entity.EntityType.SKELETON, new net.minecraft.util.math.Vec3d(6.5, 2, 6.5));
+                    skeleton[0] = FixtureGround.hostile(context, net.minecraft.entity.EntityType.SKELETON, new net.minecraft.util.math.Vec3d(6.5, 2, 6.5));
                     skeleton[0].setTarget(player);
                     zombie[0] = net.minecraft.entity.EntityType.ZOMBIE.create(context.getWorld());
                     zombie[0].refreshPositionAndAngles(at.getX() - 0.5, at.getY(), at.getZ() + 0.5, 270, 0); // The next cell west.
@@ -1380,6 +1390,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     // of a 4-block knowledge cell, so the corner lies in a cave cell the player has not walked yet.
                     var world = context.getWorld();
                     BlockPos p = f.player().getBlockPos().toImmutable();
+                    // Its ground, past its plot, and what its player sets in it, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, p.add(-5, -2, -5), p.add(5, 5, 5));
                     Direction alongX = (p.getX() & 3) >= 2 ? Direction.EAST : Direction.WEST;
                     Direction alongZ = (p.getZ() & 3) >= 2 ? Direction.SOUTH : Direction.NORTH;
                     // One block wider than the passage needs, so stone stands behind the ore and its drop cannot fly out.
@@ -1453,6 +1465,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     world.setTimeOfDay(14000);
                     BlockPos p = f.player().getBlockPos().toImmutable();
+                    // Its ground, past its plot, and what its player sets in it, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, p.add(-5, -2, -5), p.add(5, 5, 5));
                     for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) for (int dy = -1; dy <= 3; dy++) {
                         world.setBlockState(p.add(dx, dy, dz), Blocks.STONE.getDefaultState());
                     }
@@ -1513,6 +1527,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     // Solid stone around the player with a dark chamber opening in front of it.
                     var world = context.getWorld();
                     BlockPos p = f.player().getBlockPos().toImmutable();
+                    // Its ground, past its plot, and what its player sets in it, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, p.add(-5, -2, -5), p.add(5, 5, 5));
                     for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) for (int y = -1; y <= 3; y++) {
                         boolean air = x == 0 && z == 0 && (y == 0 || y == 1) || Math.abs(x) <= 2 && z >= 1 && z <= 3 && y >= 0 && y <= 2;
                         world.setBlockState(p.add(x, y, z), air ? Blocks.AIR.getDefaultState() : Blocks.STONE.getDefaultState());
@@ -1569,6 +1585,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     BlockPos p = f.player().getBlockPos().toImmutable();
+                    // Its ground, past its plot, and what its player sets in it, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, p.add(-5, -2, -5), p.add(5, 5, 5));
                     Direction alongX = (p.getX() & 3) >= 2 ? Direction.EAST : Direction.WEST;
                     Direction alongZ = (p.getZ() & 3) >= 2 ? Direction.SOUTH : Direction.NORTH;
                     for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) for (int dy = -1; dy <= 3; dy++) {
@@ -1776,6 +1794,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     BlockPos p = f.player().getBlockPos().toImmutable();
+                    // Its ground, past its plot, and what its player sets in it, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, p.add(-5, -2, -5), p.add(5, 5, 5));
                     Direction alongX = (p.getX() & 3) >= 2 ? Direction.EAST : Direction.WEST;
                     Direction alongZ = (p.getZ() & 3) >= 2 ? Direction.SOUTH : Direction.NORTH;
                     for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) for (int dy = -1; dy <= 3; dy++) {
@@ -1843,6 +1863,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     BlockPos p = base[0] = f.player().getBlockPos().toImmutable();
+                    // Its ground, past its plot, and what its player sets in it, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, p.add(-5, -2, -5), p.add(5, 12, 5));
                     for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) for (int dy = -1; dy <= 9; dy++) {
                         boolean pocket = dx == 0 && dz == 0 && (dy == 0 || dy == 1);
                         world.setBlockState(p.add(dx, dy, dz), pocket ? Blocks.AIR.getDefaultState() : Blocks.STONE.getDefaultState());
@@ -2032,6 +2054,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     // up and in sight from the top straight down the cut.
                     // It stands on ground of its own: past the fixture's floor the plot is open below, and the foot of
                     // the staircase rested on whatever the neighbouring fixtures left there.
+                    // Its stone, shaft and the air over it, past the plot, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, b.add(-2, -1, -2), b.add(10, 24, 2));
                     for (int x = -2; x <= 10; x++) for (int z = -2; z <= 2; z++) for (int y = -1; y <= 7; y++) {
                         world.setBlockState(b.add(x, y, z), Blocks.STONE.getDefaultState());
                     }
@@ -2182,6 +2206,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     BlockPos b = base[0] = f.player().getBlockPos().toImmutable();
+                    // Its stone, shaft and the air over it, past the plot, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, b.add(-2, -3, -2), b.add(10, 24, 2));
                     for (int x = -2; x <= 10; x++) for (int z = -2; z <= 2; z++) for (int y = -3; y <= 7; y++) {
                         world.setBlockState(b.add(x, y, z), Blocks.STONE.getDefaultState());
                     }
@@ -2264,6 +2290,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     BlockPos b = base[0] = f.player().getBlockPos().up(12).toImmutable();
+                    // Its stone, shaft and the air over it, past the plot, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, b.add(-3, -11, -3), b.add(3, 6, 3));
                     for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) for (int y = -11; y <= 4; y++) {
                         world.setBlockState(b.add(x, y, z), Blocks.STONE.getDefaultState());
                     }
@@ -2321,6 +2349,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     BlockPos p = start[0] = f.player().getBlockPos().toImmutable();
+                    // Its ground, past its plot, and what its player sets in it, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, p.add(-4, -2, -4), p.add(4, 10, 4));
                     for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) for (int dy = -1; dy <= 7; dy++) {
                         world.setBlockState(p.add(dx, dy, dz), Blocks.STONE.getDefaultState());
                     }
@@ -2874,6 +2904,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     world.setTimeOfDay(1000);
                     BlockPos p = f.player().getBlockPos().toImmutable();
+                    // Its ground, past its plot, and what its player sets in it, put back as the test ends, passed or failed (F-22c75b).
+                    FixtureGround.keep(context, p.add(-5, -2, -3), p.add(5, 14, 3));
                     start[0] = p;
                     // Solid stone round a passage seven long, east to west, sealed: no daylight, no way but up.
                     for (int dx = -4; dx <= 4; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = -1; dy <= 12; dy++) {
@@ -3047,7 +3079,48 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "nightWater", tickLimit = 2400)
     public void atNightBelowGroundTheWaterAtTheSurfaceWaitsForDaylight(TestContext context) {
+        nightWater(context, NightWater.AS_IS);
+    }
+
+    /**
+     * As above, the chamber's shaft open to the sky at its first look and closed once it digs in (F-22c120): its first
+     * step is then the night's shelter, a dig one down, before the water's wait. On CI (a branch suite's run, and
+     * REFACTOR's class runs: 1 in 10) its first look was the shelter's, "Dig in for the night: clear …, -59, …" from its
+     * feet at -58, the chamber's sky not yet dark to it, and the check counted any dig-in as a climb ("It stayed below,
+     * the water left for the morning"), though it went one down and waited for daylight all night. Passes as above.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "nightWaterDugIn", tickLimit = 2400)
+    public void atNightBelowGroundADigInDownwardIsNotAClimbForTheWater(TestContext context) {
+        nightWater(context, NightWater.ROOF_LATE);
+    }
+
+    /**
+     * The check still catches what it is for (F-22c120): set up at the top in the night, as though it had climbed out for
+     * the water, it digs in again there, above where it began, as Sol did live on 10a60d5. Passes only once that is
+     * counted as a climb.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "nightWaterUp", tickLimit = 2400)
+    public void atNightUpAtTheTopAndDugInThereIsStillCaughtAsAClimb(TestContext context) {
+        nightWater(context, NightWater.CLIMBED);
+    }
+
+    private enum NightWater { AS_IS, ROOF_LATE, CLIMBED }
+
+    /**
+     * A dig-in for the night whose cell is at or above {@code startY}, read from its label: a climb (F-22c120). Its first
+     * cleared cell is its feet minus one, so a dig-in where it began clears {@code startY - 1} and is not counted; one after
+     * a rise of a block clears {@code startY}, below the height clause's start + 2, and is.
+     */
+    private static boolean dugInAbove(String goal, int startY) {
+        var cell = java.util.regex.Pattern.compile("Dig in for the night[^:]*: clear (-?\\d+), (-?\\d+), (-?\\d+)").matcher(goal);
+        return cell.find() && Integer.parseInt(cell.group(2)) >= startY;
+    }
+
+    private static void nightWater(TestContext context, NightWater mode) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        boolean[] moved = new boolean[1];
+        BlockPos[] origin = new BlockPos[1];
+        boolean[] dugUp = new boolean[1];
         int[] start = new int[1];
         int[] waited = new int[1];
         boolean[] climbed = new boolean[1];
@@ -3061,7 +3134,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     BlockPos p = f.player().getBlockPos();
                     FixtureGround.keep(context, p.add(-6, -3, -6), p.add(6, 11, 6));
                     for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) for (int y = -3; y <= 11; y++) {
-                        boolean chamber = Math.abs(x) <= 1 && Math.abs(z) <= 1 && y >= 0 && y <= 1;
+                        // Staged (F-22c120): with ROOF_LATE, the chamber's shaft open to the sky until it digs in.
+                        boolean chamber = Math.abs(x) <= 1 && Math.abs(z) <= 1 && y >= 0 && (y <= 1 || mode == NightWater.ROOF_LATE);
                         world.setBlockState(p.add(x, y, z), (y <= 8 && !chamber ? Blocks.STONE : Blocks.AIR).getDefaultState());
                     }
                     // A torch, so nothing spawns in the dark beside it.
@@ -3078,21 +3152,46 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     f.player().equipStack(net.minecraft.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
                     world.setTimeOfDay(14000);
                     start[0] = p.getY();
+                    origin[0] = p.toImmutable();
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {
                     String goal = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
-                    climbed[0] |= goal.contains("Climb toward the surface for water") || goal.contains("Dig in for the night")
+                    var world = context.getWorld();
+                    if (mode == NightWater.ROOF_LATE && !moved[0] && goal.contains("Dig in for the night")) {
+                        // The shaft closed once it has dug in: below ground again, its sky dark.
+                        moved[0] = true;
+                        for (BlockPos at : BlockPos.iterate(origin[0].add(-1, 2, -1), origin[0].add(1, 8, 1))) world.setBlockState(at, Blocks.STONE.getDefaultState());
+                        KindredMod.LOGGER.info("Night water: the shaft closed as it digs in: {}", goal);
+                    }
+                    if (mode == NightWater.CLIMBED && !moved[0]) {
+                        // As though it had climbed out for the water: at the top, in the night.
+                        moved[0] = true;
+                        BlockPos top = origin[0].add(0, 9, 0);
+                        f.player().refreshPositionAndAngles(top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 0, 0);
+                    }
+                    // A climb for the water: its walk up, a dig-in above where it began, or its feet up. A dig-in down is
+                    // the night's shelter, not a climb (F-22c120).
+                    dugUp[0] |= dugInAbove(goal, start[0]);
+                    climbed[0] |= goal.contains("Climb toward the surface for water") || dugUp[0]
                             || f.player().getBlockY() > start[0] + 1;
+                    if (mode == NightWater.CLIMBED) {
+                        // Its dig-in at the top counted as a climb by the dig-in's own rule, not only by its feet being up.
+                        context.assertTrue(dugUp[0], "Up at the top and dug in there, caught as a climb: " + goal);
+                        KindredMod.LOGGER.info("Night water: up at the top, caught: {}", goal);
+                        return;
+                    }
                     context.assertTrue(++waited[0] >= 600, "Through the night: " + goal);
                 })
                 .createAndAdd(() -> {
+                    if (mode == NightWater.CLIMBED) return;
                     String goal = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     context.assertTrue(!climbed[0], "It stayed below, the water left for the morning");
                     context.assertTrue(goal.contains("Wait for daylight"), "Waiting for daylight: " + goal);
                     context.getWorld().setTimeOfDay(1000);
                 })
                 .createAndAdd(() -> {
+                    if (mode == NightWater.CLIMBED) return;
                     String goal = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     context.assertTrue(goal.contains("Climb toward the surface for water"), "Morning: up for the water: " + goal);
                 })
@@ -5948,6 +6047,11 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
     private static BlockPos skyIsland(TestContext context, net.minecraft.server.network.ServerPlayerEntity player) {
         var world = context.getWorld();
         BlockPos p = player.getBlockPos().up(12).toImmutable();
+        // The island, what is staged and grown on it, and the world's floor cleared under it, put back as the test ends,
+        // passed or failed (F-22c75b): it reaches past the plot, and left standing its grass, leaves, logs, ore and
+        // workstations lay in or beside a later test's plot.
+        FixtureGround.keep(context, p.add(-6, -3, -6), p.add(6, 10, 6));
+        FixtureGround.keep(context, new BlockPos(p.getX() - 5, world.getBottomY(), p.getZ() - 5), new BlockPos(p.getX() + 5, world.getBottomY(), p.getZ() + 5));
         for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) {
             for (int dy = -3; dy <= -1; dy++) world.setBlockState(p.add(dx, dy, dz), (dy == -1 ? Blocks.GRASS_BLOCK : Blocks.DIRT).getDefaultState());
             for (int dy = 0; dy <= 8; dy++) world.setBlockState(p.add(dx, dy, dz), Blocks.AIR.getDefaultState());

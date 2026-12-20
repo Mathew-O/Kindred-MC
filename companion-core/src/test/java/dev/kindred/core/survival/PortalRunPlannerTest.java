@@ -667,6 +667,47 @@ class PortalRunPlannerTest {
     }
 
     @Test
+    void onTheCastRouteWithItsLastPickaxeAndNoSticksItGoesUpForWoodFirst() {
+        // E-40's iteration 25, seed 101 (second batch): all three players went down for the cast's lava with picks and
+        // wood used up on the way, wore out their last pickaxe at Y=-54 with no sticks or wood to make another, and spent
+        // the rest of the run climbing for logs by hand (Kindred from Y=-54 to Y=-7). Staged: on the cast route, the last
+        // pickaxe still in hand, no sticks, no planks or logs, no tree in sight. Up for wood while it still digs.
+        Sim sim = new Sim();
+        sim.pick = 2; sim.pickaxes = 1; sim.sword = 2; sim.cobble = 30; sim.sticks = 0; sim.shields = 1; sim.chest = 3;
+        sim.tableNearby = true; sim.iron = 2; sim.buckets = 1; sim.water = 1; sim.food = 20;
+        assertEquals(WorldFacts.Method.CAST_OBSIDIAN, PortalRunPlanner.frameMethod(sim.snapshot(), BOTH));
+        var next = PortalRunPlanner.plan(sim.snapshot(), BOTH).getLast();
+        assertEquals(Action.GATHER_LOGS, next.action(), "up for wood while its last pickaxe still digs: " + next);
+        // The wood in hand, back to the cast, not up again: no loop of down, the reserve met, up and down with the same kit.
+        sim.logs = next.count();
+        List<String> steps = new ArrayList<>();
+        for (int i = 0; i < 40 && !sim.lit; i++) {
+            var step = PortalRunPlanner.plan(sim.snapshot(), BOTH).getLast();
+            steps.add(step.action() + (step.item().isEmpty() ? "" : " " + step.item()));
+            sim.apply(step);
+        }
+        assertTrue(sim.lit, "lit: " + steps);
+        assertTrue(steps.stream().noneMatch(s -> s.startsWith("GATHER_LOGS")), "no second trip up for wood: " + steps);
+        // With sticks for another pickaxe, or a second pickaxe, it goes on to the cast as before.
+        Sim kit = new Sim();
+        kit.pick = 2; kit.pickaxes = 1; kit.sword = 2; kit.cobble = 30; kit.sticks = 2; kit.shields = 1; kit.chest = 3;
+        kit.tableNearby = true; kit.iron = 2; kit.buckets = 1; kit.water = 1; kit.food = 20;
+        assertNotEquals(Action.GATHER_LOGS, PortalRunPlanner.plan(kit.snapshot(), BOTH).getLast().action(), "sticks for another: no trip up");
+        kit.sticks = 0; kit.pickaxes = 2;
+        assertEquals(Action.CAST_PORTAL, PortalRunPlanner.plan(kit.snapshot(), BOTH).getLast().action(), "a second pickaxe: on to the cast");
+        // Not where the cast can go on now (CI on #455: NativeSnowSiteGameTests, NativeSpireGameTests): its lava seen, or in a
+        // bucket, or an iron pickaxe in hand, the turn stood between the player and its cast with a wood search that never
+        // ended. Only the search for lava wears out a stone pickaxe at depth.
+        kit.pickaxes = 1;
+        var lavaSeen = new WorldFacts(java.util.Map.of(WorldFacts.Source.LAVA, 12), BOTH.methods());
+        assertNotEquals(Action.GATHER_LOGS, PortalRunPlanner.plan(kit.snapshot(), lavaSeen).getLast().action(), "its lava seen: on to the cast");
+        kit.buckets = 2; kit.lava = 1;
+        assertNotEquals(Action.GATHER_LOGS, PortalRunPlanner.plan(kit.snapshot(), BOTH).getLast().action(), "lava in a bucket: on to the cast");
+        kit.buckets = 1; kit.lava = 0; kit.pick = 3;
+        assertNotEquals(Action.GATHER_LOGS, PortalRunPlanner.plan(kit.snapshot(), BOTH).getLast().action(), "an iron pickaxe: on to the cast");
+    }
+
+    @Test
     void onTheCastRouteAnIronPickaxeLostOnceTheBucketsAreMadeIsNotMadeAgain() {
         // The live runs on 10a60d5: Kindred's iron pickaxe wore out by Y=-55 on its way to the lava; the iron for another,
         // and the coal to smelt it, took it back up sixty blocks.
@@ -1096,5 +1137,32 @@ class PortalRunPlannerTest {
         assertEquals("stone_pickaxe", step.item(), "a second spare");
         sim.apply(step);
         assertEquals(Action.MINE_IRON, PortalRunPlanner.plan(sim.snapshot(), TREES, habit(PlanPreferences.Habit.SPARE_PICKAXE)).getLast().action());
+    }
+
+    /**
+     * F-25c4dn: a craft whose result has no room in the pack is a step to make room for it, and the craft comes once there
+     * is room: an empty slot, or a stack of the result with room for more. Room not counted is room assumed.
+     */
+    @Test
+    void aCraftWithNoRoomForItsResultMakesRoomFirst() {
+        var craft = PortalRunPlanner.Step.craft("stone_pickaxe", PortalRunPlanner.Stage.STONE, "Craft stone pickaxe");
+        var other = PortalRunPlanner.Step.of(Action.GATHER_STONE, PortalRunPlanner.Stage.STONE, "Mine cobblestone");
+        var full = room(0, java.util.Set.of("cobblestone"));
+        var made = PortalRunPlanner.roomFirst(full, List.of(craft, other));
+        assertEquals(Action.MAKE_ROOM, made.get(0).action(), "no room: room made first");
+        assertEquals("stone_pickaxe", made.get(0).item(), "room for the craft's result");
+        assertEquals(other, made.get(1), "other steps unchanged");
+        assertEquals(List.of(craft), PortalRunPlanner.roomFirst(room(1, java.util.Set.of()), List.of(craft)), "an empty slot");
+        var furnace = PortalRunPlanner.Step.craft("furnace", PortalRunPlanner.Stage.STONE, "Craft furnace");
+        assertEquals(List.of(furnace), PortalRunPlanner.roomFirst(room(0, java.util.Set.of("furnace")), List.of(furnace)),
+                "a furnace stack with room for more");
+        var unknown = new PortalRunSnapshot(0, 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                true, false, false, 0, 20, false, false, 0, false, 0);
+        assertEquals(List.of(craft), PortalRunPlanner.roomFirst(unknown, List.of(craft)), "room not counted: assumed");
+    }
+
+    private static PortalRunSnapshot room(int freeSlots, java.util.Set<String> roomy) {
+        return new PortalRunSnapshot(0, 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                true, false, false, 0, 20, false, false, 0, false, 0, freeSlots, roomy);
     }
 }

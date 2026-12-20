@@ -136,6 +136,21 @@ final class NativePlayerBody implements BodyAdapter {
     private long ticksRun;
     /** What this player can know of others' health from the hits it saw land (E-41a); never the server's number. */
     private final dev.kindred.core.tactics.HealthBeliefs beliefs = new dev.kindred.core.tactics.HealthBeliefs();
+
+    /**
+     * The drops of its own breaks, the last 64 (F-22c94a): a player knows where what it broke fell even when it is out of
+     * sight, as the obsidian in the hole its lava left, under the shore it stood on. Only these; never another's. Kept in
+     * memory only, never saved, and cleared as the body respawns.
+     */
+    private final java.util.LinkedHashSet<java.util.UUID> ownDrops = new java.util.LinkedHashSet<>();
+
+    void knowOwnDrop(java.util.UUID drop) {
+        ownDrops.remove(drop);
+        ownDrops.add(drop);
+        while (ownDrops.size() > 64) ownDrops.remove(ownDrops.iterator().next());
+    }
+
+    boolean ownDrop(java.util.UUID drop) { return ownDrops.contains(drop); }
     private boolean creativeAllowed;
     private boolean adventureAllowed;
     /**
@@ -305,6 +320,7 @@ final class NativePlayerBody implements BodyAdapter {
         if (controls != null && arbiter != null) arbiter.cancel(controls);
         haltControls();
         controls = null;
+        ownDrops.clear(); // Its own breaks' drops are its last life's (F-22c94a).
         NativePlayer dead = player;
         var handler = dead.networkHandler;
         ServerPlayerEntity fresh;
@@ -377,6 +393,7 @@ final class NativePlayerBody implements BodyAdapter {
         saved.ifPresent(this::validateSave);
         player.preparedState = saved.map(NbtCompound::copy);
         connection = new NativeConnection();
+        connection.who = identity.displayName();
         connection.tap = this::heardPacket; // E-71f: what it hears, into its earshot; nothing acts on it yet.
         try {
             player.server.getPlayerManager().onPlayerConnect(connection, player,
@@ -394,7 +411,7 @@ final class NativePlayerBody implements BodyAdapter {
         } catch (RuntimeException failure) {
             // Only our validated physical state may have reached registration; save/remove it once.
             if (player.server.getPlayerManager().getPlayer(player.getUuid()) == player) {
-                player.server.getPlayerManager().remove(player);
+                removeOwn();
             } else if (player.getServerWorld().getEntity(player.getUuid()) == player) {
                 player.getServerWorld().removePlayer(player, net.minecraft.entity.Entity.RemovalReason.DISCARDED);
             }
@@ -412,7 +429,7 @@ final class NativePlayerBody implements BodyAdapter {
         controls = null;
         if (connected && player.server.getPlayerManager().getPlayer(player.getUuid()) == player) {
             writeNativePlayerFile();
-            player.server.getPlayerManager().remove(player); // Physical state is already in the native player file.
+            removeOwn(); // Physical state is already in the native player file.
         }
         connected = false;
         if (connection != null) connection.open = false;
@@ -844,16 +861,29 @@ final class NativePlayerBody implements BodyAdapter {
     }
 
     Optional<CraftPlan> planCraft(String recipeName, BlockPos knownWorkstation) {
+        return checkCraft(recipeName, knownWorkstation).plan();
+    }
+
+    /** A craft's plan, or why there is none: in the player's own words for the console (F-25c4dn). */
+    record CraftCheck(Optional<CraftPlan> plan, String why) {
+        static CraftCheck no(String why) { return new CraftCheck(Optional.empty(), why); }
+    }
+
+    /**
+     * As {@link #planCraft(String, BlockPos)}, with why a craft cannot be planned (F-25c4dn). Its refusals were all logged as
+     * "not the makings"; in E-40 iteration 27, 20 of 23 such lines on the four bodies of the crafting-table loop came with
+     * the pack full, no room for the result.
+     */
+    CraftCheck checkCraft(String recipeName, BlockPos knownWorkstation) {
         requireThread();
-        if (recipeName == null || recipeName.isBlank()
-                || player.currentScreenHandler != player.playerScreenHandler
-                || !player.playerScreenHandler.getCursorStack().isEmpty()
-                || !player.playerScreenHandler.getCraftingInput().isEmpty()) {
-            return Optional.empty();
+        if (recipeName == null || recipeName.isBlank()) return CraftCheck.no("no recipe");
+        if (player.currentScreenHandler != player.playerScreenHandler) return CraftCheck.no("a screen open");
+        if (!player.playerScreenHandler.getCursorStack().isEmpty() || !player.playerScreenHandler.getCraftingInput().isEmpty()) {
+            return CraftCheck.no("the crafting grid or cursor not empty");
         }
         var registryManager = player.getServerWorld().getRegistryManager();
         Optional<RecipeEntry<CraftingRecipe>> matchedEntry = craftingRecipe(recipeName);
-        if (matchedEntry.isEmpty()) return Optional.empty();
+        if (matchedEntry.isEmpty()) return CraftCheck.no("no such recipe");
 
         var recipeEntry = matchedEntry.get();
         var craftingRecipe = recipeEntry.value();
@@ -878,12 +908,12 @@ final class NativePlayerBody implements BodyAdapter {
             if (resolvedTable.isEmpty()) {
                 resolvedTable = findNearbyBlock(Blocks.CRAFTING_TABLE, 4.5);
             }
-            if (resolvedTable.isEmpty()) return Optional.empty();
+            if (resolvedTable.isEmpty()) return CraftCheck.no("no crafting table in reach");
             requiresWorkstation = true;
             workstationPos = resolvedTable.get();
             gridSize = 9;
         } else {
-            return Optional.empty();
+            return CraftCheck.no("no grid it fits");
         }
 
         Ingredient[] gridIngredients = new Ingredient[gridSize];
@@ -901,7 +931,7 @@ final class NativePlayerBody implements BodyAdapter {
             }
         } else {
             var ingredients = craftingRecipe.getIngredients();
-            if (ingredients.size() > gridSize) return Optional.empty();
+            if (ingredients.size() > gridSize) return CraftCheck.no("no grid it fits");
             for (int i = 0; i < ingredients.size(); i++) {
                 gridIngredients[i] = ingredients.get(i);
             }
@@ -923,13 +953,13 @@ final class NativePlayerBody implements BodyAdapter {
                     break;
                 }
             }
-            if (foundSlot == -1) return Optional.empty();
+            if (foundSlot == -1) return CraftCheck.no("not the makings");
             reservedCount[foundSlot]++;
             sourceSlots[gridSlot] = foundSlot;
         }
 
         var expectedResult = craftingRecipe.getResult(registryManager).copy();
-        if (expectedResult.isEmpty()) return Optional.empty();
+        if (expectedResult.isEmpty()) return CraftCheck.no("no result");
 
         int spaceAvailable = 0;
         for (int s = 0; s < 36; s++) {
@@ -941,9 +971,9 @@ final class NativePlayerBody implements BodyAdapter {
                 spaceAvailable += (expectedResult.getMaxCount() - effectiveCount);
             }
         }
-        if (spaceAvailable < expectedResult.getCount()) return Optional.empty();
+        if (spaceAvailable < expectedResult.getCount()) return CraftCheck.no("no room for the result");
 
-        return Optional.of(new CraftPlan(recipeEntry, sourceSlots, expectedResult, requiresWorkstation, workstationPos));
+        return new CraftCheck(Optional.of(new CraftPlan(recipeEntry, sourceSlots, expectedResult, requiresWorkstation, workstationPos)), "");
     }
 
     boolean craft2x2(ActionLease lease, CraftPlan plan) {
@@ -1480,6 +1510,27 @@ final class NativePlayerBody implements BodyAdapter {
     }
 
     /**
+     * Whether placing {@code stack} at {@code cell} puts the block in that cell, by vanilla's own rule: the cell's block may be
+     * replaced by it ({@code BlockState.canReplace} with an {@code ItemPlacementContext}), not {@code isReplaceable()}. The
+     * two differ for a sculk vein, which a block replaces though it is not replaceable: placed against its top, the block
+     * went into the vein's cell while the placement looked for it one above, and the outcome was held as uncertain for the
+     * rest of a run (E-40's iteration 30, seed 303, Echo; F-31g3).
+     */
+    static boolean takesBlock(ServerWorld world, ServerPlayerEntity player, BlockPos cell, Direction side, ItemStack stack) {
+        var face = Vec3d.ofCenter(cell).add(side.getOffsetX() * 0.5, side.getOffsetY() * 0.5, side.getOffsetZ() * 0.5);
+        var context = new net.minecraft.item.ItemPlacementContext(world, player, Hand.MAIN_HAND, stack, new BlockHitResult(face, side, cell, false));
+        return world.getBlockState(cell).canReplace(context);
+    }
+
+    /**
+     * A cell that is replaceable yet will not take this block (snow two or more layers deep, for a block): placed there,
+     * vanilla puts nothing in it, so the placement is refused before it is tried, as it ended with no effect before.
+     */
+    static boolean refusesBlock(ServerWorld world, ServerPlayerEntity player, BlockPos cell, Direction side, ItemStack stack) {
+        return world.getBlockState(cell).isReplaceable() && !takesBlock(world, player, cell, side, stack);
+    }
+
+    /**
      * A look for a placement (E-08b): the way the player faces and the point on the clicked face, which together give a
      * placed block its state (a stair's facing and half, a slab's half). Null keeps the face's middle and the current look.
      */
@@ -1495,9 +1546,12 @@ final class NativePlayerBody implements BodyAdapter {
         var world = player.getServerWorld();
         if (!world.isChunkLoaded(target)) return false;
 
+        // Where the block goes, by vanilla's own rule (F-31g3): into the cell when the item may replace what is there
+        // (air, water, a sculk vein), otherwise against it.
+        if (refusesBlock(world, player, target, clickedSide, stack)) return false;
         final BlockPos placedPos;
         final BlockPos clickedPos;
-        if (world.getBlockState(target).isReplaceable()) {
+        if (takesBlock(world, player, target, clickedSide, stack)) {
             placedPos = target;
             clickedPos = target.offset(clickedSide.getOpposite());
         } else {
@@ -1508,7 +1562,7 @@ final class NativePlayerBody implements BodyAdapter {
         if (!world.isChunkLoaded(placedPos) || !world.isChunkLoaded(clickedPos) || !world.isInBuildLimit(placedPos)) {
             return false;
         }
-        if (!world.getBlockState(placedPos).isReplaceable()) return false;
+        if (!takesBlock(world, player, placedPos, clickedSide, stack)) return false;
         if (player.getEyePos().squaredDistanceTo(placedPos.getX() + 0.5, placedPos.getY() + 0.5, placedPos.getZ() + 0.5) > 25.0) {
             return false;
         }
@@ -2915,6 +2969,7 @@ final class NativePlayerBody implements BodyAdapter {
     private final class NativePlayer extends ServerPlayerEntity implements PreparedNativePlayer {
         private Optional<NbtCompound> preparedState;
         NativePlayerBody body() { return NativePlayerBody.this; }
+        @Override public void kindred$removedFromList() { removedFromList(); }
         private NativePlayer(ServerWorld world, GameProfile profile) {
             super(world.getServer(), world, profile, new SyncedClientOptions("en_us", 2,
                     net.minecraft.network.message.ChatVisibility.HIDDEN, false, 127,
@@ -2938,6 +2993,12 @@ final class NativePlayerBody implements BodyAdapter {
             if (this != player) return; // A dead entity replaced by respawn no longer drives the body.
             beforeTick();
             if (isRemoved()) return;
+            // A client accepts a teleport once its new world has loaded. Until then vanilla holds the player in its
+            // teleportation state: the portal cooldown counts down only out of it (ServerPlayerEntity.tickPortalCooldown),
+            // and the player is invulnerable to all but a pearl in it (ServerPlayerEntity.isInvulnerableTo). With no client
+            // it was accepted only at the join, so after its first teleport a body could never go through a portal again
+            // and could never be hurt again (F-25b5). Accepted here, as a client would, a tick after it arrives.
+            if (isInTeleportationState()) onTeleportationDone();
             super.tick();
             // Human physics/item/hunger ticks normally come from the network handler. There is no client.
             super.playerTick();
@@ -3066,9 +3127,67 @@ final class NativePlayerBody implements BodyAdapter {
         @Override public void send(Packet<?> packet, PacketCallbacks callbacks) { }
     }
 
+    /**
+     * Native players taken off the server from outside their bodies since start, for the day's cost line: a connection
+     * the server closed (a kick, a duplicate login), or a removal from the player list by anything but the body itself.
+     * The body's own leaving never counts. Each one is logged once, as it happens.
+     */
+    static final java.util.concurrent.atomic.AtomicLong DISCONNECTS = new java.util.concurrent.atomic.AtomicLong();
+
+    /** The body taking itself off the player list: its own removal, not one to report. */
+    private boolean removingOwn;
+
+    private void removeOwn() {
+        removingOwn = true;
+        try {
+            player.server.getPlayerManager().remove(player);
+        } finally {
+            removingOwn = false;
+        }
+    }
+
+    /**
+     * Its player taken off the player list (E-70a's diagnostic): by anything but the body itself, the body is left held
+     * and never ticks again, so nothing else would say so (on #319 a night test's player was gone at daybreak, its body
+     * still held, nothing logged). Nothing changes here.
+     */
+    private void removedFromList() {
+        if (removingOwn) return;
+        DISCONNECTS.incrementAndGet();
+        KindredMod.LOGGER.warn("{}: taken off the player list from outside its body, from {}; its body is still held and no longer ticks",
+                identity.displayName(), callers());
+    }
+
+    /** The frames that called in, past the network's and the player list's own. */
+    private static String callers() {
+        return StackWalker.getInstance().walk(frames -> frames
+                .filter(f -> !f.getClassName().startsWith("dev.kindred.fabric.NativePlayerBody") && !f.getMethodName().contains("kindred$")
+                        && !f.getClassName().startsWith("net.minecraft.network.") && !f.getClassName().endsWith("ServerCommonNetworkHandler")
+                        && !(f.getClassName().endsWith("PlayerManager") && f.getMethodName().equals("remove")))
+                .limit(5)
+                .map(f -> f.getClassName().substring(f.getClassName().lastIndexOf('.') + 1) + "." + f.getMethodName() + ":" + f.getLineNumber())
+                .collect(java.util.stream.Collectors.joining(" < ")));
+    }
+
+    /**
+     * A native connection closed under its body (E-70a's diagnostic): the body leaves the player list at its next tick,
+     * and nothing else would say so (a night test's player was gone at daybreak, its body still held, nothing logged).
+     * The reason as the server gave it, its translation key, and the frames that closed it. Nothing changes here.
+     */
+    private static void closedUnder(String who, DisconnectionInfo info) {
+        DISCONNECTS.incrementAndGet();
+        var reason = info.reason();
+        String key = reason != null && reason.getContent() instanceof net.minecraft.text.TranslatableTextContent t ? t.getKey() : "";
+        String from = callers();
+        KindredMod.LOGGER.warn("{}: its native connection was closed under its body ({}{}), from {}; it leaves the player list at its next tick",
+                who, reason == null ? "no reason" : reason.getString(), key.isEmpty() ? "" : ", " + key, from);
+    }
+
     /** Never registered with ServerNetworkIo: world ticking owns the body and no packets accumulate. */
     private static final class NativeConnection extends ClientConnection {
         private boolean open = true;
+        /** Who it carries, for the line logged if it is closed under the body. */
+        private String who = "A native player";
         private PacketListener listener;
         /** E-71f's diagnostic: what reaches this connection, while a fixture listens; null otherwise. */
         private java.util.function.Consumer<Packet<?>> tap;
@@ -3089,6 +3208,9 @@ final class NativePlayerBody implements BodyAdapter {
         @Override public boolean isLocal() { return true; }
         @Override public SocketAddress getAddress() { return new InetSocketAddress("127.0.0.1", 0); }
         @Override public String getAddressAsString(boolean logIps) { return "Kindred native player"; }
-        @Override public void disconnect(DisconnectionInfo info) { open = false; }
+        @Override public void disconnect(DisconnectionInfo info) {
+            if (open) closedUnder(who, info);
+            open = false;
+        }
     }
 }

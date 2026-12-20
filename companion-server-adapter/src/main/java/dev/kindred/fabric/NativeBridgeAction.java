@@ -7,7 +7,6 @@ import dev.kindred.core.Checkpoint;
 import dev.kindred.core.ClaimRegistry;
 import dev.kindred.core.EditPolicy;
 import dev.kindred.core.WorkSetup;
-import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
@@ -293,7 +292,7 @@ final class NativeBridgeAction extends NativeRecordedAction {
     }
 
     /**
-     * Whether, by what the player itself sees, bridging upright could kill it: lava under the next cell, whatever it
+     * Whether, by what the player itself sees, bridging upright could kill it: lava in or under the next cell, whatever it
      * holds (water does not save a fall into lava); a drop it would not survive, or no ground in sight, with no water
      * bucket in its hotbar to land in; a hostile in sight within {@link #NEAR_MOB}; or a hit or an arrow at it in the
      * last {@link #SHOT_TICKS}.
@@ -301,12 +300,14 @@ final class NativeBridgeAction extends NativeRecordedAction {
     private boolean danger(net.minecraft.server.network.ServerPlayerEntity player, int next, long now) {
         if (now - lastShotAt <= SHOT_TICKS) return true;
         var world = player.getServerWorld();
-        boolean hostile = !world.getEntitiesByClass(HostileEntity.class, player.getBoundingBox().expand(NEAR_MOB),
-                mob -> mob.isAlive() && mob.squaredDistanceTo(player) <= NEAR_MOB * NEAR_MOB && player.canSee(mob)).isEmpty();
+        boolean hostile = !Threats.in(world, player.getBoundingBox().expand(NEAR_MOB),
+                mob -> mob.isAlive() && mob.squaredDistanceTo(player) <= NEAR_MOB * NEAR_MOB && player.canSee(mob), player, "bridge").isEmpty();
         if (hostile) return true;
         boolean bucket = false;
         for (int s = 0; s < 9; s++) if (player.getInventory().getStack(s).isOf(Items.WATER_BUCKET)) bucket = true;
         BlockPos column = cell(next);
+        // Lava in the cell itself, to its brim (F-25c4ds): the body leans out over it for the click.
+        if (world.getFluidState(column).isIn(FluidTags.LAVA)) return true;
         for (int down = 1; down <= SIGHT_DOWN; down++) {
             BlockPos at = column.down(down);
             if (!world.isChunkLoaded(at) || at.getY() < world.getBottomY()) return !bucket;
