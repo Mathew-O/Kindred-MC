@@ -4145,7 +4145,8 @@ final class PortalRunCampaign {
      */
     private Optional<Task> pocket(NativePlayerBody body, String what, BlockPos feet) {
         if (climbingTo != null) {
-            if (inPocket(feet, climbingTo) || ++climbSteps > POCKET_STEPS) {
+            // Its steps counted as they are given, not on passes that wait out a cooling way (F-25c6k1).
+            if (inPocket(feet, climbingTo) || climbSteps >= POCKET_STEPS) {
                 if (!inPocket(feet, climbingTo)) letPocketGo(climbingTo, "its climb ran long");
                 climbingTo = null;
                 return null;
@@ -4158,10 +4159,16 @@ final class PortalRunCampaign {
             }
             // Mid-jump on a pillar or a stair: the route is planned again on landing, not given up.
             var player = body.entity();
-            if (!player.isOnGround() && !player.isTouchingWater()) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), POCKET_CLIMB + what + ": land"));
+            if (!player.isOnGround() && !player.isTouchingWater()) {
+                climbSteps++;
+                return Optional.of(new Task("native_wait", Map.of("seconds", "1"), POCKET_CLIMB + what + ": land"));
+            }
             BlockPos to = climbingTo;
             var step = buildRoute(body, to, cell -> inPocket(cell, to), false, POCKET_CLIMB + what);
-            if (step.isPresent() && !bridgesOverADrop(body, step.get())) return step;
+            if (step.isPresent() && !bridgesOverADrop(body, step.get())) {
+                climbSteps++;
+                return step;
+            }
             // Cooling down after hopeless plans: the climb is kept, not let go (F-25c6k1).
             if (step.isEmpty() && routeCooling()) return null;
             letPocketGo(climbingTo, step.isPresent() ? "its climb would bridge out over a drop" : "no way up to it");
@@ -4205,6 +4212,23 @@ final class PortalRunCampaign {
      */
     private static boolean inPocket(BlockPos feet, BlockPos pocket) {
         return feet.getY() == pocket.getY() && Math.abs(feet.getX() - pocket.getX()) <= 1 && Math.abs(feet.getZ() - pocket.getZ()) <= 1;
+    }
+
+    /** A climb to {@code to} under way from {@code fromY}, as a cave walk refused begins one (fixtures, F-25c6k1). */
+    void climbToForTest(BlockPos to, int fromY) {
+        climbingTo = to.toImmutable();
+        climbSteps = 0;
+        climbFromY = fromY;
+    }
+
+    /** The pocket climb's next step from where the player stands; null to walk on (fixtures, F-25c6k1). */
+    Optional<Task> pocketForTest(NativePlayerBody body, String what) {
+        return pocket(body, what, body.entity().getBlockPos());
+    }
+
+    /** The pocket a climb is under way to, or null (fixtures, F-25c6k1). */
+    BlockPos climbingToForTest() {
+        return climbingTo;
     }
 
     private boolean pocketLetGo(BlockPos pos) {
@@ -6078,7 +6102,7 @@ final class PortalRunCampaign {
 
     /**
      * After a plan toward {@code target}: one that ends no nearer than the player has stood, partial, starts or lengthens
-     * the way's cooldown (logged once as it starts); any other forgets it.
+     * the way's cooldown (logged at each such judgement, with how many in a row and the wait); any other forgets it.
      */
     private void judgePlan(net.minecraft.server.network.ServerPlayerEntity player, ServerWorld world, BlockPos feet, BlockPos target,
                            boolean needEdit, String label, PlanInputs inputs, NativeRoutePlanner.Route route) {
@@ -10432,15 +10456,18 @@ final class PortalRunCampaign {
         if (!gameSeen.isEmpty() && !player.isOnGround() && !player.isTouchingWater()) {
             return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Land, then back to where it saw game"));
         }
-        while (!gameSeen.isEmpty()) {
-            var back = gameSeen.entrySet().stream().min(java.util.Comparator.comparingDouble(e -> e.getValue().at().getSquaredDistance(feet))).orElseThrow();
+        // A place whose way is cooling down after hopeless plans is kept for later and the next nearest tried (F-25c6k1).
+        var cooling = new HashSet<Object>();
+        while (true) {
+            var back = gameSeen.entrySet().stream().filter(e -> !cooling.contains(e.getKey()))
+                    .min(java.util.Comparator.comparingDouble(e -> e.getValue().at().getSquaredDistance(feet))).orElse(null);
+            if (back == null) break;
             BlockPos at = back.getValue().at();
             Optional<Task> way = buildRoute(body, at, cell -> cell.getSquaredDistance(at) <= 2 * 2, false,
                     "To where it last saw game at " + at.toShortString());
             if (way.isPresent()) return way;
-            // Cooling down after hopeless plans: where it saw game is kept for later (F-25c6k1).
-            if (routeCooling()) return Optional.empty();
-            gameSeen.remove(back.getKey());
+            if (routeCooling()) cooling.add(back.getKey());
+            else gameSeen.remove(back.getKey());
         }
         return Optional.empty();
     }
