@@ -6075,7 +6075,16 @@ final class PortalRunCampaign {
         }
         var allowance = new NativeRoutePlanner.Allowance(cell -> diggableLater(body, cell), cell -> !blocked(cell), blocks);
         long started = System.nanoTime();
-        var route = new NativeRoutePlanner(new NativeNavigator(world), allowance).find(feet, target, goal, ROUTE_NODES, 48);
+        var planner = new NativeRoutePlanner(new NativeNavigator(world), allowance);
+        var route = planner.find(feet, target, goal, ROUTE_NODES, 48);
+        // A stair landing passed over for lava beside it (F-25c6l4b), said at most every 10 s.
+        var landing = planner.firstLandingBesideLava();
+        if (landing != null && world.getTime() - landingLogged >= 200) {
+            landingLogged = world.getTime();
+            KindredMod.LOGGER.info("{} route toward {}: stair landing at {} refused, lava beside it at {}; {} such in the plan, its first step {} (F-25c6l4b)",
+                    player.getName().getString(), target.toShortString(), landing[0].toShortString(), landing[1].toShortString(),
+                    planner.landingsBesideLava(), route.steps().isEmpty() ? "none" : route.steps().getFirst().kind() + " to " + route.steps().getFirst().to().toShortString());
+        }
         long millis = (System.nanoTime() - started) / 1_000_000;
         // Planned on the server thread: a slow plan shows in the log, so live runs can tell whether it costs ticks.
         if (millis >= 20) KindredMod.LOGGER.info("{} planned a way toward {} in {} ms ({} positions, {})", player.getName().getString(),
@@ -6099,6 +6108,9 @@ final class PortalRunCampaign {
         lastRouteEdit = change.orElse(null);
         return change;
     }
+
+    /** When F-25c6l4b's "stair landing … refused" line was last logged (world time). */
+    private long landingLogged = Long.MIN_VALUE / 2;
 
     /** The last change a made way asked for: if it fails, its cell is set aside so the next plan goes another way. */
     private Task lastRouteEdit;
