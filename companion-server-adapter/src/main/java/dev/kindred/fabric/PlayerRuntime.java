@@ -17197,7 +17197,8 @@ final class PlayerRuntime {
      * What a run's observer reads of a player once a second (F-26): the stuck spells its goal has had and the latest's
      * level, where it stands, its End leg's stage, and the model tokens it has used today; empty with no such player.
      */
-    record RunState(int stuckSpells, int stuckLevel, net.minecraft.util.math.BlockPos at, String endStage, long modelTokens, List<String> rescues) { }
+    record RunState(int stuckSpells, int stuckLevel, net.minecraft.util.math.BlockPos at, String endStage, long modelTokens, List<String> rescues,
+                    long legLatchedTicks) { }
 
     Optional<RunState> runState(String name) {
         requireThread();
@@ -17207,7 +17208,7 @@ final class PlayerRuntime {
             long tokens = strategist.map(bridge -> bridge.tokensToday(entry.data.id())).orElse(0L);
             return Optional.of(new RunState(campaign == null ? 0 : campaign.stuckSpells(), campaign == null ? 0 : campaign.stuckLevel(),
                     entry.nativeBody.entity().getBlockPos().toImmutable(), campaign == null ? "" : String.valueOf(campaign.stronghold().stage()), tokens,
-                    campaign == null ? List.of() : campaign.rescues()));
+                    campaign == null ? List.of() : campaign.rescues(), campaign == null ? 0 : campaign.legLatchedTicks()));
         }
         return Optional.empty();
     }
