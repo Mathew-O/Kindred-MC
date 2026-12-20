@@ -122,6 +122,7 @@
       "dev.kindred.fabric.NativeBedTakeUpGameTests",
       "dev.kindred.fabric.NativeWakeAtBedGameTests",
       "dev.kindred.fabric.NativeBedRetryGameTests",
+      "dev.kindred.fabric.NativeLowTopWalkGameTests",
       "dev.kindred.fabric.NativeKitBeforeNightGameTests",
       "dev.kindred.fabric.NativeTripWoodGameTests",
       "dev.kindred.fabric.NativeReserveBoundGameTests",

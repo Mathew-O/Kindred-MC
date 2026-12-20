@@ -45,7 +45,7 @@ public interface Terrain {
     /** Whether the block burns a body standing on it: a magma block or fire. */
     boolean scorches(int x, int y, int z);
 
-    /** Whether the block fills only the lower half of its cell: a bottom slab or a bottom stair. */
+    /** Whether the block fills only the lower half of its cell: a bottom slab, a bottom stair, or a bed (its top 9/16 up). */
     boolean bottomHalf(int x, int y, int z);
 
     /** Whether the block is a portal's own block, which takes a body in it to another dimension. */
