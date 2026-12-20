@@ -52,7 +52,8 @@ public final class WebFeed {
     }
 
     private static KnowledgeWeb.Verb verbOf(String key) {
-        for (var v : KnowledgeWeb.Verb.values()) if (v.id().equals(key)) return v;
+        // The ledger's own record (F-32b1) is never told: no message key names it.
+        for (var v : KnowledgeWeb.Verb.values()) if (v != KnowledgeWeb.Verb.KNOWS && v.id().equals(key)) return v;
         return null;
     }
 
