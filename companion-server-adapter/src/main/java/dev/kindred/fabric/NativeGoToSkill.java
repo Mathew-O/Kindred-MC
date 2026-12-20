@@ -71,6 +71,22 @@ final class NativeGoToSkill implements SkillBody {
     private boolean rerouteDue;
     private int ticksSinceProgress;
     private double bestDistance = Double.MAX_VALUE;
+    /**
+     * The waypoint {@link #bestDistance} is measured to. Reaching the next waypoint is progress, and the best distance starts
+     * again from the new one. Kept across waypoints, along a straight way each passed at the same distance, a body walking
+     * steadily never beat its best and was counted stuck about every 41 ticks, some 12 blocks at a walk. Each count took
+     * one of the walk's {@link #MAX_REPLANS}, and the fifth ended it BLOCKED about 55 blocks along an open hallway: the
+     * told lava's corner walk, BLOCKED partway along its open passage (F-22c131).
+     */
+    private int progressIndex = -1;
+    /**
+     * F-22c131's marker, a diagnostic that acts on nothing: the stuck check as it was before, its best kept across waypoints,
+     * shadowed beside the one in use. When the shadow would have counted the walk stuck and the real check did not, a
+     * waypoint reset averted a stuck count: said once, up to {@link #AVERTED_LINES} times a walk.
+     */
+    private double shadowBest = Double.MAX_VALUE;
+    private int shadowTicks, averted, stuckCounts;
+    private static final int AVERTED_LINES = 8;
     private int ticks;
     /** Mob kinds it means to fight, when it keeps clear of the rest; null when it minds no mobs. */
     private final java.util.Set<String> engage;
@@ -267,6 +283,11 @@ final class NativeGoToSkill implements SkillBody {
         index = path.size() > 1 ? 1 : 0;
         ticksSinceProgress = 0;
         bestDistance = Double.MAX_VALUE;
+        // A new route: its first waypoint is where the progress is measured to (the reset below fires only as the index
+        // moves on along this route, which it only ever does forward).
+        progressIndex = index;
+        shadowBest = Double.MAX_VALUE;
+        shadowTicks = 0;
         return true;
     }
 
@@ -330,10 +351,33 @@ final class NativeGoToSkill implements SkillBody {
         }
         double horizontal = Math.hypot(next.getX() + 0.5 - pos.x, next.getZ() + 0.5 - pos.z);
         double distance = horizontal + Math.abs(next.getY() - pos.y);
+        // Within one route the index only moves forward (the look-ahead, the waypoints reached or passed); only a new
+        // route (plan) sets it back, and plan sets progressIndex with it. So the reset fires once a waypoint reached, never
+        // for a body that falls back and comes again to the same one (F-22c131).
+        if (index != progressIndex) {
+            progressIndex = index;
+            bestDistance = Double.MAX_VALUE;
+        }
+        if (distance < shadowBest - 0.05) {
+            shadowBest = distance;
+            shadowTicks = 0;
+        } else {
+            shadowTicks++;
+        }
         if (distance < bestDistance - 0.05) {
             bestDistance = distance;
             ticksSinceProgress = 0;
+            if (shadowTicks > STUCK_TICKS) {
+                averted++;
+                if (averted <= AVERTED_LINES) KindredMod.LOGGER.info("{} walk toward {}: a waypoint reset averted stuck count {} at {} (F-22c131)",
+                        player.getName().getString(), target.toShortString(), averted, feet.toShortString());
+                shadowBest = Double.MAX_VALUE;
+                shadowTicks = 0;
+            }
         } else if (++ticksSinceProgress > STUCK_TICKS || horizontal > 4 || pos.y < next.getY() - 2.5) {
+            stuckCounts++;
+            KindredMod.LOGGER.info("{} walk toward {}: stuck count {} at {} ({}) (F-22c131)", player.getName().getString(), target.toShortString(),
+                    stuckCounts, feet.toShortString(), ticksSinceProgress > STUCK_TICKS ? "no progress" : horizontal > 4 ? "off its way" : "below its way");
             if (!replan()) {
                 body.stopInputs();
                 return Step.blocked("Route to " + target.toShortString() + " is blocked", true);
