@@ -142,7 +142,7 @@ public final class NativeAskGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(!atOnce[0].startsWith("Running native_gather") && atOnce[1].equals("true"),
                         "Revoked as the stop went in: " + atOnce[0] + ", stopped " + atOnce[1]))
-                .createAndAdd(() -> NativeVoiceGameTests.Talk.waitFor(1_000))
+                .createAndAdd(() -> NativeVoiceGameTests.Talk.waitFor(f.runtime, 1_000))
                 .createAndAdd(() -> {
                     context.assertTrue(f.runtime.nativeStatuses(Actor.console()).getFirst().stopped() && !work(f).startsWith("Running"),
                             "Still stopped, nothing running: " + work(f));
@@ -221,8 +221,8 @@ public final class NativeAskGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(!t.heardBy(bystander[0]).isEmpty(), "Answered"))
                 .createAndAdd(() -> {
                     if (work(f).contains("native_goto")) walked[0] = true;
-                    NativeVoiceGameTests.Talk.waitFor(50);
-                    context.assertTrue(t.heard.stream().anyMatch(h -> h.at() + 2_000 <= NativeVoiceGameTests.Talk.now()), "Two seconds after the reply");
+                    NativeVoiceGameTests.Talk.waitFor(f.runtime, 50);
+                    context.assertTrue(t.heard.stream().anyMatch(h -> h.at() + 2_000 <= NativeVoiceGameTests.Talk.now(f.runtime)), "Two seconds after the reply");
                 })
                 .createAndAdd(() -> {
                     context.assertTrue(!t.stub.asked.getFirst().mayAsk(), "A bystander may not ask");
