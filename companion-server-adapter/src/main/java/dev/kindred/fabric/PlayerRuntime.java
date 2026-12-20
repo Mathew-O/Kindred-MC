@@ -2216,8 +2216,13 @@ final class PlayerRuntime {
                 task = new NativeSwapAction(operation, entry.nativeBody, () -> entry.lease, nativeActionWriter(), this::handBack, source, target);
             } else if (skill.equals("native_fight")) {
                 var fought = entry.nativeBody.entity() == null ? null : entry.nativeBody.entity().getServerWorld().getEntity(UUID.fromString(arguments.get("target")));
-                KindredMod.LOGGER.info("{} fight starts with {}: {}", entry.data.displayName(),
-                        fought == null ? "an unseen target" : Registries.ENTITY_TYPE.getId(fought.getType()).getPath(), fightState(entry.nativeBody.entity()));
+                // What the fight will strike with, as NativeFightAction draws it on its first tick: the weapon given, else the
+                // hardest-hitting thing in the hotbar. The state's "weapon" is the hand as it is before that draw: in
+                // NativeBackOffFlipGameTests, food staged in hand read as a fight swinging food (F-25c4dt, not a bug).
+                // Said last, so readers of "fight starts with <mob>: health …" read the line as before.
+                KindredMod.LOGGER.info("{} fight starts with {}: {}; drawing {}", entry.data.displayName(),
+                        fought == null ? "an unseen target" : Registries.ENTITY_TYPE.getId(fought.getType()).getPath(), fightState(entry.nativeBody.entity()),
+                        drawing(entry.nativeBody.entity(), Integer.parseInt(arguments.getOrDefault("slot", "-1"))));
                 task = new NativeFightAction(entry.nativeBody, () -> entry.lease, nativeActionWriter(), this::handBack,
                         UUID.fromString(arguments.get("target")), Integer.parseInt(arguments.getOrDefault("slot", "-1")),
                         !"false".equals(arguments.get("tactics")),
@@ -3738,6 +3743,18 @@ final class PlayerRuntime {
             if (path != null && path.reachesTarget()) return mob;
         }
         return null;
+    }
+
+    /**
+     * The item a fight given {@code slot} will draw on its first tick, as {@link NativeFightAction} chooses it: that slot, or
+     * with none the hardest-hitting thing in the hotbar; when neither is in the hotbar it draws nothing, and strikes with what
+     * the hand holds (F-25c4dt).
+     */
+    static String drawing(ServerPlayerEntity player, int slot) {
+        if (player == null) return "nothing";
+        int strikeWith = slot >= 0 ? slot : Weapons.hardestInHotbar(player);
+        var stack = strikeWith >= 0 && strikeWith < 9 ? player.getInventory().getStack(strikeWith) : player.getMainHandStack();
+        return stack.isEmpty() ? "an empty hand" : Registries.ITEM.getId(stack.getItem()).getPath();
     }
 
     /**
@@ -8242,6 +8259,8 @@ final class PlayerRuntime {
                     if (res == 1 && chosen.id().equals(entry.barricadeTaskId)) entry.lastBarricadeTick = server.getTicks();
                     if (res == 1 && chosen.id().equals(entry.attentionTaskId)) entry.attendedAt = entry.addressedAt;
                     entry.activeCampaignTask = res == 1 ? entry.campaignTasks.get(chosen.id()) : null;
+                    if (entry.activeCampaignTask != null && entry.campaign != null && entry.nativeBody != null && entry.nativeBody.connected())
+                        entry.campaign.taskStarted(entry.activeCampaignTask, entry.nativeBody.entity());
                     entry.activeBuildTask = res == 1 ? entry.buildTasks.get(chosen.id()) : null;
                     if (res != 1 && (entry.build != null || entry.ranch != null || entry.field != null) && entry.buildTasks.containsKey(chosen.id())) {
                         var refusedTask = entry.buildTasks.get(chosen.id());
