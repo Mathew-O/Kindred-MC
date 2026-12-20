@@ -836,8 +836,16 @@ final class NativePlayerSkills {
 
         /** Ticks without coming 0.1 nearer its goal after which a retreat has no headway and ends (F-25c4dh9). */
         static final int NO_HEADWAY_TICKS = 10;
-        /** How far above or below its goal's level the body may be and still be on it (F-25c4dh9). */
-        static final double OFF_LEVEL = 0.6;
+        /**
+         * Whether its body stands outside the band of levels its retreat runs through (F-25c4dh9): its feet block more than
+         * one below the lower or one above the higher of where it began and where it is going. A jump, in the air, or a step
+         * up onto a slab, is in the band; a drop down a shaft beside it is not.
+         */
+        boolean offLevel(ServerPlayerEntity player) {
+            int feet = player.getBlockPos().getY();
+            int low = (int) Math.floor(Math.min(start.y, goal.y)) - 1, high = (int) Math.floor(Math.max(start.y, goal.y)) + 1;
+            return player.isOnGround() && (feet < low || feet > high);
+        }
 
         @Override
         public Step tick(Map<String, String> args, Optional<Checkpoint> checkpoint, boolean fresh) {
@@ -853,7 +861,9 @@ final class NativePlayerSkills {
             // Off its goal's level, or no nearer for a while, it is going nowhere (F-25c4dh9): e40a17-7bc5b42-505-sol-120198,
             // its retreat begun by its stair tunnel, went three down the shaft beside it and pushed into the shaft's wall at
             // speed 0 for 12 s, the goal 1.13 across and three up, claiming progress each tick, until the zombies killed it.
-            String why = Math.abs(player.getY() - goal.y) > OFF_LEVEL && player.isOnGround() ? "left its level"
+            // In a fluid it goes slowly and is carried: the headway is not judged there (a way out of lava is F-25c6a's).
+            boolean fluid = player.isInLava() || player.isTouchingWater();
+            String why = fluid ? null : offLevel(player) ? "left its level"
                     : distance < best - 0.1 ? null : ++sinceNearer >= NO_HEADWAY_TICKS ? "no headway" : null;
             if (distance < best - 0.1) {
                 best = distance;

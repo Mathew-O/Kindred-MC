@@ -57,7 +57,21 @@ public final class NativeRetreatHeadwayGameTests implements FabricGameTest {
         run(context, "Knocked", null);
     }
 
+    /**
+     * Guard: a retreat begun east from the player's cell into the open room, and the player jumping two ticks on (vertical
+     * velocity 0.42, a player's own jump), nothing in its way. In the air it is in the band its retreat runs through and
+     * it still gets there: passes if the retreat completes (arrived).
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "retreatHeadwayJumped", tickLimit = 1200)
+    public void aRetreatWhoseBodyJumpsAsItGoesStillGetsThere(TestContext context) {
+        run(context, "Jumped", Boolean.FALSE, true);
+    }
+
     private static void run(TestContext context, String name, Boolean into) {
+        run(context, name, into, false);
+    }
+
+    private static void run(TestContext context, String name, Boolean into, boolean jump) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         ServerPlayerEntity[] body = {null};
         ZombieEntity[] zombie = {null, null};
@@ -81,6 +95,8 @@ public final class NativeRetreatHeadwayGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     BlockPos o = context.getAbsolutePos(new BlockPos(6, 3, 10));
                     stage(context, o, into == null || into);
+                    // The jump's headroom: the corridor and the room open to the sky two above the floor.
+                    if (jump) for (BlockPos c : BlockPos.iterate(o.add(-2, 2, -3), o.add(7, 4, 3))) world.setBlockState(c, net.minecraft.block.Blocks.AIR.getDefaultState());
                     if (into == null) {
                         // The shaft: a 1-wide hole three deep in the floor, south of the player's cell.
                         for (int y = -3; y <= -1; y++) world.setBlockState(o.add(0, y, 1), net.minecraft.block.Blocks.AIR.getDefaultState());
@@ -100,7 +116,7 @@ public final class NativeRetreatHeadwayGameTests implements FabricGameTest {
                     body[0] = player;
                     // Pinned: two zombies in the corridor east, the near one in the retreat's cell, both after the player and
                     // pressing in. Chased: one in the cell west, after it.
-                    BlockPos[] at = into == null ? new BlockPos[0] : into ? new BlockPos[]{o.east(), o.east(2)} : new BlockPos[]{o.west()};
+                    BlockPos[] at = into == null || jump ? new BlockPos[0] : into ? new BlockPos[]{o.east(), o.east(2)} : new BlockPos[]{o.west()};
                     for (int k = 0; k < at.length; k++) {
                         var z = EntityType.ZOMBIE.create(world);
                         z.refreshPositionAndAngles(at[k].getX() + 0.5, at[k].getY(), at[k].getZ() + 0.5, into ? 90 : -90, 0);
@@ -111,15 +127,20 @@ public final class NativeRetreatHeadwayGameTests implements FabricGameTest {
                     }
                     since[0] = world.getTime();
                     int sent = f.runtime.nativeRetreat(f.source, f.id, "east", 1);
-                    if (into == null) knockAt[0] = world.getTime() + 2;
+                    if (into == null || jump) knockAt[0] = world.getTime() + 2;
                     KindredMod.LOGGER.info("Retreat headway ({}): told to retreat east from {}, {}; sent {}", name, o.toShortString(),
-                            into == null ? "no zombie" : into ? "a zombie in the cell east" : "a zombie in the cell west", sent);
+                            into == null || jump ? "no zombie" : into ? "a zombie in the cell east" : "a zombie in the cell west", sent);
                 })
                 .createAndAdd(() -> {
                     var player = body[0];
                     long waited = context.getWorld().getTime() - since[0];
                     boolean dead = player.isDead() || player.isRemoved() || f.player() != player;
-                    if (!dead && context.getWorld().getTime() == knockAt[0]) {
+                    if (!dead && jump && context.getWorld().getTime() == knockAt[0]) {
+                        // STAGED: a jump of its own height, mid-retreat.
+                        player.setVelocity(player.getVelocity().x, 0.42, player.getVelocity().z);
+                        player.velocityModified = true;
+                        KindredMod.LOGGER.info("Retreat headway ({}): jumped, on the ground {}", name, player.isOnGround());
+                    } else if (!dead && context.getWorld().getTime() == knockAt[0]) {
                         // STAGED: down the shaft beside it mid-retreat, as 120198 went.
                         BlockPos o = context.getAbsolutePos(new BlockPos(6, 3, 10));
                         player.requestTeleport(o.getX() + 0.5, o.getY() - 3, o.getZ() + 1.5);
@@ -131,7 +152,7 @@ public final class NativeRetreatHeadwayGameTests implements FabricGameTest {
                         double near = java.util.Arrays.stream(zombie).filter(z -> z != null && z.isAlive()).mapToDouble(z -> z.distanceTo(player)).min().orElse(99);
                         boolean retreating = "native_retreat".equals(skill) && "RUNNING".equals(f.runtime.nativeTaskForTest(f.id)[1]);
                         if (retreating) retreatTicks[0]++;
-                        stuck[0] = retreating && speed < 0.06 && (into == null || near <= 1.6) ? stuck[0] + 1 : 0;
+                        stuck[0] = retreating && speed < 0.06 && (into == null || jump || near <= 1.6) ? stuck[0] + 1 : 0;
                         longest[0] = Math.max(longest[0], stuck[0]);
                         if (waited % 10 == 0 && trace.length() < 1200) trace.append(String.format(java.util.Locale.ROOT, " %d:%s/%s/v%.2f/d%.1f/%.1fhp",
                                 waited, skill.replace("native_", ""), f.runtime.nativeTaskForTest(f.id)[1], speed, near, player.getHealth()));

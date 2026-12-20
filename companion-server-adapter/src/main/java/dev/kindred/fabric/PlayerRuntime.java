@@ -3155,6 +3155,9 @@ final class PlayerRuntime {
         return player.isTouchingWater() && !player.isOnGround() && player.getServerWorld().getFluidState(below).isIn(FluidTags.WATER);
     }
 
+    /** How long no tactical step back is offered after one got nowhere (F-25c4dh9): the rested gate's own 5 s. */
+    static final int TACTICAL_RETREAT_HOLD_TICKS = 100;
+
     static String findBestEscapeDirection(ServerPlayerEntity player, Vec3d threatPos) {
         return findBestEscapeDirection(player, threatPos, 0);
     }
@@ -4233,6 +4236,8 @@ final class PlayerRuntime {
                     // One step back, then reassess: retreating again at once from a mob that is not pressing in
                     // walks the player away forever. Only fresh damage justifies another step straight away.
                     boolean rested = server.getTicks() - entry.lastTacticalRetreatTick >= 100 || player.hurtTime > 0;
+                    // One that got nowhere is not sent again at once, that side or another, however it is hit (F-25c4dh9).
+                    rested &= server.getTicks() >= entry.tacticalRetreatHeldUntil;
                     if (escapeDir != null && rested) {
                         UUID taskId = UUID.nameUUIDFromBytes(("tactical_retreat:" + entry.data.id() + ":" + escapeDir).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                         var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 94.0,
@@ -9117,6 +9122,13 @@ final class PlayerRuntime {
             KindredMod.LOGGER.debug("{} {} lost authority: lifecycle={} stop={} intent={} task={} lease={}", entry.data.displayName(),
                     entry.skillId, snapshot.lifecycle(), snapshot.stopLatched(), snapshot.intentRevision(), snapshot.taskRevision(),
                     entry.runner.lease().map(l -> l.intentRevision() + "/" + l.taskRevision()).orElse("none"));
+        }
+        // A step back that got nowhere (F-25c4dh9): none again for a while, in that direction or the one opposite.
+        if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.tacticalRetreatTaskId)
+                && entry.runner.reason().filter(r -> r.startsWith("Retreat no headway") || r.startsWith("Retreat left its level")).isPresent()) {
+            entry.tacticalRetreatHeldUntil = server.getTicks() + TACTICAL_RETREAT_HOLD_TICKS;
+            KindredMod.LOGGER.info("{} steps back no more for {} ticks: {}", entry.data.displayName(), TACTICAL_RETREAT_HOLD_TICKS,
+                    entry.runner.reason().orElse(""));
         }
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.waterEscapeTaskId)) {
             entry.waterEscapeRetryTick = server.getTicks() + 200; // That shore is out of reach; try again in a while.
@@ -20569,6 +20581,8 @@ final class PlayerRuntime {
         private boolean endPortalAnnounced, dragonAnnounced;
         private UUID tacticalRetreatTaskId;
         private long lastTacticalRetreatTick = Long.MIN_VALUE / 2;
+        /** Until when no tactical step back is offered, one having got nowhere (F-25c4dh9). */
+        private long tacticalRetreatHeldUntil = Long.MIN_VALUE / 2;
         private UUID barricadeTaskId;
         private long lastBarricadeTick = Long.MIN_VALUE / 2;
         private boolean nativePending;
