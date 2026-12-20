@@ -16,7 +16,8 @@ import net.minecraft.world.World;
  * above, not to a brick's top it cannot see from where it stands (F-25c6n2).
  *
  * Technical, STAGED: the End goal walks the player through a lit portal (as {@link NativeStrongholdGameTests}), stocked
- * for the Nether. There a closed room is built at Y {@value #HALL_Y} over where it came through: a floor of netherrack,
+ * for the Nether. There a closed room is built round where it came through, at the height it came out at (as
+ * F-25c6m5 builds the blaze-reach hall), kept and put back as the case ends: a floor of netherrack,
  * walls and a roof of nether bricks ({@value #FLOOR} out each way, the roof {@value #ROOF} up), and over the roof a
  * layer of air sealed in netherrack, so the roof's bricks have room above them that no sight line from inside reaches.
  * The bricks it sees from inside are the walls (a brick above each) and the roof's underside (its tops out of sight).
@@ -29,8 +30,6 @@ import net.minecraft.world.World;
 public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
     /** The floor's reach round where it stands. */
     static final int FLOOR = 8;
-    /** The room's floor height in the Nether: well over the lava sea, under the bedrock roof. */
-    static final int HALL_Y = 80;
     /** The roof, over its floor. */
     static final int ROOF = 5;
     /** Ticks watched once the room is built. */
@@ -65,8 +64,14 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     ServerWorld nether = player.getServerWorld();
-                    BlockPos feet = new BlockPos(player.getBlockX(), HALL_Y, player.getBlockZ());
+                    // At the height it came out at, and kept and put back as the case ends, passed or failed (F-25c6m5): a
+                    // room at a fixed height sealed a player that came out lower under its floor, and one left standing
+                    // was a fortress to the next test to come out in it.
+                    BlockPos feet = player.getBlockPos();
                     int out = FLOOR + 2;
+                    context.assertTrue(feet.getY() - 1 > nether.getBottomY() + 4 && feet.getY() + ROOF + 2 < nether.getLogicalHeight() - 5,
+                            "The room fits between the bedrock floor and roof: its floor at " + (feet.getY() - 1) + ", its seal at " + (feet.getY() + ROOF + 2));
+                    FixtureGround.keep(context, nether, feet.add(-out, -1, -out), feet.add(out, ROOF + 2, out));
                     for (int x = -out; x <= out; x++) for (int z = -out; z <= out; z++) for (int y = -1; y <= ROOF + 2; y++) {
                         var at = feet.add(x, y, z);
                         var state = nether.getBlockState(at);
@@ -102,7 +107,7 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
                     if (progress.contains("Blaze rods")) rods[0] = true;
                     BlockPos at = player.getBlockPos();
                     boolean inside = Math.abs(at.getX() - middle[0].getX()) <= FLOOR && Math.abs(at.getZ() - middle[0].getZ()) <= FLOOR
-                            && at.getY() >= HALL_Y && at.getY() < HALL_Y + ROOF;
+                            && at.getY() >= middle[0].getY() && at.getY() < middle[0].getY() + ROOF;
                     if (breach[0] == null && inside && (progress.contains("Walk along the fortress for blazes") || progress.contains("Make a way onto the fortress"))) {
                         breach[0] = "Asked for a brick's top it cannot see, " + since + " ticks in, at " + at.toShortString() + ": ";
                     }
