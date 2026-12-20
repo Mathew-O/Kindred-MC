@@ -80,6 +80,7 @@
       "dev.kindred.fabric.NativeTripDownGameTests",
       "dev.kindred.fabric.NativePortalLightGameTests",
       "dev.kindred.fabric.NativeBucketGameTests",
+      "dev.kindred.fabric.NativeBucketOutcomeGameTests",
       "dev.kindred.fabric.NativeBreakOutcomeGameTests",
       "dev.kindred.fabric.NativeTreeSightGameTests",
       "dev.kindred.fabric.NativeLastResortFoodGameTests",
@@ -145,6 +146,7 @@
       "dev.kindred.fabric.NativeCustomsGameTests",
       "dev.kindred.fabric.NativeSkinGameTests",
       "dev.kindred.fabric.NativeStrongholdGameTests",
+      "dev.kindred.fabric.NativeBlazeReachGameTests",
       "dev.kindred.fabric.NativeBoatGameTests",
       "dev.kindred.fabric.NativeDynamicPathGameTests",
       "dev.kindred.fabric.NativeFollowUpGameTests",
@@ -301,7 +303,8 @@
       "dev.kindred.fabric.NativePitPocketGameTests",
       "dev.kindred.fabric.NativeHeldToFightGameTests",
       "dev.kindred.fabric.NativeTunnelPocketGameTests",
-      "dev.kindred.fabric.NativeStairOverLavaGameTests"
+      "dev.kindred.fabric.NativeStairOverLavaGameTests",
+      "dev.kindred.fabric.NativeFutilePlanGameTests"
     ]
   },
   "depends": {
