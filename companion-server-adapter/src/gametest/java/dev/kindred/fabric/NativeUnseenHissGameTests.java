@@ -59,6 +59,8 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
         long[] litAt = {-1};
         boolean[] inLava = new boolean[1];
         float[] fell = new float[1];
+        // The least health it had from the lighting on: at full food it heals back within seconds of the blast.
+        float[] least = {20};
         List<String> steps = new ArrayList<>();
         context.runAtEveryTick(() -> {
             var player = f.runtime.nativeBody(f.id).map(NativePlayerBody::entity).orElse(null);
@@ -66,6 +68,7 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
             inLava[0] |= player.isInLava();
             fell[0] = Math.max(fell[0], player.fallDistance);
             if (litAt[0] >= 0) {
+                least[0] = Math.min(least[0], player.getHealth());
                 var bots = f.runtime.panelBots(Actor.console());
                 if (!bots.isEmpty()) {
                     String doing = bots.getFirst().goalProgress();
@@ -140,13 +143,13 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(context.getWorld().getServer().getTicks() >= litAt[0] + 60, "The blast over"))
                 .createAndAdd(() -> {
                     var player = f.player();
-                    KindredMod.LOGGER.info("E-71f1a fixture {}: health {} at {}, steps {}, in lava {}, fell {}", c, player.getHealth(),
+                    KindredMod.LOGGER.info("E-71f1a fixture {}: least health {}, now {} at {}, steps {}, in lava {}, fell {}", c, least[0], player.getHealth(),
                             player.getBlockPos().subtract(origin[0]).toShortString(), steps, inLava[0], fell[0]);
                     context.assertTrue(!inLava[0], "Never in the lava");
                     context.assertTrue(fell[0] <= 3, "Never off an edge: fell " + fell[0]);
                     if (c != Case.LAVA_AWAY) {
-                        context.assertTrue(player.isAlive() && player.getHealth() >= 19.5f, "STAGED (E-71f1a): it ran from the fuse it heard and was not hurt: health "
-                                + player.getHealth() + ", steps " + steps);
+                        context.assertTrue(player.isAlive() && least[0] >= 19.5f, "STAGED (E-71f1a): it ran from the fuse it heard and was not hurt: least health "
+                                + least[0] + ", steps " + steps);
                     }
                     if (c == Case.SEEN_MID_RUN) {
                         context.assertTrue(steps.stream().noneMatch(s -> s.contains("Fight") || s.contains("Back off") || s.contains("Take cover")),
