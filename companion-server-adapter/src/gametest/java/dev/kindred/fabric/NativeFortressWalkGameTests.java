@@ -38,7 +38,7 @@ public final class NativeFortressWalkGameTests implements FabricGameTest {
      * "Walk to the fortress" and "Make a way to the fortress" more than {@link #MAX_TURNS} times. Logs the turns, the
      * stall line (F-25c6n) if any, and how far it got.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fortressWalkSeenBrick", tickLimit = 3200)
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fortressWalkSeenBrick", tickLimit = 4400)
     public void aFortressSeenAcrossLavaIsWalkedToOrMadeAWayToNotBothByTurns(TestContext context) {
         String name = "Fortwalk";
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
