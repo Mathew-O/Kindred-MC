@@ -27,6 +27,21 @@ import net.minecraft.util.math.Box;
 public final class NativeOwnRanchGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanch", tickLimit = 9000)
     public void withItsCabinStandingItKeepsAPairOfCowsItHasSeen(TestContext context) {
+        ownRanch(context, false);
+    }
+
+    /**
+     * As the first, staged (F-22c109) as on train 2's CI (`562601a3`, job 156205376039), where three wheat were fed: the first
+     * tick it is breeding the pair with one of them fed (seven wheat held), the other, unfed, set once just outside the shut
+     * gate (a move). On CI one cow was fed, the other was led in again, and both were fed after: the first one's feed spent.
+     * Held: the same as the first, two wheat fed in all.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchRefetch", tickLimit = 9000)
+    public void itsSecondCowOutAsItBreedsTheFirstFedIsNotFedAgain(TestContext context) {
+        ownRanch(context, true);
+    }
+
+    private static void ownRanch(TestContext context, boolean refetch) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 8500);
         BlockPos o = NativeBaseGameTests.origin(context);
         BlockPos[] trunks = {o.add(34, 7, 10), o.add(34, 7, 22)};
@@ -37,6 +52,13 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
         // The check of the pen last logged while it had not passed (F-22c109), and when: see below.
         String[] lastShort = {null};
         long[] lastShortAt = {-1};
+        // F-22c109: the unfed cow set outside the shut gate as it breeds with the other fed (null until then).
+        String[] outAsBred = {null};
+        // F-22c109: each wheat it feeds, against the pair's love: the wheat held last tick, each cow's love last tick and how
+        // often it has come into love; a wheat gone with no cow come newly into love is a wrong feed.
+        int[] lastWheat = {-1}, wrongFeeds = {0}, feeds = {0}, refeeds = {0};
+        java.util.Map<java.util.UUID, Boolean> wasInLove = new java.util.HashMap<>();
+        java.util.Map<java.util.UUID, Integer> loves = new java.util.HashMap<>();
         // Every task it ends says where it came from (M-01): its label, or the routine that proposed it.
         var unlabelled = new java.util.ArrayList<String>();
         int[] ended = {0};
@@ -103,6 +125,49 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var pen = f.runtime.ownRanch(f.id).orElseThrow();
+                    // Each wheat fed watched (F-22c109): a wheat gone must have brought a cow of the pair newly into love; one that
+                    // comes into love again (its love run out before its mate was back) is a re-feed, logged, not wrong.
+                    {
+                        var w = context.getWorld();
+                        int wheat = held(f, Items.WHEAT), cameIn = 0;
+                        for (var cow : w.getEntitiesByClass(CowEntity.class, new Box(new BlockPos(pen.x(), pen.y(), pen.z())).expand(48),
+                                c -> c.getUuid().equals(cows[0]) || c.getUuid().equals(cows[1]))) {
+                            boolean now = cow.isInLove();
+                            if (now && !wasInLove.getOrDefault(cow.getUuid(), false)) {
+                                cameIn++;
+                                int n = loves.merge(cow.getUuid(), 1, Integer::sum);
+                                if (n > 1) refeeds[0]++;
+                            }
+                            wasInLove.put(cow.getUuid(), now);
+                        }
+                        if (lastWheat[0] >= 0 && wheat < lastWheat[0]) {
+                            int spent = lastWheat[0] - wheat;
+                            feeds[0] += spent;
+                            if (spent > cameIn) {
+                                wrongFeeds[0] += spent - cameIn;
+                                KindredMod.LOGGER.info("Own ranch: a wheat fed with no cow come newly into love, tick {}", w.getTime());
+                            }
+                        }
+                        lastWheat[0] = wheat;
+                    }
+                    // Staged (F-22c109): the first tick it is breeding with one wheat fed and the gate shut, the pair's unfed cow set
+                    // once just outside the gate, so that it is led in again with the other fed.
+                    var world = context.getWorld();
+                    BlockPos post = new BlockPos(pen.x(), pen.y(), pen.z());
+                    BlockPos gate = post.add(3, 0, 6);
+                    if (refetch && outAsBred[0] == null && f.runtime.ranchStatus(f.id).orElse("").contains("breeding")
+                            && held(f, Items.WHEAT) == 7 && world.getBlockState(gate).isOf(Blocks.OAK_FENCE_GATE)
+                            && !world.getBlockState(gate).get(net.minecraft.block.FenceGateBlock.OPEN)) {
+                        for (var cow : world.getEntitiesByClass(CowEntity.class, new Box(post).expand(8),
+                                c -> (c.getUuid().equals(cows[0]) || c.getUuid().equals(cows[1])) && !c.isInLove())) {
+                            cow.refreshPositionAndAngles(gate.getX() + 0.5, gate.getY(), gate.getZ() + 1.5, 0, 0);
+                            cow.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                            outAsBred[0] = "cow " + cow.getUuidAsString().substring(0, 8) + " at " + cow.getBlockPos().subtract(post).toShortString()
+                                    + " from the pen's post, tick " + world.getTime();
+                            KindredMod.LOGGER.info("Own ranch: STAGED (F-22c109), the unfed cow set outside the shut gate as it breeds, {}", outAsBred[0]);
+                            break;
+                        }
+                    }
                     context.assertTrue(pen.complete() && f.runtime.ranchStatus(f.id).isEmpty(), "Ranch run: " + f.runtime.ranchStatus(f.id).orElse("")
                             + " / " + f.runtime.buildStatus(f.id).orElse(""));
                     doneAt[0] = context.getWorld().getTime();
@@ -132,7 +197,7 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     // (main run 44855124187). Each new count short of the pair and a calf is logged with where every cow
                     // stands, and again every ten seconds while it lasts.
                     long now = world.getTime();
-                    if (!(adults == 2 && calves == 1 && held(f, Items.WHEAT) == 6)) {
+                    if (!(adults == 2 && calves == 1)) {
                         String counts = adults + " cows, " + calves + " calves, " + held(f, Items.WHEAT) + " wheat";
                         if (!counts.equals(lastShort[0]) || now - lastShortAt[0] >= 200) {
                             lastShort[0] = counts;
@@ -142,7 +207,15 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                         }
                     }
                     context.assertTrue(adults == 2 && calves == 1, "The pair penned and a calf: " + adults + " and " + calves + "; cows from the pen's post: " + where);
-                    context.assertTrue(held(f, Items.WHEAT) == 6, "Two wheat fed: " + held(f, Items.WHEAT));
+                    if (refetch) context.assertTrue(outAsBred[0] != null, "Staged: the unfed cow outside the shut gate as it bred");
+                    // Every wheat fed brought a cow of the pair newly into love, and a calf was born (above): not "two wheat",
+                    // which assumed a cow's love never runs out before its mate is back. On train 2's CI (job 156205376039) one
+                    // cow's love ran out while the other was led in again, and it was rightly fed a second time (F-22c109).
+                    KindredMod.LOGGER.info("Own ranch: {} wheat fed ({} held), {} re-fed after its love ran out, {} with no cow come into love",
+                            feeds[0], held(f, Items.WHEAT), refeeds[0], wrongFeeds[0]);
+                    context.assertTrue(wrongFeeds[0] == 0 && feeds[0] >= 2 && feeds[0] == 8 - held(f, Items.WHEAT),
+                            "Each wheat fed to a cow not in love: " + feeds[0] + " fed, " + wrongFeeds[0] + " with no cow come into love, "
+                                    + refeeds[0] + " re-fed; " + held(f, Items.WHEAT) + " held");
                 })
                 // Ten seconds on, no second ranch begun.
                 .createAndAdd(() -> {
