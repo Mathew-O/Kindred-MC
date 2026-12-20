@@ -107,6 +107,10 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 
 - [M-06j1: the remaining items walked or scoped out](evidence/M-06j1.md#the-remaining-items-2026-11-12-session-a-claudem06j1-close-1112).
 
+## The create command finds dry ground (M-06i4a) — 23 November 2026 (`claude/create-dry-ground-1122`)
+
+- [M-06i4a: CI and merge](evidence/M-06i4a.md#ci-and-merge-recorded-2026-12-20): merged as #482 on 2026-11-23 (head `a436f117`), CI green; `SpawnColumnsTest` 4 of 4, `NativeDrySpawnGameTests` 4 of 4 ×3 on the branch, and the latter in main's CI since. Recorded Done 2026-12-20, docs only.
+
 ## The load with the factions layer, paired by seed (M-06i) — 23 November 2026 (`claude/m06i-load-paired-1123`)
 
 - [M-06i: the load with the factions layer, paired by seed](evidence/M-06i.md#the-load-with-the-factions-layer-paired-by-seed-2026-11-23-claudem06i-load-paired-1123): main `97f7f1bc`, ten seeds, factions off against on as shipped, each arm alone; mean +1.26 ms paired median (6 up, 4 down, p = 0.75), p99 +3.5 ms; one run a side, no noise figure; every audit clean; the row's load item stays open.
@@ -135,6 +139,10 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 
 - [M-06k10](evidence/M-06k10.md): what a player sees shown unchanged. `SightExposedEquivalenceTest` (1,271,808 comparisons against the rule as it was) 2 of 2. `NativeSightFaceGameTests` (real blocks, 4,968 cell-kinds) 3 of 3. `SightTest` and `DiggerTest` pass. The related water and faction classes 18 of 18 ×3. No corpus gate, by the lead's ruling, exposure being unchanged. Spark re-read, seed 101, 8 players, bases off: mean tick 38.0 → 29.4 ms against main `af18c3c6`, one run a side.
 
+## A blaze over open lava is not closed on to the rim nor fought from it (F-25c6m2) — 20 December 2026 (`claude/f25c6m2-blaze-lava-rim-1220`)
+
+- [F-25c6m2](evidence/F-25c6m2.md): `NativeBlazeLavaRimGameTests` (STAGED) ×10: LAVA 0 of 10 on #567's code, 10 of 10 after; GROUND 10 of 10 both. The 16 Stronghold, Nether, Blaze, Fight and Portal classes 129/128/129 (the miss intermittent). The corpus gate's one confirmed scene cleared by the lead (main fails it alike; no changed line acting); the death bar met by the by-step table. After main `d1978ea9` (F-25c6m5's `NetherHall`): the fixture builds with `NetherHall.build` at the arrival height; LavaRim ×10 is 10 of 10 for each case; the 22 Nether-side classes 146, 146 and 145 of 146. The miss is `NativeFortressWalkGameTests`, which went 8 of 10 alone on the branch and 10 of 10 on main; it saw no blaze in any run, so the change never ran there.
+
 ## A Nether fixture's hall is built where its player came out and put back (F-25c6m5) — 20 December 2026 (`claude/movement-1220-blazereach-isolation`)
 
 - [F-25c6m5](evidence/F-25c6m5.md): gametest only; `NetherHall` builds at the arrival height, clears the arrival portal, puts everything back; main's leftover hall reproduced by staging (2 of 2); BlazeReach and Stronghold ×5, 35 of 35.
@@ -142,6 +150,22 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 ## A blaze beyond the fight's reach is closed on first, then fought (F-25c6m) — 20 December 2026 (`claude/f25c6m-blaze-reach-1219`)
 
 - [F-25c6m](evidence/F-25c6m.md): `NativeBlazeReachGameTests` (STAGED, a closed brick hall at Y 80) ×10: main far 0 of 10, near 10 of 10; after 10 of 10 both. The 15 Stronghold, Nether, Blaze, Fight and Portal classes 127 of 127 ×3. The corpus gate passes (11 cleared). The death bar is over on lava, fall and other by one each, in scenes where the changed lines never acted (no blaze fight asked in the gate): the bar met by the by-step table (the lead, 2026-12-20). The gate shows only that nothing else changed; the change's evidence is the fixture.
+
+## The stronghold's walk to a brick takes room over it only as seen open (F-25c6n3) — 20 December 2026 (`claude/movement-1220-findroom-seen`)
+
+- [F-25c6n3](evidence/F-25c6n3.md): `NativeStrongholdRoomSeenGameTests` (STAGED, a stone-brick room whose roof has unseen room over it): main's code fails 10 of 10, the change 0 of 10; 20 classes 147 of 147 ×3; no gate, the corpus playing no portal-room stage.
+
+## The blaze and enderman searches take room over a block only as seen open (F-25c6n2) — 20 December 2026 (`claude/movement-1220-seekblaze-seen`)
+
+- [F-25c6n2](evidence/F-25c6n2.md): `NativeBlazeSeekSeenGameTests` (STAGED, a brick room whose roof has unseen room over it): main's code fails 9 of 10, the change 0 of 10; 17 classes 129 of 129 ×3; no gate, the corpus playing none of the End goal's Nether stages.
+
+## The fortress-walk fixture sees its wall and is sealed (F-25c6n4) — 20 December 2026 (`claude/movement-1220-fortwalk-sealed`)
+
+- [F-25c6n4](evidence/F-25c6n4.md): gametest only; the wall at x 30, a bedrock shell kept and put back, a not-tested assertion; before F-25c6n 8 of 10 fail (4 turns, 4 not tested), main with it 0 of 10.
+
+## The gate death counter counts what died in the run (F-27a8) — 20 December 2026 (`claude/movement-1220-death-count`)
+
+- [F-27a8](evidence/F-27a8.md): tooling only; `tools/corpus/death_count.py` prints recorded and actual kinds; `test_death_count.py` 6 of 6; main `8d5faef8` re-counted (59 scenes differ), caps from its actual counts proposed.
 
 ## The walk to a fortress it saw aims at a cell it saw open (F-25c6n) — 20 December 2026 (`claude/movement-1220-fortress-walk-fix`)
 
@@ -220,6 +244,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   - The ten-seed measure against e40a17 is to come (RUNNER 2's survival-1).
 
 ## Entries by ID
+- [F-38f](evidence/F-38f.md) (2026-12-20, food and fuel facts from the server): each food's nutrition and saturation and each fuel's burn time read from the server's snapshot, vanilla 1.21.1's written as the stand-in; the vanilla check 0 differences (41 foods, 248 fuels) and 0 against the game, ×3; Worth prices a mod's food by its nutrition; core 1,116; the Capabilities, Worth, smelting and food classes 67 of 67 ×3.
 
 - [E-71e1](evidence/E-71e.md) (2026-11-12, mobs): a block asked for as cover is readied under its step's name, so a mob on it does not stop the swap; the staged fixture 0 of 3 before, 3 of 3 after, and the corpus's kindred-21883 alone 2 of 3 failing on main, 3 of 3 passing with it.
 - [F-22c31](evidence/F-22c31.md) (2026-11-09, diagnostics): the voice fixture's "same gather" failure names the action that ran instead, the work line and what was said.
@@ -236,7 +261,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 - [F-22c65](evidence/F-22c65.md) (2026-11-11, cover climb): up its own stair out of a cut for food, a look for animals whose walk ends lower than where it last had the sky climbs on instead; the staged fixture 0 of 9 before, 9 of 9 after; F-25c4ag 9 of 9; the cover class 2 of 2, 3 runs; the build green on the merged tree; the corpus gate passes, its three flagged scenes cleared by the lead (reasons in the evidence).
 - [F-22c66](evidence/F-22c66.md) (2026-11-12, barriers): a barrier is neither ground to walk on nor a height to aim a look at; the staged fixture 0 of 3 before, 3 of 3 after.
 - [F-22c68](evidence/F-22c68.md) (2026-11-12, test only): the late toss-cap staging moves the server's tick only forward; from a start in a day's last 30 ticks the old line stops the server ("Backward tick"), the new one passes 3 of 3; NativeTrustGameTests 9 of 9, 3 runs.
-- [F-22c69](evidence/F-22c69.md) (2026-11-12, CI): the build job's limit from 90 to 120 minutes, the suite having outgrown 90; the GameTests' split across jobs to follow.
+- [F-22c69](evidence/F-22c69.md) (2026-11-12, CI): the build job's limit from 90 to 120 minutes, the suite having outgrown 90. From 2026-12-20 the GameTests run in five parallel shards by class beside the JUnit job, and the `build` check checks every class ran in exactly one shard (step 2; its PR run pending).
 - [E-08a1](evidence/E-08a1.md) (2026-11-14, construction): no way out of a build up over its wall; the ring's last gap with no spot outside, placed from inside before and refused after; the construction package 104 of 104; `next` per call cheaper than main's with a cache within one plan.
 - [F-22c93](evidence/F-22c93.md) (2026-11-16, construction): a build waits up to 5 rounds for an animal in a cell it gave up on; the gate's pen whole 3 of 3 after, given up 3 of 3 before.
 - [F-25c4dh](evidence/F-25c4dh.md) (2026-11-15, combat): a back-off a mob on foot catches up with is followed by a sword fight, no rest in the open with one after it, no meal while one can get at it; the staged second zombie killed its player 3 of 3 on main, 0 of 3 here.
@@ -285,6 +310,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 - [F-25c6k1](evidence/F-25c6k1.md) (2026-12-20, a hopeless way not planned again and again): a made way whose partial plan gains nothing cools down, 1 s doubling to 60 s, serving the same walk or empty from the same cell and planning edits afresh; the moat fixture planned 225 of 225 asks on main c9559a07 (10 of 10 failing) and 7 to 9 on the branch; route classes 46 of 46 ×2 on aba5b6ec; corpus gate 3 on 656d2e2a: 1 confirmed, cleared with no marker; death bar met with by-step rows; the final review's fixes (the cells set aside keyed, more forgetting only): a cell set aside mid-cooldown replanned at once (failing 2 of 2 on f424f6a3), route classes 47 of 47 ×3, scenes 134460 and 42702 alone ×10 no worse than main.
 - [F-25c6l](evidence/F-25c6l.md) (2026-12-19, Nether falls; a STAGED fixture and a log line, no fix): stairs from a tunnel mouth over lava 0 of 120 falls on main ae37a679 in six variants (F-25c6l2 not reproduced); a step ended in the air now logged once with its jump, peak, any other touch of the hand and its flight, its case failing on main and passing on the branch.
 - [F-25c6l4a](evidence/F-25c6l4.md) (2026-12-20, a lava escape not through lava): a bank whose straight way crosses lava is passed over, and with dry feet beside lava it steps to its own cell's middle; 707 Sol's staged step beside a lavafall failed 10 of 10 on main 8d5faef8 and passed 10 of 10 on 930023ce; the escape classes 62 of 62 ×3; corpus gate 0 confirmed; death bar met with by-step rows.
+- [F-25c6l4b](evidence/F-25c6l4b.md) (2026-12-20, a stair step not beside lava): a stair landing with lava beside it at the feet or the head, or over its head, is refused by the core planner; 707 Sol's staged climb planned that stair on main 05bb4038 10 of 10 and a pillar on b742b415; stair and route classes 85 of 85 ×3; corpus gate 2 confirmed, cleared by the rule; death bar met with by-step rows.
 - [F-22c75c](evidence/F-22c75c.md) (2026-11-14, test-only): the seen-columns yard inside its own wide structure; BranchMine + SeenColumns 1 of 3 failed on main with CI's message, 5 of 5 each of 3 runs after; CI on the PR remaining.
 - [F-22c80](evidence/F-22c80.md) (2026-11-15, test-only): hostile mobs that come at the player in GameTests; `TestContext.spawnMob` clears every goal, `FixtureGround.hostile` keeps them; batch 1, MobRhythm, switched.
 - [F-22c84](evidence/F-22c84.md) (2026-11-15, test-only, diagnostic): every item leaving a live bring test's ground logged with how it left; cause #1 (take-up drops left unreached, then despawned) named and routed to CI GREEN, F-22c85 (in #318); lectern and chunk lines added; cause #2 (the held-behind test's cart and boat left in the cell while a walk to the stand repeated, run 43719957093) caught and routed to CI GREEN; cause #3 (the dirt: the hall door's climb-out step left standing) named, a staged fixture failing on main 3 of 3, routed to CI GREEN and fixed there (the door's climb never spends what the bring takes home; the fixture 3 of 3 after); the lectern loss still open.
@@ -317,6 +343,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 - [F-22c109](evidence/F-22c109.md) (2026-11-21, test-only diagnostic): the cow ranch's pen check, while short of the pair, a calf and six wheat, logs each new count and every cow's place from the pen's post; the test passing with it
 - [F-22c110](evidence/F-22c110.md) (2026-11-22, test-only): the open-water fixture's sea has a rim inside its kept box, so its water no longer falls below the box onto a later test's field (BuildBattle's "Nobody voted"); the staged fixture 0 of 3 before, 3 of 3 after; the open-water class ×3 5 of 5 each.
 - [F-22c135](evidence/F-22c135.md) (2026-12-20, perception): wayUp's depth from what it has seen (its own sky, its column's top if seen, its way in, else unknown), never the heightmap over its head; `NativeWayUpDepthGameTests` (STAGED) DEEP and NONE 0 of 5 on main's choice, 5 of 5 after, SHORT 5 of 5 both; the 17 wayUp classes 137 of 137 ×3; the gate passes, its death-bar excess met by the by-step table; the census's other leaks filed as F-22c135a to j.
+- [F-22c135b](evidence/F-22c135b.md) (2026-12-20, perception; filed in error, not a leak): `underground`'s heightmap top is one over the highest block, so the rule is the first roof over its head, which it sees. `NativeUndergroundGameTests` (new, STAGED, a guard) THIN, THICK, HIGH and LEAVES 4 of 4 ×5 on main `d1978ea9`; no main code; the change written for it reverted. Known and accepted: a solid head cell (a crawl) gets the heightmap's answer.
 - (2026-11-14, test-only) `AttentionWorkSchedulerTest.expiredAndStaleGenerationTokenRejected` failed on #309's build (`91a4a09`): `selectNext()` empty at line 132. It read the wall clock against the default two-millisecond soft budget, which a busy runner spent before the first selection, as three of its neighbours once did (recorded further down). Both its schedulers now take the default caps with a 60 ms soft limit, as `deterministicSliceAndDetailedScanBudgetCaps` does; its two refusals can now come only from the tick moving on and the body being replaced. The scheduler is unchanged.
 - (2026-11-14, test-only) `NativeStairGameTests.inTheOpenEachStepIsSetOnAFillerBlock` failed on #310's CI (run 43628641803): "No stop between steps: stood still 6 ticks", a climb of 52 ticks with every block spent and verified (10 copies here: 43 ticks, 0 still). The staircase stands on a step until that step's record is ready, and on a loaded runner a record's acknowledgement outlasted a jump. The fixture now counts as standing still only the ticks with no record of the staircase's out (counted back in on the server thread, as the staircase has it), and its step-a-second bound only its own time; both bounds are as they were. A staged twin, `inTheOpenItStandsOnAStepOnlyWhileItsRecordIsReadied` (each record acknowledged 50 ms late), fails 0 of 3 with the old count (stood still 10 ticks; 121 and 123 ticks) and passes 8 of 8 with the new (0 still, 47 to 65 ticks held for its records). The staircase is unchanged. Observation for the month run, alongside M-06k6, not fixed here: the twin's 47 to 65 ticks held for records are a real cost to a stair builder when the writer is slow (about half the climb's 104 to 123 ticks); if the eight-player server's writer latency looks like the twin's, the owner should see it.
 - [F-35h2b](evidence/F-35h2b.md) (2026-11-12, factions at night): at nightfall, not dug in, a faction walk other than DEFEND yields to the goal's dig-in, never for nothing; the staged fixture 0 of 3 before, 3 of 3 after, on its own land; the corpus gate passes; done (#275).

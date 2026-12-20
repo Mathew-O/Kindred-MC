@@ -64,18 +64,30 @@ public final class Capabilities {
         }
     }
 
+    /** What eating one of an item gives (F-38f): hunger points, and saturation as the food component states it. */
+    public record Food(int nutrition, float saturation) {
+        public Food {
+            if (nutrition < 0 || saturation < 0) throw new IllegalArgumentException("A food gives nothing negative");
+        }
+    }
+
     private final Map<String, Set<String>> members;
     private final Map<String, Tool> tools;
     private final Map<String, Wood> woods;
     private final Map<String, java.util.List<Recipe>> recipes;
     private final Map<String, java.util.List<Recipe>> uses;
+    private final Map<String, Food> foods;
+    private final Map<String, Integer> fuels;
 
     private Capabilities(Map<String, Set<String>> tagMembers) {
-        this(tagMembers, Map.of(), java.util.List.of(), java.util.List.of());
+        this(tagMembers, Map.of(), java.util.List.of(), java.util.List.of(), Map.of(), Map.of());
     }
 
     private Capabilities(Map<String, Set<String>> tagMembers, Map<String, Tool> serverTools, java.util.List<Wood> serverWoods,
-                         java.util.List<Recipe> serverRecipes) {
+                         java.util.List<Recipe> serverRecipes, Map<String, Food> serverFoods, Map<String, Integer> serverFuels) {
+        // The server's foods and fuels whole, as it read them, when it read any; else vanilla's written ones (F-38f).
+        this.foods = serverFoods.isEmpty() ? VanillaIds.foods() : Map.copyOf(serverFoods);
+        this.fuels = serverFuels.isEmpty() ? VanillaIds.fuels() : Map.copyOf(serverFuels);
         Map<String, Set<String>> groups = new HashMap<>();
         for (VanillaIds.Group group : VanillaIds.groups()) {
             Set<String> fromServer = group.exact() ? tagMembers.get(group.tag()) : null;
@@ -145,7 +157,21 @@ public final class Capabilities {
         Objects.requireNonNull(tagMembers, "tagMembers");
         Map<String, Set<String>> copy = new HashMap<>();
         tagMembers.forEach((tag, ids) -> copy.put(tag, Set.copyOf(ids)));
-        return new Capabilities(copy, Map.copyOf(tools), java.util.List.copyOf(woods), java.util.List.copyOf(recipes));
+        return new Capabilities(copy, Map.copyOf(tools), java.util.List.copyOf(woods), java.util.List.copyOf(recipes), Map.of(), Map.of());
+    }
+
+    /**
+     * As above, with the server's foods (each item's default food component) and furnace fuels (burn ticks), as the
+     * adapter read them (F-38f). Either, given, replaces vanilla's written values whole; an empty one keeps them.
+     */
+    public static Capabilities fromServer(Map<String, ? extends Set<String>> tagMembers, Map<String, Tool> tools,
+                                          java.util.List<Wood> woods, java.util.List<Recipe> recipes,
+                                          Map<String, Food> foods, Map<String, Integer> fuels) {
+        Objects.requireNonNull(tagMembers, "tagMembers");
+        Map<String, Set<String>> copy = new HashMap<>();
+        tagMembers.forEach((tag, ids) -> copy.put(tag, Set.copyOf(ids)));
+        return new Capabilities(copy, Map.copyOf(tools), java.util.List.copyOf(woods), java.util.List.copyOf(recipes),
+                Map.copyOf(foods), Map.copyOf(fuels));
     }
 
     /** The facts in force: the server's once the adapter installed them, else the vanilla ones. */
@@ -217,6 +243,24 @@ public final class Capabilities {
         if (id == null || id.isBlank()) return java.util.List.of();
         return uses.getOrDefault(normalize(id), java.util.List.of());
     }
+
+    /** What eating one of this item gives, if it is a food (F-38f). */
+    public java.util.Optional<Food> food(String id) {
+        if (id == null || id.isBlank()) return java.util.Optional.empty();
+        return java.util.Optional.ofNullable(foods.get(normalize(id)));
+    }
+
+    /** How many ticks one of this item burns in a furnace; 0 for one that is no fuel (F-38f). */
+    public int fuelTicks(String id) {
+        if (id == null || id.isBlank()) return 0;
+        return fuels.getOrDefault(normalize(id), 0);
+    }
+
+    /** Every food these facts hold, by item id. */
+    public Map<String, Food> foods() { return foods; }
+
+    /** Every fuel these facts hold, by item id, with its burn ticks. */
+    public Map<String, Integer> fuels() { return fuels; }
 
     /** An id in its full form: trimmed, lower case, the vanilla namespace added when it has none. */
     public static String normalize(String raw) {
