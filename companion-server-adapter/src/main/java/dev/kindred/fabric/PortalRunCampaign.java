@@ -5617,10 +5617,16 @@ final class PortalRunCampaign {
         if (boxedIn(player.getServerWorld(), player.getBlockPos()) || stranded()) return climb(body, label).or(() -> pillarOut(body, label));
         // Under water, out from under it first: the way it came went under the same water (F-25c4ah).
         if (underWater) return climb(body, label).or(() -> retrace(body, label));
-        int surface = player.getServerWorld().getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, player.getBlockX(), player.getBlockZ());
-        int depth = Math.max(1, surface - player.getBlockY());
+        // How deep it is, as it has seen it (F-22c135): from the last cell of its way in where it stood under open sky, as a
+        // player remembers how far it came down; never the height of ground over its head that it cannot see. On main it was
+        // the heightmap's over its own column, through rock: under a hill it never saw it walked a long way back because the
+        // hill's height made the staircase look dear. With no open sky on its way in, the walk back is not offered first
+        // anyway (no daylight to walk back to).
+        var world = player.getServerWorld();
+        BlockPos daylight = daylightBack(world);
+        int depth = daylight == null ? 1 : Math.max(1, daylight.getY() - player.getBlockY());
         // A step of the way back costs about a third of a staircase step (three blocks dug per block climbed).
-        boolean walkBack = stepsBackToDaylight(player.getServerWorld()) <= 3 * depth;
+        boolean walkBack = stepsBackToDaylight(world) <= 3 * depth;
         return walkBack ? retrace(body, label).or(() -> climb(body, label)) : climb(body, label).or(() -> retrace(body, label));
     }
 
@@ -5689,6 +5695,15 @@ final class PortalRunCampaign {
         var cells = new java.util.ArrayList<>(trail);
         for (int i = index; i >= 0; i--) if (world.isSkyVisible(cells.get(i).up())) return index - i;
         return Integer.MAX_VALUE;
+    }
+
+    /** The last cell of its way in, from where it stands back, that it stood in under open sky; null with none (F-22c135). */
+    private BlockPos daylightBack(ServerWorld world) {
+        if (trail.isEmpty()) return null;
+        int index = nearestOnTrail();
+        var cells = new java.util.ArrayList<>(trail);
+        for (int i = index; i >= 0; i--) if (world.isSkyVisible(cells.get(i).up())) return cells.get(i);
+        return null;
     }
 
     /** Index of the trail cell nearest the player, the latest of equals. */
