@@ -1,0 +1,183 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.Actor;
+import dev.kindred.core.survival.SurvivalGoal;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.world.World;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.config.Property;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * In plain terms: an AI player in the Nether that has not yet seen a fortress, exploring or cutting its way on from where it
+ * came through, out of rock and over a lava lake, does not die in the lava (F-25c6n5).
+ *
+ * Technical, STAGED: the End goal walks the player through a lit portal (as {@link NativeStrongholdGameTests}), stocked for
+ * the Nether (64 cobblestone for a way). In the Nether, round where it came out and at that height, a closed scene is built
+ * ({@link NetherHall}, every block kept and put back as the case ends, passed or failed), the same on all four sides, as
+ * the explorer's heading is its own: a room {@value #ROOM} out each way, 3 high, in netherrack out to {@value #ROCK} (the rock
+ * it must cut through); past it, out to {@value #LAKE}, a cavern whose floor is a lava lake {@value #DROP} below the room's
+ * floor; past that, netherrack ground level with the room's floor out to the shell. A bedrock shell round it all: nothing
+ * of the raw Nether is reached. No fortress anywhere, so its step is "Find a Nether fortress". No mobs (taken away each
+ * second, STAGED). Watches {@value #WATCH} ticks: fails if it dies, or if it never left the room (not tested). Logs its
+ * steps, where it got to and its death line if any.
+ */
+public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
+    /** The room's reach round its feet. */
+    static final int ROOM = 2;
+    /** The rock's reach: the cavern starts one past it. */
+    static final int ROCK = 8;
+    /** The lava lake's reach: the far ground starts one past it. */
+    static final int LAKE = 20;
+    /** How far below the room's floor the lake's surface lies. */
+    static final int DROP = 4;
+    /** The scene's reach (the shell one past it). */
+    static final int REACH = 28;
+    /** The scene's roof, above the feet, and its depth below them. */
+    static final int ROOF = 12, DEPTH = 8;
+    /** Ticks watched once the scene is built. */
+    static final int WATCH = 3000;
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherLavaExplore", tickLimit = 5200)
+    public void exploringOutOfRockOverALavaLakeBeforeAFortressIsSeenItDoesNotDieInTheLava(TestContext context) {
+        run(context, "Lavaway", NativeNetherLavaExploreGameTests::scene);
+    }
+
+    /**
+     * As the lake case, the lake's surface level with the room's floor (y -1), crossed by a winding causeway of netherrack
+     * one wide, and lava falling from the roof two off the causeway at four places on each side (STAGED).
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherLavaShore", tickLimit = 5200)
+    public void exploringAlongACausewayOverALavaLakeBeforeAFortressIsSeenItDoesNotDieInTheLava(TestContext context) {
+        run(context, "Lavashore", NativeNetherLavaExploreGameTests::shore);
+    }
+
+    private static void run(TestContext context, String name, NetherHall.Fill fill) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        List<String> steps = watch(context, name);
+        BlockPos[] feet = new BlockPos[1];
+        int[] ticks = {0};
+        double[] farthest = {0};
+        boolean[] inLava = {false};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    NativeStrongholdGameTests.litPortal(context);
+                    var player = f.player();
+                    BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
+                    player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
+                        "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    var nether = player.getServerWorld();
+                    BlockPos built = NetherHall.build(context, player, REACH, ROOF, DEPTH, Blocks.BEDROCK.getDefaultState(),
+                            fill, false);
+                    feet[0] = built;
+                    // Set without updates, the lava is still: each source is set flowing, as a lake and its falls are.
+                    for (BlockPos at : BlockPos.iterate(built.add(-REACH, -DEPTH, -REACH), built.add(REACH, ROOF, REACH))) {
+                        if (nether.getFluidState(at).isIn(net.minecraft.registry.tag.FluidTags.LAVA)) {
+                            nether.scheduleFluidTick(at.toImmutable(), net.minecraft.fluid.Fluids.LAVA, 1);
+                        }
+                    }
+                    KindredMod.LOGGER.info("Nether lava explore ({}): scene built round {}", name, built.toShortString());
+                    Box all = new Box(built).expand(REACH + 8, ROOF + 8, REACH + 8);
+                    context.runAtEveryTick(() -> {
+                        var pl = f.player();
+                        if (pl == null || pl.getServerWorld().getRegistryKey() != World.NETHER) return;
+                        ticks[0]++;
+                        if (ticks[0] % 20 == 0) nether.getEntitiesByClass(MobEntity.class, all, e -> true).forEach(MobEntity::discard);
+                        if (pl.isInLava()) inLava[0] = true;
+                        if (pl.isAlive()) farthest[0] = Math.max(farthest[0],
+                                Math.max(Math.abs(pl.getX() - (built.getX() + 0.5)), Math.abs(pl.getZ() - (built.getZ() + 0.5))));
+                    });
+                })
+                .createAndAdd(() -> {
+                    var pl = f.player();
+                    List<String> deaths = steps.stream().filter(l -> l.startsWith(name + " died at ")).toList();
+                    if (deaths.isEmpty() && ticks[0] < WATCH) throw new net.minecraft.test.GameTestException("Watched " + ticks[0] + " of " + WATCH + " ticks");
+                    String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    KindredMod.LOGGER.info("Nether lava explore ({}): {} ticks, deaths {}, in lava {}, farthest {} out (rock to {}, lake to {}), at {}; {}; steps {}",
+                            name, ticks[0], deaths.size(), inLava[0], String.format("%.1f", farthest[0]), ROCK, LAKE,
+                            pl == null ? "none" : pl.getBlockPos().toShortString(), progress, steps.size());
+                    context.assertTrue(deaths.isEmpty(), GameTestMessages.cap(name + " died exploring for a fortress: " + deaths + "; steps " + steps));
+                    context.assertTrue(farthest[0] > ROOM + 1, GameTestMessages.cap(name + " never left the room: not tested; steps " + steps));
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /**
+     * The scene's block at (x, y, z) from the feet, or null for the hall's own (its shell): the room's air, the rock, the
+     * cavern over its lava lake, and the far ground, the same on all four sides.
+     */
+    private static BlockState scene(int x, int y, int z) {
+        int r = Math.max(Math.abs(x), Math.abs(z));
+        if (r > REACH || y <= -DEPTH || y >= ROOF) return null;
+        var rack = Blocks.NETHERRACK.getDefaultState();
+        var air = Blocks.AIR.getDefaultState();
+        if (r <= ROOM) return y >= 0 && y <= 2 ? air : rack;
+        if (r <= ROCK) return rack;
+        if (r <= LAKE) {
+            if (y < -DROP - 1) return rack;
+            if (y == -DROP - 1) return Blocks.LAVA.getDefaultState();
+            return y <= ROOF - 3 ? air : rack;
+        }
+        return y < 0 || y > ROOF - 3 ? rack : air;
+    }
+
+    /**
+     * The shore scene: the room and rock as {@link #scene}; past the rock the lake's surface at y -1, level with the room's
+     * floor, a causeway one wide winding out along each side's middle (its line stepping one aside every four blocks),
+     * lava sources in the roof two off the causeway every four blocks, falling to the lake; far ground as {@link #scene}.
+     */
+    private static BlockState shore(int x, int y, int z) {
+        int r = Math.max(Math.abs(x), Math.abs(z));
+        if (r <= ROCK || r > LAKE) return scene(x, y, z);
+        if (y <= -DEPTH || y >= ROOF) return null;
+        var rack = Blocks.NETHERRACK.getDefaultState();
+        // Along this side, how far out (a) and how far aside (b) from the side's middle line.
+        int a = r, b = Math.abs(x) >= Math.abs(z) ? z : x;
+        int line = (a / 4) % 2 == 0 ? 0 : 1;
+        if (y < -1) return rack;
+        if (y == -1) return b == line || a % 4 == 0 && (b == 0 || b == 1) ? rack : Blocks.LAVA.getDefaultState();
+        if (y == ROOF - 3 && a % 4 == 2 && Math.abs(b - line) == 2) return Blocks.LAVA.getDefaultState();
+        return y < ROOF - 3 ? Blocks.AIR.getDefaultState() : rack;
+    }
+
+    /** The player's goal steps and death lines, as logged. */
+    private static List<String> watch(TestContext context, String name) {
+        List<String> steps = new CopyOnWriteArrayList<>();
+        var appender = new AbstractAppender("netherLavaExplore", null, null, true, Property.EMPTY_ARRAY) {
+            @Override public void append(LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                if (line.startsWith(name + " goal at ") || line.startsWith(name + " died at ")) steps.add(line);
+            }
+        };
+        var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);
+        var root = logContext.getConfiguration().getRootLogger();
+        appender.start();
+        root.addAppender(appender, null, null);
+        logContext.updateLoggers();
+        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
+        return steps;
+    }
+}
