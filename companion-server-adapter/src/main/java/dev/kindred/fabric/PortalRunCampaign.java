@@ -1040,6 +1040,7 @@ final class PortalRunCampaign {
      */
     void died(BlockPos pos, ServerWorld world, long tick, boolean killedByMob, String cause, dev.kindred.core.survival.Lessons.Death facts,
               BlockPos killerAt) {
+        futile.clear(); // A hopeless way is not served past a death (F-25c6k1).
         if (facts != null && killedByMob && killerAt != null && !facts.underSky() && !killerAt.equals(pos) && trail.contains(killerAt)) {
             facts = new dev.kindred.core.survival.Lessons.Death(facts.time(), facts.y(), facts.night(), facts.underSky(), facts.overworld(),
                     facts.food(), facts.how(), true);
@@ -1238,6 +1239,18 @@ final class PortalRunCampaign {
     /** {@link #STUCK_TICKS}, or less for a fixture that cannot wait minutes for the watchdog. */
     private long stuckTicks = STUCK_TICKS;
     private long stuckClock;
+    /**
+     * The End leg's own clock (F-25c6k3), the watchdog's being off on the way to the End: the step under way (its stage and
+     * target, {@code legKey}), its best distance off, the working time with no headway and the time in a wait that is no
+     * time stuck, its once-a-wait line, and a move elsewhere begun for the leg, in the dimension it was begun in.
+     */
+    private String legKey, legWaiting;
+    private double legBest;
+    private long legClock, legWaitClock;
+    private boolean legWorking, legWaitLogged, legRelocate;
+    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> legRelocateWorld;
+    /** Headway for the leg's step: its target at least this much nearer than its best so far (F-25c6k3). */
+    static final double LEG_HEADWAY = 0.5;
     private long waitingLoggedFor = Long.MIN_VALUE; // F-25c4do: the spell whose "waiting" line was logged.
     private boolean lastActive;
     private int stuckLevel;
@@ -1357,6 +1370,11 @@ final class PortalRunCampaign {
         // digs, and the descent ended when the End leg is not what it is on.
         stronghold.descentHeadingBack();
         if (!endGoal() || !stronghold.active(body.entity())) stronghold.leaveDescent(body.entity().getBlockPos(), "the End leg not under way");
+        if (tick > lastTick) {
+            if (legWorking) legClock += tick - lastTick;
+            else if (legWaiting != null) legWaitClock += tick - lastTick;
+        }
+        stronghold.clearHeadway();
         rescueBody = body;
         Optional<Task> planned = plan(body, policy, tick);
         // Dug in for the night, a walk that would take it back out under the sky is daylight work, as the night's own
@@ -1409,6 +1427,7 @@ final class PortalRunCampaign {
             if (step.isPresent()) {
                 progress = stageLabel(stage) + ": " + step.get().label();
                 lastActive = false;
+                legWorking = false;
                 return step;
             }
         }
@@ -1418,6 +1437,7 @@ final class PortalRunCampaign {
         if (holdingForRescue(body.entity())) {
             progress = stageLabel(stage) + ": asking for a way out";
             lastActive = false;
+            legWorking = false;
             return Optional.empty();
         }
         boolean active = planned.isEmpty() || !passive(planned.get());
@@ -1430,8 +1450,19 @@ final class PortalRunCampaign {
         // portal's watchdog counts only the portal's materials, which never change out there.
         if (endGoal() && stronghold.active(body.entity())) {
             stuckClock = 0;
-            relocate = null;
             active = false;
+            // Its step's own headway instead (F-25c6k3): a spell with none is counted and a move elsewhere begun, as the
+            // watchdog's are, in this dimension.
+            Optional<Task> away = legHeadway(body, planned, nightIn, tick);
+            if (away.isPresent()) {
+                progress = stageLabel(stage) + NO_PROGRESS_HERE + away.get().label();
+                lastActive = false;
+                return away;
+            }
+        } else {
+            legWorking = false;
+            legWaiting = null;
+            legRelocate = false;
         }
         // Nor once the goal is reached: there is no progress left to make (F-25c4al).
         if (!endGoal() && stage == PortalRunPlanner.Stage.DONE) {
@@ -1522,6 +1553,7 @@ final class PortalRunCampaign {
         digger.forgetTunnelled();
         if (!elsewhere) {
             cellsAside.clear();
+            futile.clear(); // What was set aside is looked at again: so is every hopeless way (F-25c6k1).
             approaches.clear();
             repeatFailures.clear();
             setAside.clear();
@@ -1534,6 +1566,81 @@ final class PortalRunCampaign {
         relocateFor(stuckLevel);
         KindredMod.LOGGER.info("Goal made no progress for {} ticks near {}; trying {} (attempt {})", stuckTicks,
                 lastFeet.toShortString(), relocate.toShortString(), stuckLevel);
+    }
+
+    /**
+     * The End leg's headway (F-25c6k3), under way to the End where the watchdog is off. The step the leg gave out names
+     * its stage, target and distance off ({@link StrongholdLeg#headway}); {@link #STUCK_TICKS} of working time with that
+     * distance never {@link #LEG_HEADWAY} below its best is a spell, counted and logged as the watchdog's are, and a move
+     * elsewhere is begun along where it stands, never home and never through a portal: in another dimension it ends. A
+     * wait that is no time stuck (in the portal, dug in for the night, a fight, cover) is not counted, and is logged once
+     * it passes the same time. Within reach of its portal and unable to step in, nothing else ended the walk into it.
+     */
+    private Optional<Task> legHeadway(NativePlayerBody body, Optional<Task> planned, boolean nightIn, long tick) {
+        var player = body.entity();
+        var world = player.getServerWorld().getRegistryKey();
+        if (legRelocate) {
+            if (relocate != null && world.equals(legRelocateWorld) && !nightIn) {
+                Optional<Task> away = relocateStep(body);
+                if (away.isPresent() && setAside.getOrDefault(away.get(), Long.MIN_VALUE) > tick) {
+                    endRelocating();
+                    away = Optional.empty();
+                }
+                if (away.isPresent()) {
+                    legWorking = false;
+                    legWaiting = null;
+                    return away;
+                }
+            } else if (relocate != null) {
+                endRelocating();
+            }
+            legRelocate = false;
+        }
+        relocate = null;
+        StrongholdLeg.Headway h = stronghold.headway();
+        // A safety step or an honest wait of the campaign's own between the leg's steps (a fight, cover) holds the clock
+        // where it is; any other step without a headway of its own ends it.
+        if (h == null && planned.isPresent() && passive(planned.get())) {
+            legWorking = false;
+            legWaiting = null;
+            return Optional.empty();
+        }
+        String key = h == null ? null : h.stage() + " " + h.target().toShortString() + " " + world.getValue().getPath();
+        boolean waiting = h != null && (h.waiting() != null || nightIn || planned.isPresent() && passive(planned.get()));
+        if (key == null || !key.equals(legKey)) {
+            legKey = key;
+            legBest = h == null ? Double.MAX_VALUE : h.off();
+            legClock = 0;
+            legWaitClock = 0;
+            legWaitLogged = false;
+        } else if (!waiting && h.off() < legBest - LEG_HEADWAY) {
+            legBest = h.off();
+            legClock = 0;
+        }
+        legWorking = h != null && !waiting;
+        legWaiting = !waiting ? null : h.waiting() != null ? h.waiting() : nightIn ? "dug in for the night" : planned.get().label();
+        if (legWaiting != null && !legWaitLogged && legWaitClock > stuckTicks) {
+            legWaitLogged = true;
+            KindredMod.LOGGER.info("{} leg waiting {} ticks: {} ({}, {}) (F-25c6k3)", player.getName().getString(), legWaitClock, legWaiting,
+                    h.stage(), h.target().toShortString());
+        }
+        if (legWorking && legClock > stuckTicks) {
+            KindredMod.LOGGER.info("{} leg made no headway: {}, {}, {} ticks, best {} off (F-25c6k3)", player.getName().getString(), h.stage(),
+                    h.target().toShortString(), legClock, String.format(java.util.Locale.ROOT, "%.1f", legBest));
+            stuckSpells++;
+            event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
+            stuckLevel++;
+            legClock = 0;
+            legBest = h.off();
+            digger.forgetTunnelled();
+            relocateFor(stuckLevel, false);
+            legRelocate = true;
+            legRelocateWorld = world;
+            stronghold.noHeadway();
+            KindredMod.LOGGER.info("Goal made no progress for {} ticks near {} on its way to the End; trying {} (attempt {})", stuckTicks,
+                    lastFeet.toShortString(), relocate.toShortString(), stuckLevel);
+        }
+        return Optional.empty();
     }
 
     /** How far above its feet a move elsewhere goes when the plan's own step was a climb up (F-25c4do1). */
@@ -1549,14 +1656,19 @@ final class PortalRunCampaign {
      * two makes the water not open. Every heading toward water, it goes home if it has one.
      */
     private void relocateFor(int level) {
+        relocateFor(level, true);
+    }
+
+    /** As {@link #relocateFor(int)}; without {@code homeward} never home nor up, a move along where it is (F-25c6k3). */
+    private void relocateFor(int level, boolean homeward) {
         Direction heading = digDirection();
         for (int i = 0; i < level; i++) heading = heading.rotateYClockwise();
-        boolean homeFar = home != null && home.getSquaredDistance(lastFeet) > 16 * 16;
+        boolean homeFar = homeward && home != null && home.getSquaredDistance(lastFeet) > 16 * 16;
         if (level % 3 == 0 && homeFar) {
             relocateTo(home);
             return;
         }
-        int rise = climbWanted() ? RELOCATE_RISE : 0;
+        int rise = homeward && climbWanted() ? RELOCATE_RISE : 0;
         Direction first = heading;
         for (int turn = 0; turn < 4; turn++) {
             BlockPos to = lastFeet.offset(heading, 24).up(rise);
@@ -6073,6 +6185,24 @@ final class PortalRunCampaign {
         if (policy != null && policy.autonomousEditsEnabled()) {
             for (int s = 0; s < 36; s++) if (SEALING.contains(inventory.getStack(s).getItem())) blocks += inventory.getStack(s).getCount();
         }
+        // A way whose plans have come back hopeless lately is not planned again until its cooldown is out: from a cell it
+        // was judged from, the task that plan gave is given again, if it only walks (F-25c6k1).
+        var inputs = planInputs(body, blocks);
+        var memo = futile(player, world, feet, target, needEdit, label, inputs);
+        if (memo != null && world.getTime() < memo.until) {
+            var served = memo.tasks.get(feet.asLong());
+            if (served != null && servable(served)) {
+                if (memo.servedFrom.add(feet.asLong())) KindredMod.LOGGER.info("{} route toward {} served from the last plan at {} (F-25c6k1)",
+                        player.getName().getString(), target.toShortString(), feet.toShortString());
+                memo.served++;
+                var way = memo.ways.get(feet.asLong());
+                if (way != null) {
+                    wayCells.clear();
+                    wayCells.addAll(way);
+                }
+                return served;
+            }
+        }
         var allowance = new NativeRoutePlanner.Allowance(cell -> diggableLater(body, cell), cell -> !blocked(cell), blocks);
         long started = System.nanoTime();
         var planner = new NativeRoutePlanner(new NativeNavigator(world), allowance);
@@ -6089,6 +6219,17 @@ final class PortalRunCampaign {
         // Planned on the server thread: a slow plan shows in the log, so live runs can tell whether it costs ticks.
         if (millis >= 20) KindredMod.LOGGER.info("{} planned a way toward {} in {} ms ({} positions, {})", player.getName().getString(),
                 target.toShortString(), millis, route.expanded(), route.complete() ? "complete" : "partial");
+        var task = routeTask(body, route, needEdit, label);
+        var judged = judgePlan(player, world, feet, target, needEdit, label, inputs, route);
+        if (judged != null) {
+            judged.tasks.put(feet.asLong(), task);
+            if (!route.steps().isEmpty()) judged.ways.put(feet.asLong(), Set.copyOf(wayCells));
+        }
+        return task;
+    }
+
+    /** The task a plan gives: a walk up to its first change, or that change; empty when it has no step (or only walks, and an edit is wanted). */
+    private Optional<Task> routeTask(NativePlayerBody body, NativeRoutePlanner.Route route, boolean needEdit, String label) {
         if (route.steps().isEmpty()) return Optional.empty();
         // The cells this way stands in and goes through, kept from the light of its torches while it is the way (F-22c70).
         wayCells.clear();
@@ -6121,6 +6262,172 @@ final class PortalRunCampaign {
      * run in 15). Kept for the plan's own life, not a time: a long pillar or stair takes as long as it takes.
      */
     private final Set<Long> wayCells = new HashSet<>();
+
+    /**
+     * What a plan from here depends on besides the ground (F-25c6k1): the sealing blocks it may spend, whether edits are
+     * on, the tools it holds (what it can dig), and the cells the planner may not use ({@link #blocked(BlockPos)}: the
+     * cover held and the cells set aside that have not yet run out, as one number, {@code aside}). A change to any is a new
+     * plan. {@code failed} and {@code lastFailed} are the failed-task list's length and newest entry: any failed task, of
+     * any kind, also forgets every way's memo and restarts its cooldown (F-25c6k1a, filed: whether to drop it).
+     */
+    private record PlanInputs(int blocks, boolean edits, String tools, int aside, int failed, String lastFailed) { }
+
+    private PlanInputs planInputs(NativePlayerBody body, int blocks) {
+        var inventory = body.entity().getInventory();
+        var tools = new java.util.TreeSet<String>();
+        for (int s = 0; s < 36; s++) {
+            var item = inventory.getStack(s).getItem();
+            if (item instanceof net.minecraft.item.MiningToolItem) tools.add(Registries.ITEM.getId(item).getPath());
+        }
+        return new PlanInputs(blocks, policy != null && policy.autonomousEditsEnabled(), String.join(",", tools), asideNow(),
+                blocked.size(), blocked.isEmpty() ? "" : blocked.peekLast());
+    }
+
+    /**
+     * The cells {@link #blocked(BlockPos)} refuses now, as one number (F-25c6k1): the cover held and every set-aside cell
+     * whose time has not run out, in any order. A cell set aside, cleared or run out changes it.
+     */
+    private int asideNow() {
+        int hash = 0, count = 0;
+        for (long cell : coverHeld) {
+            hash += Long.hashCode(cell * 0x9E3779B97F4A7C15L);
+            count++;
+        }
+        for (var entry : cellsAside.blockedUntil().entrySet()) {
+            if (entry.getValue() <= lastTick) continue;
+            hash += Long.hashCode((entry.getKey() ^ 0x5DEECE66DL) * 0xC2B2AE3D27D4EB4FL);
+            count++;
+        }
+        return 31 * hash + count;
+    }
+
+    /**
+     * A way whose plans have come back hopeless (F-25c6k1): partial, and ending no nearer its target than the player has
+     * stood. Kept for one caller's way (its label and whether it must edit) toward a target within {@link #FUTILE_SAME},
+     * while the player stays within {@link #WAY_LEFT} of where it was first judged (further, it has left the way) and the plan's inputs are unchanged.
+     * {@code best} is the nearest it has stood (blocks), {@code failures} the hopeless plans in a row, {@code until} the
+     * world tick before which it is not planned again, and {@code near} the blocks round each cell it was judged from
+     * (read only round the player's own feet), so a change there lets it be planned at once. While it cools down, the
+     * task a judged cell's plan gave is given again from that cell without planning, if it only walks ({@link #servable}).
+     */
+    private static final class Futile {
+        final BlockPos target, from;
+        final net.minecraft.registry.RegistryKey<net.minecraft.world.World> dimension;
+        final boolean needEdit;
+        final String label;
+        final PlanInputs inputs;
+        final Map<Long, Integer> near = new HashMap<>();
+        /** The task each judged cell's last plan gave (empty for none), and the cells it has been given again from. */
+        final Map<Long, Optional<Task>> tasks = new HashMap<>();
+        /** The way's cells ({@link #wayCells}) each judged cell's plan kept from torches, put back when its task is given again. */
+        final Map<Long, Set<Long>> ways = new HashMap<>();
+        final Set<Long> servedFrom = new HashSet<>();
+        double best;
+        int failures, served;
+        long until;
+
+        Futile(BlockPos target, BlockPos from, net.minecraft.registry.RegistryKey<net.minecraft.world.World> dimension, boolean needEdit,
+               String label, PlanInputs inputs, double best) {
+            this.target = target.toImmutable();
+            this.from = from.toImmutable();
+            this.dimension = dimension;
+            this.needEdit = needEdit;
+            this.label = label;
+            this.inputs = inputs;
+            this.best = best;
+        }
+    }
+
+    /** The first hopeless plan's wait (ticks); it doubles with each in a row, to at most {@link #FUTILE_MAX}. */
+    static final int FUTILE_FIRST = 20, FUTILE_MAX = 1200;
+    /** Targets this close are one way (a goal's stand a block either side); a target further off is a new goal. */
+    private static final double FUTILE_SAME = 2;
+    /** Blocks nearer the target than it has stood that count as getting on (not a cell's to and fro). */
+    private static final double FUTILE_GAIN = 2;
+    /** At most this many ways remembered; the oldest goes first. */
+    private static final int FUTILE_KEPT = 4;
+    private final java.util.ArrayDeque<Futile> futile = new java.util.ArrayDeque<>();
+
+    /**
+     * The memo of this way toward {@code target}, kept up to date for where the player stands; null when there is none.
+     * It is forgotten once the player has left it ({@link #WAY_LEFT}), has got on ({@link #FUTILE_GAIN} nearer than ever),
+     * the plan's inputs have changed, or the blocks round its feet differ from when it was judged from this cell.
+     */
+    private Futile futile(ServerPlayerEntity player, ServerWorld world, BlockPos feet, BlockPos target, boolean needEdit, String label, PlanInputs inputs) {
+        Futile memo = null;
+        for (var m : futile) {
+            // A pocket climb's target is the pocket cell itself, never a goal's stand a block either side: only the same one.
+            boolean same = label.startsWith(POCKET_CLIMB) ? m.target.equals(target) : Math.sqrt(m.target.getSquaredDistance(target)) <= FUTILE_SAME;
+            if (m.dimension == world.getRegistryKey() && m.needEdit == needEdit && m.label.equals(label) && same) { memo = m; break; }
+        }
+        if (memo == null) return null;
+        Integer judged = memo.near.get(feet.asLong());
+        if (Math.sqrt(memo.from.getSquaredDistance(feet)) > WAY_LEFT || !memo.inputs.equals(inputs)
+                || Math.sqrt(feet.getSquaredDistance(target)) <= memo.best - FUTILE_GAIN
+                || judged != null && judged != near(world, feet)) {
+            forget(player, memo);
+            return null;
+        }
+        return memo;
+    }
+
+    /** A memo forgotten; how many times it gave its last plan's task again, logged when it did (F-25c6k1). */
+    private void forget(ServerPlayerEntity player, Futile memo) {
+        futile.remove(memo);
+        if (memo.served > 0) KindredMod.LOGGER.info("{} route toward {}: served from the last plan {} times, forgotten (F-25c6k1)",
+                player.getName().getString(), memo.target.toShortString(), memo.served);
+    }
+
+    /**
+     * Whether a task a hopeless plan gave may be given again without planning: only no task, or a walk. Never a break, a
+     * placement, a bucket or an item used: those are planned afresh every time, whatever the memo holds (F-25c6k1).
+     */
+    private static boolean servable(Optional<Task> task) {
+        return task.isEmpty() || "native_goto".equals(task.get().skill());
+    }
+
+    /**
+     * After a plan toward {@code target}: one that ends no nearer than the player has stood, partial, starts or lengthens
+     * the way's cooldown (logged at each such judgement, with how many in a row and the wait) and returns the memo, for the
+     * plan's task to be kept for its cell; any other forgets it and returns null.
+     */
+    private Futile judgePlan(ServerPlayerEntity player, ServerWorld world, BlockPos feet, BlockPos target,
+                             boolean needEdit, String label, PlanInputs inputs, NativeRoutePlanner.Route route) {
+        double here = Math.sqrt(feet.getSquaredDistance(target));
+        var memo = futile(player, world, feet, target, needEdit, label, inputs);
+        double best = memo == null ? here : Math.min(memo.best, here);
+        double end = route.steps().isEmpty() ? here : Math.sqrt(route.steps().getLast().to().getSquaredDistance(target));
+        if (route.complete() || end < best - 1) {
+            if (memo != null) forget(player, memo);
+            return null;
+        }
+        if (memo == null) {
+            memo = new Futile(target, feet, world.getRegistryKey(), needEdit, label, inputs, best);
+            futile.addLast(memo);
+            while (futile.size() > FUTILE_KEPT) forget(player, futile.peekFirst());
+        }
+        memo.best = best;
+        memo.failures++;
+        long wait = Math.min((long) FUTILE_FIRST << Math.min(memo.failures - 1, 16), FUTILE_MAX);
+        memo.until = world.getTime() + wait;
+        memo.near.put(feet.asLong(), near(world, feet));
+        KindredMod.LOGGER.info("{} route toward {} futile (partial, no gain; ends {} blocks off, it has stood {} off) {} in a row: no plan for {} s",
+                player.getName().getString(), target.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", end),
+                String.format(java.util.Locale.ROOT, "%.1f", best), memo.failures, wait / 20);
+        return memo;
+    }
+
+    /**
+     * The blocks within two of the player's own {@code feet}, as one number: a change among them is a change to the way's
+     * start. Kinds, not states, so flowing water or lava (a level changing every tick) is no change (125 reads).
+     */
+    private static int near(ServerWorld world, BlockPos feet) {
+        int hash = 1;
+        for (BlockPos at : BlockPos.iterate(feet.add(-2, -2, -2), feet.add(2, 2, 2))) {
+            hash = 31 * hash + Registries.BLOCK.getRawId(world.getBlockState(at).getBlock());
+        }
+        return hash;
+    }
     /** Farther than this from every cell of its last way, the player has left it and the way's cells are no longer kept. */
     static final int WAY_LEFT = 8;
 

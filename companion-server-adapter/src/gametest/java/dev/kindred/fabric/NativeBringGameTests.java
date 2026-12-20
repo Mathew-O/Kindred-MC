@@ -30,6 +30,13 @@ import java.nio.file.Files;
  */
 public final class NativeBringGameTests implements FabricGameTest {
     /**
+     * How long Hal is held where F-22c30a's staging set it: two seconds, so that a walk toward the stop already under way
+     * when it is staged ends there, as #547's walk ended in reach of the stop with a cobblestone between (the first run of
+     * the staging without it: the walk carried Hal on to where the stop was in sight, and main passed).
+     */
+    private static final int HOLD_TICKS = 40;
+
+    /**
      * Where its ground is laid from (F-22c119): in from its structure's corner as far as its ground runs the other way, its
      * field kept from 9 west and 8 north of here to 25 east and 34 south, so that all of it lies in its own structure. On
      * a structure as small as its plot, its ground ran into the plots of the tests placed round it, and on #475's CI its
@@ -239,6 +246,20 @@ public final class NativeBringGameTests implements FabricGameTest {
     }
 
     /**
+     * The line's stop taken back from a stand in reach but out of sight (F-22c30a), STAGED after #547's CI re-run (run
+     * 50545456148, attempt 2): the walk to the stop ended where its middle was within reach, but the line to it met a
+     * cobblestone; the break was refused three times there, and the bring given up "unbridge went wrong three times over".
+     * Staged (positions and blocks only): two cobblestone stood beside the stop as the bring begins taking its rails up, before
+     * it can turn to the stop; then, the first tick it is taking the stop back, Hal set two blocks off behind them and held
+     * there two seconds, so that a walk already under way ends there, as #547's did. The bring takes the stop back and ends
+     * as any other.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringStopScreened", tickLimit = 14000)
+    public void theLinesStopInReachButOutOfSightIsTakenBackFromBesideIt(TestContext context) {
+        scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 11);
+    }
+
+    /**
      * As the strolling bring, staged (F-22c64): from the first moment its front's rail is up with Hal out of the front,
      * until the job block is in, the librarian set against the front's open side and pressing out at a walk. It is never
      * out of its cell, and the job block goes in across the front.
@@ -286,6 +307,18 @@ public final class NativeBringGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOffStand", tickLimit = 14000)
     public void aThirdOffItsStandHalStillTakesUpTheCartAndBoatFromTheCell(TestContext context) {
         scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 3);
+    }
+
+    /**
+     * As the one before, staged in the state main's CI reached (F-22c132; `32cd06e6`, job 155780467114, and `3b8b38c7`, job
+     * 155780977805): there, the cart was broken in the cell and its item taken straight into Hal's hand before the trapdoor was
+     * set; no item lay in the cell as it stood, neither of the staging's triggers fired, and the test waited out its ticks on
+     * "Hal staged off its stand …". Here (STAGED, a move): the first tick the trapdoor stands, the cell's cart taken out and its
+     * item put in Hal's hand. Held: the same as the one before, the item put back on the cell's floor from Hal's hand.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringOffStandTakenOpen", tickLimit = 14000)
+    public void itsCartsItemTakenUpBeforeTheTrapdoorIsShutHalIsStillStagedOffItsStand(TestContext context) {
+        scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 12);
     }
 
     /**
@@ -481,6 +514,8 @@ public final class NativeBringGameTests implements FabricGameTest {
      * 9 the night after it is brought home, and the morning (F-22c122).
      * 10 the librarian's boat set off each line as the cart is put down on it, before any push, until the bring is given
      * up (F-22c123).
+     * 11 the line's stop screened from Hal as it is to be taken back: in reach, out of sight (F-22c30a).
+     * 12 as 3, the cell's cart taken out and its item put in Hal's hand the tick the trapdoor stands (F-22c132).
      */
     private static void scene(TestContext context, boolean make, boolean wander, boolean river, boolean mine, boolean strolling, boolean lake,
                               boolean slowed, boolean derailed, boolean seated, boolean behind, boolean doorAside, boolean bornInBoat, boolean pressed,
@@ -527,11 +562,22 @@ public final class NativeBringGameTests implements FabricGameTest {
         // F-22c84 (cause #2): Hal held off its stand, the tick it was let go, and the cell's items still lying 600 ticks on.
         long[] offFrom = {-1};
         java.util.Set<BlockPos> cartInCell = new java.util.HashSet<>();
+        // F-22c132: a cart seen in the cell, shut or not, and one gone from it unseen by the triggers below.
+        java.util.Set<BlockPos> cartSeen = new java.util.HashSet<>(), cartGoneOpen = new java.util.HashSet<>();
+        boolean offStand = onBed == 3 || onBed == 12;
+        String[] takenOpen = {null};
         BlockPos[] offFront = {null};
         BlockPos[] underShut = {null};
         String[] offLeft = {null};
         // F-22c84 (the dirt): Hal set beside the line's stop's block as its last pickup ends, once.
         boolean[] climbOnce = {false};
+        // F-22c30a: what was staged as the stop was to be taken back (null until then).
+        String[] screened = {null};
+        // F-22c30a: where Hal was set, held there for the ticks after (so a walk begun before the staging cannot carry it on).
+        BlockPos[] screenStand = {null};
+        int[] screenHold = {0};
+        BlockPos[] screenStop = {null};
+        boolean[] heldOnce = {false};
         java.util.Set<BlockPos> jobSeen = new java.util.HashSet<>();
         BlockPos[] pressedFront = {null};
         String[] escaped = {null};
@@ -902,6 +948,55 @@ public final class NativeBringGameTests implements FabricGameTest {
                         KindredMod.LOGGER.info("Bring: Hal set at {} as its last pickup ends, holding {} dirt", by.subtract(origin[0]).toShortString(),
                                 count(player.getInventory(), Items.DIRT));
                     }
+                    // Staged, once, as the bring turns to taking the line's stop back (F-22c30a): the stop is the one dirt block standing
+                    // in its ground (its field stone, its hall cobblestone and oak). Two cobblestone stood on the side of it with room
+                    // beyond, and Hal set two blocks off behind them: the stop's middle within reach of its eyes, none of it in sight.
+                    if (onBed == 11 && screenHold[0] > 0 && screenStand[0] != null && f.player() != null) {
+                        screenHold[0]--;
+                        f.player().refreshPositionAndAngles(screenStand[0].getX() + 0.5, screenStand[0].getY(), screenStand[0].getZ() + 0.5, f.player().getYaw(), 0);
+                        f.player().setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                    }
+                    // Hal set behind the screen once, the first tick the bring is taking the stop back with the stop still standing.
+                    if (onBed == 11 && screenStand[0] != null && screenHold[0] == 0 && !heldOnce[0] && f.player() != null
+                            && f.runtime.bringNote(f.id).contains("[UNBRIDGE]") && context.getWorld().getBlockState(screenStop[0]).isOf(Blocks.DIRT)) {
+                        heldOnce[0] = true;
+                        var player = f.player();
+                        player.refreshPositionAndAngles(screenStand[0].getX() + 0.5, screenStand[0].getY(), screenStand[0].getZ() + 0.5, player.getYaw(), 0);
+                        player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        screenHold[0] = HOLD_TICKS;
+                        double eye = Math.sqrt(player.getEyePos().squaredDistanceTo(net.minecraft.util.math.Vec3d.ofCenter(screenStop[0])));
+                        KindredMod.LOGGER.info("Bring: STAGED (F-22c30a), Hal set at {} behind the screen as it turned to the stop, its eyes {} from the stop's middle",
+                                screenStand[0].subtract(origin[0]).toShortString(), String.format(java.util.Locale.ROOT, "%.2f", eye));
+                    }
+                    // The screen stood up once, the first tick it is taking its rails up (before the stop is turned to).
+                    if (onBed == 11 && screened[0] == null && (f.runtime.bringNote(f.id).contains("[TIDY]") || f.runtime.bringNote(f.id).contains("[UNBRIDGE]"))
+                            && f.player() != null) {
+                        var world = context.getWorld();
+                        java.util.List<BlockPos> dirt = new java.util.ArrayList<>();
+                        for (BlockPos p : BlockPos.iterate(origin(context).add(-9, 0, -8), origin(context).add(25, 16, 34))) {
+                            if (world.getBlockState(p).isOf(Blocks.DIRT)) dirt.add(p.toImmutable());
+                        }
+                        screened[0] = "no stop: " + dirt.size() + " dirt blocks standing";
+                        if (dirt.size() == 1) {
+                            BlockPos stop = dirt.getFirst();
+                            for (var d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+                                BlockPos wall = stop.offset(d), stand = stop.offset(d, 2);
+                                if (!world.getBlockState(wall).isAir() || !world.getBlockState(wall.up()).isAir()
+                                        || !world.getBlockState(stand).isAir() || !world.getBlockState(stand.up()).isAir()
+                                        || !world.getBlockState(stand.down()).isSideSolidFullSquare(world, stand.down(), net.minecraft.util.math.Direction.UP)
+                                        || world.getBlockState(stand.down()).isIn(net.minecraft.registry.tag.BlockTags.RAILS)) continue;
+                                world.setBlockState(wall, Blocks.COBBLESTONE.getDefaultState());
+                                world.setBlockState(wall.up(), Blocks.COBBLESTONE.getDefaultState());
+                                screenStand[0] = stand;
+                                screenStop[0] = stop;
+                                screened[0] = "the stop at " + stop.subtract(origin[0]).toShortString() + " screened by two cobblestone at "
+                                        + wall.subtract(origin[0]).toShortString() + " in " + f.runtime.bringNote(f.id).replaceAll(".*\\[", "[")
+                                        + ", its stand behind at " + stand.subtract(origin[0]).toShortString();
+                                break;
+                            }
+                        }
+                        KindredMod.LOGGER.info("Bring: STAGED (F-22c30a), {}", screened[0]);
+                    }
                     // Staged: the boat Hal put down beside the librarian, stood empty past Hal's wait for it, stepped into by the
                     // librarian, as a strolling villager steps into one a moment late (F-22c32).
                     if (seated && seatedIn[0] == null && librarian[0].getVehicle() == null) {
@@ -990,16 +1085,38 @@ public final class NativeBringGameTests implements FabricGameTest {
                         // the cart's (a move, not a copy).
                         var cellItems = new net.minecraft.util.math.Box(front).union(new net.minecraft.util.math.Box(front.north(3))).stretch(0, 2, 0).expand(0.5);
                         boolean shut = world.getBlockState(front.up()).isIn(net.minecraft.registry.tag.BlockTags.WOODEN_TRAPDOORS);
+                        // Staged (F-22c132), case 12: the first tick the trapdoor stands over the cell with the cart still in it, the
+                        // cart taken out of the world and its item put in Hal's hand (a move, not a copy), before anything here sees it:
+                        // the state main's CI (32cd06e6 and 3b8b38c7) reached the trapdoor in, the cart broken and "Hal picked up 1
+                        // minecraft:minecart" before the trapdoor was set, nothing of it lying in the cell.
+                        if (onBed == 12 && takenOpen[0] == null && hal != null && shut) {
+                            for (var cart : world.getEntitiesByClass(net.minecraft.entity.vehicle.AbstractMinecartEntity.class, cellItems, net.minecraft.entity.Entity::isAlive)) {
+                                if (!hal.getInventory().insertStack(new ItemStack(Items.MINECART))) break;
+                                cart.discard();
+                                takenOpen[0] = "tick " + world.getTime();
+                                KindredMod.LOGGER.info("Bring: STAGED (F-22c132), as the trapdoor stands, the cell's cart taken out and its item put in Hal's hand, {}", takenOpen[0]);
+                                break;
+                            }
+                        }
                         boolean cartThere = shut && !world.getEntitiesByClass(net.minecraft.entity.vehicle.AbstractMinecartEntity.class, cellItems,
                                 net.minecraft.entity.Entity::isAlive).isEmpty();
                         boolean cartBroken = !cartThere && cartInCell.remove(front);
                         if (cartThere) cartInCell.add(front);
+                        // F-22c132: a cart seen in the cell, and gone from it without its break seen under the trapdoor.
+                        boolean cartAny = !world.getEntitiesByClass(net.minecraft.entity.vehicle.AbstractMinecartEntity.class, cellItems,
+                                net.minecraft.entity.Entity::isAlive).isEmpty();
+                        if (cartAny) cartSeen.add(front);
+                        else if (!cartBroken && cartSeen.remove(front)) cartGoneOpen.add(front);
                         // Or, if the cart was broken before the trapdoor was shut, the first tick the trapdoor is shut with the cart's
                         // item lying in the cell (so a bring that takes another order is still staged).
                         // And if the cart's item went straight into Hal's hand as the cart was broken, before a tick here saw it lying
                         // (in CI on #376, run 43776656762, the staging never fired), it is put back on the cell's floor from Hal's
                         // hand (a move, not a copy), so the staging is the same either way.
-                        if (onBed == 3 && offFront[0] == null && cartBroken && shut && !jobIn && hal != null
+                        // And if the cart was broken and its item taken up while the trapdoor was still open (F-22c132: on main's CI,
+                        // 32cd06e6 and 3b8b38c7, "Hal picked up 1 minecraft:minecart" in the tick the cart was broken, the trapdoor shut
+                        // after, and neither trigger above fired: the test waited out its ticks on its own staging), the first tick the
+                        // trapdoor is shut, likewise.
+                        if (offStand && offFront[0] == null && (cartBroken || cartGoneOpen.contains(front)) && shut && !jobIn && hal != null
                                 && world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, cellItems, i -> i.isAlive() && i.getStack().isOf(Items.MINECART)).isEmpty()) {
                             var inventory = hal.getInventory();
                             for (int slot = 0; slot < inventory.size(); slot++) {
@@ -1010,7 +1127,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                                 break;
                             }
                         }
-                        if (onBed == 3 && offFront[0] == null && (cartBroken || shut) && !jobIn && hal != null
+                        if (offStand && offFront[0] == null && (cartBroken || shut) && !jobIn && hal != null
                                 && !world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, cellItems, i -> i.isAlive() && i.getStack().isOf(Items.MINECART)).isEmpty()) {
                             offFront[0] = front;
                             if (world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, cellItems,
@@ -1133,6 +1250,13 @@ public final class NativeBringGameTests implements FabricGameTest {
                       return;
                   }
                   try {
+                    // F-22c30a: the stop was screened as staged, and the bring never gave up over it.
+                    if (onBed == 11) {
+                        context.assertTrue(screened[0] != null && screened[0].startsWith("the stop at") && heldOnce[0],
+                                "Staged: the line's stop screened, Hal set behind it as it turned to the stop: " + screened[0] + "; set " + heldOnce[0]);
+                        var gaveUp = f.runtime.said(f.id).stream().filter(line -> line.contains("couldn't bring")).toList();
+                        context.assertTrue(gaveUp.isEmpty(), "The stop taken back, the bring not given up: " + gaveUp + "; " + screened[0]);
+                    }
                     // F-22c98c: its pushes met the boat at the gap CI's did, and the first bring was never given up for it
                     // (a second bring begun after a give-up got there with a push that never slowed, so the scene's end alone
                     // could not tell).
@@ -1147,7 +1271,8 @@ public final class NativeBringGameTests implements FabricGameTest {
                     context.assertTrue(boatOverFront[0] == null, "No boat over a cell's front as its rail comes up: " + boatOverFront[0]);
                     if (bornInBoat) context.assertTrue(stagedDrop[0] != null, "The front rail's drop staged at the front's north edge");
                     if (onBed == 1 || onBed == 2) context.assertTrue(bedFrom[0] >= 0, "Hal staged up on the bed's foot with the front's rail up");
-                    if (onBed == 3) {
+                    if (onBed == 12) context.assertTrue(takenOpen[0] != null, "Staged: the cell's cart taken out and its item put in Hal's hand as the trapdoor stood");
+                    if (onBed == 3 || onBed == 12) {
                         context.assertTrue(offFront[0] != null && offFrom[0] >= 0, "Hal staged off its stand as the cart in the cell under the trapdoor was broken, and let go");
                         // A bring that ended before 600 ticks after Hal was let go is judged as it ended: nothing of the cart's or
                         // boat's left in the cell, and the cart in Hal's hand.
