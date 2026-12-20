@@ -137,7 +137,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 
 ## A blaze over open lava is not closed on to the rim nor fought from it (F-25c6m2) — 20 December 2026 (`claude/f25c6m2-blaze-lava-rim-1220`)
 
-- [F-25c6m2](evidence/F-25c6m2.md): `NativeBlazeLavaRimGameTests` (STAGED) ×10: LAVA 0 of 10 on #567's code, 10 of 10 after; GROUND 10 of 10 both. The 16 Stronghold, Nether, Blaze, Fight and Portal classes 129/128/129 (the miss intermittent). The corpus gate's one confirmed scene cleared by the lead (main fails it alike; no changed line acting); the death bar met by the by-step table.
+- [F-25c6m2](evidence/F-25c6m2.md): `NativeBlazeLavaRimGameTests` (STAGED) ×10: LAVA 0 of 10 on #567's code, 10 of 10 after; GROUND 10 of 10 both. The 16 Stronghold, Nether, Blaze, Fight and Portal classes 129/128/129 (the miss intermittent). The corpus gate's one confirmed scene cleared by the lead (main fails it alike; no changed line acting); the death bar met by the by-step table. After main `d1978ea9` (F-25c6m5's `NetherHall`): the fixture builds with `NetherHall.build` at the arrival height; LavaRim ×10 is 10 of 10 for each case; the 22 Nether-side classes 146, 146 and 145 of 146. The miss is `NativeFortressWalkGameTests`, which went 8 of 10 alone on the branch and 10 of 10 on main; it saw no blaze in any run, so the change never ran there.
 
 ## A Nether fixture's hall is built where its player came out and put back (F-25c6m5) — 20 December 2026 (`claude/movement-1220-blazereach-isolation`)
 
