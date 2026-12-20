@@ -1971,6 +1971,9 @@ final class PortalRunCampaign {
         return outUnderTheSky(player, walk) || wayOutUnderTheSky(player, to);
     }
 
+    /** Its End fight, for F-22c135h's fixture. */
+    EndFightLeg endFightForTest() { return stronghold.endFight(); }
+
     /** The cell the goal's gather would go for first (its first {@code nearest}, with the one rule {@link #gatherable}). */
     Optional<BlockPos> gatherTargetForTest(NativePlayerBody body, WorldKnowledge.Kind kind, int radius, Predicate<BlockPos> also) {
         var player = body.entity();
