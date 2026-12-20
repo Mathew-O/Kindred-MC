@@ -7281,8 +7281,17 @@ final class PlayerRuntime {
         return prospect;
     }
 
-    /** The ground {@link #ground} reads, for F-22c135g's fixture. */
-    static dev.kindred.core.construction.BaseSite.Ground groundForTest(ServerWorld world) { return ground(world); }
+    /** The ground a bring's line is planned over, as the player has seen it (F-22c135g's fixture). */
+    Optional<dev.kindred.core.construction.BaseSite.Column> bringGroundAtForTest(UUID id, ServerWorld world, int x, int z) {
+        requireThread();
+        Entry entry = entries.get(id);
+        return entry == null ? Optional.empty() : lineGround(entry, world).at(x, z);
+    }
+
+    /** The ground a bring's line and crossing are first planned over: what it has seen (F-22c135g). */
+    private static dev.kindred.core.construction.BaseSite.Ground lineGround(Entry entry, ServerWorld world) {
+        return entry.seenGround.ground(world);
+    }
 
     private static dev.kindred.core.construction.BaseSite.Ground ground(ServerWorld world) {
         var seen = new HashMap<Long, Optional<dev.kindred.core.construction.BaseSite.Column>>();
@@ -13543,7 +13552,10 @@ final class PlayerRuntime {
                 noteBring(entry, "No cell free in the trading hall");
                 return null;
             }
-            var route = dev.kindred.core.construction.RailRoute.plan(ground(world), villager.getBlockX(), villager.getBlockZ(),
+            // Its line over the ground it has seen (F-22c135g), as its sites are: a column it has not looked at is no ground to lay
+            // a line on, and there is no line until it has looked the way over. On main any loaded column's top was read.
+            var seenGround = lineGround(entry, world);
+            var route = dev.kindred.core.construction.RailRoute.plan(seenGround, villager.getBlockX(), villager.getBlockZ(),
                     new dev.kindred.core.construction.Pos(origin.getX(), origin.getY(), origin.getZ()), hall.cells(), layout, free);
             // By boat across water where no line is laid over it, or where its bridge wants more plain blocks than it has:
             // held in a boat, rowed over, let go of on the far bank and held again there (one that strolls only: one that
@@ -13553,12 +13565,18 @@ final class PlayerRuntime {
             boolean shortForBridge = bridgeBlocks > 0 && (shutterSlot(player) < 0 ? 0 : plainBlocks(player)) < 1 + bridgeBlocks;
             if ((route.isEmpty() || shortForBridge) && !villager.isAiDisabled() && boatSlot(player) >= 0
                     && opensOverhead(player, origin, hall.cells(), layout, cells.indexOf(free))) {
-                var across = dev.kindred.core.construction.WaterCrossing.plan(ground(world), villager.getBlockX(), villager.getBlockZ(),
+                var across = dev.kindred.core.construction.WaterCrossing.plan(seenGround, villager.getBlockX(), villager.getBlockZ(),
                         new dev.kindred.core.construction.Pos(origin.getX(), origin.getY(), origin.getZ()), hall.cells(), layout, free);
                 if (across.isPresent()) {
                     crossing = across.get();
                     route = Optional.of(crossing.home());
                 }
+            }
+            String said = villager.getUuid() + " " + route.isPresent() + " " + (crossing != null);
+            if (!said.equals(entry.bringGroundSaid)) {
+                entry.bringGroundSaid = said;
+                KindredMod.LOGGER.info("{} bringing: the {}'s line over the ground it has seen: {} (F-22c135g)", entry.data.displayName(), noun,
+                        route.isEmpty() ? "none yet" : crossing != null ? "by boat" : "by rail");
             }
             if (route.isEmpty()) {
                 if (!("No rail line from the " + noun + " to its cell").equals(entry.bringNote)) {
@@ -20526,6 +20544,8 @@ final class PlayerRuntime {
         private long bringAt;
         private final Set<UUID> brought = new HashSet<>();
         private String bringNote = "";
+        /** The last line said of a bring's ground, so it is said once a villager and outcome (F-22c135g). */
+        private String bringGroundSaid;
         /** What it makes next for bringing a villager home, from its own iron: rails, a minecart, or sticks for the rails. */
         private String bringMake;
         /** The iron ingots it goes to hold to make them, where it has too little (0 when it is not getting iron); and its steps for them. */

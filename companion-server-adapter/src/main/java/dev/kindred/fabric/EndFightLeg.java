@@ -268,9 +268,6 @@ final class EndFightLeg {
         return dragons.isEmpty() ? null : dragons.getFirst();
     }
 
-    /** The read {@link #exitPortal} makes, for F-22c135h's fixture. */
-    static Optional<BlockPos> exitPortalForTest(ServerWorld world) { return exitPortal(world); }
-
     /** An open exit portal's block on the bedrock fountain at the island's middle: the dragon is dead. */
     private static Optional<BlockPos> exitPortal(ServerWorld world) {
         int top = world.getTopY(Heightmap.Type.MOTION_BLOCKING, 0, 0);

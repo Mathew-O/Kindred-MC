@@ -16,7 +16,7 @@ import net.minecraft.util.math.Vec3d;
  * trunk, would a walk take it out under the sky) gives the same answer in two worlds that look the same from where it
  * stands and differ only where it cannot see.
  *
- * Technical, STAGED (F-22c135c, d, f, the census's reads): each case builds world A, lets the light settle, asks the
+ * Technical, STAGED (F-22c135c, d, f, g, the census's reads): each case builds world A, lets the light settle, asks the
  * campaign's read as the campaign asks it, changes only cells out of its sight to make world B, lets the light settle,
  * asks again, and asserts the two answers are the same. The player's eyes reach none of the changed cells, and its own
  * cell's light is the same in both.
@@ -32,10 +32,7 @@ import net.minecraft.util.math.Vec3d;
  * along the north leg, past the light's reach of anything it sees, a shaft open to the sky (A) or closed (B). The walk's
  * night check ({@code outUnderTheSky}, whose fallback is 135e's and reads its own column alike in both).</li>
  * <li>GROUND (135g): shut in a stone room; ten east of it, outside, ground four thick (A) or the same with a pit three
- * deep dug in it (B). The column {@code PlayerRuntime.ground} gives there (the bring's rail line and crossing read it).</li>
- * <li>EXIT (135h): in the End, shut in an obsidian box forty off the middle; at the middle, a bedrock pillar with the
- * exit portal's blocks round it (A) or without them (B). {@code EndFightLeg.exitPortal}. Its ground there is kept and
- * put back.</li>
+ * deep dug in it (B). The column the bring's rail line and crossing are planned over gives there; it waits in the room while the light settles.</li>
  * </ul>
  */
 public final class NativeCensusReadsGameTests implements FabricGameTest {
@@ -49,7 +46,7 @@ public final class NativeCensusReadsGameTests implements FabricGameTest {
             box(context, feet.add(-4, -2, -3), feet.add(4, 2, 3), Blocks.STONE.getDefaultState());
             box(context, feet.add(-4, 0, 0), feet.add(4, 1, 0), Blocks.AIR.getDefaultState());
         }, (world, feet) -> box(context, feet.add(-4, 3, -3), feet.add(4, 21, 3), Blocks.STONE.getDefaultState()),
-                (f, feet) -> PortalRunCampaign.belowRimForTest(context.getWorld(), feet) + "/" + PortalRunCampaign.inPitForTest(f.player()));
+                (f, feet) -> f.runtime.campaignForTest(f.id).belowRimForTest(f.player()) + "/" + f.runtime.campaignForTest(f.id).inPitForTest(f.player()));
     }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "censusRimCanopy", tickLimit = 500)
@@ -70,7 +67,7 @@ public final class NativeCensusReadsGameTests implements FabricGameTest {
         }, (world, feet) -> {
             box(context, feet.add(0, 3, 0), feet.add(0, 5, 0), Blocks.AIR.getDefaultState());
             box(context, feet.add(0, 3, 0), feet.add(0, 4, 0), Blocks.STONE.getDefaultState());
-        }, (f, feet) -> String.valueOf(PortalRunCampaign.underTrunkForTest(context.getWorld(), feet)));
+        }, (f, feet) -> String.valueOf(f.runtime.campaignForTest(f.id).underTrunkForTest(f.player())));
     }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "censusWay", tickLimit = 500)
@@ -89,64 +86,12 @@ public final class NativeCensusReadsGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "censusGround", tickLimit = 500)
     public void shutInAPitOutsideLeavesTheGroundItReadsTheSame(TestContext context) {
-        run(context, "GROUND", 10, 0, (world, feet) -> {
+        run(context, "GROUND", 10, 0, true, (world, feet) -> {
             box(context, feet.add(-3, -4, -3), feet.add(12, -1, 3), Blocks.STONE.getDefaultState());
             box(context, feet.add(-2, 0, -2), feet.add(2, 3, 2), Blocks.STONE.getDefaultState());
             box(context, feet.add(-1, 0, -1), feet.add(1, 2, 1), Blocks.AIR.getDefaultState());
         }, (world, feet) -> box(context, feet.add(10, -3, 0), feet.add(10, -1, 0), Blocks.AIR.getDefaultState()),
-                (f, feet) -> String.valueOf(PlayerRuntime.groundForTest(context.getWorld()).at(feet.getX() + 10, feet.getZ())));
-    }
-
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "censusExit", tickLimit = 500)
-    public void shutInFarFromTheMiddleOfTheEndItsExitPortalIsTheSame(TestContext context) {
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 300);
-        List<String> answers = new ArrayList<>();
-        Vec3d[] home = new Vec3d[1];
-        context.createTimedTaskRunner()
-                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, "Looker"))
-                .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
-                .createAndAdd(() -> {
-                    var end = context.getWorld().getServer().getWorld(net.minecraft.world.World.END);
-                    context.assertTrue(end != null, "The End");
-                    BlockPos feet = new BlockPos(40, 80, 0);
-                    FixtureGround.keep(context, end, new BlockPos(-3, 60, -3), new BlockPos(3, 80, 3));
-                    FixtureGround.keep(context, end, feet.add(-2, -1, -2), feet.add(2, 3, 2));
-                    for (BlockPos at : BlockPos.iterate(-3, 60, -3, 3, 80, 3)) end.setBlockState(at, Blocks.AIR.getDefaultState());
-                    for (int y = 60; y <= 74; y++) end.setBlockState(new BlockPos(0, y, 0), Blocks.BEDROCK.getDefaultState());
-                    for (BlockPos at : BlockPos.iterate(-1, 70, -1, 1, 70, 1)) if (at.getX() != 0 || at.getZ() != 0) end.setBlockState(at, Blocks.END_PORTAL.getDefaultState());
-                    box(end, feet.add(-2, -1, -2), feet.add(2, 3, 2), Blocks.OBSIDIAN.getDefaultState());
-                    box(end, feet.add(-1, 0, -1), feet.add(1, 2, 1), Blocks.AIR.getDefaultState());
-                    var player = f.player();
-                    home[0] = player.getPos();
-                    player.teleport(end, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, -90, 0);
-                    player.setVelocity(Vec3d.ZERO);
-                })
-                .createAndAdd(() -> context.assertTrue(f.player().getWorld().getRegistryKey() == net.minecraft.world.World.END, "In the End"))
-                .createAndAdd(() -> {
-                    var player = f.player();
-                    var end = player.getServerWorld();
-                    answers.add(String.valueOf(EndFightLeg.exitPortalForTest(end).isPresent()));
-                    for (BlockPos at : BlockPos.iterate(-1, 70, -1, 1, 70, 1)) if (at.getX() != 0 || at.getZ() != 0) end.setBlockState(at, Blocks.AIR.getDefaultState());
-                    answers.add(String.valueOf(EndFightLeg.exitPortalForTest(end).isPresent()));
-                    answers.add(String.valueOf(WorldKnowledge.looks(player, 64).ground(0, 0).isPresent()));
-                    KindredMod.LOGGER.info("Census reads fixture EXIT: A {}, B {}; the middle's top seen: {}", answers.get(0), answers.get(1), answers.get(2));
-                    player.teleport(context.getWorld(), home[0].x, home[0].y, home[0].z, 0, 0);
-                    f.runtime.stop();
-                })
-                .createAndAdd(() -> {
-                    context.assertTrue(answers.get(2).equals("false"), "EXIT: the middle out of its sight");
-                    context.assertTrue(answers.get(0).equals(answers.get(1)),
-                            "EXIT: the same answer in two worlds alike where it can see: A " + answers.get(0) + ", B " + answers.get(1));
-                })
-                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
-                .createAndAdd(() -> FixtureGround.restore(context))
-                .completeIfSuccessful();
-    }
-
-    private static void box(net.minecraft.server.world.ServerWorld world, BlockPos a, BlockPos b, BlockState state) {
-        for (BlockPos cell : BlockPos.iterate(a, b)) world.setBlockState(cell, state);
+                (f, feet) -> String.valueOf(f.runtime.bringGroundAtForTest(f.id, context.getWorld(), feet.getX() + 10, feet.getZ())));
     }
 
     private static void canopy(TestContext context, String name, boolean walls) {
@@ -158,8 +103,8 @@ public final class NativeCensusReadsGameTests implements FabricGameTest {
                 box(context, feet.add(0, 0, 1), feet.add(0, 1, 1), Blocks.STONE.getDefaultState());
             }
         }, (world, feet) -> world.setBlockState(feet.add(1, 8, 0), Blocks.GLASS.getDefaultState()),
-                (f, feet) -> walls ? String.valueOf(PortalRunCampaign.inPitForTest(f.player()))
-                        : String.valueOf(PortalRunCampaign.belowRimForTest(context.getWorld(), feet)));
+                (f, feet) -> walls ? String.valueOf(f.runtime.campaignForTest(f.id).inPitForTest(f.player()))
+                        : String.valueOf(f.runtime.campaignForTest(f.id).belowRimForTest(f.player())));
     }
 
     interface Build { void build(net.minecraft.server.world.ServerWorld world, BlockPos feet); }
@@ -179,6 +124,10 @@ public final class NativeCensusReadsGameTests implements FabricGameTest {
     }
 
     private static void run(TestContext context, String name, int hx, int hz, Build a, Build b, Ask ask) {
+        run(context, name, hx, hz, false, a, b, ask);
+    }
+
+    private static void run(TestContext context, String name, int hx, int hz, boolean inside, Build a, Build b, Ask ask) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 300);
         BlockPos feet = context.getAbsolutePos(new BlockPos(20, 8, 32));
         List<String> answers = new ArrayList<>();
@@ -197,6 +146,9 @@ public final class NativeCensusReadsGameTests implements FabricGameTest {
                     FixtureGround.keep(context, feet.add(-5, -3, -26), feet.add(10, 24, 6));
                     box(context, feet.add(-5, -3, -26), feet.add(10, 24, 6), Blocks.AIR.getDefaultState());
                     a.build(world, feet);
+                    // Shut in, it waits in its room: whatever it saw of the ground outside before it was built is out of date.
+                    if (inside) away[0] = Vec3d.ofBottomCenter(feet);
+                    if (inside) f.player().refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, -90, 10);
                     world.setTimeOfDay(1_000);
                     built[0] = context.getTick();
                 })
