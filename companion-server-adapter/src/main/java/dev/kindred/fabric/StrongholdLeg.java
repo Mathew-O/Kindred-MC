@@ -106,6 +106,16 @@ final class StrongholdLeg {
     private final Set<Long> visited = new HashSet<>();
     /** How far off the fortress was when the last walk there set out, or -1. */
     private double fortressWalkFrom = -1;
+    /**
+     * Ticks a made way to the fortress is kept to once a walk there has stalled (F-25c6n): thirty seconds, time to bridge
+     * a trench or pillar a step, where giving the walk back on the very next plan had it walk and make a way by turns, the
+     * stall never counted (e40c7 303 Kindred, 474 walks at a brick it could not stand on).
+     */
+    static final int FORTRESS_MADE_WAY_TICKS = 600;
+    /** Until when a stalled walk to the fortress is given up for the made way (F-25c6n). */
+    private long fortressMadeWayUntil = -1;
+    /** The cell beside the fortress's seen brick the walk last aimed at, told once (F-25c6n). */
+    private BlockPos fortressAim;
     /** Chunk columns it has explored through in this dimension: a heading back over them is a poor one. */
     private final Set<Long> explored = new HashSet<>();
     private StrongholdRunPlanner.Stage stage;
@@ -951,17 +961,45 @@ final class StrongholdLeg {
      * make, bridging and pillaring with its own blocks and digging through.
      */
     private Optional<PortalRunCampaign.Task> toFortress(NativePlayerBody body) {
-        BlockPos feet = body.entity().getBlockPos();
+        var player = body.entity();
+        BlockPos feet = player.getBlockPos();
         double off = Math.sqrt(fortress.getSquaredDistance(feet));
+        long now = campaign.lastTick();
         // A walk there that got no closer (a partial route ending where it began; staged run 9 walked there 293 times
-        // from one spot) is given up for a made way.
+        // from one spot) is given up for a made way, and the made way kept to for FORTRESS_MADE_WAY_TICKS: the stall is
+        // counted across plans, not forgotten on the next one (F-25c6n).
         boolean stalled = fortressWalkFrom >= 0 && off > fortressWalkFrom - 2;
+        if (stalled) {
+            fortressMadeWayUntil = now + FORTRESS_MADE_WAY_TICKS;
+            KindredMod.LOGGER.info("{} fortress walk stalled {} off (set out {} off): makes a way for {} ticks (F-25c6n)", player.getName().getString(),
+                    String.format(java.util.Locale.ROOT, "%.1f", off), String.format(java.util.Locale.ROOT, "%.1f", fortressWalkFrom), FORTRESS_MADE_WAY_TICKS);
+        }
         fortressWalkFrom = -1;
-        if (!stalled && !campaign.unreachable(fortress)) {
+        BlockPos aim = fortressStand(player);
+        if (now >= fortressMadeWayUntil && aim != null && !campaign.unreachable(aim)) {
+            if (!aim.equals(fortressAim)) {
+                fortressAim = aim;
+                KindredMod.LOGGER.info("{} fortress at {}: walks to {}, a cell it saw beside the brick it saw (F-25c6n)", player.getName().getString(),
+                        fortress.toShortString(), aim.toShortString());
+            }
             fortressWalkFrom = off;
-            return Optional.of(PortalRunCampaign.goWary(fortress, 3, true, "Walk to the fortress", wanted()));
+            return Optional.of(PortalRunCampaign.goWary(aim, 3, true, "Walk to the fortress", wanted()));
         }
         BlockPos target = fortress;
+        Optional<PortalRunCampaign.Task> made = madeWayToFortress(body, feet, target);
+        // F-25c6n: a made way that has nothing to give ends the hold at once, and the walk is tried again: holding to it
+        // then only had the player wait where it stood.
+        if (made.isEmpty() && now < fortressMadeWayUntil && aim != null && !campaign.unreachable(aim)) {
+            fortressMadeWayUntil = -1;
+            KindredMod.LOGGER.info("{} fortress: no made way from {}; walks again (F-25c6n)", player.getName().getString(), feet.toShortString());
+            fortressWalkFrom = off;
+            return Optional.of(PortalRunCampaign.goWary(aim, 3, true, "Walk to the fortress", wanted()));
+        }
+        return made;
+    }
+
+    /** The made way to the fortress at {@code target}, or, with none planned from here, the explore on toward it. */
+    private Optional<PortalRunCampaign.Task> madeWayToFortress(NativePlayerBody body, BlockPos feet, BlockPos target) {
         return campaign.buildRoute(body, target, pos -> pos.getSquaredDistance(target) <= 5 * 5, false, "Make a way to the fortress")
                 .or(() -> {
                     // No way planned from here: explore on toward it.
@@ -973,6 +1011,31 @@ final class StrongholdLeg {
                     }
                     return explore(body, "a fortress");
                 });
+    }
+
+    /**
+     * F-25c6n: a cell to walk to beside the fortress's brick it saw: one of the nether bricks it has seen (its knowledge,
+     * which keeps only blocks a sight line reached) within 8 of that brick, with the two cells above it seen open from its
+     * eyes ({@link #seenOpen}), the nearest to the player. Null if none; the made way is then the way there.
+     */
+    private BlockPos fortressStand(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        return campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet,
+                        b -> b.getSquaredDistance(fortress) <= 8 * 8 && seenOpen(player, b.up()) && seenOpen(player, b.up(2)))
+                .map(BlockPos::up).orElse(null);
+    }
+
+    /**
+     * F-25c6n: whether the player sees {@code cell} open from its eyes: a sight line to the cell's middle meets nothing that
+     * collides. The cell is then known open by its own look, not read from the world unseen.
+     */
+    private static boolean seenOpen(ServerPlayerEntity player, BlockPos cell) {
+        var eye = player.getEyePos();
+        var to = net.minecraft.util.math.Vec3d.ofCenter(cell);
+        var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, to,
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;
     }
 
     /**
