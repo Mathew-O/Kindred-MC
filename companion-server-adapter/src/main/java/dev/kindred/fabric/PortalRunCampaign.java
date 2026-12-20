@@ -5022,7 +5022,8 @@ final class PortalRunCampaign {
     private Optional<Task> explore(NativePlayerBody body, String what) {
         var player = body.entity();
         // Over the void a cut leads nowhere and spends the island.
-        if (exploreStalls >= 2 && exploreHeading != null && groundBelow(player)) {
+        // F-25c6l3d: nor along a heading refused for where its walk would stop.
+        if (exploreStalls >= 2 && exploreHeading != null && groundBelow(player) && !exploreRefused.contains(exploreHeading)) {
             digDirection(exploreHeading);
             // Along the ground it stands on, never a step down: from the rim of a pit it had climbed, the step down was
             // back into the pit, and its climb out again, by turns (F-25c4an).
@@ -5458,9 +5459,64 @@ final class PortalRunCampaign {
             if (onSurface && !world.getFluidState(top.get()).isEmpty()) continue;
             BlockPos target = new BlockPos(ahead.getX(), onSurface ? top.get().getY() + 1 : player.getBlockY(), ahead.getZ());
             if (blocked(target) || unreachable(target)) continue;
+            // F-25c6l3d: judged by where its walk would stop, not by the target's column. A walk that would stop at an
+            // edge over lava, the void or a drop past a safe one leaves the player standing on that edge.
+            String edge = walkStopsAtEdge(player, exploreHeading, target);
+            if (edge != null) {
+                if (exploreRefused.add(exploreHeading)) {
+                    KindredMod.LOGGER.info("{} explore {} for {} refused: its walk would stop {} (F-25c6l3d)",
+                            player.getName().getString(), exploreHeading.asString(), what, edge);
+                }
+                continue;
+            }
+            exploreRefused.clear();
+            exploreAllRefusedTold = false;
             return Optional.of(go(target, 3, true, "Explore " + exploreHeading.asString() + " for " + what));
         }
+        if (exploreRefused.size() == 4 && !exploreAllRefusedTold) {
+            exploreAllRefusedTold = true;
+            KindredMod.LOGGER.info("{} explore for {}: every heading refused, its walks would stop at an edge; no explore (F-25c6l3d)",
+                    player.getName().getString(), what);
+        }
         return Optional.empty();
+    }
+
+    /** The headings refused this explore for where their walks would stop, each told once (F-25c6l3d). */
+    private final java.util.EnumSet<Direction> exploreRefused = java.util.EnumSet.noneOf(Direction.class);
+    private boolean exploreAllRefusedTold;
+
+    /**
+     * F-25c6l3d: where a walk along {@code heading} toward {@code target} would stop, read as {@code walkable} reads ground,
+     * cell by cell from the player's feet, no farther than the target: null if it reaches the target's distance or stops at
+     * a wall; else, where it stops at an edge whose fall on the heading's side is lava, the void, or deeper than
+     * {@link NativeNavigator#MAX_SAFE_DROP}, a phrase saying so.
+     */
+    private static String walkStopsAtEdge(ServerPlayerEntity player, Direction heading, BlockPos target) {
+        var navigator = new NativeNavigator(player.getServerWorld());
+        BlockPos at = player.getBlockPos();
+        int reach = Math.abs(heading.getOffsetX()) * Math.abs(target.getX() - at.getX()) + Math.abs(heading.getOffsetZ()) * Math.abs(target.getZ() - at.getZ());
+        for (int k = 0; k < reach; k++) {
+            BlockPos column = at.offset(heading);
+            BlockPos next = navigator.standable(column) ? column : navigator.standable(column.up()) ? column.up() : null;
+            for (int d = 1; next == null && d <= NativeNavigator.MAX_SAFE_DROP; d++) {
+                if (!navigator.passable(column.down(d - 1))) break;
+                if (navigator.standable(column.down(d))) next = column.down(d);
+            }
+            if (next != null && !navigator.hazard(next)) { at = next; continue; }
+            if (navigator.hazard(column)) return "at " + at.toShortString() + ", lava or fire ahead";
+            if (!navigator.passable(column) || !navigator.passable(column.up())) return null; // A wall: the walk stops against it.
+            int bottom = player.getServerWorld().getBottomY();
+            for (BlockPos below = column.down(); below.getY() >= bottom; below = below.down()) {
+                var fluid = player.getServerWorld().getFluidState(below);
+                if (fluid.isIn(net.minecraft.registry.tag.FluidTags.LAVA)) return "at " + at.toShortString() + ", lava " + (column.getY() - below.getY()) + " below";
+                if (!navigator.passable(below)) {
+                    int drop = column.getY() - below.getY() - 1;
+                    return drop > NativeNavigator.MAX_SAFE_DROP ? "at " + at.toShortString() + ", a drop of " + drop : null;
+                }
+            }
+            return "at " + at.toShortString() + ", over the void";
+        }
+        return null;
     }
 
     private Optional<Task> descendOrTunnel(NativePlayerBody body, int top, int target, String what) {
