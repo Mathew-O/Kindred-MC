@@ -309,7 +309,8 @@
       "dev.kindred.fabric.NativeFutilePlanGameTests",
       "dev.kindred.fabric.NativeLavafallEscapeGameTests",
       "dev.kindred.fabric.NativeFortressWalkGameTests",
-      "dev.kindred.fabric.NativeBlazeSeekSeenGameTests"
+      "dev.kindred.fabric.NativeBlazeSeekSeenGameTests",
+      "dev.kindred.fabric.NativeStairLandingGameTests"
     ]
   },
   "depends": {
