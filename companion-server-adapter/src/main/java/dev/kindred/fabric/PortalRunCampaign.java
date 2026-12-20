@@ -1240,17 +1240,15 @@ final class PortalRunCampaign {
     private long stuckTicks = STUCK_TICKS;
     private long stuckClock;
     /**
-     * The End leg's own clock (F-25c6k3), the watchdog's being off on the way to the End: the step under way (its stage and
-     * target, {@code legKey}), its best distance off, the working time with no headway and the time in a wait that is no
-     * time stuck, its once-a-wait line, and a move elsewhere begun for the leg, in the dimension it was begun in.
+     * The End leg's own clock (F-25c6k3), the watchdog's being off on the way to the End ({@link LegHeadwayClock}): the
+     * step under way, its best distance off, the working time with no headway and the time in a wait that is no time
+     * stuck; the wait's reason for its once-a-wait line, and a move elsewhere begun for the leg, in the dimension it was
+     * begun in.
      */
-    private String legKey, legWaiting;
-    private double legBest;
-    private long legClock, legWaitClock;
-    private boolean legWorking, legWaitLogged, legRelocate;
+    private final LegHeadwayClock leg = new LegHeadwayClock();
+    private String legWaiting;
+    private boolean legRelocate;
     private net.minecraft.registry.RegistryKey<net.minecraft.world.World> legRelocateWorld;
-    /** Headway for the leg's step: its target at least this much nearer than its best so far (F-25c6k3). */
-    static final double LEG_HEADWAY = 0.5;
     private long waitingLoggedFor = Long.MIN_VALUE; // F-25c4do: the spell whose "waiting" line was logged.
     private boolean lastActive;
     private int stuckLevel;
@@ -1370,10 +1368,7 @@ final class PortalRunCampaign {
         // digs, and the descent ended when the End leg is not what it is on.
         stronghold.descentHeadingBack();
         if (!endGoal() || !stronghold.active(body.entity())) stronghold.leaveDescent(body.entity().getBlockPos(), "the End leg not under way");
-        if (tick > lastTick) {
-            if (legWorking) legClock += tick - lastTick;
-            else if (legWaiting != null) legWaitClock += tick - lastTick;
-        }
+        if (tick > lastTick) leg.elapsed(tick - lastTick);
         stronghold.clearHeadway();
         rescueBody = body;
         Optional<Task> planned = plan(body, policy, tick);
@@ -1427,7 +1422,7 @@ final class PortalRunCampaign {
             if (step.isPresent()) {
                 progress = stageLabel(stage) + ": " + step.get().label();
                 lastActive = false;
-                legWorking = false;
+                leg.pass(null, 0, false);
                 return step;
             }
         }
@@ -1437,7 +1432,7 @@ final class PortalRunCampaign {
         if (holdingForRescue(body.entity())) {
             progress = stageLabel(stage) + ": asking for a way out";
             lastActive = false;
-            legWorking = false;
+            leg.pass(null, 0, false);
             return Optional.empty();
         }
         boolean active = planned.isEmpty() || !passive(planned.get());
@@ -1460,7 +1455,7 @@ final class PortalRunCampaign {
                 return away;
             }
         } else {
-            legWorking = false;
+            leg.reset();
             legWaiting = null;
             legRelocate = false;
         }
@@ -1570,11 +1565,14 @@ final class PortalRunCampaign {
 
     /**
      * The End leg's headway (F-25c6k3), under way to the End where the watchdog is off. The step the leg gave out names
-     * its stage, target and distance off ({@link StrongholdLeg#headway}); {@link #STUCK_TICKS} of working time with that
-     * distance never {@link #LEG_HEADWAY} below its best is a spell, counted and logged as the watchdog's are, and a move
-     * elsewhere is begun along where it stands, never home and never through a portal: in another dimension it ends. A
-     * wait that is no time stuck (in the portal, dug in for the night, a fight, cover) is not counted, and is logged once
-     * it passes the same time. Within reach of its portal and unable to step in, nothing else ended the walk into it.
+     * what it is getting to and how far off it is ({@link StrongholdLeg#headway}); {@link #STUCK_TICKS} of working time
+     * with that distance never {@link LegHeadwayClock#HEADWAY} below its best ({@link LegHeadwayClock}) is a spell, counted
+     * and logged as the watchdog's are, and a move elsewhere is begun along where it stands, never home and never through a
+     * portal: in another dimension it ends. Only time at the step itself counts: a step of the plan with no headway of its
+     * own (gathering for the way, a follow-up gate), a passive step (a fight, cover, rest), a task of the runtime's own in
+     * between ({@link #elsewhere()}: eating, a fight under the arbiter) and the move elsewhere pause the clock and never
+     * reset it. A wait at the step (in the portal, dug in for the night) is not counted, and is logged once it passes the
+     * same time. The walk to its portal, near (slice a) and far (slice b), had no other bound.
      */
     private Optional<Task> legHeadway(NativePlayerBody body, Optional<Task> planned, boolean nightIn, long tick) {
         var player = body.entity();
@@ -1587,7 +1585,7 @@ final class PortalRunCampaign {
                     away = Optional.empty();
                 }
                 if (away.isPresent()) {
-                    legWorking = false;
+                    leg.pass(null, 0, false);
                     legWaiting = null;
                     return away;
                 }
@@ -1598,40 +1596,31 @@ final class PortalRunCampaign {
         }
         relocate = null;
         StrongholdLeg.Headway h = stronghold.headway();
-        // A safety step or an honest wait of the campaign's own between the leg's steps (a fight, cover) holds the clock
-        // where it is; any other step without a headway of its own ends it.
-        if (h == null && planned.isPresent() && passive(planned.get())) {
-            legWorking = false;
+        // Another step of the plan (gathering for the way, a follow-up gate): the clock paused where it is, its step and
+        // best kept.
+        if (h == null) {
+            leg.pass(null, 0, false);
             legWaiting = null;
             return Optional.empty();
         }
-        String key = h == null ? null : h.stage() + " " + h.target().toShortString() + " " + world.getValue().getPath();
-        boolean waiting = h != null && (h.waiting() != null || nightIn || planned.isPresent() && passive(planned.get()));
-        if (key == null || !key.equals(legKey)) {
-            legKey = key;
-            legBest = h == null ? Double.MAX_VALUE : h.off();
-            legClock = 0;
-            legWaitClock = 0;
-            legWaitLogged = false;
-        } else if (!waiting && h.off() < legBest - LEG_HEADWAY) {
-            legBest = h.off();
-            legClock = 0;
-        }
-        legWorking = h != null && !waiting;
+        // A safety step or honest wait of the campaign's own in its place (a fight, cover, rest) is a wait: timed for its
+        // line, never counted.
+        boolean passiveStep = planned.isPresent() && passive(planned.get());
+        String key = h.stage() + " " + h.target().toShortString() + " " + world.getValue().getPath();
+        boolean waiting = h.waiting() != null || nightIn || passiveStep;
+        leg.pass(key, h.off(), waiting);
         legWaiting = !waiting ? null : h.waiting() != null ? h.waiting() : nightIn ? "dug in for the night" : planned.get().label();
-        if (legWaiting != null && !legWaitLogged && legWaitClock > stuckTicks) {
-            legWaitLogged = true;
-            KindredMod.LOGGER.info("{} leg waiting {} ticks: {} ({}, {}) (F-25c6k3)", player.getName().getString(), legWaitClock, legWaiting,
+        if (leg.waitToLog(stuckTicks)) {
+            KindredMod.LOGGER.info("{} leg waiting {} ticks: {} ({}, {}) (F-25c6k3)", player.getName().getString(), leg.waited(), legWaiting,
                     h.stage(), h.target().toShortString());
         }
-        if (legWorking && legClock > stuckTicks) {
+        if (leg.spell(stuckTicks)) {
             KindredMod.LOGGER.info("{} leg made no headway: {}, {}, {} ticks, best {} off (F-25c6k3)", player.getName().getString(), h.stage(),
-                    h.target().toShortString(), legClock, String.format(java.util.Locale.ROOT, "%.1f", legBest));
+                    h.target().toShortString(), leg.worked(), String.format(java.util.Locale.ROOT, "%.1f", leg.best()));
             stuckSpells++;
             event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
             stuckLevel++;
-            legClock = 0;
-            legBest = h.off();
+            leg.spellCounted(h.off());
             digger.forgetTunnelled();
             relocateFor(stuckLevel, false);
             legRelocate = true;
@@ -1642,6 +1631,18 @@ final class PortalRunCampaign {
         }
         return Optional.empty();
     }
+
+    /**
+     * A task of the runtime's own was dispatched instead of the plan's (eating, a fight, a survival step under the
+     * arbiter), or the plan's task was stopped for a fight: the time since the last pass is not the leg's step's
+     * (F-25c6k3). Called from {@link PlayerRuntime} and {@link #taskInterrupted}.
+     */
+    void elsewhere() {
+        leg.elsewhere();
+    }
+
+    /** The leg's clock, for the fixtures (F-25c6k3). */
+    LegHeadwayClock legClockForTest() { return leg; }
 
     /** How far above its feet a move elsewhere goes when the plan's own step was a climb up (F-25c4do1). */
     static final int RELOCATE_RISE = 24;
@@ -10378,6 +10379,7 @@ final class PortalRunCampaign {
 
     /** Work stopped for a fight is not a failed target; plan again without counting it. */
     void taskInterrupted(Task task) {
+        leg.elsewhere();
         progress = "Interrupted: " + (task == null ? "work" : task.label());
     }
 

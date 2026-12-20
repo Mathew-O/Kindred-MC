@@ -223,6 +223,75 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
     }
 
     /**
+     * A lit portal twenty off on its own level, inside a closed shell it can never get into (F-25c6k3, slice b): the walk
+     * to it, its 96-block legs and its made ways, comes to a stop at the shell's wall ten off, past the walk into the
+     * portal's reach, and before F-25c6k3's slice b nothing ended it. On the way to the End the campaign's watchdog is off
+     * and the far walk had no bound of its own; now the leg's headway clock ({@link LegHeadwayClock}) counts it. What it
+     * asks for: a stuck spell, counted where the metrics see it, within {@link PortalRunCampaign#STUCK_TICKS} and some of
+     * the goal's start, and never across. STAGED: the shell is barrier, which nothing may dig or earn, closed all round:
+     * floor, walls and roof, so neither a pillar nor a dig gets in.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalShelled", tickLimit = 9000)
+    public void aFarPortalItCanNeverReachStillEndsInAStuckSpell(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        BlockPos[] origin = new BlockPos[1];
+        int[] spellsBefore = {-1};
+        int[] ticks = new int[1];
+        double[] nearest = {Double.MAX_VALUE};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Shelled"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    BlockPos o = origin[0] = f.player().getBlockPos().up(105).toImmutable();
+                    FixtureGround.keep(context, new BlockPos(o.getX() - 6, o.getY() - 8, o.getZ() - 14), new BlockPos(o.getX() + 34, o.getY() + 10, o.getZ() + 14));
+                    for (int x = -6; x <= 34; x++) for (int z = -14; z <= 14; z++) {
+                        for (int y = o.getY() - 6; y <= o.getY() - 1; y++) world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.STONE.getDefaultState());
+                        for (int y = o.getY(); y <= o.getY() + 10; y++) world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.AIR.getDefaultState());
+                    }
+                    BlockPos frame = new BlockPos(o.getX() + 20, o.getY() - 1, o.getZ() - 2);
+                    litFrame(world, frame);
+                    // The shell: a hollow box of barrier round the portal, its faces at x 11 and 29, z -10 and 9, y -7 and 8.
+                    var barrier = Blocks.BARRIER.getDefaultState();
+                    for (int x = 11; x <= 29; x++) for (int z = -10; z <= 9; z++) for (int y = -7; y <= 8; y++) {
+                        if (x == 11 || x == 29 || z == -10 || z == 9 || y == -7 || y == 8) world.setBlockState(o.add(x, y, z), barrier);
+                    }
+                    var site = new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1));
+                    stage(context, f, o, site);
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On the surface"))
+                .createAndAdd(() -> {
+                    spellsBefore[0] = f.runtime.campaignForTest(f.id).stuckSpells();
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    // At the batch's tick limit its body is taken away before this last pass: a failure, not a crash.
+                    context.assertTrue(player != null, "Its body still there, " + ticks[0] + " ticks after the goal");
+                    ticks[0]++;
+                    BlockPos foot = origin[0].add(20, 0, -1);
+                    nearest[0] = Math.min(nearest[0], Math.sqrt(player.getBlockPos().getSquaredDistance(foot)));
+                    context.assertTrue(player.getServerWorld().getRegistryKey() != World.NETHER, "Never across: the shell is closed");
+                    context.assertTrue(f.runtime.campaignForTest(f.id).stuckSpells() > spellsBefore[0],
+                            "A stuck spell, bounded, within " + (PortalRunCampaign.STUCK_TICKS + 2400) + " ticks of the goal: " + ticks[0] + " so far, nearest "
+                                    + String.format(java.util.Locale.ROOT, "%.1f", nearest[0]) + ", at " + player.getBlockPos().subtract(origin[0]).toShortString()
+                                    + " - " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(ticks[0] <= PortalRunCampaign.STUCK_TICKS + 2400, "Within the bound: " + ticks[0] + " ticks");
+                    context.assertTrue(nearest[0] > 6, "Never within the walk into the portal's reach: the far walk's spell, nearest "
+                            + String.format(java.util.Locale.ROOT, "%.1f", nearest[0]));
+                    context.assertTrue(f.player().getServerWorld().getRegistryKey() != World.NETHER, "Never across");
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /**
      * The sealed scene, its chamber's floor {@code depth} below the surface, the player {@code name}; the chamber tight, or
      * {@code wide}. Its staircases' heading is set to west before the goal, and must be west again once it is across: the
      * descent's ring heading is put back, never left for the stronghold's own descent or a later dig (the lead's review).

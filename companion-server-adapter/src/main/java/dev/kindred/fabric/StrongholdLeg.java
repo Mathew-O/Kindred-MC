@@ -585,6 +585,9 @@ final class StrongholdLeg {
 
     private Headway headway;
 
+    /** The walk to its portal's stage name for the leg's clock and its line (F-25c6k3): near and far alike. */
+    static final String WALK_TO_PORTAL = "the walk to the portal";
+
     /** The step's headway on this pass, or null when the step given out has none (F-25c6k3). */
     Headway headway() { return headway; }
 
@@ -630,6 +633,9 @@ final class StrongholdLeg {
         double off = Math.sqrt(feet.getSquaredDistance(portal));
         int below = feet.getY() - portal.getY();
         double across = Math.hypot(feet.getX() - portal.getX(), feet.getZ() - portal.getZ());
+        // Its headway, near or far, its dig down and its made ways included, is the portal's foot getting nearer (F-25c6k3,
+        // slices a and b): one clock for the walk to this portal on both sides of PORTAL_NEAR.
+        headway = new Headway(WALK_TO_PORTAL, portal.toImmutable(), off, null);
         // Another portal than its memory is about: the descent toward the old one ends, and the rest is forgotten (F-25c6k).
         if (!portal.equals(approachPortal)) {
             if (descentPortal != null) endPortalDescent(player, feet, "left the descent: its portal is now " + portal.toShortString());
@@ -671,9 +677,8 @@ final class StrongholdLeg {
         // rather than dig its way out to the portal in the dark. With the legs at night, a player sealed in five below
         // its portal dug out to it and back, and the night shelter's fixture (F-25c4bx) failed in the suite (F-35c1).
         if (off <= PORTAL_NEAR || campaign.dugInForTheNight(player)) {
-            // Its headway is the portal getting nearer, its ways into it made included (F-25c6k3): within reach and unable
-            // to step in, no other bound ends this.
-            headway = new Headway("walk into the portal", portal.toImmutable(), off, campaign.dugInForTheNight(player) ? "dug in for the night" : null);
+            // Within reach and unable to step in, no other bound ends this (F-25c6k3): dug in for the night it is a wait.
+            if (campaign.dugInForTheNight(player)) headway = new Headway(WALK_TO_PORTAL, portal.toImmutable(), off, "dug in for the night");
             portalWalkFrom = -1;
             madeWayFrom = -1;
             // At the foot of its own stair down to the portal, a walk into it that got it no nearer is followed by a way

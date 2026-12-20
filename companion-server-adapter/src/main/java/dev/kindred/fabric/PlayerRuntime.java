@@ -2025,6 +2025,8 @@ final class PlayerRuntime {
         }
         int res = dispatchNativeTask(nativeActor(source), entry, skill, arguments, false);
         if (res == 1) {
+            // Not the End leg's step's time (F-25c6k3).
+            if (entry.campaign != null) entry.campaign.elsewhere();
             // A direct request holds autonomous selection briefly so the requester sees its own outcome.
             entry.manualHoldUntilTick = server.getTicks() + MANUAL_COMMAND_HOLD_TICKS;
             feedback(source, "Requested " + skill + "; no work begins before durable paid admission.");
@@ -8375,6 +8377,8 @@ final class PlayerRuntime {
                     entry.activeCampaignTask = res == 1 ? entry.campaignTasks.get(chosen.id()) : null;
                     if (entry.activeCampaignTask != null && entry.campaign != null && entry.nativeBody != null && entry.nativeBody.connected())
                         entry.campaign.taskStarted(entry.activeCampaignTask, entry.nativeBody.entity());
+                    // A task of its own in the plan's place (eating, a fight, a survival step): not the End leg's step's time (F-25c6k3).
+                    if (res == 1 && entry.activeCampaignTask == null && entry.campaign != null) entry.campaign.elsewhere();
                     entry.activeBuildTask = res == 1 ? entry.buildTasks.get(chosen.id()) : null;
                     if (res != 1 && (entry.build != null || entry.ranch != null || entry.field != null) && entry.buildTasks.containsKey(chosen.id())) {
                         var refusedTask = entry.buildTasks.get(chosen.id());
@@ -16218,6 +16222,7 @@ final class PlayerRuntime {
         // An offer it made is its own task (E-53), the same recorded toss; anything else is the asker's, as the command is.
         int started = offered ? dispatchNativeTask(null, entry, "native_toss", arguments, true) : nativeTask(source, target, "native_toss", arguments);
         if (offered && started != 1) reject(source, entry.blocker);
+        if (started == 1 && entry.campaign != null) entry.campaign.elsewhere(); // Not the End leg's step's time (F-25c6k3).
         if (started == 1) {
             entry.trust.tossed(to.getUuid(), tossed, now);
             // Given once picked up, not when tossed: a dropped stack is not a gift received (E-22a).
