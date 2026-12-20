@@ -68,7 +68,7 @@ public final class NativeConversationGameTests implements FabricGameTest {
         }
 
         void hear() {
-            t.f.runtime.heardForFixtures((player, text) -> t.heard.add(new NativeVoiceGameTests.Heard(player.getUuid(), text.getString(), NativeVoiceGameTests.Talk.now())));
+            t.f.runtime.heardForFixtures((player, text) -> t.heard.add(new NativeVoiceGameTests.Heard(player.getUuid(), text.getString(), NativeVoiceGameTests.Talk.now(t.f.runtime))));
         }
 
         PeerTalk talk() { return t.f.runtime.peerTalkForFixtures(); }
@@ -92,7 +92,7 @@ public final class NativeConversationGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     p.hear();
                     far[0] = p.t.player(context, new Vec3d(43.5, 2, 3.5), 270);
-                    NativeVoiceGameTests.Talk.waitFor(1_200); // A turn of the lane: they have been seen together.
+                    NativeVoiceGameTests.Talk.waitFor(f.runtime, 1_200); // A turn of the lane: they have been seen together.
                 })
                 .createAndAdd(() -> {
                     if (!staged[0]) {
@@ -131,7 +131,7 @@ public final class NativeConversationGameTests implements FabricGameTest {
                     p.hear();
                     Vec3d off = context.getAbsolute(new Vec3d(43.5, 2, 3.5));
                     p.t.owner.refreshPositionAndAngles(off.x, off.y, off.z, 0, 0);
-                    NativeVoiceGameTests.Talk.waitFor(1_200);
+                    NativeVoiceGameTests.Talk.waitFor(f.runtime, 1_200);
                 })
                 .createAndAdd(() -> {
                     if (!staged[0]) {
@@ -144,7 +144,7 @@ public final class NativeConversationGameTests implements FabricGameTest {
                             "Both noted the meeting: " + echoKnows + " / " + solKnows);
                 })
                 .createAndAdd(() -> {
-                    NativeVoiceGameTests.Talk.waitFor(2_000);
+                    NativeVoiceGameTests.Talk.waitFor(f.runtime, 2_000);
                     context.assertTrue(p.talk().linesSaid() == 0 && p.talk().talksUnderWay() == 0, "Nothing said: " + p.talk().saidForFixtures());
                     context.assertTrue(p.t.heard.stream().noneMatch(h -> h.text().startsWith("[Kindred] Echo: ") && !h.text().contains("test-mock-player")
                             || h.text().startsWith("[Kindred] Sol: ") && !h.text().contains("test-mock-player")), "No talk heard: " + p.t.heard);
@@ -181,7 +181,7 @@ public final class NativeConversationGameTests implements FabricGameTest {
                             "fixture:blow:echo", "fixture", at);
                     context.assertTrue(f.runtime.rapportForFixtures(p.echo).orElseThrow().standing(p.sol).band().equals("cool")
                             && f.runtime.rapportForFixtures(p.sol).orElseThrow().standing(p.echo).band().equals("cool"), "Each cool with the other");
-                    NativeVoiceGameTests.Talk.waitFor(1_200); // A turn of the lane: they have been seen together.
+                    NativeVoiceGameTests.Talk.waitFor(f.runtime, 1_200); // A turn of the lane: they have been seen together.
                 })
                 .createAndAdd(() -> {
                     p.talk().apartForFixtures(p.echo, p.sol, Conversation.APART_MILLIS + 60_000); // Staged: ten minutes apart.
