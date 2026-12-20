@@ -123,8 +123,8 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
     /**
      * A blaze spawner by the fortress whose blazes never come: STAGED, the spawner (of blazes) set in a solid cap of
      * barrier {@value #CAP} each way round it, so no blaze has room to come out, and written into its knowledge as seen
-     * ({@code WorldKnowledge.remember}), the cap cutting every sight line. The hall's shell is nether bricks, the fortress
-     * it is by. Asked: a stuck spell in the fight for blaze rods within {@link #FIRST} ticks of the scene; then, two more
+     * ({@code WorldKnowledge.remember}), the cap cutting every sight line. The hall's floor is nether bricks, the fortress
+     * it is by; its walls and roof barrier. Asked: a stuck spell in the fight for blaze rods within {@link #FIRST} ticks of the scene; then, two more
      * clocks, that one spell only, the spawner set aside once, one move elsewhere, no wait by it again.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fightForRodsSpawner", tickLimit = TICKS)
@@ -140,10 +140,14 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     ServerWorld nether = player.getServerWorld();
-                    BlockPos feet = at[0] = NetherHall.build(context, player, SPAWNER_HALL, SPAWNER_ROOF, 1, Blocks.NETHER_BRICKS.getDefaultState(),
+                    // A barrier hall, closed: in one run of five a hall walled in nether bricks was dug out of, and the walk
+                    // back to its bricks as a fortress earned a spell of slice c's own. Its floor nether bricks (the fortress
+                    // it is by), over a layer of barrier.
+                    BlockPos feet = at[0] = NetherHall.build(context, player, SPAWNER_HALL, SPAWNER_ROOF, 2, Blocks.BARRIER.getDefaultState(),
                             // The cap: every cell within CAP of the spawner, from the floor up, barrier (STAGED).
                             (x, y, z) -> y >= 0 && y <= 1 + CAP && Math.abs(x - SPAWNER_OFF) <= CAP && Math.abs(z) <= CAP
-                                    ? Blocks.BARRIER.getDefaultState() : null, false);
+                                    ? Blocks.BARRIER.getDefaultState()
+                                    : y == -1 && Math.abs(x) <= SPAWNER_HALL && Math.abs(z) <= SPAWNER_HALL ? Blocks.NETHER_BRICKS.getDefaultState() : null, false);
                     BlockPos spawner = at[1] = feet.add(SPAWNER_OFF, 1, 0);
                     nether.setBlockState(spawner, Blocks.SPAWNER.getDefaultState());
                     if (nether.getBlockEntity(spawner) instanceof MobSpawnerBlockEntity be) be.setEntityType(EntityType.BLAZE, nether.getRandom());
