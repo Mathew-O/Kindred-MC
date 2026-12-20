@@ -53,5 +53,20 @@ Environment: Linux, JDK 21, Minecraft 1.21.1 and Fabric as the manifest pins. Ru
   that point still counts as an end, as the headings already did before this change.
 - **The target cell.** The target is the shore's cell at the feet's own level (stone here). The move's walk takes it from
   there, as for any other move target.
-- **No corpus gate.** The change acts only when every heading is water it saw and there is no home, a case the corpus does
-  not reach. The fixture is its evidence.
+- **No corpus gate, at the lead's word (2026-12-20).** The corpus never reaches the branch the change acts in.
+  - In the three full runs of the gate-main-8d5faef8 baseline (`claude/corpus-data-gate-main-8d5faef8-1220` @ 38f38225,
+    `results-1/2/3.log.gz`, about 86,000 lines each), the counts by `zcat … | grep -c` are:
+
+    | Line | Run 1 | Run 2 | Run 3 |
+    | --- | --- | --- | --- |
+    | "every heading toward water it saw" (any form) | 0 | 0 | 0 |
+    | any "F-25c4do1:" line | 0 | 0 | 0 |
+    | moves elsewhere ("Goal made no progress for") | 7 | 8 | 9 |
+
+  - So every move took its first heading at its own level. The changed branch was never reached; the fixture is its
+    evidence.
+- **`waterEnd` reads only what it saw.** Its one read is `knowledge.seenWaterColumn(at)`.
+  - `WorldKnowledge.seenWaterColumn` (line 216) calls `Sight.seenWaterColumn` (companion-core `route/Sight.java`, line 497):
+    `waterColumns.contains(column(x, z))`, the water columns its sight recorded.
+  - No block of the world is read. A column never seen is "not seen as water", as Sight's own note says, the same rule
+    the headings use.
