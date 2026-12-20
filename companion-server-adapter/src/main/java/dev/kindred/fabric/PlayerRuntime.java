@@ -16821,7 +16821,14 @@ final class PlayerRuntime {
                 + ". Try /companion follow, /companion stay, or /companion stop.");
     }
 
+    /** A dig down to its portal open ends with its goal's work (F-25c6k; the lead's review): its staircases' heading put back. */
+    private static void leavePortalDescent(Entry entry, String why) {
+        if (entry.campaign == null) return;
+        entry.campaign.stronghold().leaveDescent(entry.nativeBody == null ? null : entry.nativeBody.entity().getBlockPos(), why);
+    }
+
     private void halt(Entry entry, Actor actor, String reason) {
+        leavePortalDescent(entry, "stopped (" + reason + ")");
         expiredDropLost(entry, "was stopped (" + reason + ")");
         ++entry.generation;
         entry.pendingConnection = null;
@@ -21691,6 +21698,7 @@ final class PlayerRuntime {
 
     /** The goal set and work toward it begun at once, whoever asked: a command, or a race starting (M-03a). */
     private void beginGoal(Entry entry, dev.kindred.core.survival.SurvivalGoal goal) {
+        leavePortalDescent(entry, "the goal set to " + goal.label());
         entry.goal = goal;
         entry.goalChosen = true;
         // Portal travel is the goal's to allow, a step at a time (campaignCandidates); a new goal starts without it.
