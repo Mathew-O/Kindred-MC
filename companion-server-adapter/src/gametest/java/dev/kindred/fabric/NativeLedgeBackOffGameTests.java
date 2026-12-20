@@ -211,7 +211,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
     /** The ground each case stands on: see {@link #stand}. */
     enum Stand { LEDGE, FLOOR, BRIDGE, CATWALK, OPEN, PASTMOB, BRIDGE5, DEADEND }
 
-    private static void run(TestContext context, String name, EntityType<? extends MobEntity> type, Stand ground, int health) {
+    static void run(TestContext context, String name, EntityType<? extends MobEntity> type, Stand ground, int health) {
         boolean drop = ground != Stand.OPEN;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> steps = watch(context, "ledge" + name, name);
