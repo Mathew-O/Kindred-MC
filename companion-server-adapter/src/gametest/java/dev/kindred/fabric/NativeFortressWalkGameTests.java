@@ -32,7 +32,7 @@ public final class NativeFortressWalkGameTests implements FabricGameTest {
      * every call so the stall was never counted. STAGED: the player crosses into the Nether through a lit portal on its
      * own End goal (stocked for it, as {@link NativeStrongholdGameTests#stockedForTheNether} stocks it: 64 cobblestone for
      * a bridge); there, in cleared air, it is set (the setting STAGED) on netherrack (x -6..3, z -6..6) at its end of a
-     * trench of lava four wide (x 4..7) with netherrack beyond it (x 8..38), and a wall of nether bricks three high at x 34 (past
+     * trench of lava six wide (x 4..9, too wide to jump, so only a made way crosses it) with netherrack beyond it (x 10..38), and a wall of nether bricks three high at x 34 (past
      * the 24 blocks within which the blaze stage walks to bricks itself)
      * (z -2..2), whose nearest brick has brick above it. Day, no mobs. Watches 1000 ticks: fails if its steps turn between
      * "Walk to the fortress" and "Make a way to the fortress" more than {@link #MAX_TURNS} times. Logs the turns, the
@@ -102,8 +102,8 @@ public final class NativeFortressWalkGameTests implements FabricGameTest {
 
     /**
      * The stand round {@code p}, the player's feet (STAGED, in the Nether): air cleared over x -8..40, z -10..10, from 3
-     * below to 8 above, netherrack 2 below throughout; the floor netherrack at x -6..3 and x 8..38 (z -6..6), lava in the
-     * floor's place at x 4..7; nether bricks at x 34, z -2..2, from the floor's level up three. With {@code build} false
+     * below to 8 above, netherrack 2 below throughout; the floor netherrack at x -6..3 and x 10..38 (z -6..6), lava in the
+     * floor's place at x 4..9; nether bricks at x 34, z -2..2, from the floor's level up three. With {@code build} false
      * the chunks are let go.
      */
     private static void stand(ServerWorld world, BlockPos p, boolean build) {
@@ -115,8 +115,8 @@ public final class NativeFortressWalkGameTests implements FabricGameTest {
             boolean span = Math.abs(dz) <= 6;
             var state = Blocks.AIR.getDefaultState();
             if (dy == -2 || dy == -3) state = Blocks.NETHERRACK.getDefaultState();
-            else if (dy == -1 && span && (dx >= -6 && dx <= 3 || dx >= 8 && dx <= 38)) state = Blocks.NETHERRACK.getDefaultState();
-            else if (dy == -1 && span && dx >= 4 && dx <= 7) state = Blocks.LAVA.getDefaultState();
+            else if (dy == -1 && span && (dx >= -6 && dx <= 3 || dx >= 10 && dx <= 38)) state = Blocks.NETHERRACK.getDefaultState();
+            else if (dy == -1 && span && dx >= 4 && dx <= 9) state = Blocks.LAVA.getDefaultState();
             else if (dx == 34 && Math.abs(dz) <= 2 && dy >= 0 && dy <= 2) state = Blocks.NETHER_BRICKS.getDefaultState();
             world.setBlockState(at, state);
         }

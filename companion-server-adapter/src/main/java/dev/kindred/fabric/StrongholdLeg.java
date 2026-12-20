@@ -702,6 +702,20 @@ final class StrongholdLeg {
             return Optional.of(PortalRunCampaign.goWary(aim, 3, true, "Walk to the fortress", wanted()));
         }
         BlockPos target = fortress;
+        Optional<PortalRunCampaign.Task> made = madeWayToFortress(body, feet, target);
+        // F-25c6n: a made way that has nothing to give ends the hold at once, and the walk is tried again: holding to it
+        // then only had the player wait where it stood.
+        if (made.isEmpty() && now < fortressMadeWayUntil && aim != null && !campaign.unreachable(aim)) {
+            fortressMadeWayUntil = -1;
+            KindredMod.LOGGER.info("{} fortress: no made way from {}; walks again (F-25c6n)", player.getName().getString(), feet.toShortString());
+            fortressWalkFrom = off;
+            return Optional.of(PortalRunCampaign.goWary(aim, 3, true, "Walk to the fortress", wanted()));
+        }
+        return made;
+    }
+
+    /** The made way to the fortress at {@code target}, or, with none planned from here, the explore on toward it. */
+    private Optional<PortalRunCampaign.Task> madeWayToFortress(NativePlayerBody body, BlockPos feet, BlockPos target) {
         return campaign.buildRoute(body, target, pos -> pos.getSquaredDistance(target) <= 5 * 5, false, "Make a way to the fortress")
                 .or(() -> {
                     // No way planned from here: explore on toward it.
