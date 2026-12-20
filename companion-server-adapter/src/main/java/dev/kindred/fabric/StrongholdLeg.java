@@ -524,6 +524,11 @@ final class StrongholdLeg {
     private BlockPos descentPortal;
     private net.minecraft.registry.RegistryKey<World> descentDimension;
     private BlockPos descentStart;
+    /**
+     * The heading its staircases dug along before this descent turned them round the portal (F-25c6k): put back when the
+     * descent ends, however it ends, so the stronghold's own descent and every later dig go on as they would have.
+     */
+    private Direction headingBeforeDescent;
     /** Its digs down to {@link #approachPortal} refused, and whether that portal's descent is given up (F-25c6k). */
     private int descentRefusals;
     private boolean descentGivenUp;
@@ -631,7 +636,8 @@ final class StrongholdLeg {
                     makingWayInto = false;
                     dugToPortalWalkFrom = 0;
                 } else {
-                    boolean intoStalled = dugToPortalWalkFrom > 0 && off > dugToPortalWalkFrom - 1;
+                    // A block and a half off or less, the walk in is one step: never a stall for a way to be made.
+                    boolean intoStalled = dugToPortalWalkFrom > 0 && off > 1.5 && off > dugToPortalWalkFrom - 1;
                     if (intoStalled && madeWaysInto < MAX_MADE_WAY_INTO) {
                         madeWaysInto++;
                         makingWayInto = true;
@@ -671,8 +677,10 @@ final class StrongholdLeg {
         boolean wayFutile = madeWayFrom >= 0 && off > madeWayFrom - 2;
         madeWayFrom = off;
         if (wayFutile && overworld(player) && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && !descentGivenUp) {
+            Direction before = campaign.digHeading();
             Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), headingDown(feet, portal), DIG_TO_PORTAL);
             if (down.isPresent()) {
+                headingBeforeDescent = before;
                 descentPortal = portal;
                 descentDimension = player.getServerWorld().getRegistryKey();
                 descentStart = feet;
@@ -682,6 +690,7 @@ final class StrongholdLeg {
                         String.format(java.util.Locale.ROOT, "%.1f", across));
                 return down;
             }
+            campaign.digHeading(before);
             KindredMod.LOGGER.info("{} dig down to the portal: not begun at {}, refused ({}); the made way as before (F-25c6k)",
                     player.getName().getString(), feet.toShortString(), campaign.digRefusal());
             descentRefused(player, portal);
@@ -723,6 +732,8 @@ final class StrongholdLeg {
         descentPortal = null;
         descentDimension = null;
         descentStart = null;
+        if (headingBeforeDescent != null) campaign.digHeading(headingBeforeDescent);
+        headingBeforeDescent = null;
     }
 
     private Optional<PortalRunCampaign.Task> fight(ServerPlayerEntity player, Class<? extends LivingEntity> type, double range, String label) {

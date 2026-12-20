@@ -5489,6 +5489,15 @@ final class PortalRunCampaign {
         return digger.digDown(dig(body), targetY, label);
     }
 
+    /** The heading its staircases and tunnels dig along, to put back after a dig that turned it (F-25c6k). */
+    Direction digHeading() {
+        return digDirection();
+    }
+
+    void digHeading(Direction heading) {
+        digDirection(heading);
+    }
+
     /** As {@link #digDown(NativePlayerBody, int, String)}, its staircase turned {@code heading} first (F-25c6k: down beside a portal). */
     Optional<Task> digDownToward(NativePlayerBody body, int targetY, Direction heading, String label) {
         digDirection(heading);

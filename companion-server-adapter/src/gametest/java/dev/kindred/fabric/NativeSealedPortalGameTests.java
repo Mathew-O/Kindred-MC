@@ -113,7 +113,16 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
     /** Forty-eight straight down through sealed stone: dug down to and entered, into the Nether. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortal", tickLimit = 6000)
     public void aLitPortalStraightBelowWithNoWayDownIsDugToAndEntered(TestContext context) {
-        sealed(context, "Sinker", DEPTH);
+        sealed(context, "Sinker", DEPTH, false);
+    }
+
+    /**
+     * The first sealed scene's wider chamber (five across, seven along, six high), kept beside the tight one so both shapes
+     * are covered: its open height is a drop no step down takes, so the staircase must stay off it, on its ring.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalWide", tickLimit = 6000)
+    public void aLitPortalStraightBelowInAWideChamberIsDugToAndEntered(TestContext context) {
+        sealed(context, "Delver", DEPTH, true);
     }
 
     /**
@@ -123,11 +132,15 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalShallow", tickLimit = 3000)
     public void aLitPortalJustPastTheTriggerBelowIsDugToItsLevelAndEntered(TestContext context) {
-        sealed(context, "Shallow", SHALLOW);
+        sealed(context, "Shallow", SHALLOW, false);
     }
 
-    /** The sealed scene, its chamber's floor {@code depth} below the surface, the player {@code name}. */
-    private static void sealed(TestContext context, String name, int depth) {
+    /**
+     * The sealed scene, its chamber's floor {@code depth} below the surface, the player {@code name}; the chamber tight, or
+     * {@code wide}. Its staircases' heading is set to west before the goal, and must be west again once it is across: the
+     * descent's ring heading is put back, never left for the stronghold's own descent or a later dig (the lead's review).
+     */
+    private static void sealed(TestContext context, String name, int depth, boolean wide) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] origin = new BlockPos[1];
         StringBuilder trace = new StringBuilder();
@@ -150,7 +163,9 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
                     }
                     // The chamber, sealed: no stair, shaft or tunnel to it. As tight as a cast frame's pit: the frame's own
                     // length and height, with a column to stand in on either side of it.
-                    for (int x = 0; x <= 2; x++) for (int z = -2; z <= 1; z++) for (int y = floor; y <= floor + 4; y++) {
+                    // The wide one, the first scene's: five across, seven along, six high, on a stone floor.
+                    int x0 = wide ? -1 : 0, x1 = wide ? 3 : 2, z0 = wide ? -3 : -2, z1 = wide ? 3 : 1, top = wide ? 5 : 4;
+                    for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) for (int y = floor; y <= floor + top; y++) {
                         world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.AIR.getDefaultState());
                     }
                     // The frame across the chamber at x 1, lit; its portal one east of the column under the player.
@@ -163,6 +178,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
                     // out at Y 3 of 0 and the goal went back to its Prepare stage for a spare (F-25c6k's evidence).
                     f.player().getInventory().setStack(1, new ItemStack(Items.IRON_PICKAXE));
                     f.player().getInventory().setStack(2, new ItemStack(Items.IRON_PICKAXE));
+                    f.runtime.campaignForTest(f.id).digHeading(Direction.WEST);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On the surface"))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
@@ -181,6 +197,8 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var record = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
                     context.assertTrue(record == null || record.state() != ActionRecord.State.UNCERTAIN, "No uncertain action: " + record);
+                    var heading = f.runtime.campaignForTest(f.id).digHeading();
+                    context.assertTrue(heading == Direction.WEST, "Its staircases' heading put back after the descent: west, not " + heading);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
