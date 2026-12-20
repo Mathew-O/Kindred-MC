@@ -3157,6 +3157,8 @@ final class PlayerRuntime {
 
     /** How long no tactical step back is offered after one got nowhere (F-25c4dh9): the rested gate's own 5 s. */
     static final int TACTICAL_RETREAT_HOLD_TICKS = 100;
+    /** How long the side a step back got nowhere on, and its opposite, are set aside while it stays there (F-25c4dh9). */
+    static final int RETREAT_ASIDE_TICKS = 600;
 
     static String findBestEscapeDirection(ServerPlayerEntity player, Vec3d threatPos) {
         return findBestEscapeDirection(player, threatPos, 0);
@@ -3168,6 +3170,11 @@ final class PlayerRuntime {
      * as well as the distance (E-39i, {@link dev.kindred.core.tactics.BlastExposure}), the farther where two are alike.
      */
     static String findBestEscapeDirection(ServerPlayerEntity player, Vec3d threatPos, double power) {
+        return findBestEscapeDirection(player, threatPos, power, java.util.Set.of());
+    }
+
+    /** As {@link #findBestEscapeDirection(ServerPlayerEntity, Vec3d, double)}, never one of {@code aside} (F-25c4dh9). */
+    static String findBestEscapeDirection(ServerPlayerEntity player, Vec3d threatPos, double power, java.util.Set<String> aside) {
         var world = player.getServerWorld();
         BlockPos feetPos = player.getBlockPos();
         String[] dirs = new String[]{"north", "south", "east", "west"};
@@ -3176,6 +3183,7 @@ final class PlayerRuntime {
         double maxDistSq = -1.0;
 
         for (int d = 0; d < 4; d++) {
+            if (aside.contains(dirs[d])) continue;
             BlockPos targetFeet = adj[d];
             BlockPos targetGround = targetFeet.down();
             if (!world.isChunkLoaded(targetFeet) || !world.isInBuildLimit(targetFeet.up()) || !world.getWorldBorder().contains(targetFeet)) continue;
@@ -4232,7 +4240,10 @@ final class PlayerRuntime {
                                 "slot", String.valueOf(weaponSlot))));
                     }
                 } else if (seq.containsStep(dev.kindred.core.tactics.ActionStep.RETREAT_TO_SAFE_CORRIDOR)) {
-                    String escapeDir = findBestEscapeDirection(player, null);
+                    // Not the side a step back from here got nowhere on, nor the side opposite it (F-25c4dh9).
+                    boolean asideHere = server.getTicks() < entry.retreatAsideUntil && entry.retreatAsideFrom != null
+                            && entry.retreatAsideFrom.getManhattanDistance(player.getBlockPos()) <= 1;
+                    String escapeDir = findBestEscapeDirection(player, null, 0, asideHere ? entry.retreatAside : java.util.Set.of());
                     // One step back, then reassess: retreating again at once from a mob that is not pressing in
                     // walks the player away forever. Only fresh damage justifies another step straight away.
                     boolean rested = server.getTicks() - entry.lastTacticalRetreatTick >= 100 || player.hurtTime > 0;
@@ -9127,8 +9138,19 @@ final class PlayerRuntime {
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.tacticalRetreatTaskId)
                 && entry.runner.reason().filter(r -> r.startsWith("Retreat no headway") || r.startsWith("Retreat left its level")).isPresent()) {
             entry.tacticalRetreatHeldUntil = server.getTicks() + TACTICAL_RETREAT_HOLD_TICKS;
-            KindredMod.LOGGER.info("{} steps back no more for {} ticks: {}", entry.data.displayName(), TACTICAL_RETREAT_HOLD_TICKS,
-                    entry.runner.reason().orElse(""));
+            String side = entry.skillArgs == null ? null : entry.skillArgs.get("direction");
+            var feet = entry.nativeBody == null || entry.nativeBody.entity() == null ? null : entry.nativeBody.entity().getBlockPos();
+            if (side != null && feet != null) {
+                if (entry.retreatAsideFrom == null || entry.retreatAsideFrom.getManhattanDistance(feet) > 1
+                        || server.getTicks() >= entry.retreatAsideUntil) entry.retreatAside.clear();
+                entry.retreatAside.add(side);
+                String opposite = switch (side) { case "north" -> "south"; case "south" -> "north"; case "east" -> "west"; case "west" -> "east"; default -> side; };
+                entry.retreatAside.add(opposite);
+                entry.retreatAsideFrom = feet;
+                entry.retreatAsideUntil = server.getTicks() + RETREAT_ASIDE_TICKS;
+            }
+            KindredMod.LOGGER.info("{} steps back no more for {} ticks, to tick {}, nor {} from here: {}", entry.data.displayName(), TACTICAL_RETREAT_HOLD_TICKS,
+                    entry.tacticalRetreatHeldUntil, entry.retreatAside, entry.runner.reason().orElse(""));
         }
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.waterEscapeTaskId)) {
             entry.waterEscapeRetryTick = server.getTicks() + 200; // That shore is out of reach; try again in a while.
@@ -20583,6 +20605,10 @@ final class PlayerRuntime {
         private long lastTacticalRetreatTick = Long.MIN_VALUE / 2;
         /** Until when no tactical step back is offered, one having got nowhere (F-25c4dh9). */
         private long tacticalRetreatHeldUntil = Long.MIN_VALUE / 2;
+        /** The sides a tactical step back from {@link #retreatAsideFrom} is not taken, and until when (F-25c4dh9). */
+        private final java.util.Set<String> retreatAside = new java.util.TreeSet<>();
+        private BlockPos retreatAsideFrom;
+        private long retreatAsideUntil = Long.MIN_VALUE / 2;
         private UUID barricadeTaskId;
         private long lastBarricadeTick = Long.MIN_VALUE / 2;
         private boolean nativePending;
