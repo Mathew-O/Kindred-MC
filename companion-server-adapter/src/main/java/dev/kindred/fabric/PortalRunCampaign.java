@@ -8254,6 +8254,33 @@ final class PortalRunCampaign {
      * is kept and the marker says so. {@code kind} is "heading" or "retrace", for the marker.
      */
     private BlockPos clearOfPush(ServerPlayerEntity player, List<MobEntity> hunters, BlockPos target, String kind, String name) {
+        // Once a walk: backOff is asked again on every decision while its walk runs, and the end chosen for that walk is
+        // kept, not chosen again, until the player is there, the hunters change, or CLEAR_END_KEEP ticks pass.
+        java.util.Set<java.util.UUID> who = new java.util.HashSet<>();
+        for (MobEntity mob : hunters) who.add(mob.getUuid());
+        if (kind.equals(clearEndKind) && who.equals(clearEndHunters) && lastTick < clearEndUntil
+                && (clearEnd == null || player.getBlockPos().getSquaredDistance(clearEnd) > 1.5 * 1.5)) {
+            return clearEnd == null ? target : clearEnd;
+        }
+        clearEndKind = kind;
+        clearEndHunters = who;
+        clearEndUntil = lastTick + CLEAR_END_KEEP;
+        clearEnd = null;
+        BlockPos chosen = chooseClearEnd(player, hunters, target, kind, name);
+        if (!chosen.equals(target)) clearEnd = chosen;
+        return chosen;
+    }
+
+    /** How long, in ticks, a back-off's chosen end is kept while its walk runs (F-25c6l3c): five seconds, a walk's length. */
+    static final int CLEAR_END_KEEP = 100;
+    /** The end chosen for the walk under way, its kind, its hunters, and until when it is kept (null: main's end). */
+    private BlockPos clearEnd;
+    private String clearEndKind;
+    private java.util.Set<java.util.UUID> clearEndHunters;
+    private long clearEndUntil;
+
+    /** As {@link #clearOfPush}, run once for a walk. */
+    private BlockPos chooseClearEnd(ServerPlayerEntity player, List<MobEntity> hunters, BlockPos target, String kind, String name) {
         var navigator = new NativeNavigator(player.getServerWorld());
         Vec3d from = Vec3d.ZERO;
         for (MobEntity mob : hunters) from = from.add(mob.getPos());
