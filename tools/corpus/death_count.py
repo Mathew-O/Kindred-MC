@@ -1,0 +1,174 @@
+"""The fleet's gate death counter (F-25c4do2; F-27a8): the one counter for every gate's death bar.
+
+Input: one corpus run's JUnit XML (the gate's results-N.xml, or a main run's), and beside it, when there is one, that run's
+server log (results-N.log or results-N.log.gz).
+
+Recorded (as before F-27a8): one death per testcase whose failure message reads `died again, as it did (<death message>)`,
+its kind taken from that message: the scene's RECORDED death, the one the replay was made from. "no progress for ... ticks"
+in the parentheses is not a death and is excluded.
+
+Actual (F-27a8): for each of those testcases, the death in THIS run: the scene's own player is the one that logged in
+within NEAR blocks of where the scene was placed, after it was placed ("Corpus scene <id> placed at x, y, z"); its first
+"<name> died at x, y, z: <message> (tick" line after that is the run's death, and its kind is taken from that message. A
+scene whose player has no such line (it timed out, or failed some other way) is counted as no death, and listed. A
+scene whose player died more than once is counted once, by its first death, and its count of deaths is listed.
+Recorded counted a scene slain by a zombie as a fall when its recording was a fall (e40a15-dbf4e5c-505-kindred-38374 in
+F-25c6n's gate, run 2), so the bar's kinds were the recordings', not what died.
+
+The kind of a death message: lava first ("tried to swim in lava to escape Zombie" is lava), then the first of KINDS whose
+word it holds, else "other".
+
+Usage: python3 -I death_count.py RUN.xml [RUN.xml ...]
+  prints, for each run, its recorded and actual counts; then a table of each kind by run, recorded and actual; then the
+  scenes counted as no death, and those whose actual kind is not their recorded one. A run with no log beside it has no
+  actual count (shown as "-").
+Bar (as LEAD set it): lava mean <= main's mean; every other kind's mean <= main's worst run. Until LEAD refreshes the bar
+from actual counts, a gate is judged on recorded and reports both.
+"""
+import collections
+import gzip
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+KINDS = [("creeper", ["creeper"]), ("skeleton", ["skeleton", "stray"]), ("zombie", ["zombie"]),
+         ("spider", ["spider"]), ("drowned", ["drowned"]), ("fall", ["fell", "hit the ground"]),
+         ("slime", ["slime"]), ("warden", ["warden"]), ("witch", ["witch"])]
+DEATH = re.compile(r"died again, as it did \((.*)\)")
+AT = re.compile(r"^\((-?\d+), (-?\d+), (-?\d+)\)")
+PLACED = re.compile(r"Corpus scene (\S+) placed at (-?\d+), (-?\d+), (-?\d+)")
+# Its position as the server prints a double: past 10,000,000 in E notation ("1.14402315E7", F-25c6n's gate run 3).
+NUMBER = r"-?[\d.]+(?:E-?\d+)?"
+LOGIN = re.compile(r"\(Minecraft\) (\S+)\[Kindred native player\] logged in with entity id \d+ at \((" + NUMBER + "), (" + NUMBER + "), (" + NUMBER + r")\)")
+DIED = re.compile(r"\(Kindred\) (\S+) died at -?\d+, -?\d+, -?\d+: (.*?) \(tick ")
+# How far from where its scene was placed a scene's player logs in: 16 and 16 in the gate's logs (F-27a8), 48 for room.
+NEAR = 48
+
+
+def kind(message):
+    low = message.lower()
+    if "lava" in low:
+        return "lava"
+    for name, words in KINDS:
+        if any(w in low for w in words):
+            return name
+    return "other"
+
+
+def recorded(path):
+    """The testcases counted as a death, in file order: (name, recorded message, (x, z) placed or None)."""
+    out = []
+    for case in ET.parse(path).getroot().iter("testcase"):
+        for failure in case.findall("failure"):
+            message = failure.get("message") or ""
+            m = DEATH.search(message)
+            if m and "no progress" not in m.group(1):
+                at = AT.match(message.strip())
+                out.append((case.get("name"), m.group(1), (int(at.group(1)), int(at.group(3))) if at else None))
+                break
+    return out
+
+
+def count(path):
+    """The recorded count by kind (before F-27a8, the only count)."""
+    return collections.Counter(kind(message) for _, message, _ in recorded(path))
+
+
+def log_beside(path):
+    """The run's log beside its XML: results-N.log or results-N.log.gz; None if there is none."""
+    stem = path[:-4] if path.endswith(".xml") else path
+    for candidate in (stem + ".log", stem + ".log.gz"):
+        if os.path.exists(candidate):
+            return candidate
+    return None
+
+
+def read_lines(path):
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8", errors="replace") as f:
+        return f.read().splitlines()
+
+
+def deaths_by_scene(lines):
+    """Each scene's deaths in the run, from its log: scene id -> [death message, ...], first first."""
+    placements, logins, died = [], [], collections.defaultdict(list)
+    for i, line in enumerate(lines):
+        m = PLACED.search(line)
+        if m:
+            placements.append((i, m.group(1), int(m.group(2)), int(m.group(4))))
+            continue
+        m = LOGIN.search(line)
+        if m:
+            logins.append((i, m.group(1), float(m.group(2)), float(m.group(4))))
+            continue
+        m = DIED.search(line)
+        if m:
+            died[m.group(1)].append((i, m.group(2)))
+    out = {}
+    for n, (i, scene, x, z) in enumerate(placements):
+        # The player that logged in nearest after it was placed, before another scene was placed on the same spot.
+        later = [p for p in placements[n + 1:] if abs(p[2] - x) < NEAR and abs(p[3] - z) < NEAR]
+        until = later[0][0] if later else len(lines)
+        names = {name for (j, name, lx, lz) in logins if i < j < until and abs(lx - x) < NEAR and abs(lz - z) < NEAR}
+        out[scene] = [message for j, message in sorted((j, message) for name in names for (j, message) in died[name] if i < j < until)]
+    return out
+
+
+def actual(path, lines=None):
+    """The run's own deaths for the testcases counted as a death: (Counter of actual kinds, [(scene, recorded, actual
+    message or None, number of deaths)]). None if the run has no log."""
+    if lines is None:
+        log = log_beside(path)
+        if log is None:
+            return None
+        lines = read_lines(log)
+    by_scene = deaths_by_scene(lines)
+    kinds, rows = collections.Counter(), []
+    for name, message, _ in recorded(path):
+        scene = name.split(".", 1)[1] if name.startswith("corpus.") else name
+        if scene.startswith("spacer."):
+            scene = scene[len("spacer."):]
+        deaths = by_scene.get(scene, [])
+        if deaths:
+            kinds[kind(deaths[0])] += 1
+        rows.append((scene, message, deaths[0] if deaths else None, len(deaths)))
+    return kinds, rows
+
+
+def report(paths, out=sys.stdout):
+    runs = []
+    for p in paths:
+        rec = count(p)
+        act = actual(p)
+        runs.append((p, rec, act))
+        line = f"{p}: recorded total {sum(rec.values())} " + " ".join(f"{k}={n}" for k, n in sorted(rec.items()))
+        if act is not None:
+            line += f"; actual total {sum(act[0].values())} " + " ".join(f"{k}={n}" for k, n in sorted(act[0].items()))
+        print(line, file=out)
+    every = set()
+    for _, rec, act in runs:
+        every |= set(rec)
+        if act is not None:
+            every |= set(act[0])
+    names = sorted(every, key=lambda k: (-sum(rec[k] for _, rec, _ in runs), k))
+    heads = [p.rsplit("/", 1)[-1] for p, _, _ in runs]
+    print("kind\t" + "\t".join(f"{h} recorded\t{h} actual" for h in heads), file=out)
+    for k in names:
+        cells = []
+        for _, rec, act in runs:
+            cells += [str(rec[k]), "-" if act is None else str(act[0][k])]
+        print(k + "\t" + "\t".join(cells), file=out)
+    for p, _, act in runs:
+        if act is None:
+            continue
+        for scene, message, death, n in act[1]:
+            if death is None:
+                print(f"no death: {p.rsplit('/', 1)[-1]} {scene} (recorded {kind(message)}: {message})", file=out)
+            elif kind(death) != kind(message) or n > 1:
+                print(f"differs: {p.rsplit('/', 1)[-1]} {scene} recorded {kind(message)} ({message}); "
+                      f"actual {kind(death)} ({death}){'; died ' + str(n) + ' times' if n > 1 else ''}", file=out)
+
+
+if __name__ == "__main__":
+    report(sys.argv[1:])

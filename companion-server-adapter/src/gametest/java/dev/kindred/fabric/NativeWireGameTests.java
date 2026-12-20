@@ -329,6 +329,29 @@ public final class NativeWireGameTests implements FabricGameTest {
                 dev.kindred.core.knowledge.KnowledgeWeb.Verb.SAW_AT, now);
         context.assertTrue(known.size() == 1 && known.getFirst().provenance().events().equals(List.of(77L)), "The teammate has it: " + known);
         context.assertTrue(webs.existing(hawk).map(w -> w.size() == 0).orElse(true), "The hunter was told nothing");
+        // F-32b1: the hunter's own ledger written through into its record, as PeerRadio feeds it: both runners seen close by
+        // (no team update reaches a hunter from a runner: the Wire sends a side's updates to that side). No runner's place
+        // reaches the record, nor anything any other may know, and the web the voice reads is still empty.
+        var dim = context.getWorld().getRegistryKey().getValue().toString();
+        var ledger = new dev.kindred.core.social.PeerLedger(hawk);
+        ledger.sighting(List.of(
+                new dev.kindred.core.social.PeerLedger.Sighting(fox, "Fox", dev.kindred.core.social.PeerLedger.Kind.AI_PLAYER,
+                        new dev.kindred.core.social.PeerLedger.Place(dim, at.getX(), at.getY(), at.getZ())),
+                new dev.kindred.core.social.PeerLedger.Sighting(wolf, "Wolf", dev.kindred.core.social.PeerLedger.Kind.AI_PLAYER,
+                        new dev.kindred.core.social.PeerLedger.Place(dim, at.getX() + 1, at.getY(), at.getZ()))), now);
+        webs.writeLedger(hawk, "Hawk", ledger.snapshot());
+        var record = webs.existingRecord(hawk).orElseThrow();
+        context.assertTrue(record.size() == 2, "Both runners known to the hunter, as met: " + record.all());
+        for (var r : record.all()) {
+            context.assertTrue(!r.value().contains("120|70|-40") && !r.value().contains("|" + at.getX() + "|" + at.getY() + "|" + at.getZ())
+                    && !r.value().contains("|" + (at.getX() + 1) + "|" + at.getY() + "|" + at.getZ()), "No runner's place in the hunter's record: " + r);
+        }
+        context.assertTrue(dev.kindred.core.knowledge.WebLedger.read(record, hawk).peers().stream().allMatch(p -> p.teamPlace() == null), "No place read back");
+        for (var asker : List.of(hawkListener, matListener, wolfListener)) {
+            context.assertTrue(record.query(dev.kindred.core.knowledge.KnowledgeWeb.Viewer.of(asker), now, x -> true).isEmpty() || asker.id().equals(hawk),
+                    "None of the hunter's record for " + asker.name());
+        }
+        context.assertTrue(webs.existing(hawk).map(w -> w.size() == 0).orElse(true), "The web the voice reads still empty");
         s.cleanup(context);
         context.complete();
     }
