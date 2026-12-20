@@ -33,6 +33,8 @@ import net.minecraft.world.World;
 public final class NativeSealedPortalGameTests implements FabricGameTest {
     /** How far below the surface the chamber's floor is: past the walk into the portal's six, as on the seeds. */
     static final int DEPTH = 48;
+    /** The shallow scene's: the portal's foot (a block over the floor) eight below the feet, one past the trigger's seven. */
+    static final int SHALLOW = 9;
 
     /**
      * The control: the same block and kit, the lit frame on the surface twenty off, a walk on the flat. Walked to and
@@ -111,32 +113,45 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
     /** Forty-eight straight down through sealed stone: dug down to and entered, into the Nether. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortal", tickLimit = 6000)
     public void aLitPortalStraightBelowWithNoWayDownIsDugToAndEntered(TestContext context) {
+        sealed(context, "Sinker", DEPTH);
+    }
+
+    /**
+     * Shallow: the portal's foot eight below the feet and under a block and a half across, just past the trigger's seven
+     * (the lead's review of F-25c6k: a descent begun seven below must not end on being near, five above it with stone
+     * between). Dug down to its level and entered.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalShallow", tickLimit = 3000)
+    public void aLitPortalJustPastTheTriggerBelowIsDugToItsLevelAndEntered(TestContext context) {
+        sealed(context, "Shallow", SHALLOW);
+    }
+
+    /** The sealed scene, its chamber's floor {@code depth} below the surface, the player {@code name}. */
+    private static void sealed(TestContext context, String name, int depth) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] origin = new BlockPos[1];
         StringBuilder trace = new StringBuilder();
         int[] ticks = new int[1];
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, "Sinker"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     // Raised clear of the world's floor, so the chamber is still above it.
                     BlockPos o = origin[0] = f.player().getBlockPos().up(105).toImmutable();
-                    int floor = o.getY() - DEPTH;
+                    int floor = o.getY() - depth;
                     // Put back as the test ends, passed or failed (as NativeDeepPortalGameTests does).
                     FixtureGround.keep(context, new BlockPos(o.getX() - 6, floor - 2, o.getZ() - 6), new BlockPos(o.getX() + 6, o.getY() + 3, o.getZ() + 6));
                     for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) {
                         for (int y = floor - 2; y <= o.getY() - 1; y++) world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.STONE.getDefaultState());
                         for (int y = o.getY(); y <= o.getY() + 3; y++) world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.AIR.getDefaultState());
                     }
-                    // The chamber, sealed: no stair, shaft or tunnel to it.
-                    for (int x = -1; x <= 3; x++) for (int z = -3; z <= 3; z++) for (int y = floor; y <= floor + 5; y++) {
+                    // The chamber, sealed: no stair, shaft or tunnel to it. As tight as a cast frame's pit: the frame's own
+                    // length and height, with a column to stand in on either side of it.
+                    for (int x = 0; x <= 2; x++) for (int z = -2; z <= 1; z++) for (int y = floor; y <= floor + 4; y++) {
                         world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.AIR.getDefaultState());
-                    }
-                    for (int x = -1; x <= 3; x++) for (int z = -3; z <= 3; z++) {
-                        world.setBlockState(new BlockPos(o.getX() + x, floor - 1, o.getZ() + z), Blocks.STONE.getDefaultState());
                     }
                     // The frame across the chamber at x 1, lit; its portal one east of the column under the player.
                     BlockPos frame = new BlockPos(o.getX() + 1, floor, o.getZ() - 2);
@@ -160,7 +175,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
                                 .append(f.runtime.panelBots(Actor.console()).getFirst().goalProgress()).append("; ");
                     }
                     context.assertTrue(player.getServerWorld().getRegistryKey() == World.NETHER,
-                            "Dug down to the sealed portal and through, to the Nether: at " + player.getBlockPos().subtract(origin[0]).toShortString()
+                            "Dug down to the sealed portal " + depth + " down and through, to the Nether: at " + player.getBlockPos().subtract(origin[0]).toShortString()
                                     + " - " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress() + "; trace " + trace);
                 })
                 .createAndAdd(() -> {
