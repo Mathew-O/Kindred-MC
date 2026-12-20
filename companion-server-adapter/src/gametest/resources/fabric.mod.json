@@ -305,7 +305,8 @@
       "dev.kindred.fabric.NativeTunnelPocketGameTests",
       "dev.kindred.fabric.NativeStairOverLavaGameTests",
       "dev.kindred.fabric.NativeFutilePlanGameTests",
-      "dev.kindred.fabric.NativeLavafallEscapeGameTests"
+      "dev.kindred.fabric.NativeLavafallEscapeGameTests",
+      "dev.kindred.fabric.NativeFortressWalkGameTests"
     ]
   },
   "depends": {
