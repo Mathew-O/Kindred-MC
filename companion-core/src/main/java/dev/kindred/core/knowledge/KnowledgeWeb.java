@@ -46,7 +46,9 @@ public final class KnowledgeWeb {
         /** F-32b, from the atlas: a resource found at a place, a place to shelter, a stretch of ground explored. */
         FOUND, SHELTERS_AT, EXPLORED,
         /** F-34c, team talk: what a teammate put into or took out of the team's store, and what it found gone from one. */
-        STORED, TOOK, MISSING;
+        STORED, TOOK, MISSING,
+        /** F-32b1, the peer ledger kept in the player's own web: a peer as it knows it, and each note, episode and gift it keeps. Never told. */
+        KNOWS;
 
         public String id() { return name().toLowerCase(Locale.ROOT); }
     }
@@ -221,6 +223,62 @@ public final class KnowledgeWeb {
         var c = r.closed(tick, correctionEvent);
         put(c);
         return Optional.of(c);
+    }
+
+    /**
+     * A fact kept as one record, its latest state only (F-32b1, the ledger and atlas written through): the same subject,
+     * verb, object, visibility and group already open and held for good is replaced in place, its id and its place in the
+     * web's order kept, when its value or how it is known changed; added when there is none. A repeat changes nothing, so
+     * a fact written again every minute does not grow the web. Empty when nothing changed.
+     */
+    public Optional<Relation> upsert(String subject, Verb verb, String object, String value, HowKnown how, long tick,
+                                     Visibility visibility, String group) {
+        Objects.requireNonNull(object);
+        String v = value == null ? "" : value;
+        String g = group == null ? "" : group;
+        var same = open.get(new Key(subject, verb, object, visibility, g));
+        var ids = same == null ? null : same.get(Long.MAX_VALUE);
+        if (ids != null && !ids.isEmpty()) {
+            var r = relations.get(ids.first());
+            if (r.value().equals(v) && r.provenance().how() == how) return Optional.empty();
+            double weight = switch (how) { case RECORDED -> 1.0; case TOLD -> 0.8; case CLAIMED -> 0.3; };
+            var u = new Relation(r.id(), subject, verb, object, v, new Provenance(r.provenance().events(), how), r.from(), Long.MAX_VALUE,
+                    null, visibility, g, weight);
+            put(u);
+            return Optional.of(u);
+        }
+        if (how == HowKnown.CLAIMED || verb == Verb.SAW_AT) throw new IllegalArgumentException("only a fact held for good is kept as one record");
+        return Optional.of(add(subject, verb, object, v, how, List.of(), tick, visibility, g));
+    }
+
+    /** One open relation ended at {@code tick} (it no longer holds; its history stays until the bound drops it). */
+    public boolean endNow(long relationId, long tick) {
+        var r = relations.get(relationId);
+        if (r == null || r.closedBy() != null || r.until() <= tick) return false;
+        put(new Relation(r.id(), r.subject(), r.verb(), r.object(), r.value(), r.provenance(), r.from(),
+                Math.max(r.from(), tick), null, r.visibility(), r.group(), r.weight()));
+        bound(tick);
+        return true;
+    }
+
+    /**
+     * The bound's own rule applied now, not only past {@link #MAX_RELATIONS}: every fact lapsed by {@code tick} dropped,
+     * corrections and open facts kept. For a web kept as one record per fact (F-32b1's written-through ledger and atlas),
+     * where an ended fact has no history worth keeping, as the atlas and ledger keep none. How many were dropped.
+     */
+    public int prune(long tick) {
+        int n = 0;
+        var it = lapsing.iterator();
+        while (it.hasNext()) {
+            var r = relations.get(it.next());
+            if (r.until() <= tick) {
+                it.remove();
+                unindex(r);
+                relations.remove(r.id());
+                n++;
+            }
+        }
+        return n;
     }
 
     /** Every relation this viewer may know that holds at {@code tick} and matches {@code filter}, surest and newest first. */
