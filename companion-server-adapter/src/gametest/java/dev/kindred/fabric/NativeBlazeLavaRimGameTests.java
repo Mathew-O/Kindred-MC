@@ -25,7 +25,7 @@ import net.minecraft.world.World;
  * fight, again and again: at a lava edge 1,061 to 2,355 of 2,400 ticks in five runs, in lava 3 ticks in two. Its time
  * at a lava edge over the whole watch, whatever the task, is logged and not asserted: once no close or fight is asked,
  * the trip's next steps (the walk along the fortress, a way made onto it, the hall's bricks being a fortress to it) are
- * F-25c6n1's, and lingered at the rim in 3 of 10 runs on main d2c33f12. GROUND, the control: the floor all bricks; within {@value #BOUND} ticks a fight asked with the blaze within the
+ * F-25c6n1's, and lingered at the rim in some runs: 3 of 10, and 2 and 1 of 10 with #560 in and out (not #560's). GROUND, the control: the floor all bricks; within {@value #BOUND} ticks a fight asked with the blaze within the
  * fight's reach, and the blaze hurt.
  */
 public final class NativeBlazeLavaRimGameTests implements FabricGameTest {
