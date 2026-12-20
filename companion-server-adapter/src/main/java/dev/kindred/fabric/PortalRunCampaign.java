@@ -5724,6 +5724,14 @@ final class PortalRunCampaign {
     }
 
     /**
+     * For fixtures only: asks for its way up as the climb toward the surface does ({@link #wayUpBy}), from where it stands
+     * and along its way in as set (F-22c135). Package-private; called from no main source.
+     */
+    Optional<Task> wayUpByForTest(NativePlayerBody body) {
+        return wayUpBy(body, "Climb toward the surface for logs");
+    }
+
+    /**
      * Back along its own trail: each leg to the highest cell it stood in within a score of blocks, further back along
      * the way it came than where it stands now, or under open sky, so loops in the way in are cut short.
      */
