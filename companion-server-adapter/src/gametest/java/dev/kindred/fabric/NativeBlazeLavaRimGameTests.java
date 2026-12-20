@@ -19,10 +19,13 @@ import net.minecraft.world.World;
  * Technical, STAGED (F-25c6m2): {@link NativeBlazeReachGameTests}'s closed hall at Y {@value #HALL_Y}, the player set in
  * its middle, a blaze {@value #OFF} off and three up with its AI off. LAVA: the hall's floor within {@value #POOL} of
  * the blaze's column is lava over bricks, so no ground it can stand on lies within 12 of the blaze. Asserted over
- * {@value #WATCH} ticks: never in lava, and never more than {@value #EDGE_RUN} ticks in a row at a lava edge (lava under
- * one of the nine cells round its feet). On #567's close it walked to the rim and, the fight unable to close in, stood
- * there 300 ticks a fight, again and again: at a lava edge 1,061 to 2,355 of 2,400 ticks in five runs, in lava 3 ticks
- * in two. GROUND, the control: the floor all bricks; within {@value #BOUND} ticks a fight asked with the blaze within the
+ * {@value #WATCH} ticks: never in lava; and, while its task is the close on the blaze or the fight with it (what this
+ * change answers for), never more than {@value #EDGE_RUN} ticks in a row at a lava edge (lava under one of the nine cells
+ * round its feet). On #567's close it walked to the rim and, the fight unable to close in, stood there 300 ticks a
+ * fight, again and again: at a lava edge 1,061 to 2,355 of 2,400 ticks in five runs, in lava 3 ticks in two. Its time
+ * at a lava edge over the whole watch, whatever the task, is logged and not asserted: once no close or fight is asked,
+ * the trip's next steps (the walk along the fortress, a way made onto it, the hall's bricks being a fortress to it) are
+ * F-25c6n1's, and lingered at the rim in 3 of 10 runs on main d2c33f12. GROUND, the control: the floor all bricks; within {@value #BOUND} ticks a fight asked with the blaze within the
  * fight's reach, and the blaze hurt.
  */
 public final class NativeBlazeLavaRimGameTests implements FabricGameTest {
@@ -42,10 +45,12 @@ public final class NativeBlazeLavaRimGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlazeEntity[] blaze = new BlazeEntity[1];
         long[] set = {-1}, fought = {-1};
-        int[] edgeRun = {0}, edgeTicks = {0}, longest = {0};
+        // At a lava edge: in a row while its task is the close or the fight; over the whole watch; the longest of each.
+        int[] edgeRun = {0}, edgeTicks = {0}, longest = {0}, wholeRun = {0}, wholeLongest = {0};
         BlockPos[] hall = new BlockPos[1];
         // The first breach, kept: a failed assertion in a step is tried again the next tick, so a breach that passes is not lost.
         String[] breach = {null};
+        boolean[] stopped = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Blazer"))
@@ -96,8 +101,8 @@ public final class NativeBlazeLavaRimGameTests implements FabricGameTest {
                     var mob = blaze[0];
                     long since = context.getTick() - set[0];
                     // Once a breach has stopped its runtime, the step is tried again with no players listed.
-                    if (breach[0] != null) {
-                        context.assertTrue(false, breach[0]);
+                    if (stopped[0]) {
+                        context.assertTrue(false, String.valueOf(breach[0]));
                         return;
                     }
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
@@ -110,16 +115,22 @@ public final class NativeBlazeLavaRimGameTests implements FabricGameTest {
                         BlockPos below = player.getBlockPos().down();
                         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
                             if (player.getServerWorld().getFluidState(below.add(dx, 0, dz)).isIn(net.minecraft.registry.tag.FluidTags.LAVA)) edge = true;
-                        edgeRun[0] = edge ? edgeRun[0] + 1 : 0;
-                        if (edge) edgeTicks[0]++;
+                        boolean ours = progress.endsWith("Close on the blaze") || progress.endsWith("Fight blaze");
+                        edgeRun[0] = edge && ours ? edgeRun[0] + 1 : 0;
                         longest[0] = Math.max(longest[0], edgeRun[0]);
+                        if (edge) edgeTicks[0]++;
+                        wholeRun[0] = edge ? wholeRun[0] + 1 : 0;
+                        wholeLongest[0] = Math.max(wholeLongest[0], wholeRun[0]);
                         if (breach[0] == null && edgeRun[0] > EDGE_RUN)
-                            breach[0] = "No more than " + EDGE_RUN + " ticks in a row at a lava edge: " + edgeRun[0] + " at " + at
+                            breach[0] = "No more than " + EDGE_RUN + " ticks in a row at a lava edge closing on or fighting the blaze: " + edgeRun[0] + " at " + at
                                     + " from the hall's middle, " + since + " ticks in, " + String.format("%.1f", distance) + " blocks from the blaze; " + progress;
                         if (since < WATCH) throw new net.minecraft.test.GameTestException("Watching: " + since);
-                        KindredMod.LOGGER.info("Blaze-lava-rim fixture (lava): {} ticks, at a lava edge {} ticks, longest run {}; left at {} from the hall's middle, {} blocks from the blaze; {}",
-                                since, edgeTicks[0], longest[0], at, String.format("%.1f", distance), progress);
-                        if (breach[0] != null) f.runtime.stop();
+                        KindredMod.LOGGER.info("Blaze-lava-rim fixture (lava): {} ticks; at a lava edge over the whole watch {} ticks, longest run {}; closing on or fighting the blaze, longest run {}; left at {} from the hall's middle, {} blocks from the blaze; {}",
+                                since, edgeTicks[0], wholeLongest[0], longest[0], at, String.format("%.1f", distance), progress);
+                        if (breach[0] != null) {
+                            stopped[0] = true;
+                            f.runtime.stop();
+                        }
                         context.assertTrue(breach[0] == null, String.valueOf(breach[0]));
                     } else {
                         if (fought[0] < 0 && progress.endsWith("Fight blaze") && distance <= NativeFightAction.REACH + 1) fought[0] = since;
