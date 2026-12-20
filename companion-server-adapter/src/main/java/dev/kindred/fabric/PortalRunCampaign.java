@@ -1652,6 +1652,9 @@ final class PortalRunCampaign {
     /** How far above its feet a move elsewhere goes when the plan's own step was a climb up (F-25c4do1). */
     static final int RELOCATE_RISE = 24;
 
+    /** How far along a heading a move elsewhere looks for the end of the water it saw, every heading toward it (F-25c4do1a). */
+    static final int RELOCATE_SHORE = 48;
+
     /**
      * The move elsewhere of attempt {@code level}: a heading turned once more for each, and every third home. When the
      * plan's own step was a climb up toward something (food, the surface, logs), the new place is up as well as along, not at
@@ -1659,7 +1662,10 @@ final class PortalRunCampaign {
      * the surface for food was put off by one sideways move after another at that depth. Nor is it a place it saw to be
      * open water: far out at sea, two moves 24 on along the sea's surface came before the one home that ended the spell
      * (FACTIONS A's shipped-configuration runs on 101; F-25c4do1), nor a cell of water it saw at a shore, where land within
-     * two makes the water not open. Every heading toward water, it goes home if it has one.
+     * two makes the water not open. Every heading toward water, it goes home if it has one; with no home, to the nearest
+     * end of the water it saw along the four headings, the first column beyond 24 not seen as water, within
+     * {@link #RELOCATE_SHORE}. Before, it went on 24 along its first heading at its own level, into that water: swimming far
+     * out in the relocate fixture's pool, every move went to water it saw (CI on #572, #580, #585; main 1 in 10, F-25c4do1a).
      */
     private void relocateFor(int level) {
         relocateFor(level, true);
@@ -1687,9 +1693,33 @@ final class PortalRunCampaign {
             }
             heading = heading.rotateYClockwise();
         }
+        BlockPos shore = homeFar ? null : waterEnd(first, rise);
         KindredMod.LOGGER.info("F-25c4do1: the move elsewhere from {}: every heading toward water it saw; {}", lastFeet.toShortString(),
-                homeFar ? "home, " + home.toShortString() : "on as before");
-        relocateTo(homeFar ? home : lastFeet.offset(first, 24).up(rise));
+                homeFar ? "home, " + home.toShortString() : shore != null ? "to the nearest end of it, " + shore.toShortString() + " (F-25c4do1a)" : "on as before");
+        relocateTo(homeFar ? home : shore != null ? shore : lastFeet.offset(first, 24).up(rise));
+    }
+
+    /**
+     * The nearest end of the water it saw along the four headings from {@link #lastFeet}, starting with {@code first}: the
+     * first column beyond 24 not seen as water, within {@link #RELOCATE_SHORE}, raised by {@code rise}; null when every
+     * heading is water that far (F-25c4do1a).
+     */
+    private BlockPos waterEnd(Direction first, int rise) {
+        BlockPos best = null;
+        int nearest = Integer.MAX_VALUE;
+        Direction heading = first;
+        for (int turn = 0; turn < 4; turn++) {
+            for (int along = 25; along <= RELOCATE_SHORE && along < nearest; along++) {
+                BlockPos at = lastFeet.offset(heading, along);
+                if (!knowledge.seenWaterColumn(at)) {
+                    nearest = along;
+                    best = at.up(rise);
+                    break;
+                }
+            }
+            heading = heading.rotateYClockwise();
+        }
+        return best;
     }
 
     /** Whether the plan's own step, when the spell came, was a climb up (F-25c4do1). */
@@ -1710,6 +1740,12 @@ final class PortalRunCampaign {
     void backOffGainlessForTest() {
         backOffEndedAt = lastTick;
         backOffGainlessUntil = lastTick + GAINLESS_HOLD;
+    }
+
+    /** The watchdog's move elsewhere chosen now as if its feet were at {@code feet}, attempt 1 (fixtures only, F-25c4do1a). */
+    void relocateFromForTest(BlockPos feet) {
+        lastFeet = feet.toImmutable();
+        relocateFor(1);
     }
 
     /** Where the move elsewhere under way is going, or null (fixtures only). */
@@ -6263,7 +6299,16 @@ final class PortalRunCampaign {
         }
         var allowance = new NativeRoutePlanner.Allowance(cell -> diggableLater(body, cell), cell -> !blocked(cell), blocks);
         long started = System.nanoTime();
-        var route = new NativeRoutePlanner(new NativeNavigator(world), allowance).find(feet, target, goal, ROUTE_NODES, 48);
+        var planner = new NativeRoutePlanner(new NativeNavigator(world), allowance);
+        var route = planner.find(feet, target, goal, ROUTE_NODES, 48);
+        // A stair landing passed over for lava beside it (F-25c6l4b), said at most every 10 s.
+        var landing = planner.firstLandingBesideLava();
+        if (landing != null && world.getTime() - landingLogged >= 200) {
+            landingLogged = world.getTime();
+            KindredMod.LOGGER.info("{} route toward {}: stair landing at {} refused, lava beside it at {}; {} such in the plan, its first step {} (F-25c6l4b)",
+                    player.getName().getString(), target.toShortString(), landing[0].toShortString(), landing[1].toShortString(),
+                    planner.landingsBesideLava(), route.steps().isEmpty() ? "none" : route.steps().getFirst().kind() + " to " + route.steps().getFirst().to().toShortString());
+        }
         long millis = (System.nanoTime() - started) / 1_000_000;
         // Planned on the server thread: a slow plan shows in the log, so live runs can tell whether it costs ticks.
         if (millis >= 20) KindredMod.LOGGER.info("{} planned a way toward {} in {} ms ({} positions, {})", player.getName().getString(),
@@ -6298,6 +6343,9 @@ final class PortalRunCampaign {
         lastRouteEdit = change.orElse(null);
         return change;
     }
+
+    /** When F-25c6l4b's "stair landing … refused" line was last logged (world time). */
+    private long landingLogged = Long.MIN_VALUE / 2;
 
     /** The last change a made way asked for: if it fails, its cell is set aside so the next plan goes another way. */
     private Task lastRouteEdit;
