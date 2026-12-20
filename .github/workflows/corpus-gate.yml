@@ -1,0 +1,249 @@
+# The failure corpus's merge gate (F-27a, tools/corpus/gate.sh) on GitHub's runners, started by hand for one ref
+# (F-22c69 step 3). The same steps as gate.sh, with its runs side by side instead of one after another:
+#   1. three whole-corpus runs of `ref`, each its own job on its own runner, from an empty corpus world;
+#   2. report.py against tools/corpus/baseline.json: the scenes that passed there and now fail two or more of the three;
+#   3. each flagged scene run alone (KINDRED_CORPUS_ONLY), three times on `ref` and three on the confirm commit (the
+#      merge-base with main, or `confirm_ref`): six jobs, a side and a round each;
+#   4. report.py with the confirming runs: a scene blocks only when `ref` fails it 2 of 3 and main passes it 2 of 3.
+# Scenes are never split across servers: a run holds the whole corpus in its clock batches, as gate.sh's does.
+# With `baseline_only`, steps 3 and 4 are skipped and the three runs are written as a candidate baseline.json
+# (an artifact; never committed by this workflow).
+# No model key: the strategist is off unless KINDRED_STRATEGIST=on and a key are set, and this workflow sets neither.
+name: Corpus gate
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The branch, tag or commit to gate
+        required: true
+        default: main
+      confirm_ref:
+        description: Confirm flagged scenes on this commit instead of the merge-base with main
+        required: false
+        default: ''
+      baseline_only:
+        description: Only the three runs and a candidate baseline (no confirming runs)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: corpus-gate-${{ inputs.ref }}
+  cancel-in-progress: false
+jobs:
+  runs:
+    runs-on: ubuntu-latest
+    # The job's wall-clock limit, not a game-side timeout: a whole-corpus run took 59 to 63 minutes on a 4-core container.
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run the whole corpus once, from an empty corpus world
+        run: |
+          mkdir -p build/corpus-gate
+          log=build/corpus-gate/results-${{ matrix.run }}.log
+          for attempt in 1 2 3; do
+            rm -rf companion-server-adapter/build/corpus/world companion-server-adapter/build/corpus/kindred
+            rm -f companion-server-adapter/build/corpus-results.xml
+            bash ./gradlew --no-daemon --max-workers=2 :companion-server-adapter:runCorpus > "$log" 2>&1 || true
+            if [ -f companion-server-adapter/build/corpus-results.xml ] && grep -q "GAME TESTS COMPLETE" "$log"; then
+              cp companion-server-adapter/build/corpus-results.xml build/corpus-gate/results-${{ matrix.run }}.xml
+              grep -a "GAME TESTS COMPLETE\|required tests failed" "$log" || true
+              exit 0
+            fi
+            grep -q -E "429|Could not (GET|download|resolve)" "$log" && { sleep $((attempt * 60)); continue; }
+            break
+          done
+          tail -50 "$log"; echo "A run could not be made" >&2; exit 1
+      - name: Compress the log
+        if: always()
+        run: gzip -f build/corpus-gate/*.log || true
+      # The run's kept world (F-22c69): the corpus world and the AI players' records, for reading a scene's ground and
+      # records after the run. Whole when its archive is 1 GB or less; above that, only the records and player data.
+      - name: Pack the run's world
+        if: always()
+        run: |
+          base=companion-server-adapter/build/corpus
+          [ -d "$base/world" ] || [ -d "$base/kindred" ] || { echo "No world to keep"; exit 0; }
+          mkdir -p build/corpus-world
+          echo "World on disk: $(du -sh "$base/world" "$base/kindred" 2>/dev/null | tr '\n' ' ')"
+          tar -C "$base" -czf build/corpus-world/world.tar.gz world kindred 2>/dev/null || true
+          size=$(stat -c %s build/corpus-world/world.tar.gz 2>/dev/null || echo 0)
+          if [ "$size" -gt 1073741824 ]; then
+            echo "Whole world archive $((size / 1048576)) MB, over 1 GB: keeping the records and player data only"
+            tar -C "$base" -czf build/corpus-world/world.tar.gz kindred $(cd "$base" && ls -d world/playerdata 2>/dev/null) 2>/dev/null || true
+            size=$(stat -c %s build/corpus-world/world.tar.gz)
+          fi
+          echo "Kept world archive: $((size / 1048576)) MB" | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-run-${{ matrix.run }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/corpus-gate/
+          retention-days: 14
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-world-${{ matrix.run }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/corpus-world/
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 7
+  report:
+    needs: runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      flagged: ${{ steps.report.outputs.flagged }}
+      confirm_sha: ${{ steps.confirm.outputs.sha }}
+      sha: ${{ steps.report.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: corpus-run-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/corpus-gate
+          merge-multiple: true
+      - name: The commit to confirm on
+        id: confirm
+        env:
+          CONFIRM_REF: ${{ inputs.confirm_ref }}
+        run: |
+          if [ -n "$CONFIRM_REF" ]; then git fetch -q origin "$CONFIRM_REF" 2>/dev/null || true; sha=$(git rev-parse --verify "$CONFIRM_REF^{commit}" 2>/dev/null || git rev-parse --verify FETCH_HEAD)
+          else sha=$(git merge-base HEAD origin/main); fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"; echo "Confirm on $sha"
+      - name: Report the three runs against the baseline
+        id: report
+        env:
+          BASELINE_ONLY: ${{ inputs.baseline_only }}
+        run: |
+          sha=$(git rev-parse --short HEAD); echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          out=build/corpus-gate
+          gunzip -kf $out/*.log.gz
+          extra=()
+          if [ "$BASELINE_ONLY" = true ]; then cp tools/corpus/baseline.json $out/baseline.json; extra=(--baseline $out/baseline.json --write-baseline); fi
+          python3 tools/corpus/report.py $out/results-1.xml $out/results-2.xml $out/results-3.xml --sha "$sha" \
+            --logs $out/results-1.log $out/results-2.log $out/results-3.log --flagged-out $out/flagged.txt --out $out/report.md "${extra[@]}" || true
+          rm -f $out/*.log
+          [ -f $out/report.md ] || { echo "The report could not be made" >&2; exit 1; }
+          cat $out/report.md >> "$GITHUB_STEP_SUMMARY"
+          echo "flagged=$(python3 -c 'import json,sys; print(json.dumps([l.strip() for l in open(sys.argv[1]) if l.strip()]))' $out/flagged.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpus-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            build/corpus-gate/report.md
+            build/corpus-gate/flagged.txt
+            build/corpus-gate/baseline.json
+          if-no-files-found: ignore
+          retention-days: 30
+  confirm:
+    needs: report
+    if: ${{ !inputs.baseline_only && needs.report.outputs.flagged != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [branch, main]
+        round: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'branch' && inputs.ref || needs.report.outputs.confirm_sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run each flagged scene alone
+        env:
+          FLAGGED: ${{ needs.report.outputs.flagged }}
+        run: |
+          out=build/corpus-gate; mkdir -p $out
+          n=0
+          for scene in $(python3 -c 'import json,os; print("\n".join(json.loads(os.environ["FLAGGED"])))'); do
+            n=$((n + 1)); log=$out/confirm-${{ matrix.side }}-${{ matrix.round }}.$n.log
+            for attempt in 1 2 3; do
+              rm -f companion-server-adapter/build/corpus-results.xml
+              KINDRED_CORPUS_ONLY=$scene bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > "$log" 2>&1 || true
+              if [ -f companion-server-adapter/build/corpus-results.xml ] && grep -q "GAME TESTS COMPLETE" "$log"; then
+                cp companion-server-adapter/build/corpus-results.xml $out/confirm-${{ matrix.side }}-${{ matrix.round }}.$n.xml; break
+              fi
+              grep -q -E "429|Could not (GET|download|resolve)" "$log" && { sleep $((attempt * 60)); continue; }
+              echo "$scene: a run could not be made" >&2; break
+            done
+            gzip -f "$log"
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-confirm-${{ matrix.side }}-${{ matrix.round }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/corpus-gate/
+          retention-days: 14
+  verdict:
+    needs: [report, confirm]
+    if: ${{ always() && !inputs.baseline_only && needs.report.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      # The runs' and confirming runs' results only, not the kept worlds.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: corpus-run-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/corpus-gate
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: corpus-confirm-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/corpus-gate
+          merge-multiple: true
+        # None when nothing was flagged.
+        continue-on-error: true
+      - name: The gate's verdict
+        env:
+          MAIN_SHA: ${{ needs.report.outputs.confirm_sha }}
+          SHA: ${{ needs.report.outputs.sha }}
+        run: |
+          out=build/corpus-gate
+          shopt -s nullglob
+          branch=($out/confirm-branch-*.xml) main=($out/confirm-main-*.xml)
+          gunzip -kf $out/results-*.log.gz
+          python3 tools/corpus/report.py $out/results-1.xml $out/results-2.xml $out/results-3.xml \
+            --sha "$SHA (main ${MAIN_SHA:0:8}, confirmed on Actions)" --logs $out/results-1.log $out/results-2.log $out/results-3.log \
+            --confirm-branch "${branch[@]}" --confirm-main "${main[@]}" --out $out/verdict.md
+          status=$?
+          cat $out/verdict.md >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-verdict-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/corpus-gate/verdict.md
+          if-no-files-found: ignore
+          retention-days: 30

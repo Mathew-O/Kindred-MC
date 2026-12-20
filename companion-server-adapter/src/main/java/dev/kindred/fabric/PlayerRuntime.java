@@ -576,6 +576,8 @@ final class PlayerRuntime {
         initiative = new InitiativeLane(new InitiativeSource(), socials, this::socialNow);
         peerTalk = new PeerTalk(new PeerTalkSource(), socials, this::socialNow, dev.kindred.core.social.Conversation.Chatter.of(System.getenv("KINDRED_CHATTER")));
         webs = new KnowledgeWebs(server::getTicks);
+        // F-32b1: each ledger as it is saved, into its player's own record too.
+        peerRadio.writeThrough((id, snapshot) -> webs.writeLedger(id, nameOf(id), snapshot));
         // M-06e's notices in today's words after the channel's prefix (their line is the "what" fact).
         var wording = new dev.kindred.core.wire.Wording().with(dev.kindred.core.factions.Capture.VULNERABLE, "{what}")
                 .with(dev.kindred.core.factions.Capture.SECURE, "{what}").with(FactionsService.CAPTURED, "{what}")
@@ -5422,7 +5424,9 @@ final class PlayerRuntime {
         }
         if (tick - entry.atlasSavedAt >= 1200) {
             entry.atlasSavedAt = tick;
-            memories.saveAtlas(entry.data.id(), entry.data.displayName(), entry.atlas.snapshot());
+            var atlas = entry.atlas.snapshot();
+            memories.saveAtlas(entry.data.id(), entry.data.displayName(), atlas);
+            webs.writeAtlas(entry.data.id(), entry.data.displayName(), atlas); // F-32b1: into its own record too.
         }
     }
 
