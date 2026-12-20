@@ -68,12 +68,37 @@ jobs:
       - name: Compress the log
         if: always()
         run: gzip -f build/corpus-gate/*.log || true
+      # The run's kept world (F-22c69): the corpus world and the AI players' records, for reading a scene's ground and
+      # records after the run. Whole when its archive is 1 GB or less; above that, only the records and player data.
+      - name: Pack the run's world
+        if: always()
+        run: |
+          base=companion-server-adapter/build/corpus
+          [ -d "$base/world" ] || [ -d "$base/kindred" ] || { echo "No world to keep"; exit 0; }
+          mkdir -p build/corpus-world
+          echo "World on disk: $(du -sh "$base/world" "$base/kindred" 2>/dev/null | tr '\n' ' ')"
+          tar -C "$base" -czf build/corpus-world/world.tar.gz world kindred 2>/dev/null || true
+          size=$(stat -c %s build/corpus-world/world.tar.gz 2>/dev/null || echo 0)
+          if [ "$size" -gt 1073741824 ]; then
+            echo "Whole world archive $((size / 1048576)) MB, over 1 GB: keeping the records and player data only"
+            tar -C "$base" -czf build/corpus-world/world.tar.gz kindred $(cd "$base" && ls -d world/playerdata 2>/dev/null) 2>/dev/null || true
+            size=$(stat -c %s build/corpus-world/world.tar.gz)
+          fi
+          echo "Kept world archive: $((size / 1048576)) MB" | tee -a "$GITHUB_STEP_SUMMARY"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: corpus-run-${{ matrix.run }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/corpus-gate/
           retention-days: 14
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-world-${{ matrix.run }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/corpus-world/
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 7
   report:
     needs: runs
     runs-on: ubuntu-latest
@@ -187,11 +212,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      # The runs' and confirming runs' results only, not the kept worlds.
       - uses: actions/download-artifact@v4
         with:
-          pattern: corpus-*-${{ github.run_id }}-${{ github.run_attempt }}
+          pattern: corpus-run-*-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/corpus-gate
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: corpus-confirm-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/corpus-gate
+          merge-multiple: true
+        # None when nothing was flagged.
+        continue-on-error: true
       - name: The gate's verdict
         env:
           MAIN_SHA: ${{ needs.report.outputs.confirm_sha }}
