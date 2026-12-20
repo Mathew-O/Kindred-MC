@@ -2996,6 +2996,9 @@ final class PlayerRuntime {
      * Alight and nothing more: on fire, out of lava, with nothing at its feet or under them that burns or hurts (F-25c6n5).
      * Its own state only.
      */
+    /** Health beyond the fire's one a second that it keeps to spare before it eats, alight (F-25c6n5). */
+    static final int ALIGHT_MARGIN = 2;
+
     static boolean alightOnly(ServerPlayerEntity player) {
         return player.isOnFire() && !player.isInLava() && !isHazardousSituation(player, false);
     }
@@ -3925,10 +3928,36 @@ final class PlayerRuntime {
         // it kept the meal that would outlast the fire from ever being eaten. RUNNER 2's run 2 on b05fe5d1, out of the lava
         // on ten health after a fall, made 23 such steps in a second and burned to death holding 16 bread (F-25c6n5).
         boolean alightAlone = alightOnly(player);
-        if (alightAlone && server.getTicks() - entry.alightAloneLoggedTick >= 300) {
-            entry.alightAloneLoggedTick = server.getTicks();
-            KindredMod.LOGGER.info("{} alight out of the lava at {} on {} health, {} fire ticks: no step aside, which puts out nothing (F-25c6n5)",
-                    entry.data.displayName(), feetPos.toShortString(), player.getHealth(), player.getFireTicks());
+        if (!alightAlone) entry.alightSpellLine = 0;
+        // Its health will not outlast the fire left (one a second, two to spare): a meal, whose saturation heals faster
+        // than the fire burns, if it holds one it can eat in its hotbar; with none, it goes on with what it was doing.
+        int fireLeft = (player.getFireTicks() + 19) / 20;
+        boolean outlasted = alightAlone && player.getHealth() <= fireLeft + ALIGHT_MARGIN;
+        int alightMeal = -1;
+        // Not with a mob able to get at it meanwhile, as any meal (F-25c4dh): the fight or the way off comes first.
+        var alightMob = outlasted ? mobReachingToEat(player, 6.0) : null;
+        if (outlasted && alightMob == null) {
+            boolean canEat = player.canConsume(false);
+            for (int slot = 0; slot < 9 && alightMeal < 0; slot++) {
+                if (isEligibleFood(player.getInventory().getStack(slot), canEat, true)) alightMeal = slot;
+            }
+        }
+        // Once a spell, and once more if its health falls short of the fire later in it.
+        if (alightAlone && entry.alightSpellLine < (outlasted ? 2 : 1)) {
+            entry.alightSpellLine = outlasted ? 2 : 1;
+            KindredMod.LOGGER.info("{} alight out of the lava at {} on {} health, {} fire ticks: no step aside, which puts out nothing; {} (F-25c6n5)",
+                    entry.data.displayName(), feetPos.toShortString(), player.getHealth(), player.getFireTicks(),
+                    !outlasted ? "health to outlast it, so on with what it was doing"
+                            : alightMob != null ? "a " + Registries.ENTITY_TYPE.getId(alightMob.getType()).getPath() + " can get at it, so no meal"
+                            : alightMeal >= 0 ? "eats " + Registries.ITEM.getId(player.getInventory().getStack(alightMeal).getItem()).getPath() + " to outlast it"
+                            : "nothing it can eat in its hotbar, so on with what it was doing");
+        }
+        if (alightMeal >= 0) {
+            UUID taskId = UUID.nameUUIDFromBytes(("alight_eat:" + entry.data.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
+                    dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+            candidates.add(new NativeTaskCandidate(candidate, "native_eat", Map.of("slot", String.valueOf(alightMeal))));
+            return candidates;
         }
         if (isHazardousSituation(player) && !alightAlone) {
             String[] dirs = new String[]{"north", "south", "east", "west"};
@@ -20344,8 +20373,8 @@ final class PlayerRuntime {
         private long waterEscapeRetryTick;
         /** When it last logged being in lava with no dry ground in sight to make for (F-25c6a), at most once a minute. */
         private long lavaEscapeLoggedTick = -1200;
-        /** When F-25c6n5's "alight out of the lava" line was last logged, at most every 15 s. */
-        private long alightAloneLoggedTick = -1200;
+        /** F-25c6n5's "alight out of the lava" line in this spell of being alight: 0 none, 1 with health to outlast it, 2 short. */
+        private int alightSpellLine;
         /** When F-25c6l4's "lava escape: … refused" or "off the lava beside it" line was last logged, at most every 10 s. */
         private long lavaRefusedLoggedTick = -200;
         /** When F-25c6g's "puts out the fire at its feet" line was last logged, a line a minute at most. */

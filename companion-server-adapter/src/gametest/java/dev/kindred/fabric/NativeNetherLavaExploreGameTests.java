@@ -78,7 +78,23 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherLavaBurn", tickLimit = 3000)
     public void alightOutOfTheLavaOnLowHealthInTheNetherItEatsAndOutlastsTheFire(TestContext context) {
-        String name = "Lavaburn";
+        burn(context, "Lavaburn", LOW_HEALTH, true);
+    }
+
+    /**
+     * F-25c6n5, the burn with nothing to eat, STAGED: as the case above on {@value #NO_FOOD_HEALTH} health (enough to
+     * outlast the fire's 15, short of its margin) with no food at all. It says once that it has nothing to eat, steps
+     * aside never, and outlasts the fire on what health it has. Fails if it dies, steps aside, or says it more than once.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherLavaBurnNoFood", tickLimit = 3000)
+    public void alightOutOfTheLavaWithNothingToEatItSaysSoOnceAndStepsAsideNever(TestContext context) {
+        burn(context, "Lavabare", NO_FOOD_HEALTH, false);
+    }
+
+    /** The no-food case's health: over the fire's 15, within its margin of two. */
+    static final float NO_FOOD_HEALTH = 16;
+
+    private static void burn(TestContext context, String name, float health, boolean food) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> steps = watch(context, name);
         long[] set = {-1};
@@ -102,7 +118,13 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     NetherHall.build(context, player, 4, 4, 1, Blocks.NETHERRACK.getDefaultState(), null, false);
-                    player.setHealth(LOW_HEALTH);
+                    if (!food) {
+                        var inventory = player.getInventory();
+                        for (int slot = 0; slot < inventory.size(); slot++) {
+                            if (inventory.getStack(slot).contains(net.minecraft.component.DataComponentTypes.FOOD)) inventory.setStack(slot, net.minecraft.item.ItemStack.EMPTY);
+                        }
+                    }
+                    player.setHealth(health);
                     player.getHungerManager().setFoodLevel(17);
                     player.getHungerManager().setSaturationLevel(0);
                     player.setFireTicks(FIRE_TICKS);
@@ -121,8 +143,14 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
                     if (!logged[0]) KindredMod.LOGGER.info("Nether lava burn ({}): died {}, lowest health {}, ate {}, retreats {}, health now {}, fire ticks {}",
                             name, died, lowest[0], ate, retreats, pl == null ? -1 : pl.getHealth(), pl == null ? -1 : pl.getFireTicks());
                     logged[0] = true;
+                    long said = steps.stream().filter(l -> l.startsWith(name + " alight out of the lava") && l.contains("(F-25c6n5)")).count();
                     context.assertTrue(!died, GameTestMessages.cap(name + " burned to death out of the lava: ate " + ate + ", retreats "
                             + retreats + "; " + steps.stream().filter(l -> l.contains("died at")).toList()));
+                    context.assertTrue(retreats == 0, name + " stepped aside " + retreats + " times while alight out of the lava");
+                    if (food) context.assertTrue(ate >= 1, name + " outlasted the fire without a meal: not tested");
+                    else context.assertTrue(steps.stream().anyMatch(l -> l.contains("nothing it can eat")) && said <= 2,
+                            GameTestMessages.cap(name + " did not say once that it had nothing to eat: " + said + " lines; "
+                                    + steps.stream().filter(l -> l.contains("(F-25c6n5)")).toList()));
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
@@ -238,7 +266,8 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
         var appender = new AbstractAppender("netherLavaExplore", null, null, true, Property.EMPTY_ARRAY) {
             @Override public void append(LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
-                if (line.startsWith(name + " goal at ") || line.startsWith(name + " died at ") || line.startsWith(name + " native_")) steps.add(line);
+                if (line.startsWith(name + " goal at ") || line.startsWith(name + " died at ") || line.startsWith(name + " native_")
+                        || line.startsWith(name + " alight out of the lava")) steps.add(line);
             }
         };
         var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);
