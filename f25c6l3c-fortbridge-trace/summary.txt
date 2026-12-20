@@ -1,0 +1,1 @@
+F-25c6l3c log-only trace, claude/movement-1220-fortbridge-trace 41619dd6 (main's code), Fortbridge x20 (both classes x10): the decision that first puts the player on an outer row is an explore turning across the bridge at its end, to a target ~28 over lava (18 of 20); 2 never on an outer row in the 40 ticks before the first blow.
