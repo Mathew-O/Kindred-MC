@@ -107,6 +107,10 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 
 - [M-06j1: the remaining items walked or scoped out](evidence/M-06j1.md#the-remaining-items-2026-11-12-session-a-claudem06j1-close-1112).
 
+## The create command finds dry ground (M-06i4a) — 23 November 2026 (`claude/create-dry-ground-1122`)
+
+- [M-06i4a: CI and merge](evidence/M-06i4a.md#ci-and-merge-recorded-2026-12-20): merged as #482 on 2026-11-23 (head `a436f117`), CI green; `SpawnColumnsTest` 4 of 4, `NativeDrySpawnGameTests` 4 of 4 ×3 on the branch, and the latter in main's CI since. Recorded Done 2026-12-20, docs only.
+
 ## The load with the factions layer, paired by seed (M-06i) — 23 November 2026 (`claude/m06i-load-paired-1123`)
 
 - [M-06i: the load with the factions layer, paired by seed](evidence/M-06i.md#the-load-with-the-factions-layer-paired-by-seed-2026-11-23-claudem06i-load-paired-1123): main `97f7f1bc`, ten seeds, factions off against on as shipped, each arm alone; mean +1.26 ms paired median (6 up, 4 down, p = 0.75), p99 +3.5 ms; one run a side, no noise figure; every audit clean; the row's load item stays open.
