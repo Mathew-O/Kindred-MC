@@ -98,6 +98,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 - [F-25c6l3](evidence/F-25c6l3.md) (2026-12-19): knocked off an edge in a fight; the measured carries (2.42 in the air, 1.75 on the ground, within 30 degrees of the push line) and two forms that did not pass (Sidefall not down, fights 45 to 66 per cent longer); parked, open; F-25c6l1's 0 back-off falls in 30 runs on main.
 - [F-25c6l3b](evidence/F-25c6l3.md) (2026-12-19): to clear ground before a fight on a narrow stand; no clear ground in the failing fixtures, and on Fortbridge (main 6 of 10) the walk was struck off the side 8 of 10; parked, open.
 - [F-25c6l3d](evidence/F-25c6l3.md) (2026-12-20): explore headings refused where the walk would stop at an edge over lava; unconditional, under threat, and with back-off ends, none passed (Fortbridge 14 to 20 of 20 with both); parked, open, with the traced mechanisms for rung c.
+- [F-25c4db2](evidence/F-25c4db2.md) (2026-12-20, parked): the shield raised toward an archer it sees; a skeleton alone did not kill on main (0, 0, 0 and 1 of 5), and the staged scene (a skeleton with a zombie at its side, health 8, night) fails 3 of 10 on main, below the 7 of 10 bar; fixture `86958e2d` on `claude/movement-1220-archer-shield`, unmerged; no product code.
 
 ## Replay players acting after their own batch: not reproduced, closed (F-27a1) — 14 November 2026 (`claude/harness-bleed-1114`)
 
