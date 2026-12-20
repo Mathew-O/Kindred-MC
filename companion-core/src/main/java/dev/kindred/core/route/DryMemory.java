@@ -47,7 +47,8 @@ public final class DryMemory {
 
     /**
      * The cell to swim back to from {@code feet} in {@code dimension}, or empty: none remembered, another dimension's, given
-     * up, beyond {@link #BOUND}, or within {@link #THERE} already. A swim back offered counts as set out from here; the next
+     * up, beyond {@link #BOUND}, or within {@link #THERE} already. Offered, it is not yet set out on: a plan asked again
+     * before its swim is dispatched offers it again (M-06m3a). Once a swim back has set out ({@link #setOut}), the next
      * one must set out nearer, or the cell is given up, so that it cannot loop.
      */
     public Optional<Cell> swimBack(String dimension, Cell feet) {
@@ -58,8 +59,17 @@ public final class DryMemory {
             givenUp = cell;
             return Optional.empty();
         }
-        backFrom = far;
         return Optional.of(cell);
+    }
+
+    /**
+     * A swim back dispatched from {@code feet}: set out from here (M-06m3a). Counted when the swim is dispatched, not when
+     * a plan offers it: in the shipped configuration's runs the goal's plan was asked again within the second, from the
+     * same cell, before anything was dispatched, and the cell was given up on an offer that never swam.
+     */
+    public void setOut(String dimension, Cell feet) {
+        if (cell == null || !Objects.equals(this.dimension, dimension)) return;
+        backFrom = squared(cell, feet);
     }
 
     /** A swim back that did not get there: that cell given up until it stands dry again. */

@@ -712,6 +712,16 @@ final class PortalRunCampaign {
         knowledge.scan(player);
     }
 
+    /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
+    void taskStarted(Task task, ServerPlayerEntity player) {
+        if (task == null || !BACK_TO_DRY_LABEL.equals(task.label())) return;
+        BlockPos feet = player.getBlockPos();
+        String dim = player.getServerWorld().getRegistryKey().getValue().toString();
+        dryMemory.setOut(dim, new dev.kindred.core.route.Cell(feet.getX(), feet.getY(), feet.getZ()));
+        KindredMod.LOGGER.info("{} swim back set out: from {} to {}", player.getName().getString(), feet.toShortString(),
+                dryMemory.cell().map(c -> c.x() + ", " + c.y() + ", " + c.z()).orElse("none"));
+    }
+
     void taskFinished(Task task, boolean completed, long tick) {
         taskFinished(task, completed, tick, "");
     }
@@ -2585,6 +2595,7 @@ final class PortalRunCampaign {
         lastTick = tick;
         lastFeet = body.entity().getBlockPos().toImmutable();
         noteWorkableGround(body.entity(), lastFeet);
+        notchClimbed(body.entity());
         pacedWhere();
         atlasWorld = body.entity().getServerWorld();
         holdCover(body.entity().getServerWorld());
@@ -5573,7 +5584,10 @@ final class PortalRunCampaign {
         // And with none of those, shut in under a roof with the sea over it: the roof opened by hand and the swim up, as a
         // player gets out. In E-40's iteration 22 on 101 Kindred, with no pickaxe, pillared up a shaft under a sunken ship's
         // plank with the sea over it, every way up led into water and nothing was offered for the rest of the run (F-25c4dg).
-        if (!pickaxe) return pillarOut(body, label).or(() -> retrace(body, label)).or(() -> climb(body, label)).or(() -> swimOut(body, label));
+        // Under open sky beside a rise of two whose top block is soft, a notch cut by hand before the walk back: on the floor
+        // beside a raised strip of sand on stone, its way to the trees refused, Dune walked back the way it came 9 to 23 times
+        // a run and came to its wood at 3,470 to 3,900 ticks in 11 of 20 copies, one never (F-22c90).
+        if (!pickaxe) return pillarOut(body, label).or(() -> notch(body, label)).or(() -> retrace(body, label)).or(() -> climb(body, label)).or(() -> swimOut(body, label));
         if (boxedIn(player.getServerWorld(), player.getBlockPos()) || stranded()) return climb(body, label).or(() -> pillarOut(body, label));
         // Under water, out from under it first: the way it came went under the same water (F-25c4ah).
         if (underWater) return climb(body, label).or(() -> retrace(body, label));
@@ -5776,6 +5790,108 @@ final class PortalRunCampaign {
             if (passable(world, next.up()) && passable(world, next.up(2)) && passable(world, feet.up(2))) return false;
         }
         return true;
+    }
+
+    /** Where the last notch was cut from, and to which side: the step up onto it is taken from there (F-22c90). */
+    private BlockPos notchFrom;
+    private Direction notchSide;
+    /** The last notch line said, so that each is said once a place (F-22c90). */
+    private String notchSaid;
+    /**
+     * The cells whose notch it refused for what rests on them, each said once: moving between two such cells, a player in a
+     * desert scene said its refusals 759 times over three runs (F-22c90). Log only; the refusal itself is as before.
+     */
+    private final Set<Long> notchRefused = new java.util.LinkedHashSet<>() {
+        @Override public boolean add(Long cell) {
+            if (contains(cell)) return false;
+            if (size() >= 256) remove(iterator().next());
+            return super.add(cell);
+        }
+    };
+    /** Blocks quick to punch by hand: sand, gravel, dirt, grass, about a second each (F-22c90). */
+    private static final float NOTCH_HARDNESS = 0.6f;
+
+    /**
+     * With no pickaxe, under open sky, beside a rise of two: the top block of the rise beside it cut by hand, and the step up
+     * onto the block below it, as a player with nothing to place gets up a two-block bank (F-22c90). Read from what it stands
+     * beside only: the sky over its own column, and the column on each side of it, its feet to three over, each cell within
+     * reach; never the heightmap. Only where that top block is soft (no harder than {@value #NOTCH_HARDNESS}), may be broken by
+     * hand, has no liquid by it, and has no sand or gravel over it, which would come down into the cell it steps into: the
+     * rule the climb keeps over its own head.
+     */
+    private Optional<Task> notch(NativePlayerBody body, String label) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        if (!world.getDimension().hasSkyLight() || !world.isSkyVisible(feet.up()) || !passable(world, feet.up(2))) return Optional.empty();
+        // The notch cut from here: on up onto it, the way the climb steps up.
+        if (feet.equals(notchFrom) && notchSide != null) {
+            BlockPos landing = feet.offset(notchSide).up();
+            if (passable(world, landing) && passable(world, landing.up()) && !passable(world, landing.down())) {
+                digDirection(notchSide);
+                sayNotch(player, "step up onto it, into " + landing.toShortString() + " from " + feet.toShortString());
+                return climb(body, label + ": up onto its notch");
+            }
+        }
+        // Up on its notch, and on up the bank the same way: stepped up onto it, its next plan, still stranded, walked it back
+        // the way it came, down off the bank again (the staged fixture's second copy, 3,620 ticks to its wood).
+        if (notchFrom != null && notchSide != null && feet.getY() > notchFrom.getY() && feet.getY() <= notchFrom.getY() + 2
+                && horizontalSquared(feet, notchFrom) <= 2 * 2) {
+            BlockPos step = feet.offset(notchSide);
+            if (!passable(world, step) && passable(world, step.up()) && passable(world, step.up(2))) {
+                digDirection(notchSide);
+                sayNotch(player, "step on up the bank, into " + step.up().toShortString() + " from " + feet.toShortString());
+                return climb(body, label + ": on up the bank");
+            }
+        }
+        for (Direction side : Direction.Type.HORIZONTAL) {
+            BlockPos step = feet.offset(side);
+            BlockPos landing = step.up();
+            // A rise of two: the block beside it and the one over that, with room over them to stand.
+            if (passable(world, step) || passable(world, landing) || !passable(world, landing.up()) && !fallsOn(world, landing)) continue;
+            if (eyeDistance(player, landing) > REACH || blocked(landing) || blocked(step)) continue;
+            BlockState top = world.getBlockState(landing);
+            if (fallsOn(world, landing)) {
+                if (notchRefused.add(landing.asLong())) sayNotch(player, "refused at " + landing.toShortString() + ": " + Registries.BLOCK.getId(world.getBlockState(landing.up()).getBlock()).getPath() + " over it would come down into the cell it steps into");
+                continue;
+            }
+            if (!passable(world, landing.up(2))) continue;
+            if (top.getHardness(world, landing) > NOTCH_HARDNESS || liquidNear(world, landing) || !handClearable(body, landing)) continue;
+            notchFrom = feet;
+            notchSide = side;
+            digDirection(side);
+            sayNotch(player, "cut at " + landing.toShortString() + ", " + Registries.BLOCK.getId(top.getBlock()).getPath() + ", a rise of two from " + feet.toShortString());
+            return Optional.of(clearAt(landing, label + ": cut a notch at " + landing.toShortString() + " by hand"));
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Up the rise from its notch: stranded no longer, nor its climb held. Both held on up there, within three blocks of where
+     * its walks were refused, and its next plans walked it back down off the bank, "Head back up toward home" and "back the
+     * way it came" (the staged fixture's eighth copy, 3,605 ticks to its wood; F-22c90).
+     */
+    private void notchClimbed(ServerPlayerEntity player) {
+        if (notchFrom == null || lastFeet.getY() < notchFrom.getY() + 2 || horizontalSquared(lastFeet, notchFrom) > 3 * 3) return;
+        if (!player.isOnGround()) return;
+        KindredMod.LOGGER.info("{} notch climbed to {} from {}: stranded no longer{} (F-22c90)", player.getName().getString(),
+                lastFeet.toShortString(), notchFrom.toShortString(), stranded() ? ", it was" : "");
+        strandedWalks = 0;
+        strandedAt = null;
+        surfaceClimbTick = Long.MIN_VALUE / 2;
+        notchFrom = null;
+        notchSide = null;
+    }
+
+    /** Sand or gravel resting directly on {@code cell}: dug out, it comes down into it. */
+    private static boolean fallsOn(ServerWorld world, BlockPos cell) {
+        return world.getBlockState(cell.up()).getBlock() instanceof net.minecraft.block.FallingBlock;
+    }
+
+    private void sayNotch(ServerPlayerEntity player, String what) {
+        if (what.equals(notchSaid)) return;
+        notchSaid = what;
+        KindredMod.LOGGER.info("{} notch {} (F-22c90)", player.getName().getString(), what);
     }
 
     /**
