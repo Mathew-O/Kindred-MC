@@ -1971,6 +1971,13 @@ final class PortalRunCampaign {
         return outUnderTheSky(player, walk) || wayOutUnderTheSky(player, to);
     }
 
+    /** The census's reads as the campaign asks them, for F-22c135c and d's fixtures. */
+    static boolean belowRimForTest(ServerWorld world, BlockPos feet) { return belowRim(world, feet); }
+
+    static boolean inPitForTest(ServerPlayerEntity player) { return inPit(player); }
+
+    static boolean underTrunkForTest(ServerWorld world, BlockPos feet) { return underTrunk(world, feet); }
+
     /** The cell the goal's gather would go for first (its first {@code nearest}, with the one rule {@link #gatherable}). */
     Optional<BlockPos> gatherTargetForTest(NativePlayerBody body, WorldKnowledge.Kind kind, int radius, Predicate<BlockPos> also) {
         var player = body.entity();

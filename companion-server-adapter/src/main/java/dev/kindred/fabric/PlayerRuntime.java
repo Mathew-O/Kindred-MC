@@ -7281,6 +7281,9 @@ final class PlayerRuntime {
         return prospect;
     }
 
+    /** The ground {@link #ground} reads, for F-22c135g's fixture. */
+    static dev.kindred.core.construction.BaseSite.Ground groundForTest(ServerWorld world) { return ground(world); }
+
     private static dev.kindred.core.construction.BaseSite.Ground ground(ServerWorld world) {
         var seen = new HashMap<Long, Optional<dev.kindred.core.construction.BaseSite.Column>>();
         return (x, z) -> seen.computeIfAbsent(BlockPos.asLong(x, 0, z), key -> column(world, x, z));
