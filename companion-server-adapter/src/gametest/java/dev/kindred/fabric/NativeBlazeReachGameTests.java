@@ -18,9 +18,11 @@ import net.minecraft.world.World;
  * once, as before.
  *
  * Technical, STAGED: the End goal walks the player through a lit portal (as {@link NativeStrongholdGameTests}), stocked
- * for the Nether with a stone sword. In the Nether a closed hall of nether bricks is built at Y {@value #HALL_Y} over where
- * it came through, {@value #FLOOR} out each way and {@value #ROOF} high, any portal and obsidian there kept, and the player
- * set in its middle: where the portal came out by the lava sea, ground left as the world had it was a ledge, a drop or
+ * for the Nether with a stone sword. In the Nether a closed hall of nether bricks is built round where it came through
+ * ({@link NetherHall}, F-25c6m5): at the height it came out at (it was a fixed Y 80, under whose floor a portal left lower
+ * by another test sealed it), the portal it came out of cleared from it, and all of it put back as the case ends, passed
+ * or failed (a hall left standing was a fortress to the next test to come out in it), {@value #FLOOR} out each way and
+ * {@value #ROOF} high, and the player set in its middle: where the portal came out by the lava sea, ground left as the world had it was a ledge, a drop or
  * lava running in, and the plan climbed above the lava sea instead (2 runs in 10 failed so, before and after alike). And
  * a blaze is set {@value #FAR} blocks off (or {@value #NEAR}, the control) and three up, in clear sight, held in place
  * with its AI off. In e40c7 on 303 the plan asked "Fight blaze" for a blaze it saw within the snapshot's 32 while the
@@ -40,8 +42,6 @@ public final class NativeBlazeReachGameTests implements FabricGameTest {
     static final int BOUND = 1000;
     /** The floor's reach round where it stands. */
     static final int FLOOR = 34;
-    /** The hall's floor height in the Nether: well over the lava sea, under the bedrock roof. */
-    static final int HALL_Y = 80;
     /** The hall's roof, over its floor. */
     static final int ROOF = 9;
 
@@ -55,7 +55,49 @@ public final class NativeBlazeReachGameTests implements FabricGameTest {
         run(context, NEAR);
     }
 
+    /**
+     * F-25c6m5, STAGED: as the near case, with a lit portal already standing in the Nether where it comes out, its inside
+     * at y {@value #LOW_PORTAL}, as one another test left there (the Nether divides the plots' spacing by eight): it comes
+     * out in that portal, as it did in CI run 50620973586's second attempt. A hall laid at a fixed y 80 sealed it under its
+     * floor there ("Stuck in a wall"), the blaze never seen.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeReachLow", tickLimit = 2600)
+    public void aBlazeWithinReachIsFoughtWhereItCameOutLowerThanBefore(TestContext context) {
+        run(context, NEAR, LOW_PORTAL);
+    }
+
+    /** The inside's lowest cell of the portal the low case finds standing in the Nether. */
+    static final int LOW_PORTAL = 78;
+
     private static void run(TestContext context, int off) {
+        run(context, off, -1);
+    }
+
+    /**
+     * A lit portal in {@code nether} at {@code target}, its inside two wide along X and three high from {@code y}, set in
+     * netherrack all round it, as a portal stands in the Nether's ground, kept and put back as the case ends.
+     */
+    private static void portalAt(TestContext context, ServerWorld nether, BlockPos target, int y) {
+        BlockPos o = new BlockPos(target.getX(), y, target.getZ());
+        FixtureGround.keep(context, nether, o.add(-3, -2, -3), o.add(4, 4, 3));
+        for (BlockPos at : BlockPos.iterate(o.add(-3, -2, -3), o.add(4, 4, 3))) {
+            nether.setBlockState(at, Blocks.NETHERRACK.getDefaultState());
+        }
+        for (int x = -1; x <= 2; x++) {
+            nether.setBlockState(o.add(x, -1, 0), Blocks.OBSIDIAN.getDefaultState());
+            nether.setBlockState(o.add(x, 3, 0), Blocks.OBSIDIAN.getDefaultState());
+        }
+        for (int dy = 0; dy <= 2; dy++) {
+            nether.setBlockState(o.add(-1, dy, 0), Blocks.OBSIDIAN.getDefaultState());
+            nether.setBlockState(o.add(2, dy, 0), Blocks.OBSIDIAN.getDefaultState());
+        }
+        var portal = Blocks.NETHER_PORTAL.getDefaultState().with(net.minecraft.block.NetherPortalBlock.AXIS, net.minecraft.util.math.Direction.Axis.X);
+        for (int x = 0; x <= 1; x++) for (int dy = 0; dy <= 2; dy++) {
+            nether.setBlockState(o.add(x, dy, 0), portal, net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS);
+        }
+    }
+
+    private static void run(TestContext context, int off, int portalY) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlazeEntity[] blaze = new BlazeEntity[1];
         long[] set = {-1}, closed = {-1};
@@ -66,7 +108,12 @@ public final class NativeBlazeReachGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
-                    NativeStrongholdGameTests.litPortal(context);
+                    BlockPos lit = NativeStrongholdGameTests.litPortal(context);
+                    if (portalY > 0) {
+                        // Where it will come out: the Nether's own scale of the portal it walks into.
+                        var nether = context.getWorld().getServer().getWorld(World.NETHER);
+                        portalAt(context, nether, BlockPos.ofFloored(lit.getX() / 8.0, portalY, lit.getZ() / 8.0), portalY);
+                    }
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
@@ -76,27 +123,15 @@ public final class NativeBlazeReachGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
                         "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
+                .createAndAdd(() -> KindredMod.LOGGER.info("Blaze-reach came out at {} (portal staged at {})", f.player().getBlockPos().toShortString(), portalY))
                 .createAndAdd(() -> {
                     var player = f.player();
                     ServerWorld nether = player.getServerWorld();
-                    // A closed hall of nether bricks at a fixed height over where it came through, the player set in its
-                    // middle (STAGED): where the portal came out by the lava sea, ground left as the world had it was a
-                    // ledge, a drop or lava running in, and on main the plan climbed above the lava sea instead.
-                    BlockPos feet = new BlockPos(player.getBlockX(), HALL_Y, player.getBlockZ());
-                    for (int x = -FLOOR - 1; x <= FLOOR + 1; x++) for (int z = -FLOOR - 1; z <= FLOOR + 1; z++) for (int y = -1; y <= ROOF; y++) {
-                        var at = feet.add(x, y, z);
-                        var state = nether.getBlockState(at);
-                        if (state.isOf(Blocks.NETHER_PORTAL) || state.isOf(Blocks.OBSIDIAN)) continue;
-                        boolean shell = y == -1 || y == ROOF || Math.abs(x) == FLOOR + 1 || Math.abs(z) == FLOOR + 1;
-                        nether.setBlockState(at, (shell ? Blocks.NETHER_BRICKS : Blocks.AIR).getDefaultState());
-                    }
-                    // Only this case's blaze in it: a case that failed leaves its own, and the two cases' halls overlap.
-                    nether.getEntitiesByClass(BlazeEntity.class, new net.minecraft.util.math.Box(feet).expand(FLOOR + 8, ROOF + 8, FLOOR + 8), e -> true)
-                            .forEach(BlazeEntity::discard);
-                    player.extinguish();
-                    player.setVelocity(0, 0, 0);
-                    player.fallDistance = 0;
-                    player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, player.getYaw(), 0);
+                    // A closed hall of nether bricks round where it came through, the player set in its middle (STAGED):
+                    // where the portal came out by the lava sea, ground left as the world had it was a ledge, a drop or
+                    // lava running in, and on main the plan climbed above the lava sea instead. At the height it came out
+                    // at, and put back as the case ends (F-25c6m5, {@link NetherHall}).
+                    BlockPos feet = NetherHall.build(context, player, FLOOR, ROOF, 1, Blocks.NETHER_BRICKS.getDefaultState(), null, false);
                     var mob = new BlazeEntity(EntityType.BLAZE, nether);
                     // Off to the east, three up: in clear sight over the open floor, held in place (STAGED).
                     mob.refreshPositionAndAngles(feet.getX() + 0.5 + off, feet.getY() + 3, feet.getZ() + 0.5, 0, 0);
