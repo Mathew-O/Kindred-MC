@@ -195,8 +195,21 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         run(context, "Fortwither", EntityType.WITHER_SKELETON, Stand.BRIDGE5, 8);
     }
 
+    /**
+     * In plain terms: on a bridge three blocks wide that ends in lava three blocks ahead, a badly hurt player backing off
+     * from a zombie behind it does not end its back-off at the bridge's end, where a blow would put it in the lava.
+     *
+     * Technical: F-25c6l3c's dead end. STAGED: netherrack three wide (z -1..1) from x -8 to 3 over the lava pool, nothing
+     * past x 3; the player at x 0 at health 5, the zombie two blocks behind it (x -2), so a back-off goes toward the end.
+     * Fails on a fall past the end or off a side.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeDeadEnd", tickLimit = 1200)
+    public void backingOffTowardABridgesEndOverLavaItIsNotPutInTheLava(TestContext context) {
+        run(context, "Deadend", EntityType.ZOMBIE, Stand.DEADEND, 5);
+    }
+
     /** The ground each case stands on: see {@link #stand}. */
-    enum Stand { LEDGE, FLOOR, BRIDGE, CATWALK, OPEN, PASTMOB, BRIDGE5 }
+    enum Stand { LEDGE, FLOOR, BRIDGE, CATWALK, OPEN, PASTMOB, BRIDGE5, DEADEND }
 
     private static void run(TestContext context, String name, EntityType<? extends MobEntity> type, Stand ground, int health) {
         boolean drop = ground != Stand.OPEN;
@@ -210,6 +223,11 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         java.util.ArrayDeque<String> recent = new java.util.ArrayDeque<>();
         // The whole case every 5 ticks, for F-25c6l3c's read of how the player reaches the edge: logged at a fall or the end.
         List<String> trace = new java.util.ArrayList<>();
+        // What a back-off costs (F-25c6l3c): hits and damage taken backing off, back-offs given and blocks walked in them,
+        // and the health the first fight began at.
+        double[] backOff = {0, 0, 0, 0, -1};
+        boolean[] backingOff = {false};
+        double[] lastAt = {Double.NaN, Double.NaN};
         // What a change to the fight's footwork costs: ticks fought, fights begun, damage taken (F-25c6l3).
         int[] fought = {0, 0};
         double[] taken = {0, -1};
@@ -268,6 +286,15 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                             if (fighting) fought[0]++;
                             if (fighting && !inFight[0]) fought[1]++;
                             inFight[0] = fighting;
+                            String doing = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                            boolean backing = doing != null && doing.contains("Back off");
+                            if (backing && !backingOff[0]) backOff[2]++;
+                            if (backing && !Double.isNaN(lastAt[0])) backOff[3] += Math.hypot(pl.getX() - lastAt[0], pl.getZ() - lastAt[1]);
+                            backingOff[0] = backing;
+                            lastAt[0] = pl.getX();
+                            lastAt[1] = pl.getZ();
+                            if (fighting && backOff[4] < 0) backOff[4] = pl.getHealth();
+                            if (backing && taken[1] >= 0 && pl.getHealth() < taken[1]) { backOff[1] += taken[1] - pl.getHealth(); if (pl.hurtTime == pl.maxHurtTime) backOff[0]++; }
                             if (taken[1] >= 0 && pl.getHealth() < taken[1]) {
                                 taken[0] += taken[1] - pl.getHealth();
                                 String goal = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
@@ -282,8 +309,11 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                                 pl.isOnGround() ? "ground" : "air", pl.isSprinting() ? " sprint" : "", pl.hurtTime, mob[0].getX() - pl.getX(), mob[0].getZ() - pl.getZ(),
                                 f.runtime.panelBots(Actor.console()).getFirst().task()));
                         if (recent.size() > 20) recent.removeFirst();
+                        String goalNow = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                        String tag = goalNow == null ? "-" : goalNow.contains("the way it came") ? "RETRACE" : goalNow.contains("Back off") ? "BACKOFF"
+                                : goalNow.contains("Fight") ? "FIGHT" : goalNow.contains("Explore") || goalNow.contains("Make a way") ? "EXPLORE" : "OTHER";
                         if (ticks[0] % 5 == 0 && !dead[0]) trace.add(String.format("t%d %.1f,%.1f %s mob %.1f,%.1f%s%s", ticks[0], pl.getX() - p[0].getX(), pl.getZ() - p[0].getZ(),
-                                f.runtime.panelBots(Actor.console()).getFirst().task(), mob[0].getX() - pl.getX(), mob[0].getZ() - pl.getZ(),
+                                tag, mob[0].getX() - pl.getX(), mob[0].getZ() - pl.getZ(),
                                 mob[0] instanceof MobEntity mm && mm.getTarget() == pl ? " T" : " -", pl.hurtTime > 0 && pl.hurtTime == pl.maxHurtTime ? " HIT" : ""));
                         if (mob[0].isAlive()) mob[0].setTarget(pl);
                         if (!dead[0] && pl.isAlive() && mob[0].isAlive()) {
@@ -300,6 +330,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                             case FLOOR -> sideways > 1.8;
                             case PASTMOB -> pl.getX() >= p[0].getX() + 1.0 || (pl.getX() >= p[0].getX() - 3.0 ? sideways > 1.8 : sideways > 6.8);
                             case BRIDGE5 -> sideways > 2.8;
+                            case DEADEND -> pl.getX() >= p[0].getX() + 4.0 || sideways > 1.8;
                             default -> false;
                         };
                         boolean fell = here && pl.getY() < p[0].getY() - 0.6;
@@ -317,8 +348,9 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                             KindredMod.LOGGER.info("Ledge back-off ({}) before: {}", name, String.join(" | ", recent));
                             KindredMod.LOGGER.info("Ledge back-off ({}) trace: {}", name, String.join(" | ", trace));
                             // The costs to the fall, the fall tick included (a failing case never reaches its closing line).
-                            KindredMod.LOGGER.info("Ledge back-off ({}) costs to the fall: fought {} ticks in {} fight(s), took {} damage, {} hit(s) and {} damage walking to clear ground",
-                                    name, fought[0], fought[1], String.format("%.1f", taken[0] + Math.max(0, taken[1] - pl.getHealth())), (int) walkCost[0], String.format("%.1f", walkCost[1]));
+                            KindredMod.LOGGER.info("Ledge back-off ({}) costs to the fall: fought {} ticks in {} fight(s), took {} damage, {} hit(s) and {} damage walking to clear ground; backing off {} hit(s), {} damage, {} back-off(s), {} blocks; health at the fight's start {}",
+                                    name, fought[0], fought[1], String.format("%.1f", taken[0] + Math.max(0, taken[1] - pl.getHealth())), (int) walkCost[0], String.format("%.1f", walkCost[1]),
+                                    (int) backOff[0], String.format("%.1f", backOff[1]), (int) backOff[2], String.format("%.1f", backOff[3]), backOff[4] < 0 ? "-" : String.format("%.1f", backOff[4]));
                         }
                     });
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
@@ -375,8 +407,9 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var pl = f.player();
-                    KindredMod.LOGGER.info("Ledge back-off ({}): {}; fought {} ticks in {} fight(s), took {} damage, {} hit(s) and {} damage walking to clear ground; health {}, the mob {}; spacing least {}, mean {} over {} ticks; steps {}", name, off[0] == null ? "kept to the ledge" : off[0],
-                            fought[0], fought[1], String.format("%.1f", taken[0]), (int) walkCost[0], String.format("%.1f", walkCost[1]), pl.getHealth(), mob[0].isAlive() ? "alive" : "dead", spacing[2] == 0 ? "-" : String.format("%.2f", spacing[0]),
+                    KindredMod.LOGGER.info("Ledge back-off ({}): {}; fought {} ticks in {} fight(s), took {} damage, {} hit(s) and {} damage walking to clear ground; backing off {} hit(s), {} damage, {} back-off(s), {} blocks; health at the fight's start {}; health {}, the mob {}; spacing least {}, mean {} over {} ticks; steps {}", name, off[0] == null ? "kept to the ledge" : off[0],
+                            fought[0], fought[1], String.format("%.1f", taken[0]), (int) walkCost[0], String.format("%.1f", walkCost[1]), (int) backOff[0], String.format("%.1f", backOff[1]), (int) backOff[2], String.format("%.1f", backOff[3]),
+                            backOff[4] < 0 ? "-" : String.format("%.1f", backOff[4]), pl.getHealth(), mob[0].isAlive() ? "alive" : "dead", spacing[2] == 0 ? "-" : String.format("%.2f", spacing[0]),
                             spacing[2] == 0 ? "-" : String.format("%.2f", spacing[1] / spacing[2]), (int) spacing[2], steps.size());
                     if (off[0] == null) KindredMod.LOGGER.info("Ledge back-off ({}) trace: {}", name, String.join(" | ", trace));
                     if (mob[0].isAlive()) mob[0].discard();
@@ -394,7 +427,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
      * to x 8, the lava below it all round; BRIDGE, one wide (z 0) from x -8 to 8; CATWALK, the ledge with a bridge one wide
      * carried on from x 1 to 8; OPEN, x -20..20 by z -12..12, walled round three high in bedrock, and no lava; PASTMOB,
      * a ledge three wide (x -3..0) joined to ground thirteen wide (x -9..-4); BRIDGE5, nether bricks five wide (z -2..2)
-     * from x -8 to 8.
+     * from x -8 to 8; DEADEND, three wide (z -1..1) from x -8 to 3, nothing past it.
      */
     private static void stand(TestContext context, BlockPos p, Stand ground) {
         var world = context.getWorld();
@@ -410,6 +443,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                 case OPEN -> Math.abs(dz) <= 12 && Math.abs(dx) <= 20;
                 case PASTMOB -> dx >= -3 && dx <= 0 && Math.abs(dz) <= 1 || dx >= -9 && dx <= -4 && Math.abs(dz) <= 6;
                 case BRIDGE5 -> Math.abs(dz) <= 2 && Math.abs(dx) <= 8;
+                case DEADEND -> Math.abs(dz) <= 1 && dx >= -8 && dx <= 3;
                 case BRIDGE -> dz == 0 && Math.abs(dx) <= 8;
                 case CATWALK -> dx >= -8 && (dx <= 0 ? Math.abs(dz) <= 1 : dz == 0 && dx <= 8);
             };
