@@ -223,7 +223,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
 
     /** A failure message within GameTest's 1024 characters: its start kept, the rest cut and said so. */
     static String cap(String message) {
-        return message.length() <= 1000 ? message : message.substring(0, 980) + " ... (cut, " + message.length() + " chars)";
+        return message.length() <= 900 ? message : message.substring(0, 880) + " ... (cut, " + message.length() + " chars)";
     }
 
     /** The ground each case stands on: see {@link #stand}. */
