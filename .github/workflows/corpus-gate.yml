@@ -10,6 +10,8 @@
 # (an artifact; never committed by this workflow).
 # No model key: the strategist is off unless KINDRED_STRATEGIST=on and a key are set, and this workflow sets neither.
 name: Corpus gate
+# The run's name shows what it gates, so a dispatcher can find its run from the API before any job has a log.
+run-name: "Corpus gate ${{ inputs.ref }}${{ inputs.baseline_only && ' (baseline)' || '' }}"
 on:
   workflow_dispatch:
     inputs:
