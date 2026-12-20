@@ -150,36 +150,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
-                .createAndAdd(() -> {
-                    var world = context.getWorld();
-                    // Raised clear of the world's floor, so the chamber is still above it.
-                    BlockPos o = origin[0] = f.player().getBlockPos().up(105).toImmutable();
-                    int floor = o.getY() - depth;
-                    // Put back as the test ends, passed or failed (as NativeDeepPortalGameTests does).
-                    FixtureGround.keep(context, new BlockPos(o.getX() - 6, floor - 2, o.getZ() - 6), new BlockPos(o.getX() + 6, o.getY() + 3, o.getZ() + 6));
-                    for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) {
-                        for (int y = floor - 2; y <= o.getY() - 1; y++) world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.STONE.getDefaultState());
-                        for (int y = o.getY(); y <= o.getY() + 3; y++) world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.AIR.getDefaultState());
-                    }
-                    // The chamber, sealed: no stair, shaft or tunnel to it. As tight as a cast frame's pit: the frame's own
-                    // length and height, with a column to stand in on either side of it.
-                    // The wide one, the first scene's: five across, seven along, six high, on a stone floor.
-                    int x0 = wide ? -1 : 0, x1 = wide ? 3 : 2, z0 = wide ? -3 : -2, z1 = wide ? 3 : 1, top = wide ? 5 : 4;
-                    for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) for (int y = floor; y <= floor + top; y++) {
-                        world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.AIR.getDefaultState());
-                    }
-                    // The frame across the chamber at x 1, lit; its portal one east of the column under the player.
-                    BlockPos frame = new BlockPos(o.getX() + 1, floor, o.getZ() - 2);
-                    litFrame(world, frame);
-                    var site = new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1));
-                    stage(context, f, o, site);
-                    // STAGED: two iron picks, not earned here. A staircase of 48 is some 140 blocks, more than a stone pick's
-                    // 131, and the crossing's gate wants a spare (two picks): with the crossing kit's two stone picks one wore
-                    // out at Y 3 of 0 and the goal went back to its Prepare stage for a spare (F-25c6k's evidence).
-                    f.player().getInventory().setStack(1, new ItemStack(Items.IRON_PICKAXE));
-                    f.player().getInventory().setStack(2, new ItemStack(Items.IRON_PICKAXE));
-                    f.runtime.campaignForTest(f.id).digHeading(Direction.WEST);
-                })
+                .createAndAdd(() -> scene(context, f, origin, depth, wide))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On the surface"))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
                 .createAndAdd(() -> {
@@ -199,6 +170,80 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
                     context.assertTrue(record == null || record.state() != ActionRecord.State.UNCERTAIN, "No uncertain action: " + record);
                     var heading = f.runtime.campaignForTest(f.id).digHeading();
                     context.assertTrue(heading == Direction.WEST, "Its staircases' heading put back after the descent: west, not " + heading);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /**
+     * The sealed scene built and the player staged on it at {@code origin[0]}: the chamber's floor {@code depth} below the
+     * surface, tight or {@code wide}, the frame lit, its staircases' heading west.
+     */
+    private static void scene(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos[] origin, int depth, boolean wide) {
+        var world = context.getWorld();
+        // Raised clear of the world's floor, so the chamber is still above it.
+        BlockPos o = origin[0] = f.player().getBlockPos().up(105).toImmutable();
+        int floor = o.getY() - depth;
+        // Put back as the test ends, passed or failed (as NativeDeepPortalGameTests does).
+        FixtureGround.keep(context, new BlockPos(o.getX() - 6, floor - 2, o.getZ() - 6), new BlockPos(o.getX() + 6, o.getY() + 3, o.getZ() + 6));
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) {
+            for (int y = floor - 2; y <= o.getY() - 1; y++) world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.STONE.getDefaultState());
+            for (int y = o.getY(); y <= o.getY() + 3; y++) world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.AIR.getDefaultState());
+        }
+        // The chamber, sealed: no stair, shaft or tunnel to it. As tight as a cast frame's pit: the frame's own
+        // length and height, with a column to stand in on either side of it.
+        // The wide one, the first scene's: five across, seven along, six high, on a stone floor.
+        int x0 = wide ? -1 : 0, x1 = wide ? 3 : 2, z0 = wide ? -3 : -2, z1 = wide ? 3 : 1, top = wide ? 5 : 4;
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) for (int y = floor; y <= floor + top; y++) {
+            world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.AIR.getDefaultState());
+        }
+        // The frame across the chamber at x 1, lit; its portal one east of the column under the player.
+        BlockPos frame = new BlockPos(o.getX() + 1, floor, o.getZ() - 2);
+        litFrame(world, frame);
+        var site = new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1));
+        stage(context, f, o, site);
+        // STAGED: two iron picks, not earned here. A staircase of 48 is some 140 blocks, more than a stone pick's
+        // 131, and the crossing's gate wants a spare (two picks): with the crossing kit's two stone picks one wore
+        // out at Y 3 of 0 and the goal went back to its Prepare stage for a spare (F-25c6k's evidence).
+        f.player().getInventory().setStack(1, new ItemStack(Items.IRON_PICKAXE));
+        f.player().getInventory().setStack(2, new ItemStack(Items.IRON_PICKAXE));
+        f.runtime.campaignForTest(f.id).digHeading(Direction.WEST);
+    }
+
+    /**
+     * A descent stopped half way (the lead's review of F-25c6k): the Sinker scene, its goal set to none once it has dug six
+     * down with its descent open. The descent ends with it, and its staircases' heading is west again at once, not the ring
+     * heading round the portal that a later dig would go along.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalStopped", tickLimit = 3000)
+    public void aDescentToItsPortalStoppedHalfWayPutsItsHeadingBack(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        BlockPos[] origin = new BlockPos[1];
+        Direction[] ring = new Direction[1];
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Stopper"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> scene(context, f, origin, DEPTH, false))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On the surface"))
+                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    var campaign = f.runtime.campaignForTest(f.id);
+                    context.assertTrue(campaign.stronghold().descentOpenForTest() && f.player().getBlockY() <= origin[0].getY() - 6,
+                            "A descent open and six down: at " + f.player().getBlockPos().subtract(origin[0]).toShortString() + " - "
+                                    + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                    ring[0] = campaign.digHeading();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NONE) == 1, "Goal set to none"))
+                .createAndAdd(() -> {
+                    var campaign = f.runtime.campaignForTest(f.id);
+                    var heading = campaign.digHeading();
+                    context.assertTrue(!campaign.stronghold().descentOpenForTest(), "The descent ended with the goal");
+                    context.assertTrue(heading == Direction.WEST, "Its staircases' heading put back when stopped half way: west, not " + heading
+                            + " (the ring's was " + ring[0] + ")");
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))

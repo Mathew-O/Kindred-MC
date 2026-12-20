@@ -1045,6 +1045,8 @@ final class PortalRunCampaign {
                     facts.food(), facts.how(), true);
         }
         deathCount++;
+        // A dig down to its portal open ends with the death, its heading put back (F-25c6k; the lead's review).
+        stronghold.leaveDescent(pos, "a death");
         // Dead with its own bed standing where it set it down: it wakes there, and takes the bed up first (F-25c4di1).
         seeCarriedBed(world);
         if (carriedBedAt != null) {
@@ -1351,6 +1353,10 @@ final class PortalRunCampaign {
             stuckClock += tick - lastTick;
             quietClock += tick - lastTick;
         }
+        // A dig down to its portal open (F-25c6k; the lead's review): the heading from before it for anything else this pass
+        // digs, and the descent ended when the End leg is not what it is on.
+        stronghold.descentHeadingBack();
+        if (!endGoal() || !stronghold.active(body.entity())) stronghold.leaveDescent(body.entity().getBlockPos(), "the End leg not under way");
         rescueBody = body;
         Optional<Task> planned = plan(body, policy, tick);
         // Dug in for the night, a walk that would take it back out under the sky is daylight work, as the night's own

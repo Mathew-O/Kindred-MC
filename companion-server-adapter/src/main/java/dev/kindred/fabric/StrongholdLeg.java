@@ -414,11 +414,13 @@ final class StrongholdLeg {
         // Back from the End with the dragon alive: the End fight's kit gathered again before going back through.
         if (campaign.dragonFight()) endFight.noteWhere(player);
         if (campaign.dragonFight() && endFight.restocking() && s.dimension() != StrongholdRunSnapshot.Dimension.END) {
+            leaveDescent(player.getBlockPos(), "restocking after the End");
             var restock = restock(body, p, s, policy);
             if (restock.isPresent()) return restock;
         }
         // On the dragon goal, once the End portal is found (or over there already): the fight's own steps.
         if (campaign.dragonFight() && (s.dimension() == StrongholdRunSnapshot.Dimension.END || s.portalRoomSeen())) {
+            leaveDescent(player.getBlockPos(), "the End fight's steps");
             stage = StrongholdRunPlanner.Stage.DONE;
             Optional<PortalRunCampaign.Task> fight = endFight.next(body, p, policy);
             progress = endFight.progress();
@@ -438,8 +440,18 @@ final class StrongholdLeg {
         Objective gate = stage == StrongholdRunPlanner.Stage.PREPARE ? Objective.NETHER_TRIP
                 : stage == StrongholdRunPlanner.Stage.PROVISION ? Objective.END_FIGHT : null;
         refused.setLength(0);
-        for (var step : StrongholdRunPlanner.plan(s, provisions)) {
+        var steps = StrongholdRunPlanner.plan(s, provisions);
+        // Its descent to the portal is the portal step's alone (the lead's review of F-25c6k): a stage with no such step ends
+        // it, and another step given out ahead of it (a hunt, a fight, a follow-up) ends it once given. The campaign put the
+        // heading back before this pass, so no such step digs along the descent's.
+        if (steps.stream().noneMatch(step -> step.action() == StrongholdRunPlanner.Action.ENTER_PORTAL)) {
+            leaveDescent(player.getBlockPos(), "stage " + label(stage));
+        }
+        for (var step : steps) {
             Optional<PortalRunCampaign.Task> task = realize(step, s, p, body, policy);
+            if (task.isPresent() && step.action() != StrongholdRunPlanner.Action.ENTER_PORTAL) {
+                leaveDescent(player.getBlockPos(), "another step, " + step.action());
+            }
             if (task.isEmpty()) refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): no task");
             if (task.isPresent()) {
                 progress = "End: " + label(stage) + ": " + step.why() + " - " + task.get().label();
@@ -524,6 +536,7 @@ final class StrongholdLeg {
     private BlockPos descentPortal;
     private net.minecraft.registry.RegistryKey<World> descentDimension;
     private BlockPos descentStart;
+    private String descentWho;
     /**
      * The heading its staircases dug along before this descent turned them round the portal (F-25c6k): put back when the
      * descent ends, however it ends, so the stronghold's own descent and every later dig go on as they would have.
@@ -567,6 +580,7 @@ final class StrongholdLeg {
                         player.getName().getString(), world.getRegistryKey().getValue().getPath(), hunger.getFoodLevel(),
                         String.format(java.util.Locale.ROOT, "%.1f", hunger.getSaturationLevel()), PortalRunCampaign.foodHeld(player));
             }
+            if (descentPortal != null) endPortalDescent(player, feet, "in the portal");
             dugToPortalWalkFrom = -1;
             makingWayInto = false;
             return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "4"), PortalRunCampaign.IN_PORTAL));
@@ -684,6 +698,7 @@ final class StrongholdLeg {
                 descentPortal = portal;
                 descentDimension = player.getServerWorld().getRegistryKey();
                 descentStart = feet;
+                descentWho = player.getName().getString();
                 madeWayFrom = -1;
                 KindredMod.LOGGER.info("{} dig down to the portal: begun at {}, the portal at {}, {} below and {} across (F-25c6k)",
                         player.getName().getString(), feet.toShortString(), portal.toShortString(), below,
@@ -725,13 +740,41 @@ final class StrongholdLeg {
         }
     }
 
+    /**
+     * A descent open and its pass gone elsewhere (the lead's review of F-25c6k): its heading put back and the descent ended
+     * before anything else digs, however it was left (a death, another goal or none, another stage or step of the leg, its
+     * feet in a portal), as on its own ends. Nothing for a body with no descent open. Come back to it, a descent is begun
+     * afresh with its own line.
+     */
+    /**
+     * Before each pass of the campaign, whatever it gives out (the lead's review of F-25c6k): with a descent open, the
+     * staircases' heading from before it, so no other dig (stone's staircase, a shelter, the stronghold's descent) goes
+     * along the descent's. The descent's own next step turns it round the portal again, as each of its steps does.
+     */
+    void descentHeadingBack() {
+        if (descentPortal != null && headingBeforeDescent != null) campaign.digHeading(headingBeforeDescent);
+    }
+
+    void leaveDescent(BlockPos feet, String why) {
+        if (descentPortal == null) return;
+        endPortalDescent(descentWho == null ? "?" : descentWho, feet == null ? descentStart : feet, "left the descent: " + why);
+    }
+
+    /** Whether a descent to its portal is open (fixtures only). */
+    boolean descentOpenForTest() { return descentPortal != null; }
+
     /** The one line its dig down to the portal ends with (F-25c6k): from what Y to what Y, and why it ended. */
     private void endPortalDescent(ServerPlayerEntity player, BlockPos feet, String why) {
+        endPortalDescent(player.getName().getString(), feet, why);
+    }
+
+    private void endPortalDescent(String who, BlockPos feet, String why) {
         KindredMod.LOGGER.info("{} dig down to the portal: from Y {} to Y {}, ended {} (F-25c6k)",
-                player.getName().getString(), descentStart.getY(), feet.getY(), why);
+                who, descentStart.getY(), feet.getY(), why);
         descentPortal = null;
         descentDimension = null;
         descentStart = null;
+        descentWho = null;
         if (headingBeforeDescent != null) campaign.digHeading(headingBeforeDescent);
         headingBeforeDescent = null;
     }
