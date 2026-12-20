@@ -50,6 +50,10 @@ final class EndFightLeg {
     private boolean dragonKilled;
     /** It has seen the dragon alive in this fight. */
     private boolean dragonSeen;
+    /** The exit portal's block it has seen, kept for this visit to the End (F-22c135h). */
+    private BlockPos exitSeen;
+    /** Whether it has seen the dragon die (its death throes in sight), this visit to the End (F-22c135h). */
+    private boolean deathWatched;
     private int loggedCrystals = -1, loggedHealth = -100;
     /** Arrows loosed at each crystal, the spot it shoots each from, spots that would not do, crystals it gave up on. */
     private final Map<UUID, Integer> shotsAt = new HashMap<>();
@@ -85,6 +89,10 @@ final class EndFightLeg {
      * is lost in the End, so the End fight's needs are gathered again before it goes back through (E-39g).
      */
     void noteWhere(ServerPlayerEntity player) {
+        if (!inEnd(player)) {
+            exitSeen = null;
+            deathWatched = false;
+        }
         if (inEnd(player)) {
             wentIn = true;
             restocking = false;
@@ -166,8 +174,16 @@ final class EndFightLeg {
         int shootable = (int) crystals.stream().filter(c -> !caged(player, c) && !givenUp(world, c.getUuid())).count();
         EnderDragonEntity dragon = dragon(world);
         if (dragon != null) dragonSeen = true;
-        boolean exit = exitPortal(world).isPresent();
-        if (dragonSeen && dragon == null && exit) dragonKilled = true;
+        boolean exit = exitPortal(player).isPresent();
+        // The dragon's death as it perceives it (F-22c135h): its exit portal seen, or the dragon seen in its death throes
+        // (in reach of its eyes, the beams that break from it are plain across the island). On main the portal's blocks
+        // were read at the island's middle, seen or not, and only they told it the dragon was dead.
+        if (dragonSeen && dragon == null && !deathWatched
+                && !world.getEntitiesByClass(EnderDragonEntity.class, player.getBoundingBox().expand(DEATH_SEEN), d -> d.ticksSinceDeath > 0).isEmpty()) {
+            deathWatched = true;
+            KindredMod.LOGGER.info("{} saw the dragon die (F-22c135h)", player.getName().getString());
+        }
+        if (dragonSeen && dragon == null && (exit || deathWatched)) dragonKilled = true;
         int dragonHealth = dragon == null ? 0 : Math.round(dragon.getHealth());
         if (crystals.size() != loggedCrystals || Math.abs(dragonHealth - loggedHealth) >= 20) {
             loggedCrystals = crystals.size();
@@ -268,14 +284,33 @@ final class EndFightLeg {
         return dragons.isEmpty() ? null : dragons.getFirst();
     }
 
-    /** An open exit portal's block on the bedrock fountain at the island's middle: the dragon is dead. */
-    private static Optional<BlockPos> exitPortal(ServerWorld world) {
+    /** How far off it sees the dragon's death throes (F-22c135h): the island's reach and the sky over it. */
+    private static final double DEATH_SEEN = 160;
+    /** The sight lines a look at the fountain casts at most (F-22c135h). */
+    private static final int EXIT_RAYS = 4;
+
+    /**
+     * An open exit portal's block on the bedrock fountain at the island's middle, as it has seen it (F-22c135h): one its
+     * eyes reach now, kept for the rest of this visit. The fountain's cells are only where it looks; a block out of its
+     * sight is not seen. On main the blocks were read wherever it stood, seen or not. Said once, when first seen.
+     */
+    private Optional<BlockPos> exitPortal(ServerPlayerEntity player) {
+        if (exitSeen != null) return Optional.of(exitSeen);
+        var world = player.getServerWorld();
         int top = world.getTopY(Heightmap.Type.MOTION_BLOCKING, 0, 0);
-        for (BlockPos pos : BlockPos.iterate(-3, top - 12, -3, 3, top + 2, 3)) {
-            if (world.isChunkLoaded(pos) && world.getBlockState(pos).isOf(Blocks.END_PORTAL)) return Optional.of(pos.toImmutable());
+        var cells = new ArrayList<BlockPos>();
+        for (BlockPos pos : BlockPos.iterate(-3, top - 12, -3, 3, top + 2, 3)) if (world.isChunkLoaded(pos)) cells.add(pos.toImmutable());
+        var seen = WorldKnowledge.looks(player, EXIT_RAYS).firstSeen(cells, pos -> world.getBlockState(pos).isOf(Blocks.END_PORTAL));
+        if (seen.isPresent()) {
+            exitSeen = seen.get();
+            KindredMod.LOGGER.info("{} sees the exit portal open at {} from {} (F-22c135h)", player.getName().getString(), exitSeen.toShortString(),
+                    player.getBlockPos().toShortString());
         }
-        return Optional.empty();
+        return seen;
     }
+
+    /** The exit portal as it has seen it, for F-22c135h's fixture. */
+    Optional<BlockPos> exitPortalForTest(ServerPlayerEntity player) { return exitPortal(player); }
 
     /** On the main island's end stone (or blocks it put down on it), within the fight's reach of the middle. */
     private static boolean onIsland(ServerPlayerEntity player) {
@@ -1117,7 +1152,7 @@ final class EndFightLeg {
     private Optional<PortalRunCampaign.Task> exit(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
-        var portal = exitPortal(world);
+        var portal = exitPortal(player);
         if (portal.isEmpty()) return Optional.empty();
         BlockPos in = portal.get();
         if (player.getPos().distanceTo(Vec3d.ofCenter(in)) <= 3.5) {
