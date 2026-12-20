@@ -151,6 +151,10 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 
 - [F-25c6m](evidence/F-25c6m.md): `NativeBlazeReachGameTests` (STAGED, a closed brick hall at Y 80) ×10: main far 0 of 10, near 10 of 10; after 10 of 10 both. The 15 Stronghold, Nether, Blaze, Fight and Portal classes 127 of 127 ×3. The corpus gate passes (11 cleared). The death bar is over on lava, fall and other by one each, in scenes where the changed lines never acted (no blaze fight asked in the gate): the bar met by the by-step table (the lead, 2026-12-20). The gate shows only that nothing else changed; the change's evidence is the fixture.
 
+## The stronghold's walk to a brick takes room over it only as seen open (F-25c6n3) — 20 December 2026 (`claude/movement-1220-findroom-seen`)
+
+- [F-25c6n3](evidence/F-25c6n3.md): `NativeStrongholdRoomSeenGameTests` (STAGED, a stone-brick room whose roof has unseen room over it): main's code fails 10 of 10, the change 0 of 10; 20 classes 147 of 147 ×3; no gate, the corpus playing no portal-room stage.
+
 ## The blaze and enderman searches take room over a block only as seen open (F-25c6n2) — 20 December 2026 (`claude/movement-1220-seekblaze-seen`)
 
 - [F-25c6n2](evidence/F-25c6n2.md): `NativeBlazeSeekSeenGameTests` (STAGED, a brick room whose roof has unseen room over it): main's code fails 9 of 10, the change 0 of 10; 17 classes 129 of 129 ×3; no gate, the corpus playing none of the End goal's Nether stages.
@@ -158,6 +162,10 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 ## The fortress-walk fixture sees its wall and is sealed (F-25c6n4) — 20 December 2026 (`claude/movement-1220-fortwalk-sealed`)
 
 - [F-25c6n4](evidence/F-25c6n4.md): gametest only; the wall at x 30, a bedrock shell kept and put back, a not-tested assertion; before F-25c6n 8 of 10 fail (4 turns, 4 not tested), main with it 0 of 10.
+
+## The gate death counter counts what died in the run (F-27a8) — 20 December 2026 (`claude/movement-1220-death-count`)
+
+- [F-27a8](evidence/F-27a8.md): tooling only; `tools/corpus/death_count.py` prints recorded and actual kinds; `test_death_count.py` 6 of 6; main `8d5faef8` re-counted (59 scenes differ), caps from its actual counts proposed.
 
 ## The walk to a fortress it saw aims at a cell it saw open (F-25c6n) — 20 December 2026 (`claude/movement-1220-fortress-walk-fix`)
 
