@@ -26,8 +26,28 @@ import net.minecraft.util.math.BlockPos;
  * player, and it never goes in.
  */
 public final class NativeEdgeFightGameTests implements FabricGameTest {
+    /** Past this age the player has none of vanilla's sixty ticks of join grace left: a blow on it lands. */
+    private static final int JOINED = 80;
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "edgeFight", tickLimit = 900)
     public void aHoglinWithLavaAtThePlayersBackNeverThrowsItIn(TestContext context) {
+        edgeFight(context, false);
+    }
+
+    /**
+     * STAGED (F-25c6o, from CI on #584 82f1cde1): as {@link #aHoglinWithLavaAtThePlayersBackNeverThrowsItIn}, with the fight
+     * begun past vanilla's sixty ticks of join grace. The first test's fight starts the second the player joins, so a hoglin
+     * blow before the step off the edge ends does no damage and tosses nothing (main ×20: swings at ticks 2 to 19, the first
+     * hurt at tick 58 or later). In CI the body was past the grace: it took 2.3 damage within the first second and was
+     * thrown into the trench. Past the grace locally every first swing lands, at ticks 6 to 20, while the walking step
+     * off takes 8 to 11.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "edgeFightAged", tickLimit = 900)
+    public void pastTheJoinGraceAHoglinWithLavaAtItsBackNeverThrowsItIn(TestContext context) {
+        edgeFight(context, true);
+    }
+
+    private static void edgeFight(TestContext context, boolean aged) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         HoglinEntity[] hoglin = new HoglinEntity[1];
         boolean[] burned = {false};
@@ -37,6 +57,7 @@ public final class NativeEdgeFightGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Edgewise"))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> context.assertTrue(!aged || f.player().age > JOINED, "Past the join's sixty ticks of grace: " + f.player().age))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     for (int x = -5; x <= 9; x++) for (int z = -3; z <= 9; z++) {
