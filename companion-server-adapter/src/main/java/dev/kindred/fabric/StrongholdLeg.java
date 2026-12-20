@@ -379,7 +379,7 @@ final class StrongholdLeg {
                 p.edibleFood(), p.foodLevel(), p.swordTier(), p.pickaxeTier(), p.pickaxes(), armor, p.shields(), blocks, p.ironIngots(),
                 rods, powder, pearls, eyes, inNether && fortress != null, inNether && visibleMob(player, BlazeEntity.class, 32) != null,
                 visibleMob(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
-                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs);
+                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player));
     }
 
     /** In a boat now: it has one, on the water. */

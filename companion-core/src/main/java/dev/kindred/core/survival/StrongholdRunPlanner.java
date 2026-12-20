@@ -202,7 +202,9 @@ public final class StrongholdRunPlanner {
         if (s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && s.swordTier() >= 2) {
             steps.add(Step.of(Action.FIGHT_ENDERMAN, stage, "An enderman in sight: its pearl"));
         }
-        if (nether && s.blazeSeen() && rodsShort(s) && s.swordTier() >= 2) {
+        // Not in a hurt spell (F-25c6i3): given there, the fight was broken off "Badly hurt" at once and given again, about
+        // twenty times a second until a fireball killed it (e40c8 606 Echo, 108 times, no food left).
+        if (nether && s.blazeSeen() && rodsShort(s) && s.swordTier() >= 2 && !s.hurt()) {
             steps.add(Step.of(Action.FIGHT_BLAZE, stage, "A blaze in sight: its rod"));
         }
         // The queue's chunks the chance has come for: a detour of a few seconds, not a stop to the route.
