@@ -110,6 +110,19 @@ class CiReportTest(unittest.TestCase):
         self.put(self.native, '<testsuites tests="1">' + self.xml() + '</testsuites>')
         self.assertEqual(1, self.result()['groups']['native']['totals']['tests'])
 
+    def test_sharded_native_reports_all_count_and_a_missing_shard_never_passes(self):
+        # F-22c69: one report a shard; all are summed, and one missing leaves the native suite missing.
+        shards = [f'shards/{i}/gametest-results.xml' for i in (1, 2)]
+        self.put(shards[0], self.xml('<testcase classname="E" name="a.one"/>'))
+        self.put(shards[1], self.xml('<testcase classname="E" name="b.two"/>'))
+        result = ci_report.summarize(self.root, self.source, self.steps, shards)
+        self.assertEqual('passed', result['status'])
+        self.assertEqual(2, result['groups']['native']['totals']['tests'])
+        (self.root / shards[1]).unlink()
+        result = ci_report.summarize(self.root, self.source, self.steps, shards)
+        self.assertEqual('missing', result['groups']['native']['status'])
+        self.assertEqual('incomplete_or_failed', result['status'])
+
     def test_explicit_command_outcomes_are_required(self):
         with self.assertRaises(ValueError):
             ci_report.summarize(self.root, self.source, {})
