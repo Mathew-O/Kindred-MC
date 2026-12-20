@@ -1971,6 +1971,9 @@ final class PortalRunCampaign {
         return outUnderTheSky(player, walk) || wayOutUnderTheSky(player, to);
     }
 
+    /** Its End fight, for F-22c135h's fixture. */
+    EndFightLeg endFightForTest() { return stronghold.endFight(); }
+
     /** The cell the goal's gather would go for first (its first {@code nearest}, with the one rule {@link #gatherable}). */
     Optional<BlockPos> gatherTargetForTest(NativePlayerBody body, WorldKnowledge.Kind kind, int radius, Predicate<BlockPos> also) {
         var player = body.entity();
@@ -5783,23 +5786,9 @@ final class PortalRunCampaign {
         // staircase comes first (with no daylight on its way in there is nothing to walk back to).
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        String source;
-        int depth;
-        BlockPos daylight;
-        Optional<BlockPos> seenTop;
-        if (world.isSkyVisible(feet.up())) {
-            source = "its own sky";
-            depth = 1;
-        } else if ((seenTop = WorldKnowledge.looks(player, 1).ground(feet.getX(), feet.getZ())).isPresent() && seenTop.get().getY() > feet.getY()) {
-            source = "the top of its column, seen";
-            depth = Math.max(1, seenTop.get().getY() + 1 - feet.getY());
-        } else if ((daylight = daylightBack(world)) != null) {
-            source = "its way in";
-            depth = Math.max(1, daylight.getY() - feet.getY());
-        } else {
-            source = "unknown";
-            depth = 1;
-        }
+        DepthSeen seen = depthSeen(player);
+        String source = seen.source();
+        int depth = seen.depth();
         // A step of the way back costs about a third of a staircase step (three blocks dug per block climbed).
         boolean walkBack = stepsBackToDaylight(world) <= 3 * depth;
         lastWayUpDepth = source + " " + depth;
@@ -5877,6 +5866,31 @@ final class PortalRunCampaign {
         var cells = new java.util.ArrayList<>(trail);
         for (int i = index; i >= 0; i--) if (world.isSkyVisible(cells.get(i).up())) return index - i;
         return Integer.MAX_VALUE;
+    }
+
+    /** How deep it is as it has seen it, and from what: its source, and the depth, at least one (F-22c135). */
+    record DepthSeen(String source, int depth) {
+        static final String UNKNOWN = "unknown";
+
+        boolean known() { return !UNKNOWN.equals(source); }
+    }
+
+    /**
+     * How deep it is, as it has seen it (F-22c135), never the height of ground over its head that it cannot see. In order:
+     * open sky over its own head (depth one); the top of its own column, if a sight line from its eyes reaches it (a shaft
+     * open above); the last cell of its way in where it stood under open sky, as a player remembers how far it came down;
+     * otherwise unknown, the depth taken as one. Shared by its way up and its night's shelter (F-22c135a).
+     */
+    private DepthSeen depthSeen(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        if (world.isSkyVisible(feet.up())) return new DepthSeen("its own sky", 1);
+        Optional<BlockPos> seenTop = WorldKnowledge.looks(player, 1).ground(feet.getX(), feet.getZ());
+        if (seenTop.isPresent() && seenTop.get().getY() > feet.getY())
+            return new DepthSeen("the top of its column, seen", Math.max(1, seenTop.get().getY() + 1 - feet.getY()));
+        BlockPos daylight = daylightBack(world);
+        if (daylight != null) return new DepthSeen("its way in", Math.max(1, daylight.getY() - feet.getY()));
+        return new DepthSeen(DepthSeen.UNKNOWN, 1);
     }
 
     /** Its way up's last depth and where it came from, for fixtures; and the last line said, so each is said once a place (F-22c135). */
@@ -9114,7 +9128,7 @@ final class PortalRunCampaign {
         return open;
     }
 
-    /** How far below the ground's top over it a night's shelter is: the night's dig-in goes three down (F-25c4bx). */
+    /** How deep a night's shelter is, as it has seen its depth (F-22c135a): the night's dig-in goes three down (F-25c4bx). */
     static final int NIGHT_SHELTER_DEPTH = 6;
 
     /** Where it last dug in tonight; cleared by day. */
@@ -9694,10 +9708,29 @@ final class PortalRunCampaign {
 
     private boolean inNightShelter(ServerPlayerEntity player) {
         BlockPos feet = player.getBlockPos();
-        if (player.getServerWorld().getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, feet.getX(), feet.getZ()) - feet.getY() <= NIGHT_SHELTER_DEPTH) return true;
-        return nightShelterAt != null && Math.abs(feet.getX() - nightShelterAt.getX()) <= 4 && Math.abs(feet.getZ() - nightShelterAt.getZ()) <= 4
+        // Within a night shelter's depth as it has seen its depth (F-22c135a): its own sky, its column's top seen, or how
+        // far it came down from open sky on its way in; never the ground's top over it that it cannot see. On main it was
+        // the heightmap's over its own column, through rock: a few blocks down under a hill it never saw was "down in a
+        // mine", and it climbed on at night. With its depth unknown (no open sky on its way in, its column's top unseen),
+        // it is not taken as dug in for the night, unless by where it dug in tonight.
+        DepthSeen seen = depthSeen(player);
+        boolean shallow = seen.known() && seen.depth() <= NIGHT_SHELTER_DEPTH;
+        boolean dugIn = nightShelterAt != null && Math.abs(feet.getX() - nightShelterAt.getX()) <= 4 && Math.abs(feet.getZ() - nightShelterAt.getZ()) <= 4
                 && Math.abs(feet.getY() - nightShelterAt.getY()) <= NIGHT_SHELTER_DEPTH;
+        String said = seen.source() + " " + seen.depth() + " " + (shallow || dugIn) + " " + feet.toShortString();
+        if (!said.equals(nightShelterDepthSaid)) {
+            nightShelterDepthSaid = said;
+            KindredMod.LOGGER.info("{} night shelter: depth {} from {} at {}; {} (F-22c135a)", player.getName().getString(), seen.depth(), seen.source(),
+                    feet.toShortString(), shallow ? "within a night shelter's depth" : dugIn ? "by where it dug in tonight" : "not a night's shelter");
+        }
+        return shallow || dugIn;
     }
+
+    /** The last night-shelter line said, so each is said once a place and answer (F-22c135a). */
+    private String nightShelterDepthSaid;
+
+    /** For fixtures only: whether it counts itself in a night's shelter where it stands (F-22c135a). Package-private; called from no main source. */
+    boolean inNightShelterForTest(ServerPlayerEntity player) { return inNightShelter(player); }
 
     /** Below ground, or on a sky island down in a pit with ground on every side at feet and head. */
     private static boolean sheltered(ServerPlayerEntity player) {
