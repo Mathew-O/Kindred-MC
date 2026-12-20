@@ -109,6 +109,20 @@ public final class NativeNavigationGameTests implements FabricGameTest {
      * without zigzagging from block to block, never turns more than 20 degrees in a tick, and gets there faster than
      * a plain sprint. Before F-10d the same walk took 166 to 170 ticks with no jumps, turns of up to 67 degrees a
      * tick and six to eight reversals; with it, 113 to 114 ticks, seven jumps, at most 7.3 degrees and one reversal.
+     *
+     * On the same walk:
+     * <pre>
+     * When                 Ticks     Jumps  Max turn  Reversals
+     * Before F-10d         166-170   0      67°       6-8
+     * At F-10d             113-114   7      7.3°      1
+     * Main af18c3c6,       110       7      13.7°     2, with the false stuck re-plan
+     *   and 2933f74e
+     * F-22c131 (#547)      110       7      13.7°     4
+     * </pre>
+     * The reversal bound was raised from three to four by the owner's decision on 2026-12-19 (F-22c131): with the false
+     * stuck count gone (a steady walk counted stuck every 41 ticks along a straight way), a walk under its one route no
+     * longer gets the re-plan past the wall that smoothed its last turn, and reverses four times. Its max turn, jumps
+     * and speed bounds are unchanged. A walk that reverses less under one route is F-22c131b's, open.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "playerLikeWalk", tickLimit = 600)
     public void aLongWalkSprintsJumpsAndTurnsSmoothly(TestContext context) {
@@ -166,7 +180,7 @@ public final class NativeNavigationGameTests implements FabricGameTest {
                     context.assertTrue(metres / seconds > 5.8, "Faster than a plain sprint (5.6 blocks a second): " + summary);
                     context.assertTrue(jumps[0] >= 4, "Sprint-jumps along the open stretches: " + summary);
                     context.assertTrue(maxTurn[0] <= 20f, "Turns ease rather than snap: " + summary);
-                    context.assertTrue(reversals[0] <= 3, "No zigzag from block centre to block centre: " + summary);
+                    context.assertTrue(reversals[0] <= 4, "No zigzag from block centre to block centre: " + summary);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))

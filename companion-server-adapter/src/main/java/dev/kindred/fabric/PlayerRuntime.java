@@ -555,7 +555,7 @@ final class PlayerRuntime {
         this.nativeSaveReader = nativeSaveReader;
         this.actionWriterDecorator = java.util.Objects.requireNonNull(actionWriterDecorator);
         this.startupLedgerReader = java.util.Objects.requireNonNull(startupLedgerReader);
-        socials = new CompanionSocials(this::socialParticipant, PlayerRuntime::socialNow, (player, message) -> {
+        socials = new CompanionSocials(this::socialParticipant, this::socialNow, (player, message) -> {
             player.sendMessage(message, false);
             if (heardForFixtures != null) heardForFixtures.accept(player, message);
         }, new HabitHooks(), this::aiPlayerOf);
@@ -573,8 +573,8 @@ final class PlayerRuntime {
             @Override public void sendState(PeerUpdate update) { wire.sendState(update); } // F-34c: the team path is the Wire's.
         });
         chatIntents = new ChatIntents(this, server);
-        initiative = new InitiativeLane(new InitiativeSource(), socials, PlayerRuntime::socialNow);
-        peerTalk = new PeerTalk(new PeerTalkSource(), socials, PlayerRuntime::socialNow, dev.kindred.core.social.Conversation.Chatter.of(System.getenv("KINDRED_CHATTER")));
+        initiative = new InitiativeLane(new InitiativeSource(), socials, this::socialNow);
+        peerTalk = new PeerTalk(new PeerTalkSource(), socials, this::socialNow, dev.kindred.core.social.Conversation.Chatter.of(System.getenv("KINDRED_CHATTER")));
         webs = new KnowledgeWebs(server::getTicks);
         // M-06e's notices in today's words after the channel's prefix (their line is the "what" fact).
         var wording = new dev.kindred.core.wire.Wording().with(dev.kindred.core.factions.Capture.VULNERABLE, "{what}")
@@ -601,7 +601,7 @@ final class PlayerRuntime {
             if (ai != null) dev.kindred.core.wire.MatchTitles.of(ai, title).ifPresent(wire::send);
         });
         gifts = new GiftWatch(server, new GiftOutcome()); // E-22a: a gift counts once picked up.
-        outings = new Outings(new OutingSource(), socials, PlayerRuntime::socialNow); // E-27a: a short trip together.
+        outings = new Outings(new OutingSource(), socials, this::socialNow); // E-27a: a short trip together.
         socials.setHearing(new CompanionSocials.Hearing() {
             @Override public Optional<String> heard(ServerPlayerEntity speaker, CompanionSocials.Participant player, String message) {
                 var offer = initiative.heard(speaker, player, message); // An answer to its last line; an offer's yes or no (E-53).
@@ -635,7 +635,7 @@ final class PlayerRuntime {
                 KindredMod.LOGGER.info("{} asked in chat by {}: {}: refused (wary of them)", entry.data.displayName(), speaker.getName().getString(), ask);
                 return Optional.of(NOT_AFTER_LAST_TIME);
             }
-        }, () -> voiceOn ? strategist : Optional.empty(), server, PlayerRuntime::socialNow);
+        }, () -> voiceOn ? strategist : Optional.empty(), server, this::socialNow);
         socials.setVoice(voice);
         voice.setManner(socials::manner);
         voice.setSwearing(socials::maySwear); // E-18b: a rough player's reply may swear to someone who said yes.
@@ -663,18 +663,28 @@ final class PlayerRuntime {
      * by. Its gaps (a player's seconds between direct replies, the typing delay, a lane's turn) are kept in real time
      * while a test server runs faster than real time; a fixture moves this clock on past such a gap rather than park the
      * server thread for it, which stalled every test running beside it. Nothing but a fixture moves it: in play it is
-     * real time.
+     * real time. Each runtime keeps its own (F-22c31a): one shared by every runtime on the server was moved on by the
+     * tests running beside a test while it waited, and a reply that came in real time was measured late.
      */
-    static long socialNow() { return now() + socialAheadMillis; }
+    long socialNow() { return now() + socialAheadMillis; }
 
-    /** How far fixtures have moved the social lane's clock past real time (F-22c101); 0 in play. */
-    private static volatile long socialAheadMillis;
+    /**
+     * How far fixtures have moved this runtime's social clock past real time (F-22c101); 0 in play. This runtime's own
+     * (F-22c31a): once a static shared by every runtime, so one test's move was every test's.
+     */
+    private volatile long socialAheadMillis;
 
-    /** Moves the social lane's clock on by {@code millis}, for fixtures only (F-22c101): real time is not waited out. */
-    static void moveSocialClockForFixtures(long millis) {
+    /**
+     * Moves this runtime's social clock on by {@code millis}, for fixtures only (F-22c101): real time is not waited out.
+     * No other runtime's clock moves with it (F-22c31a).
+     */
+    void moveSocialClockForFixtures(long millis) {
         if (millis < 0) throw new IllegalArgumentException("The social clock only moves on");
         socialAheadMillis += millis;
     }
+
+    /** How far fixtures have moved this runtime's social clock, for a fixture's own report (F-22c31a). */
+    long socialAheadForFixtures() { return socialAheadMillis; }
     private static long nanos() { return System.nanoTime(); }
 
     /**
@@ -1895,6 +1905,14 @@ final class PlayerRuntime {
         return nativeTask(source, id, task.get().skill(), task.get().args());
     }
 
+    /** Test-only: a cell set aside in its campaign until {@code until}, as a failed route edit's cell is (F-25c6k1's fixture). */
+    boolean setAsideForTest(UUID id, BlockPos pos, long until) {
+        Entry entry = entries.get(id);
+        if (entry == null || entry.campaign == null) return false;
+        entry.campaign.setAside(pos, until);
+        return true;
+    }
+
     /** One recorded shot from the bow in {@code hotbarSlot} at the entity {@code target}, as the dragon goal takes it (E-39b). */
     int nativeShoot(ServerCommandSource source, UUID id, int hotbarSlot, UUID target) {
         return nativeTask(source, id, "native_shoot", Map.of("slot", String.valueOf(hotbarSlot), "target", target.toString()));
@@ -2007,6 +2025,8 @@ final class PlayerRuntime {
         }
         int res = dispatchNativeTask(nativeActor(source), entry, skill, arguments, false);
         if (res == 1) {
+            // Not the End leg's step's time (F-25c6k3).
+            if (entry.campaign != null) entry.campaign.elsewhere();
             // A direct request holds autonomous selection briefly so the requester sees its own outcome.
             entry.manualHoldUntilTick = server.getTicks() + MANUAL_COMMAND_HOLD_TICKS;
             feedback(source, "Requested " + skill + "; no work begins before durable paid admission.");
@@ -2216,8 +2236,13 @@ final class PlayerRuntime {
                 task = new NativeSwapAction(operation, entry.nativeBody, () -> entry.lease, nativeActionWriter(), this::handBack, source, target);
             } else if (skill.equals("native_fight")) {
                 var fought = entry.nativeBody.entity() == null ? null : entry.nativeBody.entity().getServerWorld().getEntity(UUID.fromString(arguments.get("target")));
-                KindredMod.LOGGER.info("{} fight starts with {}: {}", entry.data.displayName(),
-                        fought == null ? "an unseen target" : Registries.ENTITY_TYPE.getId(fought.getType()).getPath(), fightState(entry.nativeBody.entity()));
+                // What the fight will strike with, as NativeFightAction draws it on its first tick: the weapon given, else the
+                // hardest-hitting thing in the hotbar. The state's "weapon" is the hand as it is before that draw: in
+                // NativeBackOffFlipGameTests, food staged in hand read as a fight swinging food (F-25c4dt, not a bug).
+                // Said last, so readers of "fight starts with <mob>: health …" read the line as before.
+                KindredMod.LOGGER.info("{} fight starts with {}: {}; drawing {}", entry.data.displayName(),
+                        fought == null ? "an unseen target" : Registries.ENTITY_TYPE.getId(fought.getType()).getPath(), fightState(entry.nativeBody.entity()),
+                        drawing(entry.nativeBody.entity(), Integer.parseInt(arguments.getOrDefault("slot", "-1"))));
                 task = new NativeFightAction(entry.nativeBody, () -> entry.lease, nativeActionWriter(), this::handBack,
                         UUID.fromString(arguments.get("target")), Integer.parseInt(arguments.getOrDefault("slot", "-1")),
                         !"false".equals(arguments.get("tactics")),
@@ -2385,6 +2410,11 @@ final class PlayerRuntime {
                         entry.skillId = skill;
                         entry.skillArgs = Map.copyOf(arguments);
                         entry.dispatchSource = proposedBy;
+                        // Where a faction walk was asked from, for its outcome line (F-35i2a): the body's own y and sky.
+                        entry.walkAskedFrom = proposedBy != null && proposedBy.startsWith("factionCandidates")
+                                && entry.nativeBody != null && entry.nativeBody.connected()
+                                ? " (asked at y " + entry.nativeBody.entity().getBlockY() + ", "
+                                + (FactionsPlayer.atSurface(entry.nativeBody.entity()) ? "at the surface" : "below the surface") + ")" : "";
                         entry.nativeTask = task;
                         UUID taskId = entry.currentTaskId != null ? entry.currentTaskId : UUID.randomUUID();
                         entry.lease = entry.runner.start(descriptor, arguments,
@@ -2752,33 +2782,124 @@ final class PlayerRuntime {
      * The nearest dry ground a player in lava can see and make for (F-25c6a): level with its feet or above, never below
      * (it cannot go down through the lake's floor), within 16 blocks across and 8 up, and in plain sight from its eyes, so
      * a pocket of air behind stone or under the floor is never chosen: the first try took one under the pool's floor.
+     *
+     * <p>Not through lava it can see (F-25c6l4): a bank whose straight way from where it stands crosses a cell with lava
+     * in it, at its feet's or head's height or pouring in from just above, is passed over for the next. The sight line is
+     * cast without fluids, so lava never blocked it: e40c8 707 Sol, dry on its own step and only touching a lavafall
+     * beside it, made for the ground beyond the fall and died in it. With its feet dry, the middle of its own cell comes
+     * first, off the lava's edge, and with no clear way it makes for nothing. With its feet in lava and no clear way, the
+     * nearest bank as before, as from inside a lake every way out crosses lava. {@code refused}, when given, hears the
+     * first bank passed over and what was chosen instead.
      */
     static java.util.Optional<BlockPos> lavaBank(ServerPlayerEntity player, BlockPos feetPos) {
+        return lavaBank(player, feetPos, null);
+    }
+
+    static java.util.Optional<BlockPos> lavaBank(ServerPlayerEntity player, BlockPos feetPos, java.util.function.Consumer<String> refused) {
+        var world = player.getServerWorld();
+        boolean feetInLava = world.getFluidState(feetPos).isIn(FluidTags.LAVA);
+        // Its own cell, dry, with lava only beside it: the middle of where it stands, off the lava's edge. The navigator's
+        // stand refuses any cell with lava beside, so this is held to the escape's own test (`LavaEscape.dryStand`).
+        if (!feetInLava && ownStand(world, feetPos)) {
+            if (refused != null) {
+                String[] beyond = {"none refused"};
+                lavaBankBeyond(player, feetPos, why -> beyond[0] = why);
+                refused.accept("off the lava beside it, to the middle of " + feetPos.toShortString() + " (beyond it: " + beyond[0] + ")");
+            }
+            return java.util.Optional.of(feetPos.toImmutable());
+        }
+        return lavaBankBeyond(player, feetPos, refused);
+    }
+
+    /** The search past its own cell, for {@link #lavaBank(ServerPlayerEntity, BlockPos, java.util.function.Consumer)}. */
+    private static java.util.Optional<BlockPos> lavaBankBeyond(ServerPlayerEntity player, BlockPos feetPos, java.util.function.Consumer<String> refused) {
         var world = player.getServerWorld();
         var navigator = new NativeNavigator(world);
         Vec3d eye = player.getEyePos();
+        boolean feetInLava = world.getFluidState(feetPos).isIn(FluidTags.LAVA);
+        BlockPos before = null;
+        String refusal = null;
         for (int ring = 1; ring <= 16; ring++) {
-            BlockPos best = null;
-            double bestDistance = Double.MAX_VALUE;
+            BlockPos best = null, any = null;
+            double bestDistance = Double.MAX_VALUE, anyDistance = Double.MAX_VALUE;
             for (int dx = -ring; dx <= ring; dx++) {
                 for (int dz = -ring; dz <= ring; dz++) {
                     if (Math.abs(dx) != ring && Math.abs(dz) != ring) continue;
                     for (int dy = 0; dy <= 8; dy++) {
                         BlockPos feet = feetPos.add(dx, dy, dz);
                         double distance = feet.getSquaredDistance(feetPos);
-                        if (distance >= bestDistance || !world.isChunkLoaded(feet) || !navigator.standable(feet)
+                        if (distance >= bestDistance && distance >= anyDistance || !world.isChunkLoaded(feet) || !navigator.standable(feet)
                                 || !world.getFluidState(feet).isEmpty() || !world.getFluidState(feet.down()).isEmpty()) continue;
                         var hit = world.raycast(new net.minecraft.world.RaycastContext(eye, Vec3d.ofCenter(feet),
                                 net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
                         if (hit.getType() != net.minecraft.util.hit.HitResult.Type.MISS) continue;
+                        if (distance < anyDistance) {
+                            any = feet;
+                            anyDistance = distance;
+                        }
+                        if (distance >= bestDistance) continue;
+                        BlockPos lava = lavaOnTheWay(world, player.getPos(), feetPos, feet);
+                        if (lava != null) {
+                            if (refusal == null) refusal = "the bank at " + feet.toShortString() + " " + heading(dx, dz) + " refused, its way crosses lava at "
+                                    + lava.toShortString();
+                            continue;
+                        }
                         best = feet;
                         bestDistance = distance;
                     }
                 }
             }
-            if (best != null) return java.util.Optional.of(best);
+            if (best != null) {
+                if (refused != null && refusal != null) refused.accept(refusal + "; making for " + best.toShortString());
+                return java.util.Optional.of(best);
+            }
+            if (before == null) before = any;
         }
-        return java.util.Optional.empty();
+        if (refused != null && refusal != null) refused.accept(refusal + (feetInLava ? "; no clear way, so the nearest as before" : "; no other dry ground in sight"));
+        return feetInLava ? java.util.Optional.ofNullable(before) : java.util.Optional.empty();
+    }
+
+    /**
+     * The first cell with lava on the straight way from {@code from} to {@code bank}'s middle, or null (F-25c6l4): sampled
+     * every quarter block across, rising as the way rises, each sample's cell, the one above it (the head) and the one
+     * above that (lava pouring in). The cells it already stands in are not counted.
+     */
+    private static BlockPos lavaOnTheWay(net.minecraft.world.World world, Vec3d from, BlockPos feetPos, BlockPos bank) {
+        Vec3d to = Vec3d.ofBottomCenter(bank);
+        double across = Math.hypot(to.x - from.x, to.z - from.z);
+        int steps = Math.max(1, (int) Math.ceil(across / 0.25));
+        for (int i = 0; i <= steps; i++) {
+            double t = (double) i / steps;
+            BlockPos cell = BlockPos.ofFloored(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t + 0.01, from.z + (to.z - from.z) * t);
+            for (int up = 0; up <= 2; up++) {
+                BlockPos c = cell.up(up);
+                if (c.getX() == feetPos.getX() && c.getZ() == feetPos.getZ() && c.getY() >= feetPos.getY() && c.getY() <= feetPos.getY() + 1) continue;
+                if (world.getFluidState(c).isIn(FluidTags.LAVA)) return c.toImmutable();
+            }
+        }
+        return null;
+    }
+
+    /** Its own cell as a stand to step back to (F-25c6l4): feet and head dry and open, the floor a solid full top. */
+    private static boolean ownStand(net.minecraft.world.World world, BlockPos feet) {
+        BlockPos ground = feet.down();
+        var support = world.getBlockState(ground);
+        if (!support.isSideSolidFullSquare(world, ground, net.minecraft.util.math.Direction.UP) || support.isOf(Blocks.MAGMA_BLOCK)) return false;
+        for (BlockPos cell : new BlockPos[]{feet, feet.up()}) {
+            if (!world.getFluidState(cell).isEmpty()) return false;
+            var state = world.getBlockState(cell);
+            if (state.isIn(BlockTags.FIRE) || !state.getCollisionShape(world, cell).isEmpty()) return false;
+        }
+        return !world.getFluidState(feet.up(2)).isIn(FluidTags.LAVA);
+    }
+
+    private static String heading(int dx, int dz) {
+        if (dx == 0 && dz == 0) return "where it stands";
+        String ns = dz < 0 ? "north" : dz > 0 ? "south" : "";
+        String ew = dx > 0 ? "east" : dx < 0 ? "west" : "";
+        if (Math.abs(dz) > 2 * Math.abs(dx)) ew = "";
+        if (Math.abs(dx) > 2 * Math.abs(dz)) ns = "";
+        return "to the " + ns + ew;
     }
 
     /**
@@ -3360,6 +3481,13 @@ final class PlayerRuntime {
         if (!heldHunts.isEmpty()) releaseHunts(tick);
         if (!toAdventure.isEmpty()) settleVoters();
         if (tick % 20 == 3) for (Entry entry : entries.values()) if (!entry.petsSeen.isEmpty()) checkPets(entry);
+        // Once a second, where each player with a campaign stands, whatever task drives its body: the dry ground it last
+        // stood on, its own feet only, for its swim back (M-06m3). A faction walk carries a body while its goal plans nothing.
+        if (tick % 20 == 7) for (Entry entry : entries.values()) {
+            if (entry.campaign != null && entry.nativeBody != null && entry.nativeBody.connected() && !entry.awaitingRespawn) {
+                entry.campaign.noteDry(entry.nativeBody.entity());
+            }
+        }
         recordDemonstrations(tick);
         if (tick % 20 == 7) pollRaces();
         if (tick % 20 == 13) pollHunts();
@@ -3713,10 +3841,9 @@ final class PlayerRuntime {
     }
 
     /** As {@link #mobCanReachToEat}, the mob found, or null: what a meal held back is logged with (F-25c4dh4). */
-    static net.minecraft.entity.mob.HostileEntity mobReachingToEat(ServerPlayerEntity player, double range) {
-        for (var mob : player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class,
-                player.getBoundingBox().expand(range, 2, range), m -> m.isAlive() && m.getTarget() == player
-                        && !(m instanceof net.minecraft.entity.ai.RangedAttackMob) && !(m instanceof net.minecraft.entity.mob.CreeperEntity))) {
+    static net.minecraft.entity.mob.MobEntity mobReachingToEat(ServerPlayerEntity player, double range) {
+        for (var mob : Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 2, range),
+                m -> m.isAlive() && m.getTarget() == player && Threats.melee(m), player, "meal held")) {
             double d2 = player.squaredDistanceTo(mob);
             if (d2 > range * range) continue;
             // Within two it can get at the player only if it sees it or a path reaches it: not through a wall (F-25c4dh3).
@@ -3730,6 +3857,18 @@ final class PlayerRuntime {
     }
 
     /**
+     * The item a fight given {@code slot} will draw on its first tick, as {@link NativeFightAction} chooses it: that slot, or
+     * with none the hardest-hitting thing in the hotbar; when neither is in the hotbar it draws nothing, and strikes with what
+     * the hand holds (F-25c4dt).
+     */
+    static String drawing(ServerPlayerEntity player, int slot) {
+        if (player == null) return "nothing";
+        int strikeWith = slot >= 0 ? slot : Weapons.hardestInHotbar(player);
+        var stack = strikeWith >= 0 && strikeWith < 9 ? player.getInventory().getStack(strikeWith) : player.getMainHandStack();
+        return stack.isEmpty() ? "an empty hand" : Registries.ITEM.getId(stack.getItem()).getPath();
+    }
+
+    /**
      * In plain terms: a diagnostic line, at a fight's start and at its end, of how the player stood: its health and food,
      * its armour and weapon, the mobs about it, and how dark it was (F-25c4dh4). E-40's iteration 27 had more zombie deaths
      * than 26 in long fights before the first chestplate, with no meal in them, and its consoles could not say why: no
@@ -3739,8 +3878,8 @@ final class PlayerRuntime {
         if (player == null) return "no body";
         var world = player.getServerWorld();
         var mobs = new java.util.TreeMap<String, Integer>();
-        for (var mob : world.getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class, player.getBoundingBox().expand(8, 4, 8),
-                m -> m.isAlive() && player.squaredDistanceTo(m) <= 8 * 8))
+        for (var mob : Threats.in(world, player.getBoundingBox().expand(8, 4, 8),
+                m -> m.isAlive() && player.squaredDistanceTo(m) <= 8 * 8, player, "fight log"))
             mobs.merge(Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), 1, Integer::sum);
         var hunger = player.getHungerManager();
         BlockPos feet = player.getBlockPos();
@@ -3816,7 +3955,12 @@ final class PlayerRuntime {
             // ground it can see, up and across, rather than giving up every task it begins as a hazard with nothing in
             // their place (E-40c3: seed 303 Kindred at the bottom of the Nether's lava sea for some 105,000 ticks).
             if (candidates.isEmpty() && (player.isInLava() || world.getFluidState(feetPos).isIn(FluidTags.LAVA))) {
-                var bank = lavaBank(player, feetPos);
+                var bank = lavaBank(player, feetPos, why -> {
+                    if (server.getTicks() - entry.lavaRefusedLoggedTick >= 200) {
+                        entry.lavaRefusedLoggedTick = server.getTicks();
+                        KindredMod.LOGGER.info("{} lava escape: {} (F-25c6l4)", entry.data.displayName(), why);
+                    }
+                });
                 if (bank.isPresent()) {
                     BlockPos dry = bank.get();
                     UUID taskId = UUID.nameUUIDFromBytes(("lava_escape:" + entry.data.id() + ":" + dry.asLong()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -5266,7 +5410,7 @@ final class PlayerRuntime {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         if (player.hurtTime == player.maxHurtTime && player.maxHurtTime > 0 && player.getRecentDamageSource() != null
-                && player.getRecentDamageSource().getAttacker() instanceof net.minecraft.entity.mob.HostileEntity) {
+                && player.getRecentDamageSource().getAttacker() != null && Threats.counted(player.getRecentDamageSource().getAttacker())) {
             entry.atlas.harmed(PortalRunCampaign.place(world, feet), world.isNight(), world.getTime(), 1);
         }
         if (tick % 20 != 0) return;
@@ -6652,8 +6796,8 @@ final class PlayerRuntime {
         entry.homeInReach = dev.kindred.core.survival.Nights.turnForHomeAt(toBed, 0) >= 0;
         boolean carries = player.getInventory().containsAny(stack -> stack.isIn(net.minecraft.registry.tag.ItemTags.BEDS));
         boolean fighting = player.hurtTime > 0 || player.getAttacker() != null
-                || !world.getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class, player.getBoundingBox().expand(12, 6, 12),
-                        mob -> mob.isAlive() && mob.getTarget() == player).isEmpty();
+                || !Threats.in(world, player.getBoundingBox().expand(12, 6, 12),
+                        mob -> mob.isAlive() && mob.getTarget() == player, player, "night").isEmpty();
         boolean personAsleep = overworld && world.getPlayers().stream().anyMatch(p -> !(p instanceof PreparedNativePlayer) && p.isSleeping());
         var decision = dev.kindred.core.survival.Nights.decide(new dev.kindred.core.survival.Nights.State(world.getTimeOfDay(), world.isThundering(),
                 overworld, ownRules, toBed, 0, carries, entry.campaign != null && goal && entry.campaign.nightWork(player), personAsleep, !fighting && !below));
@@ -7773,6 +7917,7 @@ final class PlayerRuntime {
         recordDeath(player, body.deathSource() != null ? body.deathSource() : player.getRecentDamageSource());
         matches.fallen(player.getUuid()).ifPresent(this::announce);
         entry.awaitingRespawn = true;
+        if (entry.campaign != null) entry.campaign.forgetDry(); // No swim back to where it stood before it died (M-06m3).
         BlockPos deathPos = player.getBlockPos().toImmutable();
         entry.lastDeathAt = deathPos;
         entry.lastDeathWorld = player.getServerWorld().getRegistryKey().getValue().toString();
@@ -7799,7 +7944,7 @@ final class PlayerRuntime {
         admission.release(entry.data.id());
         entry.currentTaskId = null;
         body.stopInputs();
-        boolean killedByMob = player.getAttacker() instanceof net.minecraft.entity.mob.HostileEntity;
+        boolean killedByMob = Threats.counted(player.getAttacker());
         entry.lastDeathTick = server.getTicks();
         entry.lastDeathByMob = killedByMob;
         // What its lessons read of the death (E-46): when in the world's time, how high, by night, under the sky, its
@@ -7895,6 +8040,7 @@ final class PlayerRuntime {
         entry.cachedRoutineCandidates = List.of();
         entry.cachedCraftingTablePos = null;
         entry.cachedFurnacePos = null;
+        if (entry.campaign != null) entry.campaign.forgetDry(); // Its respawn: no swim back to a cell from before it (M-06m3).
         entry.lastTacticalObservation = null;
         entry.blocker = "Respawned after dying.";
         KindredMod.LOGGER.info("{} respawned at {}", entry.data.displayName(), body.entity().getBlockPos().toShortString());
@@ -8229,6 +8375,10 @@ final class PlayerRuntime {
                     if (res == 1 && chosen.id().equals(entry.barricadeTaskId)) entry.lastBarricadeTick = server.getTicks();
                     if (res == 1 && chosen.id().equals(entry.attentionTaskId)) entry.attendedAt = entry.addressedAt;
                     entry.activeCampaignTask = res == 1 ? entry.campaignTasks.get(chosen.id()) : null;
+                    if (entry.activeCampaignTask != null && entry.campaign != null && entry.nativeBody != null && entry.nativeBody.connected())
+                        entry.campaign.taskStarted(entry.activeCampaignTask, entry.nativeBody.entity());
+                    // A task of its own in the plan's place (eating, a fight, a survival step): not the End leg's step's time (F-25c6k3).
+                    if (res == 1 && entry.activeCampaignTask == null && entry.campaign != null) entry.campaign.elsewhere();
                     entry.activeBuildTask = res == 1 ? entry.buildTasks.get(chosen.id()) : null;
                     if (res != 1 && (entry.build != null || entry.ranch != null || entry.field != null) && entry.buildTasks.containsKey(chosen.id())) {
                         var refusedTask = entry.buildTasks.get(chosen.id());
@@ -9243,8 +9393,9 @@ final class PlayerRuntime {
                     && entry.runner.reason().filter(r -> r.contains("broke off") || r.contains("Lost sight")).isPresent()) entry.fightStalledAt = server.getTicks();
             // Its label, or the routine that issued it: every outcome says where it came from (M-01).
             String label = outcomeLabel(entry, lifeLabel);
-            KindredMod.LOGGER.info("{} {} {}{}{}", entry.data.displayName(), entry.skillId, state,
-                    entry.runner.reason().map(r -> ": " + r).orElse(""), label.isEmpty() ? "" : " [" + label + "]");
+            KindredMod.LOGGER.info("{} {} {}{}{}{}", entry.data.displayName(), entry.skillId, state,
+                    entry.runner.reason().map(r -> ": " + r).orElse(""), label.isEmpty() ? "" : " [" + label + "]",
+                    factionWalk ? entry.walkAskedFrom : "");
             if ("native_fight".equals(entry.skillId)) KindredMod.LOGGER.info("{} fight ends {}{}: {}", entry.data.displayName(), state,
                     entry.runner.reason().map(r -> " (" + r + ")").orElse(""), fightState(entry.nativeBody == null ? null : entry.nativeBody.entity()));
             if (watch != null) entry.decided(server.getTicks(), entry.skillId + " " + state + entry.runner.reason().map(r -> ": " + r).orElse("")
@@ -12118,6 +12269,8 @@ final class PlayerRuntime {
         BlockPos stop;
         boolean stopLooked;
         int stopTakes;
+        /** Walks onto a cell beside the line's stop it had in reach but out of sight, told once (F-22c30a). */
+        int stopBesideTold;
         /** The boat that holds a villager that strolls (its AI on) while the line is laid, and the boats put down for it. */
         UUID boatId;
         int boatTries;
@@ -13216,6 +13369,24 @@ final class PlayerRuntime {
                         }
                         var take = bringTask(entry, "take back the stop");
                         if (!reaches(player, b.stop)) return List.of(goNear(take, b.stop));
+                        // In reach but out of the break's sight, as the break itself judges it (TIDY's rails are judged so): onto a
+                        // free cell beside the stop, nearest first, and broken from there. Judged by reach alone, the walk to it on
+                        // #547's CI re-run ended with a cobblestone between the eyes and the stop; the break was refused three times
+                        // and the bring given up "unbridge went wrong three times over" (F-22c30a).
+                        if (!body.miningEligible(b.stop)) {
+                            BlockPos beside = null;
+                            for (var d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+                                var by = b.stop.offset(d);
+                                if (!world.getBlockState(by).getCollisionShape(world, by).isEmpty() || !world.getBlockState(by.up()).getCollisionShape(world, by.up()).isEmpty()
+                                        || !world.getBlockState(by.down()).isSideSolidFullSquare(world, by.down(), net.minecraft.util.math.Direction.UP)) continue;
+                                if (beside == null || player.getBlockPos().getSquaredDistance(by) < player.getBlockPos().getSquaredDistance(beside)) beside = by;
+                            }
+                            if (beside != null && !player.getBlockPos().equals(beside)) {
+                                if (b.stopBesideTold++ == 0) KindredMod.LOGGER.info("F-22c30a: {} bringing: the line's stop at {} in reach but out of sight from {}; to {} beside it",
+                                        entry.data.displayName(), b.stop.toShortString(), player.getBlockPos().toShortString(), beside.toShortString());
+                                return List.of(standAt(take, beside));
+                            }
+                        }
                         return List.of(breakAt(take, b.stop));
                     }
                 }
@@ -16051,6 +16222,7 @@ final class PlayerRuntime {
         // An offer it made is its own task (E-53), the same recorded toss; anything else is the asker's, as the command is.
         int started = offered ? dispatchNativeTask(null, entry, "native_toss", arguments, true) : nativeTask(source, target, "native_toss", arguments);
         if (offered && started != 1) reject(source, entry.blocker);
+        if (started == 1 && entry.campaign != null) entry.campaign.elsewhere(); // Not the End leg's step's time (F-25c6k3).
         if (started == 1) {
             entry.trust.tossed(to.getUuid(), tossed, now);
             // Given once picked up, not when tossed: a dropped stack is not a gift received (E-22a).
@@ -16788,7 +16960,14 @@ final class PlayerRuntime {
                 + ". Try /companion follow, /companion stay, or /companion stop.");
     }
 
+    /** A dig down to its portal open ends with its goal's work (F-25c6k; the lead's review): its staircases' heading put back. */
+    private static void leavePortalDescent(Entry entry, String why) {
+        if (entry.campaign == null) return;
+        entry.campaign.stronghold().leaveDescent(entry.nativeBody == null ? null : entry.nativeBody.entity().getBlockPos(), why);
+    }
+
     private void halt(Entry entry, Actor actor, String reason) {
+        leavePortalDescent(entry, "stopped (" + reason + ")");
         expiredDropLost(entry, "was stopped (" + reason + ")");
         ++entry.generation;
         entry.pendingConnection = null;
@@ -20146,6 +20325,8 @@ final class PlayerRuntime {
         private long waterEscapeRetryTick;
         /** When it last logged being in lava with no dry ground in sight to make for (F-25c6a), at most once a minute. */
         private long lavaEscapeLoggedTick = -1200;
+        /** When F-25c6l4's "lava escape: … refused" or "off the lava beside it" line was last logged, at most every 10 s. */
+        private long lavaRefusedLoggedTick = -200;
         /** When F-25c6g's "puts out the fire at its feet" line was last logged, a line a minute at most. */
         private long fireAtFeetLoggedTick = -1200;
         /** F-25c6g's task putting out the fire at its feet, which the hazard interrupt lets run while that fire is there. */
@@ -20473,6 +20654,8 @@ final class PlayerRuntime {
         private String skillId;
         /** The routine that proposed the running task (M-01), and the one handed to the next dispatch. */
         private String dispatchSource = "", pendingSource;
+        /** A faction walk's body y and sky when it was asked, for its outcome line (F-35i2a); empty for other tasks. */
+        private String walkAskedFrom = "";
         /** The goal's stuck spells already kept as replays (F-27a), so that each is kept once. */
         private int spellsCaptured;
         /** The running skill's arguments, as it was started with them. */
@@ -21656,6 +21839,7 @@ final class PlayerRuntime {
 
     /** The goal set and work toward it begun at once, whoever asked: a command, or a race starting (M-03a). */
     private void beginGoal(Entry entry, dev.kindred.core.survival.SurvivalGoal goal) {
+        leavePortalDescent(entry, "the goal set to " + goal.label());
         entry.goal = goal;
         entry.goalChosen = true;
         // Portal travel is the goal's to allow, a step at a time (campaignCandidates); a new goal starts without it.

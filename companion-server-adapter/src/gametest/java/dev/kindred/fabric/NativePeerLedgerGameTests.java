@@ -137,7 +137,7 @@ public final class NativePeerLedgerGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     if (!done[2]) {
-                        NativeVoiceGameTests.Talk.waitFor(3_100); // The lane's three seconds between one speaker's replies.
+                        NativeVoiceGameTests.Talk.waitFor(f.runtime, 3_100); // The lane's three seconds between one speaker's replies.
                         t.stub.answer = conversation -> NativeVoiceGameTests.Stub.says("Sol's after string and feathers for a bow.");
                         f.runtime.chat(t.owner.getUuid(), "Echo, what does Sol need?");
                         done[2] = true;
@@ -148,7 +148,7 @@ public final class NativePeerLedgerGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     if (!done[3]) {
-                        NativeVoiceGameTests.Talk.waitFor(3_100);
+                        NativeVoiceGameTests.Talk.waitFor(f.runtime, 3_100);
                         f.runtime.chat(t.owner.getUuid(), "Echo, how is everyone getting on?");
                         done[3] = true;
                     }
@@ -257,7 +257,7 @@ public final class NativePeerLedgerGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     if (!done[1]) {
-                        NativeVoiceGameTests.Talk.waitFor(3_100);
+                        NativeVoiceGameTests.Talk.waitFor(f.runtime, 3_100);
                         f.runtime.chat(t.owner.getUuid(), "Echo, nice day for it");
                         done[1] = true;
                     }
@@ -268,7 +268,7 @@ public final class NativePeerLedgerGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     if (!done[2]) {
-                        NativeVoiceGameTests.Talk.waitFor(3_100);
+                        NativeVoiceGameTests.Talk.waitFor(f.runtime, 3_100);
                         f.runtime.chat(t.owner.getUuid(), "Echo, forget that");
                         done[2] = true;
                     }
@@ -282,7 +282,7 @@ public final class NativePeerLedgerGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     if (!done[3]) {
-                        NativeVoiceGameTests.Talk.waitFor(3_100);
+                        NativeVoiceGameTests.Talk.waitFor(f.runtime, 3_100);
                         f.runtime.chat(t.owner.getUuid(), "Echo, see you later");
                         done[3] = true;
                     }

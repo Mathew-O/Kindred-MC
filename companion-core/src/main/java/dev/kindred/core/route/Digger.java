@@ -80,6 +80,8 @@ public final class Digger {
         Optional<T> fill(Cell cell, String label);
         /** A line for its log of what the dig found and why it stopped; nothing by default. */
         default void event(String line) {}
+        /** A diagnostic line for the console only, never the strategist's events; nothing by default (F-22c130). */
+        default void diagnostic(String line) {}
     }
 
     /** Branch mining: legs this long, side steps this wide (two solid blocks between legs, each wall seen). */
@@ -137,6 +139,13 @@ public final class Digger {
     private long settleSince;
     /** Cells it cleared on its way; a pit of its own is filled, not turned from. */
     private final Set<Long> dug = new HashSet<>();
+    /**
+     * F-22c130: the cells whose drop refusal has been said, once a cell at each site and at most {@link #DROP_REFUSED_LINES}
+     * lines a site. A set of its own for each site, so a refusal at the face ahead is said even at a cell the tunnel's
+     * refusal has already named: the face ahead's line is the change's whole marker.
+     */
+    private final Set<Long> dropRefusedSaid = new HashSet<>(), faceRefusedSaid = new HashSet<>();
+    private static final int DROP_REFUSED_LINES = 64;
     /** Cells its tunnels advanced into. */
     private final Set<Long> tunnelled = new HashSet<>();
     /** Pillars beside the water refused where it stood, and until when they count (F-25c4bf). */
@@ -526,7 +535,7 @@ public final class Digger {
     public <T> Optional<T> toward(Body<T> body, Cell lava, String label) {
         Cell feet = body.feet();
         int dx = lava.x() - feet.x(), dz = lava.z() - feet.z(), rise = lava.y() + 1 - feet.y();
-        if (dx == 0 && dz == 0) return rise > 0 ? climb(body, label) : rise < 0 ? digDown(body, lava.y() + 1, label) : Optional.empty();
+        if (dx == 0 && dz == 0) return vertical(body, lava.y() + 1, label);
         Side across = dx > 0 ? Side.EAST : Side.WEST, along = dz > 0 ? Side.SOUTH : Side.NORTH;
         boolean xFirst = Math.abs(dx) >= Math.abs(dz);
         Side major = xFirst ? across : along;
@@ -575,6 +584,17 @@ public final class Digger {
         }
     }
 
+    /**
+     * Straight up or down toward feet at {@code feetY}, from the column it is to be reached in: a staircase up along the
+     * heading if it is above, one down if it is below, nothing at that level. No tunnel along when the staircase is
+     * refused: the way to a place straight above or below is not along. {@link #toward} uses it in the lava's column, and
+     * the watchdog's move elsewhere in or beside its new place's column (F-25c4do2).
+     */
+    public <T> Optional<T> vertical(Body<T> body, int feetY, String label) {
+        int rise = feetY - body.feet().y();
+        return rise > 0 ? climb(body, label) : rise < 0 ? digDown(body, feetY, label) : Optional.empty();
+    }
+
     /** A two-high tunnel forward along the heading, turning where that way is refused. */
     public <T> Optional<T> tunnel(Body<T> body, String label) {
         return tunnel(body, label, false);
@@ -595,7 +615,7 @@ public final class Digger {
             // all. Dug, its cells were the steps a climb back would have stood on: in the ten seeds on `e9d33c0` Kindred's
             // branch mine on 505 came out on the crust over a cavern 34 deep, dug the crust out on three sides, found a drop
             // under each, and waited there for 97 minutes with no step left to climb (F-25c4bb).
-            if (passable(world, ahead.down()) && passable(world, ahead.down(2)) && !bridgeDrops && !dug.contains(ahead.down().asLong())) {
+            if (dropRefused(body, ahead, "tunnel")) {
                 why.append(' ').append(heading).append(" a drop ahead;");
                 heading = heading.clockwise();
                 continue;
@@ -666,8 +686,33 @@ public final class Digger {
     }
 
     /**
+     * A drop under {@code cell}, too deep to step down and not one it would bridge: the tunnel never digs into it (F-25c4bb).
+     * One test for both the tunnel's refusal and {@link #diggableFaceAhead}: the face beyond a dug cell was read as one it
+     * could dig while the tunnel refused it for its drop, and the advance walked the dug cells round for ever. In E-40's
+     * iteration 31 (`e40a31r-0f30534`, 8675309, Echo-12380) Echo, in a 2 by 2 pocket on a floor one block thick over a cave,
+     * every wall over three blocks of air, stepped round its four cells about ten times a second for 38 seconds (F-22c130).
+     */
+    private boolean dropRefused(DigTerrain world, Cell cell) {
+        return passable(world, cell.down()) && passable(world, cell.down(2)) && !bridgeDrops && !dug.contains(cell.down().asLong());
+    }
+
+    /**
+     * {@link #dropRefused(DigTerrain, Cell)}, its refusal said to the console once a cell, at most
+     * {@link #DROP_REFUSED_LINES} lines: the change's marker for the corpus gate, a diagnostic that acts on nothing
+     * (F-22c130). {@code site} is "tunnel" (the refusal main already made) or "face ahead" (the one this row adds).
+     */
+    private <T> boolean dropRefused(Body<T> body, Cell cell, String site) {
+        boolean refused = dropRefused(body.world(), cell);
+        Set<Long> said = "face ahead".equals(site) ? faceRefusedSaid : dropRefusedSaid;
+        if (refused && said.size() < DROP_REFUSED_LINES && said.add(cell.asLong()))
+            body.diagnostic("F-22c130 drop refused (" + site + ") at " + cell.x() + ", " + cell.y() + ", " + cell.z() + " heading " + heading);
+        return refused;
+    }
+
+    /**
      * Along the heading from {@code start}, over open floored ground for up to eight blocks, the first rock
-     * face is one this player could dig: not set aside, no liquid at it, and a block its tools can harvest.
+     * face is one this player could dig: not set aside, no liquid at it, a block its tools can harvest, and not over a drop
+     * the tunnel refuses (F-22c130).
      */
     private <T> boolean diggableFaceAhead(Body<T> body, Cell start) {
         var world = body.world();
@@ -676,6 +721,7 @@ public final class Digger {
             Cell next = at.offset(heading);
             boolean open = passable(world, next) && passable(world, next.up());
             if (!open) {
+                if (dropRefused(body, next, "face ahead")) return false;
                 for (Cell face : List.of(next, next.up())) {
                     if (passable(world, face)) continue;
                     if (body.blocked(face) || liquidNear(world, face) || !body.harvestable(face)) return false;

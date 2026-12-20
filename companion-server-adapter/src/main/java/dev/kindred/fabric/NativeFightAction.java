@@ -32,6 +32,8 @@ import java.util.function.Supplier;
  */
 final class NativeFightAction extends NativeRecordedAction {
     static final int MAX_TICKS = 300;
+    /** How far off its target may be before the fight breaks off, in blocks (F-25c6m names it; unchanged). */
+    static final double REACH = 24;
     private static final double STRIKE_RANGE = 2.8;
     /** A hissing creeper this close is run from; it stops its fuse once the player is beyond seven blocks. */
     private static final double CREEPER_FLEE = 7.5;
@@ -183,7 +185,7 @@ final class NativeFightAction extends NativeRecordedAction {
         if (target == null) { settle("The target was defeated or is gone", true); return waiting(); }
         // A player is fought only while the match both joined runs (M-00a, D7).
         if (!body.mayStrike(target)) { settle("No running match allows striking that player", false); return waiting(); }
-        if (++ticks > MAX_TICKS || player.squaredDistanceTo(target) > 24 * 24) { settle("The fight broke off", false); return waiting(); }
+        if (++ticks > MAX_TICKS || player.squaredDistanceTo(target) > REACH * REACH) { settle("The fight broke off", false); return waiting(); }
         boolean visible = player.canSee(target);
         unseen = visible ? 0 : unseen + 1;
         if (unseen > 60) { settle("Lost sight of the target", false); return waiting(); }
