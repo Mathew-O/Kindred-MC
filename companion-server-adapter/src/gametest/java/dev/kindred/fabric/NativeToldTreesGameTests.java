@@ -54,6 +54,27 @@ public final class NativeToldTreesGameTests implements FabricGameTest {
         scene(context, true);
     }
 
+    /**
+     * STAGED (F-22c90): as above, off the edge, with the strip raised two over the floor beside it, its sides a bank of stone
+     * under sand. On main `b2918e0d`, with no pickaxe and nothing to place, Dune came along the floor to the trees, found its
+     * way up to them refused, and walked back the way it came 9 to 23 times a run: in 12 of 20 copies its wood came at 3,470
+     * ticks or later, one never. Passes once Dune holds a log it cut within 3,000 ticks.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "toldTreesNotch", tickLimit = 4000)
+    public void atATwoHighSandBankItCutsANotchRatherThanWalkingBack(TestContext context) {
+        scene(context, true, 2, false);
+    }
+
+    /**
+     * The control (F-22c90): as above, with one more block of sand all round the strip's rim, resting on the bank's top
+     * block, so that every notch cut in the bank has sand over it that would come down into the cell it steps into. It must
+     * cut none such: passes if, by the time it has its wood or 3,800 ticks are out, Dune was never in a block.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "toldTreesNotchSand", tickLimit = 4000)
+    public void sandOverTheNotchItNeverCutsUnderIt(TestContext context) {
+        scene(context, true, 2, true);
+    }
+
     /** The height of the topmost block with a collision shape in the column at {@code at}, looking down from {@code from}. */
     private static int floorBeside(net.minecraft.server.world.ServerWorld world, BlockPos at, int from) {
         BlockPos c = new BlockPos(at.getX(), from, at.getZ());
@@ -62,10 +83,15 @@ public final class NativeToldTreesGameTests implements FabricGameTest {
     }
 
     private static void scene(TestContext context, boolean offEdge) {
+        scene(context, offEdge, 0, false);
+    }
+
+    private static void scene(TestContext context, boolean offEdge, int raised, boolean rim) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3900);
         UUID[] ids = new UUID[2], players = new UUID[2]; // Dune, Cutter
         BlockPos[] at = new BlockPos[1];
         boolean[] walkedThere = new boolean[1];
+        int[] inWall = new int[1];
         int[] watched = new int[1];
         StringBuilder seen = new StringBuilder();
         context.createTimedTaskRunner()
@@ -98,13 +124,19 @@ public final class NativeToldTreesGameTests implements FabricGameTest {
                             context.assertTrue(there == floor, "The floor beside the strip is level: " + there + " at " + spawn.add(x, 0, side).toShortString() + ", not " + floor);
                         }
                     }
-                    BlockPos p = at[0] = new BlockPos(spawn.getX(), floor + 1, spawn.getZ());
+                    BlockPos p = at[0] = new BlockPos(spawn.getX(), floor + 1 + raised, spawn.getZ());
                     int top = Math.max(spawn.getY(), p.getY()) + 12 - p.getY();
                     FixtureGround.keep(context, p.add(-8, -2, -5), p.add(FAR + 12, top, 5));
                     FixtureGround.simulated(context, p.add(-8, 0, -5), p.add(FAR + 12, 0, 5));
                     for (BlockPos c : BlockPos.iterate(p.add(-8, -2, -5), p.add(FAR + 12, top, 5))) {
                         int dy = c.getY() - p.getY();
                         world.setBlockState(c, (dy == -2 ? Blocks.STONE : dy == -1 ? Blocks.SAND : Blocks.AIR).getDefaultState());
+                    }
+                    // Raised two (F-22c90), its stone straight on the floor: a bank of stone under sand. With the rim, one more sand on
+                    // the bank's top block all round.
+                    if (rim) for (BlockPos c : BlockPos.iterate(p.add(-8, 0, -5), p.add(FAR + 12, 0, 5))) {
+                        int x = c.getX() - p.getX(), z = c.getZ() - p.getZ();
+                        if (x == -8 || x == FAR + 12 || z == -5 || z == 5) world.setBlockState(c, Blocks.SAND.getDefaultState());
                     }
                     // A stand of eight oaks at the far end, five logs high under a crown of leaves.
                     for (int t = 0; t < 8; t++) {
@@ -151,15 +183,19 @@ public final class NativeToldTreesGameTests implements FabricGameTest {
                     context.assertTrue(dune != null, "Its time out with no wood: " + seen);
                     String doing = progress(f, ids[0]);
                     walkedThere[0] |= doing.contains("Walk to the trees Cutter found");
+                    if (dune.isInsideWall()) inWall[0]++;
+                    context.assertTrue(inWall[0] == 0, "Dune in a block at " + dune.getBlockPos().subtract(at[0]).toShortString() + ": " + seen);
                     if (watched[0]++ % 300 == 0) seen.append(watched[0]).append(": ").append(doing).append(" @ ").append(dune.getBlockPos().subtract(at[0]).toShortString()).append("; ");
                     var inventory = dune.getInventory();
                     boolean logs = false;
                     for (int slot = 0; slot < inventory.size(); slot++) logs |= inventory.getStack(slot).isIn(ItemTags.LOGS) || inventory.getStack(slot).isIn(ItemTags.PLANKS);
-                    context.assertTrue(logs, "Dune has no wood: " + seen + " now " + doing + "; Cutter: " + progress(f, ids[1]));
+                    context.assertTrue(logs || rim && watched[0] >= 3800, "Dune has no wood: " + seen + " now " + doing + "; Cutter: " + progress(f, ids[1]));
                 })
                 .createAndAdd(() -> {
                     context.assertTrue(walkedThere[0], "Its wood from the trees it was told of: " + seen);
-                    KindredMod.LOGGER.info("Told trees: Dune has wood after {} ticks, at {}", watched[0], player(f, players[0]).getBlockPos().subtract(at[0]).toShortString());
+                    KindredMod.LOGGER.info("Told trees{}: Dune {} after {} ticks, at {}, in a block {} ticks", raised > 0 ? (rim ? " raised, sand rim" : " raised") : "",
+                            watched[0] >= 3800 ? "has no wood" : "has wood", watched[0], player(f, players[0]).getBlockPos().subtract(at[0]).toShortString(), inWall[0]);
+                    context.assertTrue(raised == 0 || rim || watched[0] < 3000, "STAGED (F-22c90): its wood at " + watched[0] + " ticks, not within 3000: " + seen);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))

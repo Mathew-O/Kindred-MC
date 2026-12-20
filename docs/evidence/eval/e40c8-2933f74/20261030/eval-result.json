@@ -1,0 +1,61 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 20261030,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.398,
+  "items": {"windows": 14409, "gained": 8832, "paid": 8832, "lapsed": 308, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 110.1, "snapshotMicrosMax": 59102.3, "tagMicrosMean": 104.9, "tagMicrosMax": 11424.1, "bySource": {"container.take:furnace": 104, "pickup:class_1540.method_5773": 2, "pickup:class_2248.method_36993": 6581, "pickup:class_3222.method_7329": 1703, "pickup:class_52.method_331": 36, "screen:class_1714": 68, "screen:class_1723": 554, "use:item": 92}, "dropsByOrigin": {"class_1428.method_6007": 131, "class_1540.method_5773": 21, "class_2248.method_36993": 6613, "class_3222.method_7329": 183, "class_52.method_331": 177}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 17.10, "tickMsWorst": 1139.44, "tickMsWorstAt": 223217, "ticksOver50ms": 1202, "ticksOver200ms": 11, "heapMbMax": 1072, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 400, "stone_tools": 3380, "iron_ingot": 9480, "iron_pickaxe": 23980, "obsidian": 230242, "portal_lit": 233791},
+      "deaths": [
+        {"tick": 135023, "cause": "Kindred was shot by Skeleton", "x": 185, "y": 20, "z": 123, "light": 0, "timeOfDay": 730, "dimension": "minecraft:overworld", "hunger": 7, "underSky": false, "stage": "Iron: hurt and out of food - Climb toward the surface for food: clear 186, 21, 123", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 9542,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 560, "stone_tools": 2040, "iron_ingot": 9780, "iron_pickaxe": 20740},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 3565,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 2,
+      "bridgeSeconds": 0.9
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1400, "stone_tools": 8040, "iron_ingot": 16240, "iron_pickaxe": 27420, "diamond": 35820, "obsidian": 40130, "portal_lit": 42718},
+      "deaths": [
+        {"tick": 803, "cause": "Echo was slain by Zombie", "x": 4, "y": 85, "z": -4, "light": 0, "timeOfDay": 965, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "Wood: fight back - Run from creeper", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "chunkLoads": 1934,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 1.6
+    }
+  }
+}
