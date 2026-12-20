@@ -163,6 +163,10 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 
 - [F-25c6n4](evidence/F-25c6n4.md): gametest only; the wall at x 30, a bedrock shell kept and put back, a not-tested assertion; before F-25c6n 8 of 10 fail (4 turns, 4 not tested), main with it 0 of 10.
 
+## The gate death counter counts what died in the run (F-27a8) — 20 December 2026 (`claude/movement-1220-death-count`)
+
+- [F-27a8](evidence/F-27a8.md): tooling only; `tools/corpus/death_count.py` prints recorded and actual kinds; `test_death_count.py` 6 of 6; main `8d5faef8` re-counted (59 scenes differ), caps from its actual counts proposed.
+
 ## The walk to a fortress it saw aims at a cell it saw open (F-25c6n) — 20 December 2026 (`claude/movement-1220-fortress-walk-fix`)
 
 - [F-25c6n](evidence/F-25c6n.md): `NativeFortressWalkGameTests` (STAGED, a wall seen across a lava trench six wide): main fails 8 of 9, the change 0 of 10; 16 classes 128 of 128 ×3 with #567 in; the gate passes, the death bar over on fall only (1, 1, 0) with no changed line acting, met by the by-step table.
