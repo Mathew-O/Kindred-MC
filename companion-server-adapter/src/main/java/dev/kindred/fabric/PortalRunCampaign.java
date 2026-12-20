@@ -8649,6 +8649,7 @@ final class PortalRunCampaign {
         if (!hurtSpell && tooHurtToFight(player)) {
             hurtSpell = true;
             hurtSpellFoodTold = false;
+            hurtBlazeSeenAt = Long.MIN_VALUE;
             KindredMod.LOGGER.info("F-25c6i3: {} badly hurt ({} health): no blaze fight until {}; out of its fire first",
                     player.getName().getString(), String.format("%.1f", player.getHealth()), HURT_SPELL_END);
         } else if (hurtSpell && (player.getHealth() >= HURT_SPELL_END || !player.isAlive())) {
@@ -8662,18 +8663,17 @@ final class PortalRunCampaign {
     /** The health at which a hurt spell ends (F-25c6i3): well clear of the six it began under, so it does not flap. */
     static final float HURT_SPELL_END = 10;
 
-    /** When it last saw a blaze in a hurt spell (F-25c6i3), in server ticks. */
+    /** When it last saw a blaze this hurt spell (F-25c6i3), in server ticks; none yet, {@link Long#MIN_VALUE}. */
     private long hurtBlazeSeenAt = Long.MIN_VALUE;
-    /** How long after it last saw a blaze it keeps behind its cover in a hurt spell (F-25c6i3): ten seconds. */
-    static final int BLAZE_COVER_HOLD = 200;
 
     /**
      * In a hurt spell with a blaze about (F-25c6i3): a block on the line to a blaze it sees within
      * {@link dev.kindred.core.route.Sight#HORIZONTAL_RADIUS} (the cover {@link #cover} places against a shooter); with that
-     * line blocked, or the blaze out of sight behind it within {@link #BLAZE_COVER_HOLD} ticks of last seeing it, it keeps
-     * behind the cover, resting (the survival tasks eat what it holds) or, with nothing to eat, waiting, that said once a
-     * spell. Before: the heal rested in the blaze's fire and a back-off walked out into it (on main 6 of 10 staged runs died
-     * so), and with the blaze out of sight its search walked straight back out from behind the cover.
+     * line blocked, or the blaze out of sight behind it, once one has been seen this spell, it keeps behind the cover for
+     * the rest of the spell, resting (the survival tasks eat what it holds) or, with nothing to eat, waiting, that said once
+     * a spell. Before: the heal rested in the blaze's fire and a back-off walked out into it (on main 6 of 10 staged runs
+     * died so); and kept there only ten seconds after it last saw the blaze, the cover hiding it, its search walked straight
+     * back out into the fire (with n5a, 2 of 10 with nothing to eat).
      */
     private Optional<Task> coverFromBlaze(NativePlayerBody body, PortalRunSnapshot snapshot) {
         var player = body.entity();
@@ -8686,7 +8686,7 @@ final class PortalRunCampaign {
             hurtBlazeSeenAt = lastTick;
             Optional<Task> wall = cover(body, blaze);
             if (wall.isPresent()) return wall;
-        } else if (hurtBlazeSeenAt == Long.MIN_VALUE || lastTick - hurtBlazeSeenAt > BLAZE_COVER_HOLD) {
+        } else if (hurtBlazeSeenAt == Long.MIN_VALUE) {
             return Optional.empty();
         }
         boolean food = player.getHungerManager().getFoodLevel() >= 18 || snapshot.edibleFood() > 0;
