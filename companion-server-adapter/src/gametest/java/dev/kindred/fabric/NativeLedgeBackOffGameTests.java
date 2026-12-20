@@ -228,6 +228,11 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         double[] backOff = {0, 0, 0, 0, -1};
         boolean[] backingOff = {false};
         double[] lastAt = {Double.NaN, Double.NaN};
+        // What an explore costs, and whether the planner keeps to the checked line (F-25c6l3a): blocks walked exploring;
+        // explores checked; those whose walk left the checked line by more than a cell within its 8 cells; the line now.
+        double[] explore = {0, 0, 0};
+        double[] line = {Double.NaN, 0, 0, 0, 0};
+        int[] linesSeen = {0};
         // What a change to the fight's footwork costs: ticks fought, fights begun, damage taken (F-25c6l3).
         int[] fought = {0, 0};
         double[] taken = {0, -1};
@@ -290,6 +295,25 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                             boolean backing = doing != null && doing.contains("Back off");
                             if (backing && !backingOff[0]) backOff[2]++;
                             if (backing && !Double.isNaN(lastAt[0])) backOff[3] += Math.hypot(pl.getX() - lastAt[0], pl.getZ() - lastAt[1]);
+                            boolean exploring = doing != null && doing.contains("Explore");
+                            if (exploring && !Double.isNaN(lastAt[0])) explore[0] += Math.hypot(pl.getX() - lastAt[0], pl.getZ() - lastAt[1]);
+                            // A checked line (start x, z, heading x, z, already counted): the walk off it by more than a cell.
+                            for (int k = linesSeen[0]; k < steps.size(); k++) {
+                                var mm = java.util.regex.Pattern.compile("explore (north|south|east|west) checked from (-?\\d+), -?\\d+, (-?\\d+)").matcher(steps.get(k));
+                                if (!mm.find()) continue;
+                                String h = mm.group(1);
+                                line[0] = Integer.parseInt(mm.group(2)) + 0.5; line[1] = Integer.parseInt(mm.group(3)) + 0.5;
+                                line[2] = h.equals("east") ? 1 : h.equals("west") ? -1 : 0; line[3] = h.equals("south") ? 1 : h.equals("north") ? -1 : 0;
+                                line[4] = 0;
+                                explore[1]++;
+                            }
+                            linesSeen[0] = steps.size();
+                            if (exploring && !Double.isNaN(line[0])) {
+                                double ox = pl.getX() - line[0], oz = pl.getZ() - line[1];
+                                double along = ox * line[2] + oz * line[3], across = Math.abs(ox * line[3] - oz * line[2]);
+                                if (along > 0 && along <= 8 && across > 1.0 && line[4] == 0) { line[4] = 1; explore[2]++; }
+                                if (along > 8) line[0] = Double.NaN;
+                            }
                             backingOff[0] = backing;
                             lastAt[0] = pl.getX();
                             lastAt[1] = pl.getZ();
@@ -347,6 +371,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                             KindredMod.LOGGER.info("Ledge back-off ({}): {}", name, off[0]);
                             KindredMod.LOGGER.info("Ledge back-off ({}) before: {}", name, String.join(" | ", recent));
                             KindredMod.LOGGER.info("Ledge back-off ({}) trace: {}", name, String.join(" | ", trace));
+                            KindredMod.LOGGER.info("Ledge back-off ({}) explores to the fall: {} blocks walked; {} checked, {} off the checked line", name, String.format("%.1f", explore[0]), (int) explore[1], (int) explore[2]);
                             // The costs to the fall, the fall tick included (a failing case never reaches its closing line).
                             KindredMod.LOGGER.info("Ledge back-off ({}) costs to the fall: fought {} ticks in {} fight(s), took {} damage, {} hit(s) and {} damage walking to clear ground; backing off {} hit(s), {} damage, {} back-off(s), {} blocks; health at the fight's start {}",
                                     name, fought[0], fought[1], String.format("%.1f", taken[0] + Math.max(0, taken[1] - pl.getHealth())), (int) walkCost[0], String.format("%.1f", walkCost[1]),
@@ -412,6 +437,10 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                             backOff[4] < 0 ? "-" : String.format("%.1f", backOff[4]), pl.getHealth(), mob[0].isAlive() ? "alive" : "dead", spacing[2] == 0 ? "-" : String.format("%.2f", spacing[0]),
                             spacing[2] == 0 ? "-" : String.format("%.2f", spacing[1] / spacing[2]), (int) spacing[2], steps.size());
                     if (off[0] == null) KindredMod.LOGGER.info("Ledge back-off ({}) trace: {}", name, String.join(" | ", trace));
+                    long done = steps.stream().filter(l -> l.startsWith(name + " native_goto COMPLETED") && l.contains("[Explore")).count();
+                    long stopped = steps.stream().filter(l -> l.startsWith(name + " native_goto BLOCKED") && l.contains("[Explore")).count();
+                    KindredMod.LOGGER.info("Ledge back-off ({}) explores: {} blocks walked; {} completed, {} blocked; {} checked, {} off the checked line",
+                            name, String.format("%.1f", explore[0]), done, stopped, (int) explore[1], (int) explore[2]);
                     if (mob[0].isAlive()) mob[0].discard();
                     mob[0] = null;
                     f.runtime.stop();
@@ -465,7 +494,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         var appender = new AbstractAppender(label, null, null, true, Property.EMPTY_ARRAY) {
             @Override public void append(LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
-                if (line.startsWith(name + " goal at ") || line.startsWith(name + " heading turned") || line.startsWith(name + " hazard spell")
+                if (line.startsWith(name + " goal at ") || line.startsWith(name + " explore ") || line.startsWith(name + " heading turned") || line.startsWith(name + " hazard spell")
                         || line.startsWith(name + " died at ") || line.startsWith(name + " fight holds") || line.startsWith(name + " fight steps")) steps.add(line);
             }
         };
