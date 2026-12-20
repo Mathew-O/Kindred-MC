@@ -30,7 +30,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * off. Staged: the hoglin flip's ground and kit (health 5, food 4, blocks to climb with, normal difficulty), the hoglin two
  * off, in diamond armour with a wooden sword so two blows and two tosses play out before either falls; and the toss
  * itself, the one thing the hoglin does not do the same way twice: on the tick each blow lands, the player is set level
- * at {@link #TOSSED} off the hoglin, away from it, at rest.
+ * at {@link #TOSSED} off the hoglin, away from it, at rest. Every blow that lands inside the watch is staged so, not only
+ * the first {@link #TOSSES}: in train 2's re-run (#581) and 1 of 5 local runs on 1d71e65a, an unstaged third blow landed in
+ * the 60 ticks after the second toss (4 of 5 runs), its real toss peaking 3.11 to 6.13 off, and the one past
+ * {@code HOGLIN_TOSS_HOLD} (5.5) broke the fight off at 1.1 health, as that bound documents. That tail, a real toss past 5.5
+ * breaking a hold-worthy fight off at low health, is F-25c6i2's, for a decision on live data; this fixture checks the hold
+ * against tosses it controls.
  * <ul>
  *   <li>Main breaks the fight off at each staged toss.</li>
  *   <li>Held through the toss, the fight goes on: no break-off, and the hold told.</li>
@@ -43,7 +48,7 @@ public final class NativeHoglinTossGameTests implements FabricGameTest {
     static final double TOSSED = 4.3;
     /** The boundary's blow: within the hold's reach, with no fight under way. */
     static final double STRUCK_OFF = 5.0;
-    /** Tosses staged; the watch ends a while after the last. */
+    /** Tosses staged before the watch's tail begins; the watch ends 60 ticks after the last of them, any blow in that tail staged too. */
     private static final int TOSSES = 2;
     /** The first step of getting out of a hoglin's reach. */
     private static final String OUT_OF_REACH_STEP = "Out of the hoglin's reach: pillar up";
@@ -150,7 +155,7 @@ public final class NativeHoglinTossGameTests implements FabricGameTest {
                     // STAGED: the toss. On the tick a hoglin blow lands, the player is set TOSSED off it, level, at rest.
                     if (struck && nextBlow[0] < 0 && player != null && player.getLastAttackedTime() != blowSeen[0]) nextBlow[0] = now;
                     if (struck && nextBlow[0] < 0) heldForStaged[0] = held.size();
-                    if (!struck && end[0] == null && player != null && player.isAlive() && hoglin[0].isAlive() && tosses[0] < TOSSES
+                    if (!struck && end[0] == null && player != null && player.isAlive() && hoglin[0].isAlive()
                             && player.getAttacker() == hoglin[0] && player.getLastAttackedTime() != blowSeen[0] && player.hurtTime > 0) {
                         blowSeen[0] = player.getLastAttackedTime();
                         Vec3d away = new Vec3d(player.getX() - hoglin[0].getX(), 0, player.getZ() - hoglin[0].getZ());
@@ -160,7 +165,8 @@ public final class NativeHoglinTossGameTests implements FabricGameTest {
                         player.setVelocity(Vec3d.ZERO);
                         player.velocityModified = true;
                         tosses[0]++;
-                        lastToss[0] = now;
+                        // The tail runs from the TOSSES-th toss: a blow inside it is staged too, but does not lengthen the watch.
+                        if (tosses[0] == TOSSES) lastToss[0] = now;
                         KindredMod.LOGGER.info("Hoglin toss ({}): toss {} staged at tick {}, {} off at {} health", name, tosses[0], now,
                                 String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(hoglin[0])), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
                     }
