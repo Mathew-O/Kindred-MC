@@ -236,6 +236,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   - The ten-seed measure against e40a17 is to come (RUNNER 2's survival-1).
 
 ## Entries by ID
+- [F-38f](evidence/F-38f.md) (2026-12-20, food and fuel facts from the server): each food's nutrition and saturation and each fuel's burn time read from the server's snapshot, vanilla 1.21.1's written as the stand-in; the vanilla check 0 differences (41 foods, 248 fuels) and 0 against the game, ×3; Worth prices a mod's food by its nutrition; core 1,116; the Capabilities, Worth, smelting and food classes 67 of 67 ×3.
 
 - [E-71e1](evidence/E-71e.md) (2026-11-12, mobs): a block asked for as cover is readied under its step's name, so a mob on it does not stop the swap; the staged fixture 0 of 3 before, 3 of 3 after, and the corpus's kindred-21883 alone 2 of 3 failing on main, 3 of 3 passing with it.
 - [F-22c31](evidence/F-22c31.md) (2026-11-09, diagnostics): the voice fixture's "same gather" failure names the action that ran instead, the work line and what was said.
