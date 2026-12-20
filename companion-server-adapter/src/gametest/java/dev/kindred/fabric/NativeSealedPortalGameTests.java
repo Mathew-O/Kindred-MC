@@ -136,6 +136,162 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
     }
 
     /**
+     * Within a block and a half of its portal after a descent and never able to step in (F-25c6k3): the body falls to the
+     * plain walk into the portal, and before F-25c6k3 nothing ended it (this failed on F-25c6k's 1c775829, 3 of 3). On the
+     * way to the End the campaign's watchdog is off ({@code PortalRunCampaign.nextTask}) and the leg's walk into the portal
+     * had no bound of its own; now the leg's headway clock ({@code PortalRunCampaign.legHeadway}) counts it. What it asks for: a stuck spell, counted where the metrics see it, within
+     * {@link PortalRunCampaign#STUCK_TICKS} and some, never across. STAGED: once its descent has ended at the
+     * portal's level, the body is put in a cell of barrier diagonally beside the portal's foot, 1.4 off, the frame's
+     * obsidian on one side, barrier on the others: nothing it may dig, so no step in ever lands.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalCaged", tickLimit = 9000)
+    public void withinReachOfItsPortalAndUnableToStepInItsGoalStillEndsInAStuckSpell(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        BlockPos[] origin = new BlockPos[1];
+        int[] caged = {-1};
+        int[] spellsBefore = new int[1];
+        int[] ticks = new int[1];
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Caged"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    BlockPos o = origin[0] = f.player().getBlockPos().up(105).toImmutable();
+                    int floor = o.getY() - SHALLOW;
+                    FixtureGround.keep(context, new BlockPos(o.getX() - 6, floor - 2, o.getZ() - 6), new BlockPos(o.getX() + 6, o.getY() + 3, o.getZ() + 6));
+                    for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) {
+                        for (int y = floor - 2; y <= o.getY() - 1; y++) world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.STONE.getDefaultState());
+                        for (int y = o.getY(); y <= o.getY() + 3; y++) world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.AIR.getDefaultState());
+                    }
+                    for (int x = 0; x <= 2; x++) for (int z = -2; z <= 1; z++) for (int y = floor; y <= floor + 4; y++) {
+                        world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.AIR.getDefaultState());
+                    }
+                    BlockPos frame = new BlockPos(o.getX() + 1, floor, o.getZ() - 2);
+                    litFrame(world, frame);
+                    stage(context, f, o, new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
+                    f.player().getInventory().setStack(1, new ItemStack(Items.IRON_PICKAXE));
+                    f.player().getInventory().setStack(2, new ItemStack(Items.IRON_PICKAXE));
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On the surface"))
+                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    var world = context.getWorld();
+                    var player = f.player();
+                    // At the batch's tick limit its body is taken away before this last pass: a failure, not a crash.
+                    context.assertTrue(player != null, "Its body still there, " + (caged[0] < 0 ? "not yet caged" : (ticks[0] - caged[0]) + " ticks after its cage"));
+                    BlockPos o = origin[0];
+                    int floor = o.getY() - SHALLOW;
+                    // The portal's foot (its lowest block, along Z at x + 1), and the cell diagonally beside it at that level.
+                    BlockPos foot = new BlockPos(o.getX() + 1, floor + 1, o.getZ() - 1);
+                    BlockPos cell = foot.add(1, 0, -1);
+                    if (caged[0] < 0) {
+                        context.assertTrue(player.getServerWorld().getRegistryKey() != World.NETHER, "Not across before it is caged");
+                        // Its descent over: down at the portal's level, near it.
+                        context.assertTrue(player.getBlockY() <= foot.getY() + 1 && Math.sqrt(player.getBlockPos().getSquaredDistance(foot)) <= 6,
+                                "Dug down to the portal's level, near it: at " + player.getBlockPos().subtract(o).toShortString());
+                        var barrier = Blocks.BARRIER.getDefaultState();
+                        world.setBlockState(cell.down(), barrier);
+                        world.setBlockState(cell.up(2), barrier);
+                        for (BlockPos side : new BlockPos[] {cell.south(), cell.east(), cell.north()}) {
+                            world.setBlockState(side, barrier);
+                            world.setBlockState(side.up(), barrier);
+                        }
+                        world.setBlockState(cell, Blocks.AIR.getDefaultState());
+                        world.setBlockState(cell.up(), Blocks.AIR.getDefaultState());
+                        player.refreshPositionAndAngles(cell.getX() + 0.5, cell.getY(), cell.getZ() + 0.5, 0, 0);
+                        player.setVelocity(Vec3d.ZERO);
+                        caged[0] = ticks[0];
+                        spellsBefore[0] = f.runtime.campaignForTest(f.id).stuckSpells();
+                        context.assertTrue(false, "Caged; now watching");
+                    }
+                    ticks[0]++;
+                    context.assertTrue(player.getServerWorld().getRegistryKey() != World.NETHER, "Never across from its cage");
+                    context.assertTrue(f.runtime.campaignForTest(f.id).stuckSpells() > spellsBefore[0],
+                            "A stuck spell, bounded, within " + (PortalRunCampaign.STUCK_TICKS + 1200) + " ticks of its cage: " + (ticks[0] - caged[0]) + " so far, at "
+                                    + player.getBlockPos().subtract(o).toShortString() + " - " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(ticks[0] - caged[0] <= PortalRunCampaign.STUCK_TICKS + 1200, "Within the bound: " + (ticks[0] - caged[0]) + " ticks");
+                    context.assertTrue(f.player().getServerWorld().getRegistryKey() != World.NETHER, "Never across");
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /**
+     * A lit portal twenty off on its own level, inside a closed shell it can never get into (F-25c6k3, slice b): the walk
+     * to it, its 96-block legs and its made ways, comes to a stop at the shell's wall ten off, past the walk into the
+     * portal's reach, and before F-25c6k3's slice b nothing ended it. On the way to the End the campaign's watchdog is off
+     * and the far walk had no bound of its own; now the leg's headway clock ({@link LegHeadwayClock}) counts it. What it
+     * asks for: a stuck spell, counted where the metrics see it, within {@link PortalRunCampaign#STUCK_TICKS} and some of
+     * the goal's start, and never across. STAGED: the shell is barrier, which nothing may dig or earn, closed all round:
+     * floor, walls and roof, so neither a pillar nor a dig gets in.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalShelled", tickLimit = 9000)
+    public void aFarPortalItCanNeverReachStillEndsInAStuckSpell(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        BlockPos[] origin = new BlockPos[1];
+        int[] spellsBefore = {-1};
+        int[] ticks = new int[1];
+        double[] nearest = {Double.MAX_VALUE};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Shelled"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    BlockPos o = origin[0] = f.player().getBlockPos().up(105).toImmutable();
+                    FixtureGround.keep(context, new BlockPos(o.getX() - 6, o.getY() - 8, o.getZ() - 14), new BlockPos(o.getX() + 34, o.getY() + 10, o.getZ() + 14));
+                    for (int x = -6; x <= 34; x++) for (int z = -14; z <= 14; z++) {
+                        for (int y = o.getY() - 6; y <= o.getY() - 1; y++) world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.STONE.getDefaultState());
+                        for (int y = o.getY(); y <= o.getY() + 10; y++) world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.AIR.getDefaultState());
+                    }
+                    BlockPos frame = new BlockPos(o.getX() + 20, o.getY() - 1, o.getZ() - 2);
+                    litFrame(world, frame);
+                    // The shell: a hollow box of barrier round the portal, its faces at x 11 and 29, z -10 and 9, y -7 and 8.
+                    var barrier = Blocks.BARRIER.getDefaultState();
+                    for (int x = 11; x <= 29; x++) for (int z = -10; z <= 9; z++) for (int y = -7; y <= 8; y++) {
+                        if (x == 11 || x == 29 || z == -10 || z == 9 || y == -7 || y == 8) world.setBlockState(o.add(x, y, z), barrier);
+                    }
+                    var site = new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1));
+                    stage(context, f, o, site);
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On the surface"))
+                .createAndAdd(() -> {
+                    spellsBefore[0] = f.runtime.campaignForTest(f.id).stuckSpells();
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    // At the batch's tick limit its body is taken away before this last pass: a failure, not a crash.
+                    context.assertTrue(player != null, "Its body still there, " + ticks[0] + " ticks after the goal");
+                    ticks[0]++;
+                    BlockPos foot = origin[0].add(20, 0, -1);
+                    nearest[0] = Math.min(nearest[0], Math.sqrt(player.getBlockPos().getSquaredDistance(foot)));
+                    context.assertTrue(player.getServerWorld().getRegistryKey() != World.NETHER, "Never across: the shell is closed");
+                    context.assertTrue(f.runtime.campaignForTest(f.id).stuckSpells() > spellsBefore[0],
+                            "A stuck spell, bounded, within " + (PortalRunCampaign.STUCK_TICKS + 2400) + " ticks of the goal: " + ticks[0] + " so far, nearest "
+                                    + String.format(java.util.Locale.ROOT, "%.1f", nearest[0]) + ", at " + player.getBlockPos().subtract(origin[0]).toShortString()
+                                    + " - " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(ticks[0] <= PortalRunCampaign.STUCK_TICKS + 2400, "Within the bound: " + ticks[0] + " ticks");
+                    context.assertTrue(nearest[0] > 6, "Never within the walk into the portal's reach: the far walk's spell, nearest "
+                            + String.format(java.util.Locale.ROOT, "%.1f", nearest[0]));
+                    context.assertTrue(f.player().getServerWorld().getRegistryKey() != World.NETHER, "Never across");
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /**
      * The sealed scene, its chamber's floor {@code depth} below the surface, the player {@code name}; the chamber tight, or
      * {@code wide}. Its staircases' heading is set to west before the goal, and must be west again once it is across: the
      * descent's ring heading is put back, never left for the stronghold's own descent or a later dig (the lead's review).

@@ -155,7 +155,8 @@ public final class NativeStrongholdGameTests implements FabricGameTest {
 
     /**
      * Stocked for the trip and a lit portal in sight: the End goal walks in, stands in it until it crosses, and in
-     * the Nether goes looking for a fortress. Only the goal moves it; the fixture's player starts five blocks off.
+     * the Nether goes looking for a fortress, or, with one already seen where it came out, for its blazes (F-22c136).
+     * Only the goal moves it; the fixture's player starts five blocks off.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "endPortalCrossing", tickLimit = 1200)
     public void theEndGoalGoesThroughItsLitPortalToLookForAFortress(TestContext context) {
@@ -183,7 +184,17 @@ public final class NativeStrongholdGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
-                    context.assertTrue(progress.startsWith("End: Fortress"), "Looking for a fortress: " + progress);
+                    // Looking for a fortress, or one already in sight where it landed and its blazes looked for: where it lands
+                    // is the test plot's own world, and on #580's CI (job 156198313829) Wayfarer came out beside a generated
+                    // fortress and went straight to "End: Blaze rods: Look for blazes about the fortress". That is right only
+                    // with a fortress it saw: the blaze branch needs a NETHER_BRICK in its own knowledge (F-22c136).
+                    int bricks = f.runtime.campaignForTest(f.id).knowledge().count(WorldKnowledge.Kind.NETHER_BRICK);
+                    boolean looking = progress.startsWith("End: Fortress");
+                    boolean seenOne = progress.startsWith("End: Blaze rods") && bricks > 0;
+                    KindredMod.LOGGER.info("Stronghold crossing: {} ({}; nether brick seen: {})", looking ? "looking for a fortress"
+                            : seenOne ? "a fortress already seen, its blazes looked for" : "neither", progress, bricks);
+                    context.assertTrue(looking || seenOne, "Looking for a fortress, or at the blazes of one it saw: " + progress
+                            + "; nether brick seen: " + bricks);
                     // Still itself over there: established, connected and at work, not blocked for reconciliation by
                     // the save it made on crossing (the staged End run's player was, and stood still in the Nether).
                     var status = f.runtime.nativeStatuses(Actor.console()).getFirst();

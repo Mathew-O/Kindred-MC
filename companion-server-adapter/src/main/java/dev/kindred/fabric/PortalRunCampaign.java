@@ -1239,6 +1239,16 @@ final class PortalRunCampaign {
     /** {@link #STUCK_TICKS}, or less for a fixture that cannot wait minutes for the watchdog. */
     private long stuckTicks = STUCK_TICKS;
     private long stuckClock;
+    /**
+     * The End leg's own clock (F-25c6k3), the watchdog's being off on the way to the End ({@link LegHeadwayClock}): the
+     * step under way, its best distance off, the working time with no headway and the time in a wait that is no time
+     * stuck; the wait's reason for its once-a-wait line, and a move elsewhere begun for the leg, in the dimension it was
+     * begun in.
+     */
+    private final LegHeadwayClock leg = new LegHeadwayClock();
+    private String legWaiting;
+    private boolean legRelocate;
+    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> legRelocateWorld;
     private long waitingLoggedFor = Long.MIN_VALUE; // F-25c4do: the spell whose "waiting" line was logged.
     private boolean lastActive;
     private int stuckLevel;
@@ -1358,6 +1368,8 @@ final class PortalRunCampaign {
         // digs, and the descent ended when the End leg is not what it is on.
         stronghold.descentHeadingBack();
         if (!endGoal() || !stronghold.active(body.entity())) stronghold.leaveDescent(body.entity().getBlockPos(), "the End leg not under way");
+        if (tick > lastTick) leg.elapsed(tick - lastTick);
+        stronghold.clearHeadway();
         rescueBody = body;
         Optional<Task> planned = plan(body, policy, tick);
         // Dug in for the night, a walk that would take it back out under the sky is daylight work, as the night's own
@@ -1410,6 +1422,7 @@ final class PortalRunCampaign {
             if (step.isPresent()) {
                 progress = stageLabel(stage) + ": " + step.get().label();
                 lastActive = false;
+                leg.pass(null, 0, false);
                 return step;
             }
         }
@@ -1419,6 +1432,7 @@ final class PortalRunCampaign {
         if (holdingForRescue(body.entity())) {
             progress = stageLabel(stage) + ": asking for a way out";
             lastActive = false;
+            leg.pass(null, 0, false);
             return Optional.empty();
         }
         boolean active = planned.isEmpty() || !passive(planned.get());
@@ -1431,8 +1445,19 @@ final class PortalRunCampaign {
         // portal's watchdog counts only the portal's materials, which never change out there.
         if (endGoal() && stronghold.active(body.entity())) {
             stuckClock = 0;
-            relocate = null;
             active = false;
+            // Its step's own headway instead (F-25c6k3): a spell with none is counted and a move elsewhere begun, as the
+            // watchdog's are, in this dimension.
+            Optional<Task> away = legHeadway(body, planned, nightIn, tick);
+            if (away.isPresent()) {
+                progress = stageLabel(stage) + NO_PROGRESS_HERE + away.get().label();
+                lastActive = false;
+                return away;
+            }
+        } else {
+            leg.reset();
+            legWaiting = null;
+            legRelocate = false;
         }
         // Nor once the goal is reached: there is no progress left to make (F-25c4al).
         if (!endGoal() && stage == PortalRunPlanner.Stage.DONE) {
@@ -1538,6 +1563,87 @@ final class PortalRunCampaign {
                 lastFeet.toShortString(), relocate.toShortString(), stuckLevel);
     }
 
+    /**
+     * The End leg's headway (F-25c6k3), under way to the End where the watchdog is off. The step the leg gave out names
+     * what it is getting to and how far off it is ({@link StrongholdLeg#headway}); {@link #STUCK_TICKS} of working time
+     * with that distance never {@link LegHeadwayClock#HEADWAY} below its best ({@link LegHeadwayClock}) is a spell, counted
+     * and logged as the watchdog's are, and a move elsewhere is begun along where it stands, never home and never through a
+     * portal: in another dimension it ends. Only time at the step itself counts: a step of the plan with no headway of its
+     * own (gathering for the way, a follow-up gate), a passive step (a fight, cover, rest), a task of the runtime's own in
+     * between ({@link #elsewhere()}: eating, a fight under the arbiter) and the move elsewhere pause the clock and never
+     * reset it. A wait at the step (in the portal, dug in for the night) is not counted, and is logged once it passes the
+     * same time. The walk to its portal, near (slice a) and far (slice b), had no other bound.
+     */
+    private Optional<Task> legHeadway(NativePlayerBody body, Optional<Task> planned, boolean nightIn, long tick) {
+        var player = body.entity();
+        var world = player.getServerWorld().getRegistryKey();
+        if (legRelocate) {
+            if (relocate != null && world.equals(legRelocateWorld) && !nightIn) {
+                Optional<Task> away = relocateStep(body);
+                if (away.isPresent() && setAside.getOrDefault(away.get(), Long.MIN_VALUE) > tick) {
+                    endRelocating();
+                    away = Optional.empty();
+                }
+                if (away.isPresent()) {
+                    leg.pass(null, 0, false);
+                    legWaiting = null;
+                    return away;
+                }
+            } else if (relocate != null) {
+                endRelocating();
+            }
+            legRelocate = false;
+        }
+        relocate = null;
+        StrongholdLeg.Headway h = stronghold.headway();
+        // Another step of the plan (gathering for the way, a follow-up gate): the clock paused where it is, its step and
+        // best kept.
+        if (h == null) {
+            leg.pass(null, 0, false);
+            legWaiting = null;
+            return Optional.empty();
+        }
+        // A safety step or honest wait of the campaign's own in its place (a fight, cover, rest) is a wait: timed for its
+        // line, never counted.
+        boolean passiveStep = planned.isPresent() && passive(planned.get());
+        String key = h.stage() + " " + h.target().toShortString() + " " + world.getValue().getPath();
+        boolean waiting = h.waiting() != null || nightIn || passiveStep;
+        leg.pass(key, h.off(), waiting);
+        legWaiting = !waiting ? null : h.waiting() != null ? h.waiting() : nightIn ? "dug in for the night" : planned.get().label();
+        if (leg.waitToLog(stuckTicks)) {
+            KindredMod.LOGGER.info("{} leg waiting {} ticks: {} ({}, {}) (F-25c6k3)", player.getName().getString(), leg.waited(), legWaiting,
+                    h.stage(), h.target().toShortString());
+        }
+        if (leg.spell(stuckTicks)) {
+            KindredMod.LOGGER.info("{} leg made no headway: {}, {}, {} ticks, best {} off (F-25c6k3)", player.getName().getString(), h.stage(),
+                    h.target().toShortString(), leg.worked(), String.format(java.util.Locale.ROOT, "%.1f", leg.best()));
+            stuckSpells++;
+            event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
+            stuckLevel++;
+            leg.spellCounted(h.off());
+            digger.forgetTunnelled();
+            relocateFor(stuckLevel, false);
+            legRelocate = true;
+            legRelocateWorld = world;
+            stronghold.noHeadway();
+            KindredMod.LOGGER.info("Goal made no progress for {} ticks near {} on its way to the End; trying {} (attempt {})", stuckTicks,
+                    lastFeet.toShortString(), relocate.toShortString(), stuckLevel);
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * A task of the runtime's own was dispatched instead of the plan's (eating, a fight, a survival step under the
+     * arbiter), or the plan's task was stopped for a fight: the time since the last pass is not the leg's step's
+     * (F-25c6k3). Called from {@link PlayerRuntime} and {@link #taskInterrupted}.
+     */
+    void elsewhere() {
+        leg.elsewhere();
+    }
+
+    /** The leg's clock, for the fixtures (F-25c6k3). */
+    LegHeadwayClock legClockForTest() { return leg; }
+
     /** How far above its feet a move elsewhere goes when the plan's own step was a climb up (F-25c4do1). */
     static final int RELOCATE_RISE = 24;
 
@@ -1551,14 +1657,19 @@ final class PortalRunCampaign {
      * two makes the water not open. Every heading toward water, it goes home if it has one.
      */
     private void relocateFor(int level) {
+        relocateFor(level, true);
+    }
+
+    /** As {@link #relocateFor(int)}; without {@code homeward} never home nor up, a move along where it is (F-25c6k3). */
+    private void relocateFor(int level, boolean homeward) {
         Direction heading = digDirection();
         for (int i = 0; i < level; i++) heading = heading.rotateYClockwise();
-        boolean homeFar = home != null && home.getSquaredDistance(lastFeet) > 16 * 16;
+        boolean homeFar = homeward && home != null && home.getSquaredDistance(lastFeet) > 16 * 16;
         if (level % 3 == 0 && homeFar) {
             relocateTo(home);
             return;
         }
-        int rise = climbWanted() ? RELOCATE_RISE : 0;
+        int rise = homeward && climbWanted() ? RELOCATE_RISE : 0;
         Direction first = heading;
         for (int turn = 0; turn < 4; turn++) {
             BlockPos to = lastFeet.offset(heading, 24).up(rise);
@@ -5619,10 +5730,40 @@ final class PortalRunCampaign {
         if (boxedIn(player.getServerWorld(), player.getBlockPos()) || stranded()) return climb(body, label).or(() -> pillarOut(body, label));
         // Under water, out from under it first: the way it came went under the same water (F-25c4ah).
         if (underWater) return climb(body, label).or(() -> retrace(body, label));
-        int surface = player.getServerWorld().getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, player.getBlockX(), player.getBlockZ());
-        int depth = Math.max(1, surface - player.getBlockY());
+        // How deep it is, as it has seen it (F-22c135), never the height of ground over its head that it cannot see: on main
+        // it was the heightmap's over its own column, through rock, and under a hill it never saw it walked a long way back
+        // because the hill's height made the staircase look dear. In order: open sky over its own head (no depth); the top of
+        // its own column, if a sight line from its eyes reaches it (a shaft open above); the last cell of its way in where it
+        // stood under open sky, as a player remembers how far it came down; otherwise unknown, the depth taken as one, so the
+        // staircase comes first (with no daylight on its way in there is nothing to walk back to).
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        String source;
+        int depth;
+        BlockPos daylight;
+        Optional<BlockPos> seenTop;
+        if (world.isSkyVisible(feet.up())) {
+            source = "its own sky";
+            depth = 1;
+        } else if ((seenTop = WorldKnowledge.looks(player, 1).ground(feet.getX(), feet.getZ())).isPresent() && seenTop.get().getY() > feet.getY()) {
+            source = "the top of its column, seen";
+            depth = Math.max(1, seenTop.get().getY() + 1 - feet.getY());
+        } else if ((daylight = daylightBack(world)) != null) {
+            source = "its way in";
+            depth = Math.max(1, daylight.getY() - feet.getY());
+        } else {
+            source = "unknown";
+            depth = 1;
+        }
         // A step of the way back costs about a third of a staircase step (three blocks dug per block climbed).
-        boolean walkBack = stepsBackToDaylight(player.getServerWorld()) <= 3 * depth;
+        boolean walkBack = stepsBackToDaylight(world) <= 3 * depth;
+        lastWayUpDepth = source + " " + depth;
+        String said = source + " " + depth + " " + walkBack + " " + feet.toShortString();
+        if (!said.equals(wayUpDepthSaid)) {
+            wayUpDepthSaid = said;
+            KindredMod.LOGGER.info("{} way up: depth {} from {} at {}; {} first (F-22c135)", player.getName().getString(), depth, source,
+                    feet.toShortString(), walkBack ? "the walk back" : "the staircase");
+        }
         return walkBack ? retrace(body, label).or(() -> climb(body, label)) : climb(body, label).or(() -> retrace(body, label));
     }
 
@@ -5693,6 +5834,20 @@ final class PortalRunCampaign {
         return Integer.MAX_VALUE;
     }
 
+    /** Its way up's last depth and where it came from, for fixtures; and the last line said, so each is said once a place (F-22c135). */
+    private String lastWayUpDepth = "", wayUpDepthSaid;
+
+    String lastWayUpDepthForTest() { return lastWayUpDepth; }
+
+    /** The last cell of its way in, from where it stands back, that it stood in under open sky; null with none (F-22c135). */
+    private BlockPos daylightBack(ServerWorld world) {
+        if (trail.isEmpty()) return null;
+        int index = nearestOnTrail();
+        var cells = new java.util.ArrayList<>(trail);
+        for (int i = index; i >= 0; i--) if (world.isSkyVisible(cells.get(i).up())) return cells.get(i);
+        return null;
+    }
+
     /** Index of the trail cell nearest the player, the latest of equals. */
     private int nearestOnTrail() {
         int index = -1, i = 0;
@@ -5723,6 +5878,14 @@ final class PortalRunCampaign {
     Optional<Task> walkBackForTest(NativePlayerBody body, long tick) {
         lastTick = Math.max(lastTick, tick);
         return retrace(body, "Climb toward the surface for logs");
+    }
+
+    /**
+     * For fixtures only: asks for its way up as the climb toward the surface does ({@link #wayUpBy}), from where it stands
+     * and along its way in as set (F-22c135). Package-private; called from no main source.
+     */
+    Optional<Task> wayUpByForTest(NativePlayerBody body) {
+        return wayUpBy(body, "Climb toward the surface for logs");
     }
 
     /**
@@ -8422,6 +8585,24 @@ final class PortalRunCampaign {
         // reach there, the fight was broken off a second time (F-25c6i).
         if (hoglin != null && player.squaredDistanceTo(hoglin) <= HOGLIN_CLOSE * HOGLIN_CLOSE
                 && (!outOfReach(player, hoglin) || player.getAttacker() == hoglin)) return true;
+        // Held through its own toss: its blow throws the player from the fight's two or three blocks to just past
+        // HOGLIN_CLOSE, so the line between fighting and breaking off fell inside the toss, and the toss flipped it. In CI on
+        // main 8d5c60d2 and 3b8b38c7 the fixture's player, struck from 5 to 2.8 health two off, landed 4.1 off, the fight was
+        // broken off "Badly hurt", given again as the hoglin closed, and broken off again at 0.6 (F-25c6i1). So a fight with
+        // it already under way within HOGLIN_CLOSE when its blow landed is held through the toss: within HOGLIN_TOSS_HOLD,
+        // for the five seconds vanilla keeps it as the player's attacker. The hold ends the moment it is farther, or five
+        // seconds after the blow. A blow with no such fight under way (struck walking or climbing) is not held.
+        if (hoglin != null && player.getAttacker() == hoglin && hoglin.getUuid().equals(tossFoe)
+                && player.age - player.getLastAttackedTime() <= HOGLIN_TOSS_HOLD_TICKS
+                && tossFoeAt >= player.getServerWorld().getServer().getTicks() - (player.age - player.getLastAttackedTime()) - TOSS_FOUGHT_GAP
+                && player.squaredDistanceTo(hoglin) <= HOGLIN_TOSS_HOLD * HOGLIN_TOSS_HOLD) {
+            if (tossHoldTold != player.getLastAttackedTime() && player.squaredDistanceTo(hoglin) > HOGLIN_CLOSE * HOGLIN_CLOSE) {
+                tossHoldTold = player.getLastAttackedTime();
+                KindredMod.LOGGER.info("F-25c6i1: {} held to fight through the hoglin's toss, the hoglin {} off, at {} health",
+                        player.getName().getString(), String.format("%.1f", player.distanceTo(hoglin)), String.format("%.1f", player.getHealth()));
+            }
+            return true;
+        }
         // Backing off from it has already gained nothing (A1): as good as no way off.
         return onFootInReach(player) != null && (lastTick < backOffGainlessUntil || backOffEndedAt > Long.MIN_VALUE
                 && lastTick - backOffEndedAt <= GAINLESS_CATCH || backOff(player).isEmpty());
@@ -8492,6 +8673,22 @@ final class PortalRunCampaign {
     static final double HOGLIN_REACH_ABOVE = 2.0;
     /** A hoglin this near has no time left for a pillar: it is fought. */
     static final double HOGLIN_CLOSE = 4.0;
+    /**
+     * How far a hoglin's toss throws a player it struck in a fight, with a margin: within it, the fight is held through the
+     * toss (F-25c6i1). Measured on main 23882534 (NativeHoglinFlipGameTests ×10): 24 tosses from blows 1.3 to 2.6 off threw the player at most
+     * 2.1 to 5.4 off, one 6.8; every break-off fell at 4.00 to 4.39. 5.5 holds all but that one, which breaks off once and
+     * goes up as the hoglin flip's six-off case does.
+     */
+    static final double HOGLIN_TOSS_HOLD = 5.5;
+    /** How long after the hoglin's blow the hold lasts: vanilla keeps a player's attacker this long. */
+    static final int HOGLIN_TOSS_HOLD_TICKS = 100;
+    /** How near the blow the fight with it was last seen within HOGLIN_CLOSE for the blow to count as landed in that fight. */
+    static final int TOSS_FOUGHT_GAP = 10;
+    /** The hoglin last fought within HOGLIN_CLOSE ({@link #stopFor}), and when, in server ticks (a respawned body starts its age again): what the toss hold holds (F-25c6i1). */
+    private java.util.UUID tossFoe;
+    private long tossFoeAt = Long.MIN_VALUE / 2;
+    /** The blow whose hold was last told, so it is told once a blow. */
+    private int tossHoldTold = Integer.MIN_VALUE;
     /** Up out of a hoglin's reach this long with it in reach below, the player strikes it from there. */
     static final long TREED_TICKS = 600;
     /** Up there this long with a hoglin near but not after it, or after it from beyond strike reach (F-25c6f), the player goes on with its work. */
@@ -10117,6 +10314,14 @@ final class PortalRunCampaign {
         // was cancelled every tick for one, and the boat drifted).
         if ("native_row".equals(running.skill()) || "native_boat".equals(running.skill())) return null;
         if (running.label().startsWith("Fight") || running.label().startsWith("Close in")) {
+            // A hoglin fight under way within HOGLIN_CLOSE: a blow it lands now is held through its toss (cornered(), F-25c6i1).
+            if (running.label().startsWith("Fight hoglin") || running.label().startsWith("Fight zoglin")) {
+                var fought = hoglinAfter(player);
+                if (fought != null && player.squaredDistanceTo(fought) <= HOGLIN_CLOSE * HOGLIN_CLOSE) {
+                    tossFoe = fought.getUuid();
+                    tossFoeAt = player.getServerWorld().getServer().getTicks();
+                }
+            }
             // Worn down mid-fight: break it off, as a player does, so backing off or taking cover can take over.
             // The same line below which the goal never starts a fight. Not a creeper faced behind a shield, though:
             // running from its blast is worse than taking it on the shield.
@@ -10174,6 +10379,7 @@ final class PortalRunCampaign {
 
     /** Work stopped for a fight is not a failed target; plan again without counting it. */
     void taskInterrupted(Task task) {
+        leg.elsewhere();
         progress = "Interrupted: " + (task == null ? "work" : task.label());
     }
 
