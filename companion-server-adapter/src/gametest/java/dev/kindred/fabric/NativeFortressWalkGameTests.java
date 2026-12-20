@@ -67,6 +67,9 @@ public final class NativeFortressWalkGameTests implements FabricGameTest {
                     var nether = player.getServerWorld();
                     BlockPos here = player.getBlockPos();
                     p[0] = new BlockPos(here.getX() + 30, 90, here.getZ());
+                    // Kept and put back as the case ends, passed or failed (as F-25c6m5 does the blaze-reach hall): its trench
+                    // and brick wall left standing in the Nether were a fortress to the next test to come out by them.
+                    FixtureGround.keep(context, nether, p[0].add(-8, -3, -10), p[0].add(40, 8, 10));
                     stand(nether, p[0], true);
                     BlockPos built = p[0];
                     FixtureGround.whenDone(context, () -> stand(nether, built, false));
