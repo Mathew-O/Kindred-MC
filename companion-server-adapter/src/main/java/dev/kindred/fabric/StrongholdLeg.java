@@ -116,6 +116,8 @@ final class StrongholdLeg {
     private long fortressMadeWayUntil = -1;
     /** The cell beside the fortress's seen brick the walk last aimed at, told once (F-25c6n). */
     private BlockPos fortressAim;
+    /** The fortress last told to have no cell seen open beside its brick, told once (F-25c6n2's log line for F-25c6n). */
+    private BlockPos fortressNoStand;
     /** Chunk columns it has explored through in this dimension: a heading back over them is a poor one. */
     private final Set<Long> explored = new HashSet<>();
     private StrongholdRunPlanner.Stage stage;
@@ -921,16 +923,17 @@ final class StrongholdLeg {
             return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "3"), "Wait by the blaze spawner"));
         }
         // Along the fortress to bricks not yet walked to, a couple of dozen blocks on.
-        var on = campaign.knowledge().best(world, WorldKnowledge.Kind.NETHER_BRICK,
+        // F-25c6n2: room over a brick counts only as seen open from its eyes ({@link #seenOpen}), never read from the world.
+        var on = seenOpenOver(player, keep -> campaign.knowledge().best(world, WorldKnowledge.Kind.NETHER_BRICK,
                 b -> Math.abs(Math.sqrt(b.getSquaredDistance(feet)) - 24),
-                b -> !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b) && world.getBlockState(b.up()).isAir());
+                b -> keep.test(b) && !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b)), 1);
         if (on.isPresent()) {
             visited.add(cell(on.get()));
             return Optional.of(PortalRunCampaign.goWary(on.get().up(), 2, true, "Walk along the fortress for blazes", wanted()));
         }
         // By the fortress with no brick walk left from here (it stands below, across lava): a way made onto it.
-        var onto = campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet,
-                b -> world.getBlockState(b.up()).isAir() && world.getBlockState(b.up(2)).isAir() && !campaign.blocked(b.up()));
+        var onto = seenOpenOver(player, keep -> campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet,
+                b -> keep.test(b) && !campaign.blocked(b.up())), 2);
         if (onto.isPresent() && onto.get().up().getSquaredDistance(feet) > 3 * 3) {
             BlockPos stand = onto.get().up();
             Optional<PortalRunCampaign.Task> made = campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 2 * 2, false,
@@ -946,8 +949,8 @@ final class StrongholdLeg {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         if (nether(player)) {
-            var forest = campaign.knowledge().best(world, WorldKnowledge.Kind.WARPED,
-                    b -> b.getSquaredDistance(feet), b -> !visited.contains(cell(b)) && !campaign.unreachable(b) && world.getBlockState(b.up()).isAir());
+            var forest = seenOpenOver(player, keep -> campaign.knowledge().best(world, WorldKnowledge.Kind.WARPED,
+                    b -> b.getSquaredDistance(feet), b -> keep.test(b) && !visited.contains(cell(b)) && !campaign.unreachable(b)), 1);
             if (forest.isPresent() && forest.get().getSquaredDistance(feet) > 6 * 6) {
                 visited.add(cell(forest.get()));
                 return Optional.of(PortalRunCampaign.go(forest.get().up(), 3, true, "Walk into the warped forest for endermen"));
@@ -984,6 +987,12 @@ final class StrongholdLeg {
             }
             fortressWalkFrom = off;
             return Optional.of(PortalRunCampaign.goWary(aim, 3, true, "Walk to the fortress", wanted()));
+        }
+        if (aim == null && now >= fortressMadeWayUntil && !fortress.equals(fortressNoStand)) {
+            // Where main walked at the brick itself: told once a fortress, so the made way taken instead is in the log.
+            fortressNoStand = fortress;
+            KindredMod.LOGGER.info("{} fortress at {}: no cell seen open beside it; makes a way (F-25c6n)", player.getName().getString(),
+                    fortress.toShortString());
         }
         BlockPos target = fortress;
         Optional<PortalRunCampaign.Task> made = madeWayToFortress(body, feet, target);
@@ -1036,6 +1045,30 @@ final class StrongholdLeg {
         var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, to,
                 net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
         return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+    }
+
+    /** How many remembered blocks one search looks over before it gives up for this plan (F-25c6n2). */
+    static final int SEEN_OPEN_TRIES = 8;
+
+    /**
+     * F-25c6n2: the block {@code query} picks (best or nearest, as its caller asks) among those not set aside, whose
+     * {@code cells} cells above it it sees open ({@link #seenOpen}); one it does not see open over is set aside and the
+     * query asked again, at most {@value #SEEN_OPEN_TRIES} times, so at most {@value #SEEN_OPEN_TRIES} x {@code cells}
+     * sight lines a search. Room over a block it has not seen is not room to it: the walk there learns by trying.
+     */
+    private static Optional<BlockPos> seenOpenOver(ServerPlayerEntity player,
+            java.util.function.Function<java.util.function.Predicate<BlockPos>, Optional<BlockPos>> query, int cells) {
+        Set<BlockPos> shut = new HashSet<>();
+        for (int i = 0; i < SEEN_OPEN_TRIES; i++) {
+            Optional<BlockPos> found = query.apply(b -> !shut.contains(b));
+            if (found.isEmpty()) return found;
+            BlockPos b = found.get();
+            boolean open = true;
+            for (int up = 1; up <= cells && open; up++) open = seenOpen(player, b.up(up));
+            if (open) return found;
+            shut.add(b.toImmutable());
+        }
+        return Optional.empty();
     }
 
     /**
