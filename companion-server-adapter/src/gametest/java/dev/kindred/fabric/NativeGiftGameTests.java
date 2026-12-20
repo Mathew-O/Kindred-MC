@@ -74,12 +74,12 @@ public final class NativeGiftGameTests implements FabricGameTest {
                                 h.text().equals("[Kindred] Echo: You said you need iron? I've got 4 iron ingot spare. Want some?")),
                         "Offered half its spare iron: " + t.heardBy(steve[0])))
                 .createAndAdd(() -> {
-                    NativeVoiceGameTests.Talk.waitFor(1_500);
+                    NativeVoiceGameTests.Talk.waitFor(f.runtime, 1_500);
                     context.assertTrue(f.player().getInventory().count(Items.IRON_INGOT) == 8, "Nothing moved before the yes");
                 })
                 .createAndAdd(() -> {
                     if (!done[1]) {
-                        NativeVoiceGameTests.Talk.waitFor(3_100);
+                        NativeVoiceGameTests.Talk.waitFor(f.runtime, 3_100);
                         f.runtime.chat(steve[0].getUuid(), "Echo, yes please");
                         done[1] = true;
                     }
