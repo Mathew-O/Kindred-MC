@@ -8205,7 +8205,9 @@ final class PortalRunCampaign {
         // into a dark cave beyond its staircase, onto a creeper.
         Optional<BlockPos> back = trailAwayFrom(hunters);
         if (back.isPresent()) {
-            return Optional.of(new Task("native_goto", coords(back.get(), Map.of("range", "1", "partial", "true", "sprint", "true")),
+            // F-25c6l1/F-25c6l3c: the way it came, ended where a push from the hunters carries it over no edge.
+            BlockPos end = clearOfPush(player, hunters, back.get(), "retrace", name);
+            return Optional.of(new Task("native_goto", coords(end, Map.of("range", "1", "partial", "true", "sprint", "true")),
                     "Back off from " + name + " the way it came"));
         }
         // Along ground it can walk: straight away into rock or over a drop was refused, or ended a step out (F-25c4dh5).
@@ -8214,8 +8216,129 @@ final class PortalRunCampaign {
         boolean turned = wayOffTurned;
         away = away.multiply(turned ? TURNED_REACH : 10);
         BlockPos target = BlockPos.ofFloored(player.getX() + away.x, player.getY(), player.getZ() + away.z);
+        // F-25c6l1/F-25c6l3c: the heading's walk, ended where a push from the hunters carries it over no edge.
+        BlockPos end = clearOfPush(player, hunters, target, "heading", name);
+        if (!end.equals(target)) {
+            return Optional.of(new Task("native_goto", coords(end, Map.of("range", "1", "partial", "true", "sprint", "true")), "Back off from " + name));
+        }
         // At a sprint: walking, a zombie keeps pace and strikes the player's back all the way.
         return Optional.of(new Task("native_goto", coords(target, Map.of("range", turned ? "1" : "3", "partial", "true", "sprint", "true")), "Back off from " + name));
+    }
+
+    /**
+     * How far a hit carries a player standing on the ground (F-25c6l3's evidence): measured on main 8f728f73 from the 20
+     * ticks before each fall in `NativeLedgeBackOffGameTests` and `NativeBackOffEdgeGameTests`, 10 hits taken on the ground
+     * carried the player 0.75 to 1.75 blocks (Sidecube's magma cube the farthest, 1.74 and 1.75 at tick 57).
+     */
+    static final double GROUND_KNOCKBACK = 1.8;
+    /**
+     * How far either side of the push line (from the mob through the player, the way vanilla's base knockback goes) a hit
+     * may turn the player (F-25c6l3's evidence): from the same frames, 28 of 33 hits carried it within 30 degrees of that
+     * line (26 within 22); the other five, 43 to 110, carried the player's own movement with them.
+     */
+    static final float PUSH_CONE = 30f;
+    /**
+     * The least distance a back-off's end pulled in for a clear push keeps from the nearest hunter (F-25c6l3c): a zombie's
+     * reach is about 2, so at 3 a pull-in never walks a badly hurt player back into a blow.
+     */
+    static final double CLEAR_END_FROM_HUNTER = 3.0;
+
+    /**
+     * F-25c6l1/F-25c6l3c: where a back-off toward {@code target} should end so a push from the hunters' side carries the
+     * player over no edge. The walk's end is foreseen as {@code walkable} reads ground, cell by cell along the line; if a
+     * push there (from the hunters' mean, within {@link #PUSH_CONE}, at {@link #GROUND_KNOCKBACK}) is clear, {@code target}
+     * is kept and the walk is main's exactly. Else the end is pulled in a cell at a time toward the player, no nearer the
+     * nearest hunter than {@link #CLEAR_END_FROM_HUNTER}, and at each pull-in shifted 0, 1 and 2 cells to either side: at
+     * most 5 candidates a step, over at most 10 steps, run once when the back-off is chosen, never per tick. The farthest
+     * from the hunters that stands, is reached by a straight walkable line and is clear is taken; with none, {@code target}
+     * is kept and the marker says so. {@code kind} is "heading" or "retrace", for the marker.
+     */
+    private BlockPos clearOfPush(ServerPlayerEntity player, List<MobEntity> hunters, BlockPos target, String kind, String name) {
+        var navigator = new NativeNavigator(player.getServerWorld());
+        Vec3d from = Vec3d.ZERO;
+        for (MobEntity mob : hunters) from = from.add(mob.getPos());
+        from = from.multiply(1.0 / hunters.size());
+        Vec3d start = player.getPos();
+        double dx = target.getX() + 0.5 - start.x, dz = target.getZ() + 0.5 - start.z, length = Math.hypot(dx, dz);
+        if (length < 1.0) return target;
+        double ux = dx / length, uz = dz / length;
+        BlockPos end = foreseenEnd(navigator, player, ux, uz, length);
+        if (end == null || pushClear(navigator, end, from)) return target;
+        BlockPos best = null;
+        double bestFrom = -1;
+        double reach = Math.hypot(end.getX() + 0.5 - start.x, end.getZ() + 0.5 - start.z);
+        for (int step = 0; step < 10 && reach - step >= 1.0; step++) {
+            double along = reach - step;
+            for (int side : new int[]{0, 1, -1, 2, -2}) {
+                double cx = start.x + ux * along - uz * side, cz = start.z + uz * along + ux * side;
+                BlockPos cell = groundAt(navigator, BlockPos.ofFloored(cx, player.getY(), cz));
+                if (cell == null || nearestHunter(hunters, cell) < CLEAR_END_FROM_HUNTER) continue;
+                if (!straightWalk(navigator, player, cell) || !pushClear(navigator, cell, from)) continue;
+                double fromHunters = Math.hypot(cell.getX() + 0.5 - from.x, cell.getZ() + 0.5 - from.z);
+                if (fromHunters > bestFrom) { best = cell; bestFrom = fromHunters; }
+            }
+        }
+        if (best == null) {
+            KindredMod.LOGGER.info("{} back-off end at {} from {} would put a push over an edge; no end in reach clears it ({}) (F-25c6l3c)",
+                    player.getName().getString(), end.toShortString(), name, kind);
+            return target;
+        }
+        KindredMod.LOGGER.info("{} back-off end at {} from {} would put a push over an edge; ends at {} ({}) (F-25c6l3c)",
+                player.getName().getString(), end.toShortString(), name, best.toShortString(), kind);
+        return best;
+    }
+
+    /** Whether a hit from {@code from}'s side leaves a player at {@code feet} on its ground (F-25c6l3c). */
+    private static boolean pushClear(NativeNavigator navigator, BlockPos feet, Vec3d from) {
+        double x = feet.getX() + 0.5, z = feet.getZ() + 0.5;
+        float push = (float) Math.toDegrees(Math.atan2(-(x - from.x), z - from.z));
+        for (float turn : new float[]{0, -PUSH_CONE, PUSH_CONE}) {
+            if (!navigator.safeKnockback(x, feet.getY(), z, push + turn, GROUND_KNOCKBACK)) return false;
+        }
+        return true;
+    }
+
+    /** The nearest hunter's distance across from {@code cell}'s middle. */
+    private static double nearestHunter(List<MobEntity> hunters, BlockPos cell) {
+        double least = Double.MAX_VALUE;
+        for (MobEntity mob : hunters) least = Math.min(least, Math.hypot(cell.getX() + 0.5 - mob.getX(), cell.getZ() + 0.5 - mob.getZ()));
+        return least;
+    }
+
+    /** Where a body stands at {@code at}'s column: there, a block up, or down a safe drop. Null if none. */
+    private static BlockPos groundAt(NativeNavigator navigator, BlockPos at) {
+        if (navigator.standable(at)) return at;
+        if (navigator.standable(at.up())) return at.up();
+        for (int d = 1; d <= NativeNavigator.MAX_SAFE_DROP; d++) if (navigator.standable(at.down(d))) return at.down(d);
+        return null;
+    }
+
+    /** The last cell a walk along (ux, uz) from the player reaches within {@code length}, as {@code walkable} reads ground. */
+    private static BlockPos foreseenEnd(NativeNavigator navigator, ServerPlayerEntity player, double ux, double uz, double length) {
+        BlockPos at = player.getBlockPos(), last = null;
+        for (double r = 0.5; r <= length + 0.01; r += 0.5) {
+            BlockPos column = BlockPos.ofFloored(player.getX() + ux * r, at.getY(), player.getZ() + uz * r);
+            if (column.getX() == at.getX() && column.getZ() == at.getZ()) continue;
+            BlockPos next = groundAt(navigator, column);
+            if (next == null || navigator.hazard(next)) break;
+            at = next;
+            last = next;
+        }
+        return last;
+    }
+
+    /** Whether the player can walk straight to {@code cell}: ground all along the line, nothing that hurts. */
+    private static boolean straightWalk(NativeNavigator navigator, ServerPlayerEntity player, BlockPos cell) {
+        double dx = cell.getX() + 0.5 - player.getX(), dz = cell.getZ() + 0.5 - player.getZ(), length = Math.hypot(dx, dz);
+        BlockPos at = player.getBlockPos();
+        for (double r = 0.5; r <= length + 0.01; r += 0.5) {
+            BlockPos column = BlockPos.ofFloored(player.getX() + dx / length * r, at.getY(), player.getZ() + dz / length * r);
+            if (column.getX() == at.getX() && column.getZ() == at.getZ()) continue;
+            BlockPos next = groundAt(navigator, column);
+            if (next == null || navigator.hazard(next) || Math.abs(next.getY() - at.getY()) > 1 && next.getY() > at.getY()) return false;
+            at = next;
+        }
+        return true;
     }
 
     /**
