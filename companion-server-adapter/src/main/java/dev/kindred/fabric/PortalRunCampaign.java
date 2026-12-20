@@ -1040,6 +1040,7 @@ final class PortalRunCampaign {
      */
     void died(BlockPos pos, ServerWorld world, long tick, boolean killedByMob, String cause, dev.kindred.core.survival.Lessons.Death facts,
               BlockPos killerAt) {
+        futile.clear(); // A hopeless way is not served past a death (F-25c6k1).
         if (facts != null && killedByMob && killerAt != null && !facts.underSky() && !killerAt.equals(pos) && trail.contains(killerAt)) {
             facts = new dev.kindred.core.survival.Lessons.Death(facts.time(), facts.y(), facts.night(), facts.underSky(), facts.overworld(),
                     facts.food(), facts.how(), true);
@@ -1516,6 +1517,7 @@ final class PortalRunCampaign {
         digger.forgetTunnelled();
         if (!elsewhere) {
             cellsAside.clear();
+            futile.clear(); // What was set aside is looked at again: so is every hopeless way (F-25c6k1).
             approaches.clear();
             repeatFailures.clear();
             setAside.clear();
@@ -6057,6 +6059,11 @@ final class PortalRunCampaign {
                 if (memo.servedFrom.add(feet.asLong())) KindredMod.LOGGER.info("{} route toward {} served from the last plan at {} (F-25c6k1)",
                         player.getName().getString(), target.toShortString(), feet.toShortString());
                 memo.served++;
+                var way = memo.ways.get(feet.asLong());
+                if (way != null) {
+                    wayCells.clear();
+                    wayCells.addAll(way);
+                }
                 return served;
             }
         }
@@ -6069,7 +6076,10 @@ final class PortalRunCampaign {
                 target.toShortString(), millis, route.expanded(), route.complete() ? "complete" : "partial");
         var task = routeTask(body, route, needEdit, label);
         var judged = judgePlan(player, world, feet, target, needEdit, label, inputs, route);
-        if (judged != null) judged.tasks.put(feet.asLong(), task);
+        if (judged != null) {
+            judged.tasks.put(feet.asLong(), task);
+            if (!route.steps().isEmpty()) judged.ways.put(feet.asLong(), Set.copyOf(wayCells));
+        }
         return task;
     }
 
@@ -6107,9 +6117,12 @@ final class PortalRunCampaign {
 
     /**
      * What a plan from here depends on besides the ground (F-25c6k1): the sealing blocks it may spend, whether edits are
-     * on, the tools it holds (what it can dig), and the cells set aside as blocked. A change to any is a new plan.
+     * on, the tools it holds (what it can dig), and the cells the planner may not use ({@link #blocked(BlockPos)}: the
+     * cover held and the cells set aside that have not yet run out, as one number, {@code aside}). A change to any is a new
+     * plan. {@code failed} and {@code lastFailed} are the failed-task list's length and newest entry: any failed task, of
+     * any kind, also forgets every way's memo and restarts its cooldown (F-25c6k1a, filed: whether to drop it).
      */
-    private record PlanInputs(int blocks, boolean edits, String tools, int blocked, String lastBlocked) { }
+    private record PlanInputs(int blocks, boolean edits, String tools, int aside, int failed, String lastFailed) { }
 
     private PlanInputs planInputs(NativePlayerBody body, int blocks) {
         var inventory = body.entity().getInventory();
@@ -6118,8 +6131,26 @@ final class PortalRunCampaign {
             var item = inventory.getStack(s).getItem();
             if (item instanceof net.minecraft.item.MiningToolItem) tools.add(Registries.ITEM.getId(item).getPath());
         }
-        return new PlanInputs(blocks, policy != null && policy.autonomousEditsEnabled(), String.join(",", tools), blocked.size(),
-                blocked.isEmpty() ? "" : blocked.peekLast());
+        return new PlanInputs(blocks, policy != null && policy.autonomousEditsEnabled(), String.join(",", tools), asideNow(),
+                blocked.size(), blocked.isEmpty() ? "" : blocked.peekLast());
+    }
+
+    /**
+     * The cells {@link #blocked(BlockPos)} refuses now, as one number (F-25c6k1): the cover held and every set-aside cell
+     * whose time has not run out, in any order. A cell set aside, cleared or run out changes it.
+     */
+    private int asideNow() {
+        int hash = 0, count = 0;
+        for (long cell : coverHeld) {
+            hash += Long.hashCode(cell * 0x9E3779B97F4A7C15L);
+            count++;
+        }
+        for (var entry : cellsAside.blockedUntil().entrySet()) {
+            if (entry.getValue() <= lastTick) continue;
+            hash += Long.hashCode((entry.getKey() ^ 0x5DEECE66DL) * 0xC2B2AE3D27D4EB4FL);
+            count++;
+        }
+        return 31 * hash + count;
     }
 
     /**
@@ -6140,6 +6171,8 @@ final class PortalRunCampaign {
         final Map<Long, Integer> near = new HashMap<>();
         /** The task each judged cell's last plan gave (empty for none), and the cells it has been given again from. */
         final Map<Long, Optional<Task>> tasks = new HashMap<>();
+        /** The way's cells ({@link #wayCells}) each judged cell's plan kept from torches, put back when its task is given again. */
+        final Map<Long, Set<Long>> ways = new HashMap<>();
         final Set<Long> servedFrom = new HashSet<>();
         double best;
         int failures, served;
@@ -6175,8 +6208,9 @@ final class PortalRunCampaign {
     private Futile futile(ServerPlayerEntity player, ServerWorld world, BlockPos feet, BlockPos target, boolean needEdit, String label, PlanInputs inputs) {
         Futile memo = null;
         for (var m : futile) {
-            if (m.dimension == world.getRegistryKey() && m.needEdit == needEdit && m.label.equals(label)
-                    && Math.sqrt(m.target.getSquaredDistance(target)) <= FUTILE_SAME) { memo = m; break; }
+            // A pocket climb's target is the pocket cell itself, never a goal's stand a block either side: only the same one.
+            boolean same = label.startsWith(POCKET_CLIMB) ? m.target.equals(target) : Math.sqrt(m.target.getSquaredDistance(target)) <= FUTILE_SAME;
+            if (m.dimension == world.getRegistryKey() && m.needEdit == needEdit && m.label.equals(label) && same) { memo = m; break; }
         }
         if (memo == null) return null;
         Integer judged = memo.near.get(feet.asLong());

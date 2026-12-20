@@ -25,7 +25,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * gained: 31.5 s of the server thread in 25 minutes. STAGED: an overworld island of bedrock 51 by 51 (more standing room
  * than one plan may look at), a lava moat 12 wide round it, bedrock beyond with the target 42 east; the player with no
  * blocks and no tool; the way asked for with {@code nativeRouteTo} every 5 ticks it is idle, as a goal re-asks, for a
- * minute. Measures every ask's time on the server thread; an ask of 3 ms or more planned. Passes with 30 plans or fewer in the minute (main ae37a679's successor c9559a07: 225 of 225 asks planned, about 3 s).
+ * minute. Measures every ask's time on the server thread; an ask of 3 ms or more planned. Passes with 30 plans or fewer in the minute
+ * (main ae37a679's successor c9559a07: 225 of 225 asks planned, about 3 s), the cooldown at least five in a row, and at least
+ * one ask answered with the last plan's task given again ("served from the last plan at").
  */
 public final class NativeFutilePlanGameTests implements FabricGameTest {
     /** Ticks it is asked for: one minute. */
@@ -33,7 +35,7 @@ public final class NativeFutilePlanGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "futilePlanMoat", tickLimit = 2400)
     public void onAnIslandRingedByLavaItDoesNotPlanTheSameHopelessWayAgainAndAgain(TestContext context) {
-        run(context, "Islander", false);
+        run(context, "Islander", false, false);
     }
 
     /**
@@ -43,10 +45,20 @@ public final class NativeFutilePlanGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, batchId = "futilePlanFlowingMoat", tickLimit = 2400)
     public void withLavaFlowingBesideItTheCooldownStillLengthens(TestContext context) {
-        run(context, "Flowside", true);
+        run(context, "Flowside", true, false);
     }
 
-    private static void run(TestContext context, String name, boolean flowing) {
+    /**
+     * As the first, with a cell of the island set aside mid-cooldown, as a failed edit's cell is (STAGED, by the fixture,
+     * once the cooldown is three in a row and its plan has been given again): the cells the planner may not use have
+     * changed, so the very next ask plans afresh, a first hopeless plan again, with no plan given again before it.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "futilePlanAside", tickLimit = 2400)
+    public void aCellSetAsideMidCooldownIsPlannedAroundAtOnce(TestContext context) {
+        run(context, "Asider", false, true);
+    }
+
+    private static void run(TestContext context, String name, boolean flowing, boolean aside) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> slow = watch(context, "futilePlan" + name, name + " planned a way toward ");
         List<String> cooled = watch(context, "futileCool" + name, name + " route toward ");
@@ -54,6 +66,9 @@ public final class NativeFutilePlanGameTests implements FabricGameTest {
         int[] ticks = {0}, asks = {0}, planned = {0}, idleFor = {0};
         long[] nanos = {0};
         boolean[] reported = {false};
+        // The set-aside case: the route lines logged before the cell was set aside (-1 until then), and whether the next ask planned.
+        int[] asideAt = {-1};
+        Boolean[] nextPlanned = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -82,6 +97,12 @@ public final class NativeFutilePlanGameTests implements FabricGameTest {
                     boolean idle = !f.runtime.nativeActivityStatus(Actor.console(), f.id).phase().equals("ACTIVE");
                     idleFor[0] = idle ? idleFor[0] + 1 : 0;
                     if (idleFor[0] == 0 || idleFor[0] % 5 != 1) return;
+                    if (aside && asideAt[0] < 0 && cooled.stream().anyMatch(l -> l.contains(" 3 in a row"))
+                            && cooled.stream().anyMatch(l -> l.contains(" served from the last plan at "))) {
+                        // STAGED: a cell on the island, well off the way east, set aside for the rest of the run.
+                        asideAt[0] = cooled.size();
+                        context.assertTrue(f.runtime.setAsideForTest(f.id, o[0].add(-20, 0, -20), context.getWorld().getTime() + 100_000), "Set aside");
+                    }
                     long started = System.nanoTime();
                     f.runtime.nativeRouteTo(f.source, f.id, target(o[0]));
                     long took = System.nanoTime() - started;
@@ -89,6 +110,7 @@ public final class NativeFutilePlanGameTests implements FabricGameTest {
                     asks[0]++;
                     // An ask that planned: a capped plan takes 10 ms or more; one turned away by a cooldown, microseconds.
                     if (took >= 3_000_000) planned[0]++;
+                    if (asideAt[0] >= 0 && nextPlanned[0] == null) nextPlanned[0] = took >= 3_000_000;
                 }))
                 .createAndAdd(() -> context.assertTrue(ticks[0] >= ASKED, "Asked for a minute: " + ticks[0]))
                 .createAndAdd(() -> {
@@ -104,6 +126,19 @@ public final class NativeFutilePlanGameTests implements FabricGameTest {
                     context.assertTrue(f.player().getY() >= o[0].getY() - 0.5 && f.player().isAlive(), "Still on the island");
                     // The cooldown doubled at least to 16 s: four hopeless plans in a row and more, never set back by the flow.
                     context.assertTrue(cooled.stream().anyMatch(l -> l.contains(" 5 in a row")), "The cooldown lengthened to a fifth in a row: " + cooled);
+                    // While cooling, the last plan's task was given again from where it was judged, rather than planned.
+                    context.assertTrue(cooled.stream().anyMatch(l -> l.contains(" served from the last plan at ")), "Given again from the last plan: " + cooled);
+                    if (aside) {
+                        context.assertTrue(asideAt[0] >= 0, "The cell set aside mid-cooldown: " + cooled);
+                        // The next ask planned, its judgement a first in a row again, and nothing given again before it.
+                        context.assertTrue(Boolean.TRUE.equals(nextPlanned[0]), "The next ask after the cell was set aside planned: " + nextPlanned[0]);
+                        var after = cooled.subList(asideAt[0], cooled.size());
+                        int first = -1;
+                        for (int i = 0; i < after.size(); i++) if (after.get(i).contains(" futile (partial")) { first = i; break; }
+                        context.assertTrue(first >= 0 && after.get(first).contains(" 1 in a row"), "A first hopeless plan again after the cell was set aside: " + after);
+                        for (int i = 0; i < first; i++) context.assertTrue(!after.get(i).contains(" served from the last plan at "),
+                                "Given again after the cell was set aside, before planning: " + after);
+                    }
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
