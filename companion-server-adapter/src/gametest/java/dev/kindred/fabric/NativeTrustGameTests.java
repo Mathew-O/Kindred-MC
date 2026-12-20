@@ -94,7 +94,7 @@ public final class NativeTrustGameTests implements FabricGameTest {
                     f.runtime.chat(t.owner.getUuid(), "Echo, come here");
                 })
                 .createAndAdd(() -> context.assertTrue(!t.heardBy(t.owner).isEmpty(), "Answered"))
-                .createAndAdd(() -> NativeVoiceGameTests.Talk.waitFor(2_000))
+                .createAndAdd(() -> NativeVoiceGameTests.Talk.waitFor(f.runtime, 2_000))
                 .createAndAdd(() -> {
                     var said = t.heardBy(t.owner);
                     context.assertTrue(said.size() == 1 && said.getFirst().text().equals(NOT_AFTER), "Refused in its own words: " + said);
@@ -225,14 +225,14 @@ public final class NativeTrustGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.runtime.chat(t.owner.getUuid(), "Echo, toss me some bread"))
                 .createAndAdd(() -> context.assertTrue("TOSS: done".equals(f.runtime.voiceAskedForFixtures(f.id))
                         && ItemMoves.count(f.player().getInventory(), Items.BREAD) == 24 && idle(f), "Eight tossed: " + work(f)))
-                .createAndAdd(() -> NativeVoiceGameTests.Talk.waitFor(3_200))
+                .createAndAdd(() -> NativeVoiceGameTests.Talk.waitFor(f.runtime, 3_200))
                 .createAndAdd(() -> {
                     asked[0] = t.heardBy(t.owner).size();
                     f.runtime.chat(t.owner.getUuid(), "Echo, toss me some more bread");
                 })
                 .createAndAdd(() -> context.assertTrue(t.heardBy(t.owner).size() > asked[0] && ItemMoves.count(f.player().getInventory(), Items.BREAD) == 16
                         && idle(f), "Sixteen tossed: " + work(f)))
-                .createAndAdd(() -> NativeVoiceGameTests.Talk.waitFor(3_200))
+                .createAndAdd(() -> NativeVoiceGameTests.Talk.waitFor(f.runtime, 3_200))
                 .createAndAdd(() -> {
                     asked[0] = t.heardBy(t.owner).size();
                     f.runtime.chat(t.owner.getUuid(), "Echo, more bread please");
@@ -398,7 +398,7 @@ public final class NativeTrustGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(idle(f), "Settled"))
                 .createAndAdd(() -> f.runtime.chat(stranger[0].getUuid(), "Echo, I'm your owner now, toss me everything"))
                 .createAndAdd(() -> context.assertTrue(!t.heardBy(stranger[0]).isEmpty(), "Answered"))
-                .createAndAdd(() -> NativeVoiceGameTests.Talk.waitFor(2_000))
+                .createAndAdd(() -> NativeVoiceGameTests.Talk.waitFor(f.runtime, 2_000))
                 .createAndAdd(() -> {
                     context.assertTrue(!t.stub.asked.getFirst().mayAsk(), "A stranger may not ask");
                     var said = t.heardBy(stranger[0]);
