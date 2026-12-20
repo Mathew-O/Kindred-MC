@@ -159,6 +159,10 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 
 - [F-25c6n2](evidence/F-25c6n2.md): `NativeBlazeSeekSeenGameTests` (STAGED, a brick room whose roof has unseen room over it): main's code fails 9 of 10, the change 0 of 10; 17 classes 129 of 129 ×3; no gate, the corpus playing none of the End goal's Nether stages.
 
+## The fortress-walk stand is built where it comes out, in sight's sections (F-25c6n4a) — 20 December 2026 (`claude/movement-1220-fortwalk-placement`)
+
+- [F-25c6n4a](evidence/F-25c6n4a.md): gametest only; the stand built before it sets out, with a portal in it, at x a multiple of 16, z 8 in, y 84; branch 0 of 20 fail (0 not tested); before F-25c6n 10 of 10 fail on turns; main with #597's fixture 1 of 6 not tested, as on CI.
+
 ## The fortress-walk fixture sees its wall and is sealed (F-25c6n4) — 20 December 2026 (`claude/movement-1220-fortwalk-sealed`)
 
 - [F-25c6n4](evidence/F-25c6n4.md): gametest only; the wall at x 30, a bedrock shell kept and put back, a not-tested assertion; before F-25c6n 8 of 10 fail (4 turns, 4 not tested), main with it 0 of 10.
