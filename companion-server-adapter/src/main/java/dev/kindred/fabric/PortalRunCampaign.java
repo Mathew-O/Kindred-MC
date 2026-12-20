@@ -1605,18 +1605,22 @@ final class PortalRunCampaign {
         }
         // A safety step or honest wait of the campaign's own in its place (a fight, cover, rest) is a wait: timed for its
         // line, never counted.
-        boolean passiveStep = planned.isPresent() && passive(planned.get());
-        String key = h.stage() + " " + h.target().toShortString() + " " + world.getValue().getPath();
+        // The leg's own fight for a drop (slice d) is its work, though a fight of the campaign's own is a wait: told apart by
+        // the task the leg gave out for it.
+        boolean passiveStep = planned.isPresent() && passive(planned.get()) && !planned.get().label().equals(h.label());
+        // One clock an item for the fight for a drop (slice d): no target, so a new mob does not start another.
+        String at = h.target() == null ? "-" : h.target().toShortString();
+        String key = h.stage() + " " + at + " " + world.getValue().getPath();
         boolean waiting = h.waiting() != null || nightIn || passiveStep;
         leg.pass(key, h.off(), waiting);
         legWaiting = !waiting ? null : h.waiting() != null ? h.waiting() : nightIn ? "dug in for the night" : planned.get().label();
         if (leg.waitToLog(stuckTicks)) {
             KindredMod.LOGGER.info("{} leg waiting {} ticks: {} ({}, {}) (F-25c6k3)", player.getName().getString(), leg.waited(), legWaiting,
-                    h.stage(), h.target().toShortString());
+                    h.stage(), at);
         }
         if (leg.spell(stuckTicks)) {
             KindredMod.LOGGER.info("{} leg made no headway: {}, {}, {} ticks, best {} off (F-25c6k3)", player.getName().getString(), h.stage(),
-                    h.target().toShortString(), leg.worked(), String.format(java.util.Locale.ROOT, "%.1f", leg.best()));
+                    at, leg.worked(), String.format(java.util.Locale.ROOT, "%.1f", leg.best()));
             stuckSpells++;
             event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
             stuckLevel++;
@@ -1625,9 +1629,8 @@ final class PortalRunCampaign {
             relocateFor(stuckLevel, false);
             legRelocate = true;
             legRelocateWorld = world;
-            BlockPos givenUp = stronghold.noHeadway(h.stage());
-            if (givenUp != null) KindredMod.LOGGER.info("{} sets aside the fortress at {}: no headway on its walk there; looks for another (F-25c6k3)",
-                    player.getName().getString(), givenUp.toShortString());
+            String givenUp = stronghold.noHeadway(h.stage());
+            if (givenUp != null) KindredMod.LOGGER.info("{} sets aside {} (F-25c6k3)", player.getName().getString(), givenUp);
             KindredMod.LOGGER.info("Goal made no progress for {} ticks near {} on its way to the End; trying {} (attempt {})", stuckTicks,
                     lastFeet.toShortString(), relocate.toShortString(), stuckLevel);
         }

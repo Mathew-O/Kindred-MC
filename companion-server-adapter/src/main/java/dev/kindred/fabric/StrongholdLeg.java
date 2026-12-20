@@ -124,6 +124,32 @@ final class StrongholdLeg {
     private final Set<BlockPos> fortressesSetAside = new HashSet<>();
     /** How near a brick is to a fortress set aside to be counted part of it (F-25c6k3, slice c). */
     static final int FORTRESS_AREA = 32;
+    /**
+     * Blaze spawners given up after a stuck spell in the fight for blaze rods (F-25c6k3, slice d), by position, for the
+     * session: one whose blazes never come gets one spell, not a spell every clock. Not kept across a restart.
+     */
+    private final Set<BlockPos> spawnersSetAside = new HashSet<>();
+    /**
+     * Mobs given up after a stuck spell in the fight for their drop (F-25c6k3, slice d), by UUID, for the session unless
+     * one's health falls, from any blow: then it is taken up again (the lead's ruling D). The fight is melee only, so a
+     * mob in its reach is not one it can strike: a blaze hovering over lava within reach, taken up as it came in, earned a
+     * second spell (the drifting fixture). Its health as set aside is the value. Neither fought nor closed on, nor "in
+     * sight" to the plan, while set aside. Not kept across a restart.
+     */
+    private final java.util.Map<java.util.UUID, Float> mobsSetAside = new java.util.HashMap<>();
+    /** The blazes and endermen fought or closed on since the fight for their drop last made headway (slice d). */
+    private final Set<java.util.UUID> blazesFought = new HashSet<>(), endermenFought = new HashSet<>();
+    /** The blaze spawner waited by since the fight for blaze rods last made headway, or null (slice d). */
+    private BlockPos spawnerWaited;
+    /** Each mob fought's lowest health seen (slice d): a blow is its health at a new low, a fresh mob's first included. */
+    private final java.util.Map<java.util.UUID, Float> lowestHealth = new java.util.HashMap<>();
+    /**
+     * The fight for blaze rods' and for ender pearls' headway (slice d): each rod (or pearl or eye) newly held and each
+     * blow landed adds one, so the clock's distance, its negative, falls with every one. Counted from what it held on
+     * the last pass, so a rod ground to powder takes nothing back and the next rod still counts.
+     */
+    private long rodGain, pearlGain;
+    private int rodsHeld = -1, pearlsHeld = -1;
     /** Chunk columns it has explored through in this dimension: a heading back over them is a poor one. */
     private final Set<Long> explored = new HashSet<>();
     private StrongholdRunPlanner.Stage stage;
@@ -375,8 +401,8 @@ final class StrongholdLeg {
                 b -> Math.hypot(b.getX() - estimate[0], b.getZ() - estimate[1]) < 160 && b.getY() < world.getSeaLevel()).isPresent();
         return new StrongholdRunSnapshot(dim, inNether ? netherPortal != null : overworldPortal != null,
                 p.edibleFood(), p.foodLevel(), p.swordTier(), p.pickaxeTier(), p.pickaxes(), armor, p.shields(), blocks, p.ironIngots(),
-                rods, powder, pearls, eyes, inNether && fortress != null, inNether && visibleMob(player, BlazeEntity.class, 32) != null,
-                visibleMob(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
+                rods, powder, pearls, eyes, inNether && fortress != null, inNether && inSight(player, BlazeEntity.class, 32) != null,
+                inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
                 endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs);
     }
 
@@ -389,13 +415,6 @@ final class StrongholdLeg {
         String id = Registries.ITEM.getId(stack.getItem()).getPath();
         boolean piece = id.endsWith("_helmet") || id.endsWith("_chestplate") || id.endsWith("_leggings") || id.endsWith("_boots");
         return piece && (id.startsWith("iron_") || id.startsWith("diamond_") || id.startsWith("netherite_"));
-    }
-
-    /** The nearest living mob of this kind the player can see, within {@code range}. */
-    private static <T extends LivingEntity> T visibleMob(ServerPlayerEntity player, Class<T> type, double range) {
-        return player.getServerWorld().getEntitiesByClass(type, player.getBoundingBox().expand(range, range / 2, range),
-                        mob -> mob.isAlive() && player.canSee(mob)).stream()
-                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
     /**
@@ -431,6 +450,7 @@ final class StrongholdLeg {
         observe(player);
         var s = snapshot(player, p);
         lastSnapshot = s;
+        noteFightGains(s);
         // Back from the End with the dragon alive: the End fight's kit gathered again before going back through.
         if (campaign.dragonFight()) endFight.noteWhere(player);
         if (campaign.dragonFight() && endFight.restocking() && s.dimension() != StrongholdRunSnapshot.Dimension.END) {
@@ -591,7 +611,9 @@ final class StrongholdLeg {
      * the campaign clears it before each pass. On the way to the End the campaign's watchdog is off: a step with no
      * bound of its own, given out again and again with no headway, ended nowhere.
      */
-    record Headway(String stage, BlockPos target, double off, String waiting) { }
+    record Headway(String stage, BlockPos target, double off, String waiting, String label) {
+        Headway(String stage, BlockPos target, double off, String waiting) { this(stage, target, off, waiting, null); }
+    }
 
     private Headway headway;
 
@@ -604,6 +626,13 @@ final class StrongholdLeg {
      */
     static final String WALK_TO_FORTRESS = "the walk to the fortress";
 
+    /**
+     * The fight for blaze rods and the fight for ender pearls, the stage names for the leg's clock and its line (F-25c6k3,
+     * slice d): one clock an item and dimension over every mob and the spawner's wait, judged by a rod (a pearl or an
+     * eye) newly held or a blow that takes the mob fought to a new low.
+     */
+    static final String FIGHT_FOR_RODS = "the fight for blaze rods", FIGHT_FOR_PEARLS = "the fight for ender pearls";
+
     /** The step's headway on this pass, or null when the step given out has none (F-25c6k3). */
     Headway headway() { return headway; }
 
@@ -613,11 +642,28 @@ final class StrongholdLeg {
      * The campaign counted a spell with no headway for the step under way, at {@code stage} (F-25c6k3): the walk into its
      * portal is begun afresh after the move elsewhere, its memory of the approach forgotten as for another portal. A spell
      * on the walk to the fortress (slice c) sets that fortress aside ({@link #fortressesSetAside}): the plan goes back to
-     * finding one, and a fortress it can never reach is not walked at again, clock after clock. Returns the fortress set
-     * aside, or null.
+     * finding one, and a fortress it can never reach is not walked at again, clock after clock. A spell in the fight for
+     * blaze rods or ender pearls (slice d) sets aside what held it: the spawner it waited by, for the session, and the mobs
+     * it fought or closed on, until one comes within the fight's reach. Returns what was set aside, in words, or null.
      */
-    BlockPos noHeadway(String stage) {
+    String noHeadway(String stage) {
         approachPortal = null;
+        if (FIGHT_FOR_RODS.equals(stage) || FIGHT_FOR_PEARLS.equals(stage)) {
+            boolean rods = FIGHT_FOR_RODS.equals(stage);
+            var fought = rods ? blazesFought : endermenFought;
+            var given = new ArrayList<String>();
+            if (rods && spawnerWaited != null) {
+                spawnersSetAside.add(spawnerWaited);
+                given.add("the blaze spawner at " + spawnerWaited.toShortString());
+            }
+            if (!fought.isEmpty()) given.add(fought.size() + (rods ? " blaze(s)" : " enderman(s)") + " it could not get at");
+            if (mobsSetAside.size() > 512) mobsSetAside.clear(); // Bounded: the long gone forgotten with the rest.
+            for (var id : fought) mobsSetAside.put(id, lowestHealth.getOrDefault(id, Float.MAX_VALUE));
+            fought.clear();
+            if (rods) spawnerWaited = null;
+            closingOn = null;
+            return given.isEmpty() ? null : String.join(" and ", given) + ": no headway in " + stage + "; looks elsewhere";
+        }
         if (!WALK_TO_FORTRESS.equals(stage) || fortress == null) return null;
         BlockPos given = fortress;
         fortressesSetAside.add(given);
@@ -626,7 +672,78 @@ final class StrongholdLeg {
         fortressWalkFrom = -1;
         fortressMadeWayUntil = -1;
         exploreFrom = null;
-        return given;
+        return "the fortress at " + given.toShortString() + ": no headway on its walk there; looks for another";
+    }
+
+    /**
+     * Rods (and pearls and eyes) newly held since the last pass, each one headway for its fight (F-25c6k3, slice d); with
+     * one, what was fought or waited by since is no longer what holds it.
+     */
+    private void noteFightGains(StrongholdRunSnapshot s) {
+        int rods = s.blazeRods(), pearls = s.enderPearls() + s.eyes();
+        if (rodsHeld >= 0 && rods > rodsHeld) {
+            rodGain += rods - rodsHeld;
+            blazesFought.clear();
+            spawnerWaited = null;
+        }
+        if (pearlsHeld >= 0 && pearls > pearlsHeld) {
+            pearlGain += pearls - pearlsHeld;
+            endermenFought.clear();
+        }
+        rodsHeld = rods;
+        pearlsHeld = pearls;
+    }
+
+    /** A blow on {@code mob} since its last look, its health at a new low (a fresh mob's first blow included): headway. */
+    private boolean blowLanded(LivingEntity mob) {
+        Float lowest = lowestHealth.get(mob.getUuid());
+        float health = mob.getHealth();
+        if (lowestHealth.size() > 256) lowestHealth.clear();
+        lowestHealth.put(mob.getUuid(), lowest == null ? Math.min(health, mob.getMaxHealth()) : Math.min(lowest, health));
+        float before = lowest == null ? mob.getMaxHealth() : lowest;
+        return health < before - 0.01f;
+    }
+
+    /**
+     * The fight for its drop's headway on this pass (F-25c6k3, slice d), the task the leg gives out for it named so that
+     * the campaign's clock counts this fight as work, not as a fight of its own (a wait).
+     */
+    private Optional<PortalRunCampaign.Task> fighting(LivingEntity mob, Optional<PortalRunCampaign.Task> task) {
+        if (task.isEmpty()) return task;
+        boolean blaze = mob instanceof BlazeEntity;
+        if (blowLanded(mob)) {
+            if (blaze) {
+                rodGain++;
+                blazesFought.clear();
+                spawnerWaited = null;
+            } else {
+                pearlGain++;
+                endermenFought.clear();
+            }
+        }
+        (blaze ? blazesFought : endermenFought).add(mob.getUuid());
+        headway = new Headway(blaze ? FIGHT_FOR_RODS : FIGHT_FOR_PEARLS, null, -(blaze ? rodGain : pearlGain), null, task.get().label());
+        return task;
+    }
+
+    /**
+     * The nearest mob of this kind in sight within {@code range} that is not set aside (F-25c6k3, slice d). One set aside
+     * whose health has fallen since is taken up again, and said once.
+     */
+    private <T extends LivingEntity> T inSight(ServerPlayerEntity player, Class<T> type, double range) {
+        if (!mobsSetAside.isEmpty()) {
+            for (T mob : player.getServerWorld().getEntitiesByClass(type, player.getBoundingBox().expand(range, range / 2, range),
+                    m -> m.isAlive() && m.getHealth() < Math.min(mobsSetAside.getOrDefault(m.getUuid(), -1f), m.getMaxHealth()) - 0.01f)) {
+                mobsSetAside.remove(mob.getUuid());
+                lowestHealth.put(mob.getUuid(), mob.getHealth());
+                KindredMod.LOGGER.info("{} takes up the {} it set aside: struck, its health {} of {}, {} off (F-25c6k3)", player.getName().getString(),
+                        mob.getType().getName().getString().toLowerCase(Locale.ROOT), mob.getHealth(), mob.getMaxHealth(),
+                        Math.round(Math.sqrt(player.squaredDistanceTo(mob))));
+            }
+        }
+        return player.getServerWorld().getEntitiesByClass(type, player.getBoundingBox().expand(range, range / 2, range),
+                        mob -> mob.isAlive() && !mobsSetAside.containsKey(mob.getUuid()) && player.canSee(mob)).stream()
+                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
     /** Whether {@code brick} is part of a fortress set aside after a stuck spell (F-25c6k3, slice c). */
@@ -800,7 +917,7 @@ final class StrongholdLeg {
      */
     private Optional<PortalRunCampaign.Task> fightOrClose(ServerPlayerEntity player, Class<? extends LivingEntity> type, double range,
                                                           String fightLabel, String closeLabel) {
-        LivingEntity mob = visibleMob(player, type, range);
+        LivingEntity mob = inSight(player, type, range);
         if (mob == null) return Optional.empty();
         if (player.squaredDistanceTo(mob) <= NativeFightAction.REACH * NativeFightAction.REACH) return fight(player, type, range, fightLabel);
         if (!mob.getUuid().equals(closingOn)) {
@@ -808,7 +925,7 @@ final class StrongholdLeg {
             KindredMod.LOGGER.info("F-25c6m: {} closes on the {} {} blocks off before fighting it", player.getName().getString(),
                     mob.getType().getName().getString().toLowerCase(java.util.Locale.ROOT), Math.round(Math.sqrt(player.squaredDistanceTo(mob))));
         }
-        return Optional.of(PortalRunCampaign.goWary(mob.getBlockPos(), CLOSE, true, closeLabel, wanted()));
+        return fighting(mob, Optional.of(PortalRunCampaign.goWary(mob.getBlockPos(), CLOSE, true, closeLabel, wanted())));
     }
 
     /** How near a close on a mob ends, in blocks: well within the fight's reach, so the handoff does not flap (F-25c6m). */
@@ -882,10 +999,10 @@ final class StrongholdLeg {
     }
 
     private Optional<PortalRunCampaign.Task> fight(ServerPlayerEntity player, Class<? extends LivingEntity> type, double range, String label) {
-        LivingEntity mob = visibleMob(player, type, range);
+        LivingEntity mob = inSight(player, type, range);
         if (mob == null) return Optional.empty();
         var strike = PortalRunCampaign.strike(player, mob, label);
-        return Optional.of(new PortalRunCampaign.Task("native_fight", strike.args(), strike.label()));
+        return fighting(mob, Optional.of(new PortalRunCampaign.Task("native_fight", strike.args(), strike.label())));
     }
 
     /**
@@ -947,12 +1064,16 @@ final class StrongholdLeg {
         // A fortress seen from afar (staged run 9 saw one 125 blocks off): there first, before looking about it.
         if (fortress != null && fortress.getSquaredDistance(feet) > 24 * 24) return toFortress(body);
         var spawner = campaign.knowledge().nearest(world, WorldKnowledge.Kind.SPAWNER, feet,
-                b -> world.getBlockState(b).isOf(Blocks.SPAWNER) && !campaign.unreachable(b));
+                b -> world.getBlockState(b).isOf(Blocks.SPAWNER) && !campaign.unreachable(b) && !spawnersSetAside.contains(b));
         if (spawner.isPresent()) {
             if (spawner.get().getSquaredDistance(feet) > 7 * 7) {
                 return Optional.of(PortalRunCampaign.go(spawner.get(), 5, true, "Walk to the blaze spawner"));
             }
-            return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "3"), "Wait by the blaze spawner"));
+            // Its wait is the fight for blaze rods' (F-25c6k3, slice d): a spawner whose blazes never come ends in a spell.
+            spawnerWaited = spawner.get().toImmutable();
+            var wait = new PortalRunCampaign.Task("native_wait", Map.of("seconds", "3"), "Wait by the blaze spawner");
+            headway = new Headway(FIGHT_FOR_RODS, null, -rodGain, null, wait.label());
+            return Optional.of(wait);
         }
         // Along the fortress to bricks not yet walked to, a couple of dozen blocks on.
         var on = campaign.knowledge().best(world, WorldKnowledge.Kind.NETHER_BRICK,
