@@ -7285,12 +7285,20 @@ final class PlayerRuntime {
     Optional<dev.kindred.core.construction.BaseSite.Column> bringGroundAtForTest(UUID id, ServerWorld world, int x, int z) {
         requireThread();
         Entry entry = entries.get(id);
-        return entry == null ? Optional.empty() : lineGround(entry, world).at(x, z);
+        return entry == null ? Optional.empty() : lineGround(entry, world, null).at(x, z);
     }
 
-    /** The ground a bring's line and crossing are first planned over: what it has seen (F-22c135g). */
-    private static dev.kindred.core.construction.BaseSite.Ground lineGround(Entry entry, ServerWorld world) {
-        return entry.seenGround.ground(world);
+    /**
+     * The ground a bring's line and crossing are first planned over (F-22c135g): what it has seen, and the column the
+     * villager stands on, which it sees it standing on (behind its own lectern the ground under it is hidden, the villager
+     * is not). Any other column it has not looked at is no ground to lay a line on.
+     */
+    private static dev.kindred.core.construction.BaseSite.Ground lineGround(Entry entry, ServerWorld world, net.minecraft.entity.Entity villager) {
+        var seen = entry.seenGround.ground(world);
+        if (villager == null || !villager.isOnGround()) return seen;
+        int vx = villager.getBlockX(), vz = villager.getBlockZ();
+        var under = Optional.of(SeenGround.column(SeenGround.describe(world, vx, villager.getBlockY() - 1, vz)));
+        return (x, z) -> x == vx && z == vz && seen.at(x, z).isEmpty() ? under : seen.at(x, z);
     }
 
     private static dev.kindred.core.construction.BaseSite.Ground ground(ServerWorld world) {
@@ -13554,7 +13562,7 @@ final class PlayerRuntime {
             }
             // Its line over the ground it has seen (F-22c135g), as its sites are: a column it has not looked at is no ground to lay
             // a line on, and there is no line until it has looked the way over. On main any loaded column's top was read.
-            var seenGround = lineGround(entry, world);
+            var seenGround = lineGround(entry, world, villager);
             var route = dev.kindred.core.construction.RailRoute.plan(seenGround, villager.getBlockX(), villager.getBlockZ(),
                     new dev.kindred.core.construction.Pos(origin.getX(), origin.getY(), origin.getZ()), hall.cells(), layout, free);
             // By boat across water where no line is laid over it, or where its bridge wants more plain blocks than it has:
