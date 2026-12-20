@@ -437,8 +437,10 @@ final class NativeFightAction extends NativeRecordedAction {
         if (navigator.safeHeading(player, yaw)) {
             unsafe = 0;
             // Closing in on a shooter, the shield goes up while it draws its bow and a moment after, as players
-            // do: arrows stop at the shield, and the rest of the way is covered at full pace.
-            if (target instanceof RangedAttackMob && visible && target.isUsingItem()) guardTicks = SHOT_GUARD_TICKS;
+            // do: arrows stop at the shield, and the rest of the way is covered at full pace. A blaze shoots while it
+            // burns bright (it lights up to charge its fireballs, as a player sees it): the shield up then too
+            // (F-25c6m4); it was never raised against one, and fire and fireballs killed it on the way in.
+            if (visible && (target instanceof RangedAttackMob && target.isUsingItem() || charging(target))) guardTicks = SHOT_GUARD_TICKS;
             guard(guardTicks-- > 0);
             boolean climb = player.isOnGround() && (player.horizontalCollision || target.getY() > player.getY() + 0.6 && Math.hypot(dx, dz) < 1.5);
             moved = body.move(issuedLease, 1.0f, 0, climb || player.isTouchingWater(), false, yaw);
@@ -560,6 +562,11 @@ final class NativeFightAction extends NativeRecordedAction {
     }
 
     /** Raise or lower an off-hand shield, if the player has one; a no-op otherwise. */
+    /** A blaze lit up to shoot: its charge, as a player sees it burn bright (F-25c6m4). */
+    static boolean charging(LivingEntity target) {
+        return target instanceof net.minecraft.entity.mob.BlazeEntity && target.isOnFire();
+    }
+
     private void guard(boolean up) {
         var player = body.entity();
         boolean raised = player.isUsingItem() && player.getActiveItem().isOf(Items.SHIELD);
