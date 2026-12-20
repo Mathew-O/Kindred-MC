@@ -136,10 +136,10 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
     }
 
     /**
-     * Within a block and a half of its portal after a descent and never able to step in (F-25c6k3, open; FAILS until it is
-     * fixed): the body falls to the plain walk into the portal, as on main, and nothing ends it. On the way to the End the
-     * campaign's watchdog is off ({@code PortalRunCampaign.nextTask}: "the leg keeps its own headway") and the leg's walk
-     * into the portal has no bound of its own. What it asks for: a stuck spell, counted where the metrics see it, within
+     * Within a block and a half of its portal after a descent and never able to step in (F-25c6k3): the body falls to the
+     * plain walk into the portal, and before F-25c6k3 nothing ended it (this failed on F-25c6k's 1c775829, 3 of 3). On the
+     * way to the End the campaign's watchdog is off ({@code PortalRunCampaign.nextTask}) and the leg's walk into the portal
+     * had no bound of its own; now the leg's headway clock ({@code PortalRunCampaign.legHeadway}) counts it. What it asks for: a stuck spell, counted where the metrics see it, within
      * {@link PortalRunCampaign#STUCK_TICKS} and some, never across. STAGED: once its descent has ended at the
      * portal's level, the body is put in a cell of barrier diagonally beside the portal's foot, 1.4 off, the frame's
      * obsidian on one side, barrier on the others: nothing it may dig, so no step in ever lands.

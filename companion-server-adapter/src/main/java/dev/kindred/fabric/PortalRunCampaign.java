@@ -1238,6 +1238,18 @@ final class PortalRunCampaign {
     /** {@link #STUCK_TICKS}, or less for a fixture that cannot wait minutes for the watchdog. */
     private long stuckTicks = STUCK_TICKS;
     private long stuckClock;
+    /**
+     * The End leg's own clock (F-25c6k3), the watchdog's being off on the way to the End: the step under way (its stage and
+     * target, {@code legKey}), its best distance off, the working time with no headway and the time in a wait that is no
+     * time stuck, its once-a-wait line, and a move elsewhere begun for the leg, in the dimension it was begun in.
+     */
+    private String legKey, legWaiting;
+    private double legBest;
+    private long legClock, legWaitClock;
+    private boolean legWorking, legWaitLogged, legRelocate;
+    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> legRelocateWorld;
+    /** Headway for the leg's step: its target at least this much nearer than its best so far (F-25c6k3). */
+    static final double LEG_HEADWAY = 0.5;
     private long waitingLoggedFor = Long.MIN_VALUE; // F-25c4do: the spell whose "waiting" line was logged.
     private boolean lastActive;
     private int stuckLevel;
@@ -1357,6 +1369,11 @@ final class PortalRunCampaign {
         // digs, and the descent ended when the End leg is not what it is on.
         stronghold.descentHeadingBack();
         if (!endGoal() || !stronghold.active(body.entity())) stronghold.leaveDescent(body.entity().getBlockPos(), "the End leg not under way");
+        if (tick > lastTick) {
+            if (legWorking) legClock += tick - lastTick;
+            else if (legWaiting != null) legWaitClock += tick - lastTick;
+        }
+        stronghold.clearHeadway();
         rescueBody = body;
         Optional<Task> planned = plan(body, policy, tick);
         // Dug in for the night, a walk that would take it back out under the sky is daylight work, as the night's own
@@ -1409,6 +1426,7 @@ final class PortalRunCampaign {
             if (step.isPresent()) {
                 progress = stageLabel(stage) + ": " + step.get().label();
                 lastActive = false;
+                legWorking = false;
                 return step;
             }
         }
@@ -1418,6 +1436,7 @@ final class PortalRunCampaign {
         if (holdingForRescue(body.entity())) {
             progress = stageLabel(stage) + ": asking for a way out";
             lastActive = false;
+            legWorking = false;
             return Optional.empty();
         }
         boolean active = planned.isEmpty() || !passive(planned.get());
@@ -1430,8 +1449,19 @@ final class PortalRunCampaign {
         // portal's watchdog counts only the portal's materials, which never change out there.
         if (endGoal() && stronghold.active(body.entity())) {
             stuckClock = 0;
-            relocate = null;
             active = false;
+            // Its step's own headway instead (F-25c6k3): a spell with none is counted and a move elsewhere begun, as the
+            // watchdog's are, in this dimension.
+            Optional<Task> away = legHeadway(body, planned, nightIn, tick);
+            if (away.isPresent()) {
+                progress = stageLabel(stage) + NO_PROGRESS_HERE + away.get().label();
+                lastActive = false;
+                return away;
+            }
+        } else {
+            legWorking = false;
+            legWaiting = null;
+            legRelocate = false;
         }
         // Nor once the goal is reached: there is no progress left to make (F-25c4al).
         if (!endGoal() && stage == PortalRunPlanner.Stage.DONE) {
@@ -1536,6 +1566,81 @@ final class PortalRunCampaign {
                 lastFeet.toShortString(), relocate.toShortString(), stuckLevel);
     }
 
+    /**
+     * The End leg's headway (F-25c6k3), under way to the End where the watchdog is off. The step the leg gave out names
+     * its stage, target and distance off ({@link StrongholdLeg#headway}); {@link #STUCK_TICKS} of working time with that
+     * distance never {@link #LEG_HEADWAY} below its best is a spell, counted and logged as the watchdog's are, and a move
+     * elsewhere is begun along where it stands, never home and never through a portal: in another dimension it ends. A
+     * wait that is no time stuck (in the portal, dug in for the night, a fight, cover) is not counted, and is logged once
+     * it passes the same time. Within reach of its portal and unable to step in, nothing else ended the walk into it.
+     */
+    private Optional<Task> legHeadway(NativePlayerBody body, Optional<Task> planned, boolean nightIn, long tick) {
+        var player = body.entity();
+        var world = player.getServerWorld().getRegistryKey();
+        if (legRelocate) {
+            if (relocate != null && world.equals(legRelocateWorld) && !nightIn) {
+                Optional<Task> away = relocateStep(body);
+                if (away.isPresent() && setAside.getOrDefault(away.get(), Long.MIN_VALUE) > tick) {
+                    endRelocating();
+                    away = Optional.empty();
+                }
+                if (away.isPresent()) {
+                    legWorking = false;
+                    legWaiting = null;
+                    return away;
+                }
+            } else if (relocate != null) {
+                endRelocating();
+            }
+            legRelocate = false;
+        }
+        relocate = null;
+        StrongholdLeg.Headway h = stronghold.headway();
+        // A safety step or an honest wait of the campaign's own between the leg's steps (a fight, cover) holds the clock
+        // where it is; any other step without a headway of its own ends it.
+        if (h == null && planned.isPresent() && passive(planned.get())) {
+            legWorking = false;
+            legWaiting = null;
+            return Optional.empty();
+        }
+        String key = h == null ? null : h.stage() + " " + h.target().toShortString() + " " + world.getValue().getPath();
+        boolean waiting = h != null && (h.waiting() != null || nightIn || planned.isPresent() && passive(planned.get()));
+        if (key == null || !key.equals(legKey)) {
+            legKey = key;
+            legBest = h == null ? Double.MAX_VALUE : h.off();
+            legClock = 0;
+            legWaitClock = 0;
+            legWaitLogged = false;
+        } else if (!waiting && h.off() < legBest - LEG_HEADWAY) {
+            legBest = h.off();
+            legClock = 0;
+        }
+        legWorking = h != null && !waiting;
+        legWaiting = !waiting ? null : h.waiting() != null ? h.waiting() : nightIn ? "dug in for the night" : planned.get().label();
+        if (legWaiting != null && !legWaitLogged && legWaitClock > stuckTicks) {
+            legWaitLogged = true;
+            KindredMod.LOGGER.info("{} leg waiting {} ticks: {} ({}, {}) (F-25c6k3)", player.getName().getString(), legWaitClock, legWaiting,
+                    h.stage(), h.target().toShortString());
+        }
+        if (legWorking && legClock > stuckTicks) {
+            KindredMod.LOGGER.info("{} leg made no headway: {}, {}, {} ticks, best {} off (F-25c6k3)", player.getName().getString(), h.stage(),
+                    h.target().toShortString(), legClock, String.format(java.util.Locale.ROOT, "%.1f", legBest));
+            stuckSpells++;
+            event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
+            stuckLevel++;
+            legClock = 0;
+            legBest = h.off();
+            digger.forgetTunnelled();
+            relocateFor(stuckLevel, false);
+            legRelocate = true;
+            legRelocateWorld = world;
+            stronghold.noHeadway();
+            KindredMod.LOGGER.info("Goal made no progress for {} ticks near {} on its way to the End; trying {} (attempt {})", stuckTicks,
+                    lastFeet.toShortString(), relocate.toShortString(), stuckLevel);
+        }
+        return Optional.empty();
+    }
+
     /** How far above its feet a move elsewhere goes when the plan's own step was a climb up (F-25c4do1). */
     static final int RELOCATE_RISE = 24;
 
@@ -1549,14 +1654,19 @@ final class PortalRunCampaign {
      * two makes the water not open. Every heading toward water, it goes home if it has one.
      */
     private void relocateFor(int level) {
+        relocateFor(level, true);
+    }
+
+    /** As {@link #relocateFor(int)}; without {@code homeward} never home nor up, a move along where it is (F-25c6k3). */
+    private void relocateFor(int level, boolean homeward) {
         Direction heading = digDirection();
         for (int i = 0; i < level; i++) heading = heading.rotateYClockwise();
-        boolean homeFar = home != null && home.getSquaredDistance(lastFeet) > 16 * 16;
+        boolean homeFar = homeward && home != null && home.getSquaredDistance(lastFeet) > 16 * 16;
         if (level % 3 == 0 && homeFar) {
             relocateTo(home);
             return;
         }
-        int rise = climbWanted() ? RELOCATE_RISE : 0;
+        int rise = homeward && climbWanted() ? RELOCATE_RISE : 0;
         Direction first = heading;
         for (int turn = 0; turn < 4; turn++) {
             BlockPos to = lastFeet.offset(heading, 24).up(rise);
