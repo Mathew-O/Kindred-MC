@@ -230,6 +230,7 @@
       "dev.kindred.fabric.NativeSwimUpGameTests",
       "dev.kindred.fabric.NativeDryMissGameTests",
       "dev.kindred.fabric.NativeSwimBackGameTests",
+      "dev.kindred.fabric.NativeFactionWalkFromWaterGameTests",
       "dev.kindred.fabric.NativeSightFaceGameTests",
       "dev.kindred.fabric.NativeLogsKeptOutGameTests",
       "dev.kindred.fabric.NativeKnowledgeCapGameTests",
@@ -298,7 +299,8 @@
       "dev.kindred.fabric.NativeAttentionGameTests",
       "dev.kindred.fabric.NativePitPocketGameTests",
       "dev.kindred.fabric.NativeHeldToFightGameTests",
-      "dev.kindred.fabric.NativeTunnelPocketGameTests"
+      "dev.kindred.fabric.NativeTunnelPocketGameTests",
+      "dev.kindred.fabric.NativeStairOverLavaGameTests"
     ]
   },
   "depends": {
