@@ -47,7 +47,7 @@ public final class NativeInitiativeGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.runtime.socialSetting(f.source, f.id, "public", true, null, 0) == 1, "Public chat on"))
                 .createAndAdd(() -> {
-                    f.runtime.heardForFixtures((player, text) -> t.heard.add(new NativeVoiceGameTests.Heard(player.getUuid(), text.getString(), NativeVoiceGameTests.Talk.now())));
+                    f.runtime.heardForFixtures((player, text) -> t.heard.add(new NativeVoiceGameTests.Heard(player.getUuid(), text.getString(), NativeVoiceGameTests.Talk.now(f.runtime))));
                     f.player().getInventory().setStack(0, new ItemStack(Items.BREAD, 16)); // Staged: its bread.
                     hungry[0] = t.player(context, new Vec3d(6.5, 2, 3.5), 90);
                     hungry[0].getHungerManager().setFoodLevel(4); // Staged: their hunger.
@@ -58,12 +58,12 @@ public final class NativeInitiativeGameTests implements FabricGameTest {
                     context.assertTrue(f.runtime.offeringForFixtures(f.id, hungry[0].getUuid()), "The offer waits");
                 })
                 .createAndAdd(() -> {
-                    NativeVoiceGameTests.Talk.waitFor(1_500);
+                    NativeVoiceGameTests.Talk.waitFor(f.runtime, 1_500);
                     context.assertTrue(f.player().getInventory().count(Items.BREAD) == 16, "Nothing moved before the yes: " + f.player().getInventory().count(Items.BREAD));
                 })
                 .createAndAdd(() -> {
                     if (!said[0]) {
-                        NativeVoiceGameTests.Talk.waitFor(3_100);
+                        NativeVoiceGameTests.Talk.waitFor(f.runtime, 3_100);
                         f.runtime.chat(hungry[0].getUuid(), "Echo, yes please");
                         said[0] = true;
                     }
@@ -87,13 +87,13 @@ public final class NativeInitiativeGameTests implements FabricGameTest {
                 .createAndAdd(() -> t.createOwned(context))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> {
-                    f.runtime.heardForFixtures((player, text) -> t.heard.add(new NativeVoiceGameTests.Heard(player.getUuid(), text.getString(), NativeVoiceGameTests.Talk.now())));
+                    f.runtime.heardForFixtures((player, text) -> t.heard.add(new NativeVoiceGameTests.Heard(player.getUuid(), text.getString(), NativeVoiceGameTests.Talk.now(f.runtime))));
                     // Its owner stands south of Echo, facing north toward it; the creeper first between them, in front of the owner.
                     creeper[0] = context.spawnMob(EntityType.CREEPER, new Vec3d(5.5, 2, 5.0));
                     creeper[0].setAiDisabled(true);
                 })
                 .createAndAdd(() -> {
-                    NativeVoiceGameTests.Talk.waitFor(2_000);
+                    NativeVoiceGameTests.Talk.waitFor(f.runtime, 2_000);
                     context.assertTrue(t.heardBy(t.owner).stream().noneMatch(h -> h.text().contains("Behind you")), "No warning for one in front: " + t.heardBy(t.owner));
                     Vec3d behind = context.getAbsolute(new Vec3d(3.5, 2, 7.5));
                     creeper[0].refreshPositionAndAngles(behind.x, behind.y, behind.z, 0, 0);
