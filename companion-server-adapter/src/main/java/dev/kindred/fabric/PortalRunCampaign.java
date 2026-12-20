@@ -5458,7 +5458,11 @@ final class PortalRunCampaign {
             if (onSurface && !world.getFluidState(top.get()).isEmpty()) continue;
             BlockPos target = new BlockPos(ahead.getX(), onSurface ? top.get().getY() + 1 : player.getBlockY(), ahead.getZ());
             if (blocked(target) || unreachable(target)) continue;
-            return Optional.of(go(target, 3, true, "Explore " + exploreHeading.asString() + " for " + what));
+            String label = "Explore " + exploreHeading.asString() + " for " + what;
+            // F-25c6l3a: with a hunter after it, the way ahead is kept clear of a push over an edge.
+            Optional<Task> clear = exploreClear(player, exploreHeading, label);
+            if (clear.isPresent()) return clear;
+            return Optional.of(go(target, 3, true, label));
         }
         return Optional.empty();
     }
@@ -8134,6 +8138,131 @@ final class PortalRunCampaign {
         BlockPos target = BlockPos.ofFloored(player.getX() + away.x, player.getY(), player.getZ() + away.z);
         // At a sprint: walking, a zombie keeps pace and strikes the player's back all the way.
         return Optional.of(new Task("native_goto", coords(target, Map.of("range", turned ? "1" : "3", "partial", "true", "sprint", "true")), "Back off from " + name));
+    }
+
+
+    /**
+     * How far a hit carries a player standing on the ground (F-25c6l3's evidence): measured on main 8f728f73 from the 20
+     * ticks before each fall in `NativeLedgeBackOffGameTests` and `NativeBackOffEdgeGameTests`, 10 hits taken on the ground
+     * carried the player 0.75 to 1.75 blocks (Sidecube's magma cube the farthest, 1.74 and 1.75 at tick 57).
+     */
+    static final double GROUND_KNOCKBACK = 1.8;
+    /**
+     * How far either side of the push line (from the mob through the player, the way vanilla's base knockback goes) a hit
+     * may turn the player (F-25c6l3's evidence): from the same frames, 28 of 33 hits carried it within 30 degrees of that
+     * line (26 within 22); the other five, 43 to 110, carried the player's own movement with them.
+     */
+    static final float PUSH_CONE = 30f;
+    /** The least distance a step kept clear of a push keeps from the nearest hunter: a zombie's reach is about 2 (F-25c6l3c). */
+    static final double CLEAR_END_FROM_HUNTER = 3.0;
+
+    /** Whether a hit from {@code from}'s side leaves a player at {@code feet} on its ground (F-25c6l3c). */
+    private static boolean pushClear(NativeNavigator navigator, BlockPos feet, Vec3d from) {
+        double x = feet.getX() + 0.5, z = feet.getZ() + 0.5;
+        float push = (float) Math.toDegrees(Math.atan2(-(x - from.x), z - from.z));
+        for (float turn : new float[]{0, -PUSH_CONE, PUSH_CONE}) {
+            if (!navigator.safeKnockback(x, feet.getY(), z, push + turn, GROUND_KNOCKBACK)) return false;
+        }
+        return true;
+    }
+
+    /** The nearest hunter's distance across from {@code cell}'s middle. */
+    private static double nearestHunter(List<MobEntity> hunters, BlockPos cell) {
+        double least = Double.MAX_VALUE;
+        for (MobEntity mob : hunters) least = Math.min(least, Math.hypot(cell.getX() + 0.5 - mob.getX(), cell.getZ() + 0.5 - mob.getZ()));
+        return least;
+    }
+
+    /** Where a body stands at {@code at}'s column: there, a block up, or down a safe drop. Null if none. */
+    private static BlockPos groundAt(NativeNavigator navigator, BlockPos at) {
+        if (navigator.standable(at)) return at;
+        if (navigator.standable(at.up())) return at.up();
+        for (int d = 1; d <= NativeNavigator.MAX_SAFE_DROP; d++) if (navigator.standable(at.down(d))) return at.down(d);
+        return null;
+    }
+
+    /** Whether the player can walk straight to {@code cell}: ground all along the line, nothing that hurts. */
+    private static boolean straightWalk(NativeNavigator navigator, ServerPlayerEntity player, BlockPos cell) {
+        double dx = cell.getX() + 0.5 - player.getX(), dz = cell.getZ() + 0.5 - player.getZ(), length = Math.hypot(dx, dz);
+        BlockPos at = player.getBlockPos();
+        for (double r = 0.5; r <= length + 0.01; r += 0.5) {
+            BlockPos column = BlockPos.ofFloored(player.getX() + dx / length * r, at.getY(), player.getZ() + dz / length * r);
+            if (column.getX() == at.getX() && column.getZ() == at.getZ()) continue;
+            BlockPos next = groundAt(navigator, column);
+            if (next == null || navigator.hazard(next) || Math.abs(next.getY() - at.getY()) > 1 && next.getY() > at.getY()) return false;
+            at = next;
+        }
+        return true;
+    }
+
+    /** How many cells of an explore's way are checked for a push over an edge (F-25c6l3a): what the player reads ahead. */
+    static final int EXPLORE_CLEAR_CELLS = 8;
+    /** How many steps onto a clear line one explore heading gets while a hunter is in range (F-25c6l3a): no drift-back loop. */
+    static final int EXPLORE_STEP_CLEARS = 2;
+    /** Step-clears given on the current explore heading, and the heading they were given on (F-25c6l3a). */
+    private int exploreStepClears;
+    private Direction exploreStepHeading;
+    /** When an explore's way was last told checked clear, so the line comes at most every 100 ticks (F-25c6l3a). */
+    private long exploreClearToldAt = -1000;
+
+    /**
+     * F-25c6l3a: with a hunter after the player within 16, an explore along {@code heading} whose way (its first
+     * {@link #EXPLORE_CLEAR_CELLS} cells straight ahead, as the player reads them) has a cell where a push from the hunters'
+     * side carries it over an edge is preceded by a step onto the nearest parallel line, 1 or 2 cells aside, whose way is
+     * clear, no nearer the nearest hunter than {@link #CLEAR_END_FROM_HUNTER}, at most {@link #EXPLORE_STEP_CLEARS} times a
+     * heading. Empty, main's explore exactly, with no hunter, a clear way, no clear line ("no room"), or the steps spent.
+     */
+    private Optional<Task> exploreClear(ServerPlayerEntity player, Direction heading, String label) {
+        var hunters = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
+                mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "explore clear");
+        if (hunters.isEmpty() || heading != exploreStepHeading) {
+            exploreStepHeading = heading;
+            exploreStepClears = 0;
+        }
+        if (hunters.isEmpty()) return Optional.empty();
+        var navigator = new NativeNavigator(player.getServerWorld());
+        Vec3d from = Vec3d.ZERO;
+        for (MobEntity mob : hunters) from = from.add(mob.getPos());
+        from = from.multiply(1.0 / hunters.size());
+        BlockPos at = player.getBlockPos();
+        BlockPos failed = firstUnclear(navigator, at, heading, from);
+        String name = player.getName().getString(), way = heading.asString();
+        if (failed == null) {
+            if (lastTick - exploreClearToldAt >= 100) {
+                exploreClearToldAt = lastTick;
+                KindredMod.LOGGER.info("{} explore {} checked from {}: its way clear of a push (F-25c6l3a)", name, way, at.toShortString());
+            }
+            return Optional.empty();
+        }
+        if (exploreStepClears >= EXPLORE_STEP_CLEARS) {
+            KindredMod.LOGGER.info("{} explore {} along a push over an edge at {}; step clear spent (F-25c6l3a)", name, way, failed.toShortString());
+            return Optional.empty();
+        }
+        Direction side = heading.rotateYClockwise();
+        for (int offset : new int[]{1, -1, 2, -2}) {
+            BlockPos start = groundAt(navigator, at.offset(side, offset));
+            if (start == null || navigator.hazard(start) || nearestHunter(hunters, start) < CLEAR_END_FROM_HUNTER) continue;
+            if (!straightWalk(navigator, player, start) || !pushClear(navigator, start, from)) continue;
+            if (firstUnclear(navigator, start, heading, from) != null) continue;
+            exploreStepClears++;
+            KindredMod.LOGGER.info("{} explore {} along a push over an edge at {}; steps {} to {} clear of a push (F-25c6l3a)",
+                    name, way, failed.toShortString(), offset, start.toShortString());
+            return Optional.of(new Task("native_goto", coords(start, Map.of("range", "0.6", "partial", "false")), label + ": step clear"));
+        }
+        KindredMod.LOGGER.info("{} explore {} along a push over an edge at {}; no line clear of a push (F-25c6l3a)", name, way, failed.toShortString());
+        return Optional.empty();
+    }
+
+    /** The first cell of the way from {@code start} along {@code heading} where a push from {@code from} carries over an edge. */
+    private static BlockPos firstUnclear(NativeNavigator navigator, BlockPos start, Direction heading, Vec3d from) {
+        BlockPos at = start;
+        for (int k = 1; k <= EXPLORE_CLEAR_CELLS; k++) {
+            BlockPos cell = groundAt(navigator, at.offset(heading));
+            if (cell == null || navigator.hazard(cell)) return null; // The way ends here; a walk does not go on past it.
+            if (!pushClear(navigator, cell, from)) return cell;
+            at = cell;
+        }
+        return null;
     }
 
     /**
