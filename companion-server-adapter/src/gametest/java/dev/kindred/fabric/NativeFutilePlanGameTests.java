@@ -33,9 +33,23 @@ public final class NativeFutilePlanGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "futilePlanMoat", tickLimit = 2400)
     public void onAnIslandRingedByLavaItDoesNotPlanTheSameHopelessWayAgainAndAgain(TestContext context) {
+        run(context, "Islander", false);
+    }
+
+    /**
+     * As the last, with the lava beside where it stands flowing: two cells of the moat within two of the island's edge
+     * changed between still and flowing lava every half second (STAGED, as a lavafall's or a spreading flow's levels
+     * change). A fluid's level is no change to the way, so the cooldown still doubles each time.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "futilePlanFlowingMoat", tickLimit = 2400)
+    public void withLavaFlowingBesideItTheCooldownStillLengthens(TestContext context) {
+        run(context, "Flowside", true);
+    }
+
+    private static void run(TestContext context, String name, boolean flowing) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
-        String name = "Islander";
-        List<String> slow = watch(context, "futilePlan" + name, name);
+        List<String> slow = watch(context, "futilePlan" + name, name + " planned a way toward ");
+        List<String> cooled = watch(context, "futileCool" + name, name + " route toward ");
         BlockPos[] o = new BlockPos[1];
         int[] ticks = {0}, asks = {0}, planned = {0}, idleFor = {0};
         long[] nanos = {0};
@@ -59,6 +73,12 @@ public final class NativeFutilePlanGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.runAtEveryTick(() -> {
                     if (ticks[0] >= ASKED || f.player() == null) return;
                     ticks[0]++;
+                    if (flowing && ticks[0] % 10 == 0) {
+                        // STAGED: the moat's first two cells by the island's east edge, still and flowing by turns.
+                        var lava = ticks[0] % 20 == 0 ? Blocks.LAVA.getDefaultState()
+                                : Blocks.LAVA.getDefaultState().with(net.minecraft.block.FluidBlock.LEVEL, 2);
+                        for (int x = 26; x <= 27; x++) context.getWorld().setBlockState(o[0].add(x, -1, 0), lava, net.minecraft.block.Block.NOTIFY_LISTENERS);
+                    }
                     boolean idle = !f.runtime.nativeActivityStatus(Actor.console(), f.id).phase().equals("ACTIVE");
                     idleFor[0] = idle ? idleFor[0] + 1 : 0;
                     if (idleFor[0] == 0 || idleFor[0] % 5 != 1) return;
@@ -82,6 +102,8 @@ public final class NativeFutilePlanGameTests implements FabricGameTest {
                     context.assertTrue(planned[0] <= 30, "Planned the hopeless way at most 30 times in the minute: " + planned[0]
                             + " asks planned, " + slow.size() + " of 20 ms or more, " + ms + " ms in " + asks[0] + " asks");
                     context.assertTrue(f.player().getY() >= o[0].getY() - 0.5 && f.player().isAlive(), "Still on the island");
+                    // The cooldown doubled at least to 16 s: four hopeless plans in a row and more, never set back by the flow.
+                    context.assertTrue(cooled.stream().anyMatch(l -> l.contains(" 5 in a row")), "The cooldown lengthened to a fifth in a row: " + cooled);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
@@ -111,13 +133,13 @@ public final class NativeFutilePlanGameTests implements FabricGameTest {
         }
     }
 
-    /** The player's slow plans, as logged. */
-    private static List<String> watch(TestContext context, String label, String name) {
+    /** The player's lines that start with {@code prefix}, as logged: its slow plans, or its cooldowns. */
+    private static List<String> watch(TestContext context, String label, String prefix) {
         List<String> lines = new CopyOnWriteArrayList<>();
         var appender = new AbstractAppender(label, null, null, true, Property.EMPTY_ARRAY) {
             @Override public void append(LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
-                if (line.startsWith(name + " planned a way toward ")) lines.add(line);
+                if (line.startsWith(prefix)) lines.add(line);
             }
         };
         var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);

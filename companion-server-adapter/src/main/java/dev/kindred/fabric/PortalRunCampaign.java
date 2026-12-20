@@ -2456,6 +2456,8 @@ final class PortalRunCampaign {
         if (threatened) return Optional.empty();
         Optional<Task> made = buildRoute(body, elsewhere, cell -> cell.getSquaredDistance(elsewhere) <= nearer * nearer, true, "make a way elsewhere");
         if (made.isPresent()) return made;
+        // That way cooling down after hopeless plans is not a way that does not work: the move is kept (F-25c6k1).
+        if (routeCooling()) return Optional.empty();
         // Water or lava on either way (a flooded cave), or a block it cannot break: up and out instead (live run 54 tried
         // 18 times), but not over to a wall, which takes it back along the way for the tunnel to bring it here again.
         digDirection(major);
@@ -4160,6 +4162,8 @@ final class PortalRunCampaign {
             BlockPos to = climbingTo;
             var step = buildRoute(body, to, cell -> inPocket(cell, to), false, POCKET_CLIMB + what);
             if (step.isPresent() && !bridgesOverADrop(body, step.get())) return step;
+            // Cooling down after hopeless plans: the climb is kept, not let go (F-25c6k1).
+            if (step.isEmpty() && routeCooling()) return null;
             letPocketGo(climbingTo, step.isPresent() ? "its climb would bridge out over a drop" : "no way up to it");
             climbingTo = null;
             return null;
@@ -4172,6 +4176,12 @@ final class PortalRunCampaign {
         boolean near = up <= POCKET_UP && Math.hypot(refused.getX() - feet.getX(), refused.getZ() - feet.getZ()) <= POCKET_ACROSS;
         if (near && pocketsTried.add(key) && policy != null && policy.autonomousEditsEnabled()) {
             var step = buildRoute(body, refused, cell -> inPocket(cell, refused), true, POCKET_CLIMB + what);
+            if (step.isEmpty() && routeCooling()) {
+                // Cooling down after hopeless plans: the pocket is not counted as tried (F-25c6k1).
+                pocketsTried.remove(key);
+                caveWalkedTo = refused;
+                return null;
+            }
             if (step.isPresent() && bridgesOverADrop(body, step.get())) {
                 letPocketGo(refused, "its climb would bridge out over a drop");
                 return null;
@@ -5921,6 +5931,7 @@ final class PortalRunCampaign {
      * caller whose walk there has just failed.
      */
     Optional<Task> buildRoute(NativePlayerBody body, BlockPos target, java.util.function.Predicate<BlockPos> goal, boolean needEdit, String label) {
+        routeCooling = false;
         standing(body);
         var player = body.entity();
         if (!player.isOnGround() && !player.isTouchingWater()) return Optional.empty(); // Mid-jump: plan on landing.
@@ -5932,16 +5943,18 @@ final class PortalRunCampaign {
             for (int s = 0; s < 36; s++) if (SEALING.contains(inventory.getStack(s).getItem())) blocks += inventory.getStack(s).getCount();
         }
         var allowance = new NativeRoutePlanner.Allowance(cell -> diggableLater(body, cell), cell -> !blocked(cell), blocks);
-        // A way that has come back hopeless lately is not planned again until its cooldown is out (futile plans).
-        var memo = futile(world, feet, target);
-        if (memo != null && world.getTime() < memo.until) return Optional.empty();
+        // A way that has come back hopeless lately is not planned again until its cooldown is out (F-25c6k1).
+        var inputs = planInputs(body, blocks);
+        var memo = futile(world, feet, target, needEdit, label, inputs);
+        routeCooling = memo != null && world.getTime() < memo.until;
+        if (routeCooling) return Optional.empty();
         long started = System.nanoTime();
         var route = new NativeRoutePlanner(new NativeNavigator(world), allowance).find(feet, target, goal, ROUTE_NODES, 48);
         long millis = (System.nanoTime() - started) / 1_000_000;
         // Planned on the server thread: a slow plan shows in the log, so live runs can tell whether it costs ticks.
         if (millis >= 20) KindredMod.LOGGER.info("{} planned a way toward {} in {} ms ({} positions, {})", player.getName().getString(),
                 target.toShortString(), millis, route.expanded(), route.complete() ? "complete" : "partial");
-        judgePlan(player, world, feet, target, route);
+        judgePlan(player, world, feet, target, needEdit, label, inputs, route);
         if (route.steps().isEmpty()) return Optional.empty();
         // The cells this way stands in and goes through, kept from the light of its torches while it is the way (F-22c70).
         wayCells.clear();
@@ -5972,26 +5985,61 @@ final class PortalRunCampaign {
      */
     private final Set<Long> wayCells = new HashSet<>();
 
+    /** Whether the last {@link #buildRoute} came back empty only because that way is cooling down (F-25c6k1). */
+    private boolean routeCooling;
+
     /**
-     * A way toward {@code target} whose plans have come back hopeless: partial, and ending no nearer the target than the
-     * player has stood. {@code best} is the nearest it has stood (blocks), {@code failures} the hopeless plans in a row,
-     * {@code until} the world tick before which it is not planned again, and {@code near} the blocks round where it was
-     * judged ({@code at}), so a change there (its own dig or placement, or the world's) lets it be planned at once; a
-     * step to and fro changes nothing there.
+     * Whether the last way asked for came back empty only because it is cooling down after hopeless plans, not because
+     * there is none: a caller that gives a target up, or counts a failure, on an empty way keeps it instead (F-25c6k1).
+     */
+    boolean routeCooling() {
+        return routeCooling;
+    }
+
+    /**
+     * What a plan from here depends on besides the ground (F-25c6k1): the sealing blocks it may spend, whether edits are
+     * on, the tools it holds (what it can dig), and the cells set aside as blocked. A change to any is a new plan.
+     */
+    private record PlanInputs(int blocks, boolean edits, String tools, int blocked, String lastBlocked) { }
+
+    private PlanInputs planInputs(NativePlayerBody body, int blocks) {
+        var inventory = body.entity().getInventory();
+        var tools = new java.util.TreeSet<String>();
+        for (int s = 0; s < 36; s++) {
+            var item = inventory.getStack(s).getItem();
+            if (item instanceof net.minecraft.item.MiningToolItem) tools.add(Registries.ITEM.getId(item).getPath());
+        }
+        return new PlanInputs(blocks, policy != null && policy.autonomousEditsEnabled(), String.join(",", tools), blocked.size(),
+                blocked.isEmpty() ? "" : blocked.peekLast());
+    }
+
+    /**
+     * A way whose plans have come back hopeless (F-25c6k1): partial, and ending no nearer its target than the player has
+     * stood. Kept for one caller's way (its label and whether it must edit) toward a target within {@link #FUTILE_SAME},
+     * while the player stays within {@link #WAY_LEFT} of where it was first judged (further, it has left the way) and the plan's inputs are unchanged.
+     * {@code best} is the nearest it has stood (blocks), {@code failures} the hopeless plans in a row, {@code until} the
+     * world tick before which it is not planned again, and {@code near} the blocks round each cell it was judged from
+     * (read only round the player's own feet), so a change there lets it be planned at once.
      */
     private static final class Futile {
-        final BlockPos target;
+        final BlockPos target, from;
         final net.minecraft.registry.RegistryKey<net.minecraft.world.World> dimension;
+        final boolean needEdit;
+        final String label;
+        final PlanInputs inputs;
+        final Map<Long, Integer> near = new HashMap<>();
         double best;
         int failures;
         long until;
-        /** Where it was judged, and the blocks round there then. */
-        BlockPos at;
-        int near;
 
-        Futile(BlockPos target, net.minecraft.registry.RegistryKey<net.minecraft.world.World> dimension, double best) {
+        Futile(BlockPos target, BlockPos from, net.minecraft.registry.RegistryKey<net.minecraft.world.World> dimension, boolean needEdit,
+               String label, PlanInputs inputs, double best) {
             this.target = target.toImmutable();
+            this.from = from.toImmutable();
             this.dimension = dimension;
+            this.needEdit = needEdit;
+            this.label = label;
+            this.inputs = inputs;
             this.best = best;
         }
     }
@@ -6007,18 +6055,21 @@ final class PortalRunCampaign {
     private final java.util.ArrayDeque<Futile> futile = new java.util.ArrayDeque<>();
 
     /**
-     * The memo of the way toward {@code target}, kept up to date for where the player stands: forgotten once it has got
-     * on (stood {@link #FUTILE_GAIN} nearer than ever) or the blocks round where it was judged have changed; null when
-     * there is none.
+     * The memo of this way toward {@code target}, kept up to date for where the player stands; null when there is none.
+     * It is forgotten once the player has left it ({@link #WAY_LEFT}), has got on ({@link #FUTILE_GAIN} nearer than ever),
+     * the plan's inputs have changed, or the blocks round its feet differ from when it was judged from this cell.
      */
-    private Futile futile(ServerWorld world, BlockPos feet, BlockPos target) {
+    private Futile futile(ServerWorld world, BlockPos feet, BlockPos target, boolean needEdit, String label, PlanInputs inputs) {
         Futile memo = null;
         for (var m : futile) {
-            if (m.dimension == world.getRegistryKey() && Math.sqrt(m.target.getSquaredDistance(target)) <= FUTILE_SAME) { memo = m; break; }
+            if (m.dimension == world.getRegistryKey() && m.needEdit == needEdit && m.label.equals(label)
+                    && Math.sqrt(m.target.getSquaredDistance(target)) <= FUTILE_SAME) { memo = m; break; }
         }
         if (memo == null) return null;
-        double distance = Math.sqrt(feet.getSquaredDistance(target));
-        if (distance <= memo.best - FUTILE_GAIN || memo.at != null && near(world, memo.at) != memo.near) {
+        Integer judged = memo.near.get(feet.asLong());
+        if (Math.sqrt(memo.from.getSquaredDistance(feet)) > WAY_LEFT || !memo.inputs.equals(inputs)
+                || Math.sqrt(feet.getSquaredDistance(target)) <= memo.best - FUTILE_GAIN
+                || judged != null && judged != near(world, feet)) {
             futile.remove(memo);
             return null;
         }
@@ -6030,9 +6081,9 @@ final class PortalRunCampaign {
      * the way's cooldown (logged once as it starts); any other forgets it.
      */
     private void judgePlan(net.minecraft.server.network.ServerPlayerEntity player, ServerWorld world, BlockPos feet, BlockPos target,
-                           NativeRoutePlanner.Route route) {
+                           boolean needEdit, String label, PlanInputs inputs, NativeRoutePlanner.Route route) {
         double here = Math.sqrt(feet.getSquaredDistance(target));
-        var memo = futile(world, feet, target);
+        var memo = futile(world, feet, target, needEdit, label, inputs);
         double best = memo == null ? here : Math.min(memo.best, here);
         double end = route.steps().isEmpty() ? here : Math.sqrt(route.steps().getLast().to().getSquaredDistance(target));
         if (route.complete() || end < best - 1) {
@@ -6040,7 +6091,7 @@ final class PortalRunCampaign {
             return;
         }
         if (memo == null) {
-            memo = new Futile(target, world.getRegistryKey(), best);
+            memo = new Futile(target, feet, world.getRegistryKey(), needEdit, label, inputs, best);
             futile.addLast(memo);
             while (futile.size() > FUTILE_KEPT) futile.removeFirst();
         }
@@ -6048,18 +6099,20 @@ final class PortalRunCampaign {
         memo.failures++;
         long wait = Math.min((long) FUTILE_FIRST << Math.min(memo.failures - 1, 16), FUTILE_MAX);
         memo.until = world.getTime() + wait;
-        memo.at = feet.toImmutable();
-        memo.near = near(world, feet);
+        memo.near.put(feet.asLong(), near(world, feet));
         KindredMod.LOGGER.info("{} route toward {} futile (partial, no gain; ends {} blocks off, it has stood {} off) {} in a row: no plan for {} s",
                 player.getName().getString(), target.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", end),
                 String.format(java.util.Locale.ROOT, "%.1f", best), memo.failures, wait / 20);
     }
 
-    /** The blocks within two of {@code feet}, as one number: a change among them is a change to the way's start (125 reads). */
+    /**
+     * The blocks within two of the player's own {@code feet}, as one number: a change among them is a change to the way's
+     * start. Kinds, not states, so flowing water or lava (a level changing every tick) is no change (125 reads).
+     */
     private static int near(ServerWorld world, BlockPos feet) {
         int hash = 1;
         for (BlockPos at : BlockPos.iterate(feet.add(-2, -2, -2), feet.add(2, 2, 2))) {
-            hash = 31 * hash + net.minecraft.block.Block.getRawIdFromState(world.getBlockState(at));
+            hash = 31 * hash + Registries.BLOCK.getRawId(world.getBlockState(at).getBlock());
         }
         return hash;
     }
@@ -10385,6 +10438,8 @@ final class PortalRunCampaign {
             Optional<Task> way = buildRoute(body, at, cell -> cell.getSquaredDistance(at) <= 2 * 2, false,
                     "To where it last saw game at " + at.toShortString());
             if (way.isPresent()) return way;
+            // Cooling down after hopeless plans: where it saw game is kept for later (F-25c6k1).
+            if (routeCooling()) return Optional.empty();
             gameSeen.remove(back.getKey());
         }
         return Optional.empty();
