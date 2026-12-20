@@ -55,7 +55,9 @@ final class NativeBucketAction extends NativeRecordedAction {
     private InventoryEvidence before;
     private boolean halted, unknown, used;
     private int settleTicks;
-    private int filledBefore, pouredBefore;
+    private int filledBefore, pouredBefore, emptyBefore, waterBefore, lavaBefore;
+    /** A fill's source, as it was asked for: lava, else water (F-25c4bp2: the bucket gained must be of it). */
+    private boolean fillsLava;
     private Step result;
     private CompletableFuture<ActionRecord> flush;
 
@@ -75,6 +77,7 @@ final class NativeBucketAction extends NativeRecordedAction {
         var fluid = world.getFluidState(target);
         if (mode == Mode.FILL) {
             if (!fluid.isStill()) throw new IllegalArgumentException("Only a fluid source can fill a bucket");
+            fillsLava = fluid.isIn(FluidTags.LAVA);
             held = Items.BUCKET;
             if (fillAim().isEmpty()) throw new IllegalArgumentException("The fluid source is not in reach or sight");
         } else if (mode == Mode.POUR_LAVA) {
@@ -184,6 +187,9 @@ final class NativeBucketAction extends NativeRecordedAction {
             before = InventoryEvidence.capture(body);
             var inventory = body.entity().getInventory();
             filledBefore = ItemMoves.count(inventory, Items.WATER_BUCKET) + ItemMoves.count(inventory, Items.LAVA_BUCKET);
+            emptyBefore = ItemMoves.count(inventory, Items.BUCKET);
+            waterBefore = ItemMoves.count(inventory, Items.WATER_BUCKET);
+            lavaBefore = ItemMoves.count(inventory, Items.LAVA_BUCKET);
             pouredBefore = ItemMoves.count(inventory, mode == Mode.POUR_LAVA ? Items.LAVA_BUCKET : Items.WATER_BUCKET);
             admission = new ActionAdmission(ActionRecord.prepare(issuedLease.actionId(), issuedLease, "native_bucket",
                     mode + " at " + target.toShortString()), before.description(), writer, dispatch);
@@ -234,11 +240,47 @@ final class NativeBucketAction extends NativeRecordedAction {
         } else if (before.sameContents(body)) {
             admission.noEffect(before.description() + "; bucket unchanged", reason);
             result = Step.blocked(reason, true);
+        } else if (filledOnly()) {
+            // Settled by what it holds and what stands there (F-25c4bp2): one empty bucket given up and one filled bucket
+            // more, nothing else held gone. Its own use filled it, though the cell is a source again, as deep water fills a
+            // cell it is taken from, or the use took a neighbouring source on its way. In E-40 rung c's e40c8 (`2933f74`),
+            // 606 Kindred, in deep water digging gravel for flint, met this as it picked up a drop and was stopped for
+            // reconciliation for the last 216.5 game minutes of its run.
+            String said = "settled as filled: the cell a source again (refilled, or from a neighbouring source)";
+            KindredMod.LOGGER.info("{} bucket at {}: {}", body.entity().getName().getString(), target.toShortString(), said);
+            admission.verify(after.description() + "; " + mode + " at " + target.toShortString() + "; " + said, "Vanilla bucket use");
+            result = Step.completed(Map.of("bucket", mode.name().toLowerCase(java.util.Locale.ROOT), "target", target.toShortString()));
+        } else if (bucketsUnchanged() && before.onlyGained(body)) {
+            // Its buckets as they were and nothing held gone: the use took nothing, and what is new was picked up from the
+            // ground meanwhile, as the break settles it (F-25c4bp, F-25c4bp2).
+            String said = "settled as no effect: loose items picked up";
+            KindredMod.LOGGER.info("{} bucket at {}: {}", body.entity().getName().getString(), target.toShortString(), said);
+            admission.noEffect(after.description() + "; " + said, reason);
+            result = Step.blocked(reason + "; " + said, true);
         } else {
             unknown = true;
             admission.uncertain(reason + "; the inventory changed without the expected bucket outcome");
             result = Step.blocked("Bucket outcome requires reconciliation", true);
         }
+    }
+
+    /**
+     * A fill's own outcome by what it holds alone: this use made (not denied), one empty bucket given up and one bucket more
+     * of the target's own fluid (water from water, lava from lava), the other kind as before, nothing else held gone.
+     */
+    private boolean filledOnly() {
+        if (mode != Mode.FILL || !used) return false;
+        var inventory = body.entity().getInventory();
+        int water = ItemMoves.count(inventory, Items.WATER_BUCKET), lava = ItemMoves.count(inventory, Items.LAVA_BUCKET);
+        boolean gained = fillsLava ? lava == lavaBefore + 1 && water == waterBefore : water == waterBefore + 1 && lava == lavaBefore;
+        return gained && ItemMoves.count(inventory, Items.BUCKET) == emptyBefore - 1 && before.onlyGainedApart(body, Items.BUCKET, 1);
+    }
+
+    /** Its empty, water and lava buckets as many as before the use. */
+    private boolean bucketsUnchanged() {
+        var inventory = body.entity().getInventory();
+        return ItemMoves.count(inventory, Items.BUCKET) == emptyBefore && ItemMoves.count(inventory, Items.WATER_BUCKET) == waterBefore
+                && ItemMoves.count(inventory, Items.LAVA_BUCKET) == lavaBefore;
     }
 
     @Override boolean permits(NativePlayerBody.Intent intent, BlockPos requested) {

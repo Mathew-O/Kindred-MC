@@ -105,6 +105,25 @@ record InventoryEvidence(ItemStack[] stacks, String description) {
     }
 
     /**
+     * As {@link #onlyGained}, with up to {@code spent} of {@code item} set aside as given up: everything else held before is
+     * still held, at least as many of each (F-25c4bp2: an empty bucket given up as it filled, anything new picked up).
+     */
+    boolean onlyGainedApart(NativePlayerBody body, net.minecraft.item.Item item, int spent) {
+        var have = new java.util.HashMap<String, Integer>();
+        var inventory = body.entity().getInventory();
+        for (int i = 0; i < inventory.size(); i++) {
+            ItemStack stack = inventory.getStack(i);
+            if (!stack.isEmpty()) have.merge(key(stack), stack.getCount(), Integer::sum);
+        }
+        var held = new java.util.HashMap<String, Integer>();
+        for (ItemStack stack : stacks) if (!stack.isEmpty()) held.merge(key(stack), stack.getCount(), Integer::sum);
+        String apart = key(new ItemStack(item));
+        if (held.containsKey(apart)) held.put(apart, Math.max(0, held.get(apart) - spent));
+        for (var entry : held.entrySet()) if (have.getOrDefault(entry.getKey(), 0) < entry.getValue()) return false;
+        return true;
+    }
+
+    /**
      * An item as held, wear aside: armour struck while a block was being broken (staged dragon run 2, the dragon's
      * hits on iron armour mid-break) or a tool worn by a swing is the same item, not one lost and another gained. A
      * worn-out item that broke is gone from the count, and still counts as lost.
