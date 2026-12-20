@@ -12,7 +12,8 @@
       "dev.kindred.fabric.GameTestPacing"
     ],
     "fabric-gametest": [
-      "dev.kindred.fabric.NativeBackOffEdgeGameTests"
+      "dev.kindred.fabric.NativeBackOffEdgeGameTests",
+      "dev.kindred.fabric.NativeLedgeRepeatGameTests"
     ]
   },
   "depends": {
