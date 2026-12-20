@@ -60,12 +60,12 @@ public final class NativeOutingGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(t.heardBy(t.owner).stream().anyMatch(h -> h.text().startsWith("[Kindred] Echo: I found a lake not far off.")),
                         "Asked: " + t.heardBy(t.owner)))
                 .createAndAdd(() -> {
-                    NativeVoiceGameTests.Talk.waitFor(1_000);
+                    NativeVoiceGameTests.Talk.waitFor(f.runtime, 1_000);
                     context.assertTrue(f.player() != null && f.player().getBlockPos().getSquaredDistance(home[0]) <= 4, "Nothing moved before the yes");
                 })
                 .createAndAdd(() -> {
                     if (!done[1]) {
-                        NativeVoiceGameTests.Talk.waitFor(3_100);
+                        NativeVoiceGameTests.Talk.waitFor(f.runtime, 3_100);
                         f.runtime.chat(t.owner.getUuid(), "Echo, I'm in");
                         done[1] = true;
                     }
