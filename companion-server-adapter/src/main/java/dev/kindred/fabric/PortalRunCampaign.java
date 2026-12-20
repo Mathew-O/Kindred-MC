@@ -8532,6 +8532,24 @@ final class PortalRunCampaign {
         // reach there, the fight was broken off a second time (F-25c6i).
         if (hoglin != null && player.squaredDistanceTo(hoglin) <= HOGLIN_CLOSE * HOGLIN_CLOSE
                 && (!outOfReach(player, hoglin) || player.getAttacker() == hoglin)) return true;
+        // Held through its own toss: its blow throws the player from the fight's two or three blocks to just past
+        // HOGLIN_CLOSE, so the line between fighting and breaking off fell inside the toss, and the toss flipped it. In CI on
+        // main 8d5c60d2 and 3b8b38c7 the fixture's player, struck from 5 to 2.8 health two off, landed 4.1 off, the fight was
+        // broken off "Badly hurt", given again as the hoglin closed, and broken off again at 0.6 (F-25c6i1). So a fight with
+        // it already under way within HOGLIN_CLOSE when its blow landed is held through the toss: within HOGLIN_TOSS_HOLD,
+        // for the five seconds vanilla keeps it as the player's attacker. The hold ends the moment it is farther, or five
+        // seconds after the blow. A blow with no such fight under way (struck walking or climbing) is not held.
+        if (hoglin != null && player.getAttacker() == hoglin && hoglin.getUuid().equals(tossFoe)
+                && player.age - player.getLastAttackedTime() <= HOGLIN_TOSS_HOLD_TICKS
+                && tossFoeAt >= player.getServerWorld().getServer().getTicks() - (player.age - player.getLastAttackedTime()) - TOSS_FOUGHT_GAP
+                && player.squaredDistanceTo(hoglin) <= HOGLIN_TOSS_HOLD * HOGLIN_TOSS_HOLD) {
+            if (tossHoldTold != player.getLastAttackedTime() && player.squaredDistanceTo(hoglin) > HOGLIN_CLOSE * HOGLIN_CLOSE) {
+                tossHoldTold = player.getLastAttackedTime();
+                KindredMod.LOGGER.info("F-25c6i1: {} held to fight through the hoglin's toss, the hoglin {} off, at {} health",
+                        player.getName().getString(), String.format("%.1f", player.distanceTo(hoglin)), String.format("%.1f", player.getHealth()));
+            }
+            return true;
+        }
         // Backing off from it has already gained nothing (A1): as good as no way off.
         return onFootInReach(player) != null && (lastTick < backOffGainlessUntil || backOffEndedAt > Long.MIN_VALUE
                 && lastTick - backOffEndedAt <= GAINLESS_CATCH || backOff(player).isEmpty());
@@ -8602,6 +8620,22 @@ final class PortalRunCampaign {
     static final double HOGLIN_REACH_ABOVE = 2.0;
     /** A hoglin this near has no time left for a pillar: it is fought. */
     static final double HOGLIN_CLOSE = 4.0;
+    /**
+     * How far a hoglin's toss throws a player it struck in a fight, with a margin: within it, the fight is held through the
+     * toss (F-25c6i1). Measured on main 23882534 (NativeHoglinFlipGameTests ×10): 24 tosses from blows 1.3 to 2.6 off threw the player at most
+     * 2.1 to 5.4 off, one 6.8; every break-off fell at 4.00 to 4.39. 5.5 holds all but that one, which breaks off once and
+     * goes up as the hoglin flip's six-off case does.
+     */
+    static final double HOGLIN_TOSS_HOLD = 5.5;
+    /** How long after the hoglin's blow the hold lasts: vanilla keeps a player's attacker this long. */
+    static final int HOGLIN_TOSS_HOLD_TICKS = 100;
+    /** How near the blow the fight with it was last seen within HOGLIN_CLOSE for the blow to count as landed in that fight. */
+    static final int TOSS_FOUGHT_GAP = 10;
+    /** The hoglin last fought within HOGLIN_CLOSE ({@link #stopFor}), and when, in server ticks (a respawned body starts its age again): what the toss hold holds (F-25c6i1). */
+    private java.util.UUID tossFoe;
+    private long tossFoeAt = Long.MIN_VALUE / 2;
+    /** The blow whose hold was last told, so it is told once a blow. */
+    private int tossHoldTold = Integer.MIN_VALUE;
     /** Up out of a hoglin's reach this long with it in reach below, the player strikes it from there. */
     static final long TREED_TICKS = 600;
     /** Up there this long with a hoglin near but not after it, or after it from beyond strike reach (F-25c6f), the player goes on with its work. */
@@ -10227,6 +10261,14 @@ final class PortalRunCampaign {
         // was cancelled every tick for one, and the boat drifted).
         if ("native_row".equals(running.skill()) || "native_boat".equals(running.skill())) return null;
         if (running.label().startsWith("Fight") || running.label().startsWith("Close in")) {
+            // A hoglin fight under way within HOGLIN_CLOSE: a blow it lands now is held through its toss (cornered(), F-25c6i1).
+            if (running.label().startsWith("Fight hoglin") || running.label().startsWith("Fight zoglin")) {
+                var fought = hoglinAfter(player);
+                if (fought != null && player.squaredDistanceTo(fought) <= HOGLIN_CLOSE * HOGLIN_CLOSE) {
+                    tossFoe = fought.getUuid();
+                    tossFoeAt = player.getServerWorld().getServer().getTicks();
+                }
+            }
             // Worn down mid-fight: break it off, as a player does, so backing off or taking cover can take over.
             // The same line below which the goal never starts a fight. Not a creeper faced behind a shield, though:
             // running from its blast is worse than taking it on the shield.
