@@ -12151,6 +12151,8 @@ final class PlayerRuntime {
         BlockPos stop;
         boolean stopLooked;
         int stopTakes;
+        /** Walks onto a cell beside the line's stop it had in reach but out of sight, told once (F-22c30a). */
+        int stopBesideTold;
         /** The boat that holds a villager that strolls (its AI on) while the line is laid, and the boats put down for it. */
         UUID boatId;
         int boatTries;
@@ -13249,6 +13251,24 @@ final class PlayerRuntime {
                         }
                         var take = bringTask(entry, "take back the stop");
                         if (!reaches(player, b.stop)) return List.of(goNear(take, b.stop));
+                        // In reach but out of the break's sight, as the break itself judges it (TIDY's rails are judged so): onto a
+                        // free cell beside the stop, nearest first, and broken from there. Judged by reach alone, the walk to it on
+                        // #547's CI re-run ended with a cobblestone between the eyes and the stop; the break was refused three times
+                        // and the bring given up "unbridge went wrong three times over" (F-22c30a).
+                        if (!body.miningEligible(b.stop)) {
+                            BlockPos beside = null;
+                            for (var d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+                                var by = b.stop.offset(d);
+                                if (!world.getBlockState(by).getCollisionShape(world, by).isEmpty() || !world.getBlockState(by.up()).getCollisionShape(world, by.up()).isEmpty()
+                                        || !world.getBlockState(by.down()).isSideSolidFullSquare(world, by.down(), net.minecraft.util.math.Direction.UP)) continue;
+                                if (beside == null || player.getBlockPos().getSquaredDistance(by) < player.getBlockPos().getSquaredDistance(beside)) beside = by;
+                            }
+                            if (beside != null && !player.getBlockPos().equals(beside)) {
+                                if (b.stopBesideTold++ == 0) KindredMod.LOGGER.info("F-22c30a: {} bringing: the line's stop at {} in reach but out of sight from {}; to {} beside it",
+                                        entry.data.displayName(), b.stop.toShortString(), player.getBlockPos().toShortString(), beside.toShortString());
+                                return List.of(standAt(take, beside));
+                            }
+                        }
                         return List.of(breakAt(take, b.stop));
                     }
                 }
