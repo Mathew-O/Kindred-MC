@@ -1623,9 +1623,10 @@ final class StrongholdLeg {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        var on = campaign.knowledge().best(world, WorldKnowledge.Kind.STONE_BRICK, b -> Math.abs(Math.sqrt(b.getSquaredDistance(feet)) - 16),
-                b -> !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b)
-                        && world.getBlockState(b.up()).isAir() && world.getBlockState(b.up(2)).isAir());
+        // F-25c6n3: room over a brick counts only as seen open from its eyes ({@link #seenOpenOver}), never read from the world.
+        var on = seenOpenOver(player, keep -> campaign.knowledge().best(world, WorldKnowledge.Kind.STONE_BRICK,
+                b -> Math.abs(Math.sqrt(b.getSquaredDistance(feet)) - 16),
+                b -> keep.test(b) && !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b)), 2);
         if (on.isPresent()) {
             visited.add(cell(on.get()));
             return Optional.of(PortalRunCampaign.go(on.get().up(), 2, true, "Explore the stronghold for the portal room"));
