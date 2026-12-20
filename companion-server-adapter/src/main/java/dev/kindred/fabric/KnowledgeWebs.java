@@ -133,13 +133,6 @@ final class KnowledgeWebs implements KindredWire.Knowledge {
         return n;
     }
 
-    /** How many relations the players' own records hold in all, and about how many bytes (F-32b1's cost line). */
-    String recordsSize() {
-        long facts = 0, size = 0;
-        for (var w : records.values()) { facts += w.size(); size += bytes(w); }
-        return records.size() + " records, " + facts + " facts, about " + size / 1024 + " kB";
-    }
-
     /** How many of the players' old files' facts were added to their webs since start. */
     long oldAdded() { return oldAdded; }
 
