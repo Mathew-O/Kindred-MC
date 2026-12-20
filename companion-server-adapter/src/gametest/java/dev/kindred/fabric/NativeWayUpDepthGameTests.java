@@ -29,6 +29,8 @@ import net.minecraft.util.math.Vec3d;
 public final class NativeWayUpDepthGameTests implements FabricGameTest {
     /** How far its way in came down from open sky, and how high the unseen hill rises over the tunnel's roof. */
     static final int DOWN = 4, MOUNTAIN = 14;
+    /** Ticks it waits once the ground is set, for the sky light to settle. */
+    static final int SETTLE = 60;
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "wayUpDepthDeep", tickLimit = 400)
     public void deepInUnderAHillItNeverSawItsDepthIsTheWayItCameDown(TestContext context) {
@@ -43,6 +45,8 @@ public final class NativeWayUpDepthGameTests implements FabricGameTest {
     private static void run(TestContext context, int steps, boolean back) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 300);
         BlockPos e = context.getAbsolutePos(new BlockPos(8, 14, 40));
+        List<BlockPos> way = new ArrayList<>();
+        long[] built = {-1};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Delver"))
@@ -58,7 +62,7 @@ public final class NativeWayUpDepthGameTests implements FabricGameTest {
                         world.setBlockState(e.add(x, y, z), Blocks.AIR.getDefaultState());
                     for (int x = 1; x <= DOWN; x++) for (int y = -x; y <= -x + 1; y++) world.setBlockState(e.add(x, y, 0), Blocks.AIR.getDefaultState());
                     for (int x = 1; x <= DOWN; x++) world.setBlockState(e.add(x, 0, 0).up(-x + 2), Blocks.STONE.getDefaultState());
-                    var way = new ArrayList<BlockPos>(List.of(e));
+                    way.add(e);
                     for (int x = 1; x <= DOWN; x++) way.add(e.add(x, -x, 0));
                     for (int x = DOWN + 1; way.size() <= steps; x++) {
                         BlockPos cell = e.add(x, -DOWN, 0);
@@ -66,8 +70,15 @@ public final class NativeWayUpDepthGameTests implements FabricGameTest {
                         world.setBlockState(cell.up(), Blocks.AIR.getDefaultState());
                         way.add(cell);
                     }
-                    BlockPos feet = way.getLast();
                     world.setTimeOfDay(1_000);
+                    built[0] = context.getTick();
+                })
+                // The light settles before it is asked: whether a cell is under open sky is its sky light, which lags a
+                // block set on the same tick.
+                .createAndAdd(() -> context.assertTrue(context.getTick() - built[0] >= SETTLE, "The light settling"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    BlockPos feet = way.getLast();
                     var player = f.player();
                     player.getInventory().setStack(0, new ItemStack(Items.IRON_PICKAXE));
                     player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, -90, 10);
@@ -79,8 +90,8 @@ public final class NativeWayUpDepthGameTests implements FabricGameTest {
                     String label = up.map(PortalRunCampaign.Task::label).orElse("none");
                     boolean walkedBack = label.endsWith(": back the way it came");
                     int top = world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, feet.getX(), feet.getZ());
-                    KindredMod.LOGGER.info("Way-up depth fixture ({} steps back, came down {}, the unseen ground over it {} up): {}",
-                            way.size() - 1, DOWN, top - feet.getY(), label);
+                    KindredMod.LOGGER.info("Way-up depth fixture ({} steps back, came down {}, the unseen ground over it {} up): {}; the staircase's refusal, if any: {}",
+                            way.size() - 1, DOWN, top - feet.getY(), label, campaign.digRefusal());
                     context.assertTrue(up.isPresent(), "A way up");
                     context.assertTrue(walkedBack == back, (back ? "The walk back first, " : "The staircase first, not the walk back the unseen hill made cheaper, ")
                             + (way.size() - 1) + " steps back, came down " + DOWN + ": " + label);
