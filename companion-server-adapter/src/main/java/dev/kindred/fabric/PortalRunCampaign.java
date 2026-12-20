@@ -5443,6 +5443,18 @@ final class PortalRunCampaign {
             exploreHeading = headings[Math.floorMod(exploreFailures + (int) (player.getUuid().getLeastSignificantBits() & 3), 4)];
         }
         BlockPos anchor = exploreAnchor(player, player.getBlockPos());
+        // F-25c6l3d: under threat (the back-off's own test), a walk that would stop at an edge is refused; when every
+        // heading has been, a wait is held for EXPLORE_EDGE_HOLD ticks rather than the goal turning each tick.
+        boolean threatened = !Threats.in(world, player.getBoundingBox().expand(16, 6, 16),
+                mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "explore edge").isEmpty();
+        if (!threatened) {
+            exploreHoldUntil = -1;
+            exploreRefused.clear();
+            exploreAllRefusedTold = false;
+        }
+        if (threatened && lastTick < exploreHoldUntil) {
+            return Optional.of(new Task("native_wait", Map.of("seconds", "1"), EXPLORE_EDGE_HOLD_LABEL));
+        }
         // The ground ahead as it sees it from where it stands (F-35m): a top out of its sight gives the walk its own height,
         // for the route to find the way, as under the ground; the heightmap of a column it cannot see is never used.
         var looks = WorldKnowledge.looks(player, 8);
@@ -5461,7 +5473,7 @@ final class PortalRunCampaign {
             if (blocked(target) || unreachable(target)) continue;
             // F-25c6l3d: judged by where its walk would stop, not by the target's column. A walk that would stop at an
             // edge over lava, the void or a drop past a safe one leaves the player standing on that edge.
-            String edge = walkStopsAtEdge(player, exploreHeading, target);
+            String edge = threatened ? walkStopsAtEdge(player, exploreHeading, target) : null;
             if (edge != null) {
                 if (exploreRefused.add(exploreHeading)) {
                     KindredMod.LOGGER.info("{} explore {} for {} refused: its walk would stop {} (F-25c6l3d)",
@@ -5473,13 +5485,27 @@ final class PortalRunCampaign {
             exploreAllRefusedTold = false;
             return Optional.of(go(target, 3, true, "Explore " + exploreHeading.asString() + " for " + what));
         }
-        if (exploreRefused.size() == 4 && !exploreAllRefusedTold) {
-            exploreAllRefusedTold = true;
-            KindredMod.LOGGER.info("{} explore for {}: every heading refused, its walks would stop at an edge; no explore (F-25c6l3d)",
-                    player.getName().getString(), what);
+        if (threatened && exploreRefused.size() == 4) {
+            if (!exploreAllRefusedTold) {
+                exploreAllRefusedTold = true;
+                KindredMod.LOGGER.info("{} explore for {}: no explore clear of an edge while under threat; holds a wait for {} ticks (F-25c6l3d)",
+                        player.getName().getString(), what, EXPLORE_EDGE_HOLD);
+            }
+            exploreHoldUntil = lastTick + EXPLORE_EDGE_HOLD;
+            return Optional.of(new Task("native_wait", Map.of("seconds", "1"), EXPLORE_EDGE_HOLD_LABEL));
         }
         return Optional.empty();
     }
+
+    /**
+     * How long, in ticks, a player under threat with no explore clear of an edge holds a wait (F-25c6l3d): five seconds,
+     * long enough for the fight or the back-off (which come before the goal's steps) to take it up, or the threat to go,
+     * where turning between the goal's other steps every tick had it walk back the way it came and wait by turns, 20 times a
+     * second.
+     */
+    static final int EXPLORE_EDGE_HOLD = 100;
+    static final String EXPLORE_EDGE_HOLD_LABEL = "Hold: no explore clear of an edge while under threat";
+    private long exploreHoldUntil = -1;
 
     /** The headings refused this explore for where their walks would stop, each told once (F-25c6l3d). */
     private final java.util.EnumSet<Direction> exploreRefused = java.util.EnumSet.noneOf(Direction.class);

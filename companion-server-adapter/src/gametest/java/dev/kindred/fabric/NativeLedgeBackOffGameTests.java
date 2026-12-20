@@ -208,8 +208,26 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         run(context, "Deadend", EntityType.ZOMBIE, Stand.DEADEND, 5);
     }
 
+    /**
+     * In plain terms: on a small island over lava with no hostile mob near, the badly hurt player still explores as before,
+     * walking off its middle.
+     *
+     * Technical: F-25c6l3d's guard. STAGED: netherrack seven by seven (x, z -3..3) over the lava pool, no hostile mob (a
+     * chicken stands in for the case's mob, which threatens nothing); health 5. Fails if an explore is refused for where its
+     * walk would stop, or if the player never goes 2 blocks from the island's middle.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "ledgeIslandNoThreat", tickLimit = 1200)
+    public void onAnIslandOverLavaWithNoThreatItStillExplores(TestContext context) {
+        run(context, "Islander", EntityType.CHICKEN, Stand.ISLAND, 5);
+    }
+
+    /** A failure message within GameTest's 1024 characters: its start kept, the rest cut and said so. */
+    static String cap(String message) {
+        return message.length() <= 1000 ? message : message.substring(0, 980) + " ... (cut, " + message.length() + " chars)";
+    }
+
     /** The ground each case stands on: see {@link #stand}. */
-    enum Stand { LEDGE, FLOOR, BRIDGE, CATWALK, OPEN, PASTMOB, BRIDGE5, DEADEND }
+    enum Stand { LEDGE, FLOOR, BRIDGE, CATWALK, OPEN, PASTMOB, BRIDGE5, DEADEND, ISLAND }
 
     static void run(TestContext context, String name, EntityType<? extends MobEntity> type, Stand ground, int health) {
         boolean drop = ground != Stand.OPEN;
@@ -228,6 +246,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         double[] backOff = {0, 0, 0, 0, -1};
         boolean[] backingOff = {false};
         double[] lastAt = {Double.NaN, Double.NaN};
+        double[] farthest = {0};
         // What an explore costs, and whether the planner keeps to the checked line (F-25c6l3a): blocks walked exploring;
         // explores checked; those whose walk left the checked line by more than a cell within its 8 cells; the line now.
         double[] explore = {0, 0, 0};
@@ -315,6 +334,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                                 if (along > 8) line[0] = Double.NaN;
                             }
                             backingOff[0] = backing;
+                            farthest[0] = Math.max(farthest[0], Math.hypot(pl.getX() - p[0].getX() - 0.5, pl.getZ() - p[0].getZ() - 0.5));
                             lastAt[0] = pl.getX();
                             lastAt[1] = pl.getZ();
                             if (fighting && backOff[4] < 0) backOff[4] = pl.getHealth();
@@ -355,6 +375,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                             case PASTMOB -> pl.getX() >= p[0].getX() + 1.0 || (pl.getX() >= p[0].getX() - 3.0 ? sideways > 1.8 : sideways > 6.8);
                             case BRIDGE5 -> sideways > 2.8;
                             case DEADEND -> pl.getX() >= p[0].getX() + 4.0 || sideways > 1.8;
+                            case ISLAND -> false;
                             default -> false;
                         };
                         boolean fell = here && pl.getY() < p[0].getY() - 0.6;
@@ -425,9 +446,13 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     // Any step off the ledge is the failure: past its end the fall to the lava is certain.
                     // Past the mob, the fall is not this case's question: only that no walk goes through it to the clear ground.
-                    if (ground != Stand.PASTMOB) context.assertTrue(off[0] == null, name + " went " + off[0] + "; steps " + steps);
+                    if (ground != Stand.PASTMOB) context.assertTrue(off[0] == null, cap(name + " went " + off[0] + "; steps " + steps));
+                    if (ground == Stand.ISLAND) {
+                        context.assertTrue(steps.stream().noneMatch(l -> l.contains("(F-25c6l3d)")), cap(name + " refused an explore with no threat: " + steps));
+                        context.assertTrue(farthest[0] >= 2.0, cap(name + " stayed in the island's middle (" + String.format("%.1f", farthest[0]) + " at most): " + steps));
+                    }
                     if (ground == Stand.PASTMOB || ground == Stand.BRIDGE5) context.assertTrue(steps.stream().noneMatch(l -> l.contains("To clear ground")),
-                            name + " walked for clear ground: " + steps);
+                            cap(name + " walked for clear ground: " + steps));
                     context.assertTrue(ticks[0] >= 400, "Watched " + ticks[0] + " of 400 ticks");
                 })
                 .createAndAdd(() -> {
@@ -456,7 +481,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
      * to x 8, the lava below it all round; BRIDGE, one wide (z 0) from x -8 to 8; CATWALK, the ledge with a bridge one wide
      * carried on from x 1 to 8; OPEN, x -20..20 by z -12..12, walled round three high in bedrock, and no lava; PASTMOB,
      * a ledge three wide (x -3..0) joined to ground thirteen wide (x -9..-4); BRIDGE5, nether bricks five wide (z -2..2)
-     * from x -8 to 8; DEADEND, three wide (z -1..1) from x -8 to 3, nothing past it.
+     * from x -8 to 8; DEADEND, three wide (z -1..1) from x -8 to 3, nothing past it; ISLAND, seven by seven (x, z -3..3).
      */
     private static void stand(TestContext context, BlockPos p, Stand ground) {
         var world = context.getWorld();
@@ -473,6 +498,7 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                 case PASTMOB -> dx >= -3 && dx <= 0 && Math.abs(dz) <= 1 || dx >= -9 && dx <= -4 && Math.abs(dz) <= 6;
                 case BRIDGE5 -> Math.abs(dz) <= 2 && Math.abs(dx) <= 8;
                 case DEADEND -> Math.abs(dz) <= 1 && dx >= -8 && dx <= 3;
+                case ISLAND -> Math.abs(dz) <= 3 && Math.abs(dx) <= 3;
                 case BRIDGE -> dz == 0 && Math.abs(dx) <= 8;
                 case CATWALK -> dx >= -8 && (dx <= 0 ? Math.abs(dz) <= 1 : dz == 0 && dx <= 8);
             };
