@@ -151,6 +151,10 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 
 - [F-25c6m](evidence/F-25c6m.md): `NativeBlazeReachGameTests` (STAGED, a closed brick hall at Y 80) ×10: main far 0 of 10, near 10 of 10; after 10 of 10 both. The 15 Stronghold, Nether, Blaze, Fight and Portal classes 127 of 127 ×3. The corpus gate passes (11 cleared). The death bar is over on lava, fall and other by one each, in scenes where the changed lines never acted (no blaze fight asked in the gate): the bar met by the by-step table (the lead, 2026-12-20). The gate shows only that nothing else changed; the change's evidence is the fixture.
 
+## The stronghold's walk to a brick takes room over it only as seen open (F-25c6n3) — 20 December 2026 (`claude/movement-1220-findroom-seen`)
+
+- [F-25c6n3](evidence/F-25c6n3.md): `NativeStrongholdRoomSeenGameTests` (STAGED, a stone-brick room whose roof has unseen room over it): main's code fails 10 of 10, the change 0 of 10; 20 classes 147 of 147 ×3; no gate, the corpus playing no portal-room stage.
+
 ## The blaze and enderman searches take room over a block only as seen open (F-25c6n2) — 20 December 2026 (`claude/movement-1220-seekblaze-seen`)
 
 - [F-25c6n2](evidence/F-25c6n2.md): `NativeBlazeSeekSeenGameTests` (STAGED, a brick room whose roof has unseen room over it): main's code fails 9 of 10, the change 0 of 10; 17 classes 129 of 129 ×3; no gate, the corpus playing none of the End goal's Nether stages.
@@ -158,6 +162,10 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 ## The fortress-walk fixture sees its wall and is sealed (F-25c6n4) — 20 December 2026 (`claude/movement-1220-fortwalk-sealed`)
 
 - [F-25c6n4](evidence/F-25c6n4.md): gametest only; the wall at x 30, a bedrock shell kept and put back, a not-tested assertion; before F-25c6n 8 of 10 fail (4 turns, 4 not tested), main with it 0 of 10.
+
+## The gate death counter counts what died in the run (F-27a8) — 20 December 2026 (`claude/movement-1220-death-count`)
+
+- [F-27a8](evidence/F-27a8.md): tooling only; `tools/corpus/death_count.py` prints recorded and actual kinds; `test_death_count.py` 6 of 6; main `8d5faef8` re-counted (59 scenes differ), caps from its actual counts proposed.
 
 ## The walk to a fortress it saw aims at a cell it saw open (F-25c6n) — 20 December 2026 (`claude/movement-1220-fortress-walk-fix`)
 
@@ -317,6 +325,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 - [F-22c84b](evidence/F-22c84b.md) (2026-11-21, test-only, diagnostic): short of dirt, the bring's last check names the dirt standing in its ground and what Hal holds; its own test passes, the check unchanged.
 - [F-22c89](evidence/F-22c89.md) (2026-11-16, test-only): the told-trees strip laid flush with the floor beside it; Dune set down 31 off its edge, ticks to wood at or above 3000 in 5 of 10 on the old strip, 0 of 10 flush (p = 0.016); the behaviour filed as F-22c90.
 - [F-22c90](evidence/F-22c90.md) (2026-12-19, a notch at a soft bank): with no pickaxe, under open sky, beside a two-high bank whose top block is soft and has no sand or gravel on it, it cuts that block by hand and steps up before walking back, and once up the rise it is stranded no longer; read from the cells beside it, no heightmap. The staged raised-strip case 0 of 10 at or above 3000 ticks against main's 6 of 10 (p = 0.0054, criterion stated before the runs); the sand-rim control never in a block in 22 copies; 11 related classes 120 of 120 ×3; build green; corpus gate 22 flagged, none with a notch line, the zombie and fall excess ruled not caused (no notch line within 64 blocks of any of those deaths). Its heightmap depth read in the pickaxe branch filed as F-22c135.
+- [F-32b1](evidence/F-32b1.md) (2026-12-20, the ledger and atlas written through): each AI player's peer ledger and atlas kept as one relation per thing they hold in its own record at each save; a repeat changes nothing; read by nothing in play until F-32b2, so nothing said changes. `WebAtlasTest` 4 and `WebLedgerTest` 3 (an atlas and ledger rebuilt from the web answer every reader as the live ones); `NativeWireGameTests` with the hunter's ledger written through 3 of 3; narrowed set 49 of 49 ×3; build green; 11 game days of a seeded Factions run: 2,230 facts, about 868 kB for three players, 4.2 markers a game hour.
 - [F-22c94](evidence/F-22c94.md) (2026-11-16, obsidian): the obsidian in its lava's hole is not set aside while its site is in use or its cell wet, and a drop of the player's own break is known out of sight (F-22c94a); the staged fixture 1 of 6 on main, 3 of 3 with both; the corpus gate 291 of 458, 5 flagged, all cleared.
 - [F-22c99](evidence/F-22c99.md) (2026-11-16, test-only): a bring check out of play as its test ends names what it last found not yet so, not only "Hal still in play"; the staged check 0 of 3 before, 3 of 3 after.
 - [F-22c98b](evidence/F-22c98b.md) (2026-11-16, bring): a given-up bring puts its hall's door back, the walks to its cart's item counted on their own; the staged give-up 0 of 3 before, 3 of 3 after; the corpus gate 292 of 459, 3 flagged, all cleared.

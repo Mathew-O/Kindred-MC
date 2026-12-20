@@ -169,9 +169,18 @@ final class PeerRadio {
         return Optional.ofNullable(lastUpdates.get(id));
     }
 
+    /** Each ledger as it is saved, written through into its player's own record as well (F-32b1); none until set. */
+    private java.util.function.BiConsumer<UUID, PeerLedger.Snapshot> writtenThrough;
+
+    void writeThrough(java.util.function.BiConsumer<UUID, PeerLedger.Snapshot> sink) { writtenThrough = sink; }
+
     /** Every ledger written, as it is now. */
     void saveAll() {
-        for (var entry : ledgers.entrySet()) store.savePeers(entry.getKey(), names.getOrDefault(entry.getKey(), entry.getKey().toString()), entry.getValue().snapshot());
+        for (var entry : ledgers.entrySet()) {
+            var snapshot = entry.getValue().snapshot();
+            store.savePeers(entry.getKey(), names.getOrDefault(entry.getKey(), entry.getKey().toString()), snapshot);
+            if (writtenThrough != null) writtenThrough.accept(entry.getKey(), snapshot);
+        }
         for (var entry : rapports.entrySet()) store.saveRapport(entry.getKey(), names.getOrDefault(entry.getKey(), entry.getKey().toString()), entry.getValue().snapshot());
     }
 
