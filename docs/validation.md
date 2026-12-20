@@ -135,6 +135,10 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 
 - [M-06k10](evidence/M-06k10.md): what a player sees shown unchanged. `SightExposedEquivalenceTest` (1,271,808 comparisons against the rule as it was) 2 of 2. `NativeSightFaceGameTests` (real blocks, 4,968 cell-kinds) 3 of 3. `SightTest` and `DiggerTest` pass. The related water and faction classes 18 of 18 ×3. No corpus gate, by the lead's ruling, exposure being unchanged. Spark re-read, seed 101, 8 players, bases off: mean tick 38.0 → 29.4 ms against main `af18c3c6`, one run a side.
 
+## A blaze over open lava is not closed on to the rim nor fought from it (F-25c6m2) — 20 December 2026 (`claude/f25c6m2-blaze-lava-rim-1220`)
+
+- [F-25c6m2](evidence/F-25c6m2.md): `NativeBlazeLavaRimGameTests` (STAGED) ×10: LAVA 0 of 10 on #567's code, 10 of 10 after; GROUND 10 of 10 both. The 16 Stronghold, Nether, Blaze, Fight and Portal classes 129/128/129 (the miss intermittent). The corpus gate's one confirmed scene cleared by the lead (main fails it alike; no changed line acting); the death bar met by the by-step table. After main `d1978ea9` (F-25c6m5's `NetherHall`): the fixture builds with `NetherHall.build` at the arrival height; LavaRim ×10 is 10 of 10 for each case; the 22 Nether-side classes 146, 146 and 145 of 146. The miss is `NativeFortressWalkGameTests`, which went 8 of 10 alone on the branch and 10 of 10 on main; it saw no blaze in any run, so the change never ran there.
+
 ## A Nether fixture's hall is built where its player came out and put back (F-25c6m5) — 20 December 2026 (`claude/movement-1220-blazereach-isolation`)
 
 - [F-25c6m5](evidence/F-25c6m5.md): gametest only; `NetherHall` builds at the arrival height, clears the arrival portal, puts everything back; main's leftover hall reproduced by staging (2 of 2); BlazeReach and Stronghold ×5, 35 of 35.
