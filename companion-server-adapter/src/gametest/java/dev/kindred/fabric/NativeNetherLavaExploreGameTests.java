@@ -63,6 +63,75 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
         run(context, "Lavashore", NativeNetherLavaExploreGameTests::shore);
     }
 
+    /** Health it is left on, as after RUNNER 2's fall of 13 off its made way: less than the fire's 15 will take. */
+    static final float LOW_HEALTH = 10;
+    /** The fire it carries out of the lava, in ticks: a body touching lava is set alight for 15 seconds. */
+    static final int FIRE_TICKS = 300;
+
+    /**
+     * F-25c6n5, the burn, STAGED: as RUNNER 2's run 2 on b05fe5d1 ended. Through the portal as above, then in a closed
+     * netherrack room ({@link NetherHall}, reach 4, kept and put back) it is left on {@value #LOW_HEALTH} health, hunger 17,
+     * 16 bread in its hotbar, set alight for {@value #FIRE_TICKS} ticks (STAGED), out of the lava, with no water anywhere
+     * (the Nether boils it away). A player there eats: bread takes it to full food with saturation, which heals faster
+     * than the fire burns. Fails if it dies within {@value #BURN_WATCH} ticks. Logs its tasks, its lowest health and
+     * whether it ate.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherLavaBurn", tickLimit = 3000)
+    public void alightOutOfTheLavaOnLowHealthInTheNetherItEatsAndOutlastsTheFire(TestContext context) {
+        String name = "Lavaburn";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        List<String> steps = watch(context, name);
+        long[] set = {-1};
+        float[] lowest = {99};
+        boolean[] logged = {false};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    NativeStrongholdGameTests.litPortal(context);
+                    var player = f.player();
+                    BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
+                    player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
+                        "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    NetherHall.build(context, player, 4, 4, 1, Blocks.NETHERRACK.getDefaultState(), null, false);
+                    player.setHealth(LOW_HEALTH);
+                    player.getHungerManager().setFoodLevel(17);
+                    player.getHungerManager().setSaturationLevel(0);
+                    player.setFireTicks(FIRE_TICKS);
+                    set[0] = context.getTick();
+                    context.runAtEveryTick(() -> {
+                        var pl = f.player();
+                        if (pl != null && pl.isAlive()) lowest[0] = Math.min(lowest[0], pl.getHealth());
+                    });
+                })
+                .createAndAdd(() -> {
+                    var pl = f.player();
+                    boolean died = steps.stream().anyMatch(l -> l.startsWith(name + " died at "));
+                    if (!died && context.getTick() - set[0] < BURN_WATCH) throw new net.minecraft.test.GameTestException("Watching the burn");
+                    long ate = steps.stream().filter(l -> l.contains(name + " native_eat COMPLETED")).count();
+                    long retreats = steps.stream().filter(l -> l.contains(name + " native_retreat COMPLETED")).count();
+                    if (!logged[0]) KindredMod.LOGGER.info("Nether lava burn ({}): died {}, lowest health {}, ate {}, retreats {}, health now {}, fire ticks {}",
+                            name, died, lowest[0], ate, retreats, pl == null ? -1 : pl.getHealth(), pl == null ? -1 : pl.getFireTicks());
+                    logged[0] = true;
+                    context.assertTrue(!died, GameTestMessages.cap(name + " burned to death out of the lava: ate " + ate + ", retreats "
+                            + retreats + "; " + steps.stream().filter(l -> l.contains("died at")).toList()));
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /** Ticks the burn is watched for: past the fire's 300. */
+    static final int BURN_WATCH = 500;
+
     private static void run(TestContext context, String name, NetherHall.Fill fill) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> steps = watch(context, name);
@@ -169,7 +238,7 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
         var appender = new AbstractAppender("netherLavaExplore", null, null, true, Property.EMPTY_ARRAY) {
             @Override public void append(LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
-                if (line.startsWith(name + " goal at ") || line.startsWith(name + " died at ")) steps.add(line);
+                if (line.startsWith(name + " goal at ") || line.startsWith(name + " died at ") || line.startsWith(name + " native_")) steps.add(line);
             }
         };
         var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);
