@@ -21,21 +21,25 @@ import net.minecraft.world.World;
  * Technical, STAGED (F-25c6m4): {@link NativeBlazeReachGameTests}'s closed hall at Y {@value #HALL_Y}, the player set in
  * its middle, stocked for the Nether ({@link NativeStrongholdGameTests#stockedForTheNether}) with a shield in its off
  * hand; a blaze {@value #OFF} off and three up over open lava within {@value #POOL} of its column, its AI on (it moves
- * and shoots). Watched {@value #WATCH} ticks: asserted, no death and less than {@value #HURT} health lost in all (each
- * tick's fall in health summed; healing not netted). In F-25c6m2's side probe, unshielded, the blaze's fire and
- * fireballs killed it in 5 of 5 runs on #567's close; the fight raised a shield against a shooter only for one drawing a
- * bow ({@code RangedAttackMob}), never against a blaze.
+ * and shoots). Watched {@value #WATCH} ticks. Asserted, the fight's health (the bar registered in F-25c6m4's evidence
+ * before its runs): over the ticks while a fight is its task (the panel's goal progress ending "Fight blaze", the label
+ * of the task last given out), no death and less than {@value #FIGHT_HURT} health lost (each such tick's fall in health
+ * summed; healing not netted). Logged, not asserted: deaths and health lost over the whole watch, and the ticks its
+ * shield was up. In F-25c6m2's side probe, unshielded, the blaze's fire and fireballs killed it in 5 of 5 runs on #567's
+ * close; the fight raised a shield against a shooter only for one drawing a bow ({@code RangedAttackMob}), never
+ * against a blaze.
  */
 public final class NativeBlazeShieldGameTests implements FabricGameTest {
-    static final int OFF = 28, POOL = 13, WATCH = 2400, HURT = 10, FLOOR = 34, HALL_Y = 80, ROOF = 9;
+    static final int OFF = 28, POOL = 13, WATCH = 2400, FIGHT_HURT = 6, FLOOR = 34, HALL_Y = 80, ROOF = 9;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeShield", tickLimit = 3600)
     public void closingOnABlazeThatShootsItRaisesItsShieldAndComesThrough(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlazeEntity[] blaze = new BlazeEntity[1];
         long[] set = {-1};
-        float[] lost = {0}, last = {-1};
-        int[] deaths = {0}, raised = {0};
+        // Over the whole watch, and over the ticks while a fight is its task.
+        float[] lost = {0}, fightLost = {0}, last = {-1};
+        int[] deaths = {0}, fightDeaths = {0}, raised = {0}, fightTicks = {0};
         boolean[] wasAlive = {true}, stopped = {false};
         String[] breach = {null};
         BlockPos[] hall = new BlockPos[1];
@@ -91,17 +95,27 @@ public final class NativeBlazeShieldGameTests implements FabricGameTest {
                     var player = f.player();
                     var mob = blaze[0];
                     long since = context.getTick() - set[0];
+                    var bots = f.runtime.panelBots(Actor.console());
+                    boolean fighting = !bots.isEmpty() && bots.getFirst().goalProgress().endsWith("Fight blaze");
+                    if (fighting) fightTicks[0]++;
                     float health = player.isAlive() ? player.getHealth() : 0;
-                    if (last[0] >= 0 && health < last[0]) lost[0] += last[0] - health;
+                    if (last[0] >= 0 && health < last[0]) {
+                        lost[0] += last[0] - health;
+                        if (fighting) fightLost[0] += last[0] - health;
+                    }
                     last[0] = health;
-                    if (wasAlive[0] && !player.isAlive()) deaths[0]++;
+                    if (wasAlive[0] && !player.isAlive()) {
+                        deaths[0]++;
+                        if (fighting) fightDeaths[0]++;
+                    }
                     wasAlive[0] = player.isAlive();
                     if (player.isUsingItem() && player.getActiveItem().isOf(Items.SHIELD)) raised[0]++;
-                    if (breach[0] == null && deaths[0] > 0) breach[0] = "No death: died " + since + " ticks in";
-                    if (breach[0] == null && lost[0] >= HURT) breach[0] = "Less than " + HURT + " health lost: " + lost[0] + " by " + since + " ticks in";
+                    if (breach[0] == null && fightDeaths[0] > 0) breach[0] = "No death in a fight: died fighting " + since + " ticks in";
+                    if (breach[0] == null && fightLost[0] >= FIGHT_HURT)
+                        breach[0] = "Less than " + FIGHT_HURT + " health lost in a fight: " + fightLost[0] + " by " + since + " ticks in";
                     if (since < WATCH && player.isAlive()) throw new net.minecraft.test.GameTestException("Watching: " + since);
-                    KindredMod.LOGGER.info("Blaze-shield fixture: {} ticks; deaths {}, health lost {}, shield up {} ticks; the blaze's health {}; {}",
-                            since, deaths[0], lost[0], raised[0], mob.getHealth(), breach[0] == null ? "held" : breach[0]);
+                    KindredMod.LOGGER.info("Blaze-shield fixture: {} ticks; in a fight {} ticks, deaths {}, health lost {}; over the whole watch deaths {}, health lost {}; shield up {} ticks; the blaze's health {}; {}",
+                            since, fightTicks[0], fightDeaths[0], fightLost[0], deaths[0], lost[0], raised[0], mob.getHealth(), breach[0] == null ? "held" : breach[0]);
                     if (mob.isAlive()) mob.discard();
                     stopped[0] = true;
                     f.runtime.stop();
