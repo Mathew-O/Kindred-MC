@@ -9647,16 +9647,17 @@ final class PortalRunCampaign {
         boolean shallow = seen.known() && seen.depth() <= NIGHT_SHELTER_DEPTH;
         boolean dugIn = nightShelterAt != null && Math.abs(feet.getX() - nightShelterAt.getX()) <= 4 && Math.abs(feet.getZ() - nightShelterAt.getZ()) <= 4
                 && Math.abs(feet.getY() - nightShelterAt.getY()) <= NIGHT_SHELTER_DEPTH;
-        String said = seen.source() + " " + seen.depth() + " " + (shallow || dugIn) + " " + feet.toShortString();
+        String answer = NightShelterLine.answer(shallow, dugIn);
+        String said = NightShelterLine.key(seen.source(), answer);
         if (!said.equals(nightShelterDepthSaid)) {
             nightShelterDepthSaid = said;
             KindredMod.LOGGER.info("{} night shelter: depth {} from {} at {}; {} (F-22c135a)", player.getName().getString(), seen.depth(), seen.source(),
-                    feet.toShortString(), shallow ? "within a night shelter's depth" : dugIn ? "by where it dug in tonight" : "not a night's shelter");
+                    feet.toShortString(), answer);
         }
         return shallow || dugIn;
     }
 
-    /** The last night-shelter line said, so each is said once a place and answer (F-22c135a). */
+    /** The last night-shelter line's key ({@link NightShelterLine#key}): said again only when its source or answer changes (F-22c135a1). */
     private String nightShelterDepthSaid;
 
     /** For fixtures only: whether it counts itself in a night's shelter where it stands (F-22c135a). Package-private; called from no main source. */
