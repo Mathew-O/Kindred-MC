@@ -5617,16 +5617,40 @@ final class PortalRunCampaign {
         if (boxedIn(player.getServerWorld(), player.getBlockPos()) || stranded()) return climb(body, label).or(() -> pillarOut(body, label));
         // Under water, out from under it first: the way it came went under the same water (F-25c4ah).
         if (underWater) return climb(body, label).or(() -> retrace(body, label));
-        // How deep it is, as it has seen it (F-22c135): from the last cell of its way in where it stood under open sky, as a
-        // player remembers how far it came down; never the height of ground over its head that it cannot see. On main it was
-        // the heightmap's over its own column, through rock: under a hill it never saw it walked a long way back because the
-        // hill's height made the staircase look dear. With no open sky on its way in, the walk back is not offered first
-        // anyway (no daylight to walk back to).
+        // How deep it is, as it has seen it (F-22c135), never the height of ground over its head that it cannot see: on main
+        // it was the heightmap's over its own column, through rock, and under a hill it never saw it walked a long way back
+        // because the hill's height made the staircase look dear. In order: open sky over its own head (no depth); the top of
+        // its own column, if a sight line from its eyes reaches it (a shaft open above); the last cell of its way in where it
+        // stood under open sky, as a player remembers how far it came down; otherwise unknown, the depth taken as one, so the
+        // staircase comes first (with no daylight on its way in there is nothing to walk back to).
         var world = player.getServerWorld();
-        BlockPos daylight = daylightBack(world);
-        int depth = daylight == null ? 1 : Math.max(1, daylight.getY() - player.getBlockY());
+        BlockPos feet = player.getBlockPos();
+        String source;
+        int depth;
+        BlockPos daylight;
+        Optional<BlockPos> seenTop;
+        if (world.isSkyVisible(feet.up())) {
+            source = "its own sky";
+            depth = 1;
+        } else if ((seenTop = WorldKnowledge.looks(player, 1).ground(feet.getX(), feet.getZ())).isPresent() && seenTop.get().getY() > feet.getY()) {
+            source = "the top of its column, seen";
+            depth = Math.max(1, seenTop.get().getY() + 1 - feet.getY());
+        } else if ((daylight = daylightBack(world)) != null) {
+            source = "its way in";
+            depth = Math.max(1, daylight.getY() - feet.getY());
+        } else {
+            source = "unknown";
+            depth = 1;
+        }
         // A step of the way back costs about a third of a staircase step (three blocks dug per block climbed).
         boolean walkBack = stepsBackToDaylight(world) <= 3 * depth;
+        lastWayUpDepth = source + " " + depth;
+        String said = source + " " + depth + " " + walkBack + " " + feet.toShortString();
+        if (!said.equals(wayUpDepthSaid)) {
+            wayUpDepthSaid = said;
+            KindredMod.LOGGER.info("{} way up: depth {} from {} at {}; {} first (F-22c135)", player.getName().getString(), depth, source,
+                    feet.toShortString(), walkBack ? "the walk back" : "the staircase");
+        }
         return walkBack ? retrace(body, label).or(() -> climb(body, label)) : climb(body, label).or(() -> retrace(body, label));
     }
 
@@ -5696,6 +5720,11 @@ final class PortalRunCampaign {
         for (int i = index; i >= 0; i--) if (world.isSkyVisible(cells.get(i).up())) return index - i;
         return Integer.MAX_VALUE;
     }
+
+    /** Its way up's last depth and where it came from, for fixtures; and the last line said, so each is said once a place (F-22c135). */
+    private String lastWayUpDepth = "", wayUpDepthSaid;
+
+    String lastWayUpDepthForTest() { return lastWayUpDepth; }
 
     /** The last cell of its way in, from where it stands back, that it stood in under open sky; null with none (F-22c135). */
     private BlockPos daylightBack(ServerWorld world) {

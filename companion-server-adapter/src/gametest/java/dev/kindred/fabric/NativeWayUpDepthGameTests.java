@@ -23,8 +23,10 @@ import net.minecraft.util.math.Vec3d;
  * holding a pickaxe. {@code wayUpBy} weighs the steps back to daylight against three times the depth. On main the depth
  * is the heightmap's over its own column, through the hill; seen, it is the {@value #DOWN} it came down. DEEP: 20 steps
  * back. Asserted, the staircase first (20 more than three times 4), not the walk back that the hill's height (about
- * {@value #MOUNTAIN} more) made cheaper on main. SHORT, the control: 8 steps back, within three times 4, so the walk
- * back first, as before.
+ * {@value #MOUNTAIN} more) made cheaper on main; its depth's source, its way in. SHORT, the control: 8 steps back,
+ * within three times 4, so the walk back first, as before. NONE: the same tunnel, its way in recorded only from under
+ * the hill (as after a respawn, a trail cleared, or a walk past the trail's length): no open sky on it. Asserted, its
+ * depth's source unknown (never the heightmap's), and the staircase first.
  */
 public final class NativeWayUpDepthGameTests implements FabricGameTest {
     /** How far its way in came down from open sky, and how high the unseen hill rises over the tunnel's roof. */
@@ -34,15 +36,20 @@ public final class NativeWayUpDepthGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "wayUpDepthDeep", tickLimit = 400)
     public void deepInUnderAHillItNeverSawItsDepthIsTheWayItCameDown(TestContext context) {
-        run(context, 20, false);
+        run(context, 20, false, false);
     }
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "wayUpDepthShort", tickLimit = 400)
     public void aFewStepsInItsWayBackIsFirstAsBefore(TestContext context) {
-        run(context, 8, true);
+        run(context, 8, true, false);
     }
 
-    private static void run(TestContext context, int steps, boolean back) {
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "wayUpDepthNone", tickLimit = 400)
+    public void withNoOpenSkyOnItsWayInItsDepthIsUnknownAndItDigsUp(TestContext context) {
+        run(context, 20, false, true);
+    }
+
+    private static void run(TestContext context, int steps, boolean back, boolean noSky) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 300);
         BlockPos e = context.getAbsolutePos(new BlockPos(8, 14, 40));
         List<BlockPos> way = new ArrayList<>();
@@ -85,14 +92,19 @@ public final class NativeWayUpDepthGameTests implements FabricGameTest {
                     player.setVelocity(Vec3d.ZERO);
                     var campaign = f.runtime.campaignForTest(f.id);
                     var body = f.runtime.nativeBodyForTest(f.id);
-                    campaign.wayInForTest(feet, way);
+                    // NONE: its way in only from under the hill, no cell of it under open sky.
+                    List<BlockPos> wayIn = noSky ? way.subList(DOWN + 2, way.size()) : way;
+                    campaign.wayInForTest(feet, wayIn);
                     var up = campaign.wayUpByForTest(body);
                     String label = up.map(PortalRunCampaign.Task::label).orElse("none");
                     boolean walkedBack = label.endsWith(": back the way it came");
                     int top = world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, feet.getX(), feet.getZ());
-                    KindredMod.LOGGER.info("Way-up depth fixture ({} steps back, came down {}, the unseen ground over it {} up): {}; the staircase's refusal, if any: {}",
-                            way.size() - 1, DOWN, top - feet.getY(), label, campaign.digRefusal());
+                    String depth = campaign.lastWayUpDepthForTest();
+                    KindredMod.LOGGER.info("Way-up depth fixture ({} steps back, came down {}, the unseen ground over it {} up{}): {}; its depth {}; the staircase's refusal, if any: {}",
+                            way.size() - 1, DOWN, top - feet.getY(), noSky ? ", no open sky on its way in" : "", label, depth, campaign.digRefusal());
                     context.assertTrue(up.isPresent(), "A way up");
+                    if (!back) context.assertTrue(depth.startsWith(noSky ? "unknown " : "its way in "),
+                            "Its depth from " + (noSky ? "nothing it saw (unknown)" : "its way in") + ", never the heightmap's: " + depth);
                     context.assertTrue(walkedBack == back, (back ? "The walk back first, " : "The staircase first, not the walk back the unseen hill made cheaper, ")
                             + (way.size() - 1) + " steps back, came down " + DOWN + ": " + label);
                     f.runtime.stop();
