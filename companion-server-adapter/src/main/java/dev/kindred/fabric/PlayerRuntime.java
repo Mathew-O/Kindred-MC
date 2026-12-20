@@ -2762,33 +2762,124 @@ final class PlayerRuntime {
      * The nearest dry ground a player in lava can see and make for (F-25c6a): level with its feet or above, never below
      * (it cannot go down through the lake's floor), within 16 blocks across and 8 up, and in plain sight from its eyes, so
      * a pocket of air behind stone or under the floor is never chosen: the first try took one under the pool's floor.
+     *
+     * <p>Not through lava it can see (F-25c6l4): a bank whose straight way from where it stands crosses a cell with lava
+     * in it, at its feet's or head's height or pouring in from just above, is passed over for the next. The sight line is
+     * cast without fluids, so lava never blocked it: e40c8 707 Sol, dry on its own step and only touching a lavafall
+     * beside it, made for the ground beyond the fall and died in it. With its feet dry, the middle of its own cell comes
+     * first, off the lava's edge, and with no clear way it makes for nothing. With its feet in lava and no clear way, the
+     * nearest bank as before, as from inside a lake every way out crosses lava. {@code refused}, when given, hears the
+     * first bank passed over and what was chosen instead.
      */
     static java.util.Optional<BlockPos> lavaBank(ServerPlayerEntity player, BlockPos feetPos) {
+        return lavaBank(player, feetPos, null);
+    }
+
+    static java.util.Optional<BlockPos> lavaBank(ServerPlayerEntity player, BlockPos feetPos, java.util.function.Consumer<String> refused) {
+        var world = player.getServerWorld();
+        boolean feetInLava = world.getFluidState(feetPos).isIn(FluidTags.LAVA);
+        // Its own cell, dry, with lava only beside it: the middle of where it stands, off the lava's edge. The navigator's
+        // stand refuses any cell with lava beside, so this is held to the escape's own test (`LavaEscape.dryStand`).
+        if (!feetInLava && ownStand(world, feetPos)) {
+            if (refused != null) {
+                String[] beyond = {"none refused"};
+                lavaBankBeyond(player, feetPos, why -> beyond[0] = why);
+                refused.accept("off the lava beside it, to the middle of " + feetPos.toShortString() + " (beyond it: " + beyond[0] + ")");
+            }
+            return java.util.Optional.of(feetPos.toImmutable());
+        }
+        return lavaBankBeyond(player, feetPos, refused);
+    }
+
+    /** The search past its own cell, for {@link #lavaBank(ServerPlayerEntity, BlockPos, java.util.function.Consumer)}. */
+    private static java.util.Optional<BlockPos> lavaBankBeyond(ServerPlayerEntity player, BlockPos feetPos, java.util.function.Consumer<String> refused) {
         var world = player.getServerWorld();
         var navigator = new NativeNavigator(world);
         Vec3d eye = player.getEyePos();
+        boolean feetInLava = world.getFluidState(feetPos).isIn(FluidTags.LAVA);
+        BlockPos before = null;
+        String refusal = null;
         for (int ring = 1; ring <= 16; ring++) {
-            BlockPos best = null;
-            double bestDistance = Double.MAX_VALUE;
+            BlockPos best = null, any = null;
+            double bestDistance = Double.MAX_VALUE, anyDistance = Double.MAX_VALUE;
             for (int dx = -ring; dx <= ring; dx++) {
                 for (int dz = -ring; dz <= ring; dz++) {
                     if (Math.abs(dx) != ring && Math.abs(dz) != ring) continue;
                     for (int dy = 0; dy <= 8; dy++) {
                         BlockPos feet = feetPos.add(dx, dy, dz);
                         double distance = feet.getSquaredDistance(feetPos);
-                        if (distance >= bestDistance || !world.isChunkLoaded(feet) || !navigator.standable(feet)
+                        if (distance >= bestDistance && distance >= anyDistance || !world.isChunkLoaded(feet) || !navigator.standable(feet)
                                 || !world.getFluidState(feet).isEmpty() || !world.getFluidState(feet.down()).isEmpty()) continue;
                         var hit = world.raycast(new net.minecraft.world.RaycastContext(eye, Vec3d.ofCenter(feet),
                                 net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
                         if (hit.getType() != net.minecraft.util.hit.HitResult.Type.MISS) continue;
+                        if (distance < anyDistance) {
+                            any = feet;
+                            anyDistance = distance;
+                        }
+                        if (distance >= bestDistance) continue;
+                        BlockPos lava = lavaOnTheWay(world, player.getPos(), feetPos, feet);
+                        if (lava != null) {
+                            if (refusal == null) refusal = "the bank at " + feet.toShortString() + " " + heading(dx, dz) + " refused, its way crosses lava at "
+                                    + lava.toShortString();
+                            continue;
+                        }
                         best = feet;
                         bestDistance = distance;
                     }
                 }
             }
-            if (best != null) return java.util.Optional.of(best);
+            if (best != null) {
+                if (refused != null && refusal != null) refused.accept(refusal + "; making for " + best.toShortString());
+                return java.util.Optional.of(best);
+            }
+            if (before == null) before = any;
         }
-        return java.util.Optional.empty();
+        if (refused != null && refusal != null) refused.accept(refusal + (feetInLava ? "; no clear way, so the nearest as before" : "; no other dry ground in sight"));
+        return feetInLava ? java.util.Optional.ofNullable(before) : java.util.Optional.empty();
+    }
+
+    /**
+     * The first cell with lava on the straight way from {@code from} to {@code bank}'s middle, or null (F-25c6l4): sampled
+     * every quarter block across, rising as the way rises, each sample's cell, the one above it (the head) and the one
+     * above that (lava pouring in). The cells it already stands in are not counted.
+     */
+    private static BlockPos lavaOnTheWay(net.minecraft.world.World world, Vec3d from, BlockPos feetPos, BlockPos bank) {
+        Vec3d to = Vec3d.ofBottomCenter(bank);
+        double across = Math.hypot(to.x - from.x, to.z - from.z);
+        int steps = Math.max(1, (int) Math.ceil(across / 0.25));
+        for (int i = 0; i <= steps; i++) {
+            double t = (double) i / steps;
+            BlockPos cell = BlockPos.ofFloored(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t + 0.01, from.z + (to.z - from.z) * t);
+            for (int up = 0; up <= 2; up++) {
+                BlockPos c = cell.up(up);
+                if (c.getX() == feetPos.getX() && c.getZ() == feetPos.getZ() && c.getY() >= feetPos.getY() && c.getY() <= feetPos.getY() + 1) continue;
+                if (world.getFluidState(c).isIn(FluidTags.LAVA)) return c.toImmutable();
+            }
+        }
+        return null;
+    }
+
+    /** Its own cell as a stand to step back to (F-25c6l4): feet and head dry and open, the floor a solid full top. */
+    private static boolean ownStand(net.minecraft.world.World world, BlockPos feet) {
+        BlockPos ground = feet.down();
+        var support = world.getBlockState(ground);
+        if (!support.isSideSolidFullSquare(world, ground, net.minecraft.util.math.Direction.UP) || support.isOf(Blocks.MAGMA_BLOCK)) return false;
+        for (BlockPos cell : new BlockPos[]{feet, feet.up()}) {
+            if (!world.getFluidState(cell).isEmpty()) return false;
+            var state = world.getBlockState(cell);
+            if (state.isIn(BlockTags.FIRE) || !state.getCollisionShape(world, cell).isEmpty()) return false;
+        }
+        return !world.getFluidState(feet.up(2)).isIn(FluidTags.LAVA);
+    }
+
+    private static String heading(int dx, int dz) {
+        if (dx == 0 && dz == 0) return "where it stands";
+        String ns = dz < 0 ? "north" : dz > 0 ? "south" : "";
+        String ew = dx > 0 ? "east" : dx < 0 ? "west" : "";
+        if (Math.abs(dz) > 2 * Math.abs(dx)) ew = "";
+        if (Math.abs(dx) > 2 * Math.abs(dz)) ns = "";
+        return "to the " + ns + ew;
     }
 
     /**
@@ -3844,7 +3935,12 @@ final class PlayerRuntime {
             // ground it can see, up and across, rather than giving up every task it begins as a hazard with nothing in
             // their place (E-40c3: seed 303 Kindred at the bottom of the Nether's lava sea for some 105,000 ticks).
             if (candidates.isEmpty() && (player.isInLava() || world.getFluidState(feetPos).isIn(FluidTags.LAVA))) {
-                var bank = lavaBank(player, feetPos);
+                var bank = lavaBank(player, feetPos, why -> {
+                    if (server.getTicks() - entry.lavaRefusedLoggedTick >= 200) {
+                        entry.lavaRefusedLoggedTick = server.getTicks();
+                        KindredMod.LOGGER.info("{} lava escape: {} (F-25c6l4)", entry.data.displayName(), why);
+                    }
+                });
                 if (bank.isPresent()) {
                     BlockPos dry = bank.get();
                     UUID taskId = UUID.nameUUIDFromBytes(("lava_escape:" + entry.data.id() + ":" + dry.asLong()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -20179,6 +20275,8 @@ final class PlayerRuntime {
         private long waterEscapeRetryTick;
         /** When it last logged being in lava with no dry ground in sight to make for (F-25c6a), at most once a minute. */
         private long lavaEscapeLoggedTick = -1200;
+        /** When F-25c6l4's "lava escape: … refused" or "off the lava beside it" line was last logged, at most every 10 s. */
+        private long lavaRefusedLoggedTick = -200;
         /** When F-25c6g's "puts out the fire at its feet" line was last logged, a line a minute at most. */
         private long fireAtFeetLoggedTick = -1200;
         /** F-25c6g's task putting out the fire at its feet, which the hazard interrupt lets run while that fire is there. */
