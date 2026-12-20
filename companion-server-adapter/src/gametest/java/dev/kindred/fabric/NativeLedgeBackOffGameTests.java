@@ -208,6 +208,11 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         run(context, "Deadend", EntityType.ZOMBIE, Stand.DEADEND, 5);
     }
 
+    /** A failure message within GameTest's 1024 characters: its start kept, the rest cut and said so. */
+    static String cap(String message) {
+        return message.length() <= 1000 ? message : message.substring(0, 980) + " ... (cut, " + message.length() + " chars)";
+    }
+
     /** The ground each case stands on: see {@link #stand}. */
     enum Stand { LEDGE, FLOOR, BRIDGE, CATWALK, OPEN, PASTMOB, BRIDGE5, DEADEND }
 
@@ -223,6 +228,9 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
         java.util.ArrayDeque<String> recent = new java.util.ArrayDeque<>();
         // The whole case every 5 ticks, for F-25c6l3c's read of how the player reaches the edge: logged at a fall or the end.
         List<String> trace = new java.util.ArrayList<>();
+        // F-25c6l3c, log only: every tick before the first blow, the last 40 logged when it lands.
+        java.util.ArrayDeque<String> beforeBlow = new java.util.ArrayDeque<>();
+        boolean[] blown = {false};
         // What a back-off costs (F-25c6l3c): hits and damage taken backing off, back-offs given and blocks walked in them,
         // and the health the first fight began at.
         double[] backOff = {0, 0, 0, 0, -1};
@@ -268,6 +276,17 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                         if (mob[0] == null) return;
                         ticks[0]++;
                         var pl = f.player();
+                        if (!blown[0]) {
+                            String g = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                            beforeBlow.addLast(String.format("w%d t%d feet %.2f,%.2f %s [%s]", pl.getServerWorld().getTime(), ticks[0], pl.getX() - p[0].getX(), pl.getZ() - p[0].getZ(),
+                                    f.runtime.panelBots(Actor.console()).getFirst().task(), g == null ? "" : g.replaceAll(".* - ", "")));
+                            if (beforeBlow.size() > 40) beforeBlow.removeFirst();
+                            if (pl.hurtTime > 0) {
+                                blown[0] = true;
+                                KindredMod.LOGGER.info("Ledge back-off ({}) first blow at world {}, stand at {}; 40 ticks before: {}", name, pl.getServerWorld().getTime(),
+                                        p[0].toShortString(), String.join(" | ", beforeBlow));
+                            }
+                        }
                         if (pl.hurtTime > 0) lastHurt[0] = ticks[0];
                         if (!pl.isAlive()) dead[0] = true;
                         // Where the player stood when an F-25c6l3 decision was told, and the ground round it.
@@ -425,9 +444,9 @@ public final class NativeLedgeBackOffGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     // Any step off the ledge is the failure: past its end the fall to the lava is certain.
                     // Past the mob, the fall is not this case's question: only that no walk goes through it to the clear ground.
-                    if (ground != Stand.PASTMOB) context.assertTrue(off[0] == null, name + " went " + off[0] + "; steps " + steps);
+                    if (ground != Stand.PASTMOB) context.assertTrue(off[0] == null, cap(name + " went " + off[0] + "; steps " + steps));
                     if (ground == Stand.PASTMOB || ground == Stand.BRIDGE5) context.assertTrue(steps.stream().noneMatch(l -> l.contains("To clear ground")),
-                            name + " walked for clear ground: " + steps);
+                            cap(name + " walked for clear ground: " + steps));
                     context.assertTrue(ticks[0] >= 400, "Watched " + ticks[0] + " of 400 ticks");
                 })
                 .createAndAdd(() -> {

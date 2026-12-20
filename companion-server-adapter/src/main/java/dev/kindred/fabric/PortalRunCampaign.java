@@ -1264,6 +1264,14 @@ final class PortalRunCampaign {
             given = Optional.empty();
         }
         lastGiven = given.orElse(null);
+        // F-25c6l3c, log only (branch not merged): each decision's step, its target cell, the feet cell and the heading.
+        if (given.isPresent() && given.get().args().containsKey("x")) {
+            var g = given.get();
+            var feet = body.entity().getBlockPos();
+            KindredMod.LOGGER.info("{} decision trace at world {}: {} [{}] to {}, {}, {} from feet {}, explore heading {} (F-25c6l3c, log only)",
+                    body.entity().getName().getString(), body.entity().getServerWorld().getTime(), g.skill(), g.label(),
+                    g.args().get("x"), g.args().get("y"), g.args().get("z"), feet.toShortString(), exploreHeading);
+        }
         return given;
     }
 
