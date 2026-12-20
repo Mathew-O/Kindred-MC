@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
@@ -98,6 +99,7 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> steps = watch(context, name);
         long[] set = {-1};
+        BlockPos[] stand = new BlockPos[1];
         float[] lowest = {99};
         boolean[] logged = {false};
         context.createTimedTaskRunner()
@@ -106,7 +108,15 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
-                    NativeStrongholdGameTests.litPortal(context);
+                    // Built before it sets out, where it will come out, with a lit portal in it to come out by (F-25c6n4a's
+                    // pre-staging, NativeFortressWalkGameTests.standFor and portal): its first tick in the Nether is in the
+                    // hall, never on raw Nether.
+                    BlockPos lit = NativeStrongholdGameTests.litPortal(context);
+                    var preNether = context.getWorld().getServer().getWorld(World.NETHER);
+                    stand[0] = NativeFortressWalkGameTests.standFor(lit);
+                    forced(context, preNether, stand[0]);
+                    NetherHall.build(context, preNether, stand[0], 4, 4, 1, Blocks.NETHERRACK.getDefaultState(), null, false);
+                    NativeFortressWalkGameTests.portal(preNether, stand[0]);
                     // Day, as the other portal fixtures: at night the End goal waits for daylight before the portal.
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
@@ -119,7 +129,8 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
                         "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
                 .createAndAdd(() -> {
                     var player = f.player();
-                    NetherHall.build(context, player, 4, 4, 1, Blocks.NETHERRACK.getDefaultState(), null, false);
+                    context.assertTrue(player.getBlockPos().isWithinDistance(stand[0], 4), "Came out in the hall: at " + player.getBlockPos() + ", the hall at " + stand[0]);
+                    place(player, NetherHall.build(context, player.getServerWorld(), stand[0], 4, 4, 1, Blocks.NETHERRACK.getDefaultState(), null, false));
                     if (!food) {
                         var inventory = player.getInventory();
                         for (int slot = 0; slot < inventory.size(); slot++) {
@@ -166,6 +177,7 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> steps = watch(context, name);
         BlockPos[] feet = new BlockPos[1];
+        BlockPos[] stand = new BlockPos[1];
         int[] ticks = {0};
         double[] farthest = {0};
         boolean[] inLava = {false};
@@ -175,7 +187,15 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
-                    NativeStrongholdGameTests.litPortal(context);
+                    // Built before it sets out, where it will come out, with a lit portal in it to come out by (F-25c6n4a's
+                    // pre-staging, NativeFortressWalkGameTests.standFor and portal): its first tick in the Nether is in the
+                    // hall, never on raw Nether.
+                    BlockPos lit = NativeStrongholdGameTests.litPortal(context);
+                    var preNether = context.getWorld().getServer().getWorld(World.NETHER);
+                    stand[0] = NativeFortressWalkGameTests.standFor(lit);
+                    forced(context, preNether, stand[0]);
+                    NetherHall.build(context, preNether, stand[0], REACH, ROOF, DEPTH, Blocks.BEDROCK.getDefaultState(), fill, false);
+                    NativeFortressWalkGameTests.portal(preNether, stand[0]);
                     // Day, as the other portal fixtures: at night the End goal waits for daylight before the portal.
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
@@ -189,8 +209,10 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     var nether = player.getServerWorld();
-                    BlockPos built = NetherHall.build(context, player, REACH, ROOF, DEPTH, Blocks.BEDROCK.getDefaultState(),
-                            fill, false);
+                    context.assertTrue(player.getBlockPos().isWithinDistance(stand[0], 4), "Came out in the hall: at " + player.getBlockPos() + ", the hall at " + stand[0]);
+                    // The hall as staged again, the portal it came out by taken away, and it at its middle.
+                    BlockPos built = NetherHall.build(context, nether, stand[0], REACH, ROOF, DEPTH, Blocks.BEDROCK.getDefaultState(), fill, false);
+                    place(player, built);
                     feet[0] = built;
                     // Set without updates, the lava is still: each source is set flowing, as a lake and its falls are.
                     for (BlockPos at : BlockPos.iterate(built.add(-REACH, -DEPTH, -REACH), built.add(REACH, ROOF, REACH))) {
@@ -262,6 +284,25 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
         if (y == -1) return b == line || a % 4 == 0 && (b == 0 || b == 1) ? rack : Blocks.LAVA.getDefaultState();
         if (y == ROOF - 3 && a % 4 == 2 && Math.abs(b - line) == 2) return Blocks.LAVA.getDefaultState();
         return y < ROOF - 3 ? Blocks.AIR.getDefaultState() : rack;
+    }
+
+    /** The chunks round the hall at {@code p} held loaded until the case ends, as the fortress-walk stand's are. */
+    private static void forced(TestContext context, ServerWorld nether, BlockPos p) {
+        int r = REACH + 1;
+        for (int cx = (p.getX() - r) >> 4; cx <= (p.getX() + r) >> 4; cx++)
+            for (int cz = (p.getZ() - r) >> 4; cz <= (p.getZ() + r) >> 4; cz++) nether.setChunkForced(cx, cz, true);
+        FixtureGround.whenDone(context, () -> {
+            for (int cx = (p.getX() - r) >> 4; cx <= (p.getX() + r) >> 4; cx++)
+                for (int cz = (p.getZ() - r) >> 4; cz <= (p.getZ() + r) >> 4; cz++) nether.setChunkForced(cx, cz, false);
+        });
+    }
+
+    /** The player set at the hall's middle, still and unburnt, as {@link NetherHall#build} sets it. */
+    private static void place(net.minecraft.server.network.ServerPlayerEntity player, BlockPos feet) {
+        player.extinguish();
+        player.setVelocity(0, 0, 0);
+        player.fallDistance = 0;
+        player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, player.getYaw(), 0);
     }
 
     /** The player's goal steps and death lines, as logged. */

@@ -142,7 +142,7 @@ public final class NativeFortressWalkGameTests implements FabricGameTest {
      * A lit portal along Z with its interior at {@code p} and the cell south of it, in obsidian on the stand's floor: its
      * frame in the plane of {@code p}, nothing between its eyes there and the wall east.
      */
-    private static void portal(ServerWorld world, BlockPos p) {
+    static void portal(ServerWorld world, BlockPos p) {
         for (int z = -1; z <= 2; z++) {
             world.setBlockState(p.add(0, -1, z), Blocks.OBSIDIAN.getDefaultState());
             world.setBlockState(p.add(0, 3, z), Blocks.OBSIDIAN.getDefaultState());
