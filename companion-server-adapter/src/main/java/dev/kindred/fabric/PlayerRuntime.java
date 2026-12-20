@@ -3354,7 +3354,7 @@ final class PlayerRuntime {
      * E-71f: one tick of hearing. Lava and water by the client's own rule into its body's earshot (when the ambience is on),
      * then everything heard
      * since the last tick drained into what it has heard lately, as immutable kind, bearing and band. Cleared on a stop.
-     * Nothing in its decisions reads it yet; the reactions are E-71f's gated slice.
+     * Its goal is told what it heard each tick (E-71f1a: a creeper's fuse heard near, with none in sight, is run from).
      */
     private void listen(Entry entry, long tick) {
         var body = entry.nativeBody;
@@ -3365,10 +3365,13 @@ final class PlayerRuntime {
             return;
         }
         if (hearingAmbienceOn) entry.ambience.listen(body.entity(), tick, body::hearAmbient);
-        for (var sound : body.drainHeard()) {
+        var drained = body.drainHeard();
+        for (var sound : drained) {
             entry.heardLately.addLast(sound);
             while (entry.heardLately.size() > dev.kindred.core.hearing.Earshot.CAPACITY) entry.heardLately.removeFirst();
         }
+        // E-71f1a: its goal is told what it heard this tick, with the way it faced as it heard it.
+        if (!drained.isEmpty() && entry.campaign != null) entry.campaign.heard(drained, body.entity().getYaw(), tick);
     }
 
     /** A fixture's view of what the player (by its companion id) has heard lately, oldest first, and the ambience's mean cost in microseconds a tick. */

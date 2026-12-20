@@ -8401,6 +8401,17 @@ final class PortalRunCampaign {
             Optional<Task> wall = cover(body, creeper);
             return wall.isPresent() ? wall : Optional.of(new Task("native_fight", strike.args(), strike.label()));
         }
+        // A creeper's fuse heard close by with none in sight (E-71f1a): round a corner, past a pillar, a block above or
+        // below, where the line of sight above finds none. The same run, away from the way it was heard: no more than the
+        // sound tells (its kind, its eighth of a turn, near), never where the creeper is.
+        if (hissHeard() && lastTick >= runFailedUntil) {
+            if (hissSaid != hissHeardTick) {
+                hissSaid = hissHeardTick;
+                KindredMod.LOGGER.info("{} heard a hiss {}, near, none in sight: runs (E-71f1a)", player.getName().getString(),
+                        hissBearing.name().toLowerCase(java.util.Locale.ROOT).replace('_', ' '));
+            }
+            return Optional.of(runFrom(player, new Vec3d(-hissDx, 0, -hissDz)));
+        }
         // A hoglin after it is left where it can be (E-07e): it hits as hard as an iron sword and tosses a player
         // sideways, which threw staged run 9 into the lava at a fortress's foot. Two blocks up its own blocks the hoglin
         // cannot reach it (vanilla's attack box grows sideways, never up, and a hoglin stands 1.4 high), and it gives up
@@ -8910,9 +8921,42 @@ final class PortalRunCampaign {
     private Task runFrom(ServerPlayerEntity player, CreeperEntity creeper) {
         Vec3d away = player.getPos().subtract(creeper.getPos()).multiply(1, 0, 1);
         if (away.lengthSquared() < 1.0E-4) away = player.getRotationVector().multiply(-1, 0, -1);
+        return runFrom(player, away);
+    }
+
+    /** The same run, {@code away} from where the danger lies, by the same safe heading ({@link #wayOff}). */
+    private Task runFrom(ServerPlayerEntity player, Vec3d away) {
         away = wayOff(player, away, "run from creeper").multiply(12);
         BlockPos target = BlockPos.ofFloored(player.getX() + away.x, player.getY(), player.getZ() + away.z);
         return new Task("native_goto", coords(target, Map.of("range", "3", "partial", "true", "sprint", "true")), "Run from creeper");
+    }
+
+    /** How long a fuse heard is acted on: a creeper's whole fuse, 30 ticks (E-71f1a). */
+    static final long HISS_HEARD_FOR = 30;
+    static final String HISS_HEARD_STOP = "A creeper's fuse heard close by; run first";
+    /** The last creeper's fuse heard near: when, which eighth of a turn, and that way as a unit vector (E-71f1a). */
+    private long hissHeardTick = Long.MIN_VALUE / 2, hissSaid = Long.MIN_VALUE / 2;
+    private dev.kindred.core.hearing.HeardSound.Bearing hissBearing = dev.kindred.core.hearing.HeardSound.Bearing.AHEAD;
+    private double hissDx, hissDz;
+
+    /**
+     * What the player heard this tick (E-71f, its own connection's sounds as kind, bearing and band), with the way it faced
+     * as it heard them: a creeper's fuse heard near is kept, as the way it lay then (E-71f1a). Nothing else is read.
+     */
+    void heard(java.util.Collection<dev.kindred.core.hearing.HeardSound> sounds, float yaw, long tick) {
+        for (var s : sounds) {
+            if (s.kind() != dev.kindred.core.hearing.HeardSound.Kind.CREEPER_HISS || s.band() != dev.kindred.core.hearing.HeardSound.Band.NEAR) continue;
+            double[] d = dev.kindred.core.hearing.Hearing.direction(s.bearing(), yaw);
+            hissDx = d[0];
+            hissDz = d[1];
+            hissBearing = s.bearing();
+            hissHeardTick = tick;
+        }
+    }
+
+    /** A creeper's fuse heard near within its fuse's length, and no creeper in sight to run from instead. */
+    private boolean hissHeard() {
+        return lastTick - hissHeardTick <= HISS_HEARD_FOR;
     }
 
     /** The nearest skeleton-like shooter after the player with a clear line of fire to it. */
@@ -10389,6 +10433,8 @@ final class PortalRunCampaign {
         // Badly hurt, the goal starts no fight (threats() is empty below six health), but a mob on foot in reach still stops
         // its work: defend() backs off from it, takes cover or, cornered, fights it. In ReplayGameTests' echo-73670 on main
         // `335da88` the hungry climb went on digging by hand with a zombie on the player, and the zombie killed it (F-25c4dd).
+        // A creeper's fuse heard close by, none in sight (E-71f1a): its work stops for the run, as for one it sees.
+        if (hissHeard() && creeperAfter(player) == null) return HISS_HEARD_STOP;
         return !threats(player).isEmpty() || player.getHealth() >= 6 && creeperAfter(player) != null || onFootInReach(player) != null
                 ? "A hostile mob is attacking; fight back first" : null;
     }

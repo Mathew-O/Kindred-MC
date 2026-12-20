@@ -1,0 +1,156 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.Actor;
+import dev.kindred.core.survival.SurvivalGoal;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.mob.CreeperEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * In plain terms: a creeper lit close behind a wall the player cannot see past, while it cuts a tree. It cannot see the
+ * creeper, but it hears the fuse: it runs (E-71f1a), never into lava on its way, and a creeper that comes into sight as it
+ * runs does not start a second, different escape.
+ *
+ * Technical: the player on its Nether goal, cutting the oak trunk beside it on a stone pad open to the south. Two blocks
+ * north, a wall: stone at head height, open at the feet, so the line of sight `creeperAfter` casts (eye to eye) crosses
+ * the stone, while the blast's rays to its lower body pass the open cell. Behind it, a creeper with its AI off (it stays
+ * where it is), lit once the cutting is under way. On main the goal sees no creeper and cuts on: the blast hurts it.
+ */
+public final class NativeUnseenHissGameTests implements FabricGameTest {
+    /** STAGED (E-71f1a): heard, not seen, it runs and is not hurt; on main it cuts on and takes the blast. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "unseenHiss", tickLimit = 1200)
+    public void aCreepersFuseHeardBehindAWallItCannotSeePastIsRunFrom(TestContext context) {
+        scene(context, Case.UNSEEN);
+    }
+
+    /** The guard: lava all across the way away from the sound. The run takes a safe heading or none: never into the lava. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "unseenHissLava", tickLimit = 1200)
+    public void runningFromAHeardFuseNeverRunsIntoLava(TestContext context) {
+        scene(context, Case.LAVA_AWAY);
+    }
+
+    /** The creeper comes into sight as it runs (the wall's stone taken out): one run on, no fight or other escape cut in. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "unseenHissSeen", tickLimit = 1200)
+    public void aCreeperThatComesIntoSightMidRunIsStillOneRun(TestContext context) {
+        scene(context, Case.SEEN_MID_RUN);
+    }
+
+    private enum Case { UNSEEN, LAVA_AWAY, SEEN_MID_RUN }
+
+    private static void scene(TestContext context, Case c) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        BlockPos[] origin = new BlockPos[1];
+        CreeperEntity[] creeper = new CreeperEntity[1];
+        long[] litAt = {-1};
+        boolean[] inLava = new boolean[1];
+        float[] fell = new float[1];
+        List<String> steps = new ArrayList<>();
+        context.runAtEveryTick(() -> {
+            var player = f.runtime.nativeBody(f.id).map(NativePlayerBody::entity).orElse(null);
+            if (player == null || origin[0] == null) return;
+            inLava[0] |= player.isInLava();
+            fell[0] = Math.max(fell[0], player.fallDistance);
+            if (litAt[0] >= 0) {
+                var bots = f.runtime.panelBots(Actor.console());
+                if (!bots.isEmpty()) {
+                    String doing = bots.getFirst().goalProgress();
+                    if (steps.isEmpty() || !steps.getLast().equals(doing)) steps.add(doing);
+                }
+                // The creeper comes into sight once the run is under way.
+                if (c == Case.SEEN_MID_RUN && steps.stream().anyMatch(s -> s.contains("Run from creeper"))
+                        && !context.getWorld().getBlockState(origin[0].add(0, 1, -2)).isAir()) {
+                    context.getWorld().setBlockState(origin[0].add(0, 1, -2), Blocks.AIR.getDefaultState());
+                }
+            }
+        });
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Ears"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    world.setTimeOfDay(1000);
+                    BlockPos o = origin[0] = f.player().getBlockPos().up(20).toImmutable();
+                    FixtureGround.keep(context, o.add(-8, -3, -8), o.add(8, 6, 18));
+                    for (int x = -8; x <= 8; x++) for (int z = -8; z <= 18; z++) {
+                        for (int y = -3; y <= -1; y++) world.setBlockState(o.add(x, y, z), Blocks.STONE.getDefaultState());
+                        for (int y = 0; y <= 6; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
+                    }
+                    // Low walls round the pad, so nothing walks off it but the way it is meant to.
+                    for (int x = -8; x <= 8; x++) for (int z = -8; z <= 18; z++) {
+                        if (Math.abs(x) == 8 || z == -8 || z == 18) world.setBlockState(o.add(x, 0, z), Blocks.STONE.getDefaultState());
+                    }
+                    // The wall two north: stone at head height, open at the feet, three wide.
+                    for (int x = -1; x <= 1; x++) world.setBlockState(o.add(x, 1, -2), Blocks.STONE.getDefaultState());
+                    // The oak beside it, to the east, five logs high under its leaves.
+                    for (int y = 0; y < 5; y++) world.setBlockState(o.add(2, y, 0), Blocks.OAK_LOG.getDefaultState());
+                    for (BlockPos l : BlockPos.iterate(o.add(1, 4, -1), o.add(3, 6, 1))) {
+                        if (world.getBlockState(l).isAir()) world.setBlockState(l, Blocks.OAK_LEAVES.getDefaultState()
+                                .with(net.minecraft.block.LeavesBlock.PERSISTENT, true));
+                    }
+                    // The guard: lava all across the pad from two south of it, four deep.
+                    if (c == Case.LAVA_AWAY) {
+                        for (int x = -7; x <= 7; x++) for (int z = 2; z <= 5; z++) world.setBlockState(o.add(x, -1, z), Blocks.LAVA.getDefaultState());
+                    }
+                    var player = f.player();
+                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 0, 0); // Facing south (+z).
+                    player.setVelocity(Vec3d.ZERO);
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    inventory.setStack(0, new ItemStack(Items.BREAD, 8));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On the pad"))
+                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted"))
+                .createAndAdd(() -> {
+                    var bot = f.runtime.panelBots(Actor.console()).getFirst();
+                    context.assertTrue(bot.goalProgress().contains("logs") && "native_break".equals(bot.task()), "Cutting the oak: " + bot.goalProgress());
+                    var player = f.player();
+                    context.assertTrue(player.squaredDistanceTo(Vec3d.ofBottomCenter(origin[0])) < 2.5 * 2.5, "Cutting it from beside it");
+                    var world = context.getWorld();
+                    creeper[0] = EntityType.CREEPER.create(world);
+                    creeper[0].refreshPositionAndAngles(origin[0].getX() + 0.5, origin[0].getY(), origin[0].getZ() - 2.5, 180, 0);
+                    creeper[0].setPersistent();
+                    creeper[0].setAiDisabled(true);
+                    world.spawnEntity(creeper[0]);
+                    context.assertTrue(!player.canSee(creeper[0]), "The creeper out of its sight");
+                    creeper[0].ignite();
+                    litAt[0] = world.getServer().getTicks();
+                    KindredMod.LOGGER.info("E-71f1a fixture {}: creeper lit at {}, the player at {}, health {}", c, creeper[0].getBlockPos().toShortString(),
+                            player.getBlockPos().toShortString(), player.getHealth());
+                })
+                .createAndAdd(() -> context.assertTrue(!creeper[0].isAlive(), "The creeper went off"))
+                .createAndAdd(() -> context.assertTrue(context.getWorld().getServer().getTicks() >= litAt[0] + 60, "The blast over"))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    KindredMod.LOGGER.info("E-71f1a fixture {}: health {} at {}, steps {}, in lava {}, fell {}", c, player.getHealth(),
+                            player.getBlockPos().subtract(origin[0]).toShortString(), steps, inLava[0], fell[0]);
+                    context.assertTrue(!inLava[0], "Never in the lava");
+                    context.assertTrue(fell[0] <= 3, "Never off an edge: fell " + fell[0]);
+                    if (c != Case.LAVA_AWAY) {
+                        context.assertTrue(player.isAlive() && player.getHealth() >= 19.5f, "STAGED (E-71f1a): it ran from the fuse it heard and was not hurt: health "
+                                + player.getHealth() + ", steps " + steps);
+                    }
+                    if (c == Case.SEEN_MID_RUN) {
+                        context.assertTrue(steps.stream().noneMatch(s -> s.contains("Fight") || s.contains("Back off") || s.contains("Take cover")),
+                                "One run: no fight, back-off or cover cut in: " + steps);
+                    }
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+}
