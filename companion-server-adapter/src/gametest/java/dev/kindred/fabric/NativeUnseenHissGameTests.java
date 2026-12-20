@@ -24,10 +24,10 @@ import java.util.List;
  * Technical: the player on its Nether goal, cutting the oak trunk beside it on a stone pad open to the south. Two blocks
  * north, a wall: stone at head height, open at the feet, so the line of sight `creeperAfter` casts (eye to eye) crosses
  * the stone, while the blast's rays to its lower body pass the open cell. Behind it, a creeper with its AI off (it stays
- * where it is), lit once the cutting is under way. On main the goal sees no creeper and cuts on: the blast hurts it.
+ * where it is), lit once the cutting is under way. On main the goal sees no creeper and cuts on, within the blast's reach (six blocks) as it goes off.
  */
 public final class NativeUnseenHissGameTests implements FabricGameTest {
-    /** STAGED (E-71f1a): heard, not seen, it runs and is not hurt; on main it cuts on and takes the blast. */
+    /** STAGED (E-71f1a): heard, not seen, it runs out of the blast's reach; on main it cuts on within it. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "unseenHiss", tickLimit = 1200)
     public void aCreepersFuseHeardBehindAWallItCannotSeePastIsRunFrom(TestContext context) {
         scene(context, Case.UNSEEN);
@@ -47,6 +47,9 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
 
     private enum Case { UNSEEN, LAVA_AWAY, SEEN_MID_RUN }
 
+    /** A creeper's blast, power 3, hurts out to twice its power: six blocks. */
+    private static final double BLAST_REACH = 6.0;
+
     private static void scene(TestContext context, Case c) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         // A blast hurts by the difficulty (none at peaceful): normal for this test, put back as it ends.
@@ -61,6 +64,8 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
         float[] fell = new float[1];
         // The least health it had from the lighting on: at full food it heals back within seconds of the blast.
         float[] least = {20};
+        // How far off it was as the creeper went off: a creeper's blast (power 3) reaches six blocks.
+        double[] atBlast = {-1};
         List<String> steps = new ArrayList<>();
         context.runAtEveryTick(() -> {
             var player = f.runtime.nativeBody(f.id).map(NativePlayerBody::entity).orElse(null);
@@ -69,6 +74,7 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
             fell[0] = Math.max(fell[0], player.fallDistance);
             if (litAt[0] >= 0) {
                 least[0] = Math.min(least[0], player.getHealth());
+                if (atBlast[0] < 0 && creeper[0] != null && creeper[0].isRemoved()) atBlast[0] = player.getPos().distanceTo(creeper[0].getPos());
                 var bots = f.runtime.panelBots(Actor.console());
                 if (!bots.isEmpty()) {
                     String doing = bots.getFirst().goalProgress();
@@ -139,17 +145,22 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
                     KindredMod.LOGGER.info("E-71f1a fixture {}: creeper lit at {}, the player at {}, health {}", c, creeper[0].getBlockPos().toShortString(),
                             player.getBlockPos().toShortString(), player.getHealth());
                 })
-                .createAndAdd(() -> context.assertTrue(!creeper[0].isAlive(), "The creeper went off"))
+                .createAndAdd(() -> {
+                    context.assertTrue(!creeper[0].isAlive(), "The creeper went off");
+                    KindredMod.LOGGER.info("E-71f1a fixture {}: the creeper gone ({}), difficulty {}, the player {} blocks off", c, creeper[0].getRemovalReason(),
+                            context.getWorld().getDifficulty(), String.format("%.1f", f.player().getPos().distanceTo(creeper[0].getPos())));
+                })
                 .createAndAdd(() -> context.assertTrue(context.getWorld().getServer().getTicks() >= litAt[0] + 60, "The blast over"))
                 .createAndAdd(() -> {
                     var player = f.player();
-                    KindredMod.LOGGER.info("E-71f1a fixture {}: least health {}, now {} at {}, steps {}, in lava {}, fell {}", c, least[0], player.getHealth(),
+                    KindredMod.LOGGER.info("E-71f1a fixture {}: {} blocks off as it went, least health {}, now {} at {}, steps {}, in lava {}, fell {}", c,
+                            String.format("%.1f", atBlast[0]), least[0], player.getHealth(),
                             player.getBlockPos().subtract(origin[0]).toShortString(), steps, inLava[0], fell[0]);
                     context.assertTrue(!inLava[0], "Never in the lava");
                     context.assertTrue(fell[0] <= 3, "Never off an edge: fell " + fell[0]);
                     if (c != Case.LAVA_AWAY) {
-                        context.assertTrue(player.isAlive() && least[0] >= 19.5f, "STAGED (E-71f1a): it ran from the fuse it heard and was not hurt: least health "
-                                + least[0] + ", steps " + steps);
+                        context.assertTrue(player.isAlive() && atBlast[0] >= BLAST_REACH, "STAGED (E-71f1a): it ran from the fuse it heard, out of the blast's reach: "
+                                + String.format("%.1f", atBlast[0]) + " blocks off as it went, least health " + least[0] + ", steps " + steps);
                     }
                     if (c == Case.SEEN_MID_RUN) {
                         context.assertTrue(steps.stream().noneMatch(s -> s.contains("Fight") || s.contains("Back off") || s.contains("Take cover")),
