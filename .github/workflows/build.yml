@@ -104,12 +104,12 @@ jobs:
         run: |
           set -o pipefail
           bash ./gradlew --no-daemon :companion-server-adapter:runGametest 2>&1 | tee build/ci-shard-gametest.log
-      - name: Keep this shard's results and its fixtures' outside-the-plot lines
+      - name: Keep this shard's results and its fixtures' outside-the-plot and other-dimension lines
         if: always()
         run: |
           mkdir -p build/ci-shard
           cp companion-server-adapter/build/gametest-results.xml build/ci-shard/ || true
-          grep -a 'Fixture ground outside its plot' build/ci-shard-gametest.log > build/ci-shard/outside-plot.txt || true
+          grep -a -E 'Fixture ground (outside its plot|in [a-z0-9_.-]+:[a-z0-9_/.-]+):' build/ci-shard-gametest.log > build/ci-shard/outside-plot.txt || true
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -171,7 +171,7 @@ jobs:
             [ -f "$f" ] && sed "s/^/shard $i: /" "$f" >> "$out"
           done
           warn=$(grep -c '/WARN\]' "$out" || true); all=$(wc -l < "$out")
-          { echo; echo "### Fixture ground outside its plot"; echo
+          { echo; echo "### Fixture ground outside its plot, or in another dimension"; echo
             echo "$all lines across the shards, $warn of them warnings (blocks left outside the plot); all in \`outside-plot.txt\` of the evidence artifact."
             if [ "$warn" -gt 0 ]; then echo; echo '```'; grep '/WARN\]' "$out" | head -50; echo '```'; fi
           } >> "$GITHUB_STEP_SUMMARY"
