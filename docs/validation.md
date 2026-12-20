@@ -139,6 +139,10 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 
 - [F-25c6m](evidence/F-25c6m.md): `NativeBlazeReachGameTests` (STAGED, a closed brick hall at Y 80) ×10: main far 0 of 10, near 10 of 10; after 10 of 10 both. The 15 Stronghold, Nether, Blaze, Fight and Portal classes 127 of 127 ×3. The corpus gate passes (11 cleared). The death bar is over on lava, fall and other by one each, in scenes where the changed lines never acted (no blaze fight asked in the gate): the bar met by the by-step table (the lead, 2026-12-20). The gate shows only that nothing else changed; the change's evidence is the fixture.
 
+## The walk to a fortress it saw aims at a cell it saw open (F-25c6n) — 20 December 2026 (`claude/movement-1220-fortress-walk-fix`)
+
+- [F-25c6n](evidence/F-25c6n.md): `NativeFortressWalkGameTests` (STAGED, a wall seen across a lava trench six wide): main fails 8 of 9, the change 0 of 10; 16 classes 128 of 128 ×3 with #567 in; the gate passes, the death bar over on fall only (1, 1, 0) with no changed line acting, met by the by-step table.
+
 ## A swim back counts once it sets out, not when offered (M-06m3a) — 19 December 2026 (`claude/m06m3a-water-yield-1219`)
 
 - [M-06m3a](evidence/M-06m3a.md), (A) only: `DryMemoryTest` 6 of 6, its new case failing on main. `NativeFactionWalkFromWaterGameTests` (STAGED), a guard: 3 of 3 on main and after. The faction and water classes on (A) alone 66 of 66 and 20 of 20, each ×3. The corpus gate passes, and the death bar is cleared by the lead (one extra drowned-mob death and one extra fall, in scenes no changed line acted in); (B) dropped without a re-gate, its line having fired 0 times there. The shipped pair (with an early (B)): 3 swim backs dispatched and completed, each ending its spell; longest spell 98 s against main's 838 s; 0 drownings.
