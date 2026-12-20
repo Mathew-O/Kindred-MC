@@ -119,6 +119,7 @@
       "dev.kindred.fabric.NativeHandPillarAsideGameTests",
       "dev.kindred.fabric.NativeRetraceLowerGameTests",
       "dev.kindred.fabric.NativeWayUpDepthGameTests",
+      "dev.kindred.fabric.NativeNightShelterDepthGameTests",
       "dev.kindred.fabric.NativeUndergroundGameTests",
       "dev.kindred.fabric.NativeExitPortalSightGameTests",
       "dev.kindred.fabric.NativeBedTakeUpGameTests",
