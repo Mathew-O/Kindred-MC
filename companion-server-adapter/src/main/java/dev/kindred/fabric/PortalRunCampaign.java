@@ -1625,7 +1625,9 @@ final class PortalRunCampaign {
             relocateFor(stuckLevel, false);
             legRelocate = true;
             legRelocateWorld = world;
-            stronghold.noHeadway();
+            BlockPos givenUp = stronghold.noHeadway(h.stage());
+            if (givenUp != null) KindredMod.LOGGER.info("{} sets aside the fortress at {}: no headway on its walk there; looks for another (F-25c6k3)",
+                    player.getName().getString(), givenUp.toShortString());
             KindredMod.LOGGER.info("Goal made no progress for {} ticks near {} on its way to the End; trying {} (attempt {})", stuckTicks,
                     lastFeet.toShortString(), relocate.toShortString(), stuckLevel);
         }
