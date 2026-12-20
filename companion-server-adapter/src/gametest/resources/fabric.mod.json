@@ -313,7 +313,8 @@
       "dev.kindred.fabric.NativeFortressWalkGameTests",
       "dev.kindred.fabric.NativeBlazeSeekSeenGameTests",
       "dev.kindred.fabric.NativeStairLandingGameTests",
-      "dev.kindred.fabric.NativeFoodFuelFactsGameTests"
+      "dev.kindred.fabric.NativeFoodFuelFactsGameTests",
+      "dev.kindred.fabric.NativeArcherShieldGameTests"
     ]
   },
   "depends": {
