@@ -314,7 +314,7 @@ final class FollowUps {
                 // Not ore with a piglin about, which mining gold would turn on the player.
                 case "GOLD" -> {
                     int near = goldRadius(player, false);
-                    boolean ore = !RoamingEdits.piglinsAbout(player)
+                    boolean ore = goldFirst(player)
                             && player.getInventory().containsAny(stack -> stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES))
                             && campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_GOLD_ORE, feet,
                             b -> b.getSquaredDistance(feet) <= near * near && world.getBlockState(b).isOf(Blocks.NETHER_GOLD_ORE)
@@ -330,6 +330,28 @@ final class FollowUps {
         }
         return at;
     }
+
+    /**
+     * Whether it may go for gold ore now: no piglin about it, as before; or, a piglin seen and no gold worn (F-25c6p), to
+     * ore clear of every piglin, which the gold step's own search keeps to ({@code clearOfPiglins}). The break itself is
+     * still refused with a piglin about it then ({@code RoamingEdits.breakDenial}): held from the fortress within the
+     * piglins' notice, it never went for the ore clear of them, and never wore gold.
+     */
+    private boolean goldFirst(ServerPlayerEntity player) {
+        if (!RoamingEdits.piglinsAbout(player)) return true;
+        var piglin = StrongholdLeg.piglinSeenNoGold(player);
+        if (piglin == null) return false;
+        long now = player.getServerWorld().getTime();
+        if (now - goldFirstSaid >= 20) {
+            goldFirstSaid = now;
+            KindredMod.LOGGER.info("{} gold first: a piglin seen {} off, no gold worn; only ore clear of them (F-25c6p)", player.getName().getString(),
+                    String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(piglin.squaredDistanceTo(player))));
+        }
+        return true;
+    }
+
+    /** When its line for gold first with a piglin seen was last said: at most once a second (F-25c6p). */
+    private long goldFirstSaid = Long.MIN_VALUE / 2;
 
     /** One craft of {@code need} can be made from the needs held now. */
     private boolean craftable(Need need, ServerPlayerEntity player) {
@@ -386,7 +408,7 @@ final class FollowUps {
                     .or(() -> shared(PortalRunPlanner.Action.SEEK_FOOD, count, why, p, body, policy)) : Optional.empty();
             // Nuggets made up into ingots first, then the ore: any pickaxe mines it, two to six nuggets a block.
             case "GOLD" -> player.getInventory().count(Items.GOLD_NUGGET) >= 9 ? craftAtTable(body, "gold_ingot_from_nuggets")
-                    : RoamingEdits.piglinsAbout(player) ? Optional.empty()
+                    : !goldFirst(player) ? Optional.empty()
                     : campaign.gather(body, WorldKnowledge.Kind.NETHER_GOLD_ORE, goldRadius(player, due), "nether gold ore",
                             ore -> RoamingEdits.clearOfPiglins(player.getServerWorld(), ore));
             // A golden helmet: as good as iron's, so worn in the Nether it costs no protection.
