@@ -439,7 +439,11 @@ final class NativeNavigator {
             if (state.getBlock() instanceof net.minecraft.block.StairsBlock) {
                 return state.get(net.minecraft.block.StairsBlock.HALF) == net.minecraft.block.enums.BlockHalf.BOTTOM;
             }
-            return false;
+            // A bed, its top 9/16 up, as low as a slab's: on it (or bounced off it), the route begins across it to the
+            // nearest stand. Without it, a walk from the bed at the head of a trading hall's cell, walled in on three sides
+            // and its own foot the fourth, searched no further than the bed's cell: a given-up bring's take-back walked
+            // from Hal on it was "no walkable route" three times in three ticks, and the hall's door was left out (F-22c137).
+            return state.getBlock() instanceof net.minecraft.block.BedBlock;
         }
 
         @Override
