@@ -984,6 +984,23 @@ public final class VanillaIds {
      */
     public static java.util.Map<String, Integer> fuels() { return FUELS_WRITTEN; }
 
+    /** The server's entity-type tag of bosses, the convention's (F-38g): a mod's boss is in it once its datapack says so. */
+    public static final String BOSSES_TAG = "#c:bosses";
+    /** Kindred's entity-type tag of mobs that blow themselves up, shipped with the creeper; a datapack adds others (F-38g). */
+    public static final String EXPLODES_TAG = "#kindred:explodes";
+
+    /**
+     * Vanilla's bosses, never to be taken on (F-38g): the wither and the ender dragon (the convention's #c:bosses holds
+     * these), and the warden and the elder guardian, which it does not. Always bosses, whatever the server's tag holds.
+     */
+    public static java.util.Set<String> bosses() { return BOSSES_WRITTEN; }
+
+    /** Vanilla's mobs that blow themselves up (F-38g): the creeper; standing in until the server's #kindred:explodes is read. */
+    public static java.util.Set<String> exploders() { return EXPLODERS_WRITTEN; }
+
+    private static final java.util.Set<String> BOSSES_WRITTEN = java.util.Set.of(WITHER, ENDER_DRAGON, WARDEN, ELDER_GUARDIAN);
+    private static final java.util.Set<String> EXPLODERS_WRITTEN = java.util.Set.of(CREEPER);
+
     private static final java.util.Map<String, Capabilities.Food> FOODS_WRITTEN;
     private static final java.util.Map<String, Integer> FUELS_WRITTEN;
 
