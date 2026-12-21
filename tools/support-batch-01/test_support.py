@@ -265,5 +265,39 @@ class SupportToolsTest(unittest.TestCase):
             self.assertEqual(1, support.main(['summary', str(p)])); self.assertEqual(2, support.main(['summary', str(self.root / 'missing.xml')]))
 
 
+    def test_35_latest_attempts_reads_each_shard_from_its_latest_attempt(self):
+        # F-22c140: after a re-run of failed jobs, shard 3 failed in attempt 1 and passed in attempt 2; shards 1 and 2
+        # passed in attempt 1 only; shard 4 left nothing in any attempt; another run's artifact is not read.
+        downloads, dest = self.root / 'downloads', self.root / 'shards'
+        def artifact(name, text):
+            folder = downloads / name; folder.mkdir(parents=True); (folder / 'gametest-results.xml').write_text(text)
+        artifact('gametest-shard-1-77-1', 'one, attempt 1')
+        artifact('gametest-shard-2-77-1', 'two, attempt 1')
+        artifact('gametest-shard-3-77-1', 'three, attempt 1, failed')
+        artifact('gametest-shard-3-77-2', 'three, attempt 2, passed')
+        artifact('gametest-shard-5-78-2', 'another run')
+        result = support.latest_attempts(downloads, 'gametest-shard', '77', dest, True)
+        self.assertEqual({'1': 1, '2': 1, '3': 2}, result['chosen_attempts'])
+        self.assertEqual('three, attempt 2, passed', (dest / '3' / 'gametest-results.xml').read_text())
+        self.assertEqual('one, attempt 1', (dest / '1' / 'gametest-results.xml').read_text())
+        self.assertFalse((dest / '4').exists()); self.assertFalse((dest / '5').exists())
+        self.assertEqual(['gametest-shard-5-78-2'], result['not_matched'])
+
+    def test_36_latest_attempts_keeps_a_failing_latest_attempt_and_takes_an_unsharded_artifact(self):
+        # A shard that failed again in its re-run is read from the re-run (still failing); the JUnit reports, kept by a
+        # job that was not re-run, come from attempt 1 into the destination itself.
+        downloads = self.root / 'downloads'
+        for name, text in (('gametest-shard-2-9-1', 'failed'), ('gametest-shard-2-9-3', 'failed again'),
+                           ('junit-reports-9-1', 'junit')):
+            folder = downloads / name / 'ci-steps'; folder.mkdir(parents=True); (folder / 'junit.json').write_text(text)
+        shards = support.latest_attempts(downloads, 'gametest-shard', '9', self.root / 'shards', True)
+        self.assertEqual({'2': 3}, shards['chosen_attempts'])
+        self.assertEqual('failed again', (self.root / 'shards' / '2' / 'ci-steps' / 'junit.json').read_text())
+        junit = support.latest_attempts(downloads, 'junit-reports', '9', self.root / 'top', False)
+        self.assertEqual({'junit-reports': 1}, junit['chosen_attempts'])
+        self.assertEqual('junit', (self.root / 'top' / 'ci-steps' / 'junit.json').read_text())
+        self.assertEqual(0, support.main(['latest-attempts', str(downloads), 'junit-reports', '9', str(self.root / 'cli')]))
+        self.assertEqual({}, support.latest_attempts(self.root / 'none', 'junit-reports', '9', self.root / 'x', False)['chosen_attempts'])
+
 if __name__ == '__main__':
     unittest.main()
