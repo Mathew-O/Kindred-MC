@@ -5,7 +5,8 @@ Agent / branch: Claude, LOOPS / `claude/pour-face-1221`, at the lead's word
 Build: the claim `f440415e`; the extraction `e79d3987`; the fixture `c5d8f37e`, its corrections `9d5c510f`, `f014f7de`,
 `fbbae47d`, `8b463604` and `7ca18cd9`; main `5de0ed68` merged in `afc9d7d5`; the change `d1087d89`
 Design parent: F-25c4dm1 (the pour from its stand)
-Status: in progress (2026-12-21). Narrowed to the leaves case at the lead's word; the rail case waits on F-25c4dx.
+Status: in progress (2026-12-21), gated; open until its live read. Narrowed to the leaves case at the lead's word; the rail case
+waits on F-25c4dx.
 
 ## The read (E-40 iterations 31 and 32)
 
@@ -107,7 +108,7 @@ only on a grazing tick, and `canMine` (so `clearableNow`) flips. That is the bod
 | The extraction alone | `e79d3987` | the cast classes 119 of 119 (`NativeCastFloor`, `NativeCastFloorAlong`, `NativeCastWaterLost`, `NativeCastPool`, `NativeCastRefusal`, `NativeCastTable`, `NativeHalfCastFrame`, `NativeObstructedPortal`, `NativeCastWalkBack`, `NativeCastWalkUp`, `NativePortalCampaign`) |
 | Before, leaves ×10 | `8b463604` (main `5de0ed68`, the fixture, the extraction) | fails 10 of 10: (0,2) and the far side's (3,2) cast, then (0,3) refused "No reachable face to pour against" 6 times and "waiting for a feasible step" to the budget's end |
 | After, ×3 | `d1087d89` (pushed as `0da4ae59`) | 1 of 1 ×3: the marker "clears birch_leaves … for a mould: no face for the pour's water" while (0,2) is open, (0,3) cast after 62 / 63 / 67 ticks |
-| The cast classes ×3 a side | `8b463604` / `d1087d89` | PENDING |
+| The cast classes ×3 a side | `8b463604` / `d1087d89` (run 3 on `0309cc70`, the log-only marker) | 122 of 122 in each run on each side: `NativeCastFloor`, `NativeCastFloorAlong`, `NativeCastWaterLost`, `NativeCastPool`, `NativeCastRefusal`, `NativeCastTable`, `NativeHalfCastFrame`, `NativeObstructedPortal`, `NativeCastWalkBack`, `NativeCastWalkUp`, `NativeCastOwnSite`, `NativePortalCampaign` |
 
 ## Corpus gate
 
