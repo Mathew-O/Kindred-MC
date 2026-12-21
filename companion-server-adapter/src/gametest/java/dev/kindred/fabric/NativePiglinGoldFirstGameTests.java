@@ -96,7 +96,9 @@ public final class NativePiglinGoldFirstGameTests implements FabricGameTest {
                     context.assertTrue(ticks[0] >= WATCH, "Watching: " + ticks[0]);
                 })
                 .createAndAdd(() -> {
-                    ServerWorld nether = f.player().getServerWorld();
+                    // The Nether itself, not the player's world: a body that died there has respawned in the overworld,
+                    // where the hall's cells hold no ore (train 36, WORN read "mined west 9" after a death in lava).
+                    ServerWorld nether = context.getWorld().getServer().getWorld(World.NETHER);
                     int westMined = westBefore[0] - ore(nether, hall[0], -20), eastMined = eastBefore[0] - ore(nether, hall[0], 20);
                     String done = "pressed on " + pressed[0] + " ticks with piglins seen and no gold; not on an onward step " + heldTicks[0]
                             + " such ticks; onward steps " + onward[0] + " ticks; gold worn from tick " + firstGold[0] + "; ore mined west (by the piglins) "
