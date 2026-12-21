@@ -81,4 +81,22 @@ class HearingTest {
         ear.clear();
         assertTrue(ear.drain().isEmpty(), "cleared on a stop");
     }
+
+    /** E-71f1a: the way a bearing lies, for any facing, is heard at that bearing again; behind is opposite ahead. */
+    @Test
+    void aBearingsDirectionIsHeardAtThatBearing() {
+        for (float yaw = -180; yaw < 180; yaw += 7.5f) {
+            for (var b : Bearing.values()) {
+                double[] d = Hearing.direction(b, yaw);
+                assertEquals(1.0, Math.hypot(d[0], d[1]), 1e-9);
+                assertEquals(b, Hearing.bearing(d[0] * 3, d[1] * 3, yaw), "yaw " + yaw);
+            }
+            double[] ahead = Hearing.direction(Bearing.AHEAD, yaw), behind = Hearing.direction(Bearing.BEHIND, yaw);
+            assertEquals(-ahead[0], behind[0], 1e-9);
+            assertEquals(-ahead[1], behind[1], 1e-9);
+        }
+        double[] facingSouth = Hearing.direction(Bearing.AHEAD, 0); // Yaw 0 faces +z.
+        assertEquals(0, facingSouth[0], 1e-9);
+        assertEquals(1, facingSouth[1], 1e-9);
+    }
 }
