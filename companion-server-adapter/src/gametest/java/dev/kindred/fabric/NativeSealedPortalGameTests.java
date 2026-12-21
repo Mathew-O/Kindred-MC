@@ -291,6 +291,112 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * In plain terms: within reach of its portal and unable to step in, a player is counted stuck once for the stall, not
+     * once every three minutes for as long as it lasts; the time after that spell still counts as stuck time.
+     *
+     * Technical: F-25c6k3a1. The caged scene of {@link #withinReachOfItsPortalAndUnableToStepInItsGoalStillEndsInAStuckSpell}
+     * (STAGED as there: the shallow sealed scene, then, once its descent has ended at the portal's level, a barrier cell
+     * 1.4 off the portal's foot), watched for two more clocks after its first spell. Slice (a)'s walk into the portal
+     * restarted its clock at each spell, so a stall it could never end earned a spell every clock: 303 Sol, 21 of them in
+     * e40c9. The criterion, fixed before any code: exactly one spell on the walk to the portal over its first spell and two
+     * more clocks, its first within {@link PortalRunCampaign#STUCK_TICKS} + 1,200 ticks of the cage, and the time after it
+     * latched: {@code legLatchedTicks} up by at least {@link PortalRunCampaign#STUCK_TICKS}.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalCagedStall", tickLimit = FORTRESS_TICKS)
+    public void withinReachOfItsPortalAndUnableToStepInItEarnsOneStuckSpellAStall(TestContext context) {
+        String name = "Penned";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, FORTRESS_TICKS - 200);
+        java.util.List<String> spells = new java.util.concurrent.CopyOnWriteArrayList<>();
+        watchSpells(context, name, spells);
+        BlockPos[] origin = new BlockPos[1];
+        int[] caged = {-1};
+        int[] ticks = new int[1];
+        int[] firstSpell = {-1};
+        long[] latchedAtSpell = {-1};
+        String spellLine = name + " leg made no headway: " + StrongholdLeg.WALK_TO_PORTAL + ", ";
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    BlockPos o = origin[0] = f.player().getBlockPos().up(105).toImmutable();
+                    int floor = o.getY() - SHALLOW;
+                    FixtureGround.keep(context, new BlockPos(o.getX() - 6, floor - 2, o.getZ() - 6), new BlockPos(o.getX() + 6, o.getY() + 3, o.getZ() + 6));
+                    for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) {
+                        for (int y = floor - 2; y <= o.getY() - 1; y++) world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.STONE.getDefaultState());
+                        for (int y = o.getY(); y <= o.getY() + 3; y++) world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.AIR.getDefaultState());
+                    }
+                    for (int x = 0; x <= 2; x++) for (int z = -2; z <= 1; z++) for (int y = floor; y <= floor + 4; y++) {
+                        world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.AIR.getDefaultState());
+                    }
+                    BlockPos frame = new BlockPos(o.getX() + 1, floor, o.getZ() - 2);
+                    litFrame(world, frame);
+                    stage(context, f, o, new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
+                    f.player().getInventory().setStack(1, new ItemStack(Items.IRON_PICKAXE));
+                    f.player().getInventory().setStack(2, new ItemStack(Items.IRON_PICKAXE));
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On the surface"))
+                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    var world = context.getWorld();
+                    var player = f.player();
+                    // At the batch's tick limit its body is taken away before this last pass: a failure, not a crash.
+                    context.assertTrue(player != null, "Its body still there, " + (caged[0] < 0 ? "not yet caged" : (ticks[0] - caged[0]) + " ticks after its cage"));
+                    BlockPos o = origin[0];
+                    int floor = o.getY() - SHALLOW;
+                    BlockPos foot = new BlockPos(o.getX() + 1, floor + 1, o.getZ() - 1);
+                    BlockPos cell = foot.add(1, 0, -1);
+                    if (caged[0] < 0) {
+                        context.assertTrue(player.getServerWorld().getRegistryKey() != World.NETHER, "Not across before it is caged");
+                        context.assertTrue(player.getBlockY() <= foot.getY() + 1 && Math.sqrt(player.getBlockPos().getSquaredDistance(foot)) <= 6,
+                                "Dug down to the portal's level, near it: at " + player.getBlockPos().subtract(o).toShortString());
+                        var barrier = Blocks.BARRIER.getDefaultState();
+                        world.setBlockState(cell.down(), barrier);
+                        world.setBlockState(cell.up(2), barrier);
+                        for (BlockPos side : new BlockPos[] {cell.south(), cell.east(), cell.north()}) {
+                            world.setBlockState(side, barrier);
+                            world.setBlockState(side.up(), barrier);
+                        }
+                        world.setBlockState(cell, Blocks.AIR.getDefaultState());
+                        world.setBlockState(cell.up(), Blocks.AIR.getDefaultState());
+                        player.refreshPositionAndAngles(cell.getX() + 0.5, cell.getY(), cell.getZ() + 0.5, 0, 0);
+                        player.setVelocity(Vec3d.ZERO);
+                        caged[0] = ticks[0];
+                        context.assertTrue(false, "Caged; now watching");
+                    }
+                    ticks[0]++;
+                    context.assertTrue(player.getServerWorld().getRegistryKey() != World.NETHER, "Never across from its cage");
+                    context.assertTrue(spells.stream().anyMatch(l -> l.startsWith(spellLine)), "A stuck spell on the walk to the portal: "
+                            + (ticks[0] - caged[0]) + " ticks after its cage - " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                    firstSpell[0] = ticks[0] - caged[0];
+                    latchedAtSpell[0] = f.runtime.campaignForTest(f.id).legLatchedTicks();
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    ticks[0]++;
+                    context.assertTrue(f.player() != null, "Its body still there, " + (ticks[0] - caged[0] - firstSpell[0]) + " ticks after its first spell");
+                    context.assertTrue(ticks[0] - caged[0] - firstSpell[0] >= 2 * PortalRunCampaign.STUCK_TICKS, "Watching on: "
+                            + (ticks[0] - caged[0] - firstSpell[0]) + " of " + 2 * PortalRunCampaign.STUCK_TICKS + " ticks after the first spell");
+                })
+                .createAndAdd(() -> {
+                    long onWalk = spells.stream().filter(l -> l.startsWith(spellLine)).count();
+                    long latched = f.runtime.campaignForTest(f.id).legLatchedTicks() - latchedAtSpell[0];
+                    KindredMod.LOGGER.info("Caged stall ({}): first spell {} ticks after its cage; over the two clocks after, {} spell(s) on the walk to the portal, "
+                            + "{} latched tick(s); lines {}", name, firstSpell[0], onWalk, latched, spells);
+                    context.assertTrue(firstSpell[0] <= PortalRunCampaign.STUCK_TICKS + 1200, "Within the bound: " + firstSpell[0] + " ticks");
+                    context.assertTrue(onWalk == 1, "One spell on the walk to the portal for the stall, not one every clock: " + onWalk + " - " + spells);
+                    context.assertTrue(latched >= PortalRunCampaign.STUCK_TICKS, "The time after it latched, still stuck time: " + latched + " ticks");
+                    context.assertTrue(f.player().getServerWorld().getRegistryKey() != World.NETHER, "Never across");
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     /** Half the inside of the fortress test's shell, each way across: its walls one past this. */
     static final int SHELL_REACH = 6;
     /** The fortress test's tick limit: across, its first spell within {@code STUCK_TICKS} and some, then two more clocks. */
