@@ -33,6 +33,12 @@ import net.minecraft.world.World;
  *   <li>Above (A): a lit 4x5 frame along Z on the stone's surface, its bottom row in the floor (the interior's foot at the
  *   surface), and the player in a pocket one wide and two high in the stone {@code depth} below the portal's foot and
  *   {@code across} east of its front. Upfive (5 below, 4 east of the front: 5 across from the foot) is e40c10 303's.</li>
+ *   <li>303's own ground (C): e40c10 303's region round its portal, x -214..-205, y 66..76, z 59..67, read offline from
+ *   the kept world by RUNNER 2 (claude/corpus-data-e40c10-consoles-1221 @ 7a3ae4fa, e40c10-5de0ed6-303-portal-box.txt)
+ *   and set block for block in the stone, its grass row at the stone's surface; the flowing lava at x -205, y 70, z 63..66
+ *   (its source outside the box) left as the stone round it, leaves kept as placed. The portal is Echo's cast at x -211,
+ *   its interior 72..74, 62..63; the player in the dug pit at -209, 67, 65, 5 below the portal's foot, where Kindred was
+ *   refused "Walk into the portal".</li>
  *   <li>Raised (B): the frame stood on the floor as 303's was cast, so its interior's foot is one step up from the stand
  *   east of it, moulds of stone behind it; the player on that stand. B1 with open head room; B2 with a stone ceiling over
  *   the stand at its feet + 2.</li>
@@ -66,6 +72,9 @@ public final class NativePortalAboveGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalAboveD5A4", tickLimit = WATCH + 600)
     public void aboveFiveFourAcross(TestContext context) { above(context, "Upfive", 5, 4); }
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalGround303", tickLimit = WATCH + 600)
+    public void ground303(TestContext context) { ground303(context, "Pitthree"); }
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalRaisedOpen", tickLimit = WATCH + 600)
     public void raisedOneStepUpWithHeadRoom(TestContext context) { raised(context, "Stepopen", false); }
 
@@ -98,6 +107,60 @@ public final class NativePortalAboveGameTests implements FabricGameTest {
                 for (int x = 1; x <= 4; x++) for (int z = -1; z <= 4; z++) world.setBlockState(new BlockPos(frame.getX() + x, o.getY() + 2, frame.getZ() + z), Blocks.STONE.getDefaultState());
             }
             return new Staged(stand.east(2), new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
+        });
+    }
+
+    /**
+     * e40c10 303's ground (layout C), by y from 76 down to 66; each row its z from 59 to 67, each z its x from -214 to
+     * -205. . air (cave air too), d dirt, g grass, s stone (and the lava's cells), c cobblestone, O obsidian, P the portal
+     * (axis Z), k coal ore, l oak leaves, D diorite, t torch.
+     */
+    private static final String[] GROUND_303 = {
+            ".......... .......... .......... ..c....... ..c....... .......... .......... .......... ..........", // y 76
+            ".......... .......... ..cc...... ..cO...... ..cO...... ..cc...... .......... .......... ..........", // y 75
+            ".......... .......... ..cO...... ...P...... ...P...... ..cO...... .......... .......... l.........", // y 74
+            ".......... .......... ..cO...... ...P...... ...P...... ...O...... .......... .......... ll........", // y 73
+            ".......... .......... ...O...... ..DP...... ...P...... ...O...... .......... .......... ..........", // y 72
+            ".......... .......... ...D...... ...O...... ...O...... ...D...... .......... .......... ..........", // y 71
+            "ggg...gggg gggg....gg g.....gggg g.....gggs g..dg.ggss g..dg..gss g.g...ggss g.gg.gggss gggg.ggg.s", // y 70
+            "ddd...cddd d.......dd d....gdddd dg..g.dddd dg.dd.ddds dg..d..dds d.dg....ds ..dd.c...s ..ddcdd..d", // y 69
+            ".d..gc.d.. .......g.. dg..gddd.. ddggdgd.d. ddgdd.d.dd dd......dd dgddg...dd ..dd.....d ..ddcd...d", // y 68
+            "...gdd.d.. .......d.. ddg.dddd.. dddddddtd. dddddgd.dd ddg..c..dd ddddd.ggdd ggddc.g.gd g.dd....gd", // y 67
+            "...ddsssss ...gg...ss ..dkkkssss .ddkssssss dsssssssss ddsg.sssss dsdssc.sss sssss..sss sssss..sss", // y 66
+    };
+
+    /** Layout C: 303's ground set in the stone, x -211 at the block's x 0, z 61 at its z -2, y 70 its surface. */
+    private static void ground303(TestContext context, String name) {
+        run(context, name, (world, o) -> {
+            block(world, o);
+            java.util.List<BlockPos> portal = new java.util.ArrayList<>();
+            for (int row = 0; row < GROUND_303.length; row++) {
+                int y = 76 - row;
+                String[] zs = GROUND_303[row].split(" ");
+                for (int zi = 0; zi < zs.length; zi++) for (int xi = 0; xi < 10; xi++) {
+                    BlockPos at = o.add(-214 + xi + 211, y - 71, 59 + zi - 63);
+                    char c = zs[zi].charAt(xi);
+                    if (c == 'P') { portal.add(at); continue; }
+                    world.setBlockState(at, switch (c) {
+                        case 'd' -> Blocks.DIRT.getDefaultState();
+                        case 'g' -> Blocks.GRASS_BLOCK.getDefaultState();
+                        case 's' -> Blocks.STONE.getDefaultState();
+                        case 'c' -> Blocks.COBBLESTONE.getDefaultState();
+                        case 'O' -> Blocks.OBSIDIAN.getDefaultState();
+                        case 'k' -> Blocks.COAL_ORE.getDefaultState();
+                        case 'l' -> Blocks.OAK_LEAVES.getDefaultState().with(net.minecraft.block.LeavesBlock.PERSISTENT, true);
+                        case 'D' -> Blocks.DIORITE.getDefaultState();
+                        case 't' -> Blocks.TORCH.getDefaultState();
+                        default -> Blocks.AIR.getDefaultState();
+                    });
+                }
+            }
+            var lit = Blocks.NETHER_PORTAL.getDefaultState().with(NetherPortalBlock.AXIS, Direction.Axis.Z);
+            for (BlockPos at : portal) world.setBlockState(at, lit, net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS);
+            // The frame's bottom corner (-211, 71, 61) and the pit's cell where Kindred stood (-209, 67, 65).
+            BlockPos frame = o.add(0, 0, -2);
+            BlockPos feet = o.add(-209 + 211, 67 - 71, 65 - 63);
+            return new Staged(feet, new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
         });
     }
 
