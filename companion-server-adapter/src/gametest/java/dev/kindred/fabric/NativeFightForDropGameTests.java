@@ -139,7 +139,9 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
         lead(context, f, name)
                 .createAndAdd(() -> {
                     var player = f.player();
+                    context.assertTrue(player != null, "Its body there to stage the scene");
                     ServerWorld nether = player.getServerWorld();
+                    roomFor(player, SPAWNER_ROOF, 2);
                     // A barrier hall, closed: in one run of five a hall walled in nether bricks was dug out of, and the walk
                     // back to its bricks as a fortress earned a spell of slice c's own. Its floor nether bricks (the fortress
                     // it is by), over a layer of barrier.
@@ -204,7 +206,9 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
         lead(context, f, name)
                 .createAndAdd(() -> {
                     var player = f.player();
+                    context.assertTrue(player != null, "Its body there to stage the scene");
                     ServerWorld nether = player.getServerWorld();
+                    roomFor(player, MOAT_ROOF, 2);
                     // STAGED: nothing to bridge the moat with.
                     var inventory = player.getInventory();
                     for (int slot = 0; slot < inventory.size(); slot++) {
@@ -331,6 +335,23 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
         return mob;
     }
 
+    /** Where it is set when it came out too near the bedrock roof or floor for the hall: the Nether's middle height. */
+    static final int ROOM_Y = 64;
+
+    /**
+     * STAGED: when it came out where the hall would not fit between the bedrock floor and roof (a portal another test left
+     * high: in CI it came out at y 119, and the hall's height check failed every tick until its body was gone, then the
+     * scene's step met no body and the server crashed), set where it stands, at {@value #ROOM_Y}, before the hall is built
+     * round it. Otherwise where it came out, as {@link NetherHall} builds.
+     */
+    private static void roomFor(net.minecraft.server.network.ServerPlayerEntity player, int roof, int depth) {
+        var nether = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        if (feet.getY() - depth > nether.getBottomY() + NetherHall.BEDROCK && feet.getY() + roof < nether.getLogicalHeight() - NetherHall.BEDROCK) return;
+        KindredMod.LOGGER.info("{} came out at y {}, too near the bedrock for the hall; set at y {} (STAGED)", player.getName().getString(), feet.getY(), ROOM_Y);
+        player.refreshPositionAndAngles(feet.getX() + 0.5, ROOM_Y, feet.getZ() + 0.5, player.getYaw(), 0);
+    }
+
     /** Across on its own End goal through a lit portal, stocked for the Nether, to the Nether. */
     private static net.minecraft.test.TimedTaskRunner lead(TestContext context, NativePaidSkillsGameTests.Fixture f, String name) {
         return context.createTimedTaskRunner()
@@ -347,7 +368,8 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
                     NativeStrongholdGameTests.stockedForTheNether(player);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                 })
-                .createAndAdd(() -> context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER, "Through to the Nether: " + progress(f)));
+                .createAndAdd(() -> context.assertTrue(f.player() != null && f.player().getServerWorld().getRegistryKey() == World.NETHER,
+                        "Through to the Nether: " + progress(f)));
     }
 
     /** The first spell within its bound; then watched on two more clocks with its body there. */
