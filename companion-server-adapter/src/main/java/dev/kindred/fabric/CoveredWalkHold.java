@@ -16,17 +16,21 @@ import java.util.Map;
  * From under its own roof three below the top, in F-25c4cr2's fixture runs, its walks to all three known trees were
  * refused in one tick, and at the top all three were kept out and it explored away (11 of 20 runs).
  *
- * {@link #pass} is called once a planning pass with whether the player stands below ground (the campaign's
- * {@code underground}) and where. It is under cover while below ground and not within {@value #BAND} blocks under where
- * it last had open sky (F-25c4ag's band, as for the hungry climb and F-25c4cr2's count). {@link #refused} is called with
- * a refused walk to logs:
+ * Under cover means below ground (the campaign's {@code underground}), or in a pit or shaft of its own (the campaign's
+ * {@code inPit}: the ground two or more over its feet on at least three sides, as it sees them), and not within
+ * {@value #BAND} blocks under where it last stood up (F-25c4ag's band, as for the hungry climb and F-25c4cr2's count).
+ * The pit was added at the lead's word: in F-25c4cr2's narrow-ridge scene the sky opened over its own one-wide stair two
+ * below the top, the hold let go there, and the walk asked again from the stair was refused and set aside. Once
+ * F-25c6q2's {@code Rim.enclosedBelowRim} walk-fill lands, it may stand in for the pit here, for wider stairs.
+ *
+ * {@link #covered} judges a place, and keeps where it last stood up. {@link #refused} takes a refused walk to logs:
  * <ul>
  * <li>Under cover, the log's column is held, with no set-aside. While held, the gather passes it over, and the plan falls
  * through to its climb.</li>
  * <li>Up, the walk is set aside exactly as before: {@code avoid(log, column, not a pool)}, from where it stands.</li>
  * </ul>
- * The hold clears at the first pass not under cover, and at {@link #clear} (a new spell, a death). Its size is bounded to
- * {@value #MAX} columns, the oldest dropped first.
+ * {@link #pass} lets every held column go at the first pass not under cover. {@link #clear} empties it (a new spell, a
+ * death). Its size is bounded to {@value #MAX} columns, the oldest dropped first.
  */
 final class CoveredWalkHold {
     /** Columns held at most; the oldest is dropped first. */
@@ -38,40 +42,40 @@ final class CoveredWalkHold {
     enum Outcome { HELD, HELD_AGAIN, SET_ASIDE }
 
     private final LinkedHashMap<Long, Cell> held = new LinkedHashMap<>();
-    private boolean covered;
     private boolean up;
     private int upX, upY, upZ;
 
     /**
-     * A planning pass, {@code below} ground or not, at ({@code x}, {@code y}, {@code z}). Returns how many columns a pass up
-     * let go, for its line.
+     * Whether a player {@code below} ground or not, in a pit of its own or not, at ({@code x}, {@code y}, {@code z}) is
+     * under cover. Neither below nor in a pit, it is up, and the place is kept for the band.
      */
-    int pass(boolean below, int x, int y, int z) {
-        if (!below) {
+    boolean covered(boolean below, boolean pit, int x, int y, int z) {
+        if (!below && !pit) {
             up = true;
             upX = x;
             upY = y;
             upZ = z;
+            return false;
         }
-        boolean inBand = below && up && y >= upY - BAND
+        boolean inBand = up && y >= upY - BAND
                 && (long) (x - upX) * (x - upX) + (long) (y - upY) * (y - upY) + (long) (z - upZ) * (z - upZ) <= (long) BAND_REACH * BAND_REACH;
-        covered = below && !inBand;
+        return !inBand;
+    }
+
+    /** A planning pass, {@code covered} or not: a pass not under cover lets every held column go. Returns how many. */
+    int pass(boolean covered) {
         if (covered || held.isEmpty()) return 0;
         int let = held.size();
         held.clear();
         return let;
     }
 
-    /** Whether the last pass found it under cover. */
-    boolean covered() {
-        return covered;
-    }
-
     /**
-     * A walk to the log at {@code log} refused, the player at {@code feet}. Under cover, its column is held and nothing is
-     * set aside. Otherwise it is set aside in {@code aside}, as the campaign's {@code avoid} for a walk always did.
+     * A walk to the log at {@code log} refused, the player at {@code feet}, {@code covered} there. Under cover, its column is
+     * held and nothing is set aside. Otherwise it is set aside in {@code aside}, as the campaign's {@code avoid} for a walk
+     * always did.
      */
-    Outcome refused(Cell log, SetAside aside, long tick, Cell feet) {
+    Outcome refused(Cell log, boolean covered, SetAside aside, long tick, Cell feet) {
         if (!covered) {
             aside.avoid(log, true, false, tick, feet);
             return Outcome.SET_ASIDE;
