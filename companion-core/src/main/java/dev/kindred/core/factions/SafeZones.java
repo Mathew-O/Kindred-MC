@@ -104,7 +104,7 @@ public final class SafeZones implements Ledger<SafeZones.Book> {
      */
     public static List<Part> plan() {
         var parts = new ArrayList<Part>();
-        parts.add(new Part("spawn lighthouse", Generators.lighthouse(16, "minecraft:white_concrete", "minecraft:red_concrete"), new Pos(-3, 0, -3)));
+        parts.add(new Part("spawn lighthouse", Generators.lighthouse(16, dev.kindred.core.VanillaIds.WHITE_CONCRETE, dev.kindred.core.VanillaIds.RED_CONCRETE), new Pos(-3, 0, -3)));
         parts.add(new Part("market district", TradingHall.of(TradingHall.MAX_CELLS, "spruce", "stone_bricks"), new Pos(12, 0, -8)));
         return List.copyOf(parts);
     }

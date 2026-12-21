@@ -1,0 +1,62 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 31102026,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.000,
+  "items": {"windows": 14409, "gained": 6226, "paid": 6226, "lapsed": 273, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 123.2, "snapshotMicrosMax": 5247.5, "tagMicrosMean": 145.2, "tagMicrosMax": 19210.3, "bySource": {"container.take:furnace": 59, "pickup:class_1540.method_5773": 6, "pickup:class_1560.method_6099": 1, "pickup:class_2248.method_36993": 5339, "pickup:class_3222.method_7329": 729, "pickup:class_52.method_331": 87, "screen:class_1714": 49, "screen:class_1723": 186, "use:item": 43}, "dropsByOrigin": {"class_1540.method_5773": 18, "class_1560.method_6099": 2, "class_2248.method_36993": 5059, "class_3222.method_7329": 147, "class_52.method_331": 400}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 14.52, "tickMsWorst": 5454.93, "tickMsWorstAt": 1, "ticksOver50ms": 878, "ticksOver200ms": 12, "heapMbMax": 837, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 8480, "stone_tools": 10420, "iron_ingot": 14700, "iron_pickaxe": 35400},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 4850,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 420, "stone_tools": 2020, "iron_ingot": 62760, "iron_pickaxe": 68140},
+      "deaths": [
+        {"tick": 34418, "cause": "Sol was slain by Zombie", "x": -1, "y": 25, "z": 83, "light": 11, "timeOfDay": 10580, "dimension": "minecraft:overworld", "hunger": 9, "underSky": false, "stage": "Wood: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 31200, "x": -68, "y": 26, "z": 162, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 3819,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 7700, "stone_tools": 8260, "iron_ingot": 12700, "iron_pickaxe": 59400, "obsidian": 72639, "portal_lit": 73935},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 5475,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 7,
+      "bridgeSeconds": 6.6
+    }
+  }
+}
