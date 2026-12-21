@@ -107,6 +107,14 @@ public final class NativePrepareSpareGameTests implements FabricGameTest {
                         }
                     }
                     NativeStrongholdGameTests.litPortal(context);
+                    if (kind == NONE) {
+                        // Its floor obsidian too: litPortal lays stone, which made "nothing it can dig" false (the lead's
+                        // ruling on the first informal runs, F-25c6j5; the criterion is unchanged).
+                        for (int x = 0; x <= 7; x++) for (int z = 0; z <= 7; z++) {
+                            BlockPos at = context.getAbsolutePos(new BlockPos(x, 1, z));
+                            if (world.getBlockState(at).isOf(Blocks.STONE)) world.setBlockState(at, Blocks.OBSIDIAN.getDefaultState());
+                        }
+                    }
                     world.setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
