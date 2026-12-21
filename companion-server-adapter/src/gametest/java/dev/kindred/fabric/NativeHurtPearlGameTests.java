@@ -22,8 +22,9 @@ import net.minecraft.util.math.Vec3d;
  * broke it off "Badly hurt" at once: e40c10 606 Echo, 7,251 "fight starts with enderman" lines at health 2.2 and 4.2, food
  * 15 and saturation 0, 7,247 cancelled at once, about 56 minutes until slice (d)'s spell set the endermen aside. The blaze
  * fight was already held off in a hurt spell (F-25c6i3); the enderman's was not. The criterion, fixed before any code:
- * over the {@value #WATCH} ticks after the goal, fewer than {@value #CANCELS} fights broken off "Badly hurt", and its food
- * eaten (its food level up to {@value #FED} or more), and alive.
+ * over the {@value #WATCH} ticks after the goal, at most {@value #CANCELS} fight broken off "Badly hurt" (tightened from
+ * fewer than ten, before its branch count, at the lead's word), and its food eaten (its food level up to {@value #FED} or
+ * more), and alive. A control: it passes on main (the runtime eats what it holds), and must on the branch.
  *
  * STAGED: raised 105 above the test's floor, a closed box of barrier round a floor of grass, its own lit portal inside
  * handed over (the leg under way); the kit of a player back from the Nether with its rods (six) and no pearl, an iron sword,
@@ -33,8 +34,11 @@ import net.minecraft.util.math.Vec3d;
 public final class NativeHurtPearlGameTests implements FabricGameTest {
     /** The ticks watched after the goal. */
     static final int WATCH = 1200;
-    /** Fewer fights broken off "Badly hurt" than this in the watch. */
-    static final int CANCELS = 10;
+    /**
+     * At most this many fights broken off "Badly hurt" in the watch (the lead, 2026-12-21): with the fight never started
+     * while hurt, the count is 0; the one tolerates a fight already under way at the goal's first tick.
+     */
+    static final int CANCELS = 1;
     /** The food level its eating must reach: natural healing wants eighteen. */
     static final int FED = 18;
     /** Half the inside of the box, each way across. */
@@ -115,7 +119,7 @@ public final class NativeHurtPearlGameTests implements FabricGameTest {
                             cancels.size(), topFood[0], player == null ? "gone" : String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
                             f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                     context.assertTrue(player != null && player.isAlive(), "Alive");
-                    context.assertTrue(cancels.size() < CANCELS, "Fewer than " + CANCELS + " fights broken off badly hurt: " + cancels.size());
+                    context.assertTrue(cancels.size() <= CANCELS, "At most " + CANCELS + " fight(s) broken off badly hurt: " + cancels.size());
                     context.assertTrue(topFood[0] >= FED, "Its food eaten, up to " + FED + ": " + topFood[0]);
                     f.runtime.stop();
                 })
@@ -129,9 +133,9 @@ public final class NativeHurtPearlGameTests implements FabricGameTest {
      *
      * Technical: F-25c6k3i, e40c10 606 Echo's case (in the Nether, food 15, nothing to eat). Hurt and unfed in the Nether,
      * the plan's "Back through the portal for food" (F-25c6i3a) came after FIGHT_ENDERMAN, which was offered whatever its
-     * health: the fight was picked first and broken off "Badly hurt" at once, pass after pass. The criterion, fixed before
-     * any run: over the {@value #WATCH} ticks after its hall, fewer than {@value #CANCELS} fights broken off "Badly hurt",
-     * and alive. STAGED: across on its own End goal through a lit portal (stocked as {@link
+     * health: the fight was picked first and broken off "Badly hurt" at once, pass after pass. The criterion (tightened at
+     * the lead's word before any count of it on main): over the {@value #WATCH} ticks after its hall, at most
+     * {@value #CANCELS} fight broken off "Badly hurt", back in the Overworld through its own portal by then, and alive. STAGED: across on its own End goal through a lit portal (stocked as {@link
      * NativeStrongholdGameTests#stockedForTheNether} stocks it), then, at the height it came out at, a closed hall of bedrock
      * ({@link NetherHall#build}, the portal it came out of kept, so its way home stands); its food taken, six rods and an
      * iron sword handed over, health 2.2, food 15, saturation 0; an enderman five off in the hall with its AI off.
@@ -193,7 +197,8 @@ public final class NativeHurtPearlGameTests implements FabricGameTest {
                             cancels.size(), home[0], player == null ? "gone" : String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
                             f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                     context.assertTrue(player != null && player.isAlive(), "Alive");
-                    context.assertTrue(cancels.size() < CANCELS, "Fewer than " + CANCELS + " fights broken off badly hurt: " + cancels.size());
+                    context.assertTrue(cancels.size() <= CANCELS, "At most " + CANCELS + " fight(s) broken off badly hurt: " + cancels.size());
+                    context.assertTrue(home[0], "Home through its own portal for food within " + WATCH + " ticks");
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
