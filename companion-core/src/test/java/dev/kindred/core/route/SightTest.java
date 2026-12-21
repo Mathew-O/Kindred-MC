@@ -159,10 +159,13 @@ class SightTest {
         // Felled while it is down in the cave room: no sight line reaches the trunk through the rock.
         for (int y = 0; y <= 4; y++) scene.set(-10, y, -10, Block.AIR);
         var room = new Cell(0, -10, 0);
+        var kept = new java.util.ArrayList<String>();
+        sight.onKeptUnseen((kind, pos, why) -> kept.add(kind + " " + pos.x() + "," + pos.y() + "," + pos.z()));
         sight.scan(scene, new double[] {0.5, -8.38, 0.5}, room);
         assertEquals(Optional.of(new Cell(-10, 0, -10)), sight.nearest(scene, Sight.Kind.LOG, room, c -> true),
                 "out of its sight and reach the log is answered from memory");
         assertTrue(told.isEmpty(), "nothing forgotten from afar: " + told);
+        assertTrue(kept.contains("LOG -10,0,-10"), "the ghost answered is told as kept unseen: " + kept);
         // It walks there: arriving, it finds the trunk gone, forgets it and says so.
         sight.scan(scene, new double[] {-8.5, 1.62, -9.5}, new Cell(-9, 0, -10));
         assertFalse(sight.all(Sight.Kind.LOG).contains(new Cell(-10, 0, -10)), "forgotten on arrival");

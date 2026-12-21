@@ -173,6 +173,11 @@ final class WorldKnowledge {
         sight.onForgotten(listener == null ? null : (kind, cell, why) -> listener.forgot(kind(kind), pos(cell), why));
     }
 
+    /** Told of each chosen answer kept though changed out of its sight (F-22c135j1, log only); none by default. */
+    void onKeptUnseen(java.util.function.BiConsumer<Kind, BlockPos> listener) {
+        sight.onKeptUnseen(listener == null ? null : (kind, cell, why) -> listener.accept(kind(kind), pos(cell)));
+    }
+
     interface ForgetListener {
         void forgot(Kind kind, BlockPos pos, Sight.Forgot why);
     }

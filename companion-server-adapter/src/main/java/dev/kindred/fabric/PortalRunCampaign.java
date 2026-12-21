@@ -94,6 +94,8 @@ final class PortalRunCampaign {
     private final WorldKnowledge knowledge = new WorldKnowledge();
     /** The player its forgotten memories are said for (F-22c135j1); set at its first look. */
     private String forgetsAs;
+    /** When a ghost kept unseen was last said (F-22c135j1): at most once a second. */
+    private long keptUnseenSaidAt = Long.MIN_VALUE / 2;
     /** Its map of this world from its own play (F-30), kept across goals by the runtime; none with the atlas off. */
     private dev.kindred.core.atlas.Atlas atlas;
     /** The server's customs (E-47): the depths the people who opted in mine their ores at, which its own lean on; none by default. */
@@ -812,6 +814,12 @@ final class PortalRunCampaign {
                         case SEEN -> "seen changed";
                         case REACHED -> "reached and found changed";
                     }));
+            // Log only: a ghost answered, kept unseen where the rule before pruned it from afar; at most once a second.
+            knowledge.onKeptUnseen((kind, pos) -> {
+                if (lastTick - keptUnseenSaidAt < 20) return;
+                keptUnseenSaidAt = lastTick;
+                KindredMod.LOGGER.info("{} memory kept unseen: {} at {}, changed out of its sight; answered from memory (F-22c135j1)", forgetsAs, kind, pos.toShortString());
+            });
         }
         atlasWorld = player.getServerWorld();
         if (recall != null) recallSightings(player);

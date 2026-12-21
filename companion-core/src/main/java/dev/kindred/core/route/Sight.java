@@ -507,8 +507,18 @@ public final class Sight {
             drop(kind, key, Forgot.SEEN);
             return false;
         }
+        // Changed out of its sight: kept, and answered. The rule before F-22c135j1 pruned it here, unseen.
+        if (keptUnseen != null) keptUnseen.forgot(kind, pos, null);
         return true;
     }
+
+    private ForgetListener keptUnseen;
+
+    /**
+     * Told of each chosen answer kept though it has changed, out of its sight (F-22c135j1, log only): the silent path, a
+     * ghost answered where the rule before pruned it. The listener's reason is null. Reads nothing more than the check does.
+     */
+    public void onKeptUnseen(ForgetListener listener) { keptUnseen = listener; }
 
     public void remember(Kind kind, Cell pos) {
         // Water it saw, by column, past the cap on blocks of a kind: a sea fills that cap long before it has looked round.
