@@ -111,65 +111,6 @@ public final class NativeWallInWaterGameTests implements FabricGameTest {
     }
 
     /**
-     * NATURAL, the geometry only (kept only if main fails it 7 of 10, at the lead's word): the player standing in flowing
-     * water at the bottom of a pit, a coal ore beside its feet with two of gravel over it and stone over those; its own
-     * mine of the coal brings the gravel down. Passes when it has the coal and has been alive and out of any wall for
-     * forty ticks, within 1200; a death fails it.
-     */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "wallInWaterNatural", tickLimit = 1600)
-    public void miningCoalUnderGravelBesideWaterItDoesNotSuffocate(TestContext context) {
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
-        BlockPos o = context.getAbsolutePos(new BlockPos(40, 8, 40));
-        int[] watched = new int[1], out = new int[1];
-        net.minecraft.server.network.ServerPlayerEntity[] held = new net.minecraft.server.network.ServerPlayerEntity[1];
-        StringBuilder seen = new StringBuilder();
-        context.createTimedTaskRunner()
-                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, "Collier"))
-                .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
-                .createAndAdd(() -> {
-                    var world = context.getWorld();
-                    world.setTimeOfDay(1000);
-                    stone(context, o);
-                    // A pit two wide, open to the sky, its floor at o: the player's cell and the one west of it, water flowing
-                    // in from a source west of that.
-                    for (int y = 0; y <= 12; y++) {
-                        world.setBlockState(o.up(y), Blocks.AIR.getDefaultState());
-                        world.setBlockState(o.west().up(y), Blocks.AIR.getDefaultState());
-                    }
-                    world.setBlockState(o.west(2), Blocks.WATER.getDefaultState());
-                    // The coal ore east of its feet, two of gravel over it, stone over those.
-                    world.setBlockState(o.east(), Blocks.COAL_ORE.getDefaultState());
-                    world.setBlockState(o.east().up(1), Blocks.GRAVEL.getDefaultState());
-                    world.setBlockState(o.east().up(2), Blocks.GRAVEL.getDefaultState());
-                    var player = f.player();
-                    held[0] = player;
-                    player.refreshPositionAndAngles(o.getX() + 0.8, o.getY(), o.getZ() + 0.5, -90, 0);
-                    player.setVelocity(Vec3d.ZERO);
-                    kit(player);
-                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
-                })
-                .createAndAdd(() -> {
-                    context.getWorld().setTimeOfDay(1000);
-                    var player = held[0];
-                    String progress = progress(f);
-                    if (watched[0]++ % 20 == 0) seen.append(watched[0]).append(": ").append(progress).append("; ");
-                    context.assertTrue(player.isAlive() && !player.isRemoved() && f.player() == player, "It died: " + seen);
-                    context.assertTrue(watched[0] <= 1200, "No coal, or still in a wall, after 1200 ticks: " + seen + " now " + progress);
-                    out[0] = player.isInsideWall() ? 0 : out[0] + 1;
-                    context.assertTrue(player.getInventory().count(Items.COAL) >= 1 && out[0] >= 40, "The coal, out of any wall, not yet");
-                })
-                .createAndAdd(() -> {
-                    KindredMod.LOGGER.info("Wall in water, natural: done after {} ticks; {}", watched[0], seen);
-                    f.runtime.stop();
-                })
-                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
-                .createAndAdd(() -> FixtureGround.restore(context))
-                .completeIfSuccessful();
-    }
-
-    /**
      * CONTROL: in deep water and not inside a wall, a break is still stopped for air: the exemption is the dig-out's alone.
      * The player under water in the same shaft, nothing in its way; `stopFor` asked of a running "Clear the way to ..." break
      * at full breath (not a gather: stopped), then of a "Mine ..." gather short of breath (stopped, as gathers are below

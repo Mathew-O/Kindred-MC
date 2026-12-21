@@ -11852,9 +11852,6 @@ final class PortalRunCampaign {
         return inReach && armed(player) && (player.getHealth() >= 6 || finishable(player, 5.0) != null);
     }
 
-    /** When it last said it dug out of a wall in deep water before going up for air (F-25c4ed): at most once a second. */
-    private long wallInWaterSaid = Long.MIN_VALUE / 2;
-
     String stopFor(ServerPlayerEntity player, Task running) {
         if (running != null && player.isInsideWall() && !running.label().startsWith("Dig out of")) return "Stuck in a wall; dig out first";
         // Sinking or swimming in a task that will not take it out of the water (a wait, a seal, a fight): up for air first.
@@ -11874,11 +11871,8 @@ final class PortalRunCampaign {
         // (main's own death, ticks 615 to 758, y -52) (F-25c4ed).
         boolean digOutInWater = running != null && player.isInsideWall() && running.label().startsWith("Dig out of") && PlayerRuntime.inDeepWater(player);
         if (digOutInWater) {
-            long now = player.getServerWorld().getTime();
-            if (now - wallInWaterSaid >= 20) {
-                wallInWaterSaid = now;
-                KindredMod.LOGGER.info("{} F-25c4ed: inside a wall in deep water, digging out before air - {}", player.getName().getString(), running.label());
-            }
+            KindredMod.LOGGER.info("{} F-25c4ed: inside a wall in deep water, digging out before air (skipped: stopFor) - {}",
+                    player.getName().getString(), running.label());
         }
         if (running != null && !digOutInWater && !surfacing(running) && PlayerRuntime.inDeepWater(player)
                 && (player.getAir() < player.getMaxAir() * 2 / 3 && !running.label().startsWith(OVERHEAD + ": reseal ")
