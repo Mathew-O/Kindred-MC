@@ -5589,7 +5589,13 @@ final class PortalRunCampaign {
                 // Not in the middle of its frame's cast or generator: a fish at the cast's own water, then the cast,
                 // left it in the cast's standing-water loop for a whole spell (corpus e40a20 404 kindred-127500, gate
                 // 50857168234, 3 of 3 against main's 0).
-                : obsidianSite != null || generator != null || generatorPlan != null ? "casting its frame" : null;
+                : obsidianSite != null || generator != null || generatorPlan != null ? "casting its frame"
+                // Hungry with nothing to eat, at its crossing the trip's own hold for food has it (F-25c6j1): its look and
+                // the hold's climb out took turns, each walking it back from the other's, until the hold gave up and it
+                // went through hungry (#723's CI, NativeHungryCrossingGameTests Forager, job 157180318673).
+                : !step.why().equals(PortalRunPlanner.FLOOR_BELOW) && s.edibleFood() == 0
+                        && player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING ? "its crossing held for food (F-25c6j1)"
+                : null;
         if (not != null) {
             if (lastTick - floorToldAt >= 20) {
                 floorToldAt = lastTick;

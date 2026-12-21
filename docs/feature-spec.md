@@ -986,8 +986,8 @@ Completed entries below retain their original bounded evidence. Reopened or unfi
   - [ ] F-25c4dw — A mould from the stand refused "out of reach" though every limit admits it. Open; unconfirmed.
   - [ ] F-25c4dx — A block less than a full cube, a rail say, is seen by its own outline, so it can be cleared from the floor. Open; next after F-25c4dv.
   - [ ] F-25c4dz — The fill-a-bucket step climbs away from water it is under instead of filling from it. Open; LOOPS, after F-25c4cr3.
-  - [ ] F-25c4ea — A food floor: under three edible items it gets food before going below or through, while well and by day. In review (2026-12-21): [evidence](evidence/F-25c4ea.md).
   - [x] F-25c4e — Raw meat cooked in its own furnace before it goes on. Completed 2026-10-30; [evidence](evidence/F-25c4e.md).
+  - [ ] F-25c4ea — A food floor: under three edible items it gets food before going below or through, while well and by day. In review (2026-12-21): [evidence](evidence/F-25c4ea.md).
   - [x] F-25c4f — Smelting fuel: sticks burnt last, planks rather than whole logs. Completed 2026-10-30; [evidence](evidence/F-25c4f.md).
   - [x] F-25c4g — Never dig out the block gravel rests on over its head. Completed 2026-10-30; [evidence](evidence/F-25c4g.md).
   - [x] F-25c4h — A workstation in reach is at hand, whatever walks failed round it. Completed 2026-10-30; [evidence](evidence/F-25c4h.md).
