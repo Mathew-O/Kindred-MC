@@ -1004,7 +1004,7 @@ final class StrongholdLeg {
             // the cell over its head cleared (F-25c6r1). Before, the walk in was refused there and nothing else was asked.
             Optional<PortalRunCampaign.Task> stepUp = stepUpInto(body, portal);
             if (stepUp.isPresent()) return stepUp;
-            return Optional.of(PortalRunCampaign.go(portal, 0.4, false, PortalRunCampaign.INTO_PORTAL));
+            return Optional.of(PortalRunCampaign.goInto(portal, 0.4, PortalRunCampaign.INTO_PORTAL));
         }
         boolean stalled = portalWalkFrom >= 0 && off > portalWalkFrom - 2;
         portalWalkFrom = -1;

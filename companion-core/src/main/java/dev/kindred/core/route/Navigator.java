@@ -84,6 +84,21 @@ public final class Navigator {
     /** The terrain it reads. */
     public Terrain terrain() { return terrain; }
 
+    /** The stand of a walk meant to go through a portal (F-25c6q1), or null: free of {@link #PORTAL_COST} there alone. */
+    private Cell entering;
+
+    /**
+     * A walk that means to enter a portal, standing at {@code feet} in it (F-25c6q1): that one stand, feet and head, is free
+     * of {@link #PORTAL_COST}; every other portal cell still costs it, so the walk does not end in another portal or cross
+     * one on the way. Priced at the goal too, the search spent all its positions on the open ground round the portal before
+     * the goal a step away, and the walk in was "no walkable route".
+     */
+    public Navigator entering(Cell feet) {
+        this.entering = feet;
+        costs.clear();
+        return this;
+    }
+
     /** Routes priced dearer through places it has been hurt or killed (F-30): {@code cost} is the extra for each block there. */
     public Navigator shunning(ToDoubleFunction<Cell> cost) {
         this.shun = cost;
@@ -566,7 +581,7 @@ public final class Navigator {
         if (lavaAt(feet.down(2))) cost += 10;
         // Through a portal only to go through it: a walk to it still ends there, and every other walk goes round (a
         // fixture's player, digging stone beside its lit portal, walked over the frame and on into the Nether).
-        if (portal(feet)) cost += PORTAL_COST;
+        if (portal(feet) && !feet.equals(entering)) cost += PORTAL_COST;
         return cost;
     }
 
