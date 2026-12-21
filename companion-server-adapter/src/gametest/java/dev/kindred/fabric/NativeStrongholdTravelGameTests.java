@@ -250,6 +250,13 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /** The leg's clock as it stands, for the report. */
+    private static String clockState(NativePaidSkillsGameTests.Fixture f) {
+        var c = f.runtime.campaignForTest(f.id).legClockForTest();
+        return " clock key " + c.key() + ", working " + c.working() + ", waiting " + c.waiting() + ", spent " + c.spent() + ", worked " + c.worked()
+                + ", waited " + c.waited() + ", best " + c.best() + "; progress " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+    }
+
     /** The stage the portal room test's plan is to be at: the search, not travel or the dig. */
     private static final String SEARCH_STAGE = "PORTAL_ROOM";
 
@@ -312,7 +319,7 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
                 .createAndAdd(() -> clocks.firstSpell(context, f, lines, spellLine, "RETURN"))
                 .createAndAdd(() -> clocks.twoMore(context, f, lines, spellLine))
                 .createAndAdd(() -> clocks.report(context, f, lines, spellLine, StrongholdLeg.WAITING_FOR_A_STEP, name, name + " sets aside nothing", origin[0],
-                        REACH + 4, ""))
+                        REACH + 4, clockState(f)))
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
