@@ -91,15 +91,23 @@ final class NativeCastAction extends NativeRecordedAction {
                 "block:" + worldId + ":" + dimension + ":" + water.toShortString());
     }
 
+    /**
+     * Whether {@code support} is a face a poured fluid can be aimed at: loaded and solid, and for the water, not a block a bucket
+     * waterlogs instead (F-25c4dv: the mould behind a frame cell is judged by this, as the pour is).
+     */
+    static boolean pourFace(net.minecraft.server.world.ServerWorld world, BlockPos support, boolean forWater) {
+        if (!world.isChunkLoaded(support) || world.getBlockState(support).getCollisionShape(world, support).isEmpty()) return false;
+        // A water bucket clicked on leaves, a slab or a fence waterlogs it instead of pouring beside it (sky-island run 5).
+        return !(forWater && world.getBlockState(support).getBlock() instanceof FluidFillable);
+    }
+
     /** Aim point on a solid neighbour's face that puts a poured fluid exactly at {@code cell}. */
     private Optional<Vec3d> aimAt(BlockPos cell) {
         var world = body.entity().getServerWorld();
         for (Direction toward : List.of(Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.DOWN)) {
             BlockPos support = cell.offset(toward.getOpposite());
             if (support.equals(water) && cell.equals(target)) continue; // The water cell is not a face to pour against.
-            if (!world.isChunkLoaded(support) || world.getBlockState(support).getCollisionShape(world, support).isEmpty()) continue;
-            // A water bucket clicked on leaves, a slab or a fence waterlogs it instead of pouring beside it (sky-island run 5).
-            if (cell.equals(water) && world.getBlockState(support).getBlock() instanceof FluidFillable) continue;
+            if (!pourFace(world, support, cell.equals(water))) continue;
             Vec3d face = Vec3d.ofCenter(support).add(toward.getOffsetX() * 0.5, toward.getOffsetY() * 0.5, toward.getOffsetZ() * 0.5);
             Vec3d inside = face.subtract(toward.getOffsetX() * 0.02, toward.getOffsetY() * 0.02, toward.getOffsetZ() * 0.02);
             for (double u : SPREAD) for (double v : SPREAD) {
