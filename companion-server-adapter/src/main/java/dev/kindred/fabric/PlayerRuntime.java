@@ -3001,6 +3001,27 @@ final class PlayerRuntime {
         return slot;
     }
 
+    /**
+     * Alight and nothing more: on fire, out of lava, with nothing at its feet or under them that burns or hurts (F-25c6n5).
+     * Its own state only.
+     */
+    /** How far off a ranged shooter it can see keeps its cover from being cancelled while alight (F-25c6n5). */
+    static final double SHOOTER_SIGHT = 32;
+
+    /** A blaze, ghast or other ranged shooter within {@link #SHOOTER_SIGHT} that it has a clear line to: one it sees. */
+    static boolean shooterSeen(ServerPlayerEntity player) {
+        return !player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, player.getBoundingBox().expand(SHOOTER_SIGHT),
+                mob -> mob.isAlive() && (mob instanceof net.minecraft.entity.mob.BlazeEntity || mob instanceof net.minecraft.entity.mob.GhastEntity
+                        || mob instanceof net.minecraft.entity.ai.RangedAttackMob) && player.canSee(mob)).isEmpty();
+    }
+
+    /** Health beyond the fire's one a second that it keeps to spare before it eats, alight (F-25c6n5). */
+    static final int ALIGHT_MARGIN = 2;
+
+    static boolean alightOnly(ServerPlayerEntity player) {
+        return player.isOnFire() && !player.isInLava() && !isHazardousSituation(player, false);
+    }
+
     /** As {@link #isHazardousSituation(ServerPlayerEntity)}, counting being alight only when {@code burning} says so. */
     static boolean isHazardousSituation(ServerPlayerEntity player, boolean burning) {
         var world = player.getServerWorld();
@@ -3933,7 +3954,42 @@ final class PlayerRuntime {
 
         // 0. Environmental hazard detection and evasive retreat (URGENT)
         BlockPos feetPos = player.getBlockPos();
-        if (isHazardousSituation(player)) {
+        // Alight and nothing more, with no way to put it out (above): a step aside puts out nothing, and offered every tick
+        // it kept the meal that would outlast the fire from ever being eaten. RUNNER 2's run 2 on b05fe5d1, out of the lava
+        // on ten health after a fall, made 23 such steps in a second and burned to death holding 16 bread (F-25c6n5).
+        boolean alightAlone = alightOnly(player);
+        if (!alightAlone) entry.alightSpellLine = 0;
+        // Its health will not outlast the fire left (one a second, two to spare): a meal, whose saturation heals faster
+        // than the fire burns, if it holds one it can eat in its hotbar; with none, it goes on with what it was doing.
+        int fireLeft = (player.getFireTicks() + 19) / 20;
+        boolean outlasted = alightAlone && player.getHealth() <= fireLeft + ALIGHT_MARGIN;
+        int alightMeal = -1;
+        // Not with a mob able to get at it meanwhile, as any meal (F-25c4dh): the fight or the way off comes first.
+        var alightMob = outlasted ? mobReachingToEat(player, 6.0) : null;
+        if (outlasted && alightMob == null) {
+            boolean canEat = player.canConsume(false);
+            for (int slot = 0; slot < 9 && alightMeal < 0; slot++) {
+                if (isEligibleFood(player.getInventory().getStack(slot), canEat, true)) alightMeal = slot;
+            }
+        }
+        // Once a spell, and once more if its health falls short of the fire later in it.
+        if (alightAlone && entry.alightSpellLine < (outlasted ? 2 : 1)) {
+            entry.alightSpellLine = outlasted ? 2 : 1;
+            KindredMod.LOGGER.info("{} alight out of the lava at {} on {} health, {} fire ticks: no step aside, which puts out nothing; {} (F-25c6n5)",
+                    entry.data.displayName(), feetPos.toShortString(), player.getHealth(), player.getFireTicks(),
+                    !outlasted ? "health to outlast it, so on with what it was doing"
+                            : alightMob != null ? "a " + Registries.ENTITY_TYPE.getId(alightMob.getType()).getPath() + " can get at it, so no meal"
+                            : alightMeal >= 0 ? "eats " + Registries.ITEM.getId(player.getInventory().getStack(alightMeal).getItem()).getPath() + " to outlast it"
+                            : "nothing it can eat in its hotbar, so on with what it was doing");
+        }
+        if (alightMeal >= 0) {
+            UUID taskId = UUID.nameUUIDFromBytes(("alight_eat:" + entry.data.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
+                    dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+            candidates.add(new NativeTaskCandidate(candidate, "native_eat", Map.of("slot", String.valueOf(alightMeal))));
+            return candidates;
+        }
+        if (isHazardousSituation(player) && !alightAlone) {
             String[] dirs = new String[]{"north", "south", "east", "west"};
             BlockPos[] adj = new BlockPos[]{feetPos.north(), feetPos.south(), feetPos.east(), feetPos.west()};
             int pick = -1;
@@ -7304,6 +7360,29 @@ final class PlayerRuntime {
         return prospect;
     }
 
+    /** The ground a bring's line is planned over, as the player has seen it (F-22c135g's fixture). */
+    Optional<dev.kindred.core.construction.BaseSite.Column> bringGroundAtForTest(UUID id, ServerWorld world, int x, int z) {
+        requireThread();
+        Entry entry = entries.get(id);
+        return entry == null ? Optional.empty() : lineGround(entry, world, null).at(x, z);
+    }
+
+    /**
+     * The ground a bring's line and crossing are first planned over (F-22c135g): what it has seen, and the column the
+     * villager stands on, which it sees it standing on (behind its own lectern the ground under it is hidden, the villager
+     * is not). Of that column only what a player infers from a villager standing there: the block under its feet solid
+     * and standable, at that height, with the villager's own two cells open over it; its kind and anything over those two
+     * cells are not read from the world (the lead's limit). Any other column it has not looked at is no ground to lay a
+     * line on.
+     */
+    private static dev.kindred.core.construction.BaseSite.Ground lineGround(Entry entry, ServerWorld world, net.minecraft.entity.Entity villager) {
+        var seen = entry.seenGround.ground(world);
+        if (villager == null || !villager.isOnGround()) return seen;
+        int vx = villager.getBlockX(), vz = villager.getBlockZ();
+        var under = Optional.of(new dev.kindred.core.construction.BaseSite.Column(villager.getBlockY() - 1, true, 2, false));
+        return (x, z) -> x == vx && z == vz && seen.at(x, z).isEmpty() ? under : seen.at(x, z);
+    }
+
     private static dev.kindred.core.construction.BaseSite.Ground ground(ServerWorld world) {
         var seen = new HashMap<Long, Optional<dev.kindred.core.construction.BaseSite.Column>>();
         return (x, z) -> seen.computeIfAbsent(BlockPos.asLong(x, 0, z), key -> column(world, x, z));
@@ -8231,7 +8310,14 @@ final class PlayerRuntime {
                         && entry.fireAtFeetCell != null && entry.fireAtFeetCell.equals(body.entity().getBlockPos())
                         && body.entity().getServerWorld().getBlockState(entry.fireAtFeetCell).isIn(BlockTags.FIRE)
                         && !body.entity().isInLava();
-        // A long fall to break with water ends whatever else it was doing (E-07d).
+        // Nor a meal while alight and nothing more: the fire burns on through a step aside, and the meal outlasts it (F-25c6n5).
+        boolean eatingAlight = ("native_eat".equals(entry.skillId) || "native_swap".equals(entry.skillId)) && alightOnly(body.entity());
+        // Nor cover going down against a ranged shooter it sees, while alight and nothing more (F-25c6n5, for F-25c6i3): a block
+        // between it and the blaze does what a step aside cannot, and cancelled, the next fireball found it in the open.
+        boolean coveringAlight = entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith("Take cover from")
+                && !entry.activeCampaignTask.label().startsWith("Take cover from creeper") && alightOnly(body.entity())
+                && shooterSeen(body.entity());
+                // A long fall to break with water ends whatever else it was doing (E-07d).
         boolean breakFall = clutchSlot(body.entity()) >= 0 && !"native_clutch".equals(entry.skillId);
         // A spell of hazard ends on the first tick none of the interrupt's triggers holds (F-25c6d's diagnostic).
         if (!isHazardousSituation(body.entity()) && !creeperThreat && !breakFall && entry.hazardSpellLogged) {
@@ -8239,7 +8325,7 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} hazard spell over at {} after {} ticks, {} task(s) cancelled", entry.data.displayName(),
                     body.entity().getBlockPos().toShortString(), server.getTicks() - entry.hazardSpellTick, entry.hazardSpellCancels);
         }
-        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut || creeperThreat && !handlingCreeper || breakFall)
+        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight || creeperThreat && !handlingCreeper || breakFall)
                 && !"native_retreat".equals(entry.skillId) && !"native_lava_escape".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)
                 && !escapingWater) {
             if (!entry.hazardSpellLogged) {
@@ -13581,7 +13667,10 @@ final class PlayerRuntime {
                 noteBring(entry, "No cell free in the trading hall");
                 return null;
             }
-            var route = dev.kindred.core.construction.RailRoute.plan(ground(world), villager.getBlockX(), villager.getBlockZ(),
+            // Its line over the ground it has seen (F-22c135g), as its sites are: a column it has not looked at is no ground to lay
+            // a line on, and there is no line until it has looked the way over. On main any loaded column's top was read.
+            var seenGround = lineGround(entry, world, villager);
+            var route = dev.kindred.core.construction.RailRoute.plan(seenGround, villager.getBlockX(), villager.getBlockZ(),
                     new dev.kindred.core.construction.Pos(origin.getX(), origin.getY(), origin.getZ()), hall.cells(), layout, free);
             // By boat across water where no line is laid over it, or where its bridge wants more plain blocks than it has:
             // held in a boat, rowed over, let go of on the far bank and held again there (one that strolls only: one that
@@ -13591,12 +13680,18 @@ final class PlayerRuntime {
             boolean shortForBridge = bridgeBlocks > 0 && (shutterSlot(player) < 0 ? 0 : plainBlocks(player)) < 1 + bridgeBlocks;
             if ((route.isEmpty() || shortForBridge) && !villager.isAiDisabled() && boatSlot(player) >= 0
                     && opensOverhead(player, origin, hall.cells(), layout, cells.indexOf(free))) {
-                var across = dev.kindred.core.construction.WaterCrossing.plan(ground(world), villager.getBlockX(), villager.getBlockZ(),
+                var across = dev.kindred.core.construction.WaterCrossing.plan(seenGround, villager.getBlockX(), villager.getBlockZ(),
                         new dev.kindred.core.construction.Pos(origin.getX(), origin.getY(), origin.getZ()), hall.cells(), layout, free);
                 if (across.isPresent()) {
                     crossing = across.get();
                     route = Optional.of(crossing.home());
                 }
+            }
+            String said = villager.getUuid() + " " + route.isPresent() + " " + (crossing != null);
+            if (!said.equals(entry.bringGroundSaid)) {
+                entry.bringGroundSaid = said;
+                KindredMod.LOGGER.info("{} bringing: the {}'s line over the ground it has seen: {} (F-22c135g)", entry.data.displayName(), noun,
+                        route.isEmpty() ? "none yet" : crossing != null ? "by boat" : "by rail");
             }
             if (route.isEmpty()) {
                 if (!("No rail line from the " + noun + " to its cell").equals(entry.bringNote)) {
@@ -20373,6 +20468,8 @@ final class PlayerRuntime {
         private long waterEscapeRetryTick;
         /** When it last logged being in lava with no dry ground in sight to make for (F-25c6a), at most once a minute. */
         private long lavaEscapeLoggedTick = -1200;
+        /** F-25c6n5's "alight out of the lava" line in this spell of being alight: 0 none, 1 with health to outlast it, 2 short. */
+        private int alightSpellLine;
         /** When F-25c6l4's "lava escape: … refused" or "off the lava beside it" line was last logged, at most every 10 s. */
         private long lavaRefusedLoggedTick = -200;
         /** When F-25c6g's "puts out the fire at its feet" line was last logged, a line a minute at most. */
@@ -20567,6 +20664,8 @@ final class PlayerRuntime {
         private long bringAt;
         private final Set<UUID> brought = new HashSet<>();
         private String bringNote = "";
+        /** The last line said of a bring's ground, so it is said once a villager and outcome (F-22c135g). */
+        private String bringGroundSaid;
         /** What it makes next for bringing a villager home, from its own iron: rails, a minecart, or sticks for the rails. */
         private String bringMake;
         /** The iron ingots it goes to hold to make them, where it has too little (0 when it is not getting iron); and its steps for them. */
