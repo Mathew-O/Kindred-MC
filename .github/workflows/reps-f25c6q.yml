@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9b92f1ee378824554816e215417530ee1842a7ca
+          ref: 9f94ab943bf1d0af8ea16d37f6fa86487b8d64da
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -40,13 +40,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'main' && '04555ce7f97e58753471287a16e2d646dca8a2f9' || '9b92f1ee378824554816e215417530ee1842a7ca' }}
+          ref: ${{ matrix.side == 'main' && '04555ce7f97e58753471287a16e2d646dca8a2f9' || '9f94ab943bf1d0af8ea16d37f6fa86487b8d64da' }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Five fresh runs (x20 over #677) of the class alone
+      - name: Five fresh runs (x20 staged) of the class alone
         run: |
           git log -1 --format='%H %s'
           python3 - <<'PY'
