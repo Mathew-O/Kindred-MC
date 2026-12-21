@@ -39,8 +39,9 @@ import net.minecraft.world.World;
  *   <li>(b) Through: the End goal with its own lit portal (a 4x5 frame along Z, its interior's foot level with the field,
  *   two east of the middle), the crossing kit but one bread, its gathering for the trip given up (as e40c10 606 Echo's
  *   "goes on without"). The ring here is {@value #RING_IN} out, the cows {@value #COWS_IN} out, and the whole of it
- *   walled at {@value #ROOFED} out under a glass roof {@value #WALL} up (the sky still seen through it): the walk into a
- *   portal on open ground is refused for the portal cost's search on main (F-25c6q1), not this case's to measure. Fails
+ *   walled at {@value #ROOFED} out, too high to climb, open to the sky: the walk into a portal on open ground is refused
+ *   for the portal cost's search on main (F-25c6q1), not this case's to measure; a closed field keeps that search small.
+ *   (A glass roof over it was tried first and read as below ground, and a ring at four as a pit, so nothing was offered.) Fails
  *   if it crosses holding fewer than the floor, or dies; not tested if it never crosses.</li>
  *   <li>(c) No game: as (a) with no cows anywhere. Fails if its iron's work never starts in {@value #WATCH} ticks, or it
  *   dies: with no food to be had, the floor must not hold it. Logs the ticks to the iron's work, to set against main's.</li>
@@ -53,8 +54,8 @@ public final class NativeFoodFloorGameTests implements FabricGameTest {
     static final int RING = 12, WALL = 3;
     /** How far out the cows stand. */
     static final int COWS = 22;
-    /** (b)'s ring, cows and roofed walls. */
-    static final int RING_IN = 4, COWS_IN = 8, ROOFED = 10;
+    /** (b)'s ring, cows and closing wall. */
+    static final int RING_IN = 5, COWS_IN = 8, ROOFED = 10;
     /** The food floor, as F-25c4ea sets it (three edible items); fixed here so main runs the same case. */
     static final int FLOOR = 3;
     /** Ticks watched once the goal starts. */
@@ -134,6 +135,10 @@ public final class NativeFoodFloorGameTests implements FabricGameTest {
                     started[0] = context.getTick();
                 })
                 .createAndAdd(() -> {
+                    if (logged[0]) {
+                        context.assertTrue(pass(verdict[0]), name + ": " + verdict[0]);
+                        return;
+                    }
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
                     long since = context.getTick() - started[0];
@@ -151,16 +156,17 @@ public final class NativeFoodFloorGameTests implements FabricGameTest {
                         }
                     }
                     if (verdict[0] == null) throw new net.minecraft.test.GameTestException("Watching, " + since + " ticks: " + progress);
-                    if (!logged[0]) {
-                        logged[0] = true;
-                        KindredMod.LOGGER.info("Food floor ({}): {}", name, verdict[0]);
-                        f.runtime.stop();
-                    }
-                    boolean pass = !verdict[0].startsWith("died") && !verdict[0].startsWith("never") && !verdict[0].endsWith("(under the floor)");
-                    context.assertTrue(pass, name + ": " + verdict[0]);
+                    logged[0] = true;
+                    KindredMod.LOGGER.info("Food floor ({}): {}", name, verdict[0]);
+                    f.runtime.stop();
+                    context.assertTrue(pass(verdict[0]), name + ": " + verdict[0]);
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    private static boolean pass(String verdict) {
+        return !verdict.startsWith("died") && !verdict.startsWith("never") && !verdict.endsWith("(under the floor)");
     }
 
     /** Edible items held, as the campaign counts safe food: anything with a food component but the harmful kinds. */
@@ -179,7 +185,7 @@ public final class NativeFoodFloorGameTests implements FabricGameTest {
 
     /**
      * Grass over dirt over stone to 12 below, bedrock under; air over it; the field's edge walled; the ring wall with its
-     * four ways out. For (b), the ring at {@value #RING_IN} and a wall at {@value #ROOFED} under a glass roof.
+     * four ways out. For (b), the ring at {@value #RING_IN} and a wall at {@value #ROOFED}, {@value #WALL} + 1 high, round it.
      */
     private static void field(ServerWorld world, BlockPos o, boolean roofed) {
         int ring = roofed ? RING_IN : RING;
@@ -192,7 +198,6 @@ public final class NativeFoodFloorGameTests implements FabricGameTest {
                         : y == -1 ? Blocks.GRASS_BLOCK.getDefaultState() : Blocks.AIR.getDefaultState();
                 boolean wall = r == ring && y >= 0 && y < WALL && Math.min(Math.abs(x), Math.abs(z)) != 0;
                 boolean edge = (r == FIELD || roofed && r == ROOFED) && y >= 0 && y < WALL + 1;
-                if (roofed && r <= ROOFED && y == WALL) state = Blocks.GLASS.getDefaultState();
                 world.setBlockState(o.add(x, y, z), wall || edge ? Blocks.STONE.getDefaultState() : state);
             }
         }

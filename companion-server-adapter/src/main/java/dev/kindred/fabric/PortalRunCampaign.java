@@ -5434,7 +5434,7 @@ final class PortalRunCampaign {
     private BlockPos floorLook;
     private boolean floorSpent, floorOn;
     private int floorHeld = -1;
-    private long floorToldAt = Long.MIN_VALUE;
+    private long floorToldAt = Long.MIN_VALUE / 2;
 
     /** Whether a plan's step is the food floor's (F-25c4ea), by its words. */
     static boolean floorStep(String why) {
@@ -5452,8 +5452,16 @@ final class PortalRunCampaign {
     private Optional<Task> foodFloor(PortalRunPlanner.Step step, PortalRunSnapshot s, NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
-        if (player.getHealth() < FLOOR_HEALTH || !world.getDimension().hasSkyLight() || night(world)
-                || underground(player) || inPit(player)) return Optional.empty();
+        String not = player.getHealth() < FLOOR_HEALTH ? "hurt" : !world.getDimension().hasSkyLight() ? "no sky here" : night(world) ? "night"
+                : underground(player) ? "below ground" : inPit(player) ? "in a pit" : null;
+        if (not != null) {
+            if (lastTick - floorToldAt >= 20) {
+                floorToldAt = lastTick;
+                KindredMod.LOGGER.info("{} food floor: {} of {} edible, not offered ({}) (F-25c4ea)", player.getName().getString(), s.edibleFood(),
+                        PortalRunPlanner.FOOD_FLOOR, not);
+            }
+            return Optional.empty();
+        }
         if (s.edibleFood() > floorHeld && floorHeld >= 0) {
             floorSpent = false;
             floorLook = null;
