@@ -148,7 +148,9 @@ public final class NativeFortressWalkGameTests implements FabricGameTest {
     /**
      * A lit portal along Z with its interior at {@code p} and the cell south of it, in obsidian on the stand's floor: its
      * frame in the plane of {@code p}, nothing between its eyes there and the wall east. Any other portal the crossing could
-     * come out by is taken away first, kept and put back as the case ends (F-25c6n4a1).
+     * come out by is taken away first, kept and put back as the case ends (F-25c6n4a1). One pre-staged crossing per batch:
+     * two in one batch with stands within 24 of each other (their lit portals some 192 apart or less) would take away each
+     * other's live portal. Every caller today has a batch of its own (F-25c6n5a's evidence lists them).
      */
     static void portal(TestContext context, ServerWorld world, BlockPos p) {
         FixtureGround.otherPortalsCleared(context, world, p, PORTAL_SEARCH);

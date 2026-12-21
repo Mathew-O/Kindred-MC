@@ -10,6 +10,8 @@
 # (an artifact; never committed by this workflow).
 # No model key: the strategist is off unless KINDRED_STRATEGIST=on and a key are set, and this workflow sets neither.
 name: Corpus gate
+# The run's name shows what it gates, so a dispatcher can find its run from the API before any job has a log.
+run-name: "Corpus gate ${{ inputs.ref }}${{ inputs.baseline_only && ' (baseline)' || '' }}"
 on:
   workflow_dispatch:
     inputs:
@@ -31,7 +33,26 @@ concurrency:
   group: corpus-gate-${{ inputs.ref }}
   cancel-in-progress: false
 jobs:
+  # The ref named once as a full sha, which every job then checks out: a branch name moving while the gate runs (main
+  # did, between the runs and the report of 50688132713) would otherwise put jobs of one gate on different commits.
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - id: sha
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Gating $REF as $sha" | tee -a "$GITHUB_STEP_SUMMARY"
   runs:
+    needs: resolve
     runs-on: ubuntu-latest
     # The job's wall-clock limit, not a game-side timeout: a whole-corpus run took 59 to 63 minutes on a 4-core container.
     timeout-minutes: 120
@@ -42,7 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.resolve.outputs.sha }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -100,7 +121,7 @@ jobs:
           compression-level: 0
           retention-days: 7
   report:
-    needs: runs
+    needs: [resolve, runs]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -110,7 +131,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.resolve.outputs.sha }}
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
@@ -154,7 +175,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
   confirm:
-    needs: report
+    needs: [resolve, report]
     if: ${{ !inputs.baseline_only && needs.report.outputs.flagged != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -166,7 +187,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'branch' && inputs.ref || needs.report.outputs.confirm_sha }}
+          ref: ${{ matrix.side == 'branch' && needs.resolve.outputs.sha || needs.report.outputs.confirm_sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -201,14 +222,14 @@ jobs:
           path: build/corpus-gate/
           retention-days: 14
   verdict:
-    needs: [report, confirm]
+    needs: [resolve, report, confirm]
     if: ${{ always() && !inputs.baseline_only && needs.report.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.resolve.outputs.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
