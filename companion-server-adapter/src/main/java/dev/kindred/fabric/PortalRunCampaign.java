@@ -92,6 +92,10 @@ final class PortalRunCampaign {
 
     private boolean huntersKit;
     private final WorldKnowledge knowledge = new WorldKnowledge();
+    /** The player its forgotten memories are said for (F-22c135j1); set at its first look. */
+    private String forgetsAs;
+    /** When a ghost kept unseen was last said (F-22c135j1): at most once a second. */
+    private long keptUnseenSaidAt = Long.MIN_VALUE / 2;
     /** Its map of this world from its own play (F-30), kept across goals by the runtime; none with the atlas off. */
     private dev.kindred.core.atlas.Atlas atlas;
     /** The server's customs (E-47): the depths the people who opted in mine their ores at, which its own lean on; none by default. */
@@ -444,6 +448,14 @@ final class PortalRunCampaign {
     long legLatchedTicks() { return legLatchedTicks; }
 
     /**
+     * Passes on which the campaign gained something or stood on new ground, the watchdog's own progress (F-25c6k3, slice
+     * f): the End leg's clock judges a pass with nothing of its own to do by this growing.
+     */
+    private long progressMarks;
+
+    long progressMarks() { return progressMarks; }
+
+    /**
      * The tick its goal last gained something (material progress, the watchdog's measure less new ground), 0 if none yet
      * (F-27a). New ground is left out: a replay's goal starts with no ground seen, so its first step anywhere would count.
      */
@@ -621,6 +633,9 @@ final class PortalRunCampaign {
         return out.toString();
     }
     WorldKnowledge knowledge() { return knowledge; }
+
+    /** Its own break or place at {@code pos} (F-22c135j1): its memory of the cell let go as the world now has it. */
+    void edited(ServerWorld world, BlockPos pos) { knowledge.edited(world, pos); }
 
     /** The server's customs to lean on (E-47), or none. */
     void customs(dev.kindred.core.customs.ServerCustoms given) { customs = given; }
@@ -808,6 +823,22 @@ final class PortalRunCampaign {
 
     /** Bounded perception each tick; cheap enough to run while other work proceeds. */
     void observe(ServerPlayerEntity player) {
+        if (forgetsAs == null) {
+            // A memory changes only by its own act, a sight line to the cell, or its arrival there (F-22c135j1).
+            forgetsAs = player.getName().getString();
+            knowledge.onForgotten((kind, pos, why) -> KindredMod.LOGGER.info("{} memory forgotten: {} at {}, {} (F-22c135j1)", forgetsAs, kind,
+                    pos.toShortString(), switch (why) {
+                        case OWN_EDIT -> "its own break or place";
+                        case SEEN -> "seen changed";
+                        case REACHED -> "reached and found changed";
+                    }));
+            // Log only: a ghost answered, kept unseen where the rule before pruned it from afar; at most once a second.
+            knowledge.onKeptUnseen((kind, pos) -> {
+                if (lastTick - keptUnseenSaidAt < 20) return;
+                keptUnseenSaidAt = lastTick;
+                KindredMod.LOGGER.info("{} memory kept unseen: {} at {}, changed out of its sight; answered from memory (F-22c135j1)", forgetsAs, kind, pos.toShortString());
+            });
+        }
         atlasWorld = player.getServerWorld();
         if (recall != null) recallSightings(player);
         knowledge.scan(player);
@@ -1374,6 +1405,18 @@ final class PortalRunCampaign {
     private String legWaiting;
     private boolean legRelocate;
     private net.minecraft.registry.RegistryKey<net.minecraft.world.World> legRelocateWorld;
+    /**
+     * When the leg's move elsewhere began (F-25c6k3, slice f): a move that has not got there within {@code stuckTicks} is
+     * ended, as a spell's move elsewhere never ran past its clock before. Walled in on the way home, a move's "make a way
+     * elsewhere" and "dig toward elsewhere" ran by turns for 7,200 ticks with the leg's clock paused throughout.
+     */
+    private long legRelocateSince;
+    /** The last pass's headway at a step of the leg's own, its stage and when (F-25c6k3, slice f): see {@link #legHeadway}. */
+    private StrongholdLeg.Headway lastStepHeadway;
+    private dev.kindred.core.survival.StrongholdRunPlanner.Stage lastStepStage;
+    private long lastStepTick;
+    /** How long after a step's last pass an empty pass is still that step's (F-25c6k3, slice f): longer than a walk's leg. */
+    static final long STEP_GAP = 1200;
     private long waitingLoggedFor = Long.MIN_VALUE; // F-25c4do: the spell whose "waiting" line was logged.
     private boolean lastActive;
     private int stuckLevel;
@@ -1543,6 +1586,7 @@ final class PortalRunCampaign {
                 && seenCells.add(BlockPos.asLong(lastFeet.getX() >> 3, lastFeet.getY() >> 3, lastFeet.getZ() >> 3));
         if (gainedSomething()) {
             lastGain = tick;
+            progressMarks++;
             paced = 0;
             stuckClock = 0;
             stuckLevel = 0;
@@ -1550,6 +1594,9 @@ final class PortalRunCampaign {
             relocateEarly = false;
             progressMade(tick);
         } else if (newGround) {
+            // Ground stood on in the leg's own move elsewhere is the rescue's, not headway (F-25c6k3, slice f): walled in,
+            // the move's steps onto the hall's other cells re-armed the empty plan's clock, and its stall earned a second spell.
+            if (!legRelocate) progressMarks++;
             stuckClock = 0;
             progressMade(tick);
         }
@@ -1729,6 +1776,11 @@ final class PortalRunCampaign {
         var player = body.entity();
         var world = player.getServerWorld().getRegistryKey();
         if (legRelocate) {
+            if (relocate != null && world.equals(legRelocateWorld) && !nightIn && tick - legRelocateSince > stuckTicks) {
+                KindredMod.LOGGER.info("{} leg's move elsewhere to {} ends after {} ticks, not got there (F-25c6k3)", player.getName().getString(),
+                        relocate.toShortString(), tick - legRelocateSince);
+                endRelocating();
+            }
             if (relocate != null && world.equals(legRelocateWorld) && !nightIn) {
                 Optional<Task> away = relocateStep(body);
                 if (away.isPresent() && setAside.getOrDefault(away.get(), Long.MIN_VALUE) > tick) {
@@ -1747,6 +1799,20 @@ final class PortalRunCampaign {
         }
         relocate = null;
         StrongholdLeg.Headway h = stronghold.headway();
+        // Nothing to do between passes at a step of its own, at the same stage within a clock of the last: more of that
+        // step's stall, not a clock of its own (F-25c6k3, slice f). The walk to a portal it could not reach and "waiting
+        // for a feasible step" by turns had each start the other's clock afresh, so neither came to a spell.
+        // Only a step that was work, not a wait at it (in the portal, dug in), and only between its passes: an empty pass
+        // after a wait in the portal was put to the wait and its time went uncounted.
+        if (h != null && h.target() == null && h.stage().startsWith(StrongholdLeg.WAITING_FOR_A_STEP) && lastStepHeadway != null
+                && lastStepHeadway.waiting() == null && stronghold.stage() == lastStepStage && tick - lastStepTick <= STEP_GAP) {
+            h = new StrongholdLeg.Headway(lastStepHeadway.stage(), lastStepHeadway.target(), leg.best(), lastStepHeadway.waiting(),
+                    lastStepHeadway.label());
+        } else if (h != null && !h.stage().startsWith(StrongholdLeg.WAITING_FOR_A_STEP)) {
+            lastStepHeadway = h;
+            lastStepStage = stronghold.stage();
+            lastStepTick = tick;
+        }
         // Another step of the plan (gathering for the way, a follow-up gate): the clock paused where it is, its step and
         // best kept.
         if (h == null) {
@@ -1759,7 +1825,8 @@ final class PortalRunCampaign {
         // The leg's own fight for a drop (slice d) is its work, though a fight of the campaign's own is a wait: told apart by
         // the task the leg gave out for it.
         boolean passiveStep = planned.isPresent() && passive(planned.get()) && !planned.get().label().equals(h.label());
-        // One clock an item for the fight for a drop (slice d): no target, so a new mob does not start another.
+        // One clock an item for the fight for a drop (slice d), and a pass with nothing of the leg's own to do (slice f): no
+        // target, "-" for it.
         String at = h.target() == null ? "-" : h.target().toShortString();
         String key = h.stage() + " " + at + " " + world.getValue().getPath();
         boolean waiting = h.waiting() != null || nightIn || passiveStep;
@@ -1786,6 +1853,7 @@ final class PortalRunCampaign {
             relocateFor(stuckLevel, false);
             legRelocate = true;
             legRelocateWorld = world;
+            legRelocateSince = tick;
             String givenUp = stronghold.noHeadway(h.stage());
             if (givenUp != null) KindredMod.LOGGER.info("{} sets aside {} (F-25c6k3)", player.getName().getString(), givenUp);
             KindredMod.LOGGER.info("Goal made no progress for {} ticks near {} on its way to the End; trying {} (attempt {})", stuckTicks,
