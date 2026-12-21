@@ -1,12 +1,31 @@
-# Throwaway (F-25c6q): NativeRearmAfterDeathGameTests alone x10 fresh on the fixture over main (eed4fac9) and on the fix
+# Throwaway (F-25c6q): NativeRimClimbGameTests alone x10 fresh on the fixture over main (eed4fac9) and on the fix
 # (068c607d), five runs a job. Runs on a push to this branch only; the branch is never merged.
-name: F-25c6q counted
+name: F-25c6q2 reps
 on:
   push:
     branches: [claude/ci-speed-1221-logskeptout-reps]
 permissions:
   contents: read
 jobs:
+  junit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6dc2d5216c4c40f15b7d4665b8346e2d54b5eb34
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: bash ./gradlew --no-daemon :companion-core:test --tests 'dev.kindred.core.route.*'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: q2-junit
+          path: companion-core/build/test-results/test/
+          retention-days: 7
   reps:
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -23,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'main' && 'b23e068ac86d9de104fa278066a4ece263b3077f' || '9ce8ead57ed3475fcc6263fb2a712002752ce65c' }}
+          ref: ${{ matrix.side == 'main' && '04555ce7f97e58753471287a16e2d646dca8a2f9' || '6dc2d5216c4c40f15b7d4665b8346e2d54b5eb34' }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -35,7 +54,7 @@ jobs:
           python3 - <<'PY'
           import json
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
-          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeRearmAfterDeathGameTests']; json.dump(d,open(p,'w'),indent=2)
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeRimClimbGameTests']; json.dump(d,open(p,'w'),indent=2)
           PY
           mkdir -p out
           for i in $(seq 1 5); do
@@ -44,7 +63,7 @@ jobs:
             cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
             if grep -aq "All [0-9]* required tests passed" out/run-$i.log; then r=pass
             elif grep -aqE "required tests? failed" out/run-$i.log; then r=fail; elif grep -aq "BUILD FAILED" out/run-$i.log; then r=build-failed; else r=none; fi
-            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r markers=$(grep -a -c 'with no pickaxe in the Overworld' out/run-$i.log) handdig=$(grep -a -c 'Gather [0-9]* blocks for the Nether trip - Dig for stone' out/run-$i.log)" | tee -a out/summary.txt
+            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r markers=$(grep -a -c 'F-25c6q2: below its own rim' out/run-$i.log) refused=$(grep -a -c 'No walkable route toward' out/run-$i.log)" | tee -a out/summary.txt
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
