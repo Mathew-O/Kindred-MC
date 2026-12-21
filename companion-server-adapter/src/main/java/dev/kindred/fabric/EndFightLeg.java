@@ -124,26 +124,38 @@ final class EndFightLeg {
     }
 
     /** The frame blocks of the portal's ring it has seen: those within the ring's reach of the first frame it saw. */
+    /** DIAGNOSTIC ONLY (F-22c135j3's census): the player the frame loop's reads are counted for; never read otherwise. */
+    private ServerPlayerEntity farReadsFor;
+
     private List<BlockPos> frames(ServerWorld world) {
         var first = leg.endPortal().orElse(null);
         var frames = new ArrayList<BlockPos>();
         if (first == null) return frames;
         for (BlockPos frame : campaign.knowledge().all(WorldKnowledge.Kind.END_PORTAL_FRAME)) {
             if (Math.abs(frame.getY() - first.getY()) <= 1 && frame.getSquaredDistance(first) <= 6 * 6 && world.isChunkLoaded(frame)
-                    && world.getBlockState(frame).isOf(Blocks.END_PORTAL_FRAME)) frames.add(frame);
+                    && note("EndFightLeg.FRAME", frame, world.getBlockState(frame).isOf(Blocks.END_PORTAL_FRAME))) frames.add(frame);
         }
         return frames;
     }
 
-    private static boolean filled(ServerWorld world, BlockPos frame) {
-        return world.getBlockState(frame).get(EndPortalFrameBlock.EYE);
+    private boolean filled(ServerWorld world, BlockPos frame) {
+        boolean eye = world.getBlockState(frame).get(EndPortalFrameBlock.EYE);
+        // What it knows of the eye: none known (the census counts "an eye read" as the answer that differs from knowing none).
+        note("EndFightLeg.EYE", frame, !eye);
+        return eye;
+    }
+
+    /** DIAGNOSTIC ONLY: counts the read; returns {@code answer} unchanged. */
+    private boolean note(String site, BlockPos pos, boolean answer) {
+        return farReadsFor == null ? answer : FarReads.note(site, farReadsFor, pos, answer);
     }
 
     /** An End portal block of the ring, once it is full. */
     private Optional<BlockPos> portal(ServerWorld world, List<BlockPos> frames) {
         for (BlockPos frame : frames) {
             for (BlockPos at : BlockPos.iterate(frame.add(-3, 0, -3), frame.add(3, 0, 3))) {
-                if (world.getBlockState(at).isOf(Blocks.END_PORTAL)) return Optional.of(at.toImmutable());
+                if (note("EndFightLeg.PORTAL", at, !world.getBlockState(at).isOf(Blocks.END_PORTAL))) continue;
+                return Optional.of(at.toImmutable());
             }
         }
         return Optional.empty();
@@ -155,6 +167,7 @@ final class EndFightLeg {
      */
     EndFightSnapshot snapshot(ServerPlayerEntity player, PortalRunSnapshot p) {
         var world = player.getServerWorld();
+        farReadsFor = player;
         int eyes = player.getInventory().count(Items.ENDER_EYE);
         var frames = inEnd(player) ? List.<BlockPos>of() : frames(world);
         int filled = (int) frames.stream().filter(f -> filled(world, f)).count();
@@ -1186,6 +1199,7 @@ final class EndFightLeg {
      */
     private Optional<PortalRunCampaign.Task> fillFrame(NativePlayerBody body) {
         var player = body.entity();
+        farReadsFor = player;
         var world = player.getServerWorld();
         // Beside the ring, a player looks it over: each frame it can see is known now, not only once the sweep of its
         // surroundings comes round to it (one suite run rounded the ring for a minute knowing a single frame).
@@ -1218,6 +1232,7 @@ final class EndFightLeg {
     /** Into the open portal: onto the ring beside it, then the step in. */
     private Optional<PortalRunCampaign.Task> enterPortal(NativePlayerBody body) {
         var player = body.entity();
+        farReadsFor = player;
         var world = player.getServerWorld();
         if (inEnd(player)) return Optional.empty();
         var portal = portal(world, frames(world));
