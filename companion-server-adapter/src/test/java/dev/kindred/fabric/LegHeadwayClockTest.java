@@ -197,6 +197,39 @@ class LegHeadwayClockTest {
     }
 
     /**
+     * The fight for blaze rods (slice d): its distance is the negative of rods newly held and blows landed, so each one is
+     * a new best a whole 1 below the last. One clock over every blaze and the spawner's wait: a new mob is no new key.
+     */
+    @Test
+    void theFightForRodsIsOneClockOverEveryBlazeAndEachRodOrBlowIsHeadway() {
+        String rods = "the fight for blaze rods - the_nether";
+        var clock = new LegHeadwayClock();
+        clock.elapsed(STEP);
+        clock.pass(rods, 0, false);
+        // Closing on one blaze, then waiting by the spawner, then closing on another: no rod, no blow.
+        for (long t = 0; t < BOUND - 3 * STEP; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(rods, 0, false);
+        }
+        assertFalse(clock.spell(BOUND), "under the bound");
+        // A blow on a fresh blaze: its health to a new low, one more landed.
+        clock.elapsed(STEP);
+        clock.pass(rods, -1, false);
+        assertEquals(0, clock.worked(), "a blow is headway");
+        // A rod picked up, then ground to powder (no new rod, no step back), then nothing for the bound.
+        clock.elapsed(STEP);
+        clock.pass(rods, -2, false);
+        assertEquals(-2, clock.best(), 0, "a rod newly held is headway");
+        boolean spell = false;
+        for (long t = 0; t <= BOUND; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(rods, -2, false);
+            spell |= clock.spell(BOUND);
+        }
+        assertTrue(spell, "no rod and no blow for the bound: a spell");
+    }
+
+    /**
      * F-25c6k3 slice e: the travel to the stronghold (and the dig down to it) is one spell a stall. Spent by its spell, the
      * clock counts no second one however long the stall goes on, and logs that once; headway re-arms it, and a new
      * estimate starts afresh.
