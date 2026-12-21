@@ -5558,6 +5558,7 @@ final class PlayerRuntime {
         divideTheRun(entry, body);
         entry.campaign.takeTreesFound().ifPresent(at -> tellOfTrees(entry, body, at));
         entry.campaign.takeLavaFound().ifPresent(at -> tellOfLava(entry, body, at));
+        teamPortalNote(entry, body);
         var task = entry.campaign.next(body, edits, server.getTicks());
         // Through a portal only on purpose: while it is after the End portal (the operator's goal is what allows the
         // trip) and the step it is on or about to take goes through one. Never while it works beside one: a player
@@ -10643,6 +10644,33 @@ final class PlayerRuntime {
             told++;
         }
         if (told > 0) say(entry, "Lava here, if anyone needs it for the cast.", "near " + at.getX() + ", " + at.getY() + ", " + at.getZ());
+    }
+
+    /**
+     * The team's word of a lit portal (F-25c4dy, {@link dev.kindred.core.team.TeamNotes}), held in the runtime only and
+     * never saved: per world, the latest portal a teammate lit, as that teammate saw it. Read by exactly whom {@link #tellOfLava} tells; kept past its finder's death
+     * or a trip to another world, so a teammate far off or come later still has the heading. A restart forgets it.
+     */
+    private final dev.kindred.core.team.TeamNotes<PortalRunCampaign.PortalSite> portalNotes = new dev.kindred.core.team.TeamNotes<>();
+
+    /** Its own lit portal written to the team's note; the note's portal it finds out dropped; the note given as a heading. */
+    private void teamPortalNote(Entry entry, NativePlayerBody body) {
+        var player = body.entity();
+        var campaign = entry.campaign;
+        if (campaign == null || matches.active(player.getUuid()).isPresent()) return;
+        String world = player.getServerWorld().getRegistryKey().getValue().toString();
+        boolean overworld = player.getServerWorld().getRegistryKey() == net.minecraft.world.World.OVERWORLD;
+        var mine = campaign.portalSite();
+        if (overworld && campaign.portalBegun() && mine.isPresent()) {
+            long key = mine.get().at(1, 1).asLong();
+            if (campaign.litPortal(player).isPresent()) portalNotes.put(world, mine.get(), key, entry.data.id(), entry.data.displayName(), server.getTicks());
+            else if (player.getServerWorld().isChunkLoaded(mine.get().at(1, 1))) portalNotes.dropOwn(world, key, entry.data.id());
+        }
+        campaign.takeToldPortalUnlit().ifPresent(at -> portalNotes.drop(world, at.asLong()));
+        var note = portalNotes.get(world).orElse(null);
+        if (note == null || note.by().equals(entry.data.id()) || campaign.portalSite().isPresent() || campaign.portalAdopted()) return;
+        if (entry.goal == dev.kindred.core.survival.SurvivalGoal.NONE || !player.isAlive() || entry.snapshot().stopLatched()) return;
+        campaign.toldOfPortal(note.place(), note.byName(), server.getTicks());
     }
 
     /** A player's personality as its profile holds it now, for fixtures (C13). */

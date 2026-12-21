@@ -861,6 +861,7 @@ final class PortalRunCampaign {
             if (toldTrees != null && toldTrees.isWithinDistance(cut, TREES_APART)) toldTrees = null;
         }
         if (task != null) lavaTaskFinished(task, completed, why);
+        if (task != null) toldPortalTaskFinished(task, completed, why);
         // Its walks that found no way from about here. A walk that did go somewhere does not end it: a few steps across
         // the chamber it is shut in, or up its own stair, are no way out. Once it stands well off from there, or no walk
         // has failed for a minute, it is stranded no longer.
@@ -4321,13 +4322,14 @@ final class PortalRunCampaign {
                     // a run of that spell's replay, and filled no bucket.
                     .or(() -> fillWater(body)).or(() -> waterUp(body))
                     .or(() -> searchForWater(body));
-            case MAKE_OBSIDIAN -> gather(body, WorldKnowledge.Kind.OBSIDIAN, 32, "obsidian", true).or(() -> obsidian(body))
+            // A portal a teammate lit, told as a heading, before any obsidian or frame of its own (F-25c4dy).
+            case MAKE_OBSIDIAN -> toldPortal(body).or(() -> gather(body, WorldKnowledge.Kind.OBSIDIAN, 32, "obsidian", true)).or(() -> obsidian(body))
                     .or(() -> cave(body, "lava", DIAMOND_TARGET))
                     .or(this::lookAround).or(() -> descendOrTunnel(body, LAVA_TOP, LAVA_TARGET, "lava"));
             case GATHER_FLINT -> flint(body);
-            case BUILD_PORTAL -> buildPortal(body);
+            case BUILD_PORTAL -> toldPortal(body).or(() -> buildPortal(body));
             case IGNITE_PORTAL -> ignite(body);
-            case CAST_PORTAL -> castPortal(body);
+            case CAST_PORTAL -> toldPortal(body).or(() -> castPortal(body));
             case COOK -> cook(body);
         };
     }
@@ -5709,6 +5711,174 @@ final class PortalRunCampaign {
             toldLavaLogged = true;
         }
         if (toldLavaWalkFrom < 0) toldLavaWalkFrom = off;
+        return Optional.of(walk);
+    }
+
+    // ------------------------------------------------------------------ a portal a teammate lit (F-25c4dy)
+
+    /** How far off, across, a portal a teammate lit is still walked to rather than its own made: past it, its own. */
+    static final int TOLD_PORTAL_REACH = 256;
+    /** How near it must stand, and see, the lit portal to take it up: as a player sees the purple of a portal it walks to. */
+    private static final double TOLD_PORTAL_SIGHT = 24;
+    private static final String TOLD_PORTAL_WALK = "Portal: walk to the portal ", TOLD_PORTAL_LOOK = "Portal: look for the portal ";
+    private PortalSite toldPortal;
+    private String toldPortalBy = "";
+    private long toldPortalSince = -1, toldPortalNear = -1, toldPortalMarked = -1;
+    private double toldPortalBest = Double.MAX_VALUE, toldPortalWalkFrom = -1;
+    private String toldPortalRefused;
+    private boolean toldPortalWalkEnded;
+    /** Portals it set aside, and those it was told of past its reach (told once), by their lit cell. */
+    private final Set<Long> toldPortalAside = new HashSet<>(), toldPortalFar = new HashSet<>();
+    /** A told portal it came to and found unlit, taken once by the runtime, which drops the team's word of it. */
+    private BlockPos toldPortalUnlit;
+
+    /**
+     * A teammate's word of the portal it lit (F-25c4dy): a heading, never a sighting. Taken only with no portal of its own
+     * begun and none taken up, so never over obsidian of its own in a frame; one past {@link #TOLD_PORTAL_REACH} across is
+     * its own to make, as before, said once. Nothing is known of the portal until it sees it lit for itself.
+     */
+    void toldOfPortal(PortalSite site, String by, long tick) {
+        if (site == null || portalSite != null) return;
+        long key = site.at(1, 1).asLong();
+        if (toldPortalAside.contains(key) || toldPortal != null && toldPortal.at(1, 1).equals(site.at(1, 1))) return;
+        if (lastFeet != null) {
+            double across = Math.hypot(site.stand().getX() - lastFeet.getX(), site.stand().getZ() - lastFeet.getZ());
+            if (across > TOLD_PORTAL_REACH) {
+                if (toldPortalFar.add(key)) KindredMod.LOGGER.info("{} makes its own portal: the one {} lit at {} is {} blocks off, past {} (F-25c4dy)",
+                        who, by, site.at(1, 1).toShortString(), Math.round(across), TOLD_PORTAL_REACH);
+                return;
+            }
+        }
+        toldPortal = site;
+        toldPortalBy = by;
+        toldPortalSince = tick;
+        toldPortalBest = Double.MAX_VALUE;
+        toldPortalNear = -1;
+        toldPortalWalkFrom = -1;
+        toldPortalRefused = null;
+        toldPortalWalkEnded = false;
+        event("told of a portal at " + site.at(1, 1).toShortString() + " by " + by, false);
+    }
+
+    /** The portal a teammate told it of, for fixtures: none once taken up or set aside. */
+    BlockPos toldPortalForTest() { return toldPortal == null ? null : toldPortal.at(1, 1); }
+
+    /** A told portal it found unlit on arrival, once, for the runtime to drop the team's word of it. */
+    Optional<BlockPos> takeToldPortalUnlit() {
+        BlockPos unlit = toldPortalUnlit;
+        toldPortalUnlit = null;
+        return Optional.ofNullable(unlit);
+    }
+
+    private void toldPortalTaskFinished(Task task, boolean completed, String why) {
+        if (toldPortal == null || !"native_goto".equals(task.skill()) || !task.label().startsWith(TOLD_PORTAL_WALK)) return;
+        if (completed) toldPortalWalkEnded = true;
+        else toldPortalRefused = why == null || why.isBlank() ? "its walk there did not go" : why;
+    }
+
+    private void setToldPortalAside(String reason) {
+        toldPortalAside.add(toldPortal.at(1, 1).asLong());
+        KindredMod.LOGGER.info("{} sets aside the portal {} told it of at {}: {} (F-25c4dy)", who, toldPortalBy, toldPortal.at(1, 1).toShortString(), reason);
+        event("set aside the portal " + toldPortalBy + " told of at " + toldPortal.at(1, 1).toShortString() + ": " + reason);
+        toldPortal = null;
+    }
+
+    /**
+     * Its own sight of the told portal lit: the portal cell within {@link #TOLD_PORTAL_SIGHT}, loaded, a portal block, and
+     * the first thing a line from its eyes to it meets. Never the portal's state read from afar or through rock.
+     */
+    private static boolean seesLitPortal(ServerPlayerEntity player, PortalSite site) {
+        var world = player.getServerWorld();
+        BlockPos inside = site.at(1, 1);
+        if (!world.isChunkLoaded(inside) || player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(inside)) > TOLD_PORTAL_SIGHT * TOLD_PORTAL_SIGHT) return false;
+        if (!world.getBlockState(inside).isOf(Blocks.NETHER_PORTAL)) return false;
+        var hit = world.raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(inside),
+                net.minecraft.world.RaycastContext.ShapeType.OUTLINE, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && world.getBlockState(hit.getBlockPos()).isOf(Blocks.NETHER_PORTAL);
+    }
+
+    /** Whether the told portal's cell, in its own sight, holds no portal now: it came, it looked, it is out. */
+    private static boolean seesUnlitPortal(ServerPlayerEntity player, PortalSite site) {
+        var world = player.getServerWorld();
+        BlockPos inside = site.at(1, 1);
+        if (!world.isChunkLoaded(inside) || player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(inside)) > 8 * 8) return false;
+        if (world.getBlockState(inside).isOf(Blocks.NETHER_PORTAL)) return false;
+        var hit = world.raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(inside),
+                net.minecraft.world.RaycastContext.ShapeType.OUTLINE, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS || hit.getBlockPos().equals(inside);
+    }
+
+    /**
+     * With no portal of its own begun, to the portal a teammate told it it lit, a leg at a time, as a player goes to the
+     * portal a friend lit rather than make another; taken up as the team's only once it sees it lit (F-25c4dy). Set aside,
+     * and its own portal goes on as before, on a refused walk, a walk that got it no nearer, there with it in sight and
+     * out, there with no portal seen a while, or two minutes with no ground gained. In E-40's e40c10 on 101 Sol mined
+     * obsidian and lit a second portal 12 minutes after Echo lit one about 180 blocks off and died in the Nether.
+     */
+    private Optional<Task> toldPortal(NativePlayerBody body) {
+        if (toldPortal == null) return Optional.empty();
+        var player = body.entity();
+        who = player.getName().getString();
+        if (portalSite != null) {
+            toldPortal = null;
+            return Optional.empty();
+        }
+        if (player.getServerWorld().getRegistryKey() != net.minecraft.world.World.OVERWORLD) return Optional.empty();
+        if (seesLitPortal(player, toldPortal)) {
+            KindredMod.LOGGER.info("{} sees the portal {} lit at {}: the team's portal (F-25c4dy)", who, toldPortalBy, toldPortal.at(1, 1).toShortString());
+            event("took up the portal " + toldPortalBy + " lit at " + toldPortal.at(1, 1).toShortString());
+            adoptPortal(toldPortal);
+            toldPortal = null;
+            return Optional.empty();
+        }
+        if (seesUnlitPortal(player, toldPortal)) {
+            toldPortalUnlit = toldPortal.at(1, 1);
+            setToldPortalAside("there, and it is not lit");
+            return Optional.empty();
+        }
+        double off = Math.sqrt(lastFeet.getSquaredDistance(toldPortal.stand()));
+        if (toldPortalRefused != null) {
+            setToldPortalAside("its walk there was refused (" + toldPortalRefused + ")");
+            return Optional.empty();
+        }
+        if (toldPortalWalkEnded) {
+            toldPortalWalkEnded = false;
+            if (toldPortalWalkFrom >= 0 && off > toldPortalWalkFrom - 2 && off > 6) {
+                setToldPortalAside("its walk there got it no nearer (" + Math.round(off) + " blocks off)");
+                return Optional.empty();
+            }
+            toldPortalWalkFrom = -1;
+        }
+        if (off < toldPortalBest - 2) {
+            toldPortalBest = off;
+            toldPortalSince = lastTick;
+        }
+        if (lastTick - toldPortalSince > 2400) {
+            setToldPortalAside("no ground gained toward it in two minutes");
+            return Optional.empty();
+        }
+        if (off <= 6) {
+            if (toldPortalNear < 0) toldPortalNear = lastTick;
+            if (lastTick - toldPortalNear > 200) {
+                // There a while and no lit portal seen: as good as seen out, so the team's word of it is dropped too.
+                toldPortalUnlit = toldPortal.at(1, 1);
+                setToldPortalAside("there, and no portal in sight");
+                return Optional.empty();
+            }
+            return Optional.of(new Task("native_wait", Map.of("seconds", "1"), TOLD_PORTAL_LOOK + toldPortalBy + " lit at " + toldPortal.at(1, 1).toShortString()));
+        }
+        BlockPos to = off > LAVA_LEG ? legToward(lastFeet, toldPortal.stand(), LAVA_LEG) : toldPortal.stand();
+        Task walk = go(to, 3, true, TOLD_PORTAL_WALK + toldPortalBy + " lit at " + toldPortal.at(1, 1).toShortString());
+        if (setAside(walk)) {
+            setToldPortalAside("its walk there was set aside");
+            return Optional.empty();
+        }
+        // The marker on the act, at most once a second.
+        if (toldPortalMarked < 0 || lastTick - toldPortalMarked >= 20) {
+            toldPortalMarked = lastTick;
+            KindredMod.LOGGER.info("{} walks to the portal {} told it of at {}, {} blocks off (F-25c4dy)", who, toldPortalBy, toldPortal.at(1, 1).toShortString(), Math.round(off));
+        }
+        if (toldPortalWalkFrom < 0) toldPortalWalkFrom = off;
         return Optional.of(walk);
     }
 
