@@ -225,4 +225,22 @@ class SightTest {
         sight.edited(scene, new Cell(6, -9, 0));
         assertEquals(1, told.size(), "a cell it never remembered tells nothing: " + told);
     }
+
+    @Test
+    void anAnswerPastItsChecksIsSaidAsAGhostWhenItHasChanged() {
+        var sight = new Sight();
+        var scene = new Scene();
+        var told = listen(sight);
+        var kept = new java.util.ArrayList<String>();
+        sight.onKeptUnseen((kind, pos, why) -> kept.add(kind + " " + pos.x() + "," + pos.y() + "," + pos.z()));
+        for (int x = 3; x <= 11; x++) scene.set(x, 0, 0, Block.LOG);
+        var feet = new Cell(0, 0, 0);
+        sweep(sight, scene, feet);
+        assertEquals(9, sight.all(Sight.Kind.LOG).size(), "nine logs seen in a row");
+        for (int x = 3; x <= 11; x++) scene.set(x, 0, 0, Block.AIR);
+        // All nine felled in its sight: eight checks let eight go, and the ninth is answered unchecked, said as a ghost.
+        assertEquals(Optional.of(new Cell(11, 0, 0)), sight.nearest(scene, Sight.Kind.LOG, feet, c -> true));
+        assertEquals(8, told.size(), "eight let go as seen: " + told);
+        assertEquals(java.util.List.of("LOG 11,0,0"), kept, "the ninth said as kept unseen");
+    }
 }

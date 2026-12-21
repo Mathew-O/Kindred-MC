@@ -652,7 +652,12 @@ public final class Sight {
                     bestKey = entry.getKey();
                 }
             }
-            if (best == null || check >= ANSWER_CHECKS || stands(world, kind, bestKey, best)) return Optional.ofNullable(best);
+            if (best != null && check >= ANSWER_CHECKS) {
+                // Its checks spent: answered unchecked. Changed, it is a ghost answered, said as one (log only, F-22c135j1).
+                if (keptUnseen != null && world.inLoadedChunk(best.x(), best.y(), best.z()) && !still(world, kind, best)) keptUnseen.forgot(kind, best, null);
+                return Optional.of(best);
+            }
+            if (best == null || stands(world, kind, bestKey, best)) return Optional.ofNullable(best);
         }
     }
 
