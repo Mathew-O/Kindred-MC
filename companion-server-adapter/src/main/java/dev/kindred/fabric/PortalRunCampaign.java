@@ -5548,7 +5548,8 @@ final class PortalRunCampaign {
      * that was the surface far over the roof; and a block high over a column beside it, out of its sight, made a rim. Now,
      * in order: the cell beside its head solid (a wall it sees); the top of the column beside, if a sight line reaches it,
      * by main's rule; otherwise the sky light in the cell beside its head, which it sees: not the open sky's, a rim (under a
-     * cave's roof), the open sky's, none. Never a column's top out of its sight. Said once a place and answer.
+     * cave's roof), the open sky's, none. Never a column's top out of its sight. Said once a place and answer, and only where
+     * main's heightmap answer would have differed ({@link #mainRimAnswer}, diagnostic only).
      */
     private int rimSides(ServerPlayerEntity player, int enough) {
         var world = player.getServerWorld();
@@ -5578,16 +5579,36 @@ final class PortalRunCampaign {
             sources.append(sources.isEmpty() ? "" : ", ").append(side.asString()).append(' ').append(source).append(rim ? " rim" : " open");
             if (rim && ++rims >= enough) break;
         }
-        String said = feet.toShortString() + " " + enough + " " + rims + " " + sources;
-        if (!said.equals(rimSaid)) {
-            rimSaid = said;
-            KindredMod.LOGGER.info("{} at {}: {} of its sides a rim, wanting {} ({}) (F-22c135c)", player.getName().getString(), feet.toShortString(),
-                    rims, enough, sources);
+        Boolean mainSaid = mainRimAnswer(world, feet, enough);
+        boolean answer = rims >= enough;
+        if (mainSaid != null && mainSaid != answer) {
+            String said = feet.toShortString() + " " + enough + " " + answer;
+            if (!said.equals(rimSaid)) {
+                rimSaid = said;
+                KindredMod.LOGGER.info("{} at {}: {} of its sides a rim, wanting {} ({}), where main's heightmap said {} (F-22c135c)",
+                        player.getName().getString(), feet.toShortString(), rims, enough, sources, mainSaid);
+            }
         }
         return rims;
     }
 
-    /** The last rim line said, so each is said once a place and answer (F-22c135c). */
+    /**
+     * Diagnostic only (F-22c135c): main's heightmap answer, worked out solely to say where the sighted answer differs from it,
+     * so the corpus gate can tell where this change acts. It never feeds a decision: the shipped answer is {@link #rimSides}'s
+     * sighted count alone. It reads only columns whose chunk is already loaded and never loads one; with any side unloaded
+     * there is no answer and nothing is said. No evaluation flag is on in a corpus run, so it is always worked out, log-only.
+     */
+    private static Boolean mainRimAnswer(ServerWorld world, BlockPos feet, int enough) {
+        int walls = 0;
+        for (Direction side : Direction.Type.HORIZONTAL) {
+            BlockPos next = feet.offset(side);
+            if (!world.isChunkLoaded(next.getX() >> 4, next.getZ() >> 4)) return null;
+            if (world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, next.getX(), next.getZ()) >= feet.getY() + 2) walls++;
+        }
+        return walls >= enough;
+    }
+
+    /** The last rim disagreement said, so each is said once a place and answer (F-22c135c). */
     private String rimSaid;
 
     /**
