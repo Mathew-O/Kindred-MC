@@ -1278,6 +1278,8 @@ final class PortalRunCampaign {
     private StrongholdLeg.Headway lastStepHeadway;
     private dev.kindred.core.survival.StrongholdRunPlanner.Stage lastStepStage;
     private long lastStepTick;
+    /** How long after a step's last pass an empty pass is still that step's (F-25c6k3, slice f): longer than a walk's leg. */
+    static final long STEP_GAP = 1200;
     private long waitingLoggedFor = Long.MIN_VALUE; // F-25c4do: the spell whose "waiting" line was logged.
     private boolean lastActive;
     private int stuckLevel;
@@ -1651,8 +1653,10 @@ final class PortalRunCampaign {
         // Nothing to do between passes at a step of its own, at the same stage within a clock of the last: more of that
         // step's stall, not a clock of its own (F-25c6k3, slice f). The walk to a portal it could not reach and "waiting
         // for a feasible step" by turns had each start the other's clock afresh, so neither came to a spell.
+        // Only a step that was work, not a wait at it (in the portal, dug in), and only between its passes: an empty pass
+        // after a wait in the portal was put to the wait and its time went uncounted.
         if (h != null && h.target() == null && h.stage().startsWith(StrongholdLeg.WAITING_FOR_A_STEP) && lastStepHeadway != null
-                && stronghold.stage() == lastStepStage && tick - lastStepTick <= stuckTicks) {
+                && lastStepHeadway.waiting() == null && stronghold.stage() == lastStepStage && tick - lastStepTick <= STEP_GAP) {
             h = new StrongholdLeg.Headway(lastStepHeadway.stage(), lastStepHeadway.target(), leg.best(), lastStepHeadway.waiting(),
                     lastStepHeadway.label());
         } else if (h != null && !h.stage().startsWith(StrongholdLeg.WAITING_FOR_A_STEP)) {
