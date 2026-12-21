@@ -8,6 +8,7 @@ import dev.kindred.persistence.SqliteCompanionStore;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.component.DataComponentTypes;
@@ -131,6 +132,78 @@ public final class NativeMarketGameTests implements FabricGameTest {
                         context.assertTrue(coins == 50_000, "No coins paid");
                         context.assertTrue(f.runtime.market().book().states().isEmpty(), "The market untouched");
                     }
+                })
+                .completeIfSuccessful();
+    }
+
+    /**
+     * In plain terms: a sale whose coins cannot be written after its seller has left is held for an operator to
+     * reconcile, and the seller is told so when it is next on, never that its items are back.
+     *
+     * Technical, STAGED (M-06g4): the failure is forced. Cleo sells 64 iron ingots. The desk's fixture seam fails the sale's coin record, after the
+     * seller's file is written without the ingots, and logs Cleo out just before (the seam's {@code first}). Asserted:
+     * the reply is the held one; the Record holds one {@code market.uncertain} for the sale, carrying the 64 ingots and the
+     * estimate, and no cancel and no sale for it; no coins paid. Cleo joins again (the same id, its file read back): it
+     * holds no ingots (they are in the uncertain record, not back and not made again), and it is told once that the
+     * sale is held for reconciliation.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "marketHeld", tickLimit = 600)
+    public void aSaleWhoseCoinsCannotBeWrittenAfterItsSellerLeftIsHeldForReconciliation(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, false, 580);
+        var server = context.getWorld().getServer();
+        UUID id = UUID.randomUUID();
+        ServerPlayerEntity[] cleo = new ServerPlayerEntity[2];
+        List<String> replies = new ArrayList<>(), toldFirst = new ArrayList<>(), toldAgain = new ArrayList<>();
+        long[] estimate = new long[1];
+        java.util.concurrent.CompletableFuture<?>[] record = new java.util.concurrent.CompletableFuture<?>[1];
+        FixtureGround.whenDone(context, () -> { if (server.getPlayerManager().getPlayer(id) != null) server.getPlayerManager().remove(server.getPlayerManager().getPlayer(id)); });
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> {
+                    f.runtime.factionsWorldForTest(FactionSettings.DEFAULTS);
+                    cleo[0] = MockPlayers.survival(context, "Cleo", new BlockPos(2, 2, 2), id, toldFirst);
+                    f.runtime.factionsTickForTest();
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.projected().coins().of(id) == 50_000, "500 coins to start");
+                    cleo[0].getInventory().setStack(0, new ItemStack(Items.IRON_INGOT, 64));
+                    cleo[0].getInventory().selectedSlot = 0;
+                    estimate[0] = f.runtime.market().estimate(cleo[0], List.of(0)).cents();
+                    f.runtime.market().failNextCoinsForTest(() -> server.getPlayerManager().remove(cleo[0]));
+                    f.runtime.market().sell(cleo[0], List.of(0), "minecraft:overworld", replies::add);
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(replies.equals(List.of("The sale is held for reconciliation; it is on the record and in the server log for an operator")), "Held, not \"the items are back\": " + replies);
+                    context.assertTrue(server.getPlayerManager().getPlayer(id) == null, "Cleo gone before its coins");
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.recordWritten(), "Written");
+                    record[0] = f.runtime.worldEventsForTest(java.util.Set.of(MarketDesk.UNCERTAIN, MarketDesk.CANCEL, dev.kindred.core.market.MarketLedger.SALE));
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(record[0].isDone(), "Read");
+                    @SuppressWarnings("unchecked")
+                    var events = (List<dev.kindred.core.record.WorldEvent>) record[0].join();
+                    var held = events.stream().filter(e -> e.kind().equals(MarketDesk.UNCERTAIN) && id.equals(e.actor())).toList();
+                    context.assertTrue(held.size() == 1, "One uncertain record for the sale: " + events);
+                    String intent = held.getFirst().subject(), items = held.getFirst().get("items", "");
+                    context.assertTrue(items.contains("minecraft:iron_ingot") && items.contains("64"), "The 64 ingots in it: " + items);
+                    context.assertTrue(held.getFirst().get("cents", "").equals(String.valueOf(estimate[0])), "Its coins the estimate: " + held.getFirst());
+                    context.assertTrue(events.stream().noneMatch(e -> e.kind().equals(MarketDesk.CANCEL) && e.subject().equals(intent)), "No cancel for it: " + events);
+                    context.assertTrue(events.stream().noneMatch(e -> e.kind().equals(dev.kindred.core.market.MarketLedger.SALE) && e.get("intent", "").equals(intent)), "No sale for it: " + events);
+                    context.assertTrue(f.runtime.projected().coins().of(id) == 50_000, "No coins paid");
+                })
+                .createAndAdd(() -> {
+                    cleo[1] = MockPlayers.survival(context, "Cleo", new BlockPos(2, 2, 2), id, toldAgain);
+                    f.runtime.playerJoined(cleo[1]);
+                    f.runtime.playerJoined(cleo[1]);
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(cleo[1].getInventory().count(Items.IRON_INGOT) == 0, "Back with no ingots: not returned, not made again");
+                    var held = toldAgain.stream().filter(l -> l.startsWith("Your sale could not be finished")).toList();
+                    context.assertTrue(held.size() == 1 && held.getFirst().contains("held for an operator to reconcile") && !held.getFirst().contains("items are back"),
+                            "Told once, on its return, that the sale is held: " + toldAgain);
+                    context.assertTrue(f.runtime.projected().coins().of(id) == 50_000, "Still no coins paid");
                 })
                 .completeIfSuccessful();
     }
