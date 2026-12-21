@@ -21,59 +21,66 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 /**
- * In plain terms: an AI player with almost no food gets some before it goes underground for its iron, or through its
- * portal to the Nether, while it is well and it is day; where there is no food to be had, it still goes on (F-25c4ea).
+ * In plain terms: an AI player with almost no food gets some before it starts its work below for iron, or goes through
+ * its portal to the Nether, while it is well and it is day; where there is no food to be had, it still goes on
+ * (F-25c4ea).
  *
  * Technical, STAGED: e40c10's five deaths that began hurt and out of food (`docs/evidence/e40c10-deaths.md`, deaths 1,
- * 6, 9, 15, 20) had gone below or through with none. A flat field of grass over stone, {@value #FIELD} out each way, kept
- * and put back, day held, no hostile mobs; the player in its middle at full health. Round it at {@value #RING} out a
- * stone wall {@value #WALL} high with a one-wide way out in the middle of each side, so nothing beyond is in sight from the
- * middle; beyond it, in the cases with game, four cows (still: no AI, STAGED) on each side at {@value #COWS} out, off the
- * line of the way out. The cases:
+ * 6, 9, 15, 20) had gone below or through with none. A flat field of grass over stone, {@value #FIELD} out each way, open
+ * to the sky, kept and put back, day held, no hostile mobs; the player in its middle at full health. Round it at
+ * {@value #RING} out a stone wall {@value #WALL} high with a one-wide way out in the middle of each side, so nothing
+ * beyond is in sight from the middle; beyond it, in the cases with game, four cows (still: no AI, STAGED) on each side,
+ * off the line of the way out. The cases:
  * <ul>
  *   <li>(a) Below: its iron to get (two stone pickaxes, a stone sword, cobblestone, sticks, coal, a crafting table and a
- *   furnace), no food. Fails if it first goes {@value #DEEP} below the field holding fewer than
- *   {@value dev.kindred.core.survival.PortalRunPlanner#FOOD_FLOOR} edible items, or dies; not tested if it never goes
- *   down in {@value #WATCH} ticks.</li>
- *   <li>(b) Through: the End goal with its own lit portal in the field (a 4x5 frame along Z in the field, its interior's foot level with it, two east of the middle), the
- *   crossing kit but one bread, its gathering for the trip given up (as e40c10 606 Echo's "goes on without"). Fails if it
- *   crosses holding fewer than the floor, or dies; not tested if it never crosses.</li>
- *   <li>(c) No game: as (a) with no cows anywhere. Fails if it never goes down in {@value #WATCH} ticks, or dies: with no
- *   food to be had, the floor must not hold it. Logs the ticks to its first descent, to set against main's.</li>
+ *   furnace), no food; the cows {@value #COWS} out. Fails if its first step of the iron's work ("Iron: Mine iron ore")
+ *   comes while it holds fewer than {@value #FLOOR} edible items, or it dies; not tested if that work never starts in
+ *   {@value #WATCH} ticks.</li>
+ *   <li>(b) Through: the End goal with its own lit portal (a 4x5 frame along Z, its interior's foot level with the field,
+ *   two east of the middle), the crossing kit but one bread, its gathering for the trip given up (as e40c10 606 Echo's
+ *   "goes on without"). The ring here is {@value #RING_IN} out, the cows {@value #COWS_IN} out, and the whole of it
+ *   walled at {@value #ROOFED} out under a glass roof {@value #WALL} up (the sky still seen through it): the walk into a
+ *   portal on open ground is refused for the portal cost's search on main (F-25c6q1), not this case's to measure. Fails
+ *   if it crosses holding fewer than the floor, or dies; not tested if it never crosses.</li>
+ *   <li>(c) No game: as (a) with no cows anywhere. Fails if its iron's work never starts in {@value #WATCH} ticks, or it
+ *   dies: with no food to be had, the floor must not hold it. Logs the ticks to the iron's work, to set against main's.</li>
  * </ul>
  */
 public final class NativeFoodFloorGameTests implements FabricGameTest {
     /** The field's reach round the middle. */
-    static final int FIELD = 44;
+    static final int FIELD = 36;
     /** The ring wall's reach and height. */
     static final int RING = 12, WALL = 3;
     /** How far out the cows stand. */
     static final int COWS = 22;
-    /** How far below the field counts as gone below. */
-    static final int DEEP = 3;
+    /** (b)'s ring, cows and roofed walls. */
+    static final int RING_IN = 4, COWS_IN = 8, ROOFED = 10;
+    /** The food floor, as F-25c4ea sets it (three edible items); fixed here so main runs the same case. */
+    static final int FLOOR = 3;
     /** Ticks watched once the goal starts. */
     static final int WATCH = 6000;
 
-    @GameTest(templateName = FixtureGround.WIDE, batchId = "foodFloorBelow", tickLimit = WATCH + 800)
-    public void underTheFoodFloorItGetsFoodBeforeGoingBelowForItsIron(TestContext context) {
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "foodFloorBelow", tickLimit = WATCH + 800)
+    public void underTheFoodFloorItGetsFoodBeforeItsWorkBelowForIron(TestContext context) {
         run(context, "Floorbelow", true, false);
     }
 
-    @GameTest(templateName = FixtureGround.WIDE, batchId = "foodFloorThrough", tickLimit = WATCH + 800)
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "foodFloorThrough", tickLimit = WATCH + 800)
     public void underTheFoodFloorItGetsFoodBeforeGoingThroughItsPortal(TestContext context) {
         run(context, "Floorthrough", true, true);
     }
 
-    @GameTest(templateName = FixtureGround.WIDE, batchId = "foodFloorNoGame", tickLimit = WATCH + 800)
-    public void withNoFoodToBeHadTheFoodFloorDoesNotHoldItFromGoingBelow(TestContext context) {
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "foodFloorNoGame", tickLimit = WATCH + 800)
+    public void withNoFoodToBeHadTheFoodFloorDoesNotHoldItFromItsWork(TestContext context) {
         run(context, "Floornogame", false, false);
     }
 
     private static void run(TestContext context, String name, boolean game, boolean through) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 700);
-        BlockPos o = context.getAbsolutePos(new BlockPos(60, 8, 60));
+        BlockPos o = context.getAbsolutePos(new BlockPos(40, 15, 40));
         long[] started = {-1};
         String[] verdict = {null};
+        boolean[] logged = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -84,8 +91,8 @@ public final class NativeFoodFloorGameTests implements FabricGameTest {
                     world.setTimeOfDay(1000);
                     FixtureGround.keep(context, o.add(-FIELD, -14, -FIELD), o.add(FIELD, 8, FIELD));
                     FixtureGround.simulated(context, o.add(-FIELD, 0, -FIELD), o.add(FIELD, 0, FIELD));
-                    field(world, o);
-                    if (game) cows(context, world, o);
+                    field(world, o, through);
+                    if (game) cows(context, world, o, through ? COWS_IN : COWS, through ? 2 : 6);
                     var player = f.player();
                     player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 0, 0);
                     player.setVelocity(Vec3d.ZERO);
@@ -134,20 +141,23 @@ public final class NativeFoodFloorGameTests implements FabricGameTest {
                     if (verdict[0] == null) {
                         if (player == null || !player.isAlive()) {
                             verdict[0] = "died at " + since + " ticks; " + progress;
-                        } else if (through ? player.getServerWorld().getRegistryKey() == World.NETHER : player.getBlockY() <= o.getY() - DEEP) {
+                        } else if (through ? player.getServerWorld().getRegistryKey() == World.NETHER : progress.startsWith("Iron: Mine iron ore")) {
                             int edible = edible(player);
-                            verdict[0] = (through ? "crossed" : "went below") + " at " + since + " ticks holding " + edible + " edible";
-                            if (game && edible < dev.kindred.core.survival.PortalRunPlanner.FOOD_FLOOR) verdict[0] += " (under the floor)";
+                            verdict[0] = (through ? "crossed" : "began its iron's work") + " at " + since + " ticks holding " + edible + " edible";
+                            if (game && edible < FLOOR) verdict[0] += " (under the floor)";
                         } else if (since >= WATCH) {
-                            verdict[0] = (through ? "never crossed" : "never went below") + " in " + WATCH + " ticks; holding " + edible(player)
-                                    + " edible; " + progress;
+                            verdict[0] = (through ? "never crossed" : "never began its iron's work") + " in " + WATCH + " ticks; holding "
+                                    + edible(player) + " edible; " + progress;
                         }
                     }
                     if (verdict[0] == null) throw new net.minecraft.test.GameTestException("Watching, " + since + " ticks: " + progress);
-                    KindredMod.LOGGER.info("Food floor ({}): {}", name, verdict[0]);
+                    if (!logged[0]) {
+                        logged[0] = true;
+                        KindredMod.LOGGER.info("Food floor ({}): {}", name, verdict[0]);
+                        f.runtime.stop();
+                    }
                     boolean pass = !verdict[0].startsWith("died") && !verdict[0].startsWith("never") && !verdict[0].endsWith("(under the floor)");
                     context.assertTrue(pass, name + ": " + verdict[0]);
-                    f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
@@ -167,28 +177,33 @@ public final class NativeFoodFloorGameTests implements FabricGameTest {
         return n;
     }
 
-    /** Grass over dirt over stone to 12 below, bedrock under; air over it; the ring wall with its four ways out. */
-    private static void field(ServerWorld world, BlockPos o) {
+    /**
+     * Grass over dirt over stone to 12 below, bedrock under; air over it; the field's edge walled; the ring wall with its
+     * four ways out. For (b), the ring at {@value #RING_IN} and a wall at {@value #ROOFED} under a glass roof.
+     */
+    private static void field(ServerWorld world, BlockPos o, boolean roofed) {
+        int ring = roofed ? RING_IN : RING;
         for (int x = -FIELD; x <= FIELD; x++) for (int z = -FIELD; z <= FIELD; z++) {
+            int r = Math.max(Math.abs(x), Math.abs(z));
             for (int y = -14; y <= 8; y++) {
                 var state = y == -14 ? Blocks.BEDROCK.getDefaultState()
                         : y < -3 ? Blocks.STONE.getDefaultState()
                         : y < -1 ? Blocks.DIRT.getDefaultState()
                         : y == -1 ? Blocks.GRASS_BLOCK.getDefaultState() : Blocks.AIR.getDefaultState();
-                int r = Math.max(Math.abs(x), Math.abs(z));
-                boolean wall = r == RING && y >= 0 && y < WALL && Math.min(Math.abs(x), Math.abs(z)) != 0;
-                boolean edge = r == FIELD && y >= 0 && y < WALL + 2;
+                boolean wall = r == ring && y >= 0 && y < WALL && Math.min(Math.abs(x), Math.abs(z)) != 0;
+                boolean edge = (r == FIELD || roofed && r == ROOFED) && y >= 0 && y < WALL + 1;
+                if (roofed && r <= ROOFED && y == WALL) state = Blocks.GLASS.getDefaultState();
                 world.setBlockState(o.add(x, y, z), wall || edge ? Blocks.STONE.getDefaultState() : state);
             }
         }
     }
 
-    /** Four still cows on each side at {@value #COWS} out, six to nine off the way out's line. */
-    private static void cows(TestContext context, ServerWorld world, BlockPos o) {
+    /** Four still cows on each side at {@code out}, {@code aside} to three more off the way out's line. */
+    private static void cows(TestContext context, ServerWorld world, BlockPos o, int out, int aside) {
         for (Direction side : new Direction[] {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST}) {
-            Direction aside = side.rotateYClockwise();
+            Direction across = side.rotateYClockwise();
             for (int i = 0; i < 4; i++) {
-                BlockPos at = o.offset(side, COWS).offset(aside, 6 + i);
+                BlockPos at = o.offset(side, out).offset(across, aside + i);
                 CowEntity cow = EntityType.COW.create(world);
                 if (cow == null) continue;
                 cow.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
