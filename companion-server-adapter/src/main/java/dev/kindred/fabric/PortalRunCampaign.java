@@ -11408,6 +11408,16 @@ final class PortalRunCampaign {
             pitTop = null;
             return Optional.empty();
         }
+        // Its hole-up ends once no hostile has been seen within 16 for a while, by sight only (the lead's ruling): its pit
+        // is left to the plan, which by day climbs out through its own block and at night keeps to its shelter as before.
+        if (pitTop != null && hostileSeenWithin(player, 16)) pitSeen = lastTick;
+        if (pitTop != null && lastTick - pitSeen > PIT_UNSEEN) {
+            KindredMod.LOGGER.info("F-25c4di1h: {} ends its hole-up at {}: no hostile seen within 16 for {} ticks", player.getName().getString(),
+                    feet.toShortString(), PIT_UNSEEN);
+            pitTop = null;
+            pitGivenUpUntil = lastTick + PIT_LIMIT;
+            return Optional.empty();
+        }
         if (pitTop != null) {
             int depth = pitTop.getY() - feet.getY();
             boolean inColumn = feet.getX() == pitTop.getX() && feet.getZ() == pitTop.getZ() && depth >= 0 && depth <= PIT_DEPTH;
@@ -11432,9 +11442,16 @@ final class PortalRunCampaign {
             if (passable(world, feet.down(PIT_DEPTH + 1))) return Optional.empty();
             pitTop = feet.toImmutable();
             pitSince = lastTick;
+            pitSeen = lastTick;
             KindredMod.LOGGER.info("F-25c4di1h: {} woken with nothing in the open, a mob coming: holes up in its own column at {}",
                     player.getName().getString(), feet.toShortString());
         }
+        // A mob already in reach, or in its pit's top: fought or backed off from as before, the pit taken up again after.
+        // Waiting on there for its block, it was killed in its own pit by a zombie come down into it (1 run in 20).
+        BlockPos top = pitTop.down();
+        boolean intruded = !world.getOtherEntities(player, new net.minecraft.util.math.Box(top).union(new net.minecraft.util.math.Box(top.down())),
+                entity -> entity instanceof MobEntity mob && mob.isAlive()).isEmpty();
+        if (onFootInReach(player) != null || intruded) return Optional.empty();
         int depth = pitTop.getY() - feet.getY();
         if (depth < PIT_DEPTH) {
             if (!player.isOnGround()) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Hole up: down into its pit"));
@@ -11458,7 +11475,9 @@ final class PortalRunCampaign {
             net.minecraft.block.Blocks.COARSE_DIRT, net.minecraft.block.Blocks.PODZOL, net.minecraft.block.Blocks.MYCELIUM);
     /** Where its pit in the open began (its feet then); null when it has none. */
     private BlockPos pitTop;
-    private long pitSince, pitGivenUpUntil = Long.MIN_VALUE;
+    private long pitSince, pitSeen, pitGivenUpUntil = Long.MIN_VALUE;
+    /** How long with no hostile seen within 16 before its hole-up in the open ends (the lead's ruling). */
+    static final long PIT_UNSEEN = 200;
 
     /** No sword or axe carried, and no armour worn. */
     private static boolean bareHanded(ServerPlayerEntity player) {
@@ -11469,6 +11488,12 @@ final class PortalRunCampaign {
             if (stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)) return false;
         }
         return true;
+    }
+
+    /** A hostile within {@code range} blocks that the player can see, after it or not. */
+    private static boolean hostileSeenWithin(ServerPlayerEntity player, double range) {
+        return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 4, range),
+                mob -> mob.isAlive() && !Threats.airborne(mob) && player.canSee(mob), player, "seen").isEmpty();
     }
 
     /** A hostile, on foot or a shooter, after the player within {@code range} blocks. */

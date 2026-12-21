@@ -4,7 +4,7 @@ Date: 2026-12-21
 Agent / branch: Claude, LOOPS / `claude/respawn-spiral-1221`, from main `0b9c79d3`, at the lead's word
 Build: the definition and criteria are committed first, before any run
 Design parent: F-25c4di1 (the respawn loop's deaths: what it does on waking)
-Status: in progress: definition and criteria committed; no runs yet.
+Status: in progress: main ×10 done (10 of 10 fail); the tightening committed; the branch ×20 to run from its head.
 
 ## The census: e40c10's consoles
 
@@ -44,6 +44,18 @@ dig gave it. Its steps are labelled "Hole up: …", so a mob after it but not in
 hole-up rule). A mob in reach is fought or backed off from, as now. Once sealed, it waits for daylight there, as the
 night's shelter does now.
 
+**Its end (the lead's tightening, before any counted branch run):** the hole-up ends at day, or once no hostile has been
+seen within 16 for 200 ticks, by sight only. Its pit is then the plan's: by day it climbs out through its own block, and at
+night its existing night-shelter rule keeps it there until daylight, as for any night's shelter. Ended, it begins no new
+pit for 400 ticks. A mob in reach, or one come into the pit's top before the cap, is fought or backed off from as now, and
+the pit is taken up again after.
+
+**The watchdog (stated, not changed):** the stuck clock runs only while the step before was not a passive one
+(`lastActive`), and every "Hole up …" step is passive, as are "Wait for daylight", fights and back-offs; dug in for the
+night (`dugInForTheNight`) it is set to 0. This is main's watchdog, untouched by this slice, so in its pit no spell can
+open. Each run's spells ("Goal made no progress for …") and what the player did after each are recorded below. Whether
+the hole-up should count as stuck time is the lead's to rule; this slice does not change it.
+
 **Otherwise, unchanged:** armed, armoured, carrying blocks, underground, by day, or with nothing after it.
 
 **Earned only:** it digs with its own hand, and seals only with a block it picked up from its own dig. No block is
@@ -65,7 +77,9 @@ The fixture is STAGED, and says so in its javadoc.
 **Staging check (latched):** within 200 ticks of the mobs' spawning, at least one of them is within 8 of the player and
 targeting it. A run where this never happens fails with "STAGING" and counts neither way.
 
-**Pass:** the player is alive 4,000 ticks after the mobs spawn, with the night held all that time.
+**Pass:** the player is alive 4,000 ticks after the mobs spawn, with the night held all that time. Why 4,000: 200 s,
+about 2.8 times the census's longest survival after a waking (606 Sol's first, 72 s), and longer than the watchdog's
+STUCK_TICKS (3,600), so a spell that could open would.
 
 **Fail:** the player dies.
 
@@ -88,4 +102,18 @@ NativeKitBeforeNight, NativeWakeAtBed, NativeFactionShelter. All their required 
 
 ## Results
 
-None yet.
+### main `79be12b1` (main `0b9c79d3` and the fixture only) ×10: 10 of 10 fail
+
+Every run died on the scene, 330 to 388 ticks after the mobs came, none a staging failure: 6 killed by a zombie, 4 by
+the skeleton. Each one the same way as the census: "Dig in for the night" cut "A hostile mob is attacking; fight back
+first", then cover from the skeleton, a back-off from a zombie, and an empty-handed fight. Run 1: "fight starts with
+zombie: health 20.0 … weapon air", then "11 hits, 11 critical", then dead. The pass rule did not change with the
+tightening, so these stand.
+
+### Not counted: the branch at `88d23923`, before the tightening, ×20: 19 pass
+
+These ran before the lead's tightening was committed (no end condition), so they are not counted. One finding from them:
+run 16 died. A zombie came into the pit's top before the cap went on, and the cap step, its cell not free, waited "for its
+block" with dirt in hand while the zombie hit it from inside the pit. Health was 11 at 200 ticks, then it died, 267 ticks
+after the mobs came. Fixed with the tightening: with a mob in reach or in the pit's top, the pit gives way to the fight.
+No "Goal made no progress" line appears in any of the 20 runs.
