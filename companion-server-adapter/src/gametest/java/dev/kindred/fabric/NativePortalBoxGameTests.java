@@ -33,7 +33,8 @@ import java.util.Map;
  * y 65..67, z 46; its stand on the open north side at y 64 in a layer of snow, the portal's floor one step up; a dug hollow
  * beside the stand and flowing lava at x 175..176, y 63, z 40, all as dumped. Before F-25c6q1 the walk's own goal cell, in the
  * portal, carried the portal's cost, and the walk ended short of it. STAGED, the place and the kit, not the failure: the box
- * set block for block (the ground round it raised to its grass), the portal adopted as its own, the player a few steps off
+ * set block for block in open, walkable ground 101 by 101 at its grass (the open hillside the walk's search spends
+ * itself on), the portal adopted as its own, the player a few steps off
  * on the snow, with two stone pickaxes, a stone sword, cobblestone and bread, so that the trip's next step is "Through the
  * portal to the Nether". Passes when it is in the Nether within 2400 ticks.
  */
@@ -84,10 +85,17 @@ public final class NativePortalBoxGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
-                    FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-4, 1, -4)), context.getAbsolutePos(new BlockPos(16, 22, 16)));
-                    // The ground round the box raised to its grass: stone to y 4, dirt, grass at y 5 (the dump's y 63), air over.
-                    for (int x = -4; x <= 16; x++) for (int z = -4; z <= 16; z++) {
-                        for (int y = 1; y <= 22; y++) {
+                    // Open, walkable ground round the box, 101 by 101 at its grass (the dump's y 63): more than the walk's 6,000-node
+                    // search reaches below the portal cell's cost. 707's console (2bebafaf, e40c10-replays/707-echo-portal-walk):
+                    // all 28 spells "No route from <a stand 1 to 2 off> toward 173, 65, 46 (expanded 6000, standing true; the goal
+                    // standable true, on obsidian, at nether_portal[axis=x])". A* pops the goal at f = g + h with the cell's
+                    // PORTAL_COST of 500 in g, so it first expands every stand it reaches at f under about 500: on open ground,
+                    // within the walk's 96 radius, far more than 6,000. The first staging, ground 21 by 21 (about 440 stands), let
+                    // the search exhaust them and reach the goal (main 10 of 10 passed, run 50876177972).
+                    FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-44, 1, -44)), context.getAbsolutePos(new BlockPos(56, 16, 56)));
+                    // The ground round the box raised to its grass: stone to y 3, dirt, grass at y 5, air over.
+                    for (int x = -44; x <= 56; x++) for (int z = -44; z <= 56; z++) {
+                        for (int y = 1; y <= 16; y++) {
                             var at = context.getAbsolutePos(new BlockPos(x, y, z));
                             world.setBlockState(at, y <= 3 ? Blocks.STONE.getDefaultState() : y == 4 ? Blocks.DIRT.getDefaultState()
                                     : y == 5 ? Blocks.GRASS_BLOCK.getDefaultState() : Blocks.AIR.getDefaultState());
