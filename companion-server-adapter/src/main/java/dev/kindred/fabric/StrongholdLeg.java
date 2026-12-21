@@ -502,6 +502,7 @@ final class StrongholdLeg {
         if (nether(player)) followUps.reopen(Objective.NETHER_TRIP);
         provisions = followUps.assess(player, p, ahead(s), atGate(s), s.swordTier(), false);
         stage = StrongholdRunPlanner.stage(s, provisions);
+        if (s.pickaxes() >= 2 || provisions.spareGivenUp() || !overworld(player)) spareGatherFloor = null;
         if (stage == StrongholdRunPlanner.Stage.DESCEND) followUps.end(Objective.END_FIGHT, player, "going down to the stronghold");
         if (stage == StrongholdRunPlanner.Stage.NETHER && overworld(player)) followUps.end(Objective.NETHER_TRIP, player, "going through to the Nether");
         Objective gate = stage == StrongholdRunPlanner.Stage.PREPARE ? Objective.NETHER_TRIP
@@ -595,7 +596,7 @@ final class StrongholdLeg {
             case SEEK_FOOD -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy);
             case GATHER_STONE -> !overworld(player) ? Optional.empty()
                     // The spare pickaxe's stone, kept off its portal and its feet (F-25c6j5).
-                    : step.why().equals(StrongholdRunPlanner.SPARE_STONE) ? campaign.spareStone(body, overworldPortal)
+                    : step.why().equals(StrongholdRunPlanner.SPARE_STONE) ? campaign.spareStone(body, overworldPortal, spareFloor(player))
                     : shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy);
             // At a table close by, else one it carries set down, else one made of its planks (F-25c6j5): its crafts here
             // asked for a table within 16 and never set one down, and on e40c9 its spare pickaxe and Sol's sword waited to
@@ -623,6 +624,14 @@ final class StrongholdLeg {
 
     /** SEEK_FOOD's climb out, by its label (F-25c6j1). */
     private static final String CLIMB_FOR_FOOD = "Climb out to look for animals";
+    /** The feet's Y when the spare pickaxe's stone began to be gathered, held for the whole gather; null for none (F-25c6j5). */
+    private Integer spareGatherFloor;
+
+    private int spareFloor(ServerPlayerEntity player) {
+        if (spareGatherFloor == null) spareGatherFloor = player.getBlockY();
+        return spareGatherFloor;
+    }
+
     /** At or below this food, with nothing to eat, the crossing to the Nether is held for food (F-25c6j1). */
     static final int HUNGRY_CROSSING = 6;
     /** The hold's clocks, on the trip's own (F-25c6j1). */

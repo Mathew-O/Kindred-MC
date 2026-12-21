@@ -4986,22 +4986,25 @@ final class PortalRunCampaign {
     /**
      * Stone for a spare pickaxe (F-25c6j5): stone in reach mined, else a search for some, as the portal goal's stone is
      * gathered; never a block within 2 of its portal (its frame, its inside and the floor under them) nor the block under
-     * its feet, and no dig straight down. Mining the floor round its own portal for its spare, it dug itself a pit beside
-     * the portal and its walk in found no route (NativePrepareSpareGameTests' control, 2 of 3). Nothing left, the spare's
-     * own give-up has the turn.
+     * its feet, nor below the floor it stood on when this gather began ({@code floorY} less 1, held for the whole gather),
+     * and no dig straight down. Mining the floor round its own portal for its spare, it dug itself a pit beside the portal
+     * and its walk in found no route (NativePrepareSpareGameTests' control, 2 of 3); mining the stone two under the floor
+     * beside it, a trench it stood in, two below the floor (5 and 9 of 9). Nothing left, the spare's own give-up has the
+     * turn.
      */
-    Optional<Task> spareStone(NativePlayerBody body, BlockPos portal) {
+    Optional<Task> spareStone(NativePlayerBody body, BlockPos portal, int floorY) {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos under = player.getBlockPos().down();
         net.minecraft.util.math.BlockBox keepOff = portal == null ? null : portalSurround(world, portal);
         Predicate<BlockPos> keep = b -> {
             boolean nearPortal = keepOff != null && keepOff.contains(b);
-            if (!nearPortal && !b.equals(under)) return true;
+            boolean belowFloor = b.getY() < floorY - 1;
+            if (!nearPortal && !belowFloor && !b.equals(under)) return true;
             if (spareSkipSaidAt < 0 || lastTick - spareSkipSaidAt >= 20) {
                 spareSkipSaidAt = lastTick;
                 KindredMod.LOGGER.info("{} spare's stone: skips {}, {} (F-25c6j5)", player.getName().getString(), b.toShortString(),
-                        nearPortal ? "within 2 of its portal" : "under its feet");
+                        nearPortal ? "within 2 of its portal" : belowFloor ? "below its gather's floor (Y " + (floorY - 1) + ")" : "under its feet");
             }
             return false;
         };
