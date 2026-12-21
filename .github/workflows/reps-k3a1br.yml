@@ -1,0 +1,51 @@
+# Throwaway (STRONGHOLD, F-25c6k3a1): NativeSealedPortalGameTests alone, x20 on the branch head 8061dd05. Runs on a push to this branch only; the branch is never merged.
+name: k3a1 branch reps
+on:
+  push:
+    branches: [claude/f25c6k3a1-repsbr-1221]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: branch, half: 1, ref: 8061dd05e55ad09908f3919c4f3eadbfc9ba8f6e}
+          - {side: branch, half: 2, ref: 8061dd05e55ad09908f3919c4f3eadbfc9ba8f6e}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Ten runs of the class alone
+        run: |
+          git log -1 --format='%H %s'
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeSealedPortalGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 10); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            if grep -aq "All [0-9]* required tests passed" out/run-$i.log; then r=pass
+            elif grep -aq "required tests failed" out/run-$i.log; then r="fail: $(grep -a -A5 'required tests failed' out/run-$i.log | grep -a -o '   - [a-z.]*' | tr -d ' -' | paste -sd,)"; else r=none; fi
+            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r" | tee -a out/summary.txt
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k3a1-br-reps-${{ matrix.side }}-${{ matrix.half }}
+          path: out/
+          retention-days: 7
