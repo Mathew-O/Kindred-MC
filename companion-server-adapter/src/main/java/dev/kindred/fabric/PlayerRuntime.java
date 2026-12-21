@@ -11371,6 +11371,18 @@ final class PlayerRuntime {
     }
 
     /**
+     * F-34i: a person's join as its faction's message, as an AI player's join is ({@link #factionMessage}): kind
+     * {@code faction.joined}, the decision's line as its one fact, the person its sender; null when it is in no faction.
+     */
+    private dev.kindred.core.wire.Message personJoinedMessage(UUID person, String line, List<Long> eventIds) {
+        var faction = projected().factions().of(person).orElse(null);
+        if (faction == null) return null;
+        var facts = new java.util.LinkedHashMap<String, dev.kindred.core.wire.Fact>();
+        facts.put("what", dev.kindred.core.wire.Fact.of(line, dev.kindred.core.wire.Visibility.FACTION));
+        return dev.kindred.core.wire.Message.of("faction.joined", person, dev.kindred.core.wire.Scope.faction(faction.id().toString()), facts, eventIds);
+    }
+
+    /**
      * A Factions notice as the server's message: to the whole server with every fact public, or to one faction with its
      * facts the faction's; resting on {@code eventIds}.
      */
@@ -20295,7 +20307,22 @@ final class PlayerRuntime {
             var player = server.getPlayerManager().getPlayer(who);
             String world = player != null ? player.getServerWorld().getRegistryKey().getValue().toString() : source.getWorld().getRegistryKey().getValue().toString();
             BlockPos pos = player != null ? player.getBlockPos() : BlockPos.ofFloored(source.getPosition());
-            reply = factions.request(who, verb.toLowerCase(java.util.Locale.ROOT), args, world, pos, this::playerByName, this::factionName);
+            boolean personJoins = verb.equalsIgnoreCase("join") && player != null && !(player instanceof PreparedNativePlayer) && entryForPlayer(who) == null;
+            if (personJoins) {
+                // F-34i: a person's accepted join told to its faction as an AI player's is (faction.joined): its events
+                // written first, the message citing exactly them, the person its sender (never told its own news). A
+                // refused join holds no events and tells nothing.
+                var drafts = new ArrayList<dev.kindred.core.record.WorldEvent>();
+                reply = factions.request(who, "join", args, world, pos, this::playerByName, this::factionName, drafts::addAll);
+                if (reply.accepted() && !drafts.isEmpty()) {
+                    String line = String.join("; ", reply.lines());
+                    recordAndTell(List.copyOf(drafts), eventIds -> personJoinedMessage(who, line, eventIds), null);
+                } else {
+                    record(drafts);
+                }
+            } else {
+                reply = factions.request(who, verb.toLowerCase(java.util.Locale.ROOT), args, world, pos, this::playerByName, this::factionName);
+            }
             if (reply.accepted() && verb.equalsIgnoreCase("home") && player != null) reply = homeTravel(player, reply);
         }
         for (String line : reply.lines()) {
