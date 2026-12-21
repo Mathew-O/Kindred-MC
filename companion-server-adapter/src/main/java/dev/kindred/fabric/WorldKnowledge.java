@@ -168,6 +168,18 @@ final class WorldKnowledge {
         sight.onFirstSight((kind, cell) -> listener.accept(kind(kind), pos(cell)));
     }
 
+    /** Told of each memory forgotten, and why (F-22c135j1); none by default. */
+    void onForgotten(ForgetListener listener) {
+        sight.onForgotten(listener == null ? null : (kind, cell, why) -> listener.forgot(kind(kind), pos(cell), why));
+    }
+
+    interface ForgetListener {
+        void forgot(Kind kind, BlockPos pos, Sight.Forgot why);
+    }
+
+    /** The player's own break or place at {@code pos} (F-22c135j1): what it remembered there, now changed, forgotten. */
+    void edited(ServerWorld world, BlockPos pos) { sight.edited(new WorldSight(world, null), cell(pos)); }
+
     void remember(Kind kind, BlockPos pos) { sight.remember(sight(kind), cell(pos)); }
 
     /**
@@ -194,7 +206,7 @@ final class WorldKnowledge {
 
     static int maxPerKind() { return Sight.maxPerKind(); }
 
-    /** Nearest remembered block of a kind that still matches the world and the caller's filter. */
+    /** Nearest remembered block of a kind the caller's filter takes, answered from memory; the core's check of it by sight only (F-22c135j1). */
     Optional<BlockPos> nearest(ServerWorld world, Kind kind, BlockPos from, Predicate<BlockPos> filter) {
         return sight.nearest(new WorldSight(world, null), sight(kind), cell(from), c -> filter.test(pos(c))).map(WorldKnowledge::pos);
     }
@@ -220,7 +232,7 @@ final class WorldKnowledge {
         return sight.waterLookBreak(cell(from), cell(to), run);
     }
 
-    /** Lowest-scoring remembered block of a kind that still matches the world and the caller's filter. */
+    /** Lowest-scoring remembered block of a kind the caller's filter takes, answered as {@link #nearest} is (F-22c135j1). */
     Optional<BlockPos> best(ServerWorld world, Kind kind, java.util.function.ToDoubleFunction<BlockPos> score, Predicate<BlockPos> filter) {
         return sight.best(new WorldSight(world, null), sight(kind), c -> score.applyAsDouble(pos(c)), c -> filter.test(pos(c))).map(WorldKnowledge::pos);
     }
@@ -425,7 +437,9 @@ final class WorldKnowledge {
         @Override public Cell ray(double ax, double ay, double az, double bx, double by, double bz, boolean fluids) {
             rays++;
             BlockHitResult hit = world.raycast(new RaycastContext(new Vec3d(ax, ay, az), new Vec3d(bx, by, bz), RaycastContext.ShapeType.COLLIDER,
-                    fluids ? RaycastContext.FluidHandling.ANY : RaycastContext.FluidHandling.NONE, player));
+                    fluids ? RaycastContext.FluidHandling.ANY : RaycastContext.FluidHandling.NONE,
+                    // A query's check of its chosen answer has no player at hand (F-22c135j1): no entity's shape is wanted there.
+                    player != null ? net.minecraft.block.ShapeContext.of(player) : net.minecraft.block.ShapeContext.absent()));
             lastHit = hit.getType() == HitResult.Type.MISS ? null : cell(hit.getBlockPos());
             return lastHit;
         }

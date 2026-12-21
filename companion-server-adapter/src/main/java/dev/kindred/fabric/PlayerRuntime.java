@@ -8224,6 +8224,9 @@ final class PlayerRuntime {
                 if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
                 entry.campaign.atlas(atlasOn ? entry.atlas : null); // What it sees goes into its atlas from the first look (F-30).
                 if (entry.atlasRecall && atlasOn && entry.atlas != null) { entry.campaign.recall(entry.atlas); entry.atlasRecall = false; }
+                // Its own breaks and places first: what it changed itself is not remembered as it was (F-22c135j1).
+                var campaign = entry.campaign;
+                body.drainOwnEdits(pos -> campaign.edited(body.entity().getServerWorld(), pos));
                 entry.campaign.observe(body.entity());
             }
         }

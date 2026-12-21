@@ -123,6 +123,7 @@
       "dev.kindred.fabric.NativeNightShelterDepthGameTests",
       "dev.kindred.fabric.NativeUndergroundGameTests",
       "dev.kindred.fabric.NativeCensusReadsGameTests",
+      "dev.kindred.fabric.NativeMemoryGhostGameTests",
       "dev.kindred.fabric.NativeExitPortalSightGameTests",
       "dev.kindred.fabric.NativeBedTakeUpGameTests",
       "dev.kindred.fabric.NativeWakeAtBedGameTests",

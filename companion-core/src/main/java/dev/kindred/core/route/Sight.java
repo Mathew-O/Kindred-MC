@@ -108,6 +108,8 @@ public final class Sight {
      */
     public void scan(SightWorld world, double[] eye, Cell feet) {
         center = feet;
+        lastEye = eye;
+        reached(world, feet);
         // A sweep ends once the cave floors it passed over are looked at too: what was not seen in it is known not there.
         if (cursor >= sweep.size() && caveBacklog.isEmpty()) rebuildSweep(feet);
         int reads = 0;
@@ -423,6 +425,91 @@ public final class Sight {
     /** Listens for each block of a kind remembered for the first time. */
     public void onFirstSight(BiConsumer<Kind, Cell> listener) { firstSight = listener; }
 
+    /** Why a memory was let go (F-22c135j1): the only three ways a remembered block is forgotten. */
+    public enum Forgot {
+        /** The player broke or placed there itself: its own act, not a read from afar. */
+        OWN_EDIT,
+        /** A sight line from its eyes reached the cell and found it changed: a check of a chosen answer. */
+        SEEN,
+        /** It came within reach of the cell and found it changed: a walk that arrived on a ghost. */
+        REACHED
+    }
+
+    /** Told of each memory forgotten, and why (F-22c135j1). */
+    public interface ForgetListener {
+        void forgot(Kind kind, Cell pos, Forgot why);
+    }
+
+    private ForgetListener forgotten;
+
+    /** Listens for each memory forgotten, with its reason (F-22c135j1). */
+    public void onForgotten(ForgetListener listener) { forgotten = listener; }
+
+    /** How near its feet a changed memory is found on arrival: the box a scan checks round them, every scan. */
+    public static final int REACH = 2;
+    /** How many chosen answers one query checks by sight before it answers from memory unchecked. */
+    private static final int ANSWER_CHECKS = 8;
+    /** Its eyes as it last looked round: for the check of a chosen answer. */
+    private double[] lastEye;
+
+    /**
+     * The player's own break or place at {@code pos} (F-22c135j1): what it remembered there, and any cave floor that cell
+     * made or held, no longer as the world now has it, forgotten. Its own act, not a read from afar.
+     */
+    public void edited(SightWorld world, Cell pos) {
+        for (Kind kind : Kind.values()) {
+            if (kind == Kind.CAVE) continue;
+            Cell at = known.get(kind).get(pos.asLong());
+            if (at != null && !still(world, kind, at)) drop(kind, pos.asLong(), Forgot.OWN_EDIT);
+        }
+        for (int dy = -1; dy <= 2; dy++) caveGone(world, new Cell(pos.x(), pos.y() + dy, pos.z()), Forgot.OWN_EDIT);
+    }
+
+    /** A remembered cave floor at {@code floor}, no longer one, forgotten. */
+    private void caveGone(SightWorld world, Cell floor, Forgot why) {
+        long key = cell(floor);
+        Cell at = known.get(Kind.CAVE).get(key);
+        if (at != null && at.equals(floor) && !still(world, Kind.CAVE, at)) drop(Kind.CAVE, key, why);
+    }
+
+    /** Arrival (F-22c135j1): each remembered cell within {@value #REACH} of its feet, changed, forgotten. */
+    private void reached(SightWorld world, Cell feet) {
+        for (int dy = -REACH; dy <= REACH + 1; dy++) {
+            for (int dz = -REACH; dz <= REACH; dz++) {
+                for (int dx = -REACH; dx <= REACH; dx++) {
+                    int x = feet.x() + dx, y = feet.y() + dy, z = feet.z() + dz;
+                    if (!world.inLoadedChunk(x, y, z)) continue;
+                    long key = new Cell(x, y, z).asLong();
+                    for (Kind kind : Kind.values()) {
+                        if (kind == Kind.CAVE) continue;
+                        Cell at = known.get(kind).get(key);
+                        if (at != null && !still(world, kind, at)) drop(kind, key, Forgot.REACHED);
+                    }
+                    caveGone(world, new Cell(x, y, z), Forgot.REACHED);
+                }
+            }
+        }
+    }
+
+    private void drop(Kind kind, long key, Forgot why) {
+        Cell gone = known.get(kind).remove(key);
+        if (gone != null && forgotten != null) forgotten.forgot(kind, gone, why);
+    }
+
+    /**
+     * A chosen answer checked (F-22c135j1): in a sight line from its eyes as it last looked round, and changed, it is
+     * forgotten and false returned; otherwise it stands as remembered, true. Nothing out of its sight is read; nearness
+     * alone is not a sight of it (a wall between is a wall).
+     */
+    private boolean stands(SightWorld world, Kind kind, long key, Cell pos) {
+        if (!world.inLoadedChunk(pos.x(), pos.y(), pos.z()) || still(world, kind, pos)) return true;
+        if (lastEye != null && visible(world, lastEye, pos)) {
+            drop(kind, key, Forgot.SEEN);
+            return false;
+        }
+        return true;
+    }
+
     public void remember(Kind kind, Cell pos) {
         // Water it saw, by column, past the cap on blocks of a kind: a sea fills that cap long before it has looked round.
         if (kind == Kind.WATER) {
@@ -529,49 +616,34 @@ public final class Sight {
 
     public int count(Kind kind) { return known.get(kind).size(); }
 
-    /** Nearest remembered block of a kind that still matches the world and the caller's filter. */
+    /**
+     * Nearest remembered block of a kind that the caller's filter takes, answered from memory (F-22c135j1): the chosen one
+     * checked only by a sight line, and forgotten if seen changed; one changed out of its sight is still its answer, to be
+     * found gone on arrival (within {@value #REACH} of its feet) or seen gone as it comes.
+     */
     public Optional<Cell> nearest(SightWorld world, Kind kind, Cell from, Predicate<Cell> filter) {
-        Cell best = null;
-        double bestDistance = Double.MAX_VALUE;
-        var stale = new ArrayList<Long>();
-        for (var entry : known.get(kind).entrySet()) {
-            Cell pos = entry.getValue();
-            if (world.inLoadedChunk(pos.x(), pos.y(), pos.z()) && !still(world, kind, pos)) {
-                stale.add(entry.getKey());
-                continue;
-            }
-            double distance = pos.squaredDistance(from);
-            if (distance < bestDistance && filter.test(pos)) {
-                bestDistance = distance;
-                best = pos;
-            }
-        }
-        stale.forEach(key -> known.get(kind).remove(key));
-        return Optional.ofNullable(best);
+        return best(world, kind, pos -> pos.squaredDistance(from), filter);
     }
 
     public List<Cell> all(Kind kind) { return List.copyOf(known.get(kind).values()); }
 
-    /** Lowest-scoring remembered block of a kind that still matches the world and the caller's filter. */
+    /** Lowest-scoring remembered block of a kind that the caller's filter takes, answered as {@link #nearest} is. */
     public Optional<Cell> best(SightWorld world, Kind kind, ToDoubleFunction<Cell> score, Predicate<Cell> filter) {
-        Cell best = null;
-        double bestScore = Double.MAX_VALUE;
-        var stale = new ArrayList<Long>();
-        for (var entry : known.get(kind).entrySet()) {
-            Cell pos = entry.getValue();
-            if (world.inLoadedChunk(pos.x(), pos.y(), pos.z()) && !still(world, kind, pos)) {
-                stale.add(entry.getKey());
-                continue;
+        for (int check = 0; ; check++) {
+            long bestKey = 0;
+            Cell best = null;
+            double bestScore = Double.MAX_VALUE;
+            for (var entry : known.get(kind).entrySet()) {
+                Cell pos = entry.getValue();
+                double value = score.applyAsDouble(pos);
+                if (value < bestScore && filter.test(pos)) {
+                    bestScore = value;
+                    best = pos;
+                    bestKey = entry.getKey();
+                }
             }
-            if (!filter.test(pos)) continue;
-            double value = score.applyAsDouble(pos);
-            if (value < bestScore) {
-                bestScore = value;
-                best = pos;
-            }
+            if (best == null || check >= ANSWER_CHECKS || stands(world, kind, bestKey, best)) return Optional.ofNullable(best);
         }
-        stale.forEach(key -> known.get(kind).remove(key));
-        return Optional.ofNullable(best);
     }
 
     /**

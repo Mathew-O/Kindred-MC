@@ -92,6 +92,8 @@ final class PortalRunCampaign {
 
     private boolean huntersKit;
     private final WorldKnowledge knowledge = new WorldKnowledge();
+    /** The player its forgotten memories are said for (F-22c135j1); set at its first look. */
+    private String forgetsAs;
     /** Its map of this world from its own play (F-30), kept across goals by the runtime; none with the atlas off. */
     private dev.kindred.core.atlas.Atlas atlas;
     /** The server's customs (E-47): the depths the people who opted in mine their ores at, which its own lean on; none by default. */
@@ -529,6 +531,9 @@ final class PortalRunCampaign {
     }
     WorldKnowledge knowledge() { return knowledge; }
 
+    /** Its own break or place at {@code pos} (F-22c135j1): its memory of the cell let go as the world now has it. */
+    void edited(ServerWorld world, BlockPos pos) { knowledge.edited(world, pos); }
+
     /** The server's customs to lean on (E-47), or none. */
     void customs(dev.kindred.core.customs.ServerCustoms given) { customs = given; }
 
@@ -715,6 +720,16 @@ final class PortalRunCampaign {
 
     /** Bounded perception each tick; cheap enough to run while other work proceeds. */
     void observe(ServerPlayerEntity player) {
+        if (forgetsAs == null) {
+            // A memory changes only by its own act, a sight line to the cell, or its arrival there (F-22c135j1).
+            forgetsAs = player.getName().getString();
+            knowledge.onForgotten((kind, pos, why) -> KindredMod.LOGGER.info("{} memory forgotten: {} at {}, {} (F-22c135j1)", forgetsAs, kind,
+                    pos.toShortString(), switch (why) {
+                        case OWN_EDIT -> "its own break or place";
+                        case SEEN -> "seen changed";
+                        case REACHED -> "reached and found changed";
+                    }));
+        }
         atlasWorld = player.getServerWorld();
         if (recall != null) recallSightings(player);
         knowledge.scan(player);

@@ -245,8 +245,24 @@ final class NativePlayerBody implements BodyAdapter {
         return nativePlayer.getWorld() == world && nativePlayer.allowBreak(position, state);
     }
 
+    /** Cells its own breaks and places changed, the last few dozen, until its campaign's memory takes them (F-22c135j1). */
+    private final java.util.ArrayDeque<BlockPos> ownEdits = new java.util.ArrayDeque<>();
+    private static final int OWN_EDITS = 64;
+
+    private void ownEdit(BlockPos position) {
+        if (ownEdits.size() >= OWN_EDITS) ownEdits.removeFirst();
+        ownEdits.addLast(position.toImmutable());
+    }
+
+    /** Each cell its own breaks and places changed since the last call, oldest first, handed over and let go (F-22c135j1). */
+    void drainOwnEdits(java.util.function.Consumer<BlockPos> each) {
+        requireThread();
+        while (!ownEdits.isEmpty()) each.accept(ownEdits.removeFirst());
+    }
+
     private void recordMiningBreak(BlockPos position, BlockState previousState) {
         requireThread();
+        if (player.getWorld().getBlockState(position) != previousState) ownEdit(position);
         if (!current(controls) || miningTarget == null || !miningTarget.equals(position) || miningState != previousState
                 || player.getWorld().getBlockState(position) == previousState
                 || (miningReceipt != null && miningReceipt.attempt() == miningAttempt)) return;
@@ -1580,6 +1596,7 @@ final class NativePlayerBody implements BodyAdapter {
             } finally {
                 player.setSneaking(sneak);
             }
+            ownEdit(placedPos);
         });
     }
 
