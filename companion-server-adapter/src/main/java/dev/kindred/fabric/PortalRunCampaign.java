@@ -8521,7 +8521,11 @@ final class PortalRunCampaign {
         // second pairs, five of nine deaths were a zombie's or a spider's while the player held a block for cover from a
         // skeleton or a witch, or after a way off failed).
         MobEntity close = onFootInReach(player);
-        if (shooter != null && close == null && (player.getHealth() < 6 || ignoredFoes.getOrDefault(shooter.getUuid(), Long.MIN_VALUE) >= lastTick)) {
+        // Not a blaze on its way home for food (F-25c6i3a): that cover held it where it could not heal.
+        boolean homeward = homeForFood && shooter instanceof net.minecraft.entity.mob.BlazeEntity && HOMEWARD_NO_COVER;
+        if (homeward && close == null && player.getHealth() < 6) tellWithdraw(player.getName().getString(), String.format(java.util.Locale.ROOT,
+                "takes no cover from the blaze on its way home: the blaze %.1f off, %.1f health", player.distanceTo(shooter), player.getHealth()));
+        if (shooter != null && close == null && !homeward && (player.getHealth() < 6 || ignoredFoes.getOrDefault(shooter.getUuid(), Long.MIN_VALUE) >= lastTick)) {
             Optional<Task> cover = cover(body, shooter);
             if (cover.isPresent()) return cover;
         }
@@ -8759,7 +8763,7 @@ final class PortalRunCampaign {
     private long heldToFightTold = Long.MIN_VALUE;
 
     /** A hurt spell under way (F-25c6i3), and whether its no-food line has been said this spell. */
-    private boolean hurtSpell, hurtSpellFoodTold;
+    private boolean hurtSpell;
 
     /**
      * Whether the player is in a hurt spell (F-25c6i3): begun at the line below which a fight is broken off
@@ -8770,8 +8774,11 @@ final class PortalRunCampaign {
     boolean hurtSpell(ServerPlayerEntity player) {
         if (!hurtSpell && tooHurtToFight(player)) {
             hurtSpell = true;
-            hurtSpellFoodTold = false;
             hurtBlazeSeenAt = Long.MIN_VALUE;
+            homeForFood = false;
+            withdrawTo = null;
+            withdrawnAt = Long.MIN_VALUE;
+            hurtBlaze = null;
             KindredMod.LOGGER.info("F-25c6i3: {} badly hurt ({} health): no blaze fight until {}; out of its fire first",
                     player.getName().getString(), String.format("%.1f", player.getHealth()), HURT_SPELL_END);
         } else if (hurtSpell && (player.getHealth() >= HURT_SPELL_END || !player.isAlive())) {
@@ -8796,18 +8803,26 @@ final class PortalRunCampaign {
      * In a hurt spell with a blaze about (F-25c6i3): a block on the line to a blaze it sees within
      * {@link dev.kindred.core.route.Sight#HORIZONTAL_RADIUS} (the cover {@link #cover} places against a shooter); with that
      * line blocked, or the blaze out of sight behind it, once one has been seen this spell, it keeps behind the cover for
-     * the rest of the spell, resting (the survival tasks eat what it holds) or, with nothing to eat, waiting, that said once
-     * a spell. Before: the heal rested in the blaze's fire and a back-off walked out into it (on main 6 of 10 staged runs
+     * the rest of the spell, resting (the survival tasks eat what it holds). With nothing to eat and too little food to heal
+     * by itself, it withdraws out of the blaze's sight instead and hands back to its plan ({@link #withdraw}, F-25c6i3a).
+     * Before: the heal rested in the blaze's fire and a back-off walked out into it (on main 6 of 10 staged runs
      * died so); and kept there only ten seconds after it last saw the blaze, the cover hiding it, its search walked straight
      * back out into the fire (with n5a, 2 of 10 with nothing to eat).
      */
     private Optional<Task> coverFromBlaze(NativePlayerBody body, PortalRunSnapshot snapshot) {
         var player = body.entity();
-        if (!hurtSpell(player)) return Optional.empty();
+        if (!hurtSpell(player)) {
+            homeForFood = false;
+            return Optional.empty();
+        }
         double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
         var blaze = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class,
                         player.getBoundingBox().expand(range, range / 2, range), mob -> mob.isAlive() && player.canSee(mob)).stream()
                 .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        // Unfed and unable to heal where it is (F-25c6i3a): out of the blaze's sight, a moment there, then back to its plan,
+        // which takes it home for food; not behind a block for a spell that cannot end.
+        boolean unfed = player.getHungerManager().getFoodLevel() < dev.kindred.core.survival.StrongholdRunPlanner.STARVING_BELOW && snapshot.edibleFood() == 0;
+        if (unfed) return withdraw(body, blaze);
         if (blaze != null) {
             hurtBlazeSeenAt = lastTick;
             Optional<Task> wall = cover(body, blaze);
@@ -8815,14 +8830,134 @@ final class PortalRunCampaign {
         } else if (hurtBlazeSeenAt == Long.MIN_VALUE) {
             return Optional.empty();
         }
-        boolean food = player.getHungerManager().getFoodLevel() >= 18 || snapshot.edibleFood() > 0;
-        if (food) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Rest behind cover from blaze"));
-        if (!hurtSpellFoodTold) {
-            hurtSpellFoodTold = true;
-            KindredMod.LOGGER.info("F-25c6i3: {} badly hurt with nothing to eat: it keeps behind its cover from the blaze ({} health)",
-                    player.getName().getString(), String.format("%.1f", player.getHealth()));
+        return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Rest behind cover from blaze"));
+    }
+
+    /** Handed back to its plan to go home for food (F-25c6i3a): no cover from a blaze is taken on the way ({@link #defend}). */
+    private boolean homeForFood;
+    /** The blaze last seen this spell (F-25c6i3a), whose sight its way home is judged against while it is out of view. */
+    private net.minecraft.entity.mob.BlazeEntity hurtBlaze;
+    /** The cell out of the blaze's sight it withdraws to, when it got there, and when its last F-25c6i3a line was said. */
+    private BlockPos withdrawTo;
+    private long withdrawnAt = Long.MIN_VALUE, withdrawToldAt = Long.MIN_VALUE;
+    /** How long it stays where it withdrew to, once an arrival, before it hands back to its plan (F-25c6i3a): two seconds. */
+    static final int WITHDRAWN_HOLD = 40;
+    /** Whether the way home for food takes no cover from a blaze ({@link #defend}, F-25c6i3a): measured both ways. */
+    static final boolean HOMEWARD_NO_COVER = true;
+    /** How far it looks for ground out of the blaze's sight, and how many cells a look tries (F-25c6i3a). */
+    static final int WITHDRAW_REACH = 24, WITHDRAW_TRIES = 600;
+
+    /**
+     * Hurt, unfed, with a blaze about (F-25c6i3a). With a blaze in sight: to the nearest cell within
+     * {@value #WITHDRAW_REACH} it has seen standable from which that blaze's eyes have no line, the line blocked by a block it
+     * has seen ({@link #outOfSight}). Out of its sight: {@value #WITHDRAWN_HOLD} ticks there, once an arrival. Then back to
+     * its plan, whose next step is home for food ({@link dev.kindred.core.survival.StrongholdRunPlanner}), but only while the
+     * portal it remembers is itself out of that blaze's sight, judged afresh at each decision; otherwise, and with no ground
+     * out of its sight, the cover F-25c6i3 takes. Sent home with no such check, it walked through the fire to a portal in
+     * the open and was fireballed (F-25c6i3's NO FOOD case, 10 of 10). Each act is said, at most once a second.
+     */
+    private Optional<Task> withdraw(NativePlayerBody body, net.minecraft.entity.mob.BlazeEntity blaze) {
+        var player = body.entity();
+        String name = player.getName().getString();
+        if (blaze != null) {
+            hurtBlaze = blaze;
+            hurtBlazeSeenAt = lastTick;
+        }
+        if (hurtBlazeSeenAt == Long.MIN_VALUE) return handBack(player, "home for food; no blaze seen this spell");
+        var judged = blaze != null ? blaze : hurtBlaze != null && hurtBlaze.isAlive() ? hurtBlaze : null;
+        BlockPos portal = stronghold.netherPortal();
+        boolean homeClear = judged == null || portal != null && outOfSight(player, judged, portal);
+        if (blaze != null) {
+            withdrawnAt = Long.MIN_VALUE;
+            if (withdrawTo == null || !outOfSight(player, blaze, withdrawTo)) withdrawTo = outOfSight(player, blaze);
+            if (withdrawTo != null) {
+                homeForFood = false;
+                tellWithdraw(name, "withdraws out of the blaze's sight to " + withdrawTo.toShortString() + ", "
+                        + Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(withdrawTo))) + " off");
+                return Optional.of(goWary(withdrawTo, 0.5, true, "Withdraw out of the blaze's sight", ""));
+            }
+            if (homeClear) return handBack(player, "home for food; no ground seen out of the blaze's sight, its portal out of it");
+            return keepCover(body, blaze, "no ground seen out of the blaze's sight, its portal in it");
+        }
+        // Out of its sight: a moment there, once an arrival, then the plan while its way home is out of the blaze's sight.
+        if (withdrawnAt == Long.MIN_VALUE) {
+            withdrawnAt = lastTick;
+            tellWithdraw(name, "out of the blaze's sight at " + player.getBlockPos().toShortString() + "; a moment there");
+        }
+        if (lastTick - withdrawnAt < WITHDRAWN_HOLD) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Out of the blaze's sight: a moment"));
+        if (homeClear) return handBack(player, "home for food, out of the blaze's sight");
+        return keepCover(body, null, "its portal in the blaze's sight");
+    }
+
+    /** The cover F-25c6i3 takes, kept while its way home is in the blaze's sight (F-25c6i3a), the reason said once a second. */
+    private Optional<Task> keepCover(NativePlayerBody body, net.minecraft.entity.mob.BlazeEntity blaze, String why) {
+        homeForFood = false;
+        tellWithdraw(body.entity().getName().getString(), "keeps its cover: " + why);
+        if (blaze != null) {
+            Optional<Task> wall = cover(body, blaze);
+            if (wall.isPresent()) return wall;
         }
         return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Keep behind cover from blaze"));
+    }
+
+    private Optional<Task> handBack(ServerPlayerEntity player, String reason) {
+        homeForFood = true;
+        withdrawTo = null;
+        tellWithdraw(player.getName().getString(), String.format(java.util.Locale.ROOT, "hands back to its plan: %s (%.1f health, food %d)", reason,
+                player.getHealth(), player.getHungerManager().getFoodLevel()));
+        return Optional.empty();
+    }
+
+    private void tellWithdraw(String name, String what) {
+        if (withdrawToldAt != Long.MIN_VALUE && lastTick - withdrawToldAt < 20) return;
+        withdrawToldAt = lastTick;
+        KindredMod.LOGGER.info("F-25c6i3a: {} {}", name, what);
+    }
+
+    /**
+     * The nearest cell within {@value #WITHDRAW_REACH} (three up or down) it sees standable, the cell and the one over it
+     * seen open from its eyes, from which {@code blaze}'s eyes have no line ({@link #outOfSight(ServerPlayerEntity,
+     * net.minecraft.entity.mob.BlazeEntity, BlockPos)}); at most {@value #WITHDRAW_TRIES} cells tried, nearest first.
+     */
+    private BlockPos outOfSight(ServerPlayerEntity player, net.minecraft.entity.mob.BlazeEntity blaze) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        var cells = new java.util.ArrayList<BlockPos>();
+        for (BlockPos at : BlockPos.iterate(feet.add(-WITHDRAW_REACH, -3, -WITHDRAW_REACH), feet.add(WITHDRAW_REACH, 3, WITHDRAW_REACH))) {
+            if (at.getSquaredDistance(feet) <= WITHDRAW_REACH * WITHDRAW_REACH) cells.add(at.toImmutable());
+        }
+        cells.sort(java.util.Comparator.comparingDouble(c -> c.getSquaredDistance(feet)));
+        int tries = 0;
+        for (BlockPos cell : cells) {
+            if (!standable(world, cell)) continue;
+            if (++tries > WITHDRAW_TRIES) break;
+            if (!seenOpenFrom(player, cell) || !seenOpenFrom(player, cell.up())) continue;
+            if (outOfSight(player, blaze, cell)) return cell;
+        }
+        return null;
+    }
+
+    /**
+     * Whether {@code blaze}'s eyes have no line to a player's eyes standing at {@code cell}: the line meets a block, and one
+     * the player sees (a sight line from its own eyes reaches that block). A block it has not seen never counts as cover.
+     */
+    private static boolean outOfSight(ServerPlayerEntity player, net.minecraft.entity.mob.BlazeEntity blaze, BlockPos cell) {
+        var world = player.getServerWorld();
+        var to = new Vec3d(cell.getX() + 0.5, cell.getY() + player.getStandingEyeHeight(), cell.getZ() + 0.5);
+        var hit = world.raycast(new net.minecraft.world.RaycastContext(blaze.getEyePos(), to, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                net.minecraft.world.RaycastContext.FluidHandling.NONE, blaze));
+        if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
+        BlockPos wall = hit.getBlockPos();
+        var look = world.raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(wall),
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        return look.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && look.getBlockPos().equals(wall);
+    }
+
+    /** Whether the player sees {@code cell} open from its eyes: a sight line to its middle meets nothing that collides. */
+    private static boolean seenOpenFrom(ServerPlayerEntity player, BlockPos cell) {
+        var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(cell),
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;
     }
 
     /**

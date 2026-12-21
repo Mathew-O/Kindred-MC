@@ -55,6 +55,9 @@ final class StrongholdLeg {
 
     private final PortalRunCampaign campaign;
     private BlockPos overworldPortal, netherPortal, fortress;
+
+    /** The Nether portal it remembers, its way home, or null (F-25c6i3a reads it). */
+    BlockPos netherPortal() { return netherPortal; }
     private final List<EyeFlights.Flight> flights = new ArrayList<>();
     private double[] estimate;
     private BlockPos asideFor;
