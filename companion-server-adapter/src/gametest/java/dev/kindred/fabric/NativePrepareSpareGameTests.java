@@ -33,8 +33,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * <ul>
  *   <li>(a) Makings: 3 cobblestone and 8 planks held, no table. Through to the Nether holding two stone pickaxes or
  *   better, and no spare given up. On main it stays in Prepare, its spare's craft "no task" for want of a table.</li>
- *   <li>(b) No makings: no stone, no wood held, sealed in obsidian its stone pickaxe cannot dig. Through to the Nether,
- *   its spare given up first (a line with "spare pickaxe" and "(F-25c6j5)"). On main it stays in Prepare.</li>
+ *   <li>(b) No makings: no stone, no wood held, and no wood to be had; the stone floor in reach (Sol's census case on 101,
+ *   "cannot make stick at the table in reach: not the makings"). Through to the Nether, its spare given up first (a line
+ *   with "spare pickaxe" and "(F-25c6j5)"). On main it stays in Prepare. Restaged from "sealed in obsidian its stone
+ *   pickaxe cannot dig" after the first runs, at the lead's word: the seal left floor to search, so its search for stone
+ *   kept making steps and no idle clock began, a staging artefact and not the census case.</li>
  *   <li>(c) Control: no stone held, 8 planks, the stone floor in reach. Through to the Nether holding two stone pickaxes
  *   or better, and no spare given up: it gathers, crafts and goes, and never gives up.</li>
  * </ul>
@@ -99,22 +102,7 @@ public final class NativePrepareSpareGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
-                    if (kind == NONE) {
-                        // Sealed in obsidian round its portal's chamber (as the crossing class's Starveling): nothing to dig.
-                        FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-3, 0, -3)), context.getAbsolutePos(new BlockPos(10, 16, 14)));
-                        for (int x = -2; x <= 9; x++) for (int z = -2; z <= 13; z++) {
-                            for (int y = 1; y <= 12; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.OBSIDIAN.getDefaultState());
-                        }
-                    }
                     NativeStrongholdGameTests.litPortal(context);
-                    if (kind == NONE) {
-                        // Its floor obsidian too: litPortal lays stone, which made "nothing it can dig" false (the lead's
-                        // ruling on the first informal runs, F-25c6j5; the criterion is unchanged).
-                        for (int x = 0; x <= 7; x++) for (int z = 0; z <= 7; z++) {
-                            BlockPos at = context.getAbsolutePos(new BlockPos(x, 1, z));
-                            if (world.getBlockState(at).isOf(Blocks.STONE)) world.setBlockState(at, Blocks.OBSIDIAN.getDefaultState());
-                        }
-                    }
                     world.setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
