@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d5eac17c633da0e8a2056787617288a3ef14d27c
+          ref: 016ebb694572de516c41ed516dbcdde933d18ace
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -33,6 +33,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {side: main, half: 1}
+          - {side: main, half: 2}
           - {side: fix, half: 1}
           - {side: fix, half: 2}
           - {side: fix, half: 3}
@@ -40,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'main' && '3620fa598847958a07550ee9543768b247e16f2b' || 'd5eac17c633da0e8a2056787617288a3ef14d27c' }}
+          ref: ${{ matrix.side == 'main' && '22dbce012f16711396cdc0ff05c453d68b287410' || '016ebb694572de516c41ed516dbcdde933d18ace' }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -61,7 +63,7 @@ jobs:
             cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
             if grep -aq "All [0-9]* required tests passed" out/run-$i.log; then r=pass
             elif grep -aqE "required tests? failed" out/run-$i.log; then r=fail; elif grep -aq "BUILD FAILED" out/run-$i.log; then r=build-failed; else r=none; fi
-            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r markers=$(grep -a -c 'F-25c6q5:' out/run-$i.log) refused=$(grep -a -c 'No walkable route toward' out/run-$i.log)" | tee -a out/summary.txt
+            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r markers=$(grep -a -c 'F-25c6q5: not breaking\|F-25c6q5: no walk up' out/run-$i.log) q4=$(grep -a -c 'F-25c6q4:' out/run-$i.log) cost="$(grep -a 'way-up filter over' out/run-$i.log | tail -1 | sed 's/.*passes: //')" refused=$(grep -a -c 'No walkable route toward' out/run-$i.log)" | tee -a out/summary.txt
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
