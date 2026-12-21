@@ -272,7 +272,8 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
      * {@code waiting for a feasible step (Return)} within {@link PortalRunCampaign#STUCK_TICKS} + 2,400 ticks of its shell;
      * then, over two more clocks, exactly one, one set-aside line (nothing of its own: its steps), one move elsewhere.
      * STAGED: across on its own End goal through a lit portal as the fortress test crosses; then, at the height it came
-     * out at, a closed barrier hall ({@link NetherHall#build}, the portal it came out of cleared, every block put back);
+     * out at, a closed hall of bedrock ({@link NetherHall#build}, the portal it came out of cleared, every block put back),
+     * which nothing may dig and no sight line crosses;
      * the eyes it went for handed over (twelve: the plan's stage is the way home, Return); and the portals it knew
      * forgotten ({@code StrongholdLeg.forgetPortalsForTest}) once the leg has noted its arrival, as after a portal broken
      * unseen, and every portal it saw forgotten with them (another test's, seen on the way in), so the way home has nothing
@@ -305,7 +306,8 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
                         "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
                 .createAndAdd(() -> {
                     var player = f.player();
-                    origin[0] = NetherHall.build(context, player, REACH, 6, 1, Blocks.BARRIER.getDefaultState(), null, false).toImmutable();
+                    // Bedrock, not barrier: barrier stops no sight line, and another test's portal 20 off was seen through it and walked at.
+                    origin[0] = NetherHall.build(context, player, REACH, 6, 1, Blocks.BEDROCK.getDefaultState(), null, false).toImmutable();
                     player.getInventory().insertStack(new ItemStack(Items.ENDER_EYE, 12));
                 })
                 .createAndAdd(() -> {
