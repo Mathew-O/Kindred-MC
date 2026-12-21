@@ -11,12 +11,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          mkdir -p build/ci-steps
+          mkdir -p build/ci-steps companion-x/build/test-results/test
           printf '{"build": "success", "testkit": "success"}\n' > build/ci-steps/junit.json
+          echo '<testsuite name="x" tests="1"><testcase classname="x" name="t"/></testsuite>' > companion-x/build/test-results/test/TEST-x.xml
       - uses: actions/upload-artifact@v4
         with:
           name: junit-reports-${{ github.run_id }}-${{ github.run_attempt }}
-          path: build/ci-steps/
+          path: |
+            build/ci-steps/
+            companion-*/build/test-results/test/TEST-*.xml
           retention-days: 1
   gametests:
     runs-on: ubuntu-latest
@@ -70,7 +73,7 @@ jobs:
       - name: Every shard present, read from its latest attempt, and passing
         id: results
         run: |
-          test -f build/ci-steps/junit.json
+          test -f build/ci-steps/junit.json && test -f companion-x/build/test-results/test/TEST-x.xml
           for i in 1 2 3; do echo "shard $i: $(cat build/gametest-shards/$i/attempt.txt)"; done
           python3 tools/support-batch-01/support.py summary build/gametest-shards/1/gametest-results.xml build/gametest-shards/2/gametest-results.xml build/gametest-shards/3/gametest-results.xml
       - name: Every job and shard succeeded
