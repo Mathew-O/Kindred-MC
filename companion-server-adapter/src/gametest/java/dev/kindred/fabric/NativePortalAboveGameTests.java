@@ -33,12 +33,13 @@ import net.minecraft.world.World;
  *   <li>Above (A): a lit 4x5 frame along Z on the stone's surface, its bottom row in the floor (the interior's foot at the
  *   surface), and the player in a pocket one wide and two high in the stone {@code depth} below the portal's foot and
  *   {@code across} east of its front. Upfive (5 below, 4 east of the front: 5 across from the foot) is e40c10 303's.</li>
- *   <li>303's own ground (C): e40c10 303's region round its portal, x -214..-205, y 66..76, z 59..67, read offline from
+ *   <li>303's own ground (C), STAGED from a kept world's offline read: e40c10 303's region round its portal, x -214..-205, y 66..76, z 59..67, read offline from
  *   the kept world by RUNNER 2 (claude/corpus-data-e40c10-consoles-1221 @ 7a3ae4fa, e40c10-5de0ed6-303-portal-box.txt)
  *   and set block for block in the stone, its grass row at the stone's surface; the flowing lava at x -205, y 70, z 63..66
  *   (its source outside the box) left as the stone round it, leaves kept as placed. The portal is Echo's cast at x -211,
  *   its interior 72..74, 62..63; the player in the dug pit at -209, 67, 65, 5 below the portal's foot, where Kindred was
- *   refused "Walk into the portal".</li>
+ *   refused "Walk into the portal" at 09:37, with no more than the kit it held there and its gathering for the trip given
+ *   up as its run had it (no crossing kit).</li>
  *   <li>Raised (B): the frame stood on the floor as 303's was cast, so its interior's foot is one step up from the stand
  *   east of it, moulds of stone behind it; the player on that stand. B1 with open head room; B2 with a stone ceiling over
  *   the stand at its feet + 2.</li>
@@ -160,11 +161,27 @@ public final class NativePortalAboveGameTests implements FabricGameTest {
             // The frame's bottom corner (-211, 71, 61) and the pit's cell where Kindred stood (-209, 67, 65).
             BlockPos frame = o.add(0, 0, -2);
             BlockPos feet = o.add(-209 + 211, 67 - 71, 65 - 63);
-            return new Staged(feet, new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
+            // Kindred's kit there, or less (09:37 by its console): it held an iron sword, a stone and an iron pickaxe,
+            // cobblestone and dirt, armour 6; its two foods eaten at 09:36 ("Gather 10 food" given up at 09:31:16, "goes
+            // on without, for the Nether trip: 10 food" of the 12 wanted). Here a stone sword, one stone pickaxe, 16
+            // cobblestone, no armour, no food.
+            return new Staged(feet, new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)), player -> {
+                var inventory = player.getInventory();
+                inventory.setStack(0, new net.minecraft.item.ItemStack(net.minecraft.item.Items.STONE_SWORD));
+                inventory.setStack(1, new net.minecraft.item.ItemStack(net.minecraft.item.Items.STONE_PICKAXE));
+                inventory.setStack(2, new net.minecraft.item.ItemStack(net.minecraft.item.Items.COBBLESTONE, 16));
+            });
         });
     }
 
-    private record Staged(BlockPos feet, PortalRunCampaign.PortalSite site) { }
+    /**
+     * Where the player is set, its portal, and, for a layout staged from a run (C), the kit it held there in place of the
+     * crossing kit, its gathering for the Nether trip given up as that run's "goes on without" line left it.
+     */
+    private record Staged(BlockPos feet, PortalRunCampaign.PortalSite site,
+                          java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> kit) {
+        Staged(BlockPos feet, PortalRunCampaign.PortalSite site) { this(feet, site, null); }
+    }
 
     @FunctionalInterface
     private interface Scene {
@@ -192,7 +209,13 @@ public final class NativePortalAboveGameTests implements FabricGameTest {
                     player.setVelocity(Vec3d.ZERO);
                     player.fallDistance = 0;
                     player.getInventory().clear();
-                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    if (staged.kit() == null) {
+                        NativeStrongholdGameTests.stockedForTheNether(player);
+                    } else {
+                        staged.kit().accept(player);
+                        f.runtime.campaignForTest(f.id).followUps().end(dev.kindred.core.guide.Objective.NETHER_TRIP, player,
+                                "STAGED: gathering given up, as the run's line had it");
+                    }
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
                     f.runtime.campaignForTest(f.id).portalSiteForTest(staged.site());
