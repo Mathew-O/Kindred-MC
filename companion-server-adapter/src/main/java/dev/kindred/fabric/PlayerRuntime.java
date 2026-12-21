@@ -8208,6 +8208,14 @@ final class PlayerRuntime {
         // (F-22c103): its moves are rechecked against the slice as they are made, and a slice lapsing inside a long tick
         // refused one, ending the walk ("Movement authority denied") where the period's hold below would have carried it.
         // Left unused, that last of the slice is held over instead. A lapse at the hours' end or the cap is unchanged.
+        // F-22c143's diagnostic (log only): the slice as this check saw it, for the line at a "Movement authority denied".
+        if (busy && entry.activity != null) {
+            entry.sliceCheckNanos = System.nanoTime();
+            entry.sliceAtCheck = entry.activity.remaining();
+            java.time.Instant end = entry.activity.snapshot().period().endExclusive();
+            entry.sliceEndAfterCheck = java.time.Duration.between(java.time.Instant.now(), end);
+            entry.sliceBookedToEnd = entry.activity.bookedUntil().filter(booked -> !booked.isBefore(end)).isPresent();
+        }
         if (busy && (entry.activity == null || !entry.activity.paid() || endsItsPeriodWithin(entry, RENEW_GAIN_MIN))) usable = false;
         // A walk or wait whose slice lapsed at its period's end holds still for the next period's slice (F-11g).
         boolean holding = admitted && !usable && busy && holdOverPeriodEnd(entry);
@@ -9530,6 +9538,15 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} {} {}{}{}{}", entry.data.displayName(), entry.skillId, state,
                     entry.runner.reason().map(r -> ": " + r).orElse(""), label.isEmpty() ? "" : " [" + label + "]",
                     factionWalk ? entry.walkAskedFrom : "");
+            // F-22c143 (log only): a move refused on a lapsed slice, with the slice the last check saw and how long ago it was:
+            // whether the slice lapsed inside a tick begun with more than RENEW_GAIN_MIN of it left (main's push build on
+            // 22572bd0 stopped a walk so, a second before its period's end).
+            if (state == SkillRunner.State.BLOCKED && entry.sliceAtCheck != null
+                    && entry.runner.reason().filter(r -> r.contains("Movement authority denied")).isPresent()) {
+                KindredMod.LOGGER.info("{} F-22c143: movement authority denied: its slice {} ms at the last check, {} ms before this; its period's end {} ms after the check, the slice {}booked to it; the margin {} ms",
+                        entry.data.displayName(), entry.sliceAtCheck.toMillis(), (System.nanoTime() - entry.sliceCheckNanos) / 1_000_000,
+                        entry.sliceEndAfterCheck.toMillis(), entry.sliceBookedToEnd ? "" : "not ", RENEW_GAIN_MIN.toMillis());
+            }
             if ("native_fight".equals(entry.skillId)) KindredMod.LOGGER.info("{} fight ends {}{}: {}", entry.data.displayName(), state,
                     entry.runner.reason().map(r -> " (" + r + ")").orElse(""), fightState(entry.nativeBody == null ? null : entry.nativeBody.entity()));
             if (watch != null) entry.decided(server.getTicks(), entry.skillId + " " + state + entry.runner.reason().map(r -> ": " + r).orElse("")
@@ -20792,6 +20809,10 @@ final class PlayerRuntime {
         private ActivityLimit activityLimit;
         /** A skill held over its period's end while the next period's slice is asked for (F-11g); null otherwise. */
         private PeriodHold periodHold;
+        /** F-22c143's diagnostic: the slice the last tick's check saw, when, its period's end then, and whether it was booked to it. */
+        private long sliceCheckNanos;
+        private java.time.Duration sliceAtCheck, sliceEndAfterCheck;
+        private boolean sliceBookedToEnd;
         private FollowBehavior follow;
         private SocialProfile profile;
         private CompletableFuture<SocialProfile> profileWrite;
