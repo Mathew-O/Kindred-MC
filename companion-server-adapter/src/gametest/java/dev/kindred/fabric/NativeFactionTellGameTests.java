@@ -204,6 +204,115 @@ public final class NativeFactionTellGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * F-34i: a person's accepted {@code /faction join} is told to its faction as {@code faction.joined}, citing exactly
+     * the Record's join, the person its sender and not among those told; an AI player's own join, beside it, is still
+     * told once (its own path, unchanged).
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "factionTellPersonJoin", tickLimit = 1800)
+    public void aPersonsJoinIsToldToItsFactionCitingTheRecordsJoin(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1700);
+        UUID[] ids = new UUID[2], bodies = new UUID[2];
+        ServerPlayerEntity[] person = new ServerPlayerEntity[1];
+        @SuppressWarnings("unchecked") CompletableFuture<List<WorldEvent>>[] record = new CompletableFuture[1];
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> {
+                    f.runtime.factionsWorldForTest(WIDE);
+                    f.runtime.createNative(f.source, "Ada");
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.nativeStatuses(Actor.console()).size() == 1, "Ada allocated"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Bram"))
+                .createAndAdd(() -> {
+                    var statuses = f.runtime.nativeStatuses(Actor.console());
+                    context.assertTrue(statuses.size() == 2 && statuses.stream().allMatch(s -> s.phase() == StoredNativePlayer.Phase.ESTABLISHED && s.connected()),
+                            "Both established");
+                    for (var status : statuses) {
+                        int i = player(f, status.nativeId()).getName().getString().equals("Ada") ? 0 : 1;
+                        ids[i] = status.id();
+                        bodies[i] = status.nativeId();
+                    }
+                    person[0] = MockPlayers.survival(context, "Cleo", new net.minecraft.util.math.BlockPos(1, 2, 1));
+                    context.assertTrue(f.runtime.factionActForTest(ids[0], FactionPlay.Kind.FOUND, "").accepted(), "Ada founds her faction");
+                })
+                .createAndAdd(() -> {
+                    var faction = f.runtime.factions().book().of(bodies[0]).orElseThrow();
+                    context.assertTrue(f.runtime.faction(f.source, bodies[0], "invite", List.of("Cleo")).accepted(), "Ada invites Cleo");
+                    context.assertTrue(f.runtime.faction(f.source, bodies[0], "invite", List.of("Bram")).accepted(), "Ada invites Bram");
+                    context.assertTrue(f.runtime.faction(f.source, person[0].getUuid(), "join", List.of(faction.name())).accepted(), "Cleo joins by her command");
+                    context.assertTrue(f.runtime.factionActForTest(ids[1], FactionPlay.Kind.JOIN, faction.id().toString()).accepted(), "Bram joins by his own act");
+                })
+                .createAndAdd(() -> {
+                    var joins = f.runtime.wire().inbox(ids[0], "faction.joined");
+                    var fromCleo = joins.stream().filter(t -> person[0].getUuid().equals(t.message().from())).toList();
+                    var fromBram = joins.stream().filter(t -> ids[1].equals(t.message().from())).toList();
+                    context.assertTrue(fromCleo.size() == 1, "Ada told once of Cleo's join: " + f.runtime.wire().inbox(ids[0]));
+                    context.assertTrue(fromBram.size() == 1, "Ada told once of Bram's join (his own path, unchanged): " + f.runtime.wire().inbox(ids[0]));
+                    context.assertTrue(f.runtime.wire().inbox(ids[1], "faction.joined").stream().anyMatch(t -> person[0].getUuid().equals(t.message().from())),
+                            "Bram, in the faction by then, told of Cleo's join as well: " + f.runtime.wire().inbox(ids[1]));
+                    record[0] = f.runtime.worldEventsForTest(Set.of(FactionLedger.JOIN, dev.kindred.core.knowledge.WebFeed.MESSAGE));
+                })
+                .createAndAdd(() -> context.assertTrue(record[0].isDone(), "The Record read"))
+                .createAndAdd(() -> {
+                    var events = record[0].join();
+                    var cleoJoin = events.stream().filter(e -> e.kind().equals(FactionLedger.JOIN) && person[0].getUuid().equals(e.actor())).map(WorldEvent::id).toList();
+                    var told = f.runtime.wire().inbox(ids[0], "faction.joined").stream()
+                            .filter(t -> person[0].getUuid().equals(t.message().from())).findFirst().orElseThrow().message();
+                    context.assertTrue(cleoJoin.size() == 1 && told.eventIds().equals(cleoJoin),
+                            "Cleo's join told cites the Record's join: " + told.eventIds() + " " + cleoJoin);
+                    var messages = events.stream().filter(e -> e.kind().equals(dev.kindred.core.knowledge.WebFeed.MESSAGE)
+                            && person[0].getUuid().equals(e.actor())).toList();
+                    context.assertTrue(messages.size() == 1, "One message of Cleo's in the Record: " + messages);
+                    String toldTo = messages.getFirst().get("told", "");
+                    context.assertTrue(toldTo.contains(ids[0].toString()) && !toldTo.contains(person[0].getUuid().toString()),
+                            "Told to Ada, never to Cleo herself: " + toldTo);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /** F-34i: a person's refused join (not invited) writes nothing and tells nothing. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "factionTellPersonRefused", tickLimit = 1600)
+    public void aPersonsRefusedJoinWritesAndTellsNothing(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1500);
+        UUID[] id = new UUID[1], body = new UUID[1];
+        ServerPlayerEntity[] person = new ServerPlayerEntity[1];
+        @SuppressWarnings("unchecked") CompletableFuture<List<WorldEvent>>[] record = new CompletableFuture[1];
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> {
+                    f.runtime.factionsWorldForTest(WIDE);
+                    f.runtime.createNative(f.source, "Ada");
+                })
+                .createAndAdd(() -> {
+                    var statuses = f.runtime.nativeStatuses(Actor.console());
+                    context.assertTrue(statuses.size() == 1 && statuses.getFirst().phase() == StoredNativePlayer.Phase.ESTABLISHED && statuses.getFirst().connected(),
+                            "Ada established");
+                    id[0] = statuses.getFirst().id();
+                    body[0] = statuses.getFirst().nativeId();
+                    person[0] = MockPlayers.survival(context, "Cleo", new net.minecraft.util.math.BlockPos(1, 2, 1));
+                    context.assertTrue(f.runtime.factionActForTest(id[0], FactionPlay.Kind.FOUND, "").accepted(), "Ada founds her faction");
+                })
+                .createAndAdd(() -> {
+                    var faction = f.runtime.factions().book().of(body[0]).orElseThrow();
+                    context.assertFalse(f.runtime.faction(f.source, person[0].getUuid(), "join", List.of(faction.name())).accepted(), "Cleo, not invited, is refused");
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.factions().book().of(person[0].getUuid()).isEmpty(), "Cleo in no faction");
+                    context.assertTrue(f.runtime.wire().inbox(id[0], "faction.joined").isEmpty(), "Ada told nothing: " + f.runtime.wire().inbox(id[0]));
+                    record[0] = f.runtime.worldEventsForTest(Set.of(FactionLedger.JOIN, dev.kindred.core.knowledge.WebFeed.MESSAGE));
+                })
+                .createAndAdd(() -> context.assertTrue(record[0].isDone(), "The Record read"))
+                .createAndAdd(() -> {
+                    var cleos = record[0].join().stream().filter(e -> person[0].getUuid().equals(e.actor())).toList();
+                    context.assertTrue(cleos.isEmpty(), "No join and no message of Cleo's in the Record: " + cleos);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     private static WorldEvent claim(net.minecraft.server.MinecraftServer server, String chunk) {
         return WorldEvent.recorded(server.getTicks(), System.currentTimeMillis(), "minecraft:overworld", ClaimLedger.CLAIM, null, "oak", chunk, Map.of());
     }
