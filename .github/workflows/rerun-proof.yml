@@ -1,0 +1,83 @@
+# F-22c139's proof, on a scratch branch only: fake jobs with build.yml's artifact names, and build.yml's aggregate steps.
+# Shard 2 fails in attempt 1; with proof-mode "pass-on-rerun" it passes in later attempts, with "fail-always" never.
+name: Rerun proof (scratch)
+on:
+  push:
+    branches: ['claude/ci-green-1221-rerunproof-*']
+permissions:
+  contents: read
+jobs:
+  junit:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          mkdir -p build/ci-steps
+          printf '{"build": "success", "testkit": "success"}\n' > build/ci-steps/junit.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: junit-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/ci-steps/
+          retention-days: 1
+  gametests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: A fake shard result (shard 2 fails in attempt 1)
+        run: |
+          mkdir -p build/ci-shard
+          mode=$(cat proof-mode)
+          fail=0
+          if [ "${{ matrix.shard }}" = 2 ]; then
+            if [ "${{ github.run_attempt }}" = 1 ] || [ "$mode" = fail-always ]; then fail=1; fi
+          fi
+          if [ $fail = 1 ]; then body='<testcase classname="x" name="t"><failure message="forced"/></testcase>'; else body='<testcase classname="x" name="t"/>'; fi
+          printf '<testsuite name="shard-%s" tests="1" failures="%s">%s</testsuite>\n' "${{ matrix.shard }}" "$fail" "$body" > build/ci-shard/gametest-results.xml
+          echo "attempt ${{ github.run_attempt }}" > build/ci-shard/attempt.txt
+          cat build/ci-shard/gametest-results.xml
+          exit $fail
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gametest-shard-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/ci-shard/
+          retention-days: 1
+  build:
+    needs: [junit, gametests]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: junit-reports-${{ github.run_id }}-*
+          path: build/attempts/junit
+        continue-on-error: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: gametest-shard-*-${{ github.run_id }}-*
+          path: build/attempts/gametest
+        continue-on-error: true
+      - name: Take each job's latest attempt, and put each shard's results under its number
+        run: |
+          ls -R build/attempts || true
+          python3 tools/support-batch-01/support.py latest-attempts build/attempts/junit junit-reports ${{ github.run_id }} .
+          python3 tools/support-batch-01/support.py latest-attempts build/attempts/gametest gametest-shard ${{ github.run_id }} build/gametest-shards --by-shard
+          ls -R build/gametest-shards || true
+      - name: Every shard present, read from its latest attempt, and passing
+        id: results
+        run: |
+          test -f build/ci-steps/junit.json
+          for i in 1 2 3; do echo "shard $i: $(cat build/gametest-shards/$i/attempt.txt)"; done
+          python3 tools/support-batch-01/support.py summary build/gametest-shards/1/gametest-results.xml build/gametest-shards/2/gametest-results.xml build/gametest-shards/3/gametest-results.xml
+      - name: Every job and shard succeeded
+        if: always()
+        env:
+          JUNIT_RESULT: ${{ needs.junit.result }}
+          NATIVE_RESULT: ${{ needs.gametests.result }}
+        run: |
+          echo "junit: $JUNIT_RESULT; gametests: $NATIVE_RESULT; attempt ${{ github.run_attempt }}"
+          [ "$JUNIT_RESULT" = success ] && [ "$NATIVE_RESULT" = success ]
