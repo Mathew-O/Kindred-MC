@@ -1,0 +1,50 @@
+# Throwaway (STRONGHOLD, F-25c6k3e1 #672): NativeStrongholdTravelGameTests alone x20 on its head 58a69f4f,
+# ten runs a job. Runs on a push to this branch only; the branch is never merged.
+name: k3e1 reps
+on:
+  push:
+    branches: [claude/f25c6k3e1-reps-1221]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 58a69f4f5d8f6175480ae0cc5e3bc55ec3eda206
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Ten runs of the class alone
+        run: |
+          git log -1 --format='%H %s'
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeStrongholdTravelGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 10); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            if grep -aq "All [0-9]* required tests passed" out/run-$i.log; then r=pass
+            elif grep -aq "required tests failed" out/run-$i.log; then r="fail: $(grep -a -A3 'required tests failed' out/run-$i.log | grep -a -o '   - [a-z.]*' | tr -d ' -' | paste -sd,)"; else r=none; fi
+            echo "half ${{ matrix.half }} run $i: $r" | tee -a out/summary.txt
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k3e1-reps-${{ matrix.half }}
+          path: out/
+          retention-days: 7
