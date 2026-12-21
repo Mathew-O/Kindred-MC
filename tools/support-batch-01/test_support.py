@@ -266,7 +266,7 @@ class SupportToolsTest(unittest.TestCase):
 
 
     def test_35_latest_attempts_reads_each_shard_from_its_latest_attempt(self):
-        # F-22c139: after a re-run of failed jobs, shard 3 failed in attempt 1 and passed in attempt 2; shards 1 and 2
+        # F-22c140: after a re-run of failed jobs, shard 3 failed in attempt 1 and passed in attempt 2; shards 1 and 2
         # passed in attempt 1 only; shard 4 left nothing in any attempt; another run's artifact is not read.
         downloads, dest = self.root / 'downloads', self.root / 'shards'
         def artifact(name, text):

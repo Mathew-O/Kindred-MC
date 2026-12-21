@@ -400,7 +400,7 @@ def latest_attempts(downloads: Path, prefix: str, run_id: str, dest: Path, by_sh
     `<prefix>-<shard>-<run>-<attempt>`), the latest attempt of each is copied into `dest` (with `by_shard`, into
     `dest/<shard>`). After a re-run of failed jobs only those jobs upload under the new attempt; the jobs that passed
     keep their first attempt's artifact, and a shard that failed and then passed is read from its re-run, never from
-    the attempt it failed in (F-22c139). A shard with no artifact in any attempt is left missing, for the checks after."""
+    the attempt it failed in (F-22c140). A shard with no artifact in any attempt is left missing, for the checks after."""
     pattern = re.compile(rf'^{re.escape(prefix)}-' + (r'(\d+)-' if by_shard else r'()') + rf'{re.escape(run_id)}-(\d+)$')
     latest: dict[str, tuple[int, Path]] = {}
     other = []

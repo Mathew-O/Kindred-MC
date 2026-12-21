@@ -41,7 +41,7 @@ The [build workflow](../../.github/workflows/build.yml) runs these tools' tests,
 
 Every run writes `build/ci-evidence/summary.json` and `summary.md`, including the checked-out commit, tracked-dirty flag, workflow run/attempt when available, command outcomes and separate suite counts. In Actions it also appends to the job summary. The `kindred-validation-<run>-<attempt>` artifact retains these files and the XML reports for 14 days. It excludes generated worlds, player databases and raw server logs. The development JAR is uploaded only after the build job's checks succeed.
 
-The aggregate downloads every attempt's artifacts of its run and takes each job's latest (`support.py latest-attempts`, F-22c139): after a re-run of failed jobs, the jobs that passed keep their first attempt's artifacts, a shard that failed and then passed is read from its re-run, and a shard still failing or missing still fails the run.
+The aggregate downloads every attempt's artifacts of its run and takes each job's latest (`support.py latest-attempts`, F-22c140): after a re-run of failed jobs, the jobs that passed keep their first attempt's artifacts, a shard that failed and then passed is read from its re-run, and a shard still failing or missing still fails the run.
 
 For a local run, start with clean build outputs, execute the checks, then pass their **actual** outcomes:
 

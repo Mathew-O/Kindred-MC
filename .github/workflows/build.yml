@@ -127,7 +127,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      # F-22c139: every attempt's artifacts, then each job's latest. After a re-run of failed jobs only those jobs upload
+      # F-22c140: every attempt's artifacts, then each job's latest. After a re-run of failed jobs only those jobs upload
       # under the new attempt; keyed by this attempt alone, the jobs that passed before were "missing" and the run could
       # never go green. A shard that failed and then passed is read from its re-run, never from the attempt it failed in;
       # one with no artifact in any attempt stays missing, and the checks below fail it.
