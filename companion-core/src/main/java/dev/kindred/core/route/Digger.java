@@ -282,6 +282,31 @@ public final class Digger {
      * Lava on any side, or water above or beside, which would pour into the opening; or a liquid held up by sand or
      * gravel resting on it, which comes down after the column once the block under it is dug (F-25c4bg).
      */
+    /**
+     * Water above or beside the block and nothing worse: no lava on any side or in it, and no sand or gravel holding a
+     * liquid up over it (F-25c4dz). What the climb for water may dig into, as its step's own cell; {@link #liquidNear} is
+     * unchanged and refuses it for every other climb.
+     */
+    static boolean waterOnly(DigTerrain world, Cell pos) {
+        if (fluid(world, pos) == Terrain.Fluid.LAVA) return false;
+        for (Side direction : Side.values()) if (fluid(world, pos.offset(direction)) == Terrain.Fluid.LAVA) return false;
+        return !liquidOverColumn(world, pos);
+    }
+
+    /** The label's end for a step cell dug into the water over it, on the climb for water (F-25c4dz). */
+    public static final String INTO_THE_WATER = " into the water over it";
+
+    /**
+     * Whether this climb is the water fetch's, its guards met (F-25c4dz): set by the caller around the one climb it asks
+     * for, never left on. The climb for water does not turn away; it does not seek.
+     */
+    private boolean wantsWaterOver;
+
+    /** Sets {@link #wantsWaterOver} for the climbs asked until it is set again (F-25c4dz). */
+    public void wantsWaterOver(boolean wants) {
+        this.wantsWaterOver = wants;
+    }
+
     public static boolean liquidNear(DigTerrain world, Cell pos) {
         for (Side direction : Side.values()) {
             var fluid = fluid(world, pos.offset(direction));
@@ -777,6 +802,16 @@ public final class Digger {
             boolean refused = passable(world, step) || body.blocked(landing);
             for (Cell cell : List.of(feet.up(2), landing, landing.up())) {
                 if (refused || passable(world, cell) && walk.passable(cell)) continue;
+                // The climb for water (F-25c4dz): a cell of its own step refused only for water above or beside it is dug
+                // as the climb would dig it, the same cell in the same order, nothing sought or steered toward. On e40c10's
+                // 505 Echo, one stone under source water 25 deep, the climb for water turned "out from under the water"
+                // along its own level, 1,567 such goal lines, and filled its bucket 40 minutes later elsewhere. The water
+                // comes in once it is dug; the fill takes it as water in sight. Lava, sand and gravel as before.
+                if (wantsWaterOver && liquidNear(world, cell) && !body.blocked(cell) && !body.islandEdge(cell) && waterOnly(world, cell)
+                        && !falls(world, cell.up())) {
+                    if (body.breakableNow(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + INTO_THE_WATER));
+                    if (body.handClearable(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand" + INTO_THE_WATER));
+                }
                 if (body.blocked(cell) || liquidNear(world, cell) || body.islandEdge(cell)) {
                     // Over the sand or gravel resting on it, if any: a lake's bed over the ceiling (F-25c4bg).
                     waterOver |= fluid(world, columnTop(world, cell)) == Terrain.Fluid.WATER;

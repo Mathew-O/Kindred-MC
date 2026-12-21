@@ -5344,11 +5344,24 @@ final class PortalRunCampaign {
         // blocks the way back walked it into that dig again, its dig went on, and the two undid each other at that scale,
         // 76 to 149 walks back a run of 505's replay against 6 to 9 on main (F-35o).
         retraceBarred = waterDug.stream().anyMatch(cell -> BlockPos.fromLong(cell).getSquaredDistance(lastFeet) <= 20 * 20);
+        // Water over its head on this climb is no reason to turn away (F-25c4dz): with an empty bucket, full air and half its
+        // health or more, its climb digs its step's own cell into it, as it would dig that cell anyway. It does not seek.
+        boolean emptyBucket = false;
+        for (int slot = 0; slot < player.getInventory().size() && !emptyBucket; slot++) emptyBucket = player.getInventory().getStack(slot).isOf(Items.BUCKET);
+        digger.wantsWaterOver(WaterOverGuard.met(emptyBucket, player.getAir(), player.getMaxAir(), player.getHealth(), player.getMaxHealth()));
         Optional<Task> up;
         try {
             up = wayUp(body, "Climb toward the surface for water");
         } finally {
             retraceBarred = false;
+            digger.wantsWaterOver(false);
+        }
+        if (up.isPresent() && up.get().label().endsWith(dev.kindred.core.route.Digger.INTO_THE_WATER)
+                && waterOverSaidAt != lastFeet.asLong() && (waterOverSaidTick == Long.MIN_VALUE || lastTick - waterOverSaidTick >= 20)) {
+            waterOverSaidAt = lastFeet.asLong();
+            waterOverSaidTick = lastTick;
+            KindredMod.LOGGER.info("F-25c4dz: water over its head on the climb for water at {}: the cover broken for the fill ({}: {})",
+                    lastFeet.toShortString(), player.getName().getString(), up.get().label());
         }
         if (up.isPresent()) {
             waterClimbTick = lastTick;
@@ -5362,6 +5375,9 @@ final class PortalRunCampaign {
         }
         return Optional.empty();
     }
+
+    /** Where and when its marker was last said (F-25c4dz): once a place, at most once a second. */
+    private long waterOverSaidAt = Long.MIN_VALUE, waterOverSaidTick = Long.MIN_VALUE;
 
     /** How near seen water keeps the water fetch from climbing away from it (F-35o). */
     static final int WATER_NEAR = 16;
