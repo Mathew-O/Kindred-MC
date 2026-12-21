@@ -265,6 +265,15 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
                                     hurtNow[0] = true;
                                 }
                                 if (rodAt[0] < 0 && pl.getInventory().count(net.minecraft.item.Items.BLAZE_ROD) > 0) rodAt[0] = since;
+                                // STAGED: held over the island, its blows' knockback taken off: knocked out over the lava (its AI
+                                // off, no gravity), a fresh blaze died there and its rod burned (8 fresh, no rod, on main 19e8ea3c
+                                // merged in).
+                                if (blaze[1] != null && blaze[1].isAlive()) {
+                                    blaze[1].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                                    if (blaze[1].squaredDistanceTo(at[0].getX() + 1.5, at[0].getY() + 2, at[0].getZ() + 0.5) > 0.25) {
+                                        blaze[1].refreshPositionAndAngles(at[0].getX() + 1.5, at[0].getY() + 2, at[0].getZ() + 0.5, 0, 0);
+                                    }
+                                }
                                 // STAGED: a fresh blaze beside it on the island, two up, and another each time one dies with no rod held.
                                 boolean due = since == DRIFT_AT || since > DRIFT_AT && rodAt[0] < 0 && (blaze[1] == null || !blaze[1].isAlive());
                                 if (due && fresh[0] < FRESH_MAX) {
