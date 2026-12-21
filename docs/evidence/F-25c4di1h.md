@@ -1,0 +1,84 @@
+# F-25c4di1h — Woken with nothing at night in the open, mobs coming: it holes up in its own column before they reach it
+
+Date: 2026-12-21
+Agent / branch: Claude, LOOPS / `claude/respawn-spiral-1221`, from main `0b9c79d3`, at the lead's word
+Build: the definition and criteria are committed first, before any run
+Design parent: F-25c4di1 (the respawn loop's deaths: what it does on waking)
+Status: in progress: definition and criteria committed; no runs yet.
+
+## The census: e40c10's consoles
+
+The census is from `claude/corpus-data-e40c10-consoles-1221` at `d21e944c`, `e40c10-5de0ed6-606` and
+`e40c10-5de0ed6-20261030`. All three deaths are in the Overworld, after a respawn, at night, with armour 0.
+
+| Seed, body | Console time (tick) | Death | Since its last death | What led in |
+| --- | --- | --- | --- | --- |
+| 606 Sol | 12:37:51 (69595) | spider, at 153, 66, 18, under the sky, holding nothing | 72 s of game time (1,441 ticks) after a creeper death underground at 271, 23, 4 | Respawned at 187, 78, -6 with nothing. Its dig-in stopped one step down, which counted as a shelter ("depth 1 from its own sky"). It had no block to seal with, so it waited there open. A zombie came 3 s later. "Dig in for the night" was then started at 4 places and cut each time within a second, "A hostile mob is attacking; fight back first". Back-offs from a zombie, then a spider, took it 35 blocks off, into water, then a creeper. Dead at 3.4 health. |
+| 606 Sol | 12:37:59 (70131) | skeleton, at 159, 69, -11, under the sky, holding dirt | 27 s (536 ticks) | Respawned at 183, 75, -10. It dug its stair 5 down; the dig was cut "fight back first" by a zombie. It backed off out of the stair, then fought a zombie and a skeleton with dirt in hand: "21 hits, 21 critical", the zombie killed, 2.8 health left. Shot. |
+| 20261030 Sol | 09:39:09 (86253) | zombie, at -9, 118, -11, under cover, holding a sapling | 4.4 game minutes (5,203 ticks) after a zombie death at 80, 82, 8 | Woken by day with nothing. It dug for stone on a hillside until nightfall, then fought back and backed off from a zombie and a skeleton by turns. The dig-in it began was overtaken by back-offs. "Hole up: back into the passage" outmatched, dead. |
+
+**What the two 606 deaths share:** woken with nothing (no weapon, no armour, no block), at night, under the sky, with
+mobs coming. Its night's dig-in is cut by the first mob that comes for it, before the mob is in reach. The back-off then
+takes it out of what it has dug, into the open, and it starts over. It never gets sealed in. With fists and no armour,
+two mobs kill it.
+
+**20261030 Sol is outside this slice's definition:** it woke by day and died after nightfall, under cover on a hillside,
+carrying dirt from its own dig for stone. It is counted in the census and in the gate's reading, not claimed here.
+
+**The seam with F-25c6n5b** (agreed with NETHER LAVA, 2026-12-21): this slice owns from the respawn on; F-25c6n5b
+owns any fall or lava death and the steps into it. F-25c6n5b's census is three Nether lava-fall deaths on e40c10, none
+after a fresh respawn. No body or time is in both.
+
+**A sibling, not this slice:** F-25c4dh8 (held to fight unarmed and unarmoured among three or more hunters: compare
+holing up) is about the fight once a mob is in reach. This slice is about the time before any mob is in reach.
+
+## The definition (the claim, stated before any run)
+
+**Woken with nothing at night in the open, mobs coming:** when all of these hold,
+- it is in the Overworld, at night, under the sky (not `underground`),
+- it has no weapon, no armour and no block to seal with,
+- a hostile on foot is after it, but none is in reach,
+
+it holes up in its own column: it digs straight down two by hand, drops in, and puts back over its head the block the
+dig gave it. Its steps are labelled "Hole up: …", so a mob after it but not in reach does not stop them (the existing
+hole-up rule). A mob in reach is fought or backed off from, as now. Once sealed, it waits for daylight there, as the
+night's shelter does now.
+
+**Otherwise, unchanged:** armed, armoured, carrying blocks, underground, by day, or with nothing after it.
+
+**Earned only:** it digs with its own hand, and seals only with a block it picked up from its own dig. No block is
+granted. It sees only what the existing threat checks see (a mob's target and its own sight), never an unseen mob's
+position.
+
+## The fixture: `NativeWakeInTheOpenGameTests` (STAGED)
+
+The fixture is STAGED, and says so in its javadoc.
+
+**The scene:**
+- A flat field, 25 by 25: grass over six of dirt over stone, open to the sky. The night is held at 18000.
+- The player at its middle as if just woken: inventory empty, no armour, no off-hand, health 20, food 20. The dragon
+  goal is started, so its stage is Wood, as in the census.
+- At tick 40 after the goal starts, two zombies and a skeleton are spawned 14 blocks off, on three sides, AI on and
+  persistent, each set to target the player.
+
+**Staging check (latched):** within 200 ticks of the mobs' spawning, at least one of them is within 8 of the player and
+targeting it. A run where this never happens fails with "STAGING" and counts neither way.
+
+**Pass:** the player is alive 4,000 ticks after the mobs spawn, with the night held all that time.
+
+**Fail:** the player dies.
+
+**The numbers, stated before any run:**
+- main `0b9c79d3` ×10: at least 7 must fail, or the slice is not shown and goes back to the lead.
+- The branch ×20: at least 19 must pass.
+
+**Co-measures (the branch, one run of each class):** NativeNightShelter, NativeNightShelterDepth, NativeShelterSeal,
+NativeShelterWay, NativeNights, NativeNightWalk, NativeNightMeanwhile, NativeRespawn, NativeRespawnCave,
+NativeKitBeforeNight, NativeWakeAtBed, NativeFactionShelter. All their required tests must pass.
+
+**Corpus gate:** the usual death bar (#630). The marker line for where the change acts:
+"F-25c4di1h: woken with nothing in the open, a mob coming: holes up in its own column at …".
+
+## Results
+
+None yet.
