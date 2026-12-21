@@ -521,7 +521,7 @@ final class StrongholdLeg {
             case SEEK_FOOD -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy);
             case GATHER_STONE -> overworld(player) ? shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy) : Optional.empty();
             case CRAFT -> campaign.craft(body, step.item());
-            case ENTER_PORTAL -> enterPortal(body);
+            case ENTER_PORTAL -> crossingFood(step, s, p, body, policy).or(() -> enterPortal(body));
             case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
             case SEEK_BLAZE -> seekBlaze(body);
@@ -539,6 +539,61 @@ final class StrongholdLeg {
     private Optional<PortalRunCampaign.Task> shared(PortalRunPlanner.Action action, String item, StrongholdRunPlanner.Step step,
                                                     PortalRunSnapshot p, NativePlayerBody body, EditPolicy.ServerPolicy policy) {
         return campaign.realize(new PortalRunPlanner.Step(action, item, Math.max(1, step.count()), PortalRunPlanner.Stage.DONE, step.why()), p, body, policy);
+    }
+
+    /** SEEK_FOOD's climb out, by its label (F-25c6j1). */
+    private static final String CLIMB_FOR_FOOD = "Climb out to look for animals";
+    /** At or below this food, with nothing to eat, the crossing to the Nether is held for food (F-25c6j1). */
+    static final int HUNGRY_CROSSING = 6;
+    /** The hold's clocks, on the trip's own (F-25c6j1). */
+    private final CrossingHold crossingHold = new CrossingHold(FollowUps.STALL_TICKS, FollowUps.IDLE_TICKS);
+    /** When a held line was last said, at most one a second (F-25c6j1). */
+    private long crossingSaidAt = -1;
+    /** This hold given up: the crossing goes on without food, until it is out of the Overworld or fed (F-25c6j1). */
+    private boolean crossingHoldOver;
+
+    /**
+     * Not through to the Nether hungry with nothing to eat (F-25c6j1): in the Overworld, the step that goes through to the
+     * Nether (not the way back), at food {@value #HUNGRY_CROSSING} or less with no food held, food first, decided before the
+     * walk into the portal and its wait there. The step is the trip's own: an animal in sight hunted, or a fish with its own
+     * rod; else its look for food, with that look's climb out and its held climb ({@code SEEK_FOOD}). With no step it waits
+     * a moment where it is. Given up as the trip's own gathering is, on {@link FollowUps}' clocks ({@link CrossingHold}): none
+     * got in {@link FollowUps#STALL_TICKS}, or no step for {@link FollowUps#IDLE_TICKS}, a climb that gains no height
+     * counted as none; then it goes through. e40c6 202 Sol went
+     * through at food 6, saturation 0, below ground by its cast portal, its gathering given up, and was slain 23 s after.
+     */
+    private Optional<PortalRunCampaign.Task> crossingFood(StrongholdRunPlanner.Step step, StrongholdRunSnapshot s, PortalRunSnapshot p,
+                                                         NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+        var player = body.entity();
+        if (!overworld(player) || step.stage() != StrongholdRunPlanner.Stage.NETHER
+                || s.foodLevel() > HUNGRY_CROSSING || s.edibleFood() > 0) {
+            crossingHoldOver = false;
+            crossingHold.reset();
+            return Optional.empty();
+        }
+        if (crossingHoldOver) return Optional.empty();
+        long now = campaign.lastTick();
+        var food = shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy)
+                .or(() -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy));
+        // SEEK_FOOD's climb out is a step toward food only while it gains height (CrossingHold).
+        var kind = food.isEmpty() ? CrossingHold.Step.NONE
+                : food.get().label().startsWith(CLIMB_FOR_FOOD) ? CrossingHold.Step.CLIMB : CrossingHold.Step.OTHER;
+        String why = crossingHold.pass(now, player.getBlockY(), kind);
+        var hunger = player.getHungerManager();
+        String saturation = String.format(Locale.ROOT, "%.1f", hunger.getSaturationLevel());
+        if (why != null) {
+            crossingHoldOver = true;
+            KindredMod.LOGGER.info("{} crossing held: given up, {}; goes through at food {}, saturation {} (F-25c6j1)",
+                    player.getName().getString(), why, hunger.getFoodLevel(), saturation);
+            return Optional.empty();
+        }
+        var task = food.orElseGet(() -> new PortalRunCampaign.Task("native_wait", Map.of("seconds", "2"), "Look for food before going through"));
+        if (crossingSaidAt < 0 || now - crossingSaidAt >= 20) {
+            crossingSaidAt = now;
+            KindredMod.LOGGER.info("{} crossing held: hungry, nothing to eat (food {}, saturation {}): {} (F-25c6j1)",
+                    player.getName().getString(), hunger.getFoodLevel(), saturation, task.label());
+        }
+        return Optional.of(task);
     }
 
     /** Nearer than this, the walk into the portal is asked for as one walk; farther, a leg at a time (F-35c). */

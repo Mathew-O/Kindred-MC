@@ -79,6 +79,9 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     public void hungryWithNoFoodToBeHadItGivesUpAndGoesThrough(TestContext context) {
         run(context, "Starveling", 6, 0f, 0, SEALED, WATCH, (crossed, food, held, holds, done) -> {
             context.assertTrue(crossed >= 0, "Through to the Nether within " + WATCH + " ticks, the hold given up: " + done);
+            // Through because the hold gave up, not carried into the portal before it was decided (F-25c6j1): on the
+            // parked attempt a climb step carried it into the portal block and the in-portal wait took it across.
+            context.assertTrue(holds.stream().anyMatch(line -> line.contains("crossing held: given up")), "Its hold given up before it went through: " + holds + "; " + done);
         });
     }
 
