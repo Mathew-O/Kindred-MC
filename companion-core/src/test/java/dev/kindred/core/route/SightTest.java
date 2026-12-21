@@ -243,4 +243,30 @@ class SightTest {
         assertEquals(8, told.size(), "eight let go as seen: " + told);
         assertEquals(java.util.List.of("LOG 11,0,0"), kept, "the ninth said as kept unseen");
     }
+
+    @Test
+    void arrivalForgetsExactlyTheChangedMemoriesInItsBoxAndNothingElse() {
+        // Every remembered cell round the feet, some changed and some not, some just outside the box: the scan lets go
+        // exactly those in the box (two each way, three up) whose block has changed, and reads nothing to let go any other.
+        var rng = new java.util.Random(1221);
+        for (int trial = 0; trial < 50; trial++) {
+            var sight = new Sight();
+            var scene = new Scene();
+            var told = listen(sight);
+            var feet = new Cell(0, 5, 0);
+            var expected = new java.util.TreeSet<String>();
+            for (int x = -4; x <= 4; x++) for (int y = 2; y <= 10; y++) for (int z = -4; z <= 4; z++) {
+                if (rng.nextInt(4) != 0) continue;
+                var cell = new Cell(x, y, z);
+                Block was = rng.nextBoolean() ? Block.LOG : Block.IRON;
+                sight.remember(was == Block.LOG ? Sight.Kind.LOG : Sight.Kind.IRON_ORE, cell);
+                boolean changed = rng.nextBoolean();
+                scene.set(x, y, z, changed ? Block.AIR : was);
+                boolean inBox = Math.abs(x) <= Sight.REACH && Math.abs(z) <= Sight.REACH && y >= feet.y() - Sight.REACH && y <= feet.y() + Sight.REACH + 1;
+                if (changed && inBox) expected.add((was == Block.LOG ? "LOG " : "IRON_ORE ") + x + "," + y + "," + z + " REACHED");
+            }
+            sight.scan(scene, new double[] {0.5, 6.62, 0.5}, feet);
+            assertEquals(expected, new java.util.TreeSet<>(told), "trial " + trial);
+        }
+    }
 }

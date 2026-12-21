@@ -472,22 +472,38 @@ public final class Sight {
         if (at != null && at.equals(floor) && !still(world, Kind.CAVE, at)) drop(Kind.CAVE, key, why);
     }
 
-    /** Arrival (F-22c135j1): each remembered cell within {@value #REACH} of its feet, changed, forgotten. */
+    /** The kinds kept by block, not by cave cell: walked by arrival without an array a cell (F-22c135j1). */
+    private static final Kind[] CELL_KINDS = java.util.Arrays.stream(Kind.values()).filter(k -> k != Kind.CAVE).toArray(Kind[]::new);
+
+    /** The keys of the arrival box, reused each scan. */
+    private final long[] boxKeys = new long[(2 * REACH + 1) * (2 * REACH + 2) * (2 * REACH + 1)];
+
+    /**
+     * Arrival (F-22c135j1): each remembered cell within {@value #REACH} of its feet (two more above), changed, forgotten.
+     * The box's keys are made once a scan and each kind's memory looked up by them; a cave, kept one a cell of four, by the
+     * few cells of four the box spans. Nothing outside the box is read.
+     */
     private void reached(SightWorld world, Cell feet) {
-        for (int dy = -REACH; dy <= REACH + 1; dy++) {
-            for (int dz = -REACH; dz <= REACH; dz++) {
-                for (int dx = -REACH; dx <= REACH; dx++) {
-                    int x = feet.x() + dx, y = feet.y() + dy, z = feet.z() + dz;
-                    if (!world.inLoadedChunk(x, y, z)) continue;
-                    long key = new Cell(x, y, z).asLong();
-                    for (Kind kind : Kind.values()) {
-                        if (kind == Kind.CAVE) continue;
-                        Cell at = known.get(kind).get(key);
-                        if (at != null && !still(world, kind, at)) drop(kind, key, Forgot.REACHED);
-                    }
-                    caveGone(world, new Cell(x, y, z), Forgot.REACHED);
-                }
+        int x0 = feet.x() - REACH, x1 = feet.x() + REACH, y0 = feet.y() - REACH, y1 = feet.y() + REACH + 1, z0 = feet.z() - REACH, z1 = feet.z() + REACH;
+        // The box's keys, once a scan, then each kind's memory looked up by them.
+        int n = 0;
+        for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) boxKeys[n++] = new Cell(x, y, z).asLong();
+        for (Kind kind : CELL_KINDS) {
+            var map = known.get(kind);
+            if (map.isEmpty()) continue;
+            for (int i = 0; i < n; i++) {
+                Cell at = map.get(boxKeys[i]);
+                if (at != null && world.inLoadedChunk(at.x(), at.y(), at.z()) && !still(world, kind, at)) drop(kind, boxKeys[i], Forgot.REACHED);
             }
+        }
+        // Caves are kept one a cell of four: the few cells the box spans, each its one floor, if that floor is in the box.
+        var caves = known.get(Kind.CAVE);
+        if (caves.isEmpty()) return;
+        for (int cy = y0 >> 2; cy <= y1 >> 2; cy++) for (int cz = z0 >> 2; cz <= z1 >> 2; cz++) for (int cx = x0 >> 2; cx <= x1 >> 2; cx++) {
+            long key = new Cell(cx, cy, cz).asLong();
+            Cell floor = caves.get(key);
+            if (floor == null || floor.x() < x0 || floor.x() > x1 || floor.y() < y0 || floor.y() > y1 || floor.z() < z0 || floor.z() > z1) continue;
+            if (world.inLoadedChunk(floor.x(), floor.y(), floor.z()) && !still(world, Kind.CAVE, floor)) drop(Kind.CAVE, key, Forgot.REACHED);
         }
     }
 
