@@ -1448,7 +1448,9 @@ final class PortalRunCampaign {
             relocateEarly = false;
             progressMade(tick);
         } else if (newGround) {
-            progressMarks++;
+            // Ground stood on in the leg's own move elsewhere is the rescue's, not headway (F-25c6k3, slice f): walled in,
+            // the move's steps onto the hall's other cells re-armed the empty plan's clock, and its stall earned a second spell.
+            if (!legRelocate) progressMarks++;
             stuckClock = 0;
             progressMade(tick);
         }

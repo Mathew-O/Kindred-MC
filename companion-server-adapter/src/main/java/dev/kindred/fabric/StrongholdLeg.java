@@ -2108,6 +2108,7 @@ final class StrongholdLeg {
 
     /** A fixture's lost way home (F-25c6k3, slice f), STAGED: the portals it knew forgotten, as after a portal broken unseen. */
     void forgetPortalsForTest() {
+        if (overworldPortal == null && netherPortal == null) return;
         overworldPortal = null;
         netherPortal = null;
         memoryRevision++;

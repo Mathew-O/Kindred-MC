@@ -322,7 +322,12 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
                     known.all(WorldKnowledge.Kind.PORTAL).forEach(known::forget);
                     // STAGED, for the whole watch: the Nether tests come out close together, and another test's arrival
                     // portal 30 off was learnt again after the forgetting and walked at (class run fK1, "Drifted"'s portal).
-                    context.runAtEveryTick(() -> known.all(WorldKnowledge.Kind.PORTAL).forEach(known::forget));
+                    // Its own portals too: recalled from its saved memory, which outlasts a run in the shared test world, a
+                    // portal of an earlier run's came back (class runs fM1 to fM3).
+                    context.runAtEveryTick(() -> {
+                        known.all(WorldKnowledge.Kind.PORTAL).forEach(known::forget);
+                        campaign.stronghold().forgetPortalsForTest();
+                    });
                     clocks.start(f);
                     clocks.tick(context, f, World.NETHER);
                 })
