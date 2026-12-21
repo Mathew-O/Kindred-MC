@@ -814,10 +814,13 @@ final class StrongholdLeg {
     static boolean fightStage(String stage) {
         return FIGHT_FOR_RODS.equals(stage) || FIGHT_FOR_PEARLS.equals(stage);
     }
-    /** Its stages whose spell is one a stall: the clock spent until headway (F-25c6k3, slices e and f). */
+
+    /** Its stages whose spell is one a stall: the clock spent until headway (F-25c6k3, slices e and f; F-25c6k3a1). */
     static boolean oneSpellAStall(String stage) {
+        // The walk to its portal, near and far (F-25c6k3a1): within reach and unable to step in, it earned a spell every
+        // clock, 21 for one stall on 303 in e40c9.
         return TRAVEL_TO_STRONGHOLD.equals(stage) || DIG_TO_STRONGHOLD.equals(stage) || SEARCH_FOR_ROOM.equals(stage)
-                || stage.startsWith(WAITING_FOR_A_STEP);
+                || stage.startsWith(WAITING_FOR_A_STEP) || WALK_TO_PORTAL.equals(stage);
     }
 
     /** The step's headway on this pass, or null when the step given out has none (F-25c6k3). */
