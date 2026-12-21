@@ -68,24 +68,6 @@ public final class Rim {
         return false;
     }
 
-    /**
-     * {@code ground} with {@code gone} read as air: a block a gather would break, judged before it is broken. Its fluid is
-     * not known, so a cell it opens reads clear.
-     */
-    public static Ground without(Ground ground, Cell gone) {
-        return new Ground() {
-            private boolean isGone(int x, int y, int z) { return x == gone.x() && y == gone.y() && z == gone.z(); }
-            @Override public boolean wall(int x, int y, int z) { return !isGone(x, y, z) && ground.wall(x, y, z); }
-            @Override public boolean stand(int x, int y, int z) {
-                if (!isGone(x, y - 1, z) && !isGone(x, y, z) && !isGone(x, y + 1, z)) return ground.stand(x, y, z);
-                if (isGone(x, y - 1, z)) return false;
-                boolean feetClear = isGone(x, y, z) || !ground.wall(x, y, z);
-                boolean headClear = isGone(x, y + 1, z) || !ground.wall(x, y + 1, z);
-                return ground.wall(x, y - 1, z) && feetClear && headClear;
-            }
-        };
-    }
-
     /** Whether {@code cell} lies in the box the fill judges round {@code feet}: four each way, nine by nine by nine. */
     public static boolean inBox(Cell feet, Cell cell) {
         int half = SPAN / 2;

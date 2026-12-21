@@ -5220,7 +5220,7 @@ final class PortalRunCampaign {
             }
             var cover = obstruction(body, pos);
             // Never its own table or furnace in the way (F-25c6q4: it broke its own table from under its feet clearing the way
-            // to the stone below), nor, on the trip's stone, a cover whose breaking leaves no walk up (F-25c6q5): that target
+            // to the stone below), nor, on the trip's stone, a cover below its feet (F-25c6q5): that target
             // set aside, the next one tried.
             if (cover.isPresent() && (ownWorkstations.contains(cover.get().asLong()) || wayUpCover != null && !wayUpCover.test(cover.get()))) {
                 if (ownWorkstations.contains(cover.get().asLong()) && lastTick - ownCoverSaid >= 20) {
@@ -5595,8 +5595,6 @@ final class PortalRunCampaign {
         };
     }
 
-    /** F-25c6q5: the most targets the way-up filter judges in one gather pass; past them the rest are refused. */
-    static final int WAY_UP_TRIES = 8;
     /** When the way-up filter last said it refused a target: at most once a second. */
     private long wayUpSaid = Long.MIN_VALUE / 2;
     /** This gather pass's cost in the way-up filter, and the last 512 passes', for the once-a-hundred cost line. */
@@ -5607,10 +5605,10 @@ final class PortalRunCampaign {
     private Predicate<BlockPos> wayUpCover;
 
     /**
-     * F-25c6q5: the trip's stone, gathered so that a walk always leads back up: only a block whose breaking leaves its feet,
-     * and the cell it opens if that is a stand, a walk out and up ({@link dev.kindred.core.route.Rim#wayOut}, the sky not
-     * asked: the gather's pit is roofed). With none in reach that passes, the gather gives nothing and the staircase down
-     * digs instead, its way up its own stair. Earned throughout: what it breaks is still each break's own checks.
+     * F-25c6q5: the trip's stone, gathered as a person mines it: down by its own staircase, taking what is level with its
+     * feet and head, never opening the floor under its own feet. With none in reach that passes, the gather gives nothing
+     * and the staircase down digs instead, its way up its own stair. Earned throughout: what it breaks is still each break's
+     * own checks.
      */
     private Optional<Task> gatherStone(NativePlayerBody body, int radius) {
         var player = body.entity();
@@ -5625,28 +5623,25 @@ final class PortalRunCampaign {
         }
     }
 
-    /** The way-up filter for one gather pass, from where it stands now. */
+    /**
+     * The stair-miner's rule for one gather pass, from where it stands now (F-25c6q5): never a block below its own feet, so
+     * nothing it mines opens the floor under it; it goes down only by its own staircase ({@code digDown}), and what it takes
+     * is level with its feet and head, the stair left its way up ({@link dev.kindred.core.survival.StairMining}).
+     */
     private Predicate<BlockPos> keepsWayUp(ServerPlayerEntity player) {
         var world = player.getServerWorld();
-        var ground = worldGround(world);
-        Cell feet = cell(player.getBlockPos());
-        int[] tried = {0};
+        int feetY = player.getBlockY();
         return pos -> {
-            if (tried[0] >= WAY_UP_TRIES) return false;
-            tried[0]++;
             long start = System.nanoTime();
-            Cell gone = cell(pos);
-            var after = dev.kindred.core.route.Rim.without(ground, gone);
-            boolean keeps = dev.kindred.core.route.Rim.wayOut(feet, after)
-                    && (!after.stand(gone.x(), gone.y(), gone.z()) || dev.kindred.core.route.Rim.wayOut(gone, after));
+            boolean takes = dev.kindred.core.survival.StairMining.takes(pos.getY(), feetY);
             wayUpPassNanos += System.nanoTime() - start;
             long now = world.getTime();
-            if (!keeps && now - wayUpSaid >= 20) {
+            if (!takes && now - wayUpSaid >= 20) {
                 wayUpSaid = now;
-                KindredMod.LOGGER.info("{} F-25c6q5: not breaking {}: no walk up from {} after it", player.getName().getString(),
+                KindredMod.LOGGER.info("{} F-25c6q5: not breaking {}: below its feet at {}; down only by its stair", player.getName().getString(),
                         pos.toShortString(), player.getBlockPos().toShortString());
             }
-            return keeps;
+            return takes;
         };
     }
 
@@ -7332,8 +7327,21 @@ final class PortalRunCampaign {
             }
             return Optional.empty();
         }
+        // Not the makings for it: no walk to the table (F-25c6q6). It walked there with none, the plan flipped back to its
+        // gather on arrival, and it went up and down its stair for the rest of the run (F-25c6q5's fixture, 0 of 20).
+        if (!dev.kindred.core.survival.TableWalk.walk(body.makings(recipe) != dev.kindred.core.guide.Makings.Choice.NONE)) {
+            long now = player.getServerWorld().getTime();
+            if (now - noMakingsSaid >= 20) {
+                noMakingsSaid = now;
+                KindredMod.LOGGER.info("{} F-25c6q6: not walking to its table for {}: not the makings", player.getName().getString(), recipe);
+            }
+            return Optional.empty();
+        }
         return Optional.of(go(table.get(), 2.5, false, "Walk to the crafting table"));
     }
+
+    /** When it last said it skipped a walk to its table without the makings (F-25c6q6): at most once a second. */
+    private long noMakingsSaid = Long.MIN_VALUE / 2;
 
     /** When it last said it could not make each recipe at a table in reach, for its log line once a minute. */
     private final Map<String, Long> unmakeable = new HashMap<>();
