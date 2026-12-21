@@ -1022,9 +1022,12 @@ final class PortalRunCampaign {
         }
         if (task.label().startsWith("Dig") || task.label().startsWith("Tunnel") || task.label().startsWith("Climb")) digDirection(digDirection().rotateYClockwise());
         if (task.label().startsWith("Obsidian")) obsidianSite = null;
-        if ("native_goto".equals(task.skill()) && (task.label().startsWith("Portal") || task.label().equals("Cast: stand in front of the frame site"))) {
+        if ("native_goto".equals(task.skill()) && task.label().startsWith("Portal")) {
             portalSite = null; // Its stand is out of reach: choose again, without that spot.
         }
+        // The cast's walk to its stand refused: decided on its next cast step, where the world is at hand. A frame with its own
+        // obsidian in it is kept; one with none is chosen again, as before (F-25c4du1).
+        if ("native_goto".equals(task.skill()) && task.label().equals("Cast: stand in front of the frame site")) standRefused = portalSite;
         // Another spot may see the faces, or the lava, that this one could not.
         if ("native_cast".equals(task.skill()) || task.label().startsWith("Cast: fill")) castFailedFrom = lastFeet;
         if ("native_cast".equals(task.skill())) castFailedStands.add(lastFeet.asLong());
@@ -2574,6 +2577,7 @@ final class PortalRunCampaign {
     void portalSiteForTest(PortalSite site) {
         portalSite = site;
         portalAdopted = false;
+        held(site);
     }
 
     /** The frame site it is building at, or null (fixtures only). */
@@ -8024,6 +8028,7 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         var inventory = player.getInventory();
         if (ItemMoves.count(inventory, Items.LAVA_BUCKET) == 0) return lavaForCast(body);
+        keptOrDropped(player);
         if (portalSite == null) {
             clearTriedFrom.clear();
             portalSite = choosePortalSite(player).orElse(null);
@@ -8166,8 +8171,9 @@ final class PortalRunCampaign {
             clearWalk = spot;
             return Optional.of(go(spot, 0.3, false, label + ": over to " + cell.toShortString()));
         }
-        KindredMod.LOGGER.info("{} gives up the frame site at {}: cannot clear {} ({})", player.getName().getString(),
-                site.origin().toShortString(), cell.toShortString(), player.getServerWorld().getBlockState(cell));
+        KindredMod.LOGGER.info("{} gives up the frame site at {}: cannot clear {} ({}); refused: {} from {}", player.getName().getString(),
+                site.origin().toShortString(), cell.toShortString(), player.getServerWorld().getBlockState(cell), refusal(body, cell),
+                player.getBlockPos().toShortString());
         abandonedSites.add(siteKey(site));
         clearTriedFrom.clear();
         portalSite = null;
@@ -8459,21 +8465,164 @@ final class PortalRunCampaign {
         var navigator = new NativeNavigator(world);
         BlockPos feet = player.getBlockPos();
         if (feet.equals(noSiteFrom)) return Optional.empty();
+        // Never a site over its own cast: in front of it, in its opening or over its top. The same frame found again, its own
+        // obsidian in its frame's cells and nowhere else, first. In E-40's iteration 31 the five "cannot clear (obsidian)"
+        // give-ups were each its own cast, in the front row of a site chosen one row back from the frame it was building; on
+        // 606 Kindred cast 26 obsidian for one portal (F-25c4du, F-25c4du1).
+        Set<Long> own = ownObsidian(world);
+        // Obsidian it holds no tool to harvest is no cell to clear either, its own or not: the campaign keeps no frame across a
+        // restart, so this holds where its memory of its frames does not.
+        boolean noObsidianTool = !harvestsObsidian(player);
+        boolean sayNow = lastTick - siteMarkerAt >= 20;
+        if (!own.isEmpty()) {
+            Optional<PortalSite> again = siteSearch(world, navigator, feet,
+                    s -> !abandonedSites.contains(siteKey(s)) && !overOwn(s, own) && sameFrame(s, own));
+            if (again.isPresent()) {
+                if (sayNow) {
+                    siteMarkerAt = lastTick;
+                    KindredMod.LOGGER.info("F-25c4du1-marker: {} takes up its own frame again at {} facing {}", player.getName().getString(),
+                            again.get().origin().toShortString(), again.get().toward());
+                }
+                held(again.get());
+                return again;
+            }
+        }
+        int[] passedOver = {0};
+        Optional<PortalSite> site = siteSearch(world, navigator, feet, s -> {
+            if (abandonedSites.contains(siteKey(s))) return false;
+            if (!own.isEmpty() && overOwn(s, own) || noObsidianTool && overObsidian(world, s)) {
+                passedOver[0]++;
+                return false;
+            }
+            return true;
+        });
+        if (passedOver[0] > 0 && sayNow) {
+            siteMarkerAt = lastTick;
+            KindredMod.LOGGER.info("F-25c4du1-marker: {} at {} passes over {} frame site(s) on its own obsidian or obsidian it cannot harvest; {}", player.getName().getString(),
+                    feet.toShortString(), passedOver[0], site.map(s -> "takes the one at " + s.origin().toShortString() + " facing " + s.toward()).orElse("none taken"));
+        }
+        site.ifPresent(this::held);
+        if (site.isEmpty()) noSiteFrom = feet;
+        return site;
+    }
+
+    /** The search of {@link #choosePortalSite}: a site within six of its feet, wanted, and one it can walk to. */
+    private Optional<PortalSite> siteSearch(ServerWorld world, NativeNavigator navigator, BlockPos feet, Predicate<PortalSite> wanted) {
         for (int r = 0; r <= 6; r++) {
             for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
                 if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
                 for (int dy : r == 0 ? new int[]{0} : new int[]{0, 1, -1}) {
                     BlockPos stand = feet.add(dx, dy, dz);
                     if (r > 0 && blocked(stand)) continue;
-                    Optional<PortalSite> site = portalSiteFrom(world, navigator, stand, s -> !abandonedSites.contains(siteKey(s)));
+                    Optional<PortalSite> site = portalSiteFrom(world, navigator, stand, wanted);
                     // Ground past a wall or across a drop is no site: in a full suite run the cast fixture chose one on
                     // the far side of its own wall, and its walks there failed until the watchdog moved it on.
                     if (site.isPresent() && (r == 0 || navigator.find(feet, stand, stand::equals, SITE_ROUTE_NODES, 12).complete())) return site;
                 }
             }
         }
-        noSiteFrom = feet;
         return Optional.empty();
+    }
+
+    /** Frames it has held, the last few dozen: the obsidian in their frame's cells is its own cast or placing (F-25c4du1). */
+    private final java.util.ArrayDeque<PortalSite> heldFrames = new java.util.ArrayDeque<>();
+    /** The frame whose walk to its stand was refused, decided on its next cast step (F-25c4du1). */
+    private PortalSite standRefused;
+    /** Frames kept after a refused walk to their stand, said once a frame (F-25c4du1). */
+    private final Set<Long> keptSaid = new java.util.HashSet<>();
+    /** When a site choice's marker was last said: at most once a second (F-25c4du1). */
+    private long siteMarkerAt = Long.MIN_VALUE / 2;
+
+    /** Whether anything it carries harvests obsidian: a diamond pickaxe or better (F-25c4du1). */
+    private static boolean harvestsObsidian(ServerPlayerEntity player) {
+        var state = Blocks.OBSIDIAN.getDefaultState();
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) if (inventory.getStack(slot).isSuitableFor(state)) return true;
+        return false;
+    }
+
+    /** Whether a site's cast or clearing would need obsidian gone: in its row in front, its opening, or over its top (F-25c4du1). */
+    private static boolean overObsidian(ServerWorld world, PortalSite site) {
+        for (int across = 0; across <= 3; across++) {
+            for (int up = 0; up <= 5; up++) if (world.getBlockState(site.front(across, up)).isOf(Blocks.OBSIDIAN)) return true;
+            if (world.getBlockState(site.at(across, 5)).isOf(Blocks.OBSIDIAN)) return true;
+        }
+        for (int across = 1; across <= 2; across++) for (int up = 1; up <= 3; up++) if (world.getBlockState(site.at(across, up)).isOf(Blocks.OBSIDIAN)) return true;
+        return false;
+    }
+
+    private void held(PortalSite site) {
+        if (site == null || heldFrames.contains(site)) return;
+        if (heldFrames.size() >= 32) heldFrames.removeFirst();
+        heldFrames.addLast(site);
+    }
+
+    /** The obsidian standing in the frame cells of frames it has held: its own (F-25c4du1). */
+    private Set<Long> ownObsidian(ServerWorld world) {
+        Set<Long> own = new java.util.HashSet<>();
+        for (PortalSite frame : heldFrames) {
+            for (int across = 0; across <= 3; across++) for (int up = 0; up <= 4; up++) {
+                boolean edge = across == 0 || across == 3 || up == 0 || up == 4;
+                boolean corner = (across == 0 || across == 3) && (up == 0 || up == 4);
+                BlockPos cell = frame.at(across, up);
+                if (edge && !corner && world.getBlockState(cell).isOf(Blocks.OBSIDIAN)) own.add(cell.asLong());
+            }
+        }
+        return own;
+    }
+
+    /** Whether a site's cast or clearing would need a cell of its own obsidian gone: its row in front, its opening, or over its top. */
+    private static boolean overOwn(PortalSite site, Set<Long> own) {
+        for (int across = 0; across <= 3; across++) {
+            for (int up = 0; up <= 5; up++) if (own.contains(site.front(across, up).asLong())) return true;
+            if (own.contains(site.at(across, 5).asLong())) return true;
+        }
+        for (int across = 1; across <= 2; across++) for (int up = 1; up <= 3; up++) if (own.contains(site.at(across, up).asLong())) return true;
+        return false;
+    }
+
+    /** Whether a site's frame cells hold some of its own obsidian: the same frame, found again. */
+    private static boolean sameFrame(PortalSite site, Set<Long> own) {
+        for (int across = 0; across <= 3; across++) for (int up = 0; up <= 4; up++) {
+            boolean edge = across == 0 || across == 3 || up == 0 || up == 4;
+            boolean corner = (across == 0 || across == 3) && (up == 0 || up == 4);
+            if (edge && !corner && own.contains(site.at(across, up).asLong())) return true;
+        }
+        return false;
+    }
+
+    /**
+     * The cast's walk to its stand refused: a frame with its own obsidian cast is kept, its stand counted as tried, so its
+     * clearing goes on from the row in front and gives the site up, with its reason, only when nothing clears from there. One
+     * with none is chosen again, as before. On 606's second batch in E-40's iteration 31 Kindred's frame, 8 of 10 cast, was
+     * dropped this way with no line, and the next site, one row back, given up for that obsidian (F-25c4du1).
+     */
+    private void keptOrDropped(ServerPlayerEntity player) {
+        PortalSite refused = standRefused;
+        standRefused = null;
+        if (refused == null || refused != portalSite) return;
+        int cast = frameObsidian(player.getServerWorld(), refused);
+        if (cast == 0) {
+            portalSite = null;
+            return;
+        }
+        clearTriedFrom.add(refused.stand().asLong());
+        if (keptSaid.add(siteKey(refused))) {
+            KindredMod.LOGGER.info("F-25c4du1-marker: {} keeps its frame site at {}, {} of its obsidian cast there: its walk to the stand at {} was refused",
+                    player.getName().getString(), refused.origin().toShortString(), cast, refused.stand().toShortString());
+        }
+    }
+
+    /** Why a cell is not cleared from where it stands, in a word and its detail: rule, tier, reach or sight (F-25c4du1). */
+    private String refusal(NativePlayerBody body, BlockPos cell) {
+        var player = body.entity();
+        String rule = RoamingEdits.breakDenial(player, cell, policy, false);
+        if (rule != null) return "rule (" + rule + ")";
+        if (NativeBreakAction.bestTool(body, player.getServerWorld().getBlockState(cell)) == -2) return "tier (nothing it holds harvests it)";
+        double distance = eyeDistance(player, cell);
+        if (distance > REACH) return "reach (" + String.format(java.util.Locale.ROOT, "%.1f", distance) + " from its eyes)";
+        if (!body.miningEligible(cell)) return "sight (no face of it in view)";
+        return "none found (it reads as clearable)";
     }
 
     /** Sites given up because a cell could not be cleared; never chosen again in this run. */
