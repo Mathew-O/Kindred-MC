@@ -255,6 +255,54 @@ final class PortalRunCampaign {
     /** Lava source L to convert, the air cell W to pour water into, and the stand cell S beyond it. */
     private record ObsidianSite(BlockPos lava, BlockPos water, BlockPos stand) { }
 
+    /** The obsidian it last asked to mine, and how much obsidian it held then (F-22c135i); null with none pending. */
+    private BlockPos obsidianMined;
+    private int obsidianHeld;
+
+    /** Pools set aside after their obsidian's drop was lost, by a source of each, said once a pool (F-22c135i). */
+    private final Set<Long> poolsSetAside = new HashSet<>();
+
+    /**
+     * Its obsidian mined and none gained (F-22c135i): the block gone from where it hardened, nothing new in hand, the drop
+     * fallen where it would not follow it (under it more lava, or a drop it did not take). What it saw: the block gone
+     * and its hands empty of it, never the cell below. That pool's sources it remembers, joined to the one it mined, are
+     * set aside from the search for a site, so it casts elsewhere rather than waste another bucket there.
+     */
+    private void obsidianDropLost(ServerPlayerEntity player) {
+        if (obsidianMined == null) return;
+        var world = player.getServerWorld();
+        BlockPos mined = obsidianMined;
+        if (world.getBlockState(mined).isOf(Blocks.OBSIDIAN)) return; // Not mined yet: still to come.
+        obsidianMined = null;
+        if (ItemMoves.count(player.getInventory(), Items.OBSIDIAN) > obsidianHeld) return;
+        // A drop still lying in reach to be picked up is not lost.
+        if (!world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, new net.minecraft.util.math.Box(mined).expand(2, 1, 2),
+                item -> item.isAlive() && item.getStack().isOf(Items.OBSIDIAN)).isEmpty()) return;
+        var pool = new java.util.ArrayList<BlockPos>();
+        var remembered = new HashSet<Long>();
+        for (BlockPos lava : knowledge.all(WorldKnowledge.Kind.LAVA)) remembered.add(lava.asLong());
+        var queue = new java.util.ArrayDeque<BlockPos>(List.of(mined));
+        var visited = new HashSet<Long>(List.of(mined.asLong()));
+        while (!queue.isEmpty() && pool.size() < 256) {
+            BlockPos at = queue.poll();
+            pool.add(at);
+            for (Direction d : Direction.values()) {
+                BlockPos next = at.offset(d);
+                if (remembered.contains(next.asLong()) && visited.add(next.asLong())) queue.add(next);
+            }
+        }
+        for (BlockPos lava : pool) setAside(lava, lastTick + 72_000);
+        if (poolsSetAside.add(mined.asLong())) {
+            KindredMod.LOGGER.info("{} obsidian at {}: mined and none gained, its drop fallen where it would not follow; the pool's {} source(s) set aside (F-22c135i)",
+                    player.getName().getString(), mined.toShortString(), pool.size());
+        }
+    }
+
+    /** For fixtures only: the obsidian site it would choose from where it stands (F-22c135i). Package-private; called from no main source. */
+    Optional<BlockPos[]> obsidianSiteForTest(ServerPlayerEntity player) {
+        return findObsidianSite(player).map(site -> new BlockPos[] {site.lava(), site.water(), site.stand()});
+    }
+
     /** Origin is the frame's bottom-left corner; the frame spans origin..origin+3 along {@code axis}, five tall. */
     record PortalSite(BlockPos origin, Direction along, Direction toward, BlockPos stand) {
         BlockPos at(int across, int up) { return origin.offset(along, across).up(up); }
@@ -7568,6 +7616,7 @@ final class PortalRunCampaign {
     private Optional<Task> obsidian(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
+        obsidianDropLost(player);
         if (obsidianSite != null && !siteStillUseful(world, obsidianSite)) obsidianSite = null;
         if (obsidianSite == null) {
             obsidianSite = findObsidianSite(player).orElse(null);
@@ -7593,6 +7642,8 @@ final class PortalRunCampaign {
             return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Obsidian: let the water reach the lava"));
         }
         if (hardened) {
+            obsidianMined = site.lava();
+            obsidianHeld = ItemMoves.count(player.getInventory(), Items.OBSIDIAN);
             return Optional.of(new Task("native_break", coords(site.lava(), Map.of("guarded", "true")), "Obsidian: mine " + site.lava().toShortString()));
         }
         // Done with this lava source: the water back into the bucket for the next one. The site is kept until it is back,
@@ -7621,27 +7672,33 @@ final class PortalRunCampaign {
                 || world.getFluidState(site.water()).isIn(FluidTags.WATER);
     }
 
+    /** At most how many sight lines one search for an obsidian site casts to check its cells were seen (F-22c135i). */
+    static final int SITE_LOOKS = 96;
+
+    /**
+     * The nearest site to make obsidian at, round a lava source it remembers. Judged from what it sees (F-22c135i): a
+     * site is taken only if each cell it stands or pours on was seen from its eyes now, one sight line a cell, at most
+     * {@value #SITE_LOOKS} a search (the water's cell and its floor, the stand and its floor, and for a recessed pool
+     * the cell over the lava). A read of a cell it has not seen may rule a site out (lava beside a stand, say), never in:
+     * on main a pool seen from one side was judged by its unseen far side, and a site there could be chosen. Nor is the
+     * lava's support read: under a source it cannot see, and the cast hardens a source whatever is under it; a source on
+     * more lava or over air costs its obsidian's drop, which falls where it cannot follow, and that pool is then set
+     * aside from what it saw ({@link #obsidianDropLost}).
+     */
     private Optional<ObsidianSite> findObsidianSite(ServerPlayerEntity player) {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         var navigator = new NativeNavigator(world);
-        ObsidianSite best = null;
-        double bestDistance = Double.MAX_VALUE;
+        var candidates = new java.util.ArrayList<java.util.Map.Entry<Double, ObsidianSite>>();
         for (BlockPos lava : knowledge.all(WorldKnowledge.Kind.LAVA)) {
             if (blocked(lava) || lava.getSquaredDistance(feet) > 48 * 48) continue;
             if (!world.getFluidState(lava).isStill() || !world.getFluidState(lava).isIn(FluidTags.LAVA)) continue;
-            BlockState below = world.getBlockState(lava.down());
-            if (below.getCollisionShape(world, lava.down()).isEmpty()) continue;
             for (Direction d : List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST)) {
                 BlockPos water = lava.offset(d);
                 BlockPos stand = water.offset(d);
                 if (!navigator.clear(water) || world.getBlockState(water.down()).getCollisionShape(world, water.down()).isEmpty()) continue;
                 if (!navigator.standable(stand) || lavaAdjacent(world, stand) || lavaAdjacentExcept(world, water, lava)) continue;
-                double distance = stand.getSquaredDistance(feet);
-                if (distance < bestDistance) {
-                    bestDistance = distance;
-                    best = new ObsidianSite(lava.toImmutable(), water.toImmutable(), stand.toImmutable());
-                }
+                candidates.add(java.util.Map.entry(stand.getSquaredDistance(feet), new ObsidianSite(lava.toImmutable(), water.toImmutable(), stand.toImmutable())));
             }
             // A pool recessed below its shore, the usual cave case: pour onto the shore beside the open cell above
             // the lava, and the water runs out over the pool, hardening every source it covers.
@@ -7652,14 +7709,22 @@ final class PortalRunCampaign {
                 BlockPos stand = water.offset(d);
                 if (!navigator.standable(water) || !world.getFluidState(water.down()).isEmpty()) continue;
                 if (!navigator.standable(stand) || lavaAdjacent(world, stand) || lavaAdjacent(world, water)) continue;
-                double distance = stand.getSquaredDistance(feet) + 4; // Prefer the one-source method when both exist.
-                if (distance < bestDistance) {
-                    bestDistance = distance;
-                    best = new ObsidianSite(lava.toImmutable(), water.toImmutable(), stand.toImmutable());
-                }
+                // Prefer the one-source method when both exist.
+                candidates.add(java.util.Map.entry(stand.getSquaredDistance(feet) + 4, new ObsidianSite(lava.toImmutable(), water.toImmutable(), stand.toImmutable())));
             }
         }
-        return Optional.ofNullable(best);
+        candidates.sort(java.util.Map.Entry.comparingByKey());
+        var looks = WorldKnowledge.looks(player, SITE_LOOKS);
+        for (var candidate : candidates) {
+            ObsidianSite site = candidate.getValue();
+            var cells = new java.util.ArrayList<BlockPos>(List.of(site.water(), site.water().down(), site.stand(), site.stand().down()));
+            if (site.water().getY() > site.lava().getY()) cells.add(site.lava().up());
+            boolean seen = true;
+            for (BlockPos cell : cells) if (looks.firstSeen(List.of(cell), c -> true).isEmpty()) { seen = false; break; }
+            if (seen) return Optional.of(site);
+            if (looks.rays() >= SITE_LOOKS) break;
+        }
+        return Optional.empty();
     }
 
     private static boolean lavaAdjacent(ServerWorld world, BlockPos pos) {
