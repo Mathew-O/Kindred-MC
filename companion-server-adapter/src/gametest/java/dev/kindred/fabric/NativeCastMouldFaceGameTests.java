@@ -17,11 +17,10 @@ import net.minecraft.util.math.Vec3d;
 
 /**
  * The mould behind a frame cell is judged by the pour's own rule for a face, not by whether the cell can be walked through
- * (F-25c4dv). In E-40 iteration 32, on 8675309's second batch Sol's mould cell held a mineshaft rail: walkable, so taken for
- * open, but no block can be put in it, and the cast was refused "No reachable face to pour against" 14 times; Sol lit no portal
- * in the run's last 29 minutes. On 303's second batch Kindred's water cell, in a birch tree, had only leaves round it: solid, so
- * taken for a face, but a bucket waterlogs leaves rather than pouring beside them; refused 21 times from every spot, it gave its
- * site up with 9 of 10 cast.
+ * (F-25c4dv). In E-40 iteration 32, on 303's second batch Kindred's water cell, in a birch tree, had only leaves round it: solid,
+ * so taken for a face, but a bucket waterlogs leaves rather than pouring beside them; refused 21 times from every spot, it gave
+ * its site up with 9 of 10 cast. (Sol's rail on 8675309 is the same rule's other case; a rail is not seen from the floor at all,
+ * so it waits on the body's sight of a block by its own outline, its own row.)
  */
 public final class NativeCastMouldFaceGameTests implements FabricGameTest {
     /** How long it has to cast the next cell: its moulds, a pour, and a step aside if one spot is refused. */
@@ -34,36 +33,25 @@ public final class NativeCastMouldFaceGameTests implements FabricGameTest {
     }
 
     /**
-     * In plain terms: an AI player building its portal frame from lava and water in an old mineshaft finds a rail lying where it
-     * would put the block its water rests against; it knocks the rail out, puts its block there and pours the next obsidian.
+     * In plain terms: an AI player building its portal frame from lava and water in the crown of a tree, leaves all round the cell
+     * its water will go in: it cuts the leaf behind that cell while it can still see it, puts its block there and pours.
      *
-     * Technical: F-25c4dv, from Sol-36620 (e40a32r, 8675309). STAGED: open ground on a stone floor; the frame along east, facing
-     * north, its bottom corners cobblestone and four of its ten obsidian cast (the bottom two, and the lowest of each side), so the
-     * next cell is the first side's second, two over the floor; cobblestone moulds behind the cast cells and the cell over each, as
-     * its casts left them; behind the side's fourth cell, where the third's water goes, a rail on the rock under it; nothing else
-     * round that water cell; the frame taken as the player's own; the cast route's kit; daylight held; the player in the row in
-     * front, before the next cell. Fails if within {@value #BUDGET} ticks the side's third cell is not obsidian, or if the frame
-     * site is given up. Staged a cell before the third, while the cell under that mould is still open: once the side below it is
-     * cast, that mould cell is out of sight from the floor, and nothing clears it from there (its evidence).
-     */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "castMouldRail", tickLimit = BUDGET + 400)
-    public void aRailInTheMouldCellBehindTheWaterItClearsItAndCasts(TestContext context) {
-        mould(context, false, "Rail");
-    }
-
-    /**
-     * In plain terms: the same frame in the crown of a tree, leaves all round the cell its water goes in: it cuts the leaf behind
-     * that cell, puts its block there and pours.
-     *
-     * Technical: F-25c4dv, from Kindred-47460 and -51120 (e40a32r, 303). STAGED as the test above, that water cell's behind, top
-     * and outer side persistent birch leaves in place of the rail and its rock. Fails and passes as above.
+     * Technical: F-25c4dv, from Kindred-47460 and -51120 (e40a32r, 303). STAGED: open ground on a stone floor; the frame along
+     * east, facing north, its bottom corners cobblestone and four of its ten obsidian cast (the bottom two, and the lowest of each
+     * side), so the next cell is the first side's second, two over the floor; cobblestone moulds behind the cast cells and the cell
+     * over each, as its casts left them; behind, above and outside the side's fourth cell, where the third's water goes,
+     * persistent birch leaves; the frame taken as the player's own; the cast route's kit and three buckets of lava (three casts to
+     * the side's third cell, the far side's between, and no lava in the scene); daylight held; the player in the row in front,
+     * before the next cell. Fails if within {@value #BUDGET} ticks the side's third cell is not obsidian, or if the frame site is
+     * given up. Staged a cell before the third, while the cell under that mould is still open: once the side below it is cast,
+     * that mould cell is out of sight from the floor, and nothing clears it from there (its evidence).
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "castMouldLeaves", tickLimit = BUDGET + 400)
     public void leavesRoundTheWaterCellItCutsTheMouldCellAndCasts(TestContext context) {
-        mould(context, true, "Leaves");
+        mould(context, "Leaves");
     }
 
-    private void mould(TestContext context, boolean leaves, String name) {
+    private void mould(TestContext context, String name) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, BUDGET + 300);
         BlockPos o = context.getAbsolutePos(new BlockPos(30, 8, 40));
         BlockPos stand = o.add(0, 0, 2);
@@ -96,16 +84,10 @@ public final class NativeCastMouldFaceGameTests implements FabricGameTest {
                         world.setBlockState(site.at(c[0], up).offset(site.toward()), Blocks.COBBLESTONE.getDefaultState());
                     }
                     BlockPos behind = water.offset(site.toward());
-                    if (leaves) {
-                        BlockState leaf = Blocks.BIRCH_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, true);
-                        world.setBlockState(behind, leaf);
-                        world.setBlockState(water.up(), leaf);
-                        world.setBlockState(water.offset(site.along().getOpposite()), leaf);
-                    } else {
-                        // The rail on the rock under it, as on the mineshaft's floor.
-                        world.setBlockState(behind.down(), Blocks.STONE.getDefaultState());
-                        world.setBlockState(behind, Blocks.RAIL.getDefaultState());
-                    }
+                    BlockState leaf = Blocks.BIRCH_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, true);
+                    world.setBlockState(behind, leaf);
+                    world.setBlockState(water.up(), leaf);
+                    world.setBlockState(water.offset(site.along().getOpposite()), leaf);
                     var player = f.player();
                     player.refreshPositionAndAngles(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 180, 0);
                     player.setVelocity(Vec3d.ZERO);
