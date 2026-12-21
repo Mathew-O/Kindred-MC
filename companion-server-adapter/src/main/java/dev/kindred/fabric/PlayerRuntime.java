@@ -19654,6 +19654,15 @@ final class PlayerRuntime {
     /** Test-only: run once just as the next stop begins, after its barrier is set (a fixture's act "as it stops"). */
     void onStopBeginForTest(Runnable action) { onStopBegin = action; }
 
+    /** Test only: the arbiter takes back the lease of a running break under the named task, as a lost authority does; its runner then ends it "authority lost". */
+    boolean revokeBreakLeaseForTest(UUID id, String labelPrefix) {
+        requireThread();
+        Entry entry = entries.get(id);
+        if (entry == null || entry.runner == null || entry.activeCampaignTask == null || !entry.activeCampaignTask.label().startsWith(labelPrefix)
+                || !"native_break".equals(entry.skillId) || entry.runner.state() != SkillRunner.State.RUNNING) return false;
+        return entry.runner.lease().map(entry.arbiter::cancel).orElse(false);
+    }
+
     private Runnable onStopBegin;
 
     /**

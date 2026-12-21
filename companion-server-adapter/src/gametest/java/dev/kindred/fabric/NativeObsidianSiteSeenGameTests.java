@@ -55,8 +55,17 @@ public final class NativeObsidianSiteSeenGameTests implements FabricGameTest {
         deep(context, Under.LOST);
     }
 
-    /** The nearest pool: two deep (more lava under its source), or one deep with its obsidian's drop taken away (STAGED). */
-    enum Under { LAVA, LOST }
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "obsidianSiteCancel", tickLimit = 3600)
+    public void itsMineOfHardenedObsidianCancelledTheObsidianIsStillMined(TestContext context) {
+        deep(context, Under.CANCEL);
+    }
+
+    /**
+     * The nearest pool: two deep (more lava under its source); one deep with its obsidian's drop taken away (LOST,
+     * STAGED); or one deep, the only pool, its mine of the hardened obsidian cancelled as it begins (CANCEL, STAGED: as
+     * a lease lost mid-skill cancels it, "authority lost" on #646's CI, run 50715785622).
+     */
+    enum Under { LAVA, LOST, CANCEL }
 
     /** The floor, the pool, the walls; with {@code far}, lava under the west stand. */
     private static void ground(TestContext context, boolean far, boolean deep) {
@@ -85,7 +94,7 @@ public final class NativeObsidianSiteSeenGameTests implements FabricGameTest {
             world.setBlockState(context.getAbsolutePos(new BlockPos(L.getX() - 1, y, z)), Blocks.STONE.getDefaultState());
         }
         if (far) world.setBlockState(context.getAbsolutePos(new BlockPos(L.getX() - 2, 1, L.getZ())), Blocks.LAVA.getDefaultState());
-        if (deep) world.setBlockState(context.getAbsolutePos(SECOND), Blocks.LAVA.getDefaultState());
+        if (deep && under != Under.CANCEL) world.setBlockState(context.getAbsolutePos(SECOND), Blocks.LAVA.getDefaultState());
         world.setTimeOfDay(1_000);
     }
 
@@ -128,7 +137,7 @@ public final class NativeObsidianSiteSeenGameTests implements FabricGameTest {
         List<Integer> starts = new ArrayList<>();
         List<Boolean> gained = new ArrayList<>();
         String[] lastMine = {""};
-        boolean[] staged = {false};
+        boolean[] staged = {false}, cancelled = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Caster"))
@@ -162,6 +171,12 @@ public final class NativeObsidianSiteSeenGameTests implements FabricGameTest {
                         }
                     }
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    // CANCEL, STAGED: its first mine of the hardened obsidian cancelled as it begins, autonomy going on.
+                    if (under == Under.CANCEL && !cancelled[0] && progress.contains("Obsidian: mine " + nearest.toShortString())
+                            && world.getBlockState(nearest).isOf(Blocks.OBSIDIAN) && f.runtime.revokeBreakLeaseForTest(f.id, "Obsidian: mine " + nearest.toShortString())) {
+                        cancelled[0] = true;
+                        KindredMod.LOGGER.info("Obsidian-site fixture (CANCEL): STAGED, its mine of the hardened obsidian at {} cancelled", nearest.toShortString());
+                    }
                     int mark = progress.indexOf("Obsidian: mine ");
                     if (mark >= 0 && !progress.equals(lastMine[0])) {
                         lastMine[0] = progress;
@@ -176,6 +191,15 @@ public final class NativeObsidianSiteSeenGameTests implements FabricGameTest {
                     }
                     long wasted = mines.stream().filter(m -> m.startsWith(nearest.toShortString()) && m.endsWith(" none")).count();
                     boolean fromSecond = mines.stream().anyMatch(m -> m.startsWith(second.toShortString()) && m.endsWith(" gained"));
+                    if (under == Under.CANCEL) {
+                        // The cancel lands while the cell is still obsidian and this is the only pool: obsidian held, the cell broken, is a later mine's.
+                        boolean minedAfter = cancelled[0] && now > 0 && !world.getBlockState(nearest).isOf(Blocks.OBSIDIAN);
+                        if (!minedAfter) throw new net.minecraft.test.GameTestException("Not yet its hardened obsidian mined after the cancel"
+                                + (cancelled[0] ? "" : " (the cancel not yet staged)") + ": " + mines + "; " + progress);
+                        KindredMod.LOGGER.info("Obsidian-site fixture (CANCEL): mines {}; obsidian held {}", mines, now);
+                        f.runtime.stop();
+                        return;
+                    }
                     if (wasted > 1) context.assertTrue(false, "At most one cast lost at the nearest pool: " + mines);
                     if (!fromSecond) throw new net.minecraft.test.GameTestException("Not yet obsidian from the second pool: " + mines + "; " + progress);
                     if (under == Under.LOST) {

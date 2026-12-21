@@ -259,6 +259,41 @@ final class PortalRunCampaign {
     private BlockPos obsidianMined;
     private int obsidianHeld;
 
+    /** At most how many failed obsidian tasks a site is kept through, so a task that cannot go is not tried for ever (F-22c135i). */
+    static final int OBSIDIAN_KEEPS = 3;
+
+    /** Why the last obsidian task ended without going, its site kept for the next decision to look at again; null with none. */
+    private String obsidianKeptFor;
+    private int obsidianKeeps;
+    private long obsidianKeptSaidAt = Long.MIN_VALUE / 2;
+
+    /**
+     * The site kept after an obsidian task did not go (F-22c135i), decided afresh now, never replayed: kept only while its
+     * cell is obsidian now and in its sight or reach; anything else there, or out of sight and reach, and it is given up
+     * as before. Said at most once a second, naming the cell and why the task ended.
+     */
+    private void obsidianKeptOrDropped(ServerPlayerEntity player) {
+        String why = obsidianKeptFor;
+        obsidianKeptFor = null;
+        ObsidianSite site = obsidianSite;
+        if (site == null) return;
+        var world = player.getServerWorld();
+        BlockPos cell = site.lava();
+        boolean hardened = world.getBlockState(cell).isOf(Blocks.OBSIDIAN);
+        boolean reach = hardened && player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(cell)) <= 4.5 * 4.5;
+        boolean sight = hardened && !reach && WorldKnowledge.looks(player, 1).firstSeen(List.of(cell), c -> true).isPresent();
+        if (!reach && !sight) {
+            obsidianSite = null;
+            return;
+        }
+        obsidianKeeps++;
+        if (lastTick - obsidianKeptSaidAt >= 20) {
+            obsidianKeptSaidAt = lastTick;
+            KindredMod.LOGGER.info("{} obsidian site kept at {}: its task ended ({}), the cell obsidian and in its {} (F-22c135i)",
+                    player.getName().getString(), cell.toShortString(), why, reach ? "reach" : "sight");
+        }
+    }
+
     /** Pools set aside after their obsidian's drop was lost, by a source of each, said once a pool (F-22c135i). */
     private final Set<Long> poolsSetAside = new HashSet<>();
 
@@ -1069,7 +1104,13 @@ final class PortalRunCampaign {
             foe = null;
         }
         if (task.label().startsWith("Dig") || task.label().startsWith("Tunnel") || task.label().startsWith("Climb")) digDirection(digDirection().rotateYClockwise());
-        if (task.label().startsWith("Obsidian")) obsidianSite = null;
+        // An obsidian task that did not go: its site given up, as before, unless its lava has hardened (F-22c135i). Then the
+        // site is kept for the next decision to look again, with why the task ended: on #646's CI a mine of hardened obsidian
+        // was cancelled ("authority lost"), its site given up here, and the block, no longer lava, was never found again.
+        if (task.label().startsWith("Obsidian")) {
+            if (obsidianSite != null && obsidianKeeps < OBSIDIAN_KEEPS) obsidianKeptFor = why == null || why.isEmpty() ? "it did not go" : why;
+            else obsidianSite = null;
+        }
         if ("native_goto".equals(task.skill()) && (task.label().startsWith("Portal") || task.label().equals("Cast: stand in front of the frame site"))) {
             portalSite = null; // Its stand is out of reach: choose again, without that spot.
         }
@@ -7442,10 +7483,12 @@ final class PortalRunCampaign {
         var player = body.entity();
         var world = player.getServerWorld();
         obsidianDropLost(player);
+        if (obsidianKeptFor != null) obsidianKeptOrDropped(player);
         if (obsidianSite != null && !siteStillUseful(world, obsidianSite)) obsidianSite = null;
         if (obsidianSite == null) {
             obsidianSite = findObsidianSite(player).orElse(null);
             pourWaits = 0;
+            obsidianKeeps = 0; // A new site: its own failed tasks counted afresh.
         }
         if (obsidianSite == null) return Optional.empty();
         ObsidianSite site = obsidianSite;
