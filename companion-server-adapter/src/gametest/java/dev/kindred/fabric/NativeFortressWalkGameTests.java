@@ -73,7 +73,7 @@ public final class NativeFortressWalkGameTests implements FabricGameTest {
                     // the next test to come out by them (as F-25c6m5 puts back the blaze-reach hall).
                     FixtureGround.keep(context, nether, p[0].add(-9, -4, -11), p[0].add(41, 9, 11));
                     stand(nether, p[0], true);
-                    portal(nether, p[0]);
+                    portal(context, nether, p[0]);
                     BlockPos built = p[0];
                     FixtureGround.whenDone(context, () -> stand(nether, built, false));
                     context.getWorld().setTimeOfDay(1000);
@@ -139,10 +139,19 @@ public final class NativeFortressWalkGameTests implements FabricGameTest {
     }
 
     /**
-     * A lit portal along Z with its interior at {@code p} and the cell south of it, in obsidian on the stand's floor: its
-     * frame in the plane of {@code p}, nothing between its eyes there and the wall east.
+     * How far across, each way from the stand, another test's portal is taken away before it sets out (F-25c6n4a1): the
+     * game looks for a portal to come out by within 16 across of the Nether's own scale of the one it walks into, at any
+     * height, and the stand is within 8 of that.
      */
-    private static void portal(ServerWorld world, BlockPos p) {
+    static final int PORTAL_SEARCH = 24;
+
+    /**
+     * A lit portal along Z with its interior at {@code p} and the cell south of it, in obsidian on the stand's floor: its
+     * frame in the plane of {@code p}, nothing between its eyes there and the wall east. Any other portal the crossing could
+     * come out by is taken away first, kept and put back as the case ends (F-25c6n4a1).
+     */
+    static void portal(TestContext context, ServerWorld world, BlockPos p) {
+        FixtureGround.otherPortalsCleared(context, world, p, PORTAL_SEARCH);
         for (int z = -1; z <= 2; z++) {
             world.setBlockState(p.add(0, -1, z), Blocks.OBSIDIAN.getDefaultState());
             world.setBlockState(p.add(0, 3, z), Blocks.OBSIDIAN.getDefaultState());

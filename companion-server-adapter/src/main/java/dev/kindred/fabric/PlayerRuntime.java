@@ -17727,6 +17727,8 @@ final class PlayerRuntime {
     /** A player joining the server is told the world's mode and its rules, where one is chosen. */
     void playerJoined(ServerPlayerEntity player) {
         requireThread();
+        // A sale held for reconciliation while it was away is told first (M-06g4).
+        if (ready && market != null) market.playerJoined(player);
         // A person's builder hold at its join (M-06k3); an AI player's is restored as its body connects.
         if (ready && running && entryForPlayer(player.getUuid()) == null) restoreHoldOnJoin(player);
         if (!ready || worldMode == null || entryForPlayer(player.getUuid()) != null) return;

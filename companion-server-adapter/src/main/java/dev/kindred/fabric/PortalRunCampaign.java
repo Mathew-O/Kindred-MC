@@ -8050,7 +8050,7 @@ final class PortalRunCampaign {
         // Its dig along the floor under way: on to its stand before any pour or mould. From inside its own tunnel the next
         // cell came within reach by distance with no face of it in sight, and three refused pours set the cast aside, the
         // goal climbing away (F-25c4bx2's staged runs).
-        if (digAlong && site.origin().equals(digBackSite) && body.entity().getBlockY() == site.origin().getY()) {
+        if (digAlong && site.origin().equals(digBackSite) && (body.entity().getBlockY() == site.origin().getY() || nearAbove(body.entity().getBlockPos(), site))) {
             Optional<Task> along = alongTheFloor(body, site);
             if (along.isPresent()) return along;
         }
@@ -8104,11 +8104,13 @@ final class PortalRunCampaign {
             digAlong = false;
             digAlongSaid = null;
         }
-        if (y > site.origin().getY()) {
+        // A few above the floor and near its stands: the same dig, down to the floor and along (F-25c4bx3). Further up or
+        // further off, a walk's, as before.
+        if (y > site.origin().getY() && !nearAbove(body.entity().getBlockPos(), site)) {
             backOnFloor(body, site);
             return Optional.empty();
         }
-        if (y == site.origin().getY()) return alongTheFloor(body, site);
+        if (y >= site.origin().getY()) return alongTheFloor(body, site);
         if (y > digBackBestY) {
             digBackBestY = y;
             digBackSince = lastTick;
@@ -8152,12 +8154,26 @@ final class PortalRunCampaign {
      * Its progress is the distance across to its stand; two spells of {@link #DIG_BACK_TICKS} that get no nearer, or two
      * with no cell to dig, give the site up. Beside its stand, the stands are its to walk to again.
      */
+    /** How far above the frame's floor, and across from its stand, its dig down to the stand begins (F-25c4bx3). */
+    private static final int ABOVE_FLOOR = 4, ABOVE_ACROSS = 8;
+
+    /** Above the frame's floor by no more than {@link #ABOVE_FLOOR}, within {@link #ABOVE_ACROSS} across of its stand (F-25c4bx3). */
+    private static boolean nearAbove(BlockPos feet, PortalSite site) {
+        int over = feet.getY() - site.origin().getY();
+        BlockPos stand = site.stand();
+        int flat = Math.max(Math.abs(feet.getX() - stand.getX()), Math.abs(feet.getZ() - stand.getZ()));
+        return over > 0 && over <= ABOVE_FLOOR && flat <= ABOVE_ACROSS;
+    }
+
     private Optional<Task> alongTheFloor(NativePlayerBody body, PortalSite site) {
         var player = body.entity();
         BlockPos feet = player.getBlockPos();
         BlockPos stand = site.stand();
-        int across = Math.max(Math.abs(feet.getX() - stand.getX()), Math.abs(feet.getZ() - stand.getZ()));
-        if (across <= 1) {
+        int flat = Math.max(Math.abs(feet.getX() - stand.getX()), Math.abs(feet.getZ() - stand.getZ()));
+        // Above the floor (F-25c4bx3) its height over it counts as distance too, and it arrives only at the floor's level.
+        int over = Math.max(0, feet.getY() - site.origin().getY());
+        int across = flat + over;
+        if (flat <= 1 && over == 0) {
             if (digAlong) {
                 digAlong = false;
                 for (BlockPos s : stands(site)) cellsAside.put(s.asLong(), lastTick);
@@ -8183,8 +8199,13 @@ final class PortalRunCampaign {
             // Said once a site, where the dig along begins.
             if (digAlongSaid == null) {
                 digAlongSaid = feet;
-                KindredMod.LOGGER.info("F-25c4bx2-marker: {} at its frame's floor at {}, no walk to a stand: digs along to its stand at {}, {} across",
-                        player.getName().getString(), feet.toShortString(), stand.toShortString(), across);
+                if (over > 0) {
+                    KindredMod.LOGGER.info("F-25c4bx3-marker: {} at {}, {} above its frame's floor, no walk to a stand: digs down to its stand at {}",
+                            player.getName().getString(), feet.toShortString(), over, stand.toShortString());
+                } else {
+                    KindredMod.LOGGER.info("F-25c4bx2-marker: {} at its frame's floor at {}, no walk to a stand: digs along to its stand at {}, {} across",
+                            player.getName().getString(), feet.toShortString(), stand.toShortString(), across);
+                }
             }
             return dig;
         }
@@ -9712,16 +9733,17 @@ final class PortalRunCampaign {
         boolean shallow = seen.known() && seen.depth() <= NIGHT_SHELTER_DEPTH;
         boolean dugIn = nightShelterAt != null && Math.abs(feet.getX() - nightShelterAt.getX()) <= 4 && Math.abs(feet.getZ() - nightShelterAt.getZ()) <= 4
                 && Math.abs(feet.getY() - nightShelterAt.getY()) <= NIGHT_SHELTER_DEPTH;
-        String said = seen.source() + " " + seen.depth() + " " + (shallow || dugIn) + " " + feet.toShortString();
+        String answer = NightShelterLine.answer(shallow, dugIn);
+        String said = NightShelterLine.key(seen.source(), answer);
         if (!said.equals(nightShelterDepthSaid)) {
             nightShelterDepthSaid = said;
             KindredMod.LOGGER.info("{} night shelter: depth {} from {} at {}; {} (F-22c135a)", player.getName().getString(), seen.depth(), seen.source(),
-                    feet.toShortString(), shallow ? "within a night shelter's depth" : dugIn ? "by where it dug in tonight" : "not a night's shelter");
+                    feet.toShortString(), answer);
         }
         return shallow || dugIn;
     }
 
-    /** The last night-shelter line said, so each is said once a place and answer (F-22c135a). */
+    /** The last night-shelter line's key ({@link NightShelterLine#key}): said again only when its source or answer changes (F-22c135a1). */
     private String nightShelterDepthSaid;
 
     /** For fixtures only: whether it counts itself in a night's shelter where it stands (F-22c135a). Package-private; called from no main source. */
