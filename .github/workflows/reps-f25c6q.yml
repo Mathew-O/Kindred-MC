@@ -1,4 +1,4 @@
-# Throwaway (F-25c6q): NativeCarriedTableGameTests alone x10 fresh on the fixture over main (eed4fac9) and on the fix
+# Throwaway (F-25c6q): NativeRearmAfterDeathGameTests alone x10 fresh on the fixture over main (eed4fac9) and on the fix
 # (068c607d), five runs a job. Runs on a push to this branch only; the branch is never merged.
 name: F-25c6q2 reps
 on:
@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d6ba1915bbf55208c2888e2cbbf9caadaf2a8469
+          ref: f4b378d031e913c83b533b7da19e2608effbdb6e
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -33,8 +33,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, half: 1}
-          - {side: main, half: 2}
           - {side: fix, half: 1}
           - {side: fix, half: 2}
           - {side: fix, half: 3}
@@ -42,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'main' && '0c56afb800b817ce03c138e95e473c344c3c9451' || 'd6ba1915bbf55208c2888e2cbbf9caadaf2a8469' }}
+          ref: ${{ matrix.side == 'main' && '0c56afb800b817ce03c138e95e473c344c3c9451' || 'f4b378d031e913c83b533b7da19e2608effbdb6e' }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -54,7 +52,7 @@ jobs:
           python3 - <<'PY'
           import json
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
-          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeCarriedTableGameTests']; json.dump(d,open(p,'w'),indent=2)
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeRearmAfterDeathGameTests']; json.dump(d,open(p,'w'),indent=2)
           PY
           mkdir -p out
           for i in $(seq 1 5); do
@@ -63,7 +61,7 @@ jobs:
             cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
             if grep -aq "All [0-9]* required tests passed" out/run-$i.log; then r=pass
             elif grep -aqE "required tests? failed" out/run-$i.log; then r=fail; elif grep -aq "BUILD FAILED" out/run-$i.log; then r=build-failed; else r=none; fi
-            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r markers=$(grep -a -c 'F-25c6q3: its table carried' out/run-$i.log) refused=$(grep -a -c 'No walkable route toward' out/run-$i.log)" | tee -a out/summary.txt
+            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r q2=$(grep -a -c 'F-25c6q2: below its own rim' out/run-$i.log) q3=$(grep -a -c 'F-25c6q3: its table carried' out/run-$i.log) refused=$(grep -a -c 'No walkable route toward' out/run-$i.log)" | tee -a out/summary.txt
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
