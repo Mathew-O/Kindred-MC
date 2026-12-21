@@ -190,6 +190,8 @@ final class PortalRunCampaign {
     private boolean portalAdopted;
     private SurvivalGoal goal = SurvivalGoal.NETHER_PORTAL;
     /** The progress line's stage name while the leg past the portal runs; null for the portal's own. */
+    /** When the climb out from below its own rim (F-25c6q2) was last logged: at most once a second. */
+    private long rimSaid = Long.MIN_VALUE / 2;
     private String legLabel;
     private final StrongholdLeg stronghold = new StrongholdLeg(this);
     private BlockPos dropSite;
@@ -3413,13 +3415,22 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": nothing to do before daylight - " + wait.get().label();
             return wait;
         }
-        // Underground with every way on refused (liquid below, holes all round): climb a step and look again.
-        if (underground(player)) {
+        // Underground with every way on refused (liquid below, holes all round): climb a step and look again. So too below
+        // its own rim (F-25c6q2): a pit or stair it dug, open to the sky, walled at head height on three sides; there it
+        // is not "underground", and with every walk out refused it waited at the bottom.
+        boolean rim = !underground(player) && dev.kindred.core.route.Rim.belowOwnRim(player.getServerWorld().getDimension().hasSkyLight(),
+                player.getServerWorld().isSkyVisible(player.getBlockPos().up()), rimSides(player, 3));
+        if (underground(player) || rim) {
             Optional<Task> up = climb(body, "Climb to find another way");
             if (up.isPresent()) {
                 paced(tick);
                 cellsAside.until(lastFeet.asLong(), lastTick + 2400); // A dead end: do not step back down into it.
                 progress = stageLabel(stage) + ": no way on from here - " + up.get().label();
+                if (rim && tick - rimSaid >= 20) {
+                    rimSaid = tick;
+                    KindredMod.LOGGER.info("{} F-25c6q2: below its own rim, climbing out at {} - {}", player.getName().getString(),
+                            player.getBlockPos().toShortString(), up.get().label());
+                }
                 return up;
             }
         }
