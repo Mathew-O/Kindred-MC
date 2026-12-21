@@ -4665,6 +4665,11 @@ final class PortalRunCampaign {
         return new Task("native_goto", coords(target, Map.of("range", String.valueOf(range), "partial", String.valueOf(partial))), label);
     }
 
+    /** A walk that means to go through the portal at {@code portal}: its stand there free of the portal cost (F-25c6q1). */
+    static Task goInto(BlockPos portal, double range, String label) {
+        return new Task("native_goto", coords(portal, Map.of("range", String.valueOf(range), "partial", "false", "enter", "true")), label);
+    }
+
     /** The point {@code leg} blocks from {@code from} on the straight line to {@code to}. */
     static BlockPos legToward(BlockPos from, BlockPos to, int leg) {
         double dx = to.getX() - from.getX(), dy = to.getY() - from.getY(), dz = to.getZ() - from.getZ();
