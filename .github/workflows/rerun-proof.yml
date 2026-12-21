@@ -37,7 +37,7 @@ jobs:
           if [ "${{ matrix.shard }}" = 2 ]; then
             if [ "${{ github.run_attempt }}" = 1 ] || [ "$mode" = fail-always ]; then fail=1; fi
           fi
-          if [ $fail = 1 ]; then body='<testcase classname="x" name="t"><failure message="forced"/></testcase>'; else body='<testcase classname="x" name="t"/>'; fi
+          if [ $fail = 1 ]; then body='<testcase classname="shard${{ matrix.shard }}" name="t"><failure message="forced"/></testcase>'; else body="<testcase classname=\"shard${{ matrix.shard }}\" name=\"t\"/>"; fi
           printf '<testsuite name="shard-%s" tests="1" failures="%s">%s</testsuite>\n' "${{ matrix.shard }}" "$fail" "$body" > build/ci-shard/gametest-results.xml
           echo "attempt ${{ github.run_attempt }}" > build/ci-shard/attempt.txt
           cat build/ci-shard/gametest-results.xml
