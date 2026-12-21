@@ -548,7 +548,8 @@ final class StrongholdLeg {
             case DONE -> standBy(player);
             case HUNT -> shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy);
             case SEEK_FOOD -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy);
-            case GATHER_STONE -> overworld(player) ? shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy) : Optional.empty();
+            // Never by hand (F-25c6q): stone dug without a pickaxe drops nothing; the campaign makes one first.
+            case GATHER_STONE -> overworld(player) && p.pickaxeTier() > 0 ? shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy) : Optional.empty();
             case CRAFT -> campaign.craft(body, step.item());
             case ENTER_PORTAL -> enterPortal(body);
             case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");

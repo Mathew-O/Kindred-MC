@@ -342,21 +342,27 @@ public final class PortalRunPlanner {
         return 2 + Math.max(0, 2 - buckets) * 3.0;
     }
 
+    /**
+     * The opening's way to a first pickaxe, from nothing: logs, a table and a wooden pickaxe, or straight to a stone one
+     * with cobblestone in hand. Also the End trip's, with no pickaxe in the Overworld after a death over there (F-25c6q).
+     */
+    public static Step firstPickaxe(PortalRunSnapshot s, WorldFacts facts) {
+        // A worn-out or lost pickaxe with cobblestone already in hand goes straight back to stone. In hand: the corners
+        // set in its frame make no pickaxe (F-25c4ci).
+        if (s.cobble() >= 3) return craftAtTable(s, facts, "stone_pickaxe", 0, 2, Stage.WOOD);
+        boolean haveTable = s.tableNearby() || s.craftingTables() > 0;
+        int woodWanted = haveTable ? 6 : 12;
+        if (s.woodUnits() < woodWanted) {
+            return logs(facts, Math.max(1, (woodWanted - s.woodUnits() + 3) / 4), Stage.WOOD,
+                    haveTable ? "Gather logs for a wooden pickaxe" : "Gather logs for a table and a wooden pickaxe");
+        }
+        return craftAtTable(s, facts, "wooden_pickaxe", 3, 2, Stage.WOOD);
+    }
+
     private static Step primary(PortalRunSnapshot s, WorldFacts facts, PlanPreferences prefs) {
         WorldFacts.Method frame = frameMethod(s, facts);
         // Wood: a crafting table and a wooden pickaxe, with logs to spare for sticks and fuel.
-        if (s.pickaxeTier() <= 0) {
-            // A worn-out or lost pickaxe with cobblestone already in hand goes straight back to stone. In hand: the corners
-            // set in its frame make no pickaxe (F-25c4ci).
-            if (s.cobble() >= 3) return craftAtTable(s, facts, "stone_pickaxe", 0, 2, Stage.WOOD);
-            boolean haveTable = s.tableNearby() || s.craftingTables() > 0;
-            int woodWanted = haveTable ? 6 : 12;
-            if (s.woodUnits() < woodWanted) {
-                return logs(facts, Math.max(1, (woodWanted - s.woodUnits() + 3) / 4), Stage.WOOD,
-                        haveTable ? "Gather logs for a wooden pickaxe" : "Gather logs for a table and a wooden pickaxe");
-            }
-            return craftAtTable(s, facts, "wooden_pickaxe", 3, 2, Stage.WOOD);
-        }
+        if (s.pickaxeTier() <= 0) return firstPickaxe(s, facts);
         // Stone: cobblestone for a stone pickaxe, sword, furnace and portal corners.
         if (s.pickaxeTier() == 1) {
             // The trip's wood first, while among the trees, as players take a stack of logs before going down: the first

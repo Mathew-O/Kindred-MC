@@ -190,6 +190,8 @@ final class PortalRunCampaign {
     private boolean portalAdopted;
     private SurvivalGoal goal = SurvivalGoal.NETHER_PORTAL;
     /** The progress line's stage name while the leg past the portal runs; null for the portal's own. */
+    /** When the End trip's re-tooling (F-25c6q) was last logged: at most once a second. */
+    private long rearmSaid = Long.MIN_VALUE / 2;
     private String legLabel;
     private final StrongholdLeg stronghold = new StrongholdLeg(this);
     private BlockPos dropSite;
@@ -2993,7 +2995,13 @@ final class PortalRunCampaign {
         // upkeep below that follows its steps (workstations carried along, waiting for daylight to cut logs) applies.
         boolean legActive = endGoal() && stronghold.active(player);
         legLabel = legActive && stronghold.stage() != null ? "End: " + StrongholdLeg.label(stronghold.stage()) : null;
+        // On the way to the End with no pickaxe in the Overworld (its kit lost with a death over there, F-25c6q): the
+        // opening's own way to one (PortalRunPlanner.firstPickaxe), ahead of the leg, whose steps all wait on one.
+        List<PortalRunPlanner.Step> rearm = List.of();
         if (legActive) {
+            if (player.getWorld().getRegistryKey() == net.minecraft.world.World.OVERWORLD && snapshot.pickaxeTier() <= 0) {
+                rearm = List.of(PortalRunPlanner.firstPickaxe(snapshot, facts));
+            }
             steps.clear();
             steps.add(new PortalRunPlanner.Step(PortalRunPlanner.Action.DONE, "", 0, PortalRunPlanner.Stage.DONE, "On toward the End portal"));
         }
@@ -3362,6 +3370,18 @@ final class PortalRunCampaign {
         }
         // Past the lit portal, toward the End portal: the leg's own steps instead of the portal's.
         if (legActive) {
+            // No pickaxe: the opening's step to one first (F-25c6q), then the leg's own again.
+            for (PortalRunPlanner.Step step : rearm) {
+                Optional<Task> task = realize(step, snapshot, body, policy);
+                if (task.isEmpty() || setAside.getOrDefault(task.get(), Long.MIN_VALUE) > tick) continue;
+                progress = "End: " + (stronghold.stage() == null ? "on" : StrongholdLeg.label(stronghold.stage())) + ": no pickaxe, the opening's way to one - "
+                        + step.why() + " - " + task.get().label();
+                if (tick - rearmSaid >= 20) {
+                    rearmSaid = tick;
+                    KindredMod.LOGGER.info("{} on the End trip with no pickaxe in the Overworld: {} - {} (F-25c6q)", player.getName().getString(), step.why(), task.get().label());
+                }
+                return task;
+            }
             Optional<Task> leg = stronghold.next(body, snapshot, policy);
             if (leg.isPresent() && setAside.getOrDefault(leg.get(), Long.MIN_VALUE) <= tick) {
                 progress = stronghold.progress();
