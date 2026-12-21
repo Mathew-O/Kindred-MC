@@ -120,6 +120,93 @@ public final class NativeNightDigInGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /** How near the zombie stands in the guard case: within a strike. */
+    private static final double ZOMBIE_OFF = 1.5;
+    /** How long the guard case watches: long enough for the first turns of its choice, and some more. */
+    private static final int GUARD = 200;
+
+    /**
+     * In plain terms: the same night, but with a zombie right beside it as well as the skeletons: it deals with the zombie
+     * (fights it, backs off or takes cover) rather than start digging with a zombie striking at it.
+     *
+     * Technical: F-22c141's guard. STAGED as the case above (night, dirt only, open dirt ground, the two skeletons
+     * {@value #SKELETONS_OFF} off), with a zombie {@value #ZOMBIE_OFF} blocks north of it, in a helmet, its target the player.
+     * Passes if, within {@value #GUARD} ticks of the goal's start, a "fight back" step (defend's) is given, and no night
+     * dig-in step is given while the zombie is alive and within 3 blocks of it. Fails otherwise.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "nightDigInGuard", tickLimit = GUARD + 400)
+    public void caughtOutAtNightWithAZombieInReachAsWellItDealsWithTheZombieFirst(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        var server = context.getWorld().getServer();
+        var difficulty = server.getSaveProperties().getDifficulty();
+        FixtureGround.whenDone(context, () -> server.setDifficulty(difficulty, true));
+        BlockPos[] start = {null};
+        long[] started = {-1};
+        net.minecraft.entity.mob.ZombieEntity[] zombie = {null};
+        boolean[] defended = {false};
+        String[] digWithZombie = {null};
+        StringBuilder steps = new StringBuilder();
+        String[] lastStep = {""};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> {
+                    ground(context);
+                    f.runtime.createNative(f.source, "Caughtnear");
+                })
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    start[0] = context.getAbsolutePos(AT);
+                    player.refreshPositionAndAngles(start[0].getX() + 0.5, start[0].getY(), start[0].getZ() + 0.5, 0, 0);
+                    player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(start[0]), "Standing on its ground"))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    inventory.setStack(0, new ItemStack(Items.DIRT, 5));
+                    inventory.selectedSlot = 0;
+                    server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+                    context.getWorld().setWeather(12_000, 0, false, false);
+                    context.getWorld().setTimeOfDay(18_000);
+                    skeleton(context, player, SKELETONS_OFF);
+                    skeleton(context, player, -SKELETONS_OFF);
+                    var z = context.spawnEntity(EntityType.ZOMBIE,
+                            context.getRelative(new net.minecraft.util.math.Vec3d(player.getX(), player.getY(), player.getZ() - ZOMBIE_OFF)));
+                    z.equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+                    z.setPersistent();
+                    z.setTarget(player);
+                    zombie[0] = z;
+                    started[0] = context.getTick();
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    context.getWorld().setTimeOfDay(18_000);
+                    String step = f.runtime.goalStepForTest(f.id);
+                    String progress = f.runtime.panelBots(dev.kindred.core.Actor.console()).getFirst().goalProgress();
+                    if (step != null && !step.equals(lastStep[0])) {
+                        lastStep[0] = step;
+                        steps.append('@').append(context.getTick() - started[0]).append(' ').append(progress).append(", ");
+                    }
+                    defended[0] |= progress != null && progress.contains("fight back - ");
+                    boolean near = zombie[0].isAlive() && zombie[0].distanceTo(player) < 3;
+                    if (near && digWithZombie[0] == null && progress != null && progress.contains("shelter for the night - Dig in for the night"))
+                        digWithZombie[0] = String.format("@%d, the zombie %.1f off", context.getTick() - started[0], zombie[0].distanceTo(player));
+                    context.assertTrue(context.getTick() - started[0] >= GUARD, "The guard's time not yet spent");
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("Night dig-in guard (F-22c141): defended {}, dug in with the zombie in reach {}; its steps {}", defended[0], digWithZombie[0], steps);
+                    context.assertTrue(defended[0], "A fight-back step given (its steps " + steps + ")");
+                    context.assertTrue(digWithZombie[0] == null, "No dig-in with the zombie in reach: " + digWithZombie[0] + " (its steps " + steps + ")");
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
     /** Dirt {@link #DEPTH} deep under open air, {@link #REACH} every way from {@link #AT}: kept, and put back as the test ends. */
     private static void ground(TestContext context) {
         BlockPos low = new BlockPos(AT.getX() - REACH, AT.getY() - DEPTH, AT.getZ() - REACH);
