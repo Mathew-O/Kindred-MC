@@ -3416,8 +3416,8 @@ final class PortalRunCampaign {
             return wait;
         }
         // Underground with every way on refused (liquid below, holes all round): climb a step and look again. So too enclosed
-        // below its own rim (F-25c6q2): a pit, quarry or stair it dug, open to the sky, its floor walled all round at head
-        // height; there it is not "underground", and with every walk out refused it waited at the bottom.
+        // below its own rim (F-25c6q2): a pit, quarry or stair it dug, open to the sky, no walk from its feet leaving nine by
+        // nine by nine; there it is not "underground", and with every walk out refused it waited at the bottom.
         boolean rim = !underground(player) && enclosedBelowRim(player);
         if (underground(player) || rim) {
             Optional<Task> up = climb(body, "Climb to find another way");
@@ -5490,9 +5490,9 @@ final class PortalRunCampaign {
     }
 
     /**
-     * On a floor enclosed below its rim (F-25c6q2, {@link dev.kindred.core.route.Rim}): open sky over its head, and the floor
-     * at its feet's level, filled out to nine by nine, walled all round at head height with no step up or down off it. Read
-     * only when the goal's last resort is reached, never each tick: at most 81 cells and the blocks round them.
+     * Enclosed below its rim (F-25c6q2, {@link dev.kindred.core.route.Rim}): open sky over its head, and every stand a walk
+     * reaches from its feet inside nine by nine by nine. Read only when the goal's last resort is reached, never each tick:
+     * at most 729 stands and the blocks round them. Stateless, so its own climb's cuts keep it enclosed until the lip.
      */
     private static boolean enclosedBelowRim(ServerPlayerEntity player) {
         var world = player.getServerWorld();
@@ -5501,7 +5501,7 @@ final class PortalRunCampaign {
                 NativeNavigator.cell(feet), new dev.kindred.core.route.Rim.Ground() {
                     private boolean solid(int x, int y, int z) {
                         BlockState state = world.getBlockState(new BlockPos(x, y, z));
-                        return state.blocksMovement() && !state.isIn(BlockTags.LEAVES);
+                        return state.blocksMovement();
                     }
                     private boolean clear(int x, int y, int z) {
                         BlockState state = world.getBlockState(new BlockPos(x, y, z));
