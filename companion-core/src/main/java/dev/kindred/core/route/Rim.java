@@ -50,7 +50,15 @@ public final class Rim {
      * @param skyOpen open sky over its head
      */
     public static boolean enclosedBelowRim(boolean skyLight, boolean skyOpen, Cell feet, Ground ground) {
-        if (!skyLight || !skyOpen) return false;
+        return judge(skyLight, skyOpen, feet, ground) == Verdict.ENCLOSED;
+    }
+
+    /** What the fill found, for the last resort's diagnostic line (F-25c6q5): enclosed, or why not. */
+    public enum Verdict { ENCLOSED, NO_SKY, SPAN, DROP }
+
+    /** As {@link #enclosedBelowRim}, with the reason it is not. */
+    public static Verdict judge(boolean skyLight, boolean skyOpen, Cell feet, Ground ground) {
+        if (!skyLight || !skyOpen) return Verdict.NO_SKY;
         var seen = new HashSet<Long>();
         var open = new ArrayDeque<Cell>();
         open.add(feet);
@@ -73,16 +81,16 @@ public final class Rim {
                         if (ground.stand(x, y - d, z)) next = new Cell(x, y - d, z);
                         else if (ground.wall(x, y - d, z)) break;
                     }
-                    if (next == null) return false;
+                    if (next == null) return Verdict.DROP;
                 }
                 if (next == null || !seen.add(next.asLong())) continue;
                 minX = Math.min(minX, next.x()); maxX = Math.max(maxX, next.x());
                 minY = Math.min(minY, next.y()); maxY = Math.max(maxY, next.y());
                 minZ = Math.min(minZ, next.z()); maxZ = Math.max(maxZ, next.z());
-                if (maxX - minX + 1 > SPAN || maxY - minY + 1 > SPAN || maxZ - minZ + 1 > SPAN) return false;
+                if (maxX - minX + 1 > SPAN || maxY - minY + 1 > SPAN || maxZ - minZ + 1 > SPAN) return Verdict.SPAN;
                 open.add(next);
             }
         }
-        return true;
+        return Verdict.ENCLOSED;
     }
 }

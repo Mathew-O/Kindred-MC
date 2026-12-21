@@ -1361,6 +1361,7 @@ final class PortalRunCampaign {
     private boolean legRelocate;
     private net.minecraft.registry.RegistryKey<net.minecraft.world.World> legRelocateWorld;
     private long waitingLoggedFor = Long.MIN_VALUE; // F-25c4do: the spell whose "waiting" line was logged.
+    private long rimDiagnosedFor = Long.MIN_VALUE; // F-25c6q5: the spell whose last-resort diagnostic line was logged.
     private boolean lastActive;
     private int stuckLevel;
     private BlockPos relocate;
@@ -3445,7 +3446,9 @@ final class PortalRunCampaign {
         // Underground with every way on refused (liquid below, holes all round): climb a step and look again. So too enclosed
         // below its own rim (F-25c6q2): a pit, quarry or stair it dug, open to the sky, no walk from its feet leaving nine by
         // nine by nine; there it is not "underground", and with every walk out refused it waited at the bottom.
-        boolean rim = !underground(player) && enclosedBelowRim(player);
+        boolean below = underground(player);
+        var verdict = below ? null : rimVerdict(player);
+        boolean rim = verdict == dev.kindred.core.route.Rim.Verdict.ENCLOSED;
         String worldKey = player.getServerWorld().getRegistryKey().getValue().toString();
         Cell feetNow = cell(player.getBlockPos());
         if (rimClimbFrom != null && !rim) {
@@ -3461,8 +3464,18 @@ final class PortalRunCampaign {
             rimClimbFrom = null;
             rimClimbWorld = null;
         }
-        if (underground(player) || rim) {
-            Optional<Task> up = climb(body, "Climb to find another way");
+        Optional<Task> up = below || rim ? climb(body, "Climb to find another way") : Optional.empty();
+        if (stuckSpells != rimDiagnosedFor) {
+            // F-25c6q5 (diagnostic): once a spell, what the last resort read and asked, to tell an open walk-fill from no sky
+            // over its head from a climb refused.
+            rimDiagnosedFor = stuckSpells;
+            var world = player.getServerWorld();
+            KindredMod.LOGGER.info("{} F-25c6q5 (diagnostic): the last resort at {} spell {}: skyLight {}, skyOpen {}, underground {}, walk-fill {}, climb {}",
+                    player.getName().getString(), player.getBlockPos().toShortString(), stuckSpells, world.getDimension().hasSkyLight(),
+                    world.isSkyVisible(player.getBlockPos().up()), below, verdict == null ? "not read" : verdict,
+                    below || rim ? up.map(Task::label).orElse("refused") : "not asked");
+        }
+        if (below || rim) {
             if (up.isPresent()) {
                 paced(tick);
                 cellsAside.until(lastFeet.asLong(), lastTick + 2400); // A dead end: do not step back down into it.
@@ -5546,9 +5559,14 @@ final class PortalRunCampaign {
      * at most 729 stands and the blocks round them. Stateless, so its own climb's cuts keep it enclosed until the lip.
      */
     private static boolean enclosedBelowRim(ServerPlayerEntity player) {
+        return rimVerdict(player) == dev.kindred.core.route.Rim.Verdict.ENCLOSED;
+    }
+
+    /** {@link #enclosedBelowRim}, with the reason it is not (F-25c6q5's diagnostic line). */
+    private static dev.kindred.core.route.Rim.Verdict rimVerdict(ServerPlayerEntity player) {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        return dev.kindred.core.route.Rim.enclosedBelowRim(world.getDimension().hasSkyLight(), world.isSkyVisible(feet.up()),
+        return dev.kindred.core.route.Rim.judge(world.getDimension().hasSkyLight(), world.isSkyVisible(feet.up()),
                 NativeNavigator.cell(feet), new dev.kindred.core.route.Rim.Ground() {
                     private boolean solid(int x, int y, int z) {
                         BlockState state = world.getBlockState(new BlockPos(x, y, z));
