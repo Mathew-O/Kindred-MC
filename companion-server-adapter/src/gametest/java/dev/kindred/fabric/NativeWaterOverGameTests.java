@@ -35,8 +35,12 @@ import net.minecraft.util.math.Vec3d;
  * </ul>
  */
 public final class NativeWaterOverGameTests implements FabricGameTest {
-    /** The basin's depth and width. */
-    static final int DEEP = 25, WIDE = 7;
+    /**
+     * The basin's depth and width: wider than the climb's reach along under water ({@code Digger.UNDER_WATER_REACH}, 20)
+     * each way from the pocket, as the water over Echo was ("too wide to get out from under"). Staging correction: at 7
+     * wide, on main the climb went out from under it in three blocks, up its wall, and filled from the top.
+     */
+    static final int DEEP = 25, WIDE = 49;
     /** Ticks by which (a) must have filled its bucket and be out of the water with full air. */
     static final int FILL_BY = 2_400;
     /** Ticks (b) and (c) are watched for. */
@@ -77,7 +81,7 @@ public final class NativeWaterOverGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     BlockPos feet = feetAt[0] = f.player().getBlockPos().up(10).toImmutable();
-                    BlockPos low = feet.add(-6, -4, -6), high = feet.add(6, DEEP + 6, 6);
+                    BlockPos low = feet.add(-WIDE / 2 - 3, -4, -WIDE / 2 - 3), high = feet.add(WIDE / 2 + 3, DEEP + 6, WIDE / 2 + 3);
                     FixtureGround.keep(context, low, high);
                     int half = WIDE / 2;
                     for (BlockPos cell : BlockPos.iterate(low, high)) {
@@ -111,11 +115,13 @@ public final class NativeWaterOverGameTests implements FabricGameTest {
                     }
                     inventory.setStack(3, new ItemStack(Items.COBBLESTONE, 30));
                     inventory.setStack(4, new ItemStack(Items.IRON_INGOT, 2));
-                    inventory.setStack(5, new ItemStack(Items.BREAD, 16));
+                    if (which != Case.HURT) inventory.setStack(5, new ItemStack(Items.BREAD, 16));
                     player.equipStack(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
                     player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
                     player.setHealth(which == Case.HURT ? 9 : 20);
-                    player.getHungerManager().setFoodLevel(20);
+                    // (b): under half health, with no food and hungry: below 10 health with food in hand or full, it rests to
+                    // heal before anything, and so never climbs at all.
+                    player.getHungerManager().setFoodLevel(which == Case.HURT ? 6 : 20);
                     player.setAir(player.getMaxAir());
                     player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0, 10);
                     player.setVelocity(Vec3d.ZERO);
@@ -141,7 +147,7 @@ public final class NativeWaterOverGameTests implements FabricGameTest {
                     }
                     staged[0] |= switch (which) {
                         case FETCH -> progress.contains("Climb toward the surface for water");
-                        case HURT -> progress.contains("Fill a bucket with water");
+                        case HURT -> progress.contains("Climb toward the surface");
                         case LOGS -> progress.contains(PortalRunPlanner.RESERVE_WHY);
                     };
                     outFromUnder[0] |= progress.contains("out from under the water");
