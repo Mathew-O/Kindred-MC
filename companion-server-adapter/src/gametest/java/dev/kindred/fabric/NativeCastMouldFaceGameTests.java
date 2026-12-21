@@ -38,12 +38,13 @@ public final class NativeCastMouldFaceGameTests implements FabricGameTest {
      * would put the block its water rests against; it knocks the rail out, puts its block there and pours the next obsidian.
      *
      * Technical: F-25c4dv, from Sol-36620 (e40a32r, 8675309). STAGED: open ground on a stone floor; the frame along east, facing
-     * north, its bottom corners cobblestone and six of its ten obsidian cast (the bottom two, and the lowest two of each side), so
-     * the next cell is the first side's third, three over the floor; cobblestone moulds behind the cast cells and behind the next
-     * cell; behind the cell over it, where the water goes, a rail on that mould; nothing else round the water cell; the frame
-     * taken as the player's own; the cast route's kit; daylight held; the player in the row in front, before the next cell, its
-     * mould cells in reach. Fails if within {@value #BUDGET}
-     * ticks the next cell is not obsidian, or if the frame site is given up.
+     * north, its bottom corners cobblestone and four of its ten obsidian cast (the bottom two, and the lowest of each side), so the
+     * next cell is the first side's second, two over the floor; cobblestone moulds behind the cast cells and the cell over each, as
+     * its casts left them; behind the side's fourth cell, where the third's water goes, a rail on the rock under it; nothing else
+     * round that water cell; the frame taken as the player's own; the cast route's kit; daylight held; the player in the row in
+     * front, before the next cell. Fails if within {@value #BUDGET} ticks the side's third cell is not obsidian, or if the frame
+     * site is given up. Staged a cell before the third, while the cell under that mould is still open: once the side below it is
+     * cast, that mould cell is out of sight from the floor, and nothing clears it from there (its evidence).
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "castMouldRail", tickLimit = BUDGET + 400)
     public void aRailInTheMouldCellBehindTheWaterItClearsItAndCasts(TestContext context) {
@@ -54,8 +55,8 @@ public final class NativeCastMouldFaceGameTests implements FabricGameTest {
      * In plain terms: the same frame in the crown of a tree, leaves all round the cell its water goes in: it cuts the leaf behind
      * that cell, puts its block there and pours.
      *
-     * Technical: F-25c4dv, from Kindred-47460 and -51120 (e40a32r, 303). STAGED as the test above, the water cell's behind, top
-     * and outer side persistent birch leaves in place of the rail. Fails and passes as above.
+     * Technical: F-25c4dv, from Kindred-47460 and -51120 (e40a32r, 303). STAGED as the test above, that water cell's behind, top
+     * and outer side persistent birch leaves in place of the rail and its rock. Fails and passes as above.
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "castMouldLeaves", tickLimit = BUDGET + 400)
     public void leavesRoundTheWaterCellItCutsTheMouldCellAndCasts(TestContext context) {
@@ -68,7 +69,7 @@ public final class NativeCastMouldFaceGameTests implements FabricGameTest {
         BlockPos stand = o.add(0, 0, 2);
         var site = new PortalRunCampaign.PortalSite(o.add(-1, 0, 0), Direction.EAST, Direction.NORTH, stand);
         BlockPos next = site.at(0, 3), water = site.at(0, 4), start = site.front(0, 0);
-        int[][] cast = {{1, 0}, {2, 0}, {0, 1}, {3, 1}, {0, 2}, {3, 2}};
+        int[][] cast = {{1, 0}, {2, 0}, {0, 1}, {3, 1}};
         int[] watched = new int[1];
         String[] verdict = {null};
         StringBuilder seen = new StringBuilder();
@@ -101,6 +102,8 @@ public final class NativeCastMouldFaceGameTests implements FabricGameTest {
                         world.setBlockState(water.up(), leaf);
                         world.setBlockState(water.offset(site.along().getOpposite()), leaf);
                     } else {
+                        // The rail on the rock under it, as on the mineshaft's floor.
+                        world.setBlockState(behind.down(), Blocks.STONE.getDefaultState());
                         world.setBlockState(behind, Blocks.RAIL.getDefaultState());
                     }
                     var player = f.player();
