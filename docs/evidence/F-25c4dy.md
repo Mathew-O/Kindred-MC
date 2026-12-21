@@ -3,7 +3,7 @@
 Date: 2026-12-21
 Agent / branch: Claude, Session B (claude/f25c4dy-told-portal-1221), at the lead's word; from the Nether-ladder comms diagnosis
 Build: this branch on main `b12e04f3`
-Status: in progress. The criteria below were committed before any code.
+Status: implemented; fixture bars met from committed heads; the corpus gate pending. The criteria were committed before any code (`c0f59f9a`, `b2e7dd3d`).
 
 ## Why
 
@@ -51,3 +51,46 @@ Fixture `NativeToldPortalGameTests`. Staged, and named in the evidence: the grou
 - classes ×3: the portal-campaign, cast, told-lava, trees and team-division classes;
 - `./gradlew build`;
 - one corpus gate on the head.
+
+## Implementation (`c512fa51`)
+
+- **core `team.TeamNotes` (new, pure):**
+  - The team's note of a place, per world: {place, key, by, name, tick}.
+  - `put` changes nothing for the same place.
+  - `drop` (a teammate there found it gone) and `dropOwn` (its finder saw it out) act only while the note is still of that place, so a stale place never drops a newer note.
+  - `TeamNotesTest`, 4 of 4: a drop for the note's place removes it; one for another place leaves it; a newer note isn't dropped by a stale place; the same place again changes nothing; only its finder drops it as its own; worlds are apart.
+- **adapter `PlayerRuntime.teamPortalNote`,** each body's turn, beside `tellOfTrees` and `tellOfLava`:
+  - writes its own lit portal (`portalBegun` and `litPortal`) to the note, in memory only;
+  - drops it when the finder, there, sees it unlit (`dropOwn`), or when a teammate came and found none (`takeToldPortalUnlit`);
+  - gives the note as a heading (`toldOfPortal`) to exactly whom `tellOfLava` tells: own AI players with a goal, alive, none in a match.
+  - The note outlives the finder's death and its trip to the Nether, which was 101's case. A restart forgets it.
+- **adapter `PortalRunCampaign`:**
+  - `toldOfPortal` takes the heading only with no portal of its own begun and none taken up (`portalSite == null`), so never over obsidian of its own in a frame. Past 256 blocks across, it makes its own and says so once.
+  - `toldPortal`, before `MAKE_OBSIDIAN`, `BUILD_PORTAL` and `CAST_PORTAL`, walks a leg at a time. It takes the portal up (`adoptPortal`) only on its own sight of it lit: within 24 blocks, loaded, and a line from its eyes meeting the portal block first.
+  - It sets the heading aside on a refused or gainless walk, after two minutes with no ground gained, when it is there and sees it out, or when it is there with none in sight for 10 seconds. The last two also drop the team's note.
+  - The marker, on the walk only and at most once a second: `{} walks to the portal {} told it of at {}, {} blocks off (F-25c4dy)`.
+- **Adoption over the last 48 blocks:** once the walk brings it within `TEAM_RANGE`, the run's existing division (`divideTheRun`) may take the portal up before its own sight does. That is the existing rule; in the fixture's runs it is how TOLD often ended. Both read only what is near.
+
+## The counts toward the bar (from committed heads, 2026-12-21)
+
+| Run | Head | FAR | HALF_BUILT | BROKEN | TOLD |
+| --- | --- | --- | --- | --- | --- |
+| main ×10 | `f122508e` (main `b12e04f3` plus the fixture only) | 10/10 pass | 10/10 pass | 10/10 pass | **0/10 pass** (fails 10) |
+| branch ×20 | `c512fa51` | 20/20 | 20/20 | 20/20 | 20/20 |
+
+**The related classes ×3 on `c512fa51`** (22 classes, 159 tests: the cast ×10 classes, portal ×4, obsidian ×2, team ×3, told lava, trees and portal):
+- passes 1 and 2: 159/159;
+- pass 3: 158/159. `NativeToldLavaGameTests.toldWhereATeammateFilledItsBucketAPlayerShortOfLavaWalksThereNotMinesBlind` failed with "Walker mined blind for lava (1 steps) before its lava", in the full concurrent batch.
+- That class alone, ×10 on main (`f122508e`) and ×10 on the branch: 40/40 cases pass on each side.
+- Each fixture has its own `PlayerRuntime`, so its own team note, and the told-lava scene lights no portal. Nothing in this change reaches it.
+
+## Preliminary counts (from the working tree; not toward the bar)
+
+The first counts ran from the working tree, before any of the fixture or code was committed. They are kept here only as preliminary:
+
+- **First ×20,** fixture sha256 prefix `79e91dc2` (= `54da1c48`'s fixture, the old check):
+  - main ×10: TOLD fails 10, HALF_BUILT fails 4.
+  - branch ×20: TOLD 14/20, HALF_BUILT 13/20.
+  - Each failure was the check reading the goal's progress text, which its last line overwrites. In each, the told portal had been walked to and taken up, or its own frame lit.
+- **Second ×20,** fixture prefix `18fb04b0` (= `f122508e`'s, the corrected check), code before `TeamNotes` moved to core: main ×10 TOLD fails 10, guards 10/10; branch ×20 all 20/20.
+- **The correction (`f122508e`) is its own commit,** with its reason. The meaning is unchanged: the told portal is adopted, and a frame of its own begun is never abandoned. Only how "done" is read changed: from the progress line to the campaign's own state (`portalAdopted` or `portalBegun`, and `litPortal`).
