@@ -189,6 +189,15 @@ final class PortalRunCampaign {
     private PortalRunPlanner.Team team = PortalRunPlanner.Team.ALONE;
     private boolean portalAdopted;
     private SurvivalGoal goal = SurvivalGoal.NETHER_PORTAL;
+    /** When the climb out from below its own rim (F-25c6q2) was last logged: at most once a second. */
+    private long rimSaid = Long.MIN_VALUE / 2;
+    /**
+     * Where its last climb from below its own rim (F-25c6q2) was asked for, and in which world; null when none is under way.
+     * Read only at the last resort: found open there from within its box, the climb has opened the way, and the walks
+     * refused from inside it are forgotten, once.
+     */
+    private Cell rimClimbFrom;
+    private String rimClimbWorld;
     /** The progress line's stage name while the leg past the portal runs; null for the portal's own. */
     /** When the End trip's re-tooling (F-25c6q) was last logged: at most once a second. */
     private long rearmSaid = Long.MIN_VALUE / 2;
@@ -3433,13 +3442,40 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": nothing to do before daylight - " + wait.get().label();
             return wait;
         }
-        // Underground with every way on refused (liquid below, holes all round): climb a step and look again.
-        if (underground(player)) {
+        // Underground with every way on refused (liquid below, holes all round): climb a step and look again. So too enclosed
+        // below its own rim (F-25c6q2): a pit, quarry or stair it dug, open to the sky, no walk from its feet leaving nine by
+        // nine by nine; there it is not "underground", and with every walk out refused it waited at the bottom.
+        boolean rim = !underground(player) && enclosedBelowRim(player);
+        String worldKey = player.getServerWorld().getRegistryKey().getValue().toString();
+        Cell feetNow = cell(player.getBlockPos());
+        if (rimClimbFrom != null && !rim) {
+            // Its climb out from below its own rim has opened the way (the walk-fill turned open), or it is elsewhere now.
+            // Opened: the walks refused from inside the pit were refused against ground its own cuts have since changed, and
+            // would hold the way aside for as long as it stood within eight of where they failed. Forgotten once, their
+            // failure counts kept; the next pass asks the walk again.
+            if (rimClimbWorld.equals(worldKey) && dev.kindred.core.route.Rim.inBox(rimClimbFrom, feetNow) && !underground(player)) {
+                int forgotten = cellsAside.forgetFrom(from -> dev.kindred.core.route.Rim.inBox(feetNow, from));
+                KindredMod.LOGGER.info("{} F-25c6q2: refusals from inside its pit forgotten ({}), its own cuts changed the way, at {}",
+                        player.getName().getString(), forgotten, player.getBlockPos().toShortString());
+            }
+            rimClimbFrom = null;
+            rimClimbWorld = null;
+        }
+        if (underground(player) || rim) {
             Optional<Task> up = climb(body, "Climb to find another way");
             if (up.isPresent()) {
                 paced(tick);
                 cellsAside.until(lastFeet.asLong(), lastTick + 2400); // A dead end: do not step back down into it.
                 progress = stageLabel(stage) + ": no way on from here - " + up.get().label();
+                if (rim && rimClimbFrom == null) {
+                    rimClimbFrom = feetNow;
+                    rimClimbWorld = worldKey;
+                }
+                if (rim && tick - rimSaid >= 20) {
+                    rimSaid = tick;
+                    KindredMod.LOGGER.info("{} F-25c6q2: below its own rim, climbing out at {} - {}", player.getName().getString(),
+                            player.getBlockPos().toShortString(), up.get().label());
+                }
                 return up;
             }
         }
@@ -5502,6 +5538,29 @@ final class PortalRunCampaign {
                 feet.toShortString(), path.nodes().size(), path.expanded(), end.toShortString(), path.complete() ? "" : ", incomplete",
                 anchor.toShortString(), down ? "climbs on" : "looks");
         return down;
+    }
+
+    /**
+     * Enclosed below its rim (F-25c6q2, {@link dev.kindred.core.route.Rim}): open sky over its head, and every stand a walk
+     * reaches from its feet inside nine by nine by nine. Read only when the goal's last resort is reached, never each tick:
+     * at most 729 stands and the blocks round them. Stateless, so its own climb's cuts keep it enclosed until the lip.
+     */
+    private static boolean enclosedBelowRim(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        return dev.kindred.core.route.Rim.enclosedBelowRim(world.getDimension().hasSkyLight(), world.isSkyVisible(feet.up()),
+                NativeNavigator.cell(feet), new dev.kindred.core.route.Rim.Ground() {
+                    private boolean solid(int x, int y, int z) {
+                        BlockState state = world.getBlockState(new BlockPos(x, y, z));
+                        return state.blocksMovement();
+                    }
+                    private boolean clear(int x, int y, int z) {
+                        BlockState state = world.getBlockState(new BlockPos(x, y, z));
+                        return !state.blocksMovement() && state.getFluidState().isEmpty();
+                    }
+                    @Override public boolean wall(int x, int y, int z) { return solid(x, y, z); }
+                    @Override public boolean stand(int x, int y, int z) { return solid(x, y - 1, z) && clear(x, y, z) && clear(x, y + 1, z); }
+                });
     }
 
     static boolean underground(ServerPlayerEntity player) {
