@@ -23,7 +23,7 @@ import net.minecraft.world.World;
  * lost ("cannot make stone_pickaxe ... not the makings") and spent the rest of the run on "Gather 48 blocks for the Nether
  * trip - Dig for stone" by hand, never through again. STAGED, the condition and not the failure: a respawn after a Nether
  * death, so an empty inventory but for bread (the fixture is about tools, not food), blaze rods still short, the lit portal
- * it made adopted as its own (remembered), and trees and stone in reach on a raised platform of stone under grass. Passes
+ * it made adopted as its own (remembered), and trees and stone in reach on a raised platform, sixteen of stone under grass. Passes
  * when it is in the Nether, through that portal.
  */
 public final class NativeRearmAfterDeathGameTests implements FabricGameTest {
@@ -56,22 +56,24 @@ public final class NativeRearmAfterDeathGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
-                    // A platform raised clear of the flat world's thin floor: six of stone, grass on top, air above.
-                    FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-2, 1, -2)), context.getAbsolutePos(new BlockPos(24, 16, 14)));
+                    // A platform raised clear of the flat world's thin floor: sixteen of stone, grass on top, air above. Sixteen, not six:
+                    // on six the trip's 48 blocks, mined down a shaft, ran out at the flat world under it 1 to 2 short (F-25c6q1's x20,
+                    // runs fix-3/1, fix-4/2, fix-4/4), a failure of the staging, where real ground has about sixty layers.
+                    FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-2, 1, -2)), context.getAbsolutePos(new BlockPos(24, 26, 14)));
                     for (int x = -2; x <= 24; x++) for (int z = -2; z <= 14; z++) {
-                        for (int y = 1; y <= 6; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.STONE.getDefaultState());
-                        world.setBlockState(context.getAbsolutePos(new BlockPos(x, 7, z)), Blocks.GRASS_BLOCK.getDefaultState());
-                        for (int y = 8; y <= 16; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
+                        for (int y = 1; y <= 16; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.STONE.getDefaultState());
+                        world.setBlockState(context.getAbsolutePos(new BlockPos(x, 17, z)), Blocks.GRASS_BLOCK.getDefaultState());
+                        for (int y = 18; y <= 26; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
                     }
                     // Three oaks within a few steps: trunks four high, a cap of leaves.
-                    for (BlockPos trunk : new BlockPos[]{new BlockPos(8, 8, 2), new BlockPos(8, 8, 10), new BlockPos(12, 8, 6)}) {
+                    for (BlockPos trunk : new BlockPos[]{new BlockPos(8, 18, 2), new BlockPos(8, 18, 10), new BlockPos(12, 18, 6)}) {
                         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = 3; dy <= 4; dy++) {
                             world.setBlockState(context.getAbsolutePos(trunk.add(dx, dy, dz)), Blocks.OAK_LEAVES.getDefaultState());
                         }
                         for (int dy = 0; dy < 4; dy++) world.setBlockState(context.getAbsolutePos(trunk.up(dy)), Blocks.OAK_LOG.getDefaultState());
                     }
                     // Its own portal, lit, at the platform's east end: the frame along z, as the deep-portal fixture's.
-                    BlockPos base = frame[0] = context.getAbsolutePos(new BlockPos(20, 8, 4));
+                    BlockPos base = frame[0] = context.getAbsolutePos(new BlockPos(20, 18, 4));
                     for (int a = 0; a <= 3; a++) {
                         world.setBlockState(base.south(a), Blocks.OBSIDIAN.getDefaultState());
                         world.setBlockState(base.south(a).up(4), Blocks.OBSIDIAN.getDefaultState());
@@ -88,7 +90,7 @@ public final class NativeRearmAfterDeathGameTests implements FabricGameTest {
                     world.setTimeOfDay(1000);
                     // As it respawned: its kit lost over there, bread so that food is not what this tests.
                     var player = f.player();
-                    BlockPos stand = context.getAbsolutePos(new BlockPos(2, 8, 6));
+                    BlockPos stand = context.getAbsolutePos(new BlockPos(2, 18, 6));
                     player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, -90, 0);
                     player.setVelocity(Vec3d.ZERO);
                     player.getInventory().clear();
