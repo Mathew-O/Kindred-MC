@@ -79,8 +79,25 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherLavaBurn", tickLimit = 3000)
     public void alightOutOfTheLavaOnLowHealthInTheNetherItEatsAndOutlastsTheFire(TestContext context) {
-        burn(context, "Lavaburn", LOW_HEALTH, true);
+        burn(context, "Lavaburn", LOW_HEALTH, true, false);
     }
+
+    /**
+     * F-25c6n5, cover while alight, STAGED (for F-25c6i3): as the burn case on {@value #COVER_HEALTH} health, with a blaze
+     * {@value #BLAZE_OFF} blocks east and one up in clear sight, after it (its target set, its AI off so it neither moves nor
+     * shoots). Badly hurt with a shooter after it, the player takes cover behind a block of its own; the blaze within six,
+     * no meal is offered. Alight out of the lava, that cover is not cancelled as a hazard. Fails if no "Take cover from
+     * blaze" block goes down within {@value #BURN_WATCH} ticks, or one is cancelled.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherLavaBurnCover", tickLimit = 3000)
+    public void alightOutOfTheLavaWithABlazeInSightItsCoverIsNotCancelled(TestContext context) {
+        burn(context, "Lavacover", COVER_HEALTH, true, true);
+    }
+
+    /** The cover case's health: under the 6 at which the campaign takes cover from a shooter. */
+    static final float COVER_HEALTH = 5;
+    /** The cover case's blaze, blocks east of the feet. */
+    static final int BLAZE_OFF = 3;
 
     /**
      * F-25c6n5, the burn with nothing to eat, STAGED: as the case above on {@value #NO_FOOD_HEALTH} health (enough to
@@ -89,13 +106,13 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherLavaBurnNoFood", tickLimit = 3000)
     public void alightOutOfTheLavaWithNothingToEatItSaysSoOnceAndStepsAsideNever(TestContext context) {
-        burn(context, "Lavabare", NO_FOOD_HEALTH, false);
+        burn(context, "Lavabare", NO_FOOD_HEALTH, false, false);
     }
 
     /** The no-food case's health: over the fire's 15, within its margin of two. */
     static final float NO_FOOD_HEALTH = 16;
 
-    private static void burn(TestContext context, String name, float health, boolean food) {
+    private static void burn(TestContext context, String name, float health, boolean food, boolean blaze) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> steps = watch(context, name);
         long[] set = {-1};
@@ -141,6 +158,17 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(17);
                     player.getHungerManager().setSaturationLevel(0);
                     player.setFireTicks(FIRE_TICKS);
+                    if (blaze) {
+                        var nether = player.getServerWorld();
+                        var mob = new net.minecraft.entity.mob.BlazeEntity(net.minecraft.entity.EntityType.BLAZE, nether);
+                        mob.refreshPositionAndAngles(stand[0].getX() + 0.5 + BLAZE_OFF, stand[0].getY() + 1, stand[0].getZ() + 0.5, 90, 0);
+                        mob.setAiDisabled(true);
+                        mob.setNoGravity(true);
+                        mob.setPersistent();
+                        context.assertTrue(nether.spawnEntity(mob), "Blaze set");
+                        mob.setTarget(player);
+                        FixtureGround.whenDone(context, mob::discard);
+                    }
                     set[0] = context.getTick();
                     context.runAtEveryTick(() -> {
                         var pl = f.player();
@@ -150,6 +178,19 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var pl = f.player();
                     boolean died = steps.stream().anyMatch(l -> l.startsWith(name + " died at "));
+                    if (blaze) {
+                        long covered = steps.stream().filter(l -> l.contains(name + " native_place COMPLETED") && l.contains("[Take cover from blaze")).count();
+                        long cancelled = steps.stream().filter(l -> l.contains(name + " native_place CANCELLED") && l.contains("[Take cover from blaze")).count();
+                        if (covered == 0 && cancelled == 0 && !died && context.getTick() - set[0] < BURN_WATCH) throw new net.minecraft.test.GameTestException("Watching for cover");
+                        if (!logged[0]) KindredMod.LOGGER.info("Nether lava burn cover ({}): cover placed {}, cancelled {}, died {}, {} ticks in",
+                                name, covered, cancelled, died, context.getTick() - set[0]);
+                        logged[0] = true;
+                        context.assertTrue(cancelled == 0, GameTestMessages.cap(name + "'s cover from the blaze was cancelled while alight: "
+                                + steps.stream().filter(l -> l.contains("Take cover") || l.contains("CANCELLED")).toList()));
+                        context.assertTrue(covered >= 1, GameTestMessages.cap(name + " took no cover from the blaze: " + steps));
+                        f.runtime.stop();
+                        return;
+                    }
                     if (!died && context.getTick() - set[0] < BURN_WATCH) throw new net.minecraft.test.GameTestException("Watching the burn");
                     long ate = steps.stream().filter(l -> l.contains(name + " native_eat COMPLETED")).count();
                     long retreats = steps.stream().filter(l -> l.contains(name + " native_retreat COMPLETED")).count();

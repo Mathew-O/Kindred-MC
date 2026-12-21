@@ -2998,6 +2998,16 @@ final class PlayerRuntime {
      * Alight and nothing more: on fire, out of lava, with nothing at its feet or under them that burns or hurts (F-25c6n5).
      * Its own state only.
      */
+    /** How far off a ranged shooter it can see keeps its cover from being cancelled while alight (F-25c6n5). */
+    static final double SHOOTER_SIGHT = 32;
+
+    /** A blaze, ghast or other ranged shooter within {@link #SHOOTER_SIGHT} that it has a clear line to: one it sees. */
+    static boolean shooterSeen(ServerPlayerEntity player) {
+        return !player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, player.getBoundingBox().expand(SHOOTER_SIGHT),
+                mob -> mob.isAlive() && (mob instanceof net.minecraft.entity.mob.BlazeEntity || mob instanceof net.minecraft.entity.mob.GhastEntity
+                        || mob instanceof net.minecraft.entity.ai.RangedAttackMob) && player.canSee(mob)).isEmpty();
+    }
+
     /** Health beyond the fire's one a second that it keeps to spare before it eats, alight (F-25c6n5). */
     static final int ALIGHT_MARGIN = 2;
 
@@ -8256,6 +8266,11 @@ final class PlayerRuntime {
                         && !body.entity().isInLava();
         // Nor a meal while alight and nothing more: the fire burns on through a step aside, and the meal outlasts it (F-25c6n5).
         boolean eatingAlight = ("native_eat".equals(entry.skillId) || "native_swap".equals(entry.skillId)) && alightOnly(body.entity());
+        // Nor cover going down against a ranged shooter it sees, while alight and nothing more (F-25c6n5, for F-25c6i3): a block
+        // between it and the blaze does what a step aside cannot, and cancelled, the next fireball found it in the open.
+        boolean coveringAlight = entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith("Take cover from")
+                && !entry.activeCampaignTask.label().startsWith("Take cover from creeper") && alightOnly(body.entity())
+                && shooterSeen(body.entity());
                 // A long fall to break with water ends whatever else it was doing (E-07d).
         boolean breakFall = clutchSlot(body.entity()) >= 0 && !"native_clutch".equals(entry.skillId);
         // A spell of hazard ends on the first tick none of the interrupt's triggers holds (F-25c6d's diagnostic).
@@ -8264,7 +8279,7 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} hazard spell over at {} after {} ticks, {} task(s) cancelled", entry.data.displayName(),
                     body.entity().getBlockPos().toShortString(), server.getTicks() - entry.hazardSpellTick, entry.hazardSpellCancels);
         }
-        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight || creeperThreat && !handlingCreeper || breakFall)
+        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight || creeperThreat && !handlingCreeper || breakFall)
                 && !"native_retreat".equals(entry.skillId) && !"native_lava_escape".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)
                 && !escapingWater) {
             if (!entry.hazardSpellLogged) {
