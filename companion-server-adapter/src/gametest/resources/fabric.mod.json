@@ -318,7 +318,8 @@
       "dev.kindred.fabric.NativeStairLandingGameTests",
       "dev.kindred.fabric.NativeFoodFuelFactsGameTests",
       "dev.kindred.fabric.NativeStrongholdRoomSeenGameTests",
-      "dev.kindred.fabric.NativeRetreatHeadwayGameTests"
+      "dev.kindred.fabric.NativeRetreatHeadwayGameTests",
+      "dev.kindred.fabric.NativeHungryCrossingGameTests"
     ]
   },
   "depends": {
