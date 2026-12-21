@@ -1,0 +1,62 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 8675309,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 18.143,
+  "items": {"windows": 14409, "gained": 9806, "paid": 9806, "lapsed": 374, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 119.1, "snapshotMicrosMax": 21582.9, "tagMicrosMean": 124.2, "tagMicrosMax": 8230.9, "bySource": {"container.take:furnace": 67, "pickup:class_1428.method_6007": 3, "pickup:class_2248.method_36993": 7990, "pickup:class_3222.method_7329": 1254, "pickup:class_52.method_331": 52, "screen:class_1714": 101, "screen:class_1723": 630, "use:item": 83}, "dropsByOrigin": {"class_1428.method_6007": 876, "class_1540.method_5773": 3, "class_2248.method_36993": 8033, "class_3222.method_7329": 184, "class_52.method_331": 78}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 13.67, "tickMsWorst": 615.04, "tickMsWorstAt": 5838, "ticksOver50ms": 500, "ticksOver200ms": 13, "heapMbMax": 1052, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 820, "stone_tools": 3280, "iron_ingot": 10980, "iron_pickaxe": 19440, "obsidian": 130085, "portal_lit": 130981},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 88420, "x": -55, "y": -54, "z": -5, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 3893,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 1,
+      "bridgeSeconds": 0.5
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 980, "stone_tools": 3940, "iron_ingot": 31040, "iron_pickaxe": 55140},
+      "deaths": [
+        {"tick": 6910, "cause": "Sol was blown up by Creeper", "x": 14, "y": 37, "z": 100, "light": 0, "timeOfDay": 7072, "dimension": "minecraft:overworld", "hunger": 19, "underSky": false, "stage": "Iron: outmatched - Hole up: back into the passage", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 2684,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 720, "stone_tools": 2680, "iron_ingot": 8680, "iron_pickaxe": 24540, "obsidian": 67991, "portal_lit": 70384},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 3548,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 2,
+      "bridgeSeconds": 1.0
+    }
+  }
+}

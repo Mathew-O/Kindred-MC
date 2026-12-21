@@ -1,0 +1,66 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 20261030,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.000,
+  "items": {"windows": 14409, "gained": 6657, "paid": 6657, "lapsed": 421, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 116.9, "snapshotMicrosMax": 8216.5, "tagMicrosMean": 137.1, "tagMicrosMax": 12248.4, "bySource": {"container.take:furnace": 78, "pickup:class_1308.method_6099": 1, "pickup:class_2248.method_36993": 5745, "pickup:class_3222.method_7329": 466, "pickup:class_52.method_331": 50, "screen:class_1714": 61, "screen:class_1723": 605, "use:item": 72}, "dropsByOrigin": {"class_1308.method_6099": 2, "class_1428.method_6007": 132, "class_1540.method_5773": 19, "class_2248.method_36993": 5739, "class_3222.method_7329": 186, "class_4019.method_18289": 6, "class_4019.method_18291": 27, "class_52.method_331": 283}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 15.17, "tickMsWorst": 1538.50, "tickMsWorstAt": 79025, "ticksOver50ms": 791, "ticksOver200ms": 21, "heapMbMax": 914, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 400, "stone_tools": 2260, "iron_ingot": 12480, "iron_pickaxe": 23880, "obsidian": 50187, "portal_lit": 79024},
+      "deaths": [
+        {"tick": 271070, "cause": "Kindred suffocated in a wall", "x": 26, "y": 86, "z": 12, "light": 0, "timeOfDay": 7232, "dimension": "minecraft:overworld", "hunger": 0, "underSky": false, "stage": "End: Prepare: stuck in a wall - Dig out of the wall at 25, 87, 12", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 55240, "x": 153, "y": 79, "z": -38, "attempt": 1}, {"tick": 59260, "x": 152, "y": 79, "z": -38, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 8589,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.4
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 540, "stone_tools": 2060, "iron_ingot": 13800, "iron_pickaxe": 29220},
+      "deaths": [
+        {"tick": 49383, "cause": "Sol was slain by Wolf", "x": 112, "y": 78, "z": -125, "light": 15, "timeOfDay": 1545, "dimension": "minecraft:overworld", "hunger": 12, "underSky": true, "stage": "Iron: hurt and out of food - Explore south for animals", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 80868, "cause": "Sol was slain by Zombie", "x": 80, "y": 82, "z": 8, "light": 7, "timeOfDay": 9030, "dimension": "minecraft:overworld", "hunger": 14, "underSky": false, "stage": "Done: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 86091, "cause": "Sol was slain by Zombie", "x": -9, "y": 118, "z": -11, "light": 0, "timeOfDay": 14253, "dimension": "minecraft:overworld", "hunger": 15, "underSky": false, "stage": "End: Prepare: fight back - Back off from zombie", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 3123,
+      "chunkMinutes": 69345.6,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 10760, "stone_tools": 12100, "iron_ingot": 21280, "iron_pickaxe": 46600},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 4614,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    }
+  }
+}
