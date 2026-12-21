@@ -5601,6 +5601,19 @@ final class PortalRunCampaign {
     private long wayUpPassNanos;
     private final long[] wayUpCosts = new long[512];
     private int wayUpPasses;
+    /**
+     * F-25c6q5: where this gather began, in its own memory (not the world's heightmap, which in an open pit it dug is the
+     * pit's floor): set only when a gather starts afresh, none for ten seconds or another world.
+     */
+    private void noteGatherStart(ServerPlayerEntity player) {
+        String worldKey = player.getServerWorld().getRegistryKey().getValue().toString();
+        if (gatherStartY == null || lastTick - gatherLastTick > 200 || !worldKey.equals(gatherStartWorld)) {
+            gatherStartY = player.getBlockY();
+            gatherStartWorld = worldKey;
+        }
+        gatherLastTick = lastTick;
+    }
+
     /** F-25c6q5: where this stone gather began (its feet's Y), in which world, and when it last gathered. */
     private Integer gatherStartY;
     private String gatherStartWorld;
@@ -5616,18 +5629,8 @@ final class PortalRunCampaign {
      */
     private Optional<Task> gatherStone(NativePlayerBody body, int radius) {
         var player = body.entity();
-        // Where this gather began, in its own memory (not the world's heightmap, which in an open pit it dug is the pit's
-        // floor): set when a gather starts afresh (none for ten seconds, or another world), raised to any higher stand it
-        // gathers from.
-        String worldKey = player.getServerWorld().getRegistryKey().getValue().toString();
         int feetY = player.getBlockY();
-        if (gatherStartY == null || lastTick - gatherLastTick > 200 || !worldKey.equals(gatherStartWorld)) {
-            gatherStartY = feetY;
-            gatherStartWorld = worldKey;
-        } else if (feetY > gatherStartY) {
-            gatherStartY = feetY;
-        }
-        gatherLastTick = lastTick;
+        noteGatherStart(player);
         Predicate<BlockPos> keeps = keepsWayUp(player, feetY < gatherStartY);
         wayUpCover = keeps;
         try {
@@ -5684,12 +5687,15 @@ final class PortalRunCampaign {
     }
 
     /**
-     * F-25c6q5: on the trip's stone, already with no walk out and up from where it stands (a pit dug before, or fallen
-     * into), the staircase up first: nothing more is gathered down there, and nothing deeper is dug.
+     * F-25c6q5: on the trip's stone, below where this gather began and already with no walk out and up from where it stands
+     * (a pit dug before, or fallen into), the staircase up first: nothing more is gathered down there, nothing deeper dug.
      */
     private Optional<Task> stoneWayUp(NativePlayerBody body) {
         var player = body.entity();
         if (!groundBelow(player) || !player.getServerWorld().getDimension().hasSkyLight()) return Optional.empty();
+        // Only below where this gather began: at its own start level the gather itself takes what is beside it.
+        noteGatherStart(player);
+        if (player.getBlockY() >= gatherStartY) return Optional.empty();
         long start = System.nanoTime();
         boolean out = dev.kindred.core.route.Rim.wayOut(cell(player.getBlockPos()), worldGround(player.getServerWorld()));
         wayUpPassNanos = System.nanoTime() - start; // This pass's cost begins here; the gather after it adds its own.
