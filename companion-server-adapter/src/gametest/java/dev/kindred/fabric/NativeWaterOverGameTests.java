@@ -150,9 +150,14 @@ public final class NativeWaterOverGameTests implements FabricGameTest {
                         steps.append(" @").append(at).append(" ").append(player.getBlockPos().subtract(feet).toShortString()).append(" ").append(progress).append(";");
                     }
                     staged[0] |= switch (which) {
-                        // The water fetch is its plan: on main its climb for water; with fill then seal, that climb's own
-                        // first step taken by F-35g's steps ("Water over its head: open"), under the same fetch.
-                        case FETCH -> progress.contains("Fill a bucket with water");
+                        // The water fetch is its plan, latched on its own steps as they complete, not on the label a sample
+                        // happens to read: on main its climb for water or its tunnel for water; with fill then seal, that
+                        // climb's own first step taken by F-35g's steps ("Water over its head: open"). Measurement
+                        // correction: polled, the label had already turned to "Water over its head: open" at the first sample
+                        // in 1 run of 20 on the branch (run 19), every pass criterion held, the staging check alone failed.
+                        case FETCH -> f.runtime.campaignForTest(f.id).completedForTest().stream().anyMatch(label ->
+                                label.startsWith("Climb toward the surface for water") || label.startsWith("Water over its head: ")
+                                        || label.startsWith("Tunnel for water") || label.startsWith("Fill a bucket at "));
                         case HURT -> progress.contains("Climb toward the surface");
                         case LOGS -> progress.contains(PortalRunPlanner.RESERVE_WHY);
                     };

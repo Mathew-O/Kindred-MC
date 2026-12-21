@@ -94,7 +94,7 @@ These are F-35g's own steps (`waterOverhead`, `overhead`: open, fill, reseal, dr
   - It is a climb for logs, not for food: the climb for food is asked only below 10 health, which is under half health, so the guard alone would keep it, and it would show nothing that (b) does not.
 
 **Staging check:**
-- in (a), the water fetch's step ("Fill a bucket with water") is shown. Amended with fill, then seal: the climb's own first step is then taken by F-35g's steps ("Fill a bucket with water - Water over its head: open"), not shown as a climb step; on main "Fill a bucket with water - Climb toward the surface for water";
+- in (a), a step of the water fetch's own completes (its climb for water, its tunnel for water, F-35g's "Water over its head: …" steps, or a fill), latched on the campaign's record of completed tasks. Measurement correction at the lead's word, after the counts: polled on the panel's label, the check raced the label's turn in 1 run of 20 on the branch (run 19, every pass criterion held), so it is latched on the event. Main ×10 and the branch ×20 are re-run on the corrected head. Before that: the water fetch's step ("Fill a bucket with water") is shown. Amended with fill, then seal: the climb's own first step is then taken by F-35g's steps ("Fill a bucket with water - Water over its head: open"), not shown as a climb step; on main "Fill a bucket with water - Climb toward the surface for water";
 - in (b), the water fetch's step is shown;
 - in (c), the reserve turn's step is shown.
 
