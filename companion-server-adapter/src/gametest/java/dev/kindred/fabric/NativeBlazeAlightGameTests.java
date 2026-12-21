@@ -39,15 +39,21 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * ALIGHT, standing in a lava source one deep, where the interrupt must still take it out of the lava. Watches {@value #WATCH}
  * ticks.
  *
- * ALIGHT fails on a death, or on no "Take cover from blaze" block placed within {@value #COVER_BY} ticks of its hurt spell's
- * start (F-25c6i3's "badly hurt" line). It also counts, and reports, its holds ("Keep behind cover from …", "Out of the
- * blaze's sight: a moment") cancelled by the hazard while it burned. LAVA (a guard) fails if a cover or hold step stays its
- * step {@value #LAVA_HELD} or more ticks running while it stands in lava; it is not asked to live. Each logs its cover placed
- * and cancelled, its holds cancelled, its ticks in lava, and how it ended.
+ * ALIGHT fails on a death; on no "Take cover from blaze" block placed within {@value #COVER_BY} ticks of its hurt spell's
+ * start (F-25c6i3's "badly hurt" line); or on the hazard cancelling its cover's place or a hold ("Keep behind cover from …",
+ * "Out of the blaze's sight: a moment") on a tick it was alight only ({@code PlayerRuntime.alightOnly}) and had seen the blaze
+ * within the {@value #SEEN_WITHIN} ticks before (the fixture's own {@code canSee}, kept each tick). LAVA (a guard) fails if a
+ * cover or hold task completes while it stands in lava; it is not asked to live. Each logs its cover placed and cancelled,
+ * its holds cancelled, those cancelled so, its ticks in lava, and how it ended.
+ *
+ * Corrected after the first main ×10 at {@code dd2cdeff}, at the lead's word: LAVA read the panel's step label, which stays
+ * "Take cover from blaze" while the hazard cancels the tasks under it (a measuring error: it failed 10 of 10 on main though
+ * its tasks were cancelled); ALIGHT's cancels while alight with the blaze lately seen were what the lead's approval asked to
+ * be measured, not yet a failure (it failed 3 of 10, deaths only).
  */
 public final class NativeBlazeAlightGameTests implements FabricGameTest {
     static final float HEALTH = 8.5f;
-    static final int FOOD = 6, FIRE = 100, OFF = 10, WATCH = 300, COVER_BY = 60, LAVA_HELD = 10;
+    static final int FOOD = 6, FIRE = 100, OFF = 10, WATCH = 300, COVER_BY = 60, SEEN_WITHIN = 40;
     private static final int WEST = 10, EAST = 16, SIDE = 9, ROOF = 9;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeAlight", tickLimit = 3400)
@@ -62,8 +68,10 @@ public final class NativeBlazeAlightGameTests implements FabricGameTest {
 
     private static void run(TestContext context, String name, boolean lava) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
-        // When its hurt spell began and its first cover block went down, in test ticks; -1 while not.
-        long[] spellAt = {-1}, coverAt = {-1};
+        // When its hurt spell began and its first cover block went down, and when it last saw the blaze, in test ticks; -1 while
+        // not. Cover or hold cancelled by the hazard while alight only and the blaze lately seen; cover or hold done in lava.
+        long[] spellAt = {-1}, coverAt = {-1}, sawAt = {Long.MIN_VALUE / 2}, cancelledSeen = {0}, doneInLava = {0};
+        BlazeEntity[] seenBlaze = new BlazeEntity[1];
         List<String> lines = new CopyOnWriteArrayList<>();
         var appender = new AbstractAppender("blazeAlight-" + name, null, null, true, Property.EMPTY_ARRAY) {
             @Override public void append(LogEvent event) {
@@ -71,6 +79,12 @@ public final class NativeBlazeAlightGameTests implements FabricGameTest {
                 if (line.startsWith(name + " ") || line.startsWith("F-25c6i3: " + name + " ")) lines.add(line);
                 if (spellAt[0] < 0 && line.startsWith("F-25c6i3: " + name + " badly hurt")) spellAt[0] = context.getTick();
                 if (coverAt[0] < 0 && line.startsWith(name + " native_place COMPLETED [Take cover from blaze")) coverAt[0] = context.getTick();
+                boolean coverTask = line.contains("[Take cover from blaze") || line.contains("[Keep behind cover from") || line.contains("[Out of the blaze's sight");
+                if (!coverTask || seenBlaze[0] == null) return;
+                var player = f.player();
+                if ((line.startsWith(name + " native_place CANCELLED: Hazard") || line.startsWith(name + " native_wait CANCELLED: Hazard"))
+                        && PlayerRuntime.alightOnly(player) && context.getTick() - sawAt[0] <= SEEN_WITHIN) cancelledSeen[0]++;
+                if ((line.startsWith(name + " native_place COMPLETED") || line.startsWith(name + " native_wait COMPLETED")) && player.isInLava()) doneInLava[0]++;
             }
         };
         var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);
@@ -81,7 +95,7 @@ public final class NativeBlazeAlightGameTests implements FabricGameTest {
         FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
         BlockPos[] p = new BlockPos[1];
         BlazeEntity[] blaze = new BlazeEntity[1];
-        long[] set = {-1}, inLava = {0}, heldInLava = {0}, heldInLavaMost = {0};
+        long[] set = {-1}, inLava = {0};
         boolean[] died = {false};
         String[] verdict = {null};
         context.createTimedTaskRunner()
@@ -128,7 +142,10 @@ public final class NativeBlazeAlightGameTests implements FabricGameTest {
                     context.assertTrue(nether.spawnEntity(mob), "Blaze set");
                     mob.setTarget(player); // STAGED: set on the player.
                     blaze[0] = mob;
+                    seenBlaze[0] = mob;
                     lines.clear();
+                    cancelledSeen[0] = 0;
+                    doneInLava[0] = 0;
                     spellAt[0] = -1;
                     coverAt[0] = -1;
                     set[0] = context.getTick();
@@ -138,11 +155,7 @@ public final class NativeBlazeAlightGameTests implements FabricGameTest {
                     long t = context.getTick() - set[0];
                     if (!died[0] && (player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at ")))) died[0] = true;
                     if (!died[0] && player.isInLava()) inLava[0]++;
-                    // A cover or hold step its step while it stands in lava: how long, running.
-                    String step = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
-                    boolean covering = step.contains("Take cover from") || step.contains("Keep behind cover from") || step.contains("Out of the blaze's sight");
-                    heldInLava[0] = !died[0] && player.isInLava() && covering ? heldInLava[0] + 1 : 0;
-                    heldInLavaMost[0] = Math.max(heldInLavaMost[0], heldInLava[0]);
+                    if (!died[0] && blaze[0].isAlive() && player.canSee(blaze[0])) sawAt[0] = context.getTick();
                     if (!died[0] && t < WATCH) throw new net.minecraft.test.GameTestException("Watching: " + t);
                     if (verdict[0] == null) {
                         long placed = lines.stream().filter(l -> l.startsWith(name + " native_place COMPLETED [Take cover from blaze")).count();
@@ -152,12 +165,14 @@ public final class NativeBlazeAlightGameTests implements FabricGameTest {
                         long coverAfter = spellAt[0] < 0 || coverAt[0] < 0 ? -1 : coverAt[0] - spellAt[0];
                         String steps = String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList());
                         String counts = String.format(java.util.Locale.ROOT, "%s, %d ticks in: died %s; health %.1f; cover placed %d, its place cancelled by the hazard %d, "
-                                        + "its holds cancelled by the hazard %d; spell at %d, first cover %d ticks after; ticks in lava %d, a cover or hold step held in lava "
-                                        + "at most %d running; the blaze %s", name, t, died[0], player.getHealth(), placed, placeCancelled, holdCancelled,
-                                spellAt[0] < 0 ? -1 : spellAt[0] - set[0], coverAfter, inLava[0], heldInLavaMost[0], blaze[0].isAlive() ? "alive" : "dead");
+                                        + "its holds cancelled by the hazard %d; cover or hold cancelled alight only with the blaze seen within %d: %d; spell at %d, first cover "
+                                        + "%d ticks after; ticks in lava %d, cover or hold done in lava %d; the blaze %s", name, t, died[0], player.getHealth(), placed,
+                                placeCancelled, holdCancelled, SEEN_WITHIN, cancelledSeen[0], spellAt[0] < 0 ? -1 : spellAt[0] - set[0], coverAfter, inLava[0],
+                                doneInLava[0], blaze[0].isAlive() ? "alive" : "dead");
                         KindredMod.LOGGER.info("Blaze-alight fixture: {}; its steps: {}", counts, GameTestMessages.cap(steps));
-                        String failure = lava ? (heldInLavaMost[0] >= LAVA_HELD ? "A cover or hold step held " + heldInLavaMost[0] + " ticks in lava" : "")
+                        String failure = lava ? (doneInLava[0] > 0 ? doneInLava[0] + " cover or hold task(s) done in lava" : "")
                                 : died[0] ? "Died"
+                                : cancelledSeen[0] > 0 ? cancelledSeen[0] + " cover or hold task(s) cancelled alight only with the blaze lately seen"
                                 : spellAt[0] < 0 ? "No hurt spell"
                                 : coverAt[0] < 0 || coverAt[0] - spellAt[0] > COVER_BY ? "No cover within " + COVER_BY + " ticks of its spell" : "";
                         verdict[0] = failure.isEmpty() ? "" : GameTestMessages.cap(failure + ": " + counts + "; its steps: " + steps);
