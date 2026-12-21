@@ -92,7 +92,11 @@ final class LegHeadwayClock {
      * it): the clock starts again from where it stands, and no further spell is counted at this key until headway.
      */
     void spellCountedOnce(double off) {
-        spellCounted(off);
+        // The stall's best is kept, never put back to where it stands now (F-25c6k3e1): reset to a worse distance, a body
+        // jostled half a block back toward its old best "made headway", re-armed the clock and earned a second spell for
+        // one stall (the dig's fixture: train 23, job 156492073506, best 88.1 then 88.5).
+        worked = 0;
+        best = Math.min(best, off);
         spent = true;
         spentLogged = false;
     }
