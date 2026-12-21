@@ -34,15 +34,18 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * nor airborne to {@code Threats}, so it counts as on foot within 3.0. That is INFERRED from the log, not seen: a ×10
  * diagnostic on main 406749ef did not reproduce it.
  *
- * STAGED: {@link NativeBlazeWithdrawGameTests}' hall, health {@value #HURT}, nothing to eat, the blaze {@value #OFF} east
- * and three up, set on the player. At the first tick its running goal task is "Withdraw out of the blaze's sight", a mob is put
- * on the floor {@value #REACH} east of the player, its AI off (a blaze 2 or less off strikes for 6 in vanilla, killing a
+ * STAGED: {@link NativeBlazeWorldCoverGameTests}' hall (CI's scene: its way home in the blaze's sight, a wall of the
+ * fortress to get behind), health {@value #HURT}, nothing to eat, the blaze {@value #OFF} east
+ * and three up, set on the player. As the task "Withdraw out of the blaze's sight" first starts (told by the runtime's
+ * test-only {@code TaskStartHook}, which only times this; on the server thread, before its first tick), a mob is put on the floor {@value #REACH} east of the player, its AI off (a blaze 2 or less off strikes for 6 in vanilla, killing a
  * player at 5 either side, so it is kept from striking), set on the player, in its sight. BLAZE: that mob is the blaze
- * itself, moved down. ZOMBIE (control): a zombie, the blaze left where it was. A STAGING ERROR fails a case if the cell
+ * itself, moved down. ZOMBIE (control): a zombie, spawned with the blaze 14 east and 6 south with its AI off and moved in
+ * then, the blaze left where it was. In both the blaze's AI is turned off then too, so it does not shoot in the window
+ * and the cases differ only in the mob in reach. A STAGING ERROR fails a case if the cell
  * is not open floor or the player cannot see the mob there.
  *
- * Within {@value #WINDOW} ticks of staging: BLAZE fails on a death, or on any of "Withdraw out of the blaze's sight",
- * "Keep behind cover from blaze" or "Out of the blaze's sight" ending CANCELLED "A hostile mob is attacking; fight back
+ * Within {@value #WINDOW} ticks of staging: BLAZE fails on a death, or on any step whose label begins "Withdraw out of the
+ * blaze's sight", "Keep behind cover from blaze" or "Out of the blaze's sight" (its "a moment" wait) ending CANCELLED "A hostile mob is attacking; fight back
  * first". ZOMBIE fails on a death, or on no such cancel (the stop did not fire). Both log whether the player is in the
  * blaze's sight at the window's end. Bars: BLAZE main fails at least 7 of 10; ZOMBIE passes at least 19 of 20 on main
  * and on the branch.
@@ -52,7 +55,6 @@ public final class NativeBlazePointBlankGameTests implements FabricGameTest {
     static final double REACH = 2.5;
     static final String STOP = "A hostile mob is attacking; fight back first";
     static final List<String> PROTECTED = List.of("Withdraw out of the blaze's sight", "Keep behind cover from blaze", "Out of the blaze's sight");
-    private static final int PORTAL_X = -16, PORTAL_Z = -7;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazePointBlank", tickLimit = 3000)
     public void withdrawingBadlyHurtItKeepsWalkingWhenTheBlazeComesDownBesideIt(TestContext context) {
@@ -66,11 +68,22 @@ public final class NativeBlazePointBlankGameTests implements FabricGameTest {
 
     private static void run(TestContext context, String name, boolean zombie) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        Runnable[] onWithdraw = {null};
         List<String> lines = watch(context, name);
+        // STAGED timing: the runtime's test-only start hook (TaskStartHook) only says when the withdraw starts; on the server
+        // thread, before the withdraw's first tick.
+        f.runtime.taskStartedForTest = (id, label) -> {
+            if (onWithdraw[0] != null && id.equals(f.id) && label.equals("Withdraw out of the blaze's sight")) {
+                Runnable stage = onWithdraw[0];
+                onWithdraw[0] = null;
+                stage.run();
+            }
+        };
+        FixtureGround.whenDone(context, () -> f.runtime.taskStartedForTest = null);
         BlockPos[] p = new BlockPos[1], c = new BlockPos[1];
         BlazeEntity[] blaze = new BlazeEntity[1];
         MobEntity[] near = new MobEntity[1];
-        long[] set = {-1}, staged = {-1}, arrived = {-1};
+        long[] set = {-1}, staged = {-1}, arrived = {-1}, stagedAt = {-1};
         boolean[] died = {false};
         String[] verdict = {null}, staging = {null};
         context.createTimedTaskRunner()
@@ -82,12 +95,12 @@ public final class NativeBlazePointBlankGameTests implements FabricGameTest {
                     BlockPos lit = NativeStrongholdGameTests.litPortal(context);
                     var nether = context.getWorld().getServer().getWorld(World.NETHER);
                     p[0] = NativeFortressWalkGameTests.standFor(lit);
-                    c[0] = p[0].add(-PORTAL_X, 0, -PORTAL_Z);
-                    FixtureGround.keep(context, nether, c[0].add(-18, -4, -10), c[0].add(17, 10, 10));
-                    NativeBlazeWithdrawGameTests.hall(nether, c[0], true);
+                    c[0] = p[0].add(NativeBlazeWorldCoverGameTests.PORTAL_BACK, 0, 0);
+                    FixtureGround.keep(context, nether, c[0].add(-11, -4, -10), c[0].add(17, 10, 10));
+                    NativeBlazeWorldCoverGameTests.hall(nether, c[0], true);
                     NativeFortressWalkGameTests.portal(context, nether, p[0]);
                     BlockPos built = c[0];
-                    FixtureGround.whenDone(context, () -> NativeBlazeWithdrawGameTests.hall(nether, built, false));
+                    FixtureGround.whenDone(context, () -> NativeBlazeWorldCoverGameTests.hall(nether, built, false));
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
@@ -108,7 +121,7 @@ public final class NativeBlazePointBlankGameTests implements FabricGameTest {
                     var player = f.player();
                     ServerWorld nether = player.getServerWorld();
                     context.assertTrue(player.getBlockPos().isWithinDistance(p[0], 4), "Came out in the hall: at " + player.getBlockPos() + ", the hall at " + p[0]);
-                    NativeBlazeWithdrawGameTests.hall(nether, c[0], true);
+                    NativeBlazeWorldCoverGameTests.hall(nether, c[0], true);
                     NativeFortressWalkGameTests.portal(context, nether, p[0]);
                     player.refreshPositionAndAngles(c[0].getX() + 0.5, c[0].getY(), c[0].getZ() + 0.5, -90, 0);
                     player.fallDistance = 0;
@@ -123,6 +136,27 @@ public final class NativeBlazePointBlankGameTests implements FabricGameTest {
                     context.assertTrue(nether.spawnEntity(mob), "Blaze set");
                     mob.setTarget(player); // STAGED: set on the player.
                     blaze[0] = mob;
+                    if (zombie) {
+                        var z = new ZombieEntity(EntityType.ZOMBIE, nether);
+                        z.refreshPositionAndAngles(c[0].getX() + 0.5 + 14, c[0].getY(), c[0].getZ() + 6.5, 90, 0);
+                        z.setAiDisabled(true);
+                        z.setPersistent();
+                        context.assertTrue(nether.spawnEntity(z), "Zombie set");
+                        near[0] = z;
+                    } else near[0] = mob;
+                    onWithdraw[0] = () -> {
+                        MobEntity m = near[0];
+                        m.refreshPositionAndAngles(player.getX() + REACH, player.getY(), player.getZ(), 90, 0);
+                        m.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        m.setAiDisabled(true); // STAGED: kept from striking; still after the player.
+                        m.setTarget(player);
+                        // STAGED: the blaze kept from shooting in either case, so the cases differ only in the mob in reach.
+                        blaze[0].setAiDisabled(true);
+                        BlockPos foot = BlockPos.ofFloored(player.getX() + REACH, player.getY(), player.getZ());
+                        boolean open = nether.getBlockState(foot).isAir() && nether.getBlockState(foot.up()).isAir() && nether.getBlockState(foot.down()).isSolidBlock(nether, foot.down());
+                        if (!open || !player.canSee(m)) staging[0] = "STAGING ERROR: open floor " + open + ", in its sight " + player.canSee(m) + " at " + foot.toShortString();
+                        stagedAt[0] = context.getTick();
+                    };
                     lines.clear();
                     set[0] = context.getTick();
                 })
@@ -133,23 +167,8 @@ public final class NativeBlazePointBlankGameTests implements FabricGameTest {
                     if (staged[0] < 0) {
                         context.assertFalse(died[0], "Died before the withdraw: " + t + " ticks in");
                         context.assertTrue(t < START_BY, "No withdraw within " + START_BY + " ticks: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
-                        if (!f.runtime.campaignTaskForTest(f.id).equals("Withdraw out of the blaze's sight"))
-                            throw new net.minecraft.test.GameTestException("Waiting for the withdraw: " + t);
-                        ServerWorld nether = player.getServerWorld();
-                        BlockPos foot = BlockPos.ofFloored(player.getX() + REACH, player.getY(), player.getZ());
-                        MobEntity mob = zombie ? new ZombieEntity(EntityType.ZOMBIE, nether) : blaze[0];
-                        mob.refreshPositionAndAngles(player.getX() + REACH, player.getY(), player.getZ(), 90, 0);
-                        mob.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
-                        mob.setAiDisabled(true); // STAGED: kept from striking; still after the player.
-                        mob.setPersistent();
-                        if (zombie) context.assertTrue(nether.spawnEntity(mob), "Zombie set");
-                        mob.setTarget(player);
-                        boolean open = nether.getBlockState(foot).isAir() && nether.getBlockState(foot.up()).isAir() && nether.getBlockState(foot.down()).isSolidBlock(nether, foot.down());
-                        if (!open || !player.canSee(mob)) staging[0] = "STAGING ERROR: open floor " + open + ", in its sight " + player.canSee(mob) + " at " + foot.toShortString();
-                        near[0] = mob;
-                        lines.clear();
-                        staged[0] = t;
-                        throw new net.minecraft.test.GameTestException("Staged: " + t);
+                        if (stagedAt[0] < 0) throw new net.minecraft.test.GameTestException("Waiting for the withdraw: " + t);
+                        staged[0] = stagedAt[0] - set[0];
                     }
                     long w = t - staged[0];
                     if (!died[0] && w < WINDOW) throw new net.minecraft.test.GameTestException("Watching: " + w);
@@ -157,7 +176,7 @@ public final class NativeBlazePointBlankGameTests implements FabricGameTest {
                         var mob = blaze[0];
                         boolean inSight = !died[0] && mob.isAlive() && player.getServerWorld() == mob.getWorld() && NativeBlazeWithdrawGameTests.seen(mob, player);
                         List<String> cancels = lines.stream().filter(l -> l.startsWith(name + " ") && l.contains(" CANCELLED: " + STOP + " [")
-                                && PROTECTED.stream().anyMatch(s -> l.endsWith("[" + s + "]"))).toList();
+                                && PROTECTED.stream().anyMatch(s -> l.endsWith("]") && l.contains(" [" + s))).toList();
                         String steps = String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList());
                         String counts = String.format(java.util.Locale.ROOT, "%s, %s, staged at %d, %d ticks after: died %s; health %.1f; protected steps stopped %d; in the blaze's sight %s",
                                 name, zombie ? "ZOMBIE" : "BLAZE", staged[0], w, died[0], player.getHealth(), cancels.size(), inSight);
