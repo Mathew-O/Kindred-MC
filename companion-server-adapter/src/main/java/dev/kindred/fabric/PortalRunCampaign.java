@@ -10238,10 +10238,11 @@ final class PortalRunCampaign {
             BlockPos cell = BlockPos.ofFloored(eye.add(toward.multiply(d)));
             if (cell.equals(feet) || cell.equals(feet.up())) continue;
             if (!opening(world, cell)) return Optional.empty(); // Something already stands in the way.
-            // A cell a living body's box is in takes no block, its own included, nor one refused so just now: on down the
-            // line (F-25c4eb).
+            // A cell a mob's box is in takes no block, nor one refused so just now: on down the line (F-25c4eb). A cell its own
+            // box is in is tried once, refused, and passed over a while as any refused cell is: passed over at once, a blaze
+            // above it left no cell on the line, and it kept behind cover with no block put up (F-25c6i3e's ALIGHT, stacked).
             if (refusedForCover(cell)) continue;
-            String body0 = bodyIn(world, cell);
+            String body0 = bodyIn(world, cell, player);
             if (body0 != null) {
                 // Log only: so a gate can tell where cover went past a cell for a body (the lead's, for F-25c4eb's gate).
                 KindredMod.LOGGER.info("F-25c4eb: {} passed over {}: {}", player.getName().getString(), cell.toShortString(), body0);
@@ -10257,12 +10258,12 @@ final class PortalRunCampaign {
     }
 
     /**
-     * The living body whose box (the player's own included) is in {@code cell}, where vanilla puts no block, named; null when
-     * none is (F-25c4eb).
+     * The living body other than {@code self} whose box is in {@code cell}, where vanilla puts no block, named; null when none
+     * is (F-25c4eb). Its own box is left to the refusal and its strike-off.
      */
-    private static String bodyIn(ServerWorld world, BlockPos cell) {
+    private static String bodyIn(ServerWorld world, BlockPos cell, ServerPlayerEntity self) {
         return world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class, new net.minecraft.util.math.Box(cell),
-                e -> e.isAlive() && !e.isSpectator()).stream().findFirst()
+                e -> e != self && e.isAlive() && !e.isSpectator()).stream().findFirst()
                 .map(e -> e instanceof ServerPlayerEntity ? e.getName().getString() : Registries.ENTITY_TYPE.getId(e.getType()).getPath()).orElse(null);
     }
 
