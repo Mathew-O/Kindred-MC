@@ -116,7 +116,7 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
                     stand[0] = NativeFortressWalkGameTests.standFor(lit);
                     forced(context, preNether, stand[0]);
                     NetherHall.build(context, preNether, stand[0], 4, 4, 1, Blocks.NETHERRACK.getDefaultState(), null, false);
-                    NativeFortressWalkGameTests.portal(preNether, stand[0]);
+                    NativeFortressWalkGameTests.portal(context, preNether, stand[0]);
                     // Day, as the other portal fixtures: at night the End goal waits for daylight before the portal.
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
@@ -195,7 +195,7 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
                     stand[0] = NativeFortressWalkGameTests.standFor(lit);
                     forced(context, preNether, stand[0]);
                     NetherHall.build(context, preNether, stand[0], REACH, ROOF, DEPTH, Blocks.BEDROCK.getDefaultState(), fill, false);
-                    NativeFortressWalkGameTests.portal(preNether, stand[0]);
+                    NativeFortressWalkGameTests.portal(context, preNether, stand[0]);
                     // Day, as the other portal fixtures: at night the End goal waits for daylight before the portal.
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
