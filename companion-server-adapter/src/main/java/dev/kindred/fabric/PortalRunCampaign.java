@@ -1261,6 +1261,14 @@ final class PortalRunCampaign {
     private boolean lastActive;
     private int stuckLevel;
     private BlockPos relocate;
+    /**
+     * The frame site its cast was stranded from, every stand refused beyond the dig's reach, and when (F-25c4bx4); and the site a
+     * move elsewhere is going back to, if it is one, and the sites its marker was said for.
+     */
+    private PortalSite strandedSite, relocateSite;
+    private long castStrandedAt = Long.MIN_VALUE / 2;
+    private final Set<Long> strandedSaid = new java.util.HashSet<>();
+    private boolean strandedGivenUp;
     private long relocateUntil;
     private double relocateBest;
     private boolean relocateDig;
@@ -1495,6 +1503,14 @@ final class PortalRunCampaign {
                         lastFeet.toShortString(), relocate.toShortString());
             }
             Optional<Task> away = relocateStep(body);
+            // The frame site given up by its move back just now: the plan was made for that site, its fallback a climb away.
+            // Nothing is given out this tick; the next plans the cast anew (F-25c4bx4).
+            if (strandedGivenUp) {
+                strandedGivenUp = false;
+                progress = stageLabel(stage) + ": gives up its frame site, which it cannot get back to";
+                lastActive = false;
+                return Optional.empty();
+            }
             // A step that keeps failing ends this move elsewhere, as it would end any plan step; the next stuck spell tries another heading.
             if (away.isPresent() && setAside.getOrDefault(away.get(), Long.MIN_VALUE) > tick) {
                 endRelocating();
@@ -1678,6 +1694,14 @@ final class PortalRunCampaign {
      * out in the relocate fixture's pool, every move went to water it saw (CI on #572, #580, #585; main 1 in 10, F-25c4do1a).
      */
     private void relocateFor(int level) {
+        // The stranded cast's move goes back to its frame site's stand, ahead of the turned heading and of the move home: its
+        // frame half cast is the work it has, and nothing else gives it a task there (F-25c4bx4). Only the target changes; the
+        // watchdog's clock, thresholds and timing are its own. The End leg's move along (F-25c6k3) is not a cast's, and is left be.
+        PortalSite stranded = strandedSite;
+        if (stranded != null && stranded == portalSite && lastTick - castStrandedAt <= STRANDED_FRESH) {
+            goBackTo(stranded);
+            return;
+        }
         relocateFor(level, true);
     }
 
@@ -2528,6 +2552,7 @@ final class PortalRunCampaign {
     }
 
     private void relocateTo(BlockPos target) {
+        relocateSite = null;
         relocate = target.toImmutable();
         relocateEarly = false;
         relocateUntil = lastTick + stuckTicks;
@@ -2583,6 +2608,7 @@ final class PortalRunCampaign {
         if (relocate == null) return Optional.empty();
         double distance = Math.sqrt(lastFeet.getSquaredDistance(relocate));
         if (lastTick > relocateUntil || distance < 4) {
+            if (distance >= 4) giveUpStranded(body, "its move back to it ran out of time");
             endRelocating();
             return Optional.empty();
         }
@@ -2601,6 +2627,18 @@ final class PortalRunCampaign {
             return Optional.of(relocateWalk);
         }
         relocateDig = true;
+        // Back to a frame site well below it: its staircase down and along to the stand, the frame's cells kept, Digger.toward's
+        // refusals of liquid and drops as they are. With no cell to dig, the way back is shut (F-25c4bx4). Ahead of the move's
+        // own column rule (F-25c4do2), which keeps no frame cells: over its stand, the staircase goes on down to it.
+        PortalSite back = relocateSite;
+        if (back != null && back == portalSite && relocate.getY() < lastFeet.getY() - 2) {
+            Optional<Task> down = digger.toward(new Dig(body, frameCells(back)), cell(back.stand().down()),
+                    "Cast: dig back down toward the frame at " + back.origin().toShortString());
+            if (down.isPresent()) return down;
+            giveUpStranded(body, "no way dug down to it");
+            endRelocating();
+            return Optional.empty();
+        }
         int dx = relocate.getX() - lastFeet.getX(), dz = relocate.getZ() - lastFeet.getZ();
         if (inOrBesideColumn(dx, dz)) return relocateInColumn(body, dx, dz);
         boolean alongX = Math.abs(dx) >= Math.abs(dz);
@@ -2644,8 +2682,49 @@ final class PortalRunCampaign {
         digDirection(major);
         Optional<Task> up = climb(body, "climb away from here");
         if (up.isPresent() && !up.get().label().endsWith(": to the wall")) return climbed(up);
+        giveUpStranded(body, "no way made to it");
         endRelocating(); // Nothing works that way; the next stuck spell tries another.
         return Optional.empty();
+    }
+
+    /** A move back toward its frame site's stand, every stand refused from where it is: the marker once a site (F-25c4bx4). */
+    private void goBackTo(PortalSite site) {
+        relocateTo(site.stand());
+        relocateSite = site;
+        if (strandedSaid.add(siteKey(site))) {
+            KindredMod.LOGGER.info("F-25c4bx4-marker: {} at {}, {} from its frame site at {}, every stand refused: walks back by legs",
+                    rescueBody == null ? rescueName : rescueBody.entity().getName().getString(), lastFeet.toShortString(),
+                    (int) Math.sqrt(lastFeet.getSquaredDistance(site.stand())), site.stand().toShortString());
+        }
+        event("every stand of its frame at " + site.origin().toShortString() + " refused from here; going back toward its stand at "
+                + site.stand().toShortString());
+    }
+
+    /** How long a stranded cast's mark lasts for the watchdog's move to take it up (F-25c4bx4). */
+    private static final long STRANDED_FRESH = 200;
+
+    /**
+     * A move back to its frame site that ended short of it (F-25c4bx4): the site is given up, as one it cannot clear, and the
+     * next cast chooses another. What it leaves there is its own, and logged: the obsidian it cast stays where it stands, and
+     * its buckets go on with it.
+     */
+    private void giveUpStranded(NativePlayerBody body, String why) {
+        PortalSite site = relocateSite;
+        relocateSite = null;
+        if (site == null || site != portalSite) return;
+        var player = body.entity();
+        var world = player.getServerWorld();
+        int cast = 0;
+        for (int across = 0; across <= 3; across++) for (int up = 0; up <= 4; up++) if (world.getBlockState(site.at(across, up)).isOf(Blocks.OBSIDIAN)) cast++;
+        var inventory = player.getInventory();
+        KindredMod.LOGGER.info("F-25c4bx4: {} gives up the frame site at {} from {}: {}; it leaves {} obsidian cast there and holds {} lava and {} water buckets",
+                player.getName().getString(), site.origin().toShortString(), player.getBlockPos().toShortString(), why, cast,
+                ItemMoves.count(inventory, Items.LAVA_BUCKET), ItemMoves.count(inventory, Items.WATER_BUCKET));
+        event("gives up the frame site at " + site.origin().toShortString() + ": " + why + "; " + cast + " obsidian left cast there");
+        abandonedSites.add(siteKey(site));
+        portalSite = null;
+        strandedSite = null;
+        strandedGivenUp = true;
     }
 
     /**
@@ -8056,6 +8135,15 @@ final class PortalRunCampaign {
         // further off, a walk's, as before.
         if (y > site.origin().getY() && !nearAbove(body.entity().getBlockPos(), site)) {
             backOnFloor(body, site);
+            // Every stand refused and out of the dig's reach: the cast has nothing to give out from here. It asks for a move back
+            // toward this site's stand now, begun early as a rescue's is, so its end leaves the watchdog's clock running; with a
+            // move already under way, the watchdog's next move goes there instead (F-25c4bx4).
+            strandedSite = site;
+            castStrandedAt = lastTick;
+            if (relocate == null) {
+                goBackTo(site);
+                relocateEarly = true;
+            }
             return Optional.empty();
         }
         if (y >= site.origin().getY()) return alongTheFloor(body, site);
