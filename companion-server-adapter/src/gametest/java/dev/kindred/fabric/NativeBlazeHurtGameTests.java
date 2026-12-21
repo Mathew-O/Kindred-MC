@@ -85,7 +85,7 @@ public final class NativeBlazeHurtGameTests implements FabricGameTest {
                     p[0] = NativeFortressWalkGameTests.standFor(lit);
                     FixtureGround.keep(context, nether, p[0].add(-WEST - 1, -4, -SIDE - 1), p[0].add(EAST + 1, ROOF + 1, SIDE + 1));
                     hall(nether, p[0], true);
-                    NativeFortressWalkGameTests.portal(nether, p[0]);
+                    NativeFortressWalkGameTests.portal(context, nether, p[0]);
                     BlockPos built = p[0];
                     FixtureGround.whenDone(context, () -> hall(nether, built, false));
                     context.getWorld().setTimeOfDay(1000);
