@@ -335,7 +335,8 @@
       "dev.kindred.fabric.NativePortalAboveGameTests",
       "dev.kindred.fabric.NativeBlazeWithdrawGameTests",
       "dev.kindred.fabric.NativeRimClimbGameTests",
-      "dev.kindred.fabric.NativeCarriedTableGameTests"
+      "dev.kindred.fabric.NativeCarriedTableGameTests",
+      "dev.kindred.fabric.NativeGatherWayUpGameTests"
     ]
   },
   "depends": {
