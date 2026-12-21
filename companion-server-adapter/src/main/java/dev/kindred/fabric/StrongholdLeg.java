@@ -726,7 +726,9 @@ final class StrongholdLeg {
 
     /** Its stages whose spell is one a stall: the clock spent until headway (F-25c6k3, slices e and f). */
     static boolean oneSpellAStall(String stage) {
-        return TRAVEL_TO_STRONGHOLD.equals(stage) || DIG_TO_STRONGHOLD.equals(stage);
+        // The walk to its portal, near and far (F-25c6k3a1): within reach and unable to step in, it earned a spell every
+        // clock, 21 for one stall on 303 in e40c9.
+        return TRAVEL_TO_STRONGHOLD.equals(stage) || DIG_TO_STRONGHOLD.equals(stage) || WALK_TO_PORTAL.equals(stage);
     }
 
     /** The step's headway on this pass, or null when the step given out has none (F-25c6k3). */
