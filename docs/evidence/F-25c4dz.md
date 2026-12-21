@@ -1,0 +1,95 @@
+# F-25c4dz — The climb for water does not turn away from the water over its head; it does not seek
+
+Date: 2026-12-21
+Agent / branch: Claude, LOOPS / `claude/water-over-1221`, at the lead's word
+Build: the criteria below committed before the fixture or any change
+Design parent: F-35n / F-25c4cq (the climb's way out from under water)
+Status: in progress (2026-12-21). The criteria are fixed; the fixture, its base runs and the change follow. The tracker row was filed by RUNNER 2 on train 39 (#707), not yet on main; this branch claims it once that has merged.
+
+## The read (e40c10, seed 505, Echo)
+
+Main `5de0ed68`; consoles on `claude/corpus-data-e40c10-consoles-1221` (`e40c10-5de0ed6-505-console.txt.gz`).
+
+- **The goal:** Echo was on "Iron: Fill a bucket with water" from 12:34:17.
+- **The climb:** at -88, 25, 19 its climb for water ("Climb toward the surface for water", through `waterUp`, `wayUp` and the core's `Digger.climb`) logged "way up: depth 44 … the staircase first".
+- **The turn:** at 12:37:02 the climb's step turned to "… : out from under the water: clear / advance", along its own level, away from the water.
+- **Over the whole run:**
+  - 1,567 goal lines carry "out from under the water".
+  - The climb gave up 7 times ("the water over its tunnel at … too wide to get out from under … the climb handed back").
+  - It logged "no way up for water at …" 411 times, and tunnelled for water instead.
+  - One fill, at 13:14:03 (-80, 62, 48).
+- **The world:** RUNNER 2's offline read of the kept world shows stone at y=27 over that column, then source water from y=28 to y=52. That read is diagnosis only.
+
+**The cause:**
+- **The refusal:** core `Digger.climb`. A cell of its step (the head room `feet.up(2)`, the landing, the cell over the landing) with water above or beside it (`liquidNear`) is refused, and the water over the column marks `waterOver`. With `waterOver` and not swimming, the climb takes the under-water branch: along its own level, then a level lower, "out from under the water" (F-25c4ah, F-35g/F-35n, F-25c4cq). That branch treats water over its head as a hazard to get away from, whatever the climb is for.
+- **Why the water fetch is caught by it:** the adapter's `waterUp` asks the same climb for the fill-a-bucket step. Its guard against climbing away from water covers only water it has seen within 16 (`WATER_NEAR`), and this water was behind the stone, unseen.
+
+## The fix (approved shape, with the lead's framing)
+
+**The framing.** `waterOver` reads the water behind the stone before any break, so it is a safety refusal, not something the body has seen. The fix does not use it to find water. It only stops the climb for water from turning away. The climb for water does not turn away; it does not seek.
+
+- **The flag:** with the water fetch's flag set (`wantsWaterOver`, set by `waterUp` around its climb only), a step cell refused only for water above or beside it is dug as the climb would dig it anyway.
+  - It is the same cell, the step's own, in the climb's own order; no other target, no steering toward the water.
+  - It is refused as before when any of these hold: lava is on any side or in it; sand or gravel holds the water (`liquidOverColumn`); sand or gravel rests on it; it is set aside; it is an island's edge.
+- **Only after the break,** with the water in sight, does the fill step's own seen-water search take the source.
+- **The guards, in the adapter:** the flag is set only for the water fetch's climb, with an empty bucket in hand, full air, and at least half health.
+- **Every other climb** (food, logs, home, and the water fetch when a guard fails) keeps the under-water branch, byte for byte.
+- **Marker:** "F-25c4dz: water over its head on the climb for water at <feet>: the cover broken for the fill", once a place, at most once a second.
+
+## The bar (committed before the fixture and the change)
+
+1. **A STAGED fixture**, `NativeWaterOverGameTests`, with three cases as below.
+   - Main must fail (a) at least 7 of 10 fresh runs, or the case parks.
+   - The branch must pass all three cases at least 19 of 20.
+2. **A pure test** in core's `DiggerTest`:
+   - with the flag, a step cell with water over it is dug, the same cell;
+   - without the flag, the under-water branch as before;
+   - with lava beside it, refused either way.
+3. **The marker,** at most once a second.
+4. **The classes ×3 on each side:** water and bucket, the cast, the climb, under water. Stop at any class worse at one-sided Fisher p < 0.10.
+5. **One corpus gate.** Its report lists drowned deaths per run, each with the by-step check against the dz marker, even inside the cap.
+
+### The fixture's criteria
+
+**Staged** (STAGED, after e40c10 505's Echo):
+
+- **Ground:** a block of stone raised clear of the world's floor.
+- **The player:** in a closed pocket, its feet and head cells open, one block of stone over its head.
+- **The water:** over that block, a basin of source water 25 deep, walled in stone, 7 by 7. It is not seen: the pocket is closed, and nothing of the water is in its knowledge.
+- **The kit,** as the reserve-bound fixture's:
+  - a stone pickaxe and a stone sword;
+  - cobblestone, two iron ingots and bread;
+  - an iron chestplate and a shield;
+  - and, per case, below.
+- **Daylight held.** Goal: the Nether portal.
+
+**The cases:**
+
+- **(a) The water fetch.** Two empty buckets, no water bucket, so its plan is "Fill a bucket with water". Full health and air.
+  - **Passes when,** within 2,400 ticks: a water bucket is in its inventory; it is alive; and at the end it is out of the water with full air.
+  - **Fails when:** no water bucket within the limit, or it dies.
+- **(b) Control: the water fetch at under half health.** As (a), with health 9 of 20.
+  - **Passes when,** for 1,200 ticks: the stone over its head is not broken into the water (the cell stays stone, and no water enters its pocket), and a step "out from under the water" is shown.
+- **(c) Control: a climb that is not the water fetch,** under the same column.
+  - The kit as (a), but with a water bucket and one empty bucket, and no sticks or wood. Its plan is then the reserve turn's climb for logs ("Up for wood while its last pickaxe still digs"), at full health and air.
+  - **Passes as (b).**
+  - It is a climb for logs, not for food: the climb for food is asked only below 10 health, which is under half health, so the guard alone would keep it, and it would show nothing that (b) does not.
+
+**Staging check:**
+- in (a), a climb step for water ("Climb toward the surface for water") is shown;
+- in (b), the water fetch's step is shown;
+- in (c), the reserve turn's step is shown.
+
+## Acceptance evidence
+
+| Criterion | Check | Result | Evidence |
+| --- | --- | --- | --- |
+| Main fails (a) at least 7 of 10 | fixture, fresh runs | not run | |
+| The branch passes (a), (b) and (c) at least 19 of 20 | fixture | not run | |
+| `DiggerTest`: with the flag the same cell dug; without, the under-water branch; lava refused either way | pure test | not run | |
+| Classes ×3 per side (water and bucket, cast, climb, under water) | gametests | not run | |
+| Corpus gate, drowned deaths per run with the by-step check | Actions | not run | |
+
+## Remaining limitations and handoff
+
+All of the bar above remains.
