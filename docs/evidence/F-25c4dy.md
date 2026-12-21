@@ -83,6 +83,11 @@ Fixture `NativeToldPortalGameTests`. Staged, and named in the evidence: the grou
 - pass 3: 158/159. `NativeToldLavaGameTests.toldWhereATeammateFilledItsBucketAPlayerShortOfLavaWalksThereNotMinesBlind` failed with "Walker mined blind for lava (1 steps) before its lava", in the full concurrent batch.
 - That class alone, ×10 on main (`f122508e`) and ×10 on the branch: 40/40 cases pass on each side.
 - Each fixture has its own `PlayerRuntime`, so its own team note, and the told-lava scene lights no portal. Nothing in this change reaches it.
+- **No shared state (the lead's check):**
+  - `grep -n 'static' companion-core/src/main/java/dev/kindred/core/team/TeamNotes.java` finds nothing.
+  - `grep -n 'portalNotes\|TeamNotes' companion-server-adapter/src/main/java/dev/kindred/fabric/*.java` finds one holder, `PlayerRuntime.java:10654`: `private final ... TeamNotes<...> portalNotes = new ...`, an instance field. So there is one note per runtime, and a fixture's runtime is its own (`NativePaidSkillsGameTests.Fixture`: `new PlayerRuntime(...)`).
+  - `PortalRunCampaign`'s told-portal statics are constants only: `TOLD_PORTAL_REACH`, `TOLD_PORTAL_SIGHT`, `TOLD_PORTAL_WALK` and `TOLD_PORTAL_LOOK`.
+  - No note is shared between concurrent fixtures. If the told-lava miss shows on CI, it gets its own row.
 
 ## Preliminary counts (from the working tree; not toward the bar)
 
