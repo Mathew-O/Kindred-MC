@@ -1,0 +1,67 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 202,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 19.350,
+  "items": {"windows": 14409, "gained": 14264, "paid": 14264, "lapsed": 593, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 116.8, "snapshotMicrosMax": 15079.1, "tagMicrosMean": 116.7, "tagMicrosMax": 8213.8, "bySource": {"container.take:furnace": 78, "pickup:class_1308.method_6099": 3, "pickup:class_1428.method_6007": 4, "pickup:class_1536.method_6957": 9, "pickup:class_1540.method_5773": 3, "pickup:class_2248.method_36993": 9964, "pickup:class_3222.method_7329": 3781, "pickup:class_52.method_331": 192, "screen:class_1714": 152, "screen:class_1723": 578, "use:item": 93}, "dropsByOrigin": {"class_1308.method_6099": 3, "class_1428.method_6007": 521, "class_1536.method_6957": 9, "class_1540.method_5773": 17, "class_2248.method_36993": 9935, "class_3222.method_7329": 402, "class_52.method_331": 277}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 17.39, "tickMsWorst": 1549.73, "tickMsWorstAt": 135201, "ticksOver50ms": 4181, "ticksOver200ms": 33, "heapMbMax": 1069, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 4500, "stone_tools": 5540, "iron_ingot": 79980, "iron_pickaxe": 104640, "obsidian": 126157, "portal_lit": 127041},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 4937,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 1,
+      "bridgeSeconds": 0.6
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 4740, "stone_tools": 5540, "iron_ingot": 90760, "iron_pickaxe": 119300, "obsidian": 142374, "portal_lit": 205537, "nether_entered": 210840},
+      "deaths": [
+        {"tick": 18702, "cause": "Sol fell from a high place", "x": 33, "y": -2, "z": -47, "light": 0, "timeOfDay": 6064, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "Iron: fight back - Fight zombie (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 68404, "cause": "Sol was doomed to fall by Skeleton", "x": 32, "y": -2, "z": -45, "light": 0, "timeOfDay": 5624, "dimension": "minecraft:overworld", "hunger": 20, "underSky": false, "stage": "Iron: outmatched - Hole up: recover behind the wall", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 219064, "cause": "Sol was slain by Piglin", "x": 30, "y": 55, "z": 100, "light": 0, "timeOfDay": 4130, "dimension": "minecraft:the_nether", "hunger": 19, "underSky": false, "stage": "End: Blaze rods: fight back - Back off from piglin the way it came", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 13500, "x": 40, "y": 19, "z": -43, "attempt": 1}, {"tick": 39740, "x": 37, "y": 35, "z": -46, "attempt": 1}, {"tick": 85820, "x": -136, "y": 76, "z": -76, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 14564,
+      "chunkMinutes": 69345.6,
+      "bridgeBlocks": 18,
+      "bridgeSeconds": 13.7
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 3160, "stone_tools": 4820, "iron_ingot": 12680, "iron_pickaxe": 49700, "diamond": 60720, "obsidian": 163788},
+      "deaths": [
+        {"tick": 245671, "cause": "Echo was killed by Witch using magic", "x": 75, "y": 5, "z": -76, "light": 0, "timeOfDay": 4938, "dimension": "minecraft:overworld", "hunger": 8, "underSky": false, "stage": "Wood: fight back - Take cover from witch (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 249204, "cause": "Echo was doomed to fall by Skeleton", "x": 33, "y": -4, "z": -47, "light": 0, "timeOfDay": 8471, "dimension": "minecraft:overworld", "hunger": 16, "underSky": false, "stage": "End: Prepare: hurt and out of food - Climb toward the surface for food: back the way it came", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 226800, "x": 100, "y": -10, "z": -44, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 6973,
+      "chunkMinutes": 69350.4,
+      "bridgeBlocks": 12,
+      "bridgeSeconds": 4.6
+    }
+  }
+}
