@@ -32,7 +32,8 @@ import java.util.HashSet;
  * the End goal with its portal lit and adopted, one stone pickaxe, sticks and bread, no sword: the trip's next steps are the
  * stone gather, then a spare pickaxe and a sword at its table. Passes, within 6000 ticks, when (1) it holds two stone
  * pickaxes and a stone sword; (2) its table stands where it was set and it never held a crafting table; and (3) at every
- * sample, every 20 ticks from the goal's start, a walk from its feet reaches a stand open to the sky: the fixture's own
+ * sample, every 20 ticks from the goal's start, a walk from its feet reaches a stand open to the sky at or above the
+ * platform's surface: the fixture's own
  * search, not the fix's predicate (a step up of one with two clear over it, level, or down by at most three onto a stand;
  * at most 4,096 nodes).
  */
@@ -59,10 +60,12 @@ public final class NativeGatherWayUpGameTests implements FabricGameTest {
     }
 
     /**
-     * Nodes used to reach a stand open to the sky from {@code feet}, or the negated count when none was reached within the
-     * budget. The fixture's own search: no code of the player's is read.
+     * Nodes used to reach a stand open to the sky at or above {@code surface} (the platform's grass top plus one, known to the
+     * fixture) from {@code feet}, or the negated count when none was reached within the budget. At or above the surface: the
+     * floor of a pit or shaft dug open is open to the sky too, and is no way back up. The fixture's own search: no code of
+     * the player's is read.
      */
-    static int wayUp(ServerWorld world, BlockPos feet) {
+    static int wayUp(ServerWorld world, BlockPos feet, int surface) {
         var seen = new HashSet<Long>();
         var open = new ArrayDeque<BlockPos>();
         open.add(feet);
@@ -71,7 +74,7 @@ public final class NativeGatherWayUpGameTests implements FabricGameTest {
         while (!open.isEmpty() && nodes < NODES) {
             BlockPos at = open.poll();
             nodes++;
-            if (stand(world, at) && world.isSkyVisible(at.up())) return nodes;
+            if (at.getY() >= surface && stand(world, at) && world.isSkyVisible(at.up())) return nodes;
             for (Direction side : Direction.Type.HORIZONTAL) {
                 BlockPos level = at.offset(side);
                 BlockPos next = null;
@@ -95,9 +98,11 @@ public final class NativeGatherWayUpGameTests implements FabricGameTest {
     public void gatheringStoneUnderDirtItKeepsAWayUpAndItsTable(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] table = new BlockPos[1];
+        int[] surface = new int[1];
         String[] enclosed = new String[1];
         String[] tableLost = new String[1];
-        long[] lastSample = {Long.MIN_VALUE};
+        // Far back, not Long.MIN_VALUE: now minus that overflowed, and no sample was ever taken (main x10, run 50837884869, void).
+        long[] lastSample = {-1_000_000L};
         int[] samples = new int[1];
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -114,6 +119,8 @@ public final class NativeGatherWayUpGameTests implements FabricGameTest {
                         world.setBlockState(context.getAbsolutePos(new BlockPos(x, 16, z)), Blocks.GRASS_BLOCK.getDefaultState());
                         for (int y = 17; y <= 26; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
                     }
+                    // The surface's stands: on the grass top, y 16, so feet at y 17 (a fixture known value, not read from the world).
+                    surface[0] = context.getAbsolutePos(new BlockPos(0, 17, 0)).getY();
                     // Its own crafting table, set down beside where it stands.
                     table[0] = context.getAbsolutePos(new BlockPos(8, 17, 6));
                     world.setBlockState(table[0], Blocks.CRAFTING_TABLE.getDefaultState());
@@ -160,7 +167,7 @@ public final class NativeGatherWayUpGameTests implements FabricGameTest {
                     if (enclosed[0] == null && now - lastSample[0] >= 20 && player.getServerWorld() == world) {
                         lastSample[0] = now;
                         samples[0]++;
-                        int nodes = wayUp(world, player.getBlockPos());
+                        int nodes = wayUp(world, player.getBlockPos(), surface[0]);
                         if (nodes < 0) {
                             enclosed[0] = "no walk up to open sky at sample " + samples[0] + ", tick " + now + ", at "
                                     + player.getBlockPos().subtract(table[0]).toShortString() + " from its table, after " + (-nodes)
