@@ -119,11 +119,33 @@ These are F-35g's own steps (`waterOverhead`, `overhead`: open, fill, reseal, dr
 
 | Criterion | Check | Result | Evidence |
 | --- | --- | --- | --- |
-| Main fails (a) at least 7 of 10 | fixture, fresh runs | not run | |
-| The branch passes (a), (b) and (c) at least 19 of 20 | fixture | not run | |
-| `DiggerTest`: with the flag the same cell dug; without, the under-water branch; lava refused either way | pure test | not run | |
-| Classes ×3 per side (water and bucket, cast, climb, under water) | gametests | not run | |
-| Corpus gate, drowned deaths per run with the by-step check | Actions | not run | |
+| Main fails (a) at least 7 of 10 | `NativeWaterOverGameTests`, 10 fresh runs on main `1a83096a` with the fixture at its corrected staging check (`9838f4f1`) | **fails 10 of 10** | no bucket at 2,400 ticks in every run, "out from under the water" then "Tunnel for water (on along its own)"; (b) and (c) pass 10 of 10. The first 10, before the staging check was latched, also failed 10 of 10 |
+| The branch passes (a), (b) and (c) at least 19 of 20 | the same, 20 runs on the branch at `9838f4f1` | **passes 20 of 20** | (a) filled at 41 to 44 ticks, resealed, drained, dry below the basin at full air, no "up for air" after the fill; each run "F-25c4dz: water over its head …" and "F-25c4dz: sealed its own opening at …" once. Before the latch (`7f2084b1`): 19 of 20, the one failure (a)'s staging check alone (run 19: the polled label had turned before the first sample, every pass criterion held) |
+| `DiggerTest`: with the flag the same cell dug; without, the under-water branch; lava refused either way | `DiggerTest` (core), `WaterOverGuardsTest` (adapter) | **20 of 20; 2 of 2** | three new `DiggerTest` cases (the head room dug with the flag, the under-water branch without, lava beside or gravel under the water refused either way); the guards: an empty bucket, a block to put back, full air, half its health or more |
+| Classes ×3 per side (water and bucket, cast, climb, under water) | 36 classes, 69 tests, main `1a83096a` with the fixture and the branch | 35 classes pass ×3 on each side; `NativeWaterBoxGameTests` (F-35n) failed ×3 on the branch | the F-35n box's premise ("no bucket can be filled here") made false by dz wherever a block can be put back: corrected at the lead's word (below), and the box class given a dz case; both counted ×10 and ×20 below |
+| Corpus gate, drowned deaths per run with the by-step check | Actions run 50860226211 on `9838f4f1` | running | |
+
+### The F-35n box and its dz case (at the lead's word)
+
+**The conflict.** `NativeWaterBoxGameTests.boxedInUnderWaterItsClimbHandsBackAndDoesNotComeBack` (F-35n, staged after e40a21 505's Kindred under an aquifer) failed in all three class runs on the branch, with "1: the climb did not hand back in 600 ticks". It passed on main.
+- Its documented premise is: "The water over and round the tunnel is behind stone it never sees through, so no water it knows of is in reach and no bucket can be filled here."
+- With dz, the climb for water opened the water over its own ceiling, filled, resealed, and went on to the cast's lava search, so it never had to hand back.
+
+**Correction 1, a premise correction** (`0ed4fc1e`, STAGED):
+- The box is blackstone, not stone, and its kit holds no blocks. Stone's cobble would give it a block to put back after its first dig; blackstone, as hard as stone, drops nothing it spends.
+- A staging check at setup fails loudly ("STAGING: …") should blackstone or any item of its kit come into `SEALING`.
+- Every F-35n assertion is unchanged. `PortalRunCampaign.SEALING` was made package-private for the check, with no behaviour change.
+
+**Case 2, a dz case in the same box** (stone, the original kit with 64 cobblestone; criteria `2f7c7450`, a watcher fix `96b1a7a7` that left the criteria unchanged, then tightened before any count `31cd8715`). Within 2,400 ticks:
+- a water bucket is in its inventory;
+- the cell it opened is sealed again;
+- no step out from under the water follows the reseal.
+
+Then, within `STUCK_TICKS` + 600 of the reseal, its feet leave the box (past its stone eight each way, or over its lake), or the watchdog opens a spell.
+- After the fill, the cast's lava search finds every face of the box water. It logs "WAITING … CAST_PORTAL: no task, tunnel: … liquid by …" and waits, with a one-cell "Tunnel past liquid … advance" about every 1,200 ticks.
+- Those one-cell steps do not keep resetting the watchdog. In the exploratory run on the branch, it filled at 38, resealed at 45, and the watchdog opened its spell at 3,956, within the bound.
+
+**Counts** (main ×10 at least 7 failures of case 2, the branch ×20 at least 19 passes, the F-35n case passing on both sides): running.
 
 ## Remaining limitations and handoff
 
