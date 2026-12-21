@@ -53,7 +53,7 @@ Main `5de0ed68`; consoles on `claude/corpus-data-e40c10-consoles-1221` (`e40c10-
 
 **Staged** (STAGED, after e40c10 505's Echo):
 
-- **Ground:** a block of stone raised clear of the world's floor.
+- **Ground:** a block of stone raised clear of the world's floor. Corrected below: the basin 49 wide, with its rim level with the water.
 - **The player:** in a closed pocket, its feet and head cells open, one block of stone over its head.
 - **The water:** over that block, a basin of source water 25 deep, walled in stone, 7 by 7. It is not seen: the pocket is closed, and nothing of the water is in its knowledge.
 - **The kit,** as the reserve-bound fixture's:
@@ -68,7 +68,7 @@ Main `5de0ed68`; consoles on `claude/corpus-data-e40c10-consoles-1221` (`e40c10-
 - **(a) The water fetch.** Two empty buckets, no water bucket, so its plan is "Fill a bucket with water". Full health and air.
   - **Passes when,** within 2,400 ticks: a water bucket is in its inventory; it is alive; and at the end it is out of the water with full air.
   - **Fails when:** no water bucket within the limit, or it dies.
-- **(b) Control: the water fetch at under half health.** As (a), with health 9 of 20.
+- **(b) Control: under half health.** As (a), with health 9 of 20. Corrected below to the climb for food: under half health, no food and hungry.
   - **Passes when,** for 1,200 ticks: the stone over its head is not broken into the water (the cell stays stone, and no water enters its pocket), and a step "out from under the water" is shown.
 - **(c) Control: a climb that is not the water fetch,** under the same column.
   - The kit as (a), but with a water bucket and one empty bucket, and no sticks or wood. Its plan is then the reserve turn's climb for logs ("Up for wood while its last pickaxe still digs"), at full health and air.
@@ -79,6 +79,23 @@ Main `5de0ed68`; consoles on `claude/corpus-data-e40c10-consoles-1221` (`e40c10-
 - in (a), a climb step for water ("Climb toward the surface for water") is shown;
 - in (b), the water fetch's step is shown;
 - in (c), the reserve turn's step is shown.
+
+### Staging corrections (approved by the lead, before any counted run)
+
+**1. The basin 49 wide, not 7** (`13fb443a`).
+- At 7 wide, the exploratory run on main (`9948a10a`) passed (a): the climb went "out from under the water" three blocks past the basin's edge, up its stone wall, and filled from the top at 1,896 ticks.
+- The water over Echo was "too wide to get out from under", wider than the climb's reach along under water (`Digger.UNDER_WATER_REACH`, 20). 49 wide puts that reach inside the water on every side.
+- At 49 wide, main's exploratory run (`dzX1`) failed (a) as Echo did: "out from under the water", then "Tunnel for water (on along its own)", with no bucket at 2,400 ticks. (b) and (c) passed.
+
+**2. (b) is the climb for food** (`13fb443a`).
+- As first written (health 9, bread, food level 20), the plan never climbed. Below 10 health, with food in hand or a full belly, `healHere` rests it to heal before anything, and (b) stood at "heal before going on" (exploratory run `dzB0`, its staging check failed).
+- The campaign climbs under half health only when it has no food and is hungry, and that climb is the climb for food ("hurt and out of food"). So the water fetch's health guard is defensive: under 10 health the water fetch is not reached.
+- (b) is staged at health 9 (held there), no food, food level 6, under the same column. Its staging check is any "Climb toward the surface".
+- The guard is covered by a pure test of its predicate (`WaterOverGuardsTest`).
+
+**3. The basin's rim level with the water, and (a)'s end read strictly** (`7a9abb5d`).
+- A rim one block over the water held a swimmer out of reach of any shore.
+- (a)'s end check had read "out of the water" as not submerged, which passed a body afloat with its head out. It now reads as not touching the water, as the criteria say.
 
 ## Acceptance evidence
 
