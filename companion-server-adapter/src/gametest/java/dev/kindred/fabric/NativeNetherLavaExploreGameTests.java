@@ -71,8 +71,8 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
      * blackstone, magma) and, on "Explore north for blazes", came onto a cell whose floor was lava, flush with the ground
      * round it. The hazard spell cancelled the walk with free cells about it ("feet air, floor lava; retreat cells: north
      * free, south free, … west free"); its next step was "Make a way north for blazes: walk on" from that cell, and it
-     * was in the lava a tick later and died there, 133 ticks into the spell. Here: the room's floor ringed with nether
-     * bricks it sees (its fortress, so its step is the blaze search), the rock as {@link #scene}, and past it a delta field
+     * was in the lava a tick later and died there, 133 ticks into the spell. Here: a patch of nether
+     * bricks in the room's wall it sees (its fortress, so its step is the blaze search), the rock as {@link #scene}, and past it a delta field
      * ({@link #deltas}): pools of lava two deep flush with a basalt and blackstone floor, magma at their rims. Fails as the
      * other cases, and as not tested if its plan never reached "Blaze rods".
      */
@@ -348,15 +348,15 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
     }
 
     /**
-     * The delta scene: the room as {@link #scene}, its floor's edge (one in from the rock) nether bricks, the fortress it
-     * sees; the rock as {@link #scene}; past the rock a floor at y -1 of basalt and blackstone in a checker, pools of lava
+     * The delta scene: the room as {@link #scene}, a patch of nether bricks in its west wall (x -3, z -1..1, y 0..2), rock
+     * all round it, the fortress it sees with no open cell beside it (as #690's WORN case's, a patch in its hall's wall); the rock as {@link #scene}; past the rock a floor at y -1 of basalt and blackstone in a checker, pools of lava
      * three by three, two deep (y -1 and -2), flush with it in a five-block grid starting two past the rock, magma beside
      * each pool on the floor; air over it to the roof, basalt under it.
      */
     private static BlockState deltas(int x, int y, int z) {
         int r = Math.max(Math.abs(x), Math.abs(z));
         if (r > REACH || y <= -DEPTH || y >= ROOF) return null;
-        if (r == ROOM && y == -1) return Blocks.NETHER_BRICKS.getDefaultState();
+        if (x == -ROOM - 1 && Math.abs(z) <= 1 && y >= 0 && y <= 2) return Blocks.NETHER_BRICKS.getDefaultState();
         if (r <= ROCK) return scene(x, y, z);
         if (y >= 0) return y <= ROOF - 3 ? Blocks.AIR.getDefaultState() : Blocks.NETHERRACK.getDefaultState();
         if (y < -2) return Blocks.BASALT.getDefaultState();
