@@ -9167,6 +9167,7 @@ final class PortalRunCampaign {
             hurtBlazeSeenAt = Long.MIN_VALUE;
             withdrawTo = null;
             withdrawSeenFrom.clear();
+            noneFoundAt = Long.MIN_VALUE;
             withdrawnAt = Long.MIN_VALUE;
             handBackTold.clear();
             hurtBlazeEye = null;
@@ -9230,13 +9231,33 @@ final class PortalRunCampaign {
     private net.minecraft.registry.RegistryKey<net.minecraft.world.World> hurtBlazeWorld;
     /** The cell out of the blaze's sight it withdraws to, when it got there, and when its last F-25c6i3a line was said. */
     private BlockPos withdrawTo;
+    /**
+     * A look that found no cell out of the blaze's sight, kept {@value #NONE_FOUND_KEPT} ticks while its feet and the blaze's
+     * cell are as they were (F-25c6i3c): it found none again and again, a look at every decision, while it kept its cover.
+     */
+    private long noneFoundAt = Long.MIN_VALUE;
+    private BlockPos noneFoundFeet, noneFoundBlaze;
+    static final int NONE_FOUND_KEPT = 20;
+
+    private BlockPos lookForCover(ServerPlayerEntity player, Vec3d blazeEye) {
+        BlockPos feet = player.getBlockPos(), blazeCell = BlockPos.ofFloored(blazeEye);
+        if (lastTick - noneFoundAt < NONE_FOUND_KEPT && feet.equals(noneFoundFeet) && blazeCell.equals(noneFoundBlaze)) return null;
+        BlockPos cell = outOfSight(player, blazeEye);
+        if (cell == null) {
+            noneFoundAt = lastTick;
+            noneFoundFeet = feet;
+            noneFoundBlaze = blazeCell;
+        }
+        return cell;
+    }
+
     /** Cells it stood on while the blaze still saw it, this spell: never again a cell out of its sight (F-25c6i3c). */
     private final Set<Long> withdrawSeenFrom = new HashSet<>();
     private long withdrawnAt = Long.MIN_VALUE, withdrawToldAt = Long.MIN_VALUE;
     /** How long it stays where it withdrew to, once an arrival, before it goes on (F-25c6i3a): two seconds. */
     static final int WITHDRAWN_HOLD = 40;
-    /** How far it looks for ground out of the blaze's sight, and how many cells a look tries (F-25c6i3a). */
-    static final int WITHDRAW_REACH = 24, WITHDRAW_TRIES = 600;
+    /** How far it looks for ground out of the blaze's sight, and how many cells a look tries (F-25c6i3a; the cap, F-25c6i3c). */
+    static final int WITHDRAW_REACH = 24, WITHDRAW_TRIES = WithdrawSearch.TRIES;
 
     /**
      * Hurt, unfed, with a blaze about (F-25c6i3a; the withdraw, F-25c6i3c). With a blaze in sight: to the nearest cell within
@@ -9276,7 +9297,7 @@ final class PortalRunCampaign {
                 withdrawSeenFrom.add(withdrawTo.asLong());
                 withdrawTo = null;
             }
-            if (withdrawTo == null || !hidden(player, eye, withdrawTo)) withdrawTo = outOfSight(player, eye);
+            if (withdrawTo == null || !hidden(player, eye, withdrawTo)) withdrawTo = lookForCover(player, eye);
             if (withdrawTo != null) {
                 tellWithdraw(name, "withdraws out of the blaze's sight to " + withdrawTo.toShortString() + ", "
                         + Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(withdrawTo))) + " off");
@@ -9382,15 +9403,8 @@ final class PortalRunCampaign {
             if (at.getSquaredDistance(feet) <= WITHDRAW_REACH * WITHDRAW_REACH) cells.add(at.toImmutable());
         }
         cells.sort(java.util.Comparator.comparingDouble(c -> c.getSquaredDistance(feet)));
-        int tries = 0;
-        for (BlockPos cell : cells) {
-            if (!standable(world, cell)) continue;
-            if (++tries > WITHDRAW_TRIES) break;
-            if (withdrawSeenFrom.contains(cell.asLong())) continue;
-            if (!seenOpenFrom(player, cell) || !seenOpenFrom(player, cell.up())) continue;
-            if (hidden(player, blazeEye, cell)) return cell;
-        }
-        return null;
+        return WithdrawSearch.first(cells, cell -> standable(world, cell), cell -> !withdrawSeenFrom.contains(cell.asLong())
+                && seenOpenFrom(player, cell) && seenOpenFrom(player, cell.up()) && hidden(player, blazeEye, cell));
     }
 
     /**
