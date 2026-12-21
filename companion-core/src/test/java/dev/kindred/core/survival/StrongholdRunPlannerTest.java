@@ -28,7 +28,7 @@ class StrongholdRunPlannerTest {
 
     private static final class Builder {
         Dimension dimension = Dimension.OVERWORLD;
-        boolean portalKnown = true, fortressSeen, blazeSeen, endermanSeen, stalled, estimate, near, strongholdSeen, roomSeen;
+        boolean portalKnown = true, fortressSeen, blazeSeen, endermanSeen, stalled, estimate, near, strongholdSeen, roomSeen, hurt;
         int food = 3, foodLevel = 20, sword = 2, pickaxe = 2, pickaxes = 1, armor = 1, shields = 0, blocks = 10, iron = 0;
         int rods, powder, pearls, eyes, throwsRecorded, filled, boats, planks, logs;
 
@@ -42,6 +42,7 @@ class StrongholdRunPlannerTest {
         Builder throwsRecorded(int n) { throwsRecorded = n; return this; }
         Builder fortress() { fortressSeen = true; return this; }
         Builder blaze() { blazeSeen = true; return this; }
+        Builder hurt() { hurt = true; return this; }
         Builder enderman() { endermanSeen = true; return this; }
         Builder stalled() { stalled = true; return this; }
         Builder estimate() { estimate = true; return this; }
@@ -55,7 +56,7 @@ class StrongholdRunPlannerTest {
         StrongholdRunSnapshot build() {
             return new StrongholdRunSnapshot(dimension, portalKnown, food, foodLevel, sword, pickaxe, pickaxes, armor, shields, blocks, iron,
                     rods, powder, pearls, eyes, fortressSeen, blazeSeen, endermanSeen, stalled, throwsRecorded, estimate, near,
-                    strongholdSeen, roomSeen, filled, boats, planks, logs);
+                    strongholdSeen, roomSeen, filled, boats, planks, logs, hurt);
         }
     }
 
@@ -113,6 +114,15 @@ class StrongholdRunPlannerTest {
         assertEquals(List.of(Action.ENTER_PORTAL), actions(done));
         // Powder and eyes already made count toward the rods.
         assertEquals(Stage.PEARLS, StrongholdRunPlanner.stage(justLit().in(Dimension.NETHER).rods(3).powder(4).eyes(2).pearls(1).build()));
+    }
+
+    @Test
+    void inAHurtSpellTheBlazeFightIsNotGiven() {
+        // F-25c6i3: e40c8 606 Echo, badly hurt and out of food, was given the blaze fight and broke it off 108 times.
+        var hurt = justLit().ready().in(Dimension.NETHER).fortress().blaze().rods(2).hurt().build();
+        assertEquals(List.of(Action.SEEK_BLAZE), actions(hurt));
+        var well = justLit().ready().in(Dimension.NETHER).fortress().blaze().rods(2).build();
+        assertEquals(List.of(Action.FIGHT_BLAZE, Action.SEEK_BLAZE), actions(well), "out of it, the fight as before");
     }
 
     @Test

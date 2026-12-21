@@ -3006,6 +3006,13 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": outmatched - " + hole.get().label();
             return hole;
         }
+        // In a hurt spell with a blaze about: out of its fire, and kept out of it while it heals, before any back-off
+        // (F-25c6i3). Not with a mob on foot in reach, which a block put up does not keep off (defend's own rule).
+        Optional<Task> outOfFire = onFootInReach(player) == null ? coverFromBlaze(body, snapshot) : Optional.empty();
+        if (outOfFire.isPresent()) {
+            progress = stageLabel(stage) + ": " + outOfFire.get().label();
+            return outOfFire;
+        }
         Optional<Task> defense = defend(body);
         if (defense.isPresent() && retreating && defense.get().label().startsWith("Fight") && !creeperTask(defense.get())
                 && finishable(player) == null) {
@@ -8899,6 +8906,73 @@ final class PortalRunCampaign {
 
     /** The hold whose fight going on was last told, so it is told once a hold. */
     private long heldToFightTold = Long.MIN_VALUE;
+
+    /** A hurt spell under way (F-25c6i3), and whether its no-food line has been said this spell. */
+    private boolean hurtSpell, hurtSpellFoodTold;
+
+    /**
+     * Whether the player is in a hurt spell (F-25c6i3): begun at the line below which a fight is broken off
+     * ({@link #tooHurtToFight}), ended at {@link #HURT_SPELL_END} health, so the blaze fight is not given again at six and
+     * broken off at once. In e40c8 606 Echo, out of food, "Fight blaze" was given and broken off "Badly hurt" 108 times,
+     * about twenty a second, until a fireball killed it. One line as a spell begins and one as it ends.
+     */
+    boolean hurtSpell(ServerPlayerEntity player) {
+        if (!hurtSpell && tooHurtToFight(player)) {
+            hurtSpell = true;
+            hurtSpellFoodTold = false;
+            hurtBlazeSeenAt = Long.MIN_VALUE;
+            KindredMod.LOGGER.info("F-25c6i3: {} badly hurt ({} health): no blaze fight until {}; out of its fire first",
+                    player.getName().getString(), String.format("%.1f", player.getHealth()), HURT_SPELL_END);
+        } else if (hurtSpell && (player.getHealth() >= HURT_SPELL_END || !player.isAlive())) {
+            hurtSpell = false;
+            KindredMod.LOGGER.info("F-25c6i3: {} out of its hurt spell ({} health)", player.getName().getString(),
+                    String.format("%.1f", player.getHealth()));
+        }
+        return hurtSpell;
+    }
+
+    /**
+     * The health at which a hurt spell ends (F-25c6i3): well clear of the six it began under, so it does not flap, and more
+     * than a blaze takes in one exchange. Ended at ten, it came out from behind its cover and was given the blaze fight at
+     * eleven; one exchange took it to 2.7 and the fire it was left burning killed it (1 of 10 on each base).
+     */
+    static final float HURT_SPELL_END = 16;
+
+    /** When it last saw a blaze this hurt spell (F-25c6i3), in server ticks; none yet, {@link Long#MIN_VALUE}. */
+    private long hurtBlazeSeenAt = Long.MIN_VALUE;
+
+    /**
+     * In a hurt spell with a blaze about (F-25c6i3): a block on the line to a blaze it sees within
+     * {@link dev.kindred.core.route.Sight#HORIZONTAL_RADIUS} (the cover {@link #cover} places against a shooter); with that
+     * line blocked, or the blaze out of sight behind it, once one has been seen this spell, it keeps behind the cover for
+     * the rest of the spell, resting (the survival tasks eat what it holds) or, with nothing to eat, waiting, that said once
+     * a spell. Before: the heal rested in the blaze's fire and a back-off walked out into it (on main 6 of 10 staged runs
+     * died so); and kept there only ten seconds after it last saw the blaze, the cover hiding it, its search walked straight
+     * back out into the fire (with n5a, 2 of 10 with nothing to eat).
+     */
+    private Optional<Task> coverFromBlaze(NativePlayerBody body, PortalRunSnapshot snapshot) {
+        var player = body.entity();
+        if (!hurtSpell(player)) return Optional.empty();
+        double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
+        var blaze = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class,
+                        player.getBoundingBox().expand(range, range / 2, range), mob -> mob.isAlive() && player.canSee(mob)).stream()
+                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        if (blaze != null) {
+            hurtBlazeSeenAt = lastTick;
+            Optional<Task> wall = cover(body, blaze);
+            if (wall.isPresent()) return wall;
+        } else if (hurtBlazeSeenAt == Long.MIN_VALUE) {
+            return Optional.empty();
+        }
+        boolean food = player.getHungerManager().getFoodLevel() >= 18 || snapshot.edibleFood() > 0;
+        if (food) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Rest behind cover from blaze"));
+        if (!hurtSpellFoodTold) {
+            hurtSpellFoodTold = true;
+            KindredMod.LOGGER.info("F-25c6i3: {} badly hurt with nothing to eat: it keeps behind its cover from the blaze ({} health)",
+                    player.getName().getString(), String.format("%.1f", player.getHealth()));
+        }
+        return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Keep behind cover from blaze"));
+    }
 
     /**
      * Below six health, with no mob on foot about it all but finished and a way off from what is in reach: the line below
