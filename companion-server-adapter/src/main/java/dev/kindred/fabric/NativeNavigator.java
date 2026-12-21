@@ -137,6 +137,12 @@ final class NativeNavigator {
     }
 
     /** The same navigator, now counting closed wooden doors as a way through. */
+    /** A walk that means to enter the portal standing at {@code feet} (F-25c6q1): see {@link Navigator#entering}. */
+    NativeNavigator entering(BlockPos feet) {
+        core.entering(cell(feet));
+        return this;
+    }
+
     NativeNavigator throughDoors() {
         doors = true;
         core.forgetPassage();
