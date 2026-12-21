@@ -9,6 +9,7 @@ import math
 import os
 from pathlib import Path, PurePosixPath
 import re
+import shutil
 import stat
 import sys
 import tempfile
@@ -394,6 +395,31 @@ def shards_check(root: Path, count: int, shard_dir: Path) -> dict:
             'scope': 'The shards\' class lists and results against the entrypoint list; runs nothing.'}
 
 
+def latest_attempts(downloads: Path, prefix: str, run_id: str, dest: Path, by_shard: bool) -> dict:
+    """Of a run's artifacts downloaded each into its own folder (`<prefix>-<run>-<attempt>`, or with `by_shard`
+    `<prefix>-<shard>-<run>-<attempt>`), the latest attempt of each is copied into `dest` (with `by_shard`, into
+    `dest/<shard>`). After a re-run of failed jobs only those jobs upload under the new attempt; the jobs that passed
+    keep their first attempt's artifact, and a shard that failed and then passed is read from its re-run, never from
+    the attempt it failed in (F-22c140). A shard with no artifact in any attempt is left missing, for the checks after."""
+    pattern = re.compile(rf'^{re.escape(prefix)}-' + (r'(\d+)-' if by_shard else r'()') + rf'{re.escape(run_id)}-(\d+)$')
+    latest: dict[str, tuple[int, Path]] = {}
+    other = []
+    for folder in sorted(downloads.iterdir()) if downloads.is_dir() else []:
+        match = pattern.match(folder.name)
+        if not folder.is_dir() or not match:
+            other.append(folder.name); continue
+        key, attempt = match.group(1), int(match.group(2))
+        if key not in latest or attempt > latest[key][0]:
+            latest[key] = (attempt, folder)
+    for key, (_, folder) in sorted(latest.items()):
+        target = dest / key if by_shard else dest
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(folder, target, dirs_exist_ok=True)
+    chosen = {(key or prefix): attempt for key, (attempt, _) in sorted(latest.items(), key=lambda item: int(item[0] or 0))}
+    return {'prefix': prefix, 'run': run_id, 'chosen_attempts': chosen, 'not_matched': other,
+            'scope': 'Copies the latest attempt of each artifact; judges nothing (the checks after do).'}
+
+
 def shard_times(root: Path, report: Path) -> dict:
     """Per-class seconds from one full run's gametest-results.xml, for GAMETEST_TIMES."""
     by_simple = {simple_name(name): name for name in registered(root)}
@@ -479,6 +505,7 @@ def main(argv=None) -> int:
     p = sub.add_parser('shard'); p.add_argument('index', type=int); p.add_argument('count', type=int); p.add_argument('output', type=Path)
     p = sub.add_parser('shards-check'); p.add_argument('count', type=int); p.add_argument('shard_dir', type=Path)
     p = sub.add_parser('shard-times'); p.add_argument('report', type=Path)
+    p = sub.add_parser('latest-attempts'); p.add_argument('downloads', type=Path); p.add_argument('prefix'); p.add_argument('run_id'); p.add_argument('dest', type=Path); p.add_argument('--by-shard', action='store_true')
     args = parser.parse_args(argv); root = args.root.resolve()
     try:
         if args.command == 'summary': result = reports(args.reports)
@@ -493,6 +520,7 @@ def main(argv=None) -> int:
         elif args.command == 'shard': result = shard(root, args.index, args.count, args.output)
         elif args.command == 'shards-check': result = shards_check(root, args.count, args.shard_dir)
         elif args.command == 'shard-times': result = shard_times(root, args.report)
+        elif args.command == 'latest-attempts': result = latest_attempts(args.downloads, args.prefix, args.run_id, args.dest, args.by_shard)
         else: result = preflight(root)
         print(json.dumps(result, indent=2, sort_keys=True))
         failed = any(result.get(key) for key in ('problems', 'regressed', 'missing', 'newly_skipped', 'flaky', 'incomplete', 'always_failed', 'duplicate_ids', 'missing_dated_evidence', 'live_edit_markers', 'out_of_order'))
