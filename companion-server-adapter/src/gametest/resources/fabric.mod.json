@@ -136,6 +136,7 @@
       "dev.kindred.fabric.NativeKitBeforeNightGameTests",
       "dev.kindred.fabric.NativeTripWoodGameTests",
       "dev.kindred.fabric.NativeReserveBoundGameTests",
+      "dev.kindred.fabric.NativeReserveClimbGameTests",
       "dev.kindred.fabric.NativeCastWaterLostGameTests",
       "dev.kindred.fabric.NativeBarrierGameTests",
       "dev.kindred.fabric.NativeCoverClimbGameTests",
@@ -334,7 +335,8 @@
       "dev.kindred.fabric.NativeFightForDropGameTests",
       "dev.kindred.fabric.NativeClimbLoopGameTests",
       "dev.kindred.fabric.NativePortalAboveGameTests",
-      "dev.kindred.fabric.NativeBlazeWithdrawGameTests"
+      "dev.kindred.fabric.NativeBlazeWithdrawGameTests",
+      "dev.kindred.fabric.NativePiglinGoldFirstGameTests"
     ]
   },
   "depends": {

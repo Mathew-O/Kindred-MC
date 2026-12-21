@@ -153,7 +153,6 @@ public final class Ranch {
     private static final int SEARCHES = 3, NEAR = 16;
     /** How far from the gate it goes looking for a stray: twice the range it fetches from, and no farther. */
     private static final int SEARCH = 2 * RANGE;
-    private int youngBefore = -1;
     /** The young of its kind it saw as it first began to breed them (F-22c102); null until then. */
     private Set<UUID> youngAtBreed;
     private String outcome = "";
@@ -317,7 +316,6 @@ public final class Ranch {
                 return fetch(seen, in, adultsIn.size(), Animal::adult);
             }
             phase = Phase.BREED;
-            youngBefore = (int) seen.animals().stream().filter(a -> a.kind() == kind && !a.adult() && inside(a.at())).count();
             // The young of its kind it sees as it first begins to breed them, anywhere: any other later is born of it.
             if (youngAtBreed == null) {
                 youngAtBreed = new HashSet<>();
@@ -326,8 +324,13 @@ public final class Ranch {
             waitingSince = -1;
         }
         if (phase == Phase.BREED) {
-            long young = seen.animals().stream().filter(a -> a.kind() == kind && !a.adult() && inside(a.at())).count();
-            if (young > youngBefore) {
+            // Born: a young one inside that was not about as breeding began (youngAtBreed), not a rise in the count of young
+            // inside. A calf brought back in that still stood in the gateway as breeding began stepped in after the first
+            // feed; counted, it was taken for one born, and the run left the pair unbred ("A young cow born in the pen" after
+            // one feed, #685's CI; F-22c142).
+            long young = seen.animals().stream().filter(a -> a.kind() == kind && !a.adult() && inside(a.at())
+                    && (youngAtBreed == null || !youngAtBreed.contains(a.id()))).count();
+            if (young > 0) {
                 bred = true;
                 seen.animals().stream().filter(a -> a.kind() == kind && inside(a.at())).forEach(a -> penned.add(a.id()));
                 return leave(seen, "A young " + kind.noun() + " born in the pen");
