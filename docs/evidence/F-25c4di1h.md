@@ -4,7 +4,7 @@ Date: 2026-12-21
 Agent / branch: Claude, LOOPS / `claude/respawn-spiral-1221`, from main `0b9c79d3`, at the lead's word
 Build: the definition and criteria are committed first, before any run
 Design parent: F-25c4di1 (the respawn loop's deaths: what it does on waking)
-Status: in progress: main ×10 done (10 of 10 fail); the tightening committed; the branch ×20 to run from its head.
+Status: in progress: main ×10 10 of 10 fail; branch ×20 at `144ca4e5` 19 of 20 pass; co-measures and the gate to run.
 
 ## The census: e40c10's consoles
 
@@ -142,3 +142,20 @@ other 18 passed at health 20, 0 spells each, each hole-up ended "no hostile seen
 
 **Fixed after:** from two down, only a mob inside the pit's top makes it give way; a mob in reach still does before then.
 The ×20 is run again from the fixed head, the criteria unchanged.
+
+### The branch at `144ca4e5` ×20 (counted): 19 of 20 pass; the bar is met
+
+- **The 19 passes:** each alive at health 20, 4,000 ticks after the mobs came, all three mobs alive outside. Each one: the
+  marker, three digs by hand, the cap, "Hole up: wait in its pit", then "ends its hole-up … no hostile seen within 16 for
+  200 ticks", then waiting for daylight in its shelter.
+- **Spells (the watchdog, unchanged):** 0 "Goal made no progress" lines in all 20 runs. No spell opened, so no rescue
+  was asked. Main's `passive()` covers every "Hole up" step and the night's wait, and `dugInForTheNight` sets the clock to 0.
+- **Run 1 died,** 247 ticks after the mobs came. Its cap was refused "obstructed" after it had landed, with a mob then in
+  the pit's top. It gave way to the fight from the bottom, as its rule says for a mob in the pit, and a zombie killed it.
+  This is the open edge left: a mob that reaches the pit's top before the cap.
+
+### Co-measures (the branch at `144ca4e5`, one run)
+NativeNightShelter, NativeNightShelterDepth, NativeShelterSeal, NativeShelterWay, NativeNights, NativeNightWalk,
+NativeNightMeanwhile, NativeRespawn, NativeRespawnCave, NativeKitBeforeNight, NativeWakeAtBed and NativeFactionShelter:
+all 26 required tests pass. No "F-25c4di1h" line appears in the run: their players are armed, armoured, carry blocks or
+meet no mob coming, so the change does not act in them.
