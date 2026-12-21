@@ -8132,7 +8132,16 @@ final class PortalRunCampaign {
                 if (NativeCastAction.pourFace(world, back, b >= 1)) continue;
                 if (passable(world, back) && world.getBlockState(back).isReplaceable()) {
                     Optional<Task> mould = within(body, site, at[0], back, () -> placeBlock(body, back, "Cast: mould at " + back.toShortString()));
-                    if (mould.isPresent()) return mould;
+                    if (mould.isPresent()) {
+                        // Said once a cell, at most once a second: the mould a cell ahead, put in while this cell is open (F-25c4dv).
+                        if (b == 2 && mould.get().label().equals("Cast: mould at " + back.toShortString()) && lastTick - mouldAheadAt >= 20
+                                && mouldAheadSaid.add(back.asLong())) {
+                            mouldAheadAt = lastTick;
+                            KindredMod.LOGGER.info("F-25c4dv-marker: {} moulds a cell ahead at {}: the next cell's water, while this cell is open",
+                                    player.getName().getString(), back.toShortString());
+                        }
+                        return mould;
+                    }
                     continue;
                 }
                 boolean water = b >= 1;
@@ -8166,6 +8175,9 @@ final class PortalRunCampaign {
 
     /** Mould cells cleared for being neither a face for the pour nor room for one, said once a cell (F-25c4dv). */
     private final Set<Long> mouldClearSaid = new java.util.HashSet<>();
+    /** Moulds put in a cell ahead, said once a cell and at most once a second (F-25c4dv). */
+    private final Set<Long> mouldAheadSaid = new java.util.HashSet<>();
+    private long mouldAheadAt = Long.MIN_VALUE / 2;
 
     /** Spots the site's clearing could break nothing from, or was sent to, since it last broke a cell (F-25c4aj). */
     private final Set<Long> clearTriedFrom = new java.util.HashSet<>();
