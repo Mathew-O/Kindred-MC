@@ -45,7 +45,8 @@ final class KindredCapabilities {
     /** Builds the snapshot from the server's current tags, tools and recipes, and installs it. Server thread only. */
     static Capabilities refresh(net.minecraft.server.MinecraftServer server) {
         var tags = tagMembers();
-        Capabilities facts = Capabilities.fromServer(tags, tools(), woods(server, tags), recipes(server), foods(), fuels());
+        Capabilities facts = Capabilities.fromServer(tags, tools(), woods(server, tags), recipes(server), foods(), fuels(),
+                entityTypes(VanillaIds.BOSSES_TAG), entityTypes(VanillaIds.EXPLODES_TAG));
         Capabilities.install(facts);
         return facts;
     }
@@ -73,6 +74,16 @@ final class KindredCapabilities {
             if (!ids.isEmpty()) out.put(group.tag(), ids);
         }
         return out;
+    }
+
+    /** The entity types in an entity-type tag ("#c:bosses"), as this server has it bound (F-38g); none for one it lacks. */
+    static Set<String> entityTypes(String tag) {
+        Identifier id = Identifier.tryParse(tag.substring(1));
+        if (id == null) return Set.of();
+        Set<String> ids = new LinkedHashSet<>();
+        Registries.ENTITY_TYPE.iterateEntries(TagKey.of(RegistryKeys.ENTITY_TYPE, id))
+                .forEach(e -> ids.add(Registries.ENTITY_TYPE.getId(e.value()).toString()));
+        return ids;
     }
 
     /** Every item with a food component by default, as its nutrition and saturation (F-38f). Server thread only. */

@@ -55,9 +55,12 @@ public record MobThreatObservation(
         }
     }
 
-    /** Whether the mob is a creeper. */
+    /**
+     * Whether the mob blows itself up, as a creeper does: in the server's #kindred:explodes, else vanilla's creeper (F-38g).
+     * The name is kept for its callers.
+     */
     public boolean isCreeper() {
-        return VanillaIds.CREEPER.equalsIgnoreCase(entityType);
+        return dev.kindred.core.Capabilities.current().explodes(entityType);
     }
 
     /** Whether the mob is a zombie. */
