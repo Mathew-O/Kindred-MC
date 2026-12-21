@@ -27,30 +27,18 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Technical: F-25c6j. In E-40's consoles three of seven crossings to the Nether began at food 6 or less or saturation 0,
  * none was seen to eat after, and all three died within five minutes over there (e40c6 202 Sol at food 6, saturation 0,
  * slain by a hoglin 23 s after). STAGED as {@code NativeStrongholdGameTests}' crossing: a lit portal on a stone floor, the
- * stronghold goal, the kit stocked for the Nether but for its food; the player's food and saturation set, and a cow in a
- * pen beside the floor where the case has one; the trip's own gathering given up before it begins (STAGED, as e40c6 202
- * Sol's had given up: "nothing more for the Nether trip to be had here"), so the next thing is going through. A crossing is read where the player's world turns to the Nether: its food,
- * saturation and the food it holds then.
+ * stronghold goal, the kit stocked for the Nether but for its food; the player's food and saturation set, and, where the
+ * case has them, rock round the portal's chamber with the player's own stair up to the surface and a cow loose up top; the
+ * trip's own gathering given up before it begins (STAGED, as e40c6 202 Sol's had given up: "nothing more for the Nether
+ * trip to be had here"), so the next thing is going through. A crossing is read where the player's world turns to the
+ * Nether: its food, saturation and the food it holds then. A cow behind fences is no case of "in sight, out of reach":
+ * the hunt's made way digs through them (F-25c6j4's evidence).
  */
 public final class NativeHungryCrossingGameTests implements FabricGameTest {
     /** How long a case is watched for its crossing. */
     private static final int WATCH = 2400, WATCH_LONG = 4800;
-    /** The ground: an open stone floor; the portal in a roofed chamber with a cow penned on the surface above; sealed. */
-    private static final int OPEN = 0, BURIED = 1, SEALED = 2;
-
-    /**
-     * Hungry, nothing to eat, below ground with its portal and the only animal on the surface above, out of sight (as
-     * e40c6 202 Sol was, at Y -14 by its cast portal): it gets food before going through. On main it goes at food 6: its
-     * own out-of-food hunt takes only an animal in sight.
-     */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryCrossingCow", tickLimit = 6000)
-    public void hungryWithNothingToEatItGetsFoodBeforeGoingThrough(TestContext context) {
-        run(context, "Famished", 6, 0f, 0, BURIED, WATCH_LONG, (crossed, food, held, holds, done) -> {
-            context.assertTrue(crossed >= 0, "Through to the Nether within " + WATCH_LONG + " ticks: " + done);
-            context.assertTrue(food > 6 || held > 0, "Not through hungry with nothing to eat: food " + food + ", " + held + " food held; " + done);
-            context.assertTrue(!holds.isEmpty(), "Its crossing held for food: " + done);
-        });
-    }
+    /** The ground: an open stone floor; sealed in obsidian; the portal in a chamber with its own stair up, no animal; the same with a cow loose up top. */
+    private static final int OPEN = 0, SEALED = 2, SHAFT = 3, FORAGE = 4;
 
     /** Hungry with food held: it eats, then goes through, as on main. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryCrossingHeld", tickLimit = 3000)
@@ -85,11 +73,53 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
         });
     }
 
+    /**
+     * Forager (F-25c6j1). Hungry (food 6, saturation 0), nothing to eat, below ground by its portal in a chamber with its own
+     * stair up to the surface; one cow loose on the open grass up top, no barrier between the stair's top and it, within 16
+     * of the stair's top and out of sight from the chamber; the surface fenced round its edge only, so the cow stays on it.
+     * Criterion, fixed before any run (its commit is named in F-25c6j1's evidence): through to the Nether within
+     * {@value #WATCH_LONG} ticks with food over 6, and its crossing held for food (a hold line). On main it goes through at
+     * food 6, its own out-of-food hunt taking only an animal in sight.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryCrossingForager", tickLimit = 6000)
+    public void hungryWithAnAnimalUpItsStairItEatsBeforeGoingThrough(TestContext context) {
+        run(context, "Forager", 6, 0f, 0, FORAGE, WATCH_LONG, (crossed, food, held, holds, lowest, done) -> {
+            context.assertTrue(crossed >= 0, "Through to the Nether within " + WATCH_LONG + " ticks: " + done);
+            context.assertTrue(food > 6, "Ate before going through: food " + food + "; " + done);
+            context.assertTrue(!holds.isEmpty(), "Its crossing held for food: " + done);
+        });
+    }
+
+    /**
+     * Lookout (F-25c6j4). Hungry (food 6, saturation 0), nothing to eat, standing at the top of its own stair up from its
+     * portal's chamber, no animal placed anywhere (one found off the plot and eaten ends the hold, which breaks nothing).
+     * Criterion, fixed before any run: its crossing held (a hold line), and while held (food 6 or less, the hold not given
+     * up) its feet never more than 3 below the stair's top (Y 13 over the floor). Nothing is asserted of its crossing: it
+     * may give up on its own clock and go down, or still be held when the watch ends. On F-25c6j1's own build its look and
+     * its climb's walk back the way it came took it down to the chamber's floor.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryCrossingLookout", tickLimit = 6000)
+    public void heldAtTheTopOfItsStairWithNothingInReachItIsNotWalkedBackDown(TestContext context) {
+        run(context, "Lookout", 6, 0f, 0, SHAFT, WATCH_LONG, (crossed, food, held, holds, lowest, done) -> {
+            context.assertTrue(!holds.isEmpty(), "Its crossing held for food: " + done);
+            context.assertTrue(lowest >= 10, "Not back down its stair while held: lowest " + lowest + " over the floor; " + done);
+        });
+    }
+
     interface Check {
         void check(int crossed, int food, int held, List<String> holds, String done);
     }
 
+    /** As {@link Check}, with the lowest its feet went, over the plot's floor, while its hold was on and not given up. */
+    interface DepthCheck {
+        void check(int crossed, int food, int held, List<String> holds, int lowest, String done);
+    }
+
     private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch, Check check) {
+        run(context, name, food, saturation, bread, ground, watch, (crossed, atFood, held, holds, lowest, done) -> check.check(crossed, atFood, held, holds, done));
+    }
+
+    private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch, DepthCheck check) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> holds = new CopyOnWriteArrayList<>(), steps = new CopyOnWriteArrayList<>();
         var appender = new AbstractAppender("hungryCrossing" + name, null, null, true, Property.EMPTY_ARRAY) {
@@ -105,7 +135,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
         root.addAppender(appender, null, null);
         logContext.updateLoggers();
         FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
-        int[] ticks = {0}, crossed = {-1}, atFood = {-1}, atHeld = {-1};
+        int[] ticks = {0}, crossed = {-1}, atFood = {-1}, atHeld = {-1}, lowest = {Integer.MAX_VALUE};
         boolean[] logged = {false};
         StringBuilder trail = new StringBuilder();
         String[] last = {""};
@@ -118,9 +148,10 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     if (ground != OPEN) {
                         // The rock round its chamber: stone under a grass surface at Y 12, or obsidian, sealed.
-                        FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-3, 0, -3)), context.getAbsolutePos(new BlockPos(10, 16, 14)));
+                        int far = ground == SHAFT || ground == FORAGE ? 21 : 10;
+                        FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-3, 0, -3)), context.getAbsolutePos(new BlockPos(far, 16, 14)));
                         var rock = (ground == SEALED ? Blocks.OBSIDIAN : Blocks.STONE).getDefaultState();
-                        for (int x = -2; x <= 9; x++) for (int z = -2; z <= 13; z++) {
+                        for (int x = -2; x <= far - 1; x++) for (int z = -2; z <= 13; z++) {
                             for (int y = 1; y <= 11; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), rock);
                             world.setBlockState(context.getAbsolutePos(new BlockPos(x, 12, z)), (ground == SEALED ? Blocks.OBSIDIAN : Blocks.GRASS_BLOCK).getDefaultState());
                             for (int y = 13; y <= 16; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
@@ -129,21 +160,25 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                     NativeStrongholdGameTests.litPortal(context);
                     // The chamber's roof: litPortal opens Y 2 to 7 over the floor; the rock above it closes it in.
                     world.setTimeOfDay(1000);
-                    if (ground == BURIED) {
-                        // A pen of fences on the surface above, the cow in it: out of sight of the chamber.
-                        for (int x = -1; x <= 8; x++) {
-                            world.setBlockState(context.getAbsolutePos(new BlockPos(x, 13, 7)), Blocks.OAK_FENCE.getDefaultState());
-                            world.setBlockState(context.getAbsolutePos(new BlockPos(x, 13, 12)), Blocks.OAK_FENCE.getDefaultState());
+                    if (ground == SHAFT || ground == FORAGE) {
+                        // Its own stair from the chamber up to the surface, along z 7 eastward, three high (as its climb out
+                        // leaves one), its top at (19, 13, 7) on the grass.
+                        for (int k = 0; k <= 11; k++) for (int y = 2 + k; y <= 4 + k; y++) {
+                            world.setBlockState(context.getAbsolutePos(new BlockPos(8 + k, y, 7)), Blocks.AIR.getDefaultState());
                         }
-                        for (int z = 8; z <= 11; z++) {
-                            world.setBlockState(context.getAbsolutePos(new BlockPos(-1, 13, z)), Blocks.OAK_FENCE.getDefaultState());
-                            world.setBlockState(context.getAbsolutePos(new BlockPos(8, 13, z)), Blocks.OAK_FENCE.getDefaultState());
+                        if (ground == FORAGE) {
+                            // The surface's edge fenced round (x -2 to 20, z -2 to 13), only so the cow stays on it; the cow
+                            // loose on the grass at (8, 13, 2): about 12 from the stair's top, nothing between.
+                            for (int x = -2; x <= 20; x++) for (int z = -2; z <= 13; z++) {
+                                if (x == -2 || x == 20 || z == -2 || z == 13) {
+                                    world.setBlockState(context.getAbsolutePos(new BlockPos(x, 13, z)), Blocks.OAK_FENCE.getDefaultState());
+                                }
+                            }
+                            context.spawnEntity(EntityType.COW, new BlockPos(8, 13, 2)).setPersistent();
                         }
-                        var animal = context.spawnEntity(EntityType.COW, new BlockPos(4, 13, 10));
-                        animal.setPersistent();
                     }
                     var player = f.player();
-                    BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
+                    BlockPos stand = context.getAbsolutePos(ground == SHAFT ? new BlockPos(19, 13, 7) : new BlockPos(3, 2, 7));
                     player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180, 0);
                     player.getInventory().clear();
                     NativeStrongholdGameTests.stockedForTheNether(player);
@@ -167,6 +202,13 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                         last[0] = progress;
                         trail.append(" @").append(ticks[0]).append(' ').append(progress).append(" (food ").append(player.getHungerManager().getFoodLevel()).append(");");
                     }
+                    // Its depth while its hold is on (F-25c6j4): held, not given up, and still as hungry as the hold asks (food 6
+                    // or less: fed, the hold is over and it goes to its portal); over the plot's floor, the plot's own Y.
+                    if (!holds.isEmpty() && holds.stream().noneMatch(line -> line.contains("crossing held: given up"))
+                            && player.getHungerManager().getFoodLevel() <= 6
+                            && player.getServerWorld().getRegistryKey() == World.OVERWORLD) {
+                        lowest[0] = Math.min(lowest[0], player.getBlockY() - context.getAbsolutePos(BlockPos.ORIGIN).getY());
+                    }
                     if (crossed[0] < 0 && player.getServerWorld().getRegistryKey() == World.NETHER) {
                         crossed[0] = ticks[0];
                         atFood[0] = player.getHungerManager().getFoodLevel();
@@ -177,12 +219,12 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     String done = "crossed at " + crossed[0] + ", food " + atFood[0] + ", " + atHeld[0] + " food kind(s) held; " + holds.size()
-                            + " hold line(s) " + (holds.isEmpty() ? "" : holds.getFirst()) + "; step lines " + steps + "; its steps:" + trail;
+                            + " hold line(s) " + (holds.isEmpty() ? "" : holds.getFirst()) + "; lowest while held " + lowest[0] + "; step lines " + steps + "; its steps:" + trail;
                     if (!logged[0]) {
                         logged[0] = true;
                         KindredMod.LOGGER.info("{}: {}", name, done);
                     }
-                    check.check(crossed[0], atFood[0], atHeld[0], holds, done);
+                    check.check(crossed[0], atFood[0], atHeld[0], holds, lowest[0], done);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
