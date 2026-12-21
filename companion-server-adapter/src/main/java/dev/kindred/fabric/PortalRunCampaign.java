@@ -9247,7 +9247,11 @@ final class PortalRunCampaign {
     /**
      * Whether eyes at {@code blazeEye} have no line to a player's eyes standing at {@code cell}: the line meets a block, and one
      * the player has seen: in a sight line from its eyes now, or one its sight remembers (a nether brick it saw within
-     * {@value #REMEMBERED_WALL} of it). A block it has not seen never counts as cover.
+     * {@value #REMEMBERED_WALL} of it). A block it has not seen never counts as cover. Nor does the cover it put up itself
+     * ({@link #ownCover}): one block, whose shadow is where it already stands and which a blaze moving round it sweeps; a cell
+     * hidden only by that block is a step out from behind it, not a withdraw, and the cover F-25c6i3 takes keeps that block
+     * between them instead. So stepped one cell off, out from behind its block, its next block was refused where it stood
+     * and it was fireballed waiting (F-25c6i3's NO FOOD case, 1 of 13).
      */
     private boolean outOfSight(ServerPlayerEntity player, Vec3d blazeEye, BlockPos cell) {
         var world = player.getServerWorld();
@@ -9256,6 +9260,7 @@ final class PortalRunCampaign {
                 net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
         if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
         BlockPos wall = hit.getBlockPos();
+        if (ownCover.containsKey(wall.asLong())) return false;
         if (sees(player, player.getEyePos(), wall)) return true;
         return knowledge.nearest(world, WorldKnowledge.Kind.NETHER_BRICK, wall, b -> b.getSquaredDistance(wall) <= REMEMBERED_WALL * REMEMBERED_WALL).isPresent();
     }
