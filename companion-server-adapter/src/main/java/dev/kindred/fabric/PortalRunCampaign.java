@@ -2853,6 +2853,16 @@ final class PortalRunCampaign {
     /** The new place whose column hand-off was last logged (F-25c4do2), so the marker is once a move. */
     private BlockPos relocateColumnLogged;
 
+    /**
+     * A climb up toward feet at {@code feetY}, heading {@code heading}, by the digger's own staircase up ({@code
+     * Digger.vertical}, its checks: no liquid, no falling column, refusals turning): F-25c6r's way up to its own portal
+     * above it in rock. Empty when the staircase is refused every way.
+     */
+    Optional<Task> climbUpToward(NativePlayerBody body, int feetY, Direction heading, String label) {
+        if (heading != null) digDirection(heading);
+        return digger.vertical(dig(body), feetY, label);
+    }
+
     private Optional<Task> climbed(Optional<Task> up) {
         if (up.get().label().endsWith(": step up")) relocateFloor = Math.max(relocateFloor, lastFeet.getY() + 1);
         return up;
