@@ -8660,8 +8660,12 @@ final class PortalRunCampaign {
         return hurtSpell;
     }
 
-    /** The health at which a hurt spell ends (F-25c6i3): well clear of the six it began under, so it does not flap. */
-    static final float HURT_SPELL_END = 10;
+    /**
+     * The health at which a hurt spell ends (F-25c6i3): well clear of the six it began under, so it does not flap, and more
+     * than a blaze takes in one exchange. Ended at ten, it came out from behind its cover and was given the blaze fight at
+     * eleven; one exchange took it to 2.7 and the fire it was left burning killed it (1 of 10 on each base).
+     */
+    static final float HURT_SPELL_END = 16;
 
     /** When it last saw a blaze this hurt spell (F-25c6i3), in server ticks; none yet, {@link Long#MIN_VALUE}. */
     private long hurtBlazeSeenAt = Long.MIN_VALUE;

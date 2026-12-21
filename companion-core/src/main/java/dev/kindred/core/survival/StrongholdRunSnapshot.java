@@ -39,8 +39,8 @@ package dev.kindred.core.survival;
  * @param boats             boats carried, for crossing water
  * @param planks            planks carried
  * @param logs              logs carried (four planks each)
- * @param hurt              in a hurt spell: begun badly hurt (the line below which a fight is broken off), ended at ten
- *                          health (F-25c6i3)
+ * @param hurt              in a hurt spell: begun badly hurt (the line below which a fight is broken off), ended at
+ *                          sixteen health (F-25c6i3)
  */
 public record StrongholdRunSnapshot(
         Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
