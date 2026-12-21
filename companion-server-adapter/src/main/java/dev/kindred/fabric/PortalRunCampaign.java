@@ -1265,6 +1265,12 @@ final class PortalRunCampaign {
     private String legWaiting;
     private boolean legRelocate;
     private net.minecraft.registry.RegistryKey<net.minecraft.world.World> legRelocateWorld;
+    /**
+     * When the leg's move elsewhere began (F-25c6k3, slice f): a move that has not got there within {@code stuckTicks} is
+     * ended, as a spell's move elsewhere never ran past its clock before. Walled in on the way home, a move's "make a way
+     * elsewhere" and "dig toward elsewhere" ran by turns for 7,200 ticks with the leg's clock paused throughout.
+     */
+    private long legRelocateSince;
     private long waitingLoggedFor = Long.MIN_VALUE; // F-25c4do: the spell whose "waiting" line was logged.
     private boolean lastActive;
     private int stuckLevel;
@@ -1596,6 +1602,11 @@ final class PortalRunCampaign {
         var player = body.entity();
         var world = player.getServerWorld().getRegistryKey();
         if (legRelocate) {
+            if (relocate != null && world.equals(legRelocateWorld) && !nightIn && tick - legRelocateSince > stuckTicks) {
+                KindredMod.LOGGER.info("{} leg's move elsewhere to {} ends after {} ticks, not got there (F-25c6k3)", player.getName().getString(),
+                        relocate.toShortString(), tick - legRelocateSince);
+                endRelocating();
+            }
             if (relocate != null && world.equals(legRelocateWorld) && !nightIn) {
                 Optional<Task> away = relocateStep(body);
                 if (away.isPresent() && setAside.getOrDefault(away.get(), Long.MIN_VALUE) > tick) {
@@ -1651,6 +1662,7 @@ final class PortalRunCampaign {
             relocateFor(stuckLevel, false);
             legRelocate = true;
             legRelocateWorld = world;
+            legRelocateSince = tick;
             String givenUp = stronghold.noHeadway(h.stage());
             if (givenUp != null) KindredMod.LOGGER.info("{} sets aside {} (F-25c6k3)", player.getName().getString(), givenUp);
             KindredMod.LOGGER.info("Goal made no progress for {} ticks near {} on its way to the End; trying {} (attempt {})", stuckTicks,

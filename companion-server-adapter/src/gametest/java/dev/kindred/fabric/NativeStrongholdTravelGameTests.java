@@ -433,7 +433,7 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
                 org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
             @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
-                if (line.startsWith(name + " leg ") || line.startsWith(name + " sets aside ")
+                if (line.startsWith(name + " leg ") || line.startsWith(name + " leg's ") || line.startsWith(name + " sets aside ")
                         || line.startsWith("Goal made no progress for ") && line.contains(" on its way to the End")) lines.add(line);
             }
         };
