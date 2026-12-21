@@ -78,6 +78,8 @@ public final class Capabilities {
     private final Map<String, java.util.List<Recipe>> uses;
     private final Map<String, Food> foods;
     private final Map<String, Integer> fuels;
+    private final Set<String> bosses;
+    private final Set<String> exploders;
 
     private Capabilities(Map<String, Set<String>> tagMembers) {
         this(tagMembers, Map.of(), java.util.List.of(), java.util.List.of(), Map.of(), Map.of());
@@ -85,6 +87,20 @@ public final class Capabilities {
 
     private Capabilities(Map<String, Set<String>> tagMembers, Map<String, Tool> serverTools, java.util.List<Wood> serverWoods,
                          java.util.List<Recipe> serverRecipes, Map<String, Food> serverFoods, Map<String, Integer> serverFuels) {
+        this(tagMembers, serverTools, serverWoods, serverRecipes, serverFoods, serverFuels, Set.of(), Set.of());
+    }
+
+    private Capabilities(Map<String, Set<String>> tagMembers, Map<String, Tool> serverTools, java.util.List<Wood> serverWoods,
+                         java.util.List<Recipe> serverRecipes, Map<String, Food> serverFoods, Map<String, Integer> serverFuels,
+                         Set<String> serverBosses, Set<String> serverExploders) {
+        // Vanilla's bosses always, with the server's #c:bosses beside them; its #kindred:explodes whole when it read one,
+        // else vanilla's written creeper (F-38g).
+        Set<String> allBosses = new java.util.HashSet<>(VanillaIds.bosses());
+        for (String id : serverBosses) allBosses.add(normalize(id));
+        this.bosses = Set.copyOf(allBosses);
+        Set<String> readExploders = new java.util.HashSet<>();
+        for (String id : serverExploders) readExploders.add(normalize(id));
+        this.exploders = readExploders.isEmpty() ? VanillaIds.exploders() : Set.copyOf(readExploders);
         // The server's foods and fuels whole, as it read them, when it read any; else vanilla's written ones (F-38f).
         this.foods = serverFoods.isEmpty() ? VanillaIds.foods() : Map.copyOf(serverFoods);
         this.fuels = serverFuels.isEmpty() ? VanillaIds.fuels() : Map.copyOf(serverFuels);
@@ -174,6 +190,21 @@ public final class Capabilities {
                 Map.copyOf(foods), Map.copyOf(fuels));
     }
 
+    /**
+     * As above, with the entity types in the server's #c:bosses and #kindred:explodes (F-38g). The bosses are added to
+     * vanilla's written four; the exploders, given, replace vanilla's written creeper whole, and an empty set keeps it.
+     */
+    public static Capabilities fromServer(Map<String, ? extends Set<String>> tagMembers, Map<String, Tool> tools,
+                                          java.util.List<Wood> woods, java.util.List<Recipe> recipes,
+                                          Map<String, Food> foods, Map<String, Integer> fuels,
+                                          Set<String> bosses, Set<String> exploders) {
+        Objects.requireNonNull(tagMembers, "tagMembers");
+        Map<String, Set<String>> copy = new HashMap<>();
+        tagMembers.forEach((tag, ids) -> copy.put(tag, Set.copyOf(ids)));
+        return new Capabilities(copy, Map.copyOf(tools), java.util.List.copyOf(woods), java.util.List.copyOf(recipes),
+                Map.copyOf(foods), Map.copyOf(fuels), Set.copyOf(bosses), Set.copyOf(exploders));
+    }
+
     /** The facts in force: the server's once the adapter installed them, else the vanilla ones. */
     public static Capabilities current() { return current; }
 
@@ -261,6 +292,22 @@ public final class Capabilities {
 
     /** Every fuel these facts hold, by item id, with its burn ticks. */
     public Map<String, Integer> fuels() { return fuels; }
+
+    /** Whether this entity type is a boss, never to be taken on (F-38g); a type with no namespace is read as a vanilla one. */
+    public boolean boss(String type) {
+        return type != null && !type.isBlank() && bosses.contains(normalize(type));
+    }
+
+    /** Whether this entity type blows itself up, as a creeper does (F-38g). */
+    public boolean explodes(String type) {
+        return type != null && !type.isBlank() && exploders.contains(normalize(type));
+    }
+
+    /** Every boss these facts hold, by entity type id. */
+    public Set<String> bosses() { return bosses; }
+
+    /** Every mob these facts hold that blows itself up, by entity type id. */
+    public Set<String> exploders() { return exploders; }
 
     /** An id in its full form: trimmed, lower case, the vanilla namespace added when it has none. */
     public static String normalize(String raw) {

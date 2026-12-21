@@ -1964,7 +1964,6 @@ final class PlayerRuntime {
         return nativeTask(source, id, "native_throw_eye", Map.of("slot", String.valueOf(hotbarSlot), "yaw", String.valueOf(yaw)));
     }
 
-    /** The native player's running or last skill, by identity, and its runner's state, for fixtures: {@code [identity, state]}. */
     /** Test-only: the skill a native player's runner is running now, or "" (F-25c4dh9's fixture). */
     String nativeSkillForTest(UUID id) {
         requireThread();
@@ -1972,6 +1971,7 @@ final class PlayerRuntime {
         return entry == null || entry.runner == null || entry.skillId == null ? "" : entry.skillId;
     }
 
+    /** The native player's running or last skill, by identity, and its runner's state, for fixtures: {@code [identity, state]}. */
     String[] nativeTaskForTest(UUID id) {
         requireThread();
         Entry entry = entries.get(id);
@@ -7358,6 +7358,29 @@ final class PlayerRuntime {
         entry.prospectKey = key;
         entry.prospect = prospect;
         return prospect;
+    }
+
+    /** The ground a bring's line is planned over, as the player has seen it (F-22c135g's fixture). */
+    Optional<dev.kindred.core.construction.BaseSite.Column> bringGroundAtForTest(UUID id, ServerWorld world, int x, int z) {
+        requireThread();
+        Entry entry = entries.get(id);
+        return entry == null ? Optional.empty() : lineGround(entry, world, null).at(x, z);
+    }
+
+    /**
+     * The ground a bring's line and crossing are first planned over (F-22c135g): what it has seen, and the column the
+     * villager stands on, which it sees it standing on (behind its own lectern the ground under it is hidden, the villager
+     * is not). Of that column only what a player infers from a villager standing there: the block under its feet solid
+     * and standable, at that height, with the villager's own two cells open over it; its kind and anything over those two
+     * cells are not read from the world (the lead's limit). Any other column it has not looked at is no ground to lay a
+     * line on.
+     */
+    private static dev.kindred.core.construction.BaseSite.Ground lineGround(Entry entry, ServerWorld world, net.minecraft.entity.Entity villager) {
+        var seen = entry.seenGround.ground(world);
+        if (villager == null || !villager.isOnGround()) return seen;
+        int vx = villager.getBlockX(), vz = villager.getBlockZ();
+        var under = Optional.of(new dev.kindred.core.construction.BaseSite.Column(villager.getBlockY() - 1, true, 2, false));
+        return (x, z) -> x == vx && z == vz && seen.at(x, z).isEmpty() ? under : seen.at(x, z);
     }
 
     private static dev.kindred.core.construction.BaseSite.Ground ground(ServerWorld world) {
@@ -13644,7 +13667,10 @@ final class PlayerRuntime {
                 noteBring(entry, "No cell free in the trading hall");
                 return null;
             }
-            var route = dev.kindred.core.construction.RailRoute.plan(ground(world), villager.getBlockX(), villager.getBlockZ(),
+            // Its line over the ground it has seen (F-22c135g), as its sites are: a column it has not looked at is no ground to lay
+            // a line on, and there is no line until it has looked the way over. On main any loaded column's top was read.
+            var seenGround = lineGround(entry, world, villager);
+            var route = dev.kindred.core.construction.RailRoute.plan(seenGround, villager.getBlockX(), villager.getBlockZ(),
                     new dev.kindred.core.construction.Pos(origin.getX(), origin.getY(), origin.getZ()), hall.cells(), layout, free);
             // By boat across water where no line is laid over it, or where its bridge wants more plain blocks than it has:
             // held in a boat, rowed over, let go of on the far bank and held again there (one that strolls only: one that
@@ -13654,12 +13680,18 @@ final class PlayerRuntime {
             boolean shortForBridge = bridgeBlocks > 0 && (shutterSlot(player) < 0 ? 0 : plainBlocks(player)) < 1 + bridgeBlocks;
             if ((route.isEmpty() || shortForBridge) && !villager.isAiDisabled() && boatSlot(player) >= 0
                     && opensOverhead(player, origin, hall.cells(), layout, cells.indexOf(free))) {
-                var across = dev.kindred.core.construction.WaterCrossing.plan(ground(world), villager.getBlockX(), villager.getBlockZ(),
+                var across = dev.kindred.core.construction.WaterCrossing.plan(seenGround, villager.getBlockX(), villager.getBlockZ(),
                         new dev.kindred.core.construction.Pos(origin.getX(), origin.getY(), origin.getZ()), hall.cells(), layout, free);
                 if (across.isPresent()) {
                     crossing = across.get();
                     route = Optional.of(crossing.home());
                 }
+            }
+            String said = villager.getUuid() + " " + route.isPresent() + " " + (crossing != null);
+            if (!said.equals(entry.bringGroundSaid)) {
+                entry.bringGroundSaid = said;
+                KindredMod.LOGGER.info("{} bringing: the {}'s line over the ground it has seen: {} (F-22c135g)", entry.data.displayName(), noun,
+                        route.isEmpty() ? "none yet" : crossing != null ? "by boat" : "by rail");
             }
             if (route.isEmpty()) {
                 if (!("No rail line from the " + noun + " to its cell").equals(entry.bringNote)) {
@@ -20632,6 +20664,8 @@ final class PlayerRuntime {
         private long bringAt;
         private final Set<UUID> brought = new HashSet<>();
         private String bringNote = "";
+        /** The last line said of a bring's ground, so it is said once a villager and outcome (F-22c135g). */
+        private String bringGroundSaid;
         /** What it makes next for bringing a villager home, from its own iron: rails, a minecart, or sticks for the rails. */
         private String bringMake;
         /** The iron ingots it goes to hold to make them, where it has too little (0 when it is not getting iron); and its steps for them. */

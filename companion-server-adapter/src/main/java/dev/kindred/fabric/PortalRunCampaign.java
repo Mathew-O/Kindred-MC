@@ -2005,9 +2005,16 @@ final class PortalRunCampaign {
     /** Whether a walk to {@code to} would take it out under the sky, by the night's rule (F-35m's fixtures). */
     static boolean outUnderTheSkyForTest(ServerPlayerEntity player, BlockPos to) {
         Task walk = go(to, 1, true, "a fixture");
-        return outUnderTheSky(player, walk) || wayOutUnderTheSky(player, to);
+        var way = wayOutUnderTheSky(player, to);
+        return outUnderTheSky(player, walk) || way.isPresent() && !way.get().equals(UNSEEN);
     }
 
+    /** The census's reads as the campaign asks them, for F-22c135c and d's fixtures. */
+    boolean belowRimForTest(ServerPlayerEntity player) { return belowRim(player); }
+
+    boolean inPitForTest(ServerPlayerEntity player) { return inPit(player); }
+
+    boolean underTrunkForTest(ServerPlayerEntity player) { return underTrunk(player); }
     /** Its End fight, for F-22c135h's fixture. */
     EndFightLeg endFightForTest() { return stronghold.endFight(); }
 
@@ -3057,7 +3064,7 @@ final class PortalRunCampaign {
             // climb held until it is above there or has no step left; with no step left, it looks as before. Two up in its
             // own climb's shaft out of a cut, the sky over it, its looks walked it back down to the cut's floor, still
             // counted as up, and looked again, north, south, the climb never taken again (F-22c65).
-            boolean rim = belowRim(player.getServerWorld(), feet);
+            boolean rim = belowRim(player);
             if (feet.equals(hungryUpAt) && !rim && !hungryOnTop) {
                 hungryOnTop = true;
                 KindredMod.LOGGER.info("{} hungry and on top at {}: its looks its own for the spell", player.getName().getString(), feet.toShortString());
@@ -4276,7 +4283,7 @@ final class PortalRunCampaign {
         var nearest = new java.util.EnumMap<WorldFacts.Source, Integer>(WorldFacts.Source.class);
         // Under the logs left of a trunk it is cutting is not below ground: stepping in under them for a log it dropped,
         // its trees went out of its plan and back each time, and the trip's wood was left half packed (F-25c4i).
-        boolean below = underground(player) && !underTrunk(world, feet);
+        boolean below = underground(player) && !underTrunk(player);
         // On an island (nothing under it but the void) a tree far off is on another island: across the void, not in reach.
         boolean island = !groundBelow(player);
         for (var source : SOURCES.entrySet()) {
@@ -5195,7 +5202,7 @@ final class PortalRunCampaign {
      */
     private Optional<Task> waterUp(NativePlayerBody body) {
         var player = body.entity();
-        if (!underground(player) && !(lastTick - waterClimbTick <= 200 && belowRim(player.getServerWorld(), player.getBlockPos()))) return Optional.empty();
+        if (!underground(player) && !(lastTick - waterClimbTick <= 200 && belowRim(player))) return Optional.empty();
         if (waterHeld() && waterDug.contains(lastFeet.asLong())) return Optional.empty();
         // Water it has seen close by, not yet reached: no climb away from it, its search digs on toward it. In a staged pit
         // its tunnel opened a cave's pool a block ahead before its floor there was dug, the walk to it found no way yet,
@@ -5633,7 +5640,7 @@ final class PortalRunCampaign {
 
     /** A climb for the surface held on while it is still below the rim of where it climbs, ten seconds at most (F-25c4ao). */
     private boolean climbHeld(ServerPlayerEntity player) {
-        return lastTick - surfaceClimbTick <= 200 && belowRim(player.getServerWorld(), player.getBlockPos());
+        return lastTick - surfaceClimbTick <= 200 && belowRim(player);
     }
 
     private Task heldClimb(Task climb) {
@@ -5642,25 +5649,93 @@ final class PortalRunCampaign {
     }
 
     /** The ground beside it, on some side, two or more blocks over its feet: a step it could not walk up. */
-    private static boolean belowRim(ServerWorld world, BlockPos feet) {
-        for (Direction side : Direction.Type.HORIZONTAL) {
-            BlockPos next = feet.offset(side);
-            if (world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, next.getX(), next.getZ()) >= feet.getY() + 2) return true;
-        }
-        return false;
+    private boolean belowRim(ServerPlayerEntity player) {
+        return rimSides(player, 1) >= 1;
     }
 
-    /** Nothing over its head but the logs (and leaves) of a trunk up to the open sky: one it is cutting from below. */
-    private static boolean underTrunk(ServerWorld world, BlockPos feet) {
-        int top = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, feet.getX(), feet.getZ());
-        boolean log = false;
-        for (BlockPos at = feet.up(); at.getY() < top; at = at.up()) {
-            BlockState state = world.getBlockState(at);
-            if (state.isIn(BlockTags.LOGS)) log = true;
-            else if (!state.isAir() && !state.isIn(BlockTags.LEAVES)) return false;
+    /**
+     * How many of its four sides are a rim, as it sees them (F-22c135c), counted until {@code enough}: the ground beside
+     * it two or more over its feet. On main each side was the heightmap's top over the column beside it, and in a cave
+     * that was the surface far over the roof; and a block high over a column beside it, out of its sight, made a rim. Now,
+     * in order: the cell beside its head solid (a wall it sees); the top of the column beside, if a sight line reaches it,
+     * by main's rule; otherwise the sky light in the cell beside its head, which it sees: not the open sky's, a rim (under a
+     * cave's roof), the open sky's, none. Never a column's top out of its sight. Said only when the sighted answer where it
+     * stands changes; no heightmap is read for the line.
+     */
+    private int rimSides(ServerPlayerEntity player, int enough) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        WorldKnowledge.Looks looks = null;
+        int rims = 0;
+        var sources = new StringBuilder();
+        for (Direction side : Direction.Type.HORIZONTAL) {
+            BlockPos head = feet.offset(side).up();
+            BlockState state = world.getBlockState(head);
+            String source;
+            boolean rim;
+            if ((state.blocksMovement() || !state.getFluidState().isEmpty()) && !state.isIn(BlockTags.LEAVES)) {
+                source = "wall";
+                rim = true;
+            } else {
+                if (looks == null) looks = WorldKnowledge.looks(player, 4);
+                var top = looks.ground(head.getX(), head.getZ());
+                if (top.isPresent()) {
+                    source = "top seen";
+                    rim = top.get().getY() >= feet.getY() + 1;
+                } else {
+                    source = "sky light";
+                    rim = !world.isSkyVisible(head);
+                }
+            }
+            sources.append(sources.isEmpty() ? "" : ", ").append(side.asString()).append(' ').append(source).append(rim ? " rim" : " open");
+            if (rim && ++rims >= enough) break;
         }
-        return log;
+        boolean answer = rims >= enough;
+        var last = rimLast.put(enough, java.util.Map.entry(feet.toImmutable(), answer));
+        if (last != null && last.getKey().equals(feet) && last.getValue() != answer) {
+            KindredMod.LOGGER.info("{} at {}: {} of its sides a rim, wanting {} ({}), where it was {} (F-22c135c)",
+                    player.getName().getString(), feet.toShortString(), rims, enough, sources, last.getValue());
+        }
+        return rims;
     }
+
+    /** Each count's place and answer last asked, so a line is said only when the answer where it stands changes (F-22c135c). */
+    private final java.util.Map<Integer, java.util.Map.Entry<BlockPos, Boolean>> rimLast = new java.util.HashMap<>();
+
+    /**
+     * Under the logs of a trunk it is cutting from below (F-22c135d): the first block over its head, seen through air and
+     * leaves, a log, and its own feet in the sky's light (more than 7, the line {@code Sight.caveFloor} draws for a cave),
+     * out in the open beside it. Nothing over that first log is read. On main every block from its head up to its column's
+     * heightmap top was read, unseen over the first log: a log with stone over it was no trunk, the same log with logs
+     * over it one. Said once a place and answer.
+     */
+    private boolean underTrunk(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        BlockPos log = null;
+        for (BlockPos at = feet.up(); at.getY() <= feet.getY() + TRUNK_LOOK && at.getY() < world.getTopY(); at = at.up()) {
+            BlockState state = world.getBlockState(at);
+            if (state.isAir() || state.isIn(BlockTags.LEAVES)) continue;
+            if (state.isIn(BlockTags.LOGS)) log = at.toImmutable();
+            break;
+        }
+        int light = world.getLightLevel(net.minecraft.world.LightType.SKY, feet);
+        boolean under = log != null && light > 7;
+        if (log != null) {
+            String said = feet.toShortString() + " " + under;
+            if (!said.equals(trunkSaid)) {
+                trunkSaid = said;
+                KindredMod.LOGGER.info("{} at {}: a log over its head at {}, sky light {}: {} (F-22c135d)", player.getName().getString(),
+                        feet.toShortString(), log.toShortString(), light, under ? "under a trunk" : "not out in the open");
+            }
+        }
+        return under;
+    }
+
+    /** How far over its head it looks for the trunk's first log (F-22c135d). */
+    private static final int TRUNK_LOOK = 8;
+    /** The last trunk line said (F-22c135d). */
+    private String trunkSaid;
 
     /**
      * Where exploring is reckoned from, {@link #EXPLORE_RADIUS} round: home, unless home is land it may not work, a faction
@@ -7429,7 +7504,12 @@ final class PortalRunCampaign {
         if (to.equals(wayAskedTo) && tick <= wayAskedUntil) return wayAskedOut;
         wayAskedTo = to.toImmutable();
         wayAskedUntil = tick + WAY_ASKED_FOR;
-        wayAskedOut = wayOutUnderTheSky(player, to);
+        Optional<BlockPos> way = wayOutUnderTheSky(player, to);
+        wayAskedOut = way.isPresent() && !way.get().equals(UNSEEN);
+        if (way.isPresent()) {
+            KindredMod.LOGGER.info("{} dug in, its walk to {}: its way {} (F-22c135f)", player.getName().getString(), to.toShortString(),
+                    wayAskedOut ? "out under the sky at " + way.get().toShortString() + ", seen" : "under the sky only out of its sight, so said nothing of");
+        }
         return wayAskedOut;
     }
 
@@ -7440,17 +7520,26 @@ final class PortalRunCampaign {
      * the way it would walk are asked, as the walk itself goes by them; a way not found says nothing, and the walk goes on
      * as before.
      */
-    private static boolean wayOutUnderTheSky(ServerPlayerEntity player, BlockPos to) {
+    private static Optional<BlockPos> wayOutUnderTheSky(ServerPlayerEntity player, BlockPos to) {
         var world = player.getServerWorld();
         var navigator = new NativeNavigator(world).throughDoors();
         BlockPos start = NativeGoToSkill.restingOn(player, navigator);
         var found = navigator.find(start, to, cell -> cell.getSquaredDistance(to) <= 1, WAY_NODES, 96);
-        if (!found.complete()) return false;
+        if (!found.complete()) return Optional.empty();
         // Not the cell it stands in: under an open shaft, a shelter not yet sealed, that is where it already is, not where the
-        // walk takes it.
-        for (BlockPos cell : found.nodes()) if (!cell.equals(start) && world.isSkyVisible(cell)) return true;
-        return false;
+        // walk takes it. A cell of the way counts only where a sight line from its eyes reaches it now and its sky light is
+        // the open sky's (F-22c135f): a shaft round a corner ahead, out of its sight, says nothing, as a way not found says
+        // nothing, until it comes in sight (the answer is asked again each WAY_ASKED_FOR). On main any cell of the way open
+        // to the sky counted, seen or not.
+        var ahead = found.nodes().stream().filter(cell -> !cell.equals(start)).toList();
+        if (ahead.stream().noneMatch(world::isSkyVisible)) return Optional.empty();
+        return Optional.of(WorldKnowledge.looks(player, WAY_RAYS).firstSeen(ahead, world::isSkyVisible).orElse(UNSEEN));
     }
+
+    /** The sight lines the night's look at a walk's way casts at most (F-22c135f). */
+    private static final int WAY_RAYS = 16;
+    /** A way under the sky only out of its sight (F-22c135f). */
+    private static final BlockPos UNSEEN = new BlockPos(Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE);
 
     /**
      * A walk that ends out under the sky, or on the ground's top: the surface's, which the night leaves for daylight
@@ -9881,16 +9970,9 @@ final class PortalRunCampaign {
         return true;
     }
 
-    /** In a hole it cannot step out of: the ground two or more above its feet on at least three sides. */
-    private static boolean inPit(ServerPlayerEntity player) {
-        var world = player.getServerWorld();
-        BlockPos feet = player.getBlockPos();
-        int walls = 0;
-        for (Direction direction : Direction.Type.HORIZONTAL) {
-            BlockPos side = feet.offset(direction);
-            if (world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, side.getX(), side.getZ()) >= feet.getY() + 2) walls++;
-        }
-        return walls >= 3;
+    /** In a hole it cannot step out of: the ground two or more above its feet on at least three sides, as it sees them (F-22c135c). */
+    private boolean inPit(ServerPlayerEntity player) {
+        return rimSides(player, 3) >= 3;
     }
 
     /** Over the void, the island's edge is never dug: its wall and outer blocks are all that keep the player on it. */
