@@ -110,6 +110,7 @@
       "dev.kindred.fabric.NativeCastFloorAlongGameTests",
       "dev.kindred.fabric.NativeCastWalkBackGameTests",
       "dev.kindred.fabric.NativeCastOwnSiteGameTests",
+      "dev.kindred.fabric.NativeCastMouldFaceGameTests",
       "dev.kindred.fabric.NativeObstructedPortalGameTests",
       "dev.kindred.fabric.NativeCavernLedgeGameTests",
       "dev.kindred.fabric.NativeLakeBedClimbGameTests",
@@ -333,7 +334,8 @@
       "dev.kindred.fabric.NativeClimbLoopGameTests",
       "dev.kindred.fabric.NativePortalAboveGameTests",
       "dev.kindred.fabric.NativeBlazeWithdrawGameTests",
-      "dev.kindred.fabric.NativeBlazeWorldCoverGameTests"
+      "dev.kindred.fabric.NativeBlazeWorldCoverGameTests",
+      "dev.kindred.fabric.NativePiglinGoldFirstGameTests"
     ]
   },
   "depends": {
