@@ -90,22 +90,6 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
         });
     }
 
-    /**
-     * Lookout (F-25c6j4). Hungry (food 6, saturation 0), nothing to eat, standing at the top of its own stair up from its
-     * portal's chamber, no animal placed anywhere (one found off the plot and eaten ends the hold, which breaks nothing).
-     * Criterion, fixed before any run: its crossing held (a hold line), and while held (food 6 or less, the hold not given
-     * up) its feet never more than 3 below the stair's top (Y 13 over the floor). Nothing is asserted of its crossing: it
-     * may give up on its own clock and go down, or still be held when the watch ends. On F-25c6j1's own build its look and
-     * its climb's walk back the way it came took it down to the chamber's floor.
-     */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryCrossingLookout", tickLimit = 6000)
-    public void heldAtTheTopOfItsStairWithNothingInReachItIsNotWalkedBackDown(TestContext context) {
-        run(context, "Lookout", 6, 0f, 0, SHAFT, WATCH_LONG, (crossed, food, held, holds, lowest, done) -> {
-            context.assertTrue(!holds.isEmpty(), "Its crossing held for food: " + done);
-            context.assertTrue(lowest >= 10, "Not back down its stair while held: lowest " + lowest + " over the floor; " + done);
-        });
-    }
-
     interface Check {
         void check(int crossed, int food, int held, List<String> holds, String done);
     }

@@ -18,7 +18,7 @@ final class CrossingHold {
 
     private final long stall, idle;
     private long since = -1, idleSince = -1, lastPass = -1, climbing;
-    private int topY, skyY = Integer.MIN_VALUE;
+    private int topY;
 
     CrossingHold(long stall, long idle) {
         this.stall = stall;
@@ -34,14 +34,7 @@ final class CrossingHold {
         idleSince = -1;
         lastPass = -1;
         climbing = 0;
-        skyY = Integer.MIN_VALUE;
     }
-
-    /** Its feet at {@code y} under the open sky in this hold (F-25c6j4): the highest such is where it was up. */
-    void sky(int y) { skyY = Math.max(skyY, y); }
-
-    /** The highest Y it stood at under the open sky in this hold, or {@link Integer#MIN_VALUE} if none yet. */
-    int skyY() { return skyY; }
 
     /** The highest Y its feet reached in this hold. */
     int topY() { return topY; }
@@ -70,15 +63,5 @@ final class CrossingHold {
         }
         if (idleSince >= 0 && now - idleSince > idle) return "no step toward food in " + idle + " ticks";
         return null;
-    }
-
-    /**
-     * Whether a planned look goes below {@code anchorY} (F-25c6j4): by its end, as the hurt spell judges it ({@code held}
-     * false), or, while the crossing is held, by the lowest node on its path too. A path down its own stair and up again
-     * elsewhere ends level, but going down the stair is going down (the Lookout case: "Explore west", its plan ending at
-     * the top, walked it from 48 to 52 down its stair).
-     */
-    static boolean lookBelow(int endY, int lowestY, int anchorY, boolean held) {
-        return endY < anchorY || held && lowestY < anchorY;
     }
 }

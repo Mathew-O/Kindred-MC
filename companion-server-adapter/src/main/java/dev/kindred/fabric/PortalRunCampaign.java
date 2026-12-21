@@ -5340,8 +5340,6 @@ final class PortalRunCampaign {
      */
     private long lookPlannedFrom = Long.MIN_VALUE, lookPlannedAnchor = Long.MIN_VALUE, lookPlannedTarget = Long.MIN_VALUE;
     private boolean lookPlannedDown;
-    /** The lowest Y on the last planned look's path (F-25c6j4). */
-    private int lookPlannedLowest;
 
     /**
      * Whether a look for animals, planned from where it stands, ends lower than {@code anchor}: one search of the
@@ -5351,10 +5349,6 @@ final class PortalRunCampaign {
         BlockPos feet = player.getBlockPos();
         BlockPos target = new BlockPos(Integer.parseInt(look.args().get("x")), Integer.parseInt(look.args().get("y")), Integer.parseInt(look.args().get("z")));
         if (feet.asLong() == lookPlannedFrom && anchor.asLong() == lookPlannedAnchor && target.asLong() == lookPlannedTarget) return lookPlannedDown;
-        return planLook(player, look, anchor, feet, target);
-    }
-
-    private boolean planLook(ServerPlayerEntity player, Task look, BlockPos anchor, BlockPos feet, BlockPos target) {
         // As the walk itself searches: its node budget and reach, to within its range of the target.
         var path = new NativeNavigator(player.getServerWorld(), NativeNavigator.MAX_SAFE_DROP).throughDoors()
                 .find(feet, target, at -> at.getSquaredDistance(target) <= 9, NativeNavigator.DEFAULT_MAX_NODES, 96);
@@ -5363,7 +5357,6 @@ final class PortalRunCampaign {
         // cut's floor (F-22c65). A walk that goes nowhere, against a wall it cannot get past, ends level with it and is the
         // look's own to give up (its stalls cut a way through), as on a cave's floor under a roof (F-25c4ag).
         boolean down = end.getY() < anchor.getY();
-        lookPlannedLowest = path.nodes().stream().mapToInt(BlockPos::getY).min().orElse(end.getY());
         lookPlannedFrom = feet.asLong();
         lookPlannedAnchor = anchor.asLong();
         lookPlannedTarget = target.asLong();
@@ -5372,12 +5365,6 @@ final class PortalRunCampaign {
                 feet.toShortString(), path.nodes().size(), path.expanded(), end.toShortString(), path.complete() ? "" : ", incomplete",
                 anchor.toShortString(), down ? "climbs on" : "looks");
         return down;
-    }
-
-    /** {@link #lookGoesDown}, judged as the hold judges it ({@link CrossingHold#lookBelow}, held): the same search and its cache. */
-    private boolean heldLookGoesDown(ServerPlayerEntity player, Task look, BlockPos anchor) {
-        boolean endBelow = lookGoesDown(player, look, anchor);
-        return endBelow || CrossingHold.lookBelow(anchor.getY(), lookPlannedLowest, anchor.getY(), true);
     }
 
     static boolean underground(ServerPlayerEntity player) {
@@ -11522,65 +11509,6 @@ final class PortalRunCampaign {
             gameSeen.remove(back.getKey());
         }
         return Optional.empty();
-    }
-
-    /** When a hold's guard last said what it did, at most one a second (F-25c6j4). */
-    private long heldDownSaidAt = -1;
-
-    /** The hold's guard's one line (F-25c6j4), with what it did and why, at most one a second. */
-    void heldSaid(ServerPlayerEntity player, String what) {
-        if (heldDownSaidAt >= 0 && lastTick - heldDownSaidAt < 20) return;
-        heldDownSaidAt = lastTick;
-        KindredMod.LOGGER.info("{} crossing held: {} (F-25c6j4)", player.getName().getString(), what);
-    }
-
-    /**
-     * A step toward food while the crossing to the Nether is held (F-25c6j4), kept from walking it back down: a look for
-     * animals whose walk ends more than three below the highest it reached in the hold is not taken ({@link #lookGoesDown},
-     * as the hurt spell's look is kept from going down, F-22c65), and a climb's walk back the way it came is no climb: its
-     * stair instead ({@link #climb}), as the hurt spell takes it; with no stair step, no step. Held at the top of its own
-     * stair, a cow penned out of reach beside it, its look and its climb's walk back took it down to the chamber's floor,
-     * and its climb up again never passed where it had been (F-25c6j1's Famished, and NativeHungryCrossingGameTests'
-     * Lookout, 10 of 10 on F-25c6j1's own build).
-     */
-    Optional<Task> heldNotDown(NativePlayerBody body, Optional<Task> step, int topY, int skyY) {
-        if (step.isEmpty()) return step;
-        var player = body.entity();
-        Task task = step.get();
-        BlockPos feet = player.getBlockPos();
-        BlockPos anchor = new BlockPos(feet.getX(), topY - 3, feet.getZ());
-        // Within three below the highest it stood under the open sky in the hold it is up, as the hurt spell counts it up a
-        // few blocks below where it last had the sky (F-25c4ag): a look, not a climb. Its climb's stair step walked it down
-        // the stair to a wall first, from 47 to 51 (the Lookout case on j4's first build, 2 of 8). Never before it has been
-        // under the sky: taken from the hold's highest Y alone, a sealed chamber counted as up and its climb out was lost.
-        if (task.label().startsWith("Climb out to look for animals") && skyY != Integer.MIN_VALUE && feet.getY() >= skyY - 3 && groundBelow(player)) {
-            Optional<Task> look = explore(body, "animals");
-            heldSaid(player, "within 3 below where it last stood under the sky (Y " + skyY + "), a look, not a climb: "
-                    + look.map(Task::label).orElse("no look"));
-            if (look.isEmpty()) return look;
-            task = look.get();
-            step = look;
-        }
-        boolean back = task.label().endsWith(": back the way it came");
-        boolean look = !back && task.label().startsWith("Explore ") && position(task.args()) != null && heldLookGoesDown(player, task, anchor);
-        if (!back && !look) return step;
-        // A look refused sets its heading aside, as a refused explore walk does: the next look turns to another heading.
-        // Refused, the same heading east came back every pass, and with no other step the hold gave up at food 6 (the
-        // class's Famished, runs 14 and 15 of j4's first twenty: 31 and 33 refusals).
-        if (look) {
-            exploreFailures++;
-            exploreHeading = null;
-        }
-        if (look) {
-            Optional<Task> up = climb(body, "Climb out to look for animals").map(this::heldClimb);
-            heldSaid(player, "the look \"" + task.label() + "\" refused, it would go below Y " + anchor.getY() + " (lowest node " + lookPlannedLowest
-                    + (lookPlannedDown ? ", its end lower" : "") + "); its heading set aside; "
-                    + up.map(t -> "its held climb instead: " + t.label()).orElse("no stair step"));
-            return up;
-        }
-        heldSaid(player, "the walk back the way it came refused, it would go below Y " + anchor.getY() + "; its stair step instead");
-        String label = task.label().substring(0, task.label().length() - ": back the way it came".length());
-        return climb(body, label).map(this::heldClimb);
     }
 
     /** When a hunt's set-aside line was last said, at most one a second (F-25c6j3). */
