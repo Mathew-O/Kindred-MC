@@ -391,6 +391,14 @@ final class PortalRunCampaign {
     int stuckSpells() { return stuckSpells; }
 
     /**
+     * Game ticks worked at a leg step spent by its one spell a stall with still no headway (F-25c6k3, slice e): no second
+     * spell or rescue, but stuck time all the same, for the run record's stuck minutes. Kept across a restart.
+     */
+    private long legLatchedTicks;
+
+    long legLatchedTicks() { return legLatchedTicks; }
+
+    /**
      * The tick its goal last gained something (material progress, the watchdog's measure less new ground), 0 if none yet
      * (F-27a). New ground is left out: a replay's goal starts with no ground seen, so its first step anywhere would count.
      */
@@ -1416,7 +1424,7 @@ final class PortalRunCampaign {
         // digs, and the descent ended when the End leg is not what it is on.
         stronghold.descentHeadingBack();
         if (!endGoal() || !stronghold.active(body.entity())) stronghold.leaveDescent(body.entity().getBlockPos(), "the End leg not under way");
-        if (tick > lastTick) leg.elapsed(tick - lastTick);
+        if (tick > lastTick) legLatchedTicks += leg.elapsed(tick - lastTick);
         stronghold.clearHeadway();
         rescueBody = body;
         Optional<Task> planned = plan(body, policy, tick);
@@ -1662,20 +1670,25 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("{} leg waiting {} ticks: {} ({}, {}) (F-25c6k3)", player.getName().getString(), leg.waited(), legWaiting,
                     h.stage(), h.target().toShortString());
         }
+        if (leg.spentToLog(stuckTicks)) {
+            KindredMod.LOGGER.info("{} leg still without headway {} ticks after its spell: {}, {}, best {} off; one spell a stall, {} ticks latched in all, still stuck time (F-25c6k3)",
+                    player.getName().getString(), leg.worked(), h.stage(), h.target().toShortString(), String.format(java.util.Locale.ROOT, "%.1f", leg.best()),
+                    legLatchedTicks);
+        }
         if (leg.spell(stuckTicks)) {
             KindredMod.LOGGER.info("{} leg made no headway: {}, {}, {} ticks, best {} off (F-25c6k3)", player.getName().getString(), h.stage(),
                     h.target().toShortString(), leg.worked(), String.format(java.util.Locale.ROOT, "%.1f", leg.best()));
             stuckSpells++;
             event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
             stuckLevel++;
-            leg.spellCounted(h.off());
+            if (StrongholdLeg.oneSpellAStall(h.stage())) leg.spellCountedOnce(h.off());
+            else leg.spellCounted(h.off());
             digger.forgetTunnelled();
             relocateFor(stuckLevel, false);
             legRelocate = true;
             legRelocateWorld = world;
-            BlockPos givenUp = stronghold.noHeadway(h.stage());
-            if (givenUp != null) KindredMod.LOGGER.info("{} sets aside the fortress at {}: no headway on its walk there; looks for another (F-25c6k3)",
-                    player.getName().getString(), givenUp.toShortString());
+            String givenUp = stronghold.noHeadway(h.stage());
+            if (givenUp != null) KindredMod.LOGGER.info("{} sets aside {} (F-25c6k3)", player.getName().getString(), givenUp);
             KindredMod.LOGGER.info("Goal made no progress for {} ticks near {} on its way to the End; trying {} (attempt {})", stuckTicks,
                     lastFeet.toShortString(), relocate.toShortString(), stuckLevel);
         }
@@ -11142,6 +11155,7 @@ final class PortalRunCampaign {
         memory.addProperty("exploreStalls", exploreStalls);
         memory.addProperty("exploreFailures", exploreFailures);
         memory.addProperty("stuckSpells", stuckSpells);
+        memory.addProperty("legLatchedTicks", legLatchedTicks);
         memory.addProperty("stuckLevel", stuckLevel);
         memory.addProperty("leftOut", left[0]);
         return memory;
@@ -11199,7 +11213,7 @@ final class PortalRunCampaign {
         }
         var known = Set.of("version", "blocked", "failures", "approaches", "unreachable", "coverHeld", "treesGivenUp", "dug",
                 "tunnelled", "visitedCaves", "setAside", "known", "home", "strandedAt", "strandedWalks", "strandedAgo",
-                "exploreHeading", "exploreStalls", "exploreFailures", "stuckSpells", "stuckLevel", "leftOut");
+                "exploreHeading", "exploreStalls", "exploreFailures", "stuckSpells", "stuckLevel", "leftOut", "legLatchedTicks");
         for (String key : memory.keySet()) if (!known.contains(key)) dropped.add(key + ": not known");
         java.util.function.Function<com.google.gson.JsonElement, BlockPos> at = element -> {
             try {
@@ -11309,6 +11323,7 @@ final class PortalRunCampaign {
         if (memory.has("exploreStalls")) exploreStalls = memory.get("exploreStalls").getAsInt();
         if (memory.has("exploreFailures")) exploreFailures = memory.get("exploreFailures").getAsInt();
         if (memory.has("stuckSpells")) stuckSpells = memory.get("stuckSpells").getAsInt();
+        if (memory.has("legLatchedTicks")) legLatchedTicks = memory.get("legLatchedTicks").getAsLong();
         if (memory.has("stuckLevel")) stuckLevel = memory.get("stuckLevel").getAsInt();
         return dropped;
     }
