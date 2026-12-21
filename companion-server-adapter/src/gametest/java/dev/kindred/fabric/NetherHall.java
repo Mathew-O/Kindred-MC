@@ -45,7 +45,21 @@ final class NetherHall {
     static BlockPos build(TestContext context, ServerPlayerEntity player, int reach, int roof, int depth, BlockState shell, Fill fill,
                           boolean keepPortal) {
         ServerWorld nether = player.getServerWorld();
-        BlockPos feet = player.getBlockPos();
+        BlockPos feet = build(context, nether, player.getBlockPos(), reach, roof, depth, shell, fill, keepPortal);
+        player.extinguish();
+        player.setVelocity(0, 0, 0);
+        player.fallDistance = 0;
+        player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, player.getYaw(), 0);
+        return feet;
+    }
+
+    /**
+     * As {@link #build(TestContext, ServerPlayerEntity, int, int, int, BlockState, Fill, boolean)}, round {@code feet} in
+     * {@code nether} with no player yet: built before it sets out, where it will come out (F-25c6n4a's pre-staging), so its
+     * first tick in the Nether is in the hall. Every block kept and put back. Returns the feet.
+     */
+    static BlockPos build(TestContext context, ServerWorld nether, BlockPos feet, int reach, int roof, int depth, BlockState shell, Fill fill,
+                          boolean keepPortal) {
         context.assertTrue(feet.getY() - depth > nether.getBottomY() + BEDROCK && feet.getY() + roof < nether.getLogicalHeight() - BEDROCK,
                 "The hall fits between the bedrock floor and roof: its floor at " + (feet.getY() - depth) + ", its roof at " + (feet.getY() + roof));
         BlockPos min = feet.add(-reach - 1, -depth, -reach - 1), max = feet.add(reach + 1, roof, reach + 1);
@@ -61,10 +75,6 @@ final class NetherHall {
                     net.minecraft.block.Block.NOTIFY_LISTENERS | net.minecraft.block.Block.FORCE_STATE);
         }
         nether.getEntitiesByClass(MobEntity.class, new Box(feet).expand(reach + 8, roof + 8, reach + 8), e -> true).forEach(MobEntity::discard);
-        player.extinguish();
-        player.setVelocity(0, 0, 0);
-        player.fallDistance = 0;
-        player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, player.getYaw(), 0);
         return feet;
     }
 }
