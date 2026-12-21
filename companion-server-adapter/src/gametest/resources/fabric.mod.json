@@ -97,6 +97,7 @@
       "dev.kindred.fabric.NativeWaterFightGameTests",
       "dev.kindred.fabric.NativeToldTreesGameTests",
       "dev.kindred.fabric.NativeToldLavaGameTests",
+      "dev.kindred.fabric.NativeToldPortalGameTests",
       "dev.kindred.fabric.NativeLongWalkGameTests",
       "dev.kindred.fabric.NativeNightWalkGameTests",
       "dev.kindred.fabric.NativeWaterEdgeGameTests",
