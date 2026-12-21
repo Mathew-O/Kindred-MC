@@ -4951,10 +4951,29 @@ final class PortalRunCampaign {
                     return Optional.of(go(clear.get(), 0.3, false, "Dig out of the wall: out from under the falling " + block + " to " + clear.get().toShortString()));
                 }
             }
+            // In deep water, the wall beside its own cell, not in it: the break under water and afloat is far slower than
+            // suffocation, so a step to the middle of its own cell clears its eyes of it (F-25c4ed). The falling column's way
+            // out above stands; a wall in its own cell still takes the break.
+            BlockPos own = player.getBlockPos();
+            boolean ownCell = cell.getX() == own.getX() && cell.getZ() == own.getZ();
+            if (dev.kindred.core.survival.WallEscape.stepToMiddle(PlayerRuntime.inDeepWater(player), ownCell, fallingColumn(world, cell))) {
+                String block = net.minecraft.registry.Registries.BLOCK.getId(world.getBlockState(cell).getBlock()).getPath();
+                if (!own.equals(wallStepSaidAt)) {
+                    wallStepSaidAt = own;
+                    KindredMod.LOGGER.info("{} F-25c4ed: steps to the middle of its cell out of the wall beside it ({} at {}), at {}",
+                            player.getName().getString(), block, cell.toShortString(), own.toShortString());
+                }
+                return Optional.of(new Task("native_goto", coords(own, Map.of("range", "0", "partial", "false",
+                        "centre_within", String.valueOf(EYES_CLEAR_WITHIN))), "Dig out of the wall: to the middle of its cell, clear of the "
+                        + block + " beside it"));
+            }
             return Optional.of(clearAt(cell, "Dig out of the wall at " + cell.toShortString()));
         }
         return Optional.empty();
     }
+
+    /** Where it last said it stepped to its cell's middle out of a wall beside it under water (F-25c4ed): once a stay. */
+    private BlockPos wallStepSaidAt;
 
     /** A falling block with more over it, at rest on it or on its way down onto it: a column that digging brings down. */
     private static boolean fallingColumn(net.minecraft.server.world.ServerWorld world, BlockPos cell) {
