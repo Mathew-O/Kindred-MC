@@ -89,7 +89,9 @@ public final class NativeWaterOverGameTests implements FabricGameTest {
                         var state = Blocks.STONE.getDefaultState();
                         if (y >= 3 && y <= DEEP + 2 && Math.abs(x) <= half && Math.abs(z) <= half) state = Blocks.WATER.getDefaultState();
                         else if (y > DEEP + 2 && Math.abs(x) <= half && Math.abs(z) <= half) state = Blocks.AIR.getDefaultState();
-                        else if (y > DEEP + 3) state = Blocks.AIR.getDefaultState();
+                        // The basin's rim level with the water: a shore a swimmer steps out onto, as a lake's is. Staging
+                        // correction: a rim one block over the water held a swimmer in it, out of reach of any shore.
+                        else if (y > DEEP + 2) state = Blocks.AIR.getDefaultState();
                         world.setBlockState(cell, state, net.minecraft.block.Block.NOTIFY_LISTENERS);
                     }
                     // The pocket: its feet and head cells open, one block of stone over its head, the basin over that.
@@ -172,7 +174,9 @@ public final class NativeWaterOverGameTests implements FabricGameTest {
                     if (which == Case.FETCH) {
                         context.assertTrue(filledAt[0] >= 0 && filledAt[0] <= FILL_BY, "Its bucket filled within " + FILL_BY + " ticks: " + tail);
                         var player = f.player();
-                        context.assertTrue(player.isAlive() && !player.isSubmergedInWater() && player.getAir() >= player.getMaxAir(),
+                        // Out of the water: not touching it, not only with its head above it (afloat in the pool's middle is
+                        // still in the water).
+                        context.assertTrue(player.isAlive() && !player.isTouchingWater() && player.getAir() >= player.getMaxAir(),
                                 "Alive, out of the water, full air: " + tail);
                     } else {
                         context.assertTrue(broke[0] == null, "The cover over its head kept, no water in: " + broke[0] + ": " + tail);
