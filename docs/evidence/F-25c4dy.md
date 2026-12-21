@@ -28,9 +28,10 @@ A lit portal is adopted today only in `PlayerRuntime.divideTheRun`. That needs a
   - It walks there, and adopts the portal only when it sees it lit itself. Arriving to find it unlit, or making no headway, it sets the heading aside and builds its own as now.
   - Past 256 blocks it builds its own as now, and says so once.
 - **Why 256 blocks:**
-  - A cast of its own costs a bucket of lava and the water and casting steps, minutes of play in the corpus. The cast-portal stage in e40c10 took several minutes of console time per body.
-  - Walking 256 blocks on the surface is about 1 minute at a player's walk (4.3 blocks a second), and less sprinting.
-  - So a walk within 256 blocks plausibly costs less than its own cast, with a margin for detours. No corpus data argues for another number yet.
+  - It is the lead's default, kept because there is no measurement yet to argue for another.
+  - The e40c10 consoles run at sprint speed, and their stage lines do not separate a cast's own steps, so they give no time for a cast.
+  - What is known: a walk of 256 blocks is about a minute of game time at a player's walking speed (about 4.3 blocks a second), before detours. A cast of its own needs a bucket of lava, water and the casting steps.
+  - The number is to be revisited once a run measures a cast in ticks.
 - **The marker,** on the told walk only, at most once a second: `{} walks to the portal {} told it of at {} (F-25c4dy)`.
 
 ## Criteria (committed before code)
