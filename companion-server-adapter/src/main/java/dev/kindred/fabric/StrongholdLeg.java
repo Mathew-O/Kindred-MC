@@ -238,6 +238,16 @@ final class StrongholdLeg {
         memoryRevision++;
     }
 
+    // The F-25c6k3f fixtures' hooks alone, for their count on main: nothing of the slice.
+    static final String SEARCH_FOR_ROOM = "the search for the portal room";
+    static final String WAITING_FOR_A_STEP = "waiting for a feasible step";
+    int roomCellsForTest() { return 0; }
+    void forgetPortalsForTest() {
+        if (overworldPortal == null && netherPortal == null) return;
+        overworldPortal = null;
+        netherPortal = null;
+    }
+
     /** The column the dig goes down at now, for the fixtures (F-25c6k3, slice e). */
     BlockPos digColumnForTest() { return estimate == null ? null : digColumn(); }
 
