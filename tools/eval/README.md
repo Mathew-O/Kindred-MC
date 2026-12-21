@@ -111,11 +111,21 @@ cast and the portal's lighting as they complete; a frame's obsidian is cast wher
   most 12). Without it the first three are made and the run notes that the others did not come.
 - The mode is not yet an operator's choice (`GameModes` keeps it unplayable until M-06i is complete). The run sets it
   for itself.
+- The Factions mode's settings, as its operator writes them (F-34h): `--factions KEY=VALUE`, repeatable, writes each
+  server's `config/kindred/factions.properties` before it starts, with only the keys given; the rest keep the rulebook's
+  defaults (`border` 8,000 round 0, 0, `spawnExclusion` 500, `safeRadius` 64 ...). The keys are `FactionSettings`' own
+  (an unknown key, a value that is not a whole number or a key given twice is refused here; the server would refuse
+  them only by falling back to every default with one error line). The settings are a staged condition of the run:
+  each seed's `run.json` keeps them (`factions`) and says whether the server read them (`factionsSettings`: `read`, or
+  `refused` when it fell back to the defaults), and the build's `build.json` keeps them too. The border is the mode's
+  own, round 0, 0 (`FactionsService.applyBorders`): a seed's spawn must lie inside it.
 
 ```
 tools/eval/run.py --ref HEAD --seeds 101,102,103,104,105,106,107,108,109,110 --scenario "goal=none; mode=factions; ticks=288000" --parallel 2
 tools/eval/run.py --ref HEAD --seeds 101,102,103 --policy maxNativePlayers=8 --parallel 1 \
     --scenario "starters=Kindred,Sol,Echo; players=Ada,Bram,Cleo,Dara,Eli; founders=3; goal=none; mode=factions; ticks=72000"
+tools/eval/run.py --ref HEAD --seeds 8675309 --policy maxNativePlayers=8 --factions border=400 --factions spawnExclusion=96 \
+    --scenario "starters=Kindred,Sol,Echo; players=Ada,Bram,Cleo,Dara,Eli; founders=4; goal=none; mode=factions; ticks=72000"
 ```
 
 Every run's result now also carries the server's load (`server`: the mean tick over the run from the server's own
