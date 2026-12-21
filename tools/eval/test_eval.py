@@ -231,6 +231,94 @@ class NightsMeasureTest(unittest.TestCase):
         self.assertNotIn('Chunk-loads', score.markdown(s))
 
 
+class FactionsSettingsTest(unittest.TestCase):
+    """F-34h: --factions KEY=VALUE written as the run's config/kindred/factions.properties, a staged condition."""
+    class Done:
+        returncode = 0
+
+    def test_01_the_keys_are_the_servers_own(self):
+        java = (HERE.parent.parent / 'companion-core' / 'src' / 'main' / 'java' / 'dev' / 'kindred' / 'core' / 'factions'
+                / 'FactionSettings.java').read_text(encoding='utf-8')
+        import re
+        body = java[java.index('public Map<String, String> properties()'):]
+        body = body[:body.index('return out;')]
+        self.assertEqual(tuple(re.findall(r'out\.put\("(\w+)"', body)), run.FACTION_KEYS)
+
+    def test_02_settings_parsed_in_order_and_refused_when_not_understood(self):
+        self.assertEqual(run.factions_settings(['border=400', ' spawnExclusion = 96 ']), {'border': 400, 'spawnExclusion': 96})
+        self.assertEqual(list(run.factions_settings(['spawnExclusion=96', 'border=400'])), ['spawnExclusion', 'border'])
+        self.assertEqual(run.factions_settings([]), {})
+        for bad in (['bordr=400'], ['border'], ['border=four'], ['border=4.5'], ['border=400', 'border=500']):
+            with self.assertRaises(ValueError, msg=bad):
+                run.factions_settings(bad)
+
+    def test_03_the_file_as_an_operator_writes_it_and_the_result_says_it_was_read(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / '8675309'
+            folder.mkdir()
+            self.assertIsNone(run.write_factions(folder, {}))
+            path = run.write_factions(folder, {'border': 400, 'spawnExclusion': 96})
+            self.assertEqual(path, folder / 'config' / 'kindred' / 'factions.properties')
+            lines = [l for l in path.read_text(encoding='utf-8').splitlines() if not l.startswith('#')]
+            self.assertEqual(lines, ['border=400', 'spawnExclusion=96'])
+            # The run ends: the file goes with the server's own files, its contents and whether it was read kept in run.json.
+            (folder / 'console.txt').write_text('[Server thread/INFO]: World mode: Factions, for an evaluation run\n', encoding='utf-8')
+            run.finish(folder, self.Done(), 0, factions={'border': 400, 'spawnExclusion': 96})
+            info = json.loads((folder / 'run.json').read_text(encoding='utf-8'))
+            self.assertEqual(info['factions'], {'border': 400, 'spawnExclusion': 96})
+            self.assertEqual(info['factionsSettings'], 'read')
+            self.assertFalse((folder / 'config').exists())
+
+    def test_04_a_server_that_fell_back_to_the_defaults_is_said_so(self):
+        self.assertEqual(run.factions_read('ERROR Factions settings could not be read from config/kindred/factions.properties; the rulebook\'s defaults apply',
+                                           {'border': 400}), 'refused')
+        self.assertEqual(run.factions_read('anything', {'border': 400}), 'read')
+        self.assertIsNone(run.factions_read('anything', {}))
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / '101'
+            folder.mkdir()
+            run.finish(folder, self.Done(), 0)
+            self.assertNotIn('factions', json.loads((folder / 'run.json').read_text(encoding='utf-8')))
+
+
+class ModelCapsTest(unittest.TestCase):
+    """F-34h1: the voice's and the Chronicle's daily caps, by name, reach a server only where the model does."""
+    CAPS = {'KINDRED_VOICE_DAILY_TOKENS': '60000', 'KINDRED_VOICE_PLAYER_DAILY_TOKENS': '10000',
+            'KINDRED_CHRONICLE_DAILY_TOKENS': '0', 'KINDRED_CHRONICLE_PLAYER_DAILY_TOKENS': '0'}
+    OTHERS = {'KINDRED_VOICE_API_KEY': 'not-a-key', 'KINDRED_CHRONICLE_BASE_URL': 'http://example.invalid',
+              'KINDRED_VOICE': 'on', 'KINDRED_RESCUE': 'off'}
+
+    def env(self, scenario):
+        import os
+        from unittest import mock
+        with mock.patch.dict(os.environ, {**self.CAPS, **self.OTHERS, 'KINDRED_STRATEGIST': 'on'}, clear=False):
+            return run.environment(scenario)
+
+    def test_01_the_names_are_the_servers_own(self):
+        java = (HERE.parent.parent / 'companion-server-adapter' / 'src' / 'main' / 'java' / 'dev' / 'kindred' / 'fabric'
+                / 'StrategistBridge.java').read_text(encoding='utf-8')
+        import re
+        read = set(re.findall(r'tokensSetting\("(KINDRED_(?:VOICE|CHRONICLE)_\w+)"', java))
+        self.assertEqual(read, set(run.MODEL_CAPS))
+
+    def test_02_the_caps_pass_where_the_scenario_wants_the_model(self):
+        for scenario in ('voice=on', 'strategist=on', 'goal=none; voice = on; ticks=100'):
+            env = self.env(scenario)
+            for name, value in self.CAPS.items():
+                self.assertEqual(env.get(name), value, (scenario, name))
+            self.assertEqual(env.get('KINDRED_STRATEGIST'), 'on')
+
+    def test_03_and_nowhere_else(self):
+        for scenario in ('goal=none', 'voice=off; strategist=off', ''):
+            env = self.env(scenario)
+            self.assertEqual([k for k in env if k.startswith('KINDRED_') and k != 'KINDRED_EVAL'], [], scenario)
+
+    def test_04_every_other_kindred_setting_is_still_stripped(self):
+        env = self.env('voice=on; strategist=on')
+        for name in self.OTHERS:
+            self.assertNotIn(name, env)
+
+
 class KeepWorldTest(unittest.TestCase):
     """F-26d: --keep-world keeps the run's players' own saves beside its ground."""
     IDS = {'Kindred': 'c3eed6dc-3bd3-4239-85eb-cfc75047f22d', 'Sol': 'ddc070f5-3cb9-4e18-a639-41eff507547a',
