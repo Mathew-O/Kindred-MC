@@ -11272,7 +11272,8 @@ final class PortalRunCampaign {
         }
     }
 
-    private static final Set<Item> SEALING = Set.of(Items.DIRT, Items.COBBLESTONE, Items.COBBLED_DEEPSLATE, Items.STONE,
+    /** Blocks it spends on a seal or a way (package-private for F-35n's box fixture's staging check, F-25c4dz). */
+    static final Set<Item> SEALING = Set.of(Items.DIRT, Items.COBBLESTONE, Items.COBBLED_DEEPSLATE, Items.STONE,
             Items.ANDESITE, Items.DIORITE, Items.GRANITE, Items.TUFF, Items.COARSE_DIRT, Items.NETHERRACK);
     /** Blocks that fall: placed only into a cell over solid ground (F-25c4aq). */
     private static final Set<Item> RESTING = Set.of(Items.SAND, Items.RED_SAND, Items.GRAVEL);

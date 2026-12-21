@@ -22,7 +22,7 @@ import java.util.List;
  * back once it has got no farther for twenty steps, does not come back into the same tunnel while it is still there, and
  * the goal goes on to its other ways.
  *
- * Technical: staged, not a replay. On 505 in E-40's iteration 21 (`e40a21-2354e67`) Kindred, at Y -51 under an aquifer
+ * Technical: staged, not a replay; the box blackstone and its kit without blocks (F-25c4dz, below). On 505 in E-40's iteration 21 (`e40a21-2354e67`) Kindred, at Y -51 under an aquifer
  * wanting water for its cast, went round within seven blocks for whole stuck spells, 520 to 570 of the climb's lines a
  * spell, and filled no bucket: the climb gave up only twenty blocks along, which it never got. The water over and round
  * the tunnel is behind stone it never sees through, so no water it knows of is in reach and no bucket can be filled here;
@@ -65,10 +65,21 @@ public final class NativeWaterBoxGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
                 .createAndAdd(() -> {
                     FixtureGround.keep(context, o.add(-9, -5, -9), o.add(9, 9, 9));
-                    box(context, o);
+                    // STAGED (F-25c4dz, at the lead's word): blackstone, not stone, and no blocks in its kit. Its documented
+                    // premise is that no bucket can be filled here; with F-25c4dz the climb for water fills from the water
+                    // over its own ceiling wherever it has a block to put back, and stone's cobble would give it one after its
+                    // first dig. Blackstone, as hard as stone and dug with the same pickaxe, drops nothing it spends.
+                    box(context, o, Blocks.BLACKSTONE);
                     context.getWorld().setTimeOfDay(6000);
-                    kit(f.player());
+                    kit(f.player(), false);
                     var player = f.player();
+                    // The staging itself, said as a staging failure, not as F-35n's: should blackstone or a block in the kit
+                    // come to be spent on a seal, this scene would no longer be the one its premise describes.
+                    context.assertTrue(!PortalRunCampaign.SEALING.contains(Items.BLACKSTONE), "STAGING: blackstone is a block it spends (SEALING); the box's premise needs one it does not");
+                    for (int slot = 0; slot < player.getInventory().size(); slot++) {
+                        var item = player.getInventory().getStack(slot).getItem();
+                        context.assertTrue(!PortalRunCampaign.SEALING.contains(item), "STAGING: its kit holds a block it spends: " + item);
+                    }
                     player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, -90, 0);
                     player.setVelocity(Vec3d.ZERO);
                 })
@@ -150,9 +161,9 @@ public final class NativeWaterBoxGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
                 .createAndAdd(() -> {
                     FixtureGround.keep(context, o.add(-9, -5, -9), o.add(9, 9, 9));
-                    box(context, o);
+                    box(context, o, Blocks.STONE);
                     context.getWorld().setTimeOfDay(6000);
-                    kit(f.player());
+                    kit(f.player(), true);
                     var player = f.player();
                     player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, -90, 0);
                     player.setVelocity(Vec3d.ZERO);
@@ -219,19 +230,19 @@ public final class NativeWaterBoxGameTests implements FabricGameTest {
      * two high at {@code o} (east to west), water past each of the tunnel's walls three out from its middle and a layer of
      * water two under its floor, so that every way up, along or down meets water; a glowstone in its wall for light.
      */
-    private static void box(TestContext context, BlockPos o) {
+    private static void box(TestContext context, BlockPos o, net.minecraft.block.Block rock) {
         var world = context.getWorld();
         for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) for (int y = -4; y <= 8; y++) {
             boolean ring = Math.max(Math.abs(x), Math.abs(z)) == 3 && (y == 0 || y == 1);
             boolean tunnel = z == 0 && Math.abs(x) <= 1 && (y == 0 || y == 1);
-            var state = y >= 6 ? Blocks.AIR : y >= 3 || y == -2 || ring ? Blocks.WATER : tunnel ? Blocks.AIR : Blocks.STONE;
+            var state = y >= 6 ? Blocks.AIR : y >= 3 || y == -2 || ring ? Blocks.WATER : tunnel ? Blocks.AIR : rock;
             world.setBlockState(o.add(x, y, z), state.getDefaultState());
         }
         world.setBlockState(o.add(0, 1, 1), Blocks.GLOWSTONE.getDefaultState());
     }
 
-    /** The cast's kit as though made, its two buckets empty, and blocks to spend. */
-    private static void kit(net.minecraft.server.network.ServerPlayerEntity player) {
+    /** The cast's kit as though made, its two buckets empty, and, {@code blocks}, blocks to spend. */
+    private static void kit(net.minecraft.server.network.ServerPlayerEntity player, boolean blocks) {
         var inventory = player.getInventory();
         inventory.clear();
         for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND) player.equipStack(slot, ItemStack.EMPTY);
@@ -241,7 +252,7 @@ public final class NativeWaterBoxGameTests implements FabricGameTest {
         inventory.setStack(3, new ItemStack(Items.FLINT_AND_STEEL));
         inventory.setStack(4, new ItemStack(Items.BREAD, 16));
         inventory.setStack(5, new ItemStack(Items.STICK, 8));
-        inventory.setStack(6, new ItemStack(Items.COBBLESTONE, 64));
+        if (blocks) inventory.setStack(6, new ItemStack(Items.COBBLESTONE, 64));
         player.equipStack(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
         player.setHealth(20);
         player.getHungerManager().setFoodLevel(20);
