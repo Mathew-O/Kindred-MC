@@ -6,7 +6,7 @@ been used by F-22c134's fight-line row, so this read takes the next free one.
 Build read: iteration 31's `0f30534`. Its consoles are on `claude/corpus-data-e40a31-consoles-1128`, and the 8675309 replay is on
 `claude/corpus-data-e40a31r-tunnel-replays-1128` (`e40a31r-0f30534-8675309/Kindred-37140`).
 Design parent: F-25c4cn (a site given up for a cell it cannot clear)
-Status: in progress. The read is done; the fix waits on the lead's word. No code, no runtime test.
+Status: done 2026-12-21, as a read. No code, no runtime test. The fixes are F-25c4du1, F-25c4du2 and F-25c4du3, at the lead's word.
 
 ## What was asked
 
@@ -180,11 +180,11 @@ A fix there is its own row.
 5. **8675309's no-site:** with no candidate and no step, the cast walks back along its own bridge to rock before searching again.
    As a smaller first step, the "no site" case logs the candidates and their refusals once a spot, as this read had to do by hand.
 
-Each would be a cast child with a staged fixture failing 3 of 3 before and passing 3 of 3 after, then the gate. 1 and 2 go
-together; 3 is independent.
+The lead's word (2026-12-21): 1, 2 and 4 are F-25c4du1, next; 3 is F-25c4du2; 5 is F-25c4du3. Each has a staged fixture and
+then the gate. F-25c4du1's bar is set before its code: a fixed criterion, with main failing at least 7 of 10 or the case parks.
 
 ## Remaining
 
-- The lead's word on the directions; then each as its own row.
+- F-25c4du1, F-25c4du2 and F-25c4du3 (open rows).
 - Not done here: the deepslate refusals at 2.5 from the eye were not resolved into sight, reach or the lava rule (the log does not
   say; direction 4 is for that). r 20261030 Echo's pickaxe is not shown in its console.
