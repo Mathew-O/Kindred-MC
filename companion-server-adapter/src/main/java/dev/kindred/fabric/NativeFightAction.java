@@ -93,6 +93,8 @@ final class NativeFightAction extends NativeRecordedAction {
     private long fledAt;
     /** When it last jumped for a critical, until it swings or lands; -1 when not in one. */
     private long jumpedAt = -1;
+    /** When E-07e2's marker was last said, so it is said once a second at most. */
+    private long tossMarkedAt = Long.MIN_VALUE / 2;
     /** Whether it closes in on where the opponent will be rather than where it is (E-41c); off for the control. */
     private final boolean predicts;
     private double lastOpponentX = Double.NaN, lastOpponentZ;
@@ -523,7 +525,48 @@ final class NativeFightAction extends NativeRecordedAction {
 
     /** How far a hit from {@code target} can push the player. */
     private static double knockback(LivingEntity target) {
+        if (target instanceof net.minecraft.entity.mob.HoglinEntity) return HOGLIN_TOSS;
         return heavy(target) ? 3.6 : 1.6;
+    }
+
+    /**
+     * How far a hoglin's toss carries the player, counted in full (E-07e2): F-25c6i1 measured 5.4 typically and 6.8 at
+     * most. Counted at the heavy hitters' 3.6, a stance 3.9 from the edge-fight fixture's lava trench was taken for safe,
+     * and a toss from there threw the player in.
+     */
+    static final double HOGLIN_TOSS = 7.0;
+
+    /** The toss other heavy hitters are counted at, and so a hoglin's was before E-07e2: for its marker. */
+    private static final double HEAVY_TOSS = 3.6;
+
+    /**
+     * How far a toss from {@code target} toward {@code away} (and the fan to its sides, as {@link #safeFrom} reads it) can
+     * carry a player at x, y, z before it would meet a hazard or a drop, in half-block steps up to its full toss.
+     */
+    private static double room(NativeNavigator navigator, double x, double y, double z, float away, LivingEntity target) {
+        double full = knockback(target), room = full;
+        float[] fan = heavy(target) ? new float[]{0, -45, 45, -90, 90} : new float[]{0};
+        for (float turn : fan) {
+            double safe = 0;
+            for (double r = 0.5; r <= full + 0.01; r += 0.5) {
+                if (!navigator.safeKnockback(x, y, z, away + turn, r)) break;
+                safe = r;
+            }
+            room = Math.min(room, safe);
+        }
+        return room;
+    }
+
+    /**
+     * Which step to take off an edge against a hoglin (E-07e2): the first in order whose stance has room for the whole
+     * toss ({@code need}); with none, the one with the most room, if it has more than where the player stands now; else
+     * none, and it fights where it stands rather than step for nothing. A room below 0 is a step it cannot walk.
+     */
+    static int pickStep(double[] rooms, double here, double need) {
+        for (int i = 0; i < rooms.length; i++) if (rooms[i] >= need) return i;
+        int best = -1;
+        for (int i = 0; i < rooms.length; i++) if (rooms[i] >= 0 && (best < 0 || rooms[i] > rooms[best])) best = i;
+        return best >= 0 && rooms[best] > here ? best : -1;
     }
 
     /**
@@ -546,6 +589,7 @@ final class NativeFightAction extends NativeRecordedAction {
     private int[] offTheEdge(NativeNavigator navigator, LivingEntity target, float yaw) {
         var player = body.entity();
         int[][] steps = {{1, 1}, {1, -1}, {0, 1}, {0, -1}};
+        if (target instanceof net.minecraft.entity.mob.HoglinEntity) return offTheEdgeOfAHoglin(navigator, target, yaw, steps);
         int[] walkable = {0, 0};
         for (int[] step : steps) {
             float heading = yaw - (step[0] != 0 ? 45 : 90) * step[1];
@@ -557,6 +601,37 @@ final class NativeFightAction extends NativeRecordedAction {
             if (safeFrom(navigator, x, player.getY(), z, away, target)) return step;
         }
         return walkable;
+    }
+
+    /**
+     * {@link #offTheEdge} against a hoglin (E-07e2), its toss counted in full: the step whose stance has room for the whole
+     * toss, else the one with the most room if more than where it stands, else none (never a stall: it fights there).
+     * Said once a second at most when the full toss rules out a stance the heavy hitters' 3.6 would have taken.
+     */
+    private int[] offTheEdgeOfAHoglin(NativeNavigator navigator, LivingEntity target, float yaw, int[][] steps) {
+        var player = body.entity();
+        double here = room(navigator, player.getX(), player.getY(), player.getZ(), yaw + 180, target);
+        double[] rooms = new double[steps.length];
+        for (int i = 0; i < steps.length; i++) {
+            float heading = yaw - (steps[i][0] != 0 ? 45 : 90) * steps[i][1];
+            if (!navigator.safeHeading(player, heading)) {
+                rooms[i] = -1;
+                continue;
+            }
+            double radians = Math.toRadians(heading);
+            double x = player.getX() - Math.sin(radians), z = player.getZ() + Math.cos(radians);
+            float away = (float) Math.toDegrees(Math.atan2(-(x - target.getX()), z - target.getZ()));
+            rooms[i] = room(navigator, x, player.getY(), z, away, target);
+        }
+        int chosen = pickStep(rooms, here, HOGLIN_TOSS);
+        long now = player.getServerWorld().getTime();
+        if (here >= HEAVY_TOSS && now - tossMarkedAt >= 20) {
+            tossMarkedAt = now;
+            KindredMod.LOGGER.info("{} hoglin toss: its stance has {} of room, safe for a toss of {} but not of {}; steps' room {}; {} (E-07e2)",
+                    player.getName().getString(), here, HEAVY_TOSS, HOGLIN_TOSS, java.util.Arrays.toString(rooms),
+                    chosen < 0 ? "stays and fights" : "steps " + java.util.Arrays.toString(steps[chosen]));
+        }
+        return chosen < 0 ? new int[]{0, 0} : steps[chosen];
     }
 
     /** Raise or lower an off-hand shield, if the player has one; a no-op otherwise. */
