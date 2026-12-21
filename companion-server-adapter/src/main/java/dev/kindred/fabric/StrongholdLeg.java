@@ -1121,6 +1121,18 @@ final class StrongholdLeg {
         return campaign.followUps().describe(player);
     }
 
+    /**
+     * The brick a blaze search's walk along the fortress, or way made onto it, last picked, its label and how many cells over
+     * it were asked seen open (F-25c6n2a). Test-only, as {@code PlayerRuntime.nativeTaskForTest}: no decision reads it and
+     * it is never logged; a fixture judges the pick by what is over the brick.
+     */
+    record BrickPick(BlockPos brick, String label, int cells) {}
+
+    private BrickPick brickPickForTest;
+
+    /** The last {@link BrickPick}, or null (fixtures only, F-25c6n2a). */
+    BrickPick brickPickForTest() { return brickPickForTest; }
+
     /** By the fortress's spawner, where blazes keep coming; otherwise along the fortress for one. */
     private Optional<PortalRunCampaign.Task> seekBlaze(NativePlayerBody body) {
         var player = body.entity();
@@ -1143,6 +1155,7 @@ final class StrongholdLeg {
                 b -> keep.test(b) && !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b)), 1);
         if (on.isPresent()) {
             visited.add(cell(on.get()));
+            brickPickForTest = new BrickPick(on.get().toImmutable(), "Walk along the fortress for blazes", 1);
             return Optional.of(PortalRunCampaign.goWary(on.get().up(), 2, true, "Walk along the fortress for blazes", wanted()));
         }
         // By the fortress with no brick walk left from here (it stands below, across lava): a way made onto it.
@@ -1152,7 +1165,10 @@ final class StrongholdLeg {
             BlockPos stand = onto.get().up();
             Optional<PortalRunCampaign.Task> made = campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 2 * 2, false,
                     "Make a way onto the fortress");
-            if (made.isPresent()) return made;
+            if (made.isPresent()) {
+                brickPickForTest = new BrickPick(onto.get().toImmutable(), "Make a way onto the fortress", 2);
+                return made;
+            }
         }
         return explore(body, "blazes");
     }
