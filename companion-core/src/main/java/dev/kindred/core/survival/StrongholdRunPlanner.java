@@ -195,8 +195,13 @@ public final class StrongholdRunPlanner {
             return steps;
         }
         boolean nether = s.dimension() == StrongholdRunSnapshot.Dimension.NETHER;
-        if (s.edibleFood() == 0 && s.foodLevel() <= 14 && !nether) {
+        // In a hurt spell with nothing to eat and too little food to heal by itself (natural healing wants 18), the spell
+        // never ends where it is (F-25c6i3a): in the Overworld, food before anything; in the Nether, home for it below.
+        boolean starving = s.hurt() && s.edibleFood() == 0 && s.foodLevel() < STARVING_BELOW;
+        if (s.edibleFood() == 0 && (s.foodLevel() <= 14 || starving) && !nether) {
             steps.add(new Step(Action.HUNT, "", 1, stage, "Out of food; hunt an animal in sight"));
+            // Not back through to the Nether hurt and unfed (F-25c6i3a): that was where it could not heal.
+            if (starving) return steps;
         }
         // Pearls are the scarce part: an enderman met anywhere is worth the fight while they are short.
         if (s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && s.swordTier() >= 2) {
@@ -207,6 +212,12 @@ public final class StrongholdRunPlanner {
         if (nether && s.blazeSeen() && rodsShort(s) && s.swordTier() >= 2 && !s.hurt()) {
             steps.add(Step.of(Action.FIGHT_BLAZE, stage, "A blaze in sight: its rod"));
         }
+        // In the Nether, hurt and unfed (F-25c6i3a): back through its own portal for food, by the way it knows, before its
+        // stage's steps; F-25c6i3 kept it behind a block for the rest of a spell that could not end (590 ticks, to the end).
+        if (nether && starving) {
+            steps.add(Step.of(Action.ENTER_PORTAL, stage, "Back through the portal for food"));
+            return steps;
+        }
         // The queue's chunks the chance has come for: a detour of a few seconds, not a stop to the route.
         for (var chunk : provisions.chunks()) if (provisions.now(chunk)) steps.add(Step.followUp(chunk, stage));
         switch (stage) {
@@ -216,7 +227,10 @@ public final class StrongholdRunPlanner {
             }
             case NETHER -> steps.add(Step.of(Action.ENTER_PORTAL, stage, "Through the portal to the Nether"));
             case FORTRESS -> steps.add(Step.of(Action.FIND_FORTRESS, stage, "Find a Nether fortress for blazes"));
-            case BLAZE_RODS -> steps.add(new Step(Action.SEEK_BLAZE, "", RODS_TARGET - s.blazeRods(), stage, "Look for blazes about the fortress"));
+            // Not in a hurt spell (F-25c6i3a), as the blaze fight is not: the search walked it straight back into the fire.
+            case BLAZE_RODS -> {
+                if (!s.hurt()) steps.add(new Step(Action.SEEK_BLAZE, "", RODS_TARGET - s.blazeRods(), stage, "Look for blazes about the fortress"));
+            }
             case PEARLS -> steps.add(new Step(Action.SEEK_ENDERMAN, "", PEARLS_TARGET - s.enderPearls() - s.eyes(), stage, "Look for endermen for pearls"));
             case RETURN -> steps.add(Step.of(Action.ENTER_PORTAL, stage, "Back through the portal with rods and pearls"));
             case EYES -> {
@@ -235,6 +249,9 @@ public final class StrongholdRunPlanner {
         }
         return steps;
     }
+
+    /** The food level from which a player heals by itself (vanilla's natural healing); below it, unfed, a hurt spell lasts. */
+    public static final int STARVING_BELOW = 18;
 
     /** Short of powder for the eyes wanted, counting rods (two powder each), powder and eyes already made. */
     static boolean rodsShort(StrongholdRunSnapshot s) {

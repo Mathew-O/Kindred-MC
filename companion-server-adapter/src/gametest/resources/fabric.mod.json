@@ -123,6 +123,7 @@
       "dev.kindred.fabric.NativeHandPillarAsideGameTests",
       "dev.kindred.fabric.NativeRetraceLowerGameTests",
       "dev.kindred.fabric.NativeWayUpDepthGameTests",
+      "dev.kindred.fabric.NativeObsidianSiteSeenGameTests",
       "dev.kindred.fabric.NativeNightShelterDepthGameTests",
       "dev.kindred.fabric.NativeUndergroundGameTests",
       "dev.kindred.fabric.NativeCensusReadsGameTests",
@@ -329,7 +330,10 @@
       "dev.kindred.fabric.NativeRetreatHeadwayGameTests",
       "dev.kindred.fabric.NativeNetherLavaExploreGameTests",
       "dev.kindred.fabric.NativeBlazeHurtGameTests",
-      "dev.kindred.fabric.NativeFightForDropGameTests"
+      "dev.kindred.fabric.NativeFightForDropGameTests",
+      "dev.kindred.fabric.NativeClimbLoopGameTests",
+      "dev.kindred.fabric.NativePortalAboveGameTests",
+      "dev.kindred.fabric.NativeBlazeWithdrawGameTests"
     ]
   },
   "depends": {
