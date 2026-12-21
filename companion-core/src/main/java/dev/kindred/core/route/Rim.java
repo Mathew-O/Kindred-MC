@@ -28,6 +28,64 @@ public final class Rim {
     /** The deepest drop the walk takes onto a stand; deeper, it is a way off. */
     public static final int DROP = 3;
 
+    /**
+     * F-25c6q5: whether a walk from {@code feet} still leads out and up, the sky not asked (a gather's pit is roofed): the
+     * walk-fill's moves, a drop deeper than {@link #DROP} no way at all (down is not out), and out once the walk spans more
+     * than {@link #SPAN} across or climbs more than half of it over the feet. Nothing under the feet further than half the
+     * span is followed. At most 729 stands; read only for a gather's next target.
+     */
+    public static boolean wayOut(Cell feet, Ground ground) {
+        int half = SPAN / 2;
+        var seen = new HashSet<Long>();
+        var open = new ArrayDeque<Cell>();
+        open.add(feet);
+        seen.add(feet.asLong());
+        int minX = feet.x(), maxX = feet.x(), minZ = feet.z(), maxZ = feet.z();
+        int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!open.isEmpty()) {
+            Cell at = open.poll();
+            for (int[] side : sides) {
+                int x = at.x() + side[0], y = at.y(), z = at.z() + side[1];
+                Cell next = null;
+                if (ground.stand(x, y, z)) {
+                    next = new Cell(x, y, z);
+                } else if (ground.stand(x, y + 1, z)) {
+                    if (!ground.wall(at.x(), y + 2, at.z())) next = new Cell(x, y + 1, z);
+                } else if (!ground.wall(x, y, z) && !ground.wall(x, y + 1, z)) {
+                    for (int d = 1; d <= DROP && next == null; d++) {
+                        if (ground.stand(x, y - d, z)) next = new Cell(x, y - d, z);
+                        else if (ground.wall(x, y - d, z)) break;
+                    }
+                }
+                if (next == null || next.y() < feet.y() - half || !seen.add(next.asLong())) continue;
+                if (next.y() > feet.y() + half) return true;
+                minX = Math.min(minX, next.x()); maxX = Math.max(maxX, next.x());
+                minZ = Math.min(minZ, next.z()); maxZ = Math.max(maxZ, next.z());
+                if (maxX - minX + 1 > SPAN || maxZ - minZ + 1 > SPAN) return true;
+                open.add(next);
+            }
+        }
+        return false;
+    }
+
+    /**
+     * {@code ground} with {@code gone} read as air: a block a gather would break, judged before it is broken. Its fluid is
+     * not known, so a cell it opens reads clear.
+     */
+    public static Ground without(Ground ground, Cell gone) {
+        return new Ground() {
+            private boolean isGone(int x, int y, int z) { return x == gone.x() && y == gone.y() && z == gone.z(); }
+            @Override public boolean wall(int x, int y, int z) { return !isGone(x, y, z) && ground.wall(x, y, z); }
+            @Override public boolean stand(int x, int y, int z) {
+                if (!isGone(x, y - 1, z) && !isGone(x, y, z) && !isGone(x, y + 1, z)) return ground.stand(x, y, z);
+                if (isGone(x, y - 1, z)) return false;
+                boolean feetClear = isGone(x, y, z) || !ground.wall(x, y, z);
+                boolean headClear = isGone(x, y + 1, z) || !ground.wall(x, y + 1, z);
+                return ground.wall(x, y - 1, z) && feetClear && headClear;
+            }
+        };
+    }
+
     /** Whether {@code cell} lies in the box the fill judges round {@code feet}: four each way, nine by nine by nine. */
     public static boolean inBox(Cell feet, Cell cell) {
         int half = SPAN / 2;

@@ -106,4 +106,34 @@ class RimTest {
         assertFalse(Rim.enclosedBelowRim(true, false, new Cell(0, 0, 0), shaft));
         assertFalse(Rim.enclosedBelowRim(false, true, new Cell(0, 0, 0), shaft));
     }
+
+    // ---------------------------------------------------------------- F-25c6q5: a way out and up, the sky not asked
+
+    @Test
+    void aPitWithNoStairHasNoWayUpAndFlatGroundHasOne() {
+        assertFalse(Rim.wayOut(new Cell(0, 0, 0), quarry()), "three deep, three by three, no stair");
+        assertTrue(Rim.wayOut(new Cell(0, 3, 0), new Dug()), "flat ground");
+    }
+
+    @Test
+    void aStairUpTheWallIsAWayUp() {
+        // The climb's stair east out of the quarry: x 2 at feet 1, x 3 at feet 2, the surface at x 4.
+        var q = quarry().cut(2, 1, 0).cut(2, 2, 0).cut(3, 2, 0);
+        assertTrue(Rim.wayOut(new Cell(0, 0, 0), q));
+    }
+
+    @Test
+    void breakingTheStairsLastStepIsRefusedAndAWallBlockIsNot() {
+        var q = quarry().cut(2, 1, 0).cut(2, 2, 0).cut(3, 2, 0);
+        // The block under the second step: gone, the step is a hole two deep, and no walk climbs out.
+        assertFalse(Rim.wayOut(new Cell(0, 0, 0), Rim.without(q, new Cell(3, 1, 0))), "the step's floor");
+        // A block of the quarry's wall at the floor's level, away from the stair: the stair still leads up.
+        assertTrue(Rim.wayOut(new Cell(0, 0, 0), Rim.without(q, new Cell(0, 0, 2))), "a wall block");
+    }
+
+    @Test
+    void aShaftDownIsNoWayUp() {
+        // From the bottom of a shaft six deep under the surface: down is not out, and nothing climbs.
+        assertFalse(Rim.wayOut(new Cell(0, -3, 0), new Dug().dig(0, 0, -3)));
+    }
 }

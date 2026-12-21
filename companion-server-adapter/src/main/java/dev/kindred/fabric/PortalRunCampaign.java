@@ -1362,6 +1362,7 @@ final class PortalRunCampaign {
     private net.minecraft.registry.RegistryKey<net.minecraft.world.World> legRelocateWorld;
     private long waitingLoggedFor = Long.MIN_VALUE; // F-25c4do: the spell whose "waiting" line was logged.
     private long rimDiagnosedFor = Long.MIN_VALUE; // F-25c6q5: the spell whose last-resort diagnostic line was logged.
+    private long ownCoverSaid = Long.MIN_VALUE / 2; // F-25c6q4: when it last said it left its own workstation standing.
     private boolean lastActive;
     private int stuckLevel;
     private BlockPos relocate;
@@ -4337,7 +4338,8 @@ final class PortalRunCampaign {
             // Stone is everywhere below: take what is close, otherwise dig for it rather than walk to a far cave wall.
             // Over a sky island there is no stone below to dig for: only what is in sight, or the generator's.
             case GATHER_STONE -> mineGenerator(body).or(() -> generatorPlan != null ? buildGenerator(body) : Optional.<Task>empty())
-                    .or(() -> gather(body, WorldKnowledge.Kind.STONE, groundBelow(player) ? 6 : PortalRunPlanner.ISLAND_REACH, "stone"))
+                    .or(() -> stoneWayUp(body))
+                    .or(() -> gatherStone(body, groundBelow(player) ? 6 : PortalRunPlanner.ISLAND_REACH))
                     .or(() -> groundBelow(player) ? digDown(body, player.getBlockY() - 6, "Dig for stone") : Optional.<Task>empty())
                     .or(() -> search(body, "stone"));
             case FILL_LAVA -> fillLava(body);
@@ -5217,6 +5219,19 @@ final class PortalRunCampaign {
                         "Mine " + what + " at " + pos.toShortString()));
             }
             var cover = obstruction(body, pos);
+            // Never its own table or furnace in the way (F-25c6q4: it broke its own table from under its feet clearing the way
+            // to the stone below), nor, on the trip's stone, a cover whose breaking leaves no walk up (F-25c6q5): that target
+            // set aside, the next one tried.
+            if (cover.isPresent() && (ownWorkstations.contains(cover.get().asLong()) || wayUpCover != null && !wayUpCover.test(cover.get()))) {
+                if (ownWorkstations.contains(cover.get().asLong()) && lastTick - ownCoverSaid >= 20) {
+                    ownCoverSaid = lastTick;
+                    KindredMod.LOGGER.info("{} F-25c6q4: not clearing its own {} at {} for {} at {}", player.getName().getString(),
+                            player.getServerWorld().getBlockState(cover.get()).getBlock().getName().getString(), cover.get().toShortString(),
+                            what, pos.toShortString());
+                }
+                cellsAside.until(pos.asLong(), lastTick + 1200);
+                continue;
+            }
             if (cover.isPresent()) return Optional.of(breakAt(cover.get(), "Clear the way to " + what + " at " + pos.toShortString()));
             // Stranded, nothing it would have to walk to: the plan digs its own way on instead.
             if (stranded()) return Optional.empty();
@@ -5560,6 +5575,114 @@ final class PortalRunCampaign {
      */
     private static boolean enclosedBelowRim(ServerPlayerEntity player) {
         return rimVerdict(player) == dev.kindred.core.route.Rim.Verdict.ENCLOSED;
+    }
+
+    /**
+     * The world as the walk-fills read it ({@link dev.kindred.core.route.Rim}): solid where a body cannot pass, a stand on a
+     * solid floor with feet and head clear of anything solid or fluid.
+     */
+    private static dev.kindred.core.route.Rim.Ground worldGround(net.minecraft.server.world.ServerWorld world) {
+        return new dev.kindred.core.route.Rim.Ground() {
+            private boolean solid(int x, int y, int z) {
+                return world.getBlockState(new BlockPos(x, y, z)).blocksMovement();
+            }
+            private boolean clear(int x, int y, int z) {
+                BlockState state = world.getBlockState(new BlockPos(x, y, z));
+                return !state.blocksMovement() && state.getFluidState().isEmpty();
+            }
+            @Override public boolean wall(int x, int y, int z) { return solid(x, y, z); }
+            @Override public boolean stand(int x, int y, int z) { return solid(x, y - 1, z) && clear(x, y, z) && clear(x, y + 1, z); }
+        };
+    }
+
+    /** F-25c6q5: the most targets the way-up filter judges in one gather pass; past them the rest are refused. */
+    static final int WAY_UP_TRIES = 8;
+    /** When the way-up filter last said it refused a target: at most once a second. */
+    private long wayUpSaid = Long.MIN_VALUE / 2;
+    /** This gather pass's cost in the way-up filter, and the last 512 passes', for the once-a-hundred cost line. */
+    private long wayUpPassNanos;
+    private final long[] wayUpCosts = new long[512];
+    private int wayUpPasses;
+    /** While the trip's stone gather runs: the way-up filter, for the cover it would clear as well (F-25c6q5). */
+    private Predicate<BlockPos> wayUpCover;
+
+    /**
+     * F-25c6q5: the trip's stone, gathered so that a walk always leads back up: only a block whose breaking leaves its feet,
+     * and the cell it opens if that is a stand, a walk out and up ({@link dev.kindred.core.route.Rim#wayOut}, the sky not
+     * asked: the gather's pit is roofed). With none in reach that passes, the gather gives nothing and the staircase down
+     * digs instead, its way up its own stair. Earned throughout: what it breaks is still each break's own checks.
+     */
+    private Optional<Task> gatherStone(NativePlayerBody body, int radius) {
+        var player = body.entity();
+        Predicate<BlockPos> keeps = keepsWayUp(player);
+        wayUpCover = keeps;
+        try {
+            return gather(body, WorldKnowledge.Kind.STONE, radius, "stone", keeps);
+        } finally {
+            wayUpCover = null;
+            if (wayUpPassNanos > 0) wayUpCost(player, wayUpPassNanos);
+            wayUpPassNanos = 0;
+        }
+    }
+
+    /** The way-up filter for one gather pass, from where it stands now. */
+    private Predicate<BlockPos> keepsWayUp(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        var ground = worldGround(world);
+        Cell feet = cell(player.getBlockPos());
+        int[] tried = {0};
+        return pos -> {
+            if (tried[0] >= WAY_UP_TRIES) return false;
+            tried[0]++;
+            long start = System.nanoTime();
+            Cell gone = cell(pos);
+            var after = dev.kindred.core.route.Rim.without(ground, gone);
+            boolean keeps = dev.kindred.core.route.Rim.wayOut(feet, after)
+                    && (!after.stand(gone.x(), gone.y(), gone.z()) || dev.kindred.core.route.Rim.wayOut(gone, after));
+            wayUpPassNanos += System.nanoTime() - start;
+            long now = world.getTime();
+            if (!keeps && now - wayUpSaid >= 20) {
+                wayUpSaid = now;
+                KindredMod.LOGGER.info("{} F-25c6q5: not breaking {}: no walk up from {} after it", player.getName().getString(),
+                        pos.toShortString(), player.getBlockPos().toShortString());
+            }
+            return keeps;
+        };
+    }
+
+    /** One gather pass's way-up cost kept; every hundredth pass, the last 512's p50, p90 and max said. */
+    private void wayUpCost(ServerPlayerEntity player, long nanos) {
+        wayUpCosts[wayUpPasses % wayUpCosts.length] = nanos;
+        wayUpPasses++;
+        if (wayUpPasses % 100 != 0) return;
+        int n = Math.min(wayUpPasses, wayUpCosts.length);
+        long[] sorted = java.util.Arrays.copyOf(wayUpCosts, n);
+        java.util.Arrays.sort(sorted);
+        KindredMod.LOGGER.info("{} F-25c6q5: the way-up filter over the last {} gather passes: p50 {} us, p90 {} us, max {} us ({} passes)",
+                player.getName().getString(), n, sorted[n / 2] / 1000, sorted[(int) (n * 0.9)] / 1000, sorted[n - 1] / 1000, wayUpPasses);
+    }
+
+    /**
+     * F-25c6q5: on the trip's stone, already with no walk out and up from where it stands (a pit dug before, or fallen
+     * into), the staircase up first: nothing more is gathered down there, and nothing deeper is dug.
+     */
+    private Optional<Task> stoneWayUp(NativePlayerBody body) {
+        var player = body.entity();
+        if (!groundBelow(player) || !player.getServerWorld().getDimension().hasSkyLight()) return Optional.empty();
+        long start = System.nanoTime();
+        boolean out = dev.kindred.core.route.Rim.wayOut(cell(player.getBlockPos()), worldGround(player.getServerWorld()));
+        wayUpPassNanos = System.nanoTime() - start; // This pass's cost begins here; the gather after it adds its own.
+        if (out) return Optional.empty();
+        wayUpCost(player, wayUpPassNanos);
+        wayUpPassNanos = 0;
+        Optional<Task> up = climb(body, "Climb back up from its gather");
+        long now = player.getServerWorld().getTime();
+        if (up.isPresent() && now - wayUpSaid >= 20) {
+            wayUpSaid = now;
+            KindredMod.LOGGER.info("{} F-25c6q5: no walk up from {}: climbing before it gathers more - {}", player.getName().getString(),
+                    player.getBlockPos().toShortString(), up.get().label());
+        }
+        return up;
     }
 
     /** {@link #enclosedBelowRim}, with the reason it is not (F-25c6q5's diagnostic line). */
