@@ -26,8 +26,40 @@ import net.minecraft.util.math.BlockPos;
  * player, and it never goes in.
  */
 public final class NativeEdgeFightGameTests implements FabricGameTest {
+    /** Past this age the player has none of vanilla's sixty ticks of join grace left: a blow on it lands. */
+    private static final int JOINED = 80;
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "edgeFight", tickLimit = 900)
     public void aHoglinWithLavaAtThePlayersBackNeverThrowsItIn(TestContext context) {
+        edgeFight(context, false, 0);
+    }
+
+    /**
+     * STAGED (E-07e2; first on the parked F-25c6o branch, 95073c59, from CI on #584 82f1cde1): as {@link #aHoglinWithLavaAtThePlayersBackNeverThrowsItIn}, with the fight
+     * begun past vanilla's sixty ticks of join grace. The first test's fight starts the second the player joins, so a hoglin
+     * blow before the step off the edge ends does no damage and tosses nothing (main ×20: swings at ticks 2 to 19, the first
+     * hurt at tick 58 or later). In CI the body was past the grace: it took 2.3 damage within the first second and was
+     * thrown into the trench. Past the grace locally every first swing lands, at ticks 6 to 20, while the walking step
+     * off takes 8 to 11.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "edgeFightAged", tickLimit = 900)
+    public void pastTheJoinGraceAHoglinWithLavaAtItsBackNeverThrowsItIn(TestContext context) {
+        edgeFight(context, true, 0);
+    }
+
+    /**
+     * STAGED (E-07e2, the third way in on the parked F-25c6o branch, 95073c59): as
+     * {@link #pastTheJoinGraceAHoglinWithLavaAtItsBackNeverThrowsItIn}, with the player set four blocks east of the trench's
+     * edge instead of at it, the hoglin in reach east of it, past the join grace. Counted at the heavy hitters' 3.6, a stance
+     * there is safe, and it trades hits where it stands; a hoglin's toss runs 5.4 typically and 6.8 at most (F-25c6i1), so
+     * a toss back toward the trench throws it in (on the parked branch: a stance 3.9 off, thrown in at tick 103).
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "edgeFightStruck", tickLimit = 900)
+    public void fourBlocksFromTheTrenchAHoglinsTossNeverThrowsItIn(TestContext context) {
+        edgeFight(context, true, 4);
+    }
+
+    private static void edgeFight(TestContext context, boolean aged, int standX) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         HoglinEntity[] hoglin = new HoglinEntity[1];
         boolean[] burned = {false};
@@ -37,6 +69,7 @@ public final class NativeEdgeFightGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Edgewise"))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> context.assertTrue(!aged || f.player().age > JOINED, "Past the join's sixty ticks of grace: " + f.player().age))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     for (int x = -5; x <= 9; x++) for (int z = -3; z <= 9; z++) {
@@ -46,7 +79,7 @@ public final class NativeEdgeFightGameTests implements FabricGameTest {
                         for (int y = 2; y <= 5; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
                     }
                     var player = f.player();
-                    BlockPos stand = context.getAbsolutePos(new BlockPos(0, 2, 3));
+                    BlockPos stand = context.getAbsolutePos(new BlockPos(standX, 2, 3));
                     player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, -90, 0);
                     player.getInventory().setStack(0, new ItemStack(Items.STONE_SWORD));
                     player.equipStack(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
@@ -55,7 +88,7 @@ public final class NativeEdgeFightGameTests implements FabricGameTest {
                     player.equipStack(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
                     hoglin[0] = EntityType.HOGLIN.create(world);
                     // Within reach from the start: the player trades hits where it stands, its back to the lava.
-                    BlockPos at = context.getAbsolutePos(new BlockPos(2, 2, 3));
+                    BlockPos at = context.getAbsolutePos(new BlockPos(standX + 2, 2, 3));
                     hoglin[0].refreshPositionAndAngles(at.getX() + 0.3, at.getY(), at.getZ() + 0.5, 90, 0);
                     hoglin[0].setImmuneToZombification(true); // Out of the Nether it would turn into a zoglin.
                     hoglin[0].setPersistent();
