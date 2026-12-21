@@ -108,6 +108,7 @@
       "dev.kindred.fabric.NativeCastFloorGameTests",
       "dev.kindred.fabric.NativeCastFloorAlongGameTests",
       "dev.kindred.fabric.NativeCastWalkBackGameTests",
+      "dev.kindred.fabric.NativeCastMouldFaceGameTests",
       "dev.kindred.fabric.NativeObstructedPortalGameTests",
       "dev.kindred.fabric.NativeCavernLedgeGameTests",
       "dev.kindred.fabric.NativeLakeBedClimbGameTests",
