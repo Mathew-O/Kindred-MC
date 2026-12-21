@@ -231,6 +231,56 @@ class NightsMeasureTest(unittest.TestCase):
         self.assertNotIn('Chunk-loads', score.markdown(s))
 
 
+class FactionsSettingsTest(unittest.TestCase):
+    """F-34h: --factions KEY=VALUE written as the run's config/kindred/factions.properties, a staged condition."""
+    class Done:
+        returncode = 0
+
+    def test_01_the_keys_are_the_servers_own(self):
+        java = (HERE.parent.parent / 'companion-core' / 'src' / 'main' / 'java' / 'dev' / 'kindred' / 'core' / 'factions'
+                / 'FactionSettings.java').read_text(encoding='utf-8')
+        import re
+        body = java[java.index('public Map<String, String> properties()'):]
+        body = body[:body.index('return out;')]
+        self.assertEqual(tuple(re.findall(r'out\.put\("(\w+)"', body)), run.FACTION_KEYS)
+
+    def test_02_settings_parsed_in_order_and_refused_when_not_understood(self):
+        self.assertEqual(run.factions_settings(['border=400', ' spawnExclusion = 96 ']), {'border': 400, 'spawnExclusion': 96})
+        self.assertEqual(list(run.factions_settings(['spawnExclusion=96', 'border=400'])), ['spawnExclusion', 'border'])
+        self.assertEqual(run.factions_settings([]), {})
+        for bad in (['bordr=400'], ['border'], ['border=four'], ['border=4.5'], ['border=400', 'border=500']):
+            with self.assertRaises(ValueError, msg=bad):
+                run.factions_settings(bad)
+
+    def test_03_the_file_as_an_operator_writes_it_and_the_result_says_it_was_read(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / '8675309'
+            folder.mkdir()
+            self.assertIsNone(run.write_factions(folder, {}))
+            path = run.write_factions(folder, {'border': 400, 'spawnExclusion': 96})
+            self.assertEqual(path, folder / 'config' / 'kindred' / 'factions.properties')
+            lines = [l for l in path.read_text(encoding='utf-8').splitlines() if not l.startswith('#')]
+            self.assertEqual(lines, ['border=400', 'spawnExclusion=96'])
+            # The run ends: the file goes with the server's own files, its contents and whether it was read kept in run.json.
+            (folder / 'console.txt').write_text('[Server thread/INFO]: World mode: Factions, for an evaluation run\n', encoding='utf-8')
+            run.finish(folder, self.Done(), 0, factions={'border': 400, 'spawnExclusion': 96})
+            info = json.loads((folder / 'run.json').read_text(encoding='utf-8'))
+            self.assertEqual(info['factions'], {'border': 400, 'spawnExclusion': 96})
+            self.assertEqual(info['factionsSettings'], 'read')
+            self.assertFalse((folder / 'config').exists())
+
+    def test_04_a_server_that_fell_back_to_the_defaults_is_said_so(self):
+        self.assertEqual(run.factions_read('ERROR Factions settings could not be read from config/kindred/factions.properties; the rulebook\'s defaults apply',
+                                           {'border': 400}), 'refused')
+        self.assertEqual(run.factions_read('anything', {'border': 400}), 'read')
+        self.assertIsNone(run.factions_read('anything', {}))
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / '101'
+            folder.mkdir()
+            run.finish(folder, self.Done(), 0)
+            self.assertNotIn('factions', json.loads((folder / 'run.json').read_text(encoding='utf-8')))
+
+
 class KeepWorldTest(unittest.TestCase):
     """F-26d: --keep-world keeps the run's players' own saves beside its ground."""
     IDS = {'Kindred': 'c3eed6dc-3bd3-4239-85eb-cfc75047f22d', 'Sol': 'ddc070f5-3cb9-4e18-a639-41eff507547a',

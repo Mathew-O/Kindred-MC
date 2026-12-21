@@ -127,22 +127,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      # F-22c140: every attempt's artifacts, then each job's latest. After a re-run of failed jobs only those jobs upload
+      # under the new attempt; keyed by this attempt alone, the jobs that passed before were "missing" and the run could
+      # never go green. A shard that failed and then passed is read from its re-run, never from the attempt it failed in;
+      # one with no artifact in any attempt stays missing, and the checks below fail it.
       - uses: actions/download-artifact@v4
         with:
-          name: junit-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          pattern: junit-reports-${{ github.run_id }}-*
+          path: build/attempts/junit
         continue-on-error: true
       - uses: actions/download-artifact@v4
         with:
-          pattern: gametest-shard-*-${{ github.run_id }}-${{ github.run_attempt }}
-          path: build/gametest-shards
+          pattern: gametest-shard-*-${{ github.run_id }}-*
+          path: build/attempts/gametest
         continue-on-error: true
-      - name: Put each shard's results under its number
+      - name: Take each job's latest attempt, and put each shard's results under its number
         run: |
-          for dir in build/gametest-shards/gametest-shard-*; do
-            [ -d "$dir" ] || continue
-            n=${dir#build/gametest-shards/gametest-shard-}; n=${n%%-*}
-            mv "$dir" "build/gametest-shards/$n"
-          done
+          python3 tools/support-batch-01/support.py latest-attempts build/attempts/junit junit-reports ${{ github.run_id }} .
+          python3 tools/support-batch-01/support.py latest-attempts build/attempts/gametest gametest-shard ${{ github.run_id }} build/gametest-shards --by-shard
           ls -R build/gametest-shards || true
       - name: Check every GameTest class ran in exactly one shard
         id: shards
