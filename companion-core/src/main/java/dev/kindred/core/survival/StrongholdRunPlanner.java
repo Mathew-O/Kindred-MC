@@ -203,8 +203,10 @@ public final class StrongholdRunPlanner {
             // Not back through to the Nether hurt and unfed (F-25c6i3a): that was where it could not heal.
             if (starving) return steps;
         }
-        // Pearls are the scarce part: an enderman met anywhere is worth the fight while they are short.
-        if (s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && s.swordTier() >= 2) {
+        // Pearls are the scarce part: an enderman met anywhere is worth the fight while they are short. Not in a hurt spell
+        // (F-25c6k3i), as for the blaze: given there, ahead of the way home for food, the fight was broken off "Badly hurt" at
+        // once and given again (e40c10 606 Echo, 7,247 times at food 15 with nothing to eat).
+        if (s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && s.swordTier() >= 2 && !s.hurt()) {
             steps.add(Step.of(Action.FIGHT_ENDERMAN, stage, "An enderman in sight: its pearl"));
         }
         // Not in a hurt spell (F-25c6i3): given there, the fight was broken off "Badly hurt" at once and given again, about
