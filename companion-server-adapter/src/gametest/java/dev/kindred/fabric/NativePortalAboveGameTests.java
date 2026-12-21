@@ -20,7 +20,11 @@ import net.minecraft.world.World;
  * interior's foot one step up. "Walk into the portal" was refused from that level four times before night ("No walkable
  * route toward 76, 89, -95"), then it dug in for the night beside it, a staircase down to 81, 84, and for its last 46
  * minutes stood 4 to 7 below and 3 to 5 across inside rock: 225 refused walks in, every "Make a way to the portal" a
- * partial plan of 2,500 positions, the dig down to a portal (F-25c6k) never offered for one above it.
+ * partial plan of 2,500 positions, the dig down to a portal (F-25c6k) never offered for one above it. e40c10 pair 2
+ * (main 5de0ed68) 303 again, stuck 23.8% of its run: the portal cast at x -211 (bottom row 71, interior -211, 72..74,
+ * 62..63); "Walk into the portal" refused from -210, 71, 63, one step down in front ("No walkable route toward -211, 72,
+ * 63"), then Kindred, Echo and Sol, dug in and made ways below it: most of their goal lines 5 to 7 below and 3 to 6
+ * across from the portal's foot, 5 below the commonest depth (Upfive, below).
  *
  * Staged in a sealed block of stone round the test's plot, a hundred up, every block kept and put back; the portal
  * walled round, handed over as the player's own (as NativeSealedPortalGameTests hands it); the End goal's crossing kit (64
@@ -28,7 +32,7 @@ import net.minecraft.world.World;
  * <ul>
  *   <li>Above (A): a lit 4x5 frame along Z on the stone's surface, its bottom row in the floor (the interior's foot at the
  *   surface), and the player in a pocket one wide and two high in the stone {@code depth} below the portal's foot and
- *   {@code across} east of its front.</li>
+ *   {@code across} east of its front. Upfive (5 below, 4 east of the front: 5 across from the foot) is e40c10 303's.</li>
  *   <li>Raised (B): the frame stood on the floor as 303's was cast, so its interior's foot is one step up from the stand
  *   east of it, moulds of stone behind it; the player on that stand. B1 with open head room; B2 with a stone ceiling over
  *   the stand at its feet + 2.</li>
@@ -58,6 +62,9 @@ public final class NativePortalAboveGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalAboveD8A3", tickLimit = WATCH + 600)
     public void aboveEightThreeAcross(TestContext context) { above(context, "Upeightx", 8, 3); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalAboveD5A4", tickLimit = WATCH + 600)
+    public void aboveFiveFourAcross(TestContext context) { above(context, "Upfive", 5, 4); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalRaisedOpen", tickLimit = WATCH + 600)
     public void raisedOneStepUpWithHeadRoom(TestContext context) { raised(context, "Stepopen", false); }
