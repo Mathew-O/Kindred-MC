@@ -9035,6 +9035,7 @@ final class PortalRunCampaign {
             hurtSpell = true;
             hurtBlazeSeenAt = Long.MIN_VALUE;
             withdrawnAt = Long.MIN_VALUE;
+            handBackTold.clear();
             hurtBlazeEye = null;
             hurtBlazeWorld = null;
             KindredMod.LOGGER.info("F-25c6i3: {} badly hurt ({} health): no blaze fight until {}; out of its fire first",
@@ -9198,8 +9199,16 @@ final class PortalRunCampaign {
         return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Keep behind cover from blaze"));
     }
 
+    /** The reasons it has handed back to its plan for, said once a spell each (F-25c6i3a). */
+    private final Set<String> handBackTold = new HashSet<>();
+
+    /**
+     * Back to its plan, no step of its own. Said once a spell for each reason, not once a second: it is not an act, and a
+     * hurt, unfed player with no blaze about said it about five thousand times a corpus run (gate 50767850798).
+     */
     private Optional<Task> handBack(ServerPlayerEntity player, String reason) {
-        tellWithdraw(player.getName().getString(), String.format(java.util.Locale.ROOT, "hands back to its plan: %s (%.1f health, food %d)", reason,
+        if (!handBackTold.add(reason)) return Optional.empty();
+        KindredMod.LOGGER.info("F-25c6i3a: {} {}", player.getName().getString(), String.format(java.util.Locale.ROOT, "hands back to its plan: %s (%.1f health, food %d)", reason,
                 player.getHealth(), player.getHungerManager().getFoodLevel()));
         return Optional.empty();
     }
