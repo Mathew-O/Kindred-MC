@@ -200,6 +200,42 @@ class SupportToolsTest(unittest.TestCase):
                  'package dev.kindred.fabric;\nclass GameTestPacing { void t() { java.util.concurrent.locks.LockSupport.parkNanos(5); } }\n')
         self.assertEqual([], support.entrypoints(self.root)['problems'])
 
+    def test_28e_gametest_shards_cover_every_class_once_and_the_check_catches_a_lost_one(self):
+        # F-22c69: the native suite split across CI jobs; each class runs in exactly one shard.
+        names = [f'dev.kindred.fabric.C{i}GameTests' for i in range(7)]
+        self.put(support.GAMETEST_MOD, json.dumps({'entrypoints': {'main': ['x'], 'fabric-gametest': names}}))
+        self.put(support.GAMETEST_TIMES, json.dumps({names[0]: 50, names[1]: 30, names[2]: 20, names[3]: 5}))
+        plan = support.shard_plan(self.root, 3)
+        self.assertEqual(sorted(names), sorted(n for s in plan for n in s))
+        self.assertEqual(plan, support.shard_plan(self.root, 3))
+        self.assertEqual(names[0], plan[0][0])
+        out = self.root / 'shards'
+        mod = (self.root / support.GAMETEST_MOD).read_text()
+        for index in (1, 2, 3):
+            self.put(support.GAMETEST_MOD, mod)
+            support.shard(self.root, index, 3, out / str(index) / 'classes.json')
+            narrowed = json.loads((self.root / support.GAMETEST_MOD).read_text())
+            self.assertEqual(plan[index - 1], narrowed['entrypoints']['fabric-gametest'])
+            self.assertEqual(['x'], narrowed['entrypoints']['main'])
+            cases = ''.join(f'<testcase classname="m:e" name="{n.rsplit(".", 1)[1].lower()}.t"/>' for n in plan[index - 1])
+            self.put(f'shards/{index}/gametest-results.xml', '<testsuite>' + cases + '</testsuite>')
+        self.put(support.GAMETEST_MOD, mod)
+        self.assertEqual([], support.shards_check(self.root, 3, out)['problems'])
+        # A shard whose results lack one of its classes, or that never reported, fails the check.
+        lost = plan[2][0].rsplit('.', 1)[1].lower()
+        report = out / '3' / 'gametest-results.xml'
+        report.write_text(report.read_text().replace(f'name="{lost}.t"', 'name="other.t"'))
+        problems = support.shards_check(self.root, 3, out)['problems']
+        self.assertTrue(any('ran no test of' in p for p in problems) and any('not one of its classes' in p for p in problems), problems)
+        report.unlink()
+        self.assertIn('Shard 3 left no gametest-results.xml', support.shards_check(self.root, 3, out)['problems'])
+        (out / '2' / 'classes.json').unlink()
+        problems = support.shards_check(self.root, 3, out)['problems']
+        self.assertIn('Shard 2 left no class list', problems)
+        self.assertTrue(any(p.endswith('ran in no shard') for p in problems), problems)
+        with self.assertRaises(ValueError):
+            support.shard(self.root, 4, 3, out / 'x.json')
+
     def test_29_manifest_matches_pinned_properties_and_checksum(self):
         self.manifest_fixture(); self.assertEqual([], support.manifest(self.root)['problems'])
 

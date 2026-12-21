@@ -972,6 +972,49 @@ public final class VanillaIds {
     public static List<Capabilities.Wood> woods() { return WOODS; }
 
     /**
+     * Vanilla 1.21.1's foods by item id, nutrition and saturation as each item's default food component gives them (F-38f):
+     * the resource {@code vanilla-foods.txt}. They stand in for the server's until the adapter installs those, and in pure
+     * tests and the simulator.
+     */
+    public static java.util.Map<String, Capabilities.Food> foods() { return FOODS_WRITTEN; }
+
+    /**
+     * Vanilla 1.21.1's furnace fuels by item id, burn time in ticks as the furnace's fuel map gives it (F-38f): the resource
+     * {@code vanilla-fuels.txt}, standing in as {@link #foods()} does.
+     */
+    public static java.util.Map<String, Integer> fuels() { return FUELS_WRITTEN; }
+
+    private static final java.util.Map<String, Capabilities.Food> FOODS_WRITTEN;
+    private static final java.util.Map<String, Integer> FUELS_WRITTEN;
+
+    static {
+        java.util.Map<String, Capabilities.Food> foods = new java.util.LinkedHashMap<>();
+        for (String[] f : table("vanilla-foods.txt", 3)) foods.put(f[0], new Capabilities.Food(Integer.parseInt(f[1]), Float.parseFloat(f[2])));
+        FOODS_WRITTEN = java.util.Collections.unmodifiableMap(foods);
+        java.util.Map<String, Integer> fuels = new java.util.LinkedHashMap<>();
+        for (String[] f : table("vanilla-fuels.txt", 2)) fuels.put(f[0], Integer.parseInt(f[1]));
+        FUELS_WRITTEN = java.util.Collections.unmodifiableMap(fuels);
+    }
+
+    /** A resource of whitespace-separated rows beside this class, {@code fields} to a row; lines starting # are notes. */
+    private static List<String[]> table(String name, int fields) {
+        var rows = new ArrayList<String[]>();
+        try (var in = VanillaIds.class.getResourceAsStream(name)) {
+            if (in == null) throw new IllegalStateException("Missing resource " + name);
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                String row = line.strip();
+                if (row.isEmpty() || row.startsWith("#")) continue;
+                String[] f = row.split("\\s+");
+                if (f.length != fields) throw new IllegalStateException(name + ": expected " + fields + " fields: " + row);
+                rows.add(f);
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return rows;
+    }
+
+    /**
      * Planks in #minecraft:planks that builds never used (Nether stems, bamboo): kept out of the server's woods so a
      * vanilla build is chosen as before.
      */

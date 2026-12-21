@@ -466,6 +466,22 @@ class BlockedTest(unittest.TestCase):
         self.assertEqual(9.0, s['team']['blockedMinutes']['median'])
         self.assertIn('| Blocked for reconciliation, game minutes, the team (apart from stuck) | 9', score.markdown(s))
 
+    def test_02b_latched_leg_time_is_stuck_minutes(self):
+        """F-25c6k3e: the End leg's latched ticks (no second spell after a stall's one) are stuck minutes all the same."""
+        self.assertEqual(3, score.stuck_minutes(1))
+        self.assertEqual(9.0, score.stuck_minutes(1, 7200))
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / 'b' / '101'
+            folder.mkdir(parents=True)
+            players = {'Sol': {'stages': {}, 'deaths': [], 'deathsNotListed': 0, 'stuck': [{'tick': 6000, 'x': 0, 'y': 0, 'z': 0}],
+                               'tokens': 0, 'legLatchedTicks': 7200}}
+            result = {'scenario': 'goal=nether; ticks=24000', 'kind': 'earned', 'build': 'x', 'seed': 101, 'ticks': 24000,
+                      'ticksRun': 24000, 'complete': True, 'policy': {}, 'players': players}
+            (folder / 'eval-result.json').write_text(json.dumps(result), encoding='utf-8')
+            s = score.score(folder.parent, use_metrics=False)
+        sol = s['perSeed']['101']['players']['Sol']
+        self.assertEqual((1, 9.0, 6.0), (sol['stuckSpells'], sol['stuckMinutes'], sol['legLatchedMinutes']))
+
     def test_03_no_console_no_blocks(self):
         self.assertEqual({}, score.blocked_of(None, 24000))
 

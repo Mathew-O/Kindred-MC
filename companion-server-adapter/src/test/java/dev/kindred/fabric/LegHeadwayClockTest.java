@@ -154,4 +154,90 @@ class LegHeadwayClockTest {
         assertEquals(0, clock.worked());
         assertEquals(60, clock.best(), 0);
     }
+
+    /**
+     * F-25c6k3 slice c: the walk to a fortress it saw. Its walk, its made way and its explore on toward it are one clock
+     * (one stage, one fortress, one dimension); the blaze search within 24 of the brick is another step and pauses it.
+     */
+    @Test
+    void theWalkToAFortressIsOneClockForItsThreeWaysAndTheBlazeSearchPausesIt() {
+        String fortress = "the walk to the fortress 220, 70, -4 the_nether";
+        var clock = new LegHeadwayClock();
+        clock.elapsed(STEP);
+        clock.pass(fortress, 40, false);
+        assertEquals(0, clock.worked(), "the walk to the portal's clock is not the fortress's");
+        // The walk stalls, the made way edges out and back, the explore on toward it heads off: all at the one fortress.
+        boolean spell = false;
+        for (long t = 0; t < 1200; t += 3 * STEP) {
+            clock.elapsed(STEP);
+            clock.pass(fortress, 40.2, false);
+            clock.elapsed(STEP);
+            clock.pass(fortress, 39.7, false);
+            clock.elapsed(STEP);
+            clock.pass(fortress, 44, false);
+            spell |= clock.spell(BOUND);
+        }
+        assertFalse(spell, "under the bound");
+        assertEquals(40, clock.best(), 0, "none of the three gained half a block on the best");
+        long worked = clock.worked();
+        // Within 24 of the brick, the blaze search: another step, the clock paused, its best kept.
+        for (long t = 0; t < 10_000; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(null, 0, false);
+        }
+        assertEquals(worked + STEP, clock.worked(), "paused through the blaze search");
+        // Out past 24 again (a blaze drew it off), the walk to the same fortress: the same clock, no new best.
+        boolean due = false;
+        for (long t = 0; t < BOUND; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(fortress, 41, false);
+            due |= clock.spell(BOUND);
+        }
+        assertTrue(due, "the same fortress's clock, carried on: the spell comes due");
+    }
+
+    /**
+     * F-25c6k3 slice e: the travel to the stronghold (and the dig down to it) is one spell a stall. Spent by its spell, the
+     * clock counts no second one however long the stall goes on, and logs that once; headway re-arms it, and a new
+     * estimate starts afresh.
+     */
+    @Test
+    void aTravelSpellIsOneAStallUntilHeadway() {
+        String travel = "the travel to the stronghold 400, 63, 0 overworld";
+        var clock = new LegHeadwayClock();
+        clock.pass(travel, 400, false);
+        boolean spell = false;
+        for (long t = 0; t < BOUND + 2 * STEP && !spell; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(travel, 400, false);
+            spell = clock.spell(BOUND);
+        }
+        assertTrue(spell, "the first spell");
+        clock.spellCountedOnce(400);
+        assertTrue(clock.spent());
+        int spells = 0, logged = 0;
+        for (long t = 0; t < 3 * BOUND; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(travel, 400.3, false);
+            if (clock.spell(BOUND)) spells++;
+            if (clock.spentToLog(BOUND)) logged++;
+        }
+        assertEquals(0, spells, "three more clocks with no headway: no second spell");
+        assertEquals(1, logged, "the stall past its spell logged once");
+        clock.elapsed(STEP);
+        clock.pass(travel, 399.4, false);
+        assertFalse(clock.spent(), "headway re-arms it");
+        assertEquals(0, clock.worked());
+        boolean again = false;
+        for (long t = 0; t < BOUND + 2 * STEP; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(travel, 399.4, false);
+            again |= clock.spell(BOUND);
+        }
+        assertTrue(again, "a new stall after headway is a new spell");
+        clock.spellCountedOnce(399.4);
+        clock.elapsed(STEP);
+        clock.pass("the travel to the stronghold 380, 63, 40 overworld", 390, false);
+        assertFalse(clock.spent(), "a new estimate: a fresh clock");
+    }
 }
