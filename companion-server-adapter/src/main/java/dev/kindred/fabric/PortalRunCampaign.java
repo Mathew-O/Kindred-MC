@@ -8765,7 +8765,7 @@ final class PortalRunCampaign {
     static final double MELEE_CLOSE = 3.0;
     /** How near the way off, or its end, lava the player sees withholds it (F-25c6h1). */
     static final int LAVA_BY_WAY = 2;
-    /** When F-25c6h1's line was last said, so it is said once a spell. */
+    /** When F-25c6h1's line was last said, so it is said at most once a second. */
     private long lavaWayToldAt = Long.MIN_VALUE / 2;
 
     /** How far a back-off's route is planned to look for seen lava along it (F-25c6h1), in nodes. */
@@ -8776,7 +8776,7 @@ final class PortalRunCampaign {
      * the walk plans it, partial), at each step's level or up to two below: a cell of lava whose top is open, with a clear
      * line from its eyes to a point on that top, as a player sees a lava surface. Lava behind a block is never read as
      * seen. The straight way off in a tunnel points into its wall, and the walk then goes along the tunnel: on the tunnel's
-     * fixture toward the lava. Says so once a spell (F-25c6h1).
+     * fixture toward the lava. Says so each time, at most once a second (F-25c6h1).
      */
     private boolean lavaSeenBy(ServerPlayerEntity player, BlockPos end, String name) {
         var world = player.getServerWorld();
@@ -8799,11 +8799,12 @@ final class PortalRunCampaign {
                             net.minecraft.world.RaycastContext.FluidHandling.NONE, player)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
                 }
                 if (!seen) continue;
-                if (lastTick - lavaWayToldAt > 200) {
+                // Each time, at most once a second: a death the withheld way led to has a line within the seconds before it.
+                if (lastTick - lavaWayToldAt >= 20) {
+                    lavaWayToldAt = lastTick;
                     KindredMod.LOGGER.info("{} does not back off from {} toward the lava it sees at {} (its way off, {} steps, passes within {} of it); fights it where it stands (F-25c6h1)",
                             player.getName().getString(), name, cell.toShortString(), steps.size(), LAVA_BY_WAY);
                 }
-                lavaWayToldAt = lastTick;
                 return true;
             }
         }
