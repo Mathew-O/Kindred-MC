@@ -163,13 +163,14 @@ public final class NativePortalAboveGameTests implements FabricGameTest {
             BlockPos feet = o.add(-209 + 211, 67 - 71, 65 - 63);
             // Kindred's kit there, or less (09:37 by its console): it held an iron sword, a stone and an iron pickaxe,
             // cobblestone and dirt, armour 6; its two foods eaten at 09:36 ("Gather 10 food" given up at 09:31:16, "goes
-            // on without, for the Nether trip: 10 food" of the 12 wanted). Here a stone sword, one stone pickaxe, 16
-            // cobblestone, no armour, no food.
+            // on without, for the Nether trip: 10 food" of the 12 wanted). Here a stone sword, two stone pickaxes (the
+            // trip's spare, as it had one), 16 cobblestone, no armour, no food.
             return new Staged(feet, new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)), player -> {
                 var inventory = player.getInventory();
                 inventory.setStack(0, new net.minecraft.item.ItemStack(net.minecraft.item.Items.STONE_SWORD));
                 inventory.setStack(1, new net.minecraft.item.ItemStack(net.minecraft.item.Items.STONE_PICKAXE));
-                inventory.setStack(2, new net.minecraft.item.ItemStack(net.minecraft.item.Items.COBBLESTONE, 16));
+                inventory.setStack(2, new net.minecraft.item.ItemStack(net.minecraft.item.Items.STONE_PICKAXE));
+                inventory.setStack(3, new net.minecraft.item.ItemStack(net.minecraft.item.Items.COBBLESTONE, 16));
             });
         });
     }
