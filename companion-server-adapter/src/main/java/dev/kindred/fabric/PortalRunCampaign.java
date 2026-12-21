@@ -9243,6 +9243,9 @@ final class PortalRunCampaign {
         BlockPos feet = player.getBlockPos(), blazeCell = BlockPos.ofFloored(blazeEye);
         if (lastTick - noneFoundAt < NONE_FOUND_KEPT && feet.equals(noneFoundFeet) && blazeCell.equals(noneFoundBlaze)) return null;
         BlockPos cell = outOfSight(player, blazeEye);
+        // Log only: each look, so a corpus run can count where the look ran (the lead's, for F-25c6i3c's gate).
+        KindredMod.LOGGER.info("F-25c6i3c: {} looks for cover from the blaze: {}", player.getName().getString(),
+                cell == null ? "none" : cell.toShortString());
         if (cell == null) {
             noneFoundAt = lastTick;
             noneFoundFeet = feet;
@@ -9257,7 +9260,7 @@ final class PortalRunCampaign {
     /** How long it stays where it withdrew to, once an arrival, before it goes on (F-25c6i3a): two seconds. */
     static final int WITHDRAWN_HOLD = 40;
     /** How far it looks for ground out of the blaze's sight, and how many cells a look tries (F-25c6i3a; the cap, F-25c6i3c). */
-    static final int WITHDRAW_REACH = 24, WITHDRAW_TRIES = WithdrawSearch.TRIES;
+    static final int WITHDRAW_REACH = WithdrawOffsets.REACH, WITHDRAW_TRIES = WithdrawSearch.TRIES;
 
     /**
      * Hurt, unfed, with a blaze about (F-25c6i3a; the withdraw, F-25c6i3c). With a blaze in sight: to the nearest cell within
@@ -9398,12 +9401,7 @@ final class PortalRunCampaign {
     private BlockPos outOfSight(ServerPlayerEntity player, Vec3d blazeEye) {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        var cells = new java.util.ArrayList<BlockPos>();
-        for (BlockPos at : BlockPos.iterate(feet.add(-WITHDRAW_REACH, -3, -WITHDRAW_REACH), feet.add(WITHDRAW_REACH, 3, WITHDRAW_REACH))) {
-            if (at.getSquaredDistance(feet) <= WITHDRAW_REACH * WITHDRAW_REACH) cells.add(at.toImmutable());
-        }
-        cells.sort(java.util.Comparator.comparingDouble(c -> c.getSquaredDistance(feet)));
-        return WithdrawSearch.first(cells, cell -> standable(world, cell), cell -> !withdrawSeenFrom.contains(cell.asLong())
+        return WithdrawSearch.first(WithdrawOffsets.round(feet), cell -> standable(world, cell), cell -> !withdrawSeenFrom.contains(cell.asLong())
                 && seenOpenFrom(player, cell) && seenOpenFrom(player, cell.up()) && hidden(player, blazeEye, cell));
     }
 
