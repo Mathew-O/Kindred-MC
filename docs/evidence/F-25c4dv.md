@@ -59,6 +59,9 @@ frame up.
   - **On a side cell two or less over the floor, the next cell's water mould too** (the back of the cell two up), while this cell is
     still open. Once this cell is cast, that mould cell is out of sight from the floor (below).
 - **The marker,** once a cell: "F-25c4dv-marker: <name> clears <block> at <pos> for a mould: no face for the pour's <water|lava>".
+- **A second marker** (log-only, after the gate, at the lead's word), once a cell and at most once a second: "F-25c4dv-marker: <name>
+  moulds a cell ahead at <pos>: the next cell's water, while this cell is open". The gate below counted that placement from the mould
+  lines instead; the next gate counts it directly.
 
 No new clock, no threshold changed. No saved keys.
 
@@ -102,13 +105,68 @@ only on a grazing tick, and `canMine` (so `clearableNow`) flips. That is the bod
 | Check | Build | Result |
 | --- | --- | --- |
 | The extraction alone | `e79d3987` | the cast classes 119 of 119 (`NativeCastFloor`, `NativeCastFloorAlong`, `NativeCastWaterLost`, `NativeCastPool`, `NativeCastRefusal`, `NativeCastTable`, `NativeHalfCastFrame`, `NativeObstructedPortal`, `NativeCastWalkBack`, `NativeCastWalkUp`, `NativePortalCampaign`) |
-| Before, leaves ×10 | `8b463604` (main `5de0ed68`, the fixture, the extraction) | PENDING |
-| After, ×3 | `d1087d89` | PENDING |
+| Before, leaves ×10 | `8b463604` (main `5de0ed68`, the fixture, the extraction) | fails 10 of 10: (0,2) and the far side's (3,2) cast, then (0,3) refused "No reachable face to pour against" 6 times and "waiting for a feasible step" to the budget's end |
+| After, ×3 | `d1087d89` (pushed as `0da4ae59`) | 1 of 1 ×3: the marker "clears birch_leaves … for a mould: no face for the pour's water" while (0,2) is open, (0,3) cast after 62 / 63 / 67 ticks |
 | The cast classes ×3 a side | `8b463604` / `d1087d89` | PENDING |
 
 ## Corpus gate
 
-PENDING.
+Actions run `50765579189` on `0da4ae59717ca457e6ace5c48398d80dc71e671a` (main `5de0ed68` with this row), the new bar (baseline
+`33e90117`, deaths on actual counts).
+
+**The workflow's verdict:** "Gate: fails". 5 flagged, 3 cleared by the workflow (e40c4-b23acc0-303-kindred-235741,
+f29e-on-707-echo-28809, f29e-on-891567637-kindred-93075), and 2 confirmed:
+- factions-e40a16seeds-b7b4bec-404-kindred-143470: branch failed 2 of 3, main passed 2 of 3;
+- factions-e40a16seeds-b7b4bec-707-kindred-88286: branch failed 2 of 3, main passed 2 of 3.
+
+Both clear by the three-part rule: main failed each alone once, one-sided Fisher p = 0.5, and no changed line acted in either
+(below).
+
+**Where the change acted.**
+- **The marker** fired once a run, all from one body, R17b590a_1 (e40a20-79a9aad-20261030-kindred-126860): "clears spruce_leaves …
+  for a mould: no face for the pour's water". That scene fails on the baseline, the pour refused from its stand, and **passes 3 of 3
+  here**. 0 markers in every confirm run.
+- **One change has no marker:** a mould placed a cell ahead into an open cell (the back of the cell two up). Counted as a mould line
+  two over the cell cast next, by body: 8, 8 and 4 lines a run, in four bodies, and 0 in any confirm run. The same count on
+  F-25c4du1's gate (main before this row) is 0, 0 and 0, so these are this change's.
+
+| Scene | Body | Lines | Branch runs | Baseline |
+| --- | --- | --- | --- | --- |
+| e40a20-79a9aad-20261030-kindred-126860 | R17b590a_1 | marker, ×1 a run | P P P | fail |
+| diag-holepit-079bdc2-404-echo-49188 | Re5fe137_1 | moulds a cell ahead | P P P | pass |
+| e40a17-7bc5b42-707-echo-36256 | R669308_1 | moulds a cell ahead | P P P | pass |
+| e40a22-d2389c9-707-kindred-134636 | Rfecba24_1 | moulds a cell ahead | P P P | pass |
+| e40a22-d2389c9-707-kindred-51330 | R7f4c177_1 | moulds a cell ahead | P P P | pass |
+
+None of the flagged scenes is among them.
+
+**Deaths, actual counts** (main's `death_count.py`; caps a run, lava's a mean):
+
+| Kind | Runs 1 / 2 / 3 | Cap |
+| --- | --- | --- |
+| zombie | 36 / 35 / 31 | 42 |
+| skeleton | 18 / 17 / 22 | 22 |
+| drowned | 8 / 10 / 10 | 10 |
+| lava | 7 / 8 / 6 (mean 7.0) | 7.0 mean |
+| creeper | 4 / 3 / 3 | 5 |
+| spider | 3 / 3 / 2 | 8 |
+| other | 3 / 0 / 0 | 1 |
+| fall | 0 / 3 / 2 | 2 |
+| warden | 0 / 1 / 1 | 1 |
+| witch | 0 / 1 / 1 | 1 |
+
+Spider and zombie stay under the 4 and 41 safeguard. Over the cap in one run, each death checked by step:
+
+| Run | Scene | Body | Death | A changed body | Mould or marker lines from it within 10 s before |
+| --- | --- | --- | --- | --- | --- |
+| 1 | e40a20-79a9aad-505-echo-52752 | R8358c74_1 | slain by Enderman | no | 0 |
+| 1 | e40a17-7bc5b42-303-kindred-108090 | Rf7435a6_1 | a sonically-charged shriek | no | 0 |
+| 1 | e40a15-dbf4e5c-8675309-echo-87839 | R4939af3_1 | suffocated in a wall | no | 0 |
+| 2 | e40a20-79a9aad-31102026-sol-97112 | R5cf63fb_1 | fell from a high place | no | 0 |
+| 2 | e40c1-eed2dc5-20261030-kindred-113934 | R1e1b683_1 | hit the ground too hard | no | 0 |
+| 2 | factions-e40a16seeds-b7b4bec-8675309-echo-106722 | R6fb1641_1 | hit the ground too hard | no | 0 |
+
+All six clear.
 
 ## Remaining limitations and handoff
 
