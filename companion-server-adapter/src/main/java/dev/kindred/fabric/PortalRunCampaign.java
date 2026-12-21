@@ -4861,14 +4861,21 @@ final class PortalRunCampaign {
         standing(body);
         Optional<Task> task = gatherFrom(body, kind, radius, what, guarded, also);
         if (task.isEmpty() && kind == WorldKnowledge.Kind.LOG && stuckSpells > 0 && lastTick - spellStart >= stuckTicks && logsSpell != stuckSpells) {
-            logsSpell = stuckSpells;
-            logsKeptOut(body, radius, also);
+            // The spell counts as logged only once a line is written (F-27a9): a first empty gather with no log within
+            // 8 blocks (worked from a pen's far wall) used to spend the spell's one line, so the later gathers of that
+            // spell beside the tree said nothing.
+            if (logsMissSpell != stuckSpells) { logsMissSpell = stuckSpells; logsMissed = 0; }
+            if (logsKeptOut(body, radius, also, logsMissed)) logsSpell = stuckSpells;
+            else logsMissed++;
         }
         return task;
     }
 
-    /** The stuck spell ({@link #stuckSpells}) whose logs kept out were last logged: once a spell. */
-    private int logsSpell, logsKeptOutLines;
+    /**
+     * The stuck spell ({@link #stuckSpells}) whose logs kept out were last logged: once a spell. Diagnostic only: read
+     * by nothing but this once-a-spell check. {@code logsMissed}: this spell's empty gathers so far with no log in reach.
+     */
+    private int logsSpell, logsKeptOutLines, logsMissSpell, logsMissed;
     private String logsKeptOutLast;
 
     /** For fixtures: how many logs-kept-out lines it has logged, and the last. */
@@ -4886,8 +4893,9 @@ final class PortalRunCampaign {
      * eight blocks, a line saying what kept each out (known to it or not, set aside, given up, unreachable, and the
      * gather's own first failing rule). In seed 110's Factions run on d5057a4 Kindred circled a bamboo thicket by a tree
      * for 4 hours with no "Mine logs" step; a replay starts its goal's memory fresh and passes, so only a live run says.
+     * True when it wrote the line; false, and nothing written, when no log stands within eight blocks.
      */
-    private void logsKeptOut(NativePlayerBody body, int radius, Predicate<BlockPos> also) {
+    private boolean logsKeptOut(NativePlayerBody body, int radius, Predicate<BlockPos> also, int missedBefore) {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
@@ -4908,12 +4916,14 @@ final class PortalRunCampaign {
             String reason = !knows ? "not known" : keptOut(body, log, radius, p -> also.test(p) ? null : "the step's own filter").text();
             why.add(log.toShortString() + " " + reason + (gone ? ", tree given up" : ""));
         }
-        if (logs == 0) return;
+        if (logs == 0) return false;
         logsKeptOutLines++;
         logsKeptOutLast = "Stuck " + (lastTick - spellStart) + " ticks and its gather found no logs, with " + logs + " within 8 blocks of "
                 + feet.toShortString() + ": " + isKnown + " known, " + setAsideCount + " set aside, " + givenUp + " given up, "
                 + unreachableCount + " unreachable; " + String.join("; ", why);
-        KindredMod.LOGGER.info("{} (spell {})", logsKeptOutLast, stuckSpells);
+        KindredMod.LOGGER.info("{} (spell {}){}", logsKeptOutLast, stuckSpells,
+                missedBefore > 0 ? "; F-27a9: logged after " + missedBefore + " empty gather(s) this spell with no log within 8 blocks" : "");
+        return true;
     }
 
     /** The first of the gather's rules that keeps a log out, and what it says of it ("until 123 after 2 failures"). */
