@@ -857,7 +857,14 @@ final class StrongholdLeg {
             }
         }
         if (best == null) return Optional.empty();
-        if (!feet.equals(best)) return Optional.of(PortalRunCampaign.go(best, 0.4, false, STEP_UP_INTO + ": to its stand"));
+        if (!feet.equals(best)) {
+            if (campaign.lastTick() - stepUpToldAt >= 20) {
+                stepUpToldAt = campaign.lastTick();
+                KindredMod.LOGGER.info("{} walks to {} to step up into the portal at {}, no head room over it (F-25c6r1)",
+                        player.getName().getString(), best.toShortString(), portal.toShortString());
+            }
+            return Optional.of(PortalRunCampaign.go(best, 0.4, false, STEP_UP_INTO + ": to its stand"));
+        }
         BlockPos head = best.up(2);
         Optional<PortalRunCampaign.Task> clear = campaign.clearHeadRoom(body, head, STEP_UP_INTO + ": clear " + head.toShortString());
         if (clear.isPresent() && campaign.lastTick() - stepUpToldAt >= 20) {
