@@ -513,7 +513,24 @@ final class StrongholdLeg {
         if (steps.stream().noneMatch(step -> step.action() == StrongholdRunPlanner.Action.ENTER_PORTAL)) {
             leaveDescent(player.getBlockPos(), "stage " + label(stage));
         }
+        // A piglin it sees and no gold worn (F-25c6p): not on toward the fortress or its blazes. Its gold, where it can be had,
+        // comes ahead of these as a follow-up; where it cannot, the navigator's danger routing and the threat handling have
+        // the turn, and the stuck-spell watchdog bounds the wait. e40c9 202 Sol found the fortress 37 s into the Nether, its
+        // gold walk refused, and two piglins took it from 20 to 3 health in 5 s: slain by a piglin, no rod.
+        net.minecraft.entity.mob.PiglinEntity piglin = nether(player) ? piglinSeenNoGold(player) : null;
         for (var step : steps) {
+            if (piglin != null && (step.action() == StrongholdRunPlanner.Action.FIND_FORTRESS || step.action() == StrongholdRunPlanner.Action.SEEK_BLAZE
+                    || step.action() == StrongholdRunPlanner.Action.FIGHT_BLAZE)) {
+                refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): a piglin seen, no gold worn");
+                long now = player.getServerWorld().getTime();
+                if (now - piglinHeldSaid >= 20) {
+                    piglinHeldSaid = now;
+                    KindredMod.LOGGER.info("{} held from {}: a piglin seen {} off, no gold worn (F-25c6p)", player.getName().getString(),
+                            step.action() == StrongholdRunPlanner.Action.FIND_FORTRESS ? "the fortress" : "the blazes",
+                            String.format(Locale.ROOT, "%.1f", Math.sqrt(piglin.squaredDistanceTo(player))));
+                }
+                continue;
+            }
             Optional<PortalRunCampaign.Task> task = realize(step, s, p, body, policy);
             if (task.isPresent() && step.action() != StrongholdRunPlanner.Action.ENTER_PORTAL) {
                 leaveDescent(player.getBlockPos(), "another step, " + step.action());
@@ -528,6 +545,24 @@ final class StrongholdLeg {
         if (gate != null) followUps.idle(gate, player, false);
         progress = stage == StrongholdRunPlanner.Stage.DONE ? "End: found the End portal" : "End: " + label(stage) + ": waiting for a feasible step";
         return Optional.empty();
+    }
+
+    /** When its line for a step held for a piglin it sees was last said: at most once a second (F-25c6p). */
+    private long piglinHeldSaid = Long.MIN_VALUE / 2;
+
+    /**
+     * An adult piglin it sees from its own eyes within that piglin's follow range, the distance a piglin notices a player
+     * at, with no gold worn (F-25c6p); null for none. Not a brute, which gold does not calm.
+     */
+    static net.minecraft.entity.mob.PiglinEntity piglinSeenNoGold(ServerPlayerEntity player) {
+        for (var slot : List.of(net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.entity.EquipmentSlot.CHEST,
+                net.minecraft.entity.EquipmentSlot.LEGS, net.minecraft.entity.EquipmentSlot.FEET)) {
+            if (FollowUps.golden(player.getEquippedStack(slot))) return null;
+        }
+        return player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.PiglinEntity.class, player.getBoundingBox().expand(32, 16, 32),
+                piglin -> piglin.isAlive() && !piglin.isBaby() && player.canSee(piglin)
+                        && piglin.squaredDistanceTo(player) <= Math.pow(piglin.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_FOLLOW_RANGE), 2))
+                .stream().min(java.util.Comparator.comparingDouble(piglin -> piglin.squaredDistanceTo(player))).orElse(null);
     }
 
     /** F-25c4do: the trip's steps that gave nothing at its last plan, for the once-a-spell "waiting" line. */
@@ -832,6 +867,50 @@ final class StrongholdLeg {
         return false;
     }
 
+    /** How far above its feet a portal's foot is, at least, for the climb up to it (F-25c6r). */
+    static final int PORTAL_ABOVE = 2;
+    /** The label of the climb up to a portal above it (F-25c6r). */
+    static final String CLIMB_TO_PORTAL = "Climb up to the portal";
+    /** How many positions the look for a walkable way up to the portal may search (F-25c6r). */
+    static final int PORTAL_UP_NODES = 600;
+    /** The last verdict on a walkable way up to the portal, the portal and feet it was for, and when (F-25c6r). */
+    private BlockPos portalUpFor, portalUpFrom;
+    private long portalUpAt = Long.MIN_VALUE / 2;
+    private boolean portalUpWalkable;
+    /** When F-25c6r's line was last said, so it is said at most once a second. */
+    private long climbToPortalToldAt = Long.MIN_VALUE / 2;
+
+    /**
+     * Up to its own portal above it (F-25c6r), in the Overworld: its foot {@link #PORTAL_ABOVE} or more over the feet,
+     * within {@link #PORTAL_BELOW_ACROSS} across, and no walkable way to it (the navigator's look, at most {@link
+     * #PORTAL_UP_NODES} positions, judged once a second for the same feet and portal). A staircase up toward the portal's
+     * level, heading toward it, by the digger's own climb ({@code Digger.vertical}). Empty otherwise, or when every step up
+     * is refused: the walk in and the made way as before.
+     */
+    private Optional<PortalRunCampaign.Task> climbToPortal(NativePlayerBody body, BlockPos portal, BlockPos feet, int below, double across) {
+        var player = body.entity();
+        if (!overworld(player) || -below < PORTAL_ABOVE || across > PORTAL_BELOW_ACROSS) return Optional.empty();
+        if (!portal.equals(portalUpFor) || !feet.equals(portalUpFrom) || campaign.lastTick() - portalUpAt >= 20) {
+            portalUpFor = portal.toImmutable();
+            portalUpFrom = feet.toImmutable();
+            portalUpAt = campaign.lastTick();
+            portalUpWalkable = new NativeNavigator(player.getServerWorld()).find(feet, portal, cell -> cell.getSquaredDistance(portal) <= 1,
+                    PORTAL_UP_NODES, 24).complete();
+        }
+        if (portalUpWalkable) return Optional.empty();
+        int dx = portal.getX() - feet.getX(), dz = portal.getZ() - feet.getZ();
+        Direction heading = dx == 0 && dz == 0 ? null
+                : Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? Direction.EAST : Direction.WEST) : (dz > 0 ? Direction.SOUTH : Direction.NORTH);
+        Optional<PortalRunCampaign.Task> step = campaign.climbUpToward(body, portal.getY(), heading, CLIMB_TO_PORTAL);
+        if (step.isPresent() && campaign.lastTick() - climbToPortalToldAt >= 20) {
+            climbToPortalToldAt = campaign.lastTick();
+            KindredMod.LOGGER.info("{} climbs up to the portal: at {}, the portal at {}, {} above and {} across (F-25c6r)",
+                    player.getName().getString(), feet.toShortString(), portal.toShortString(), -below,
+                    String.format(java.util.Locale.ROOT, "%.1f", across));
+        }
+        return step;
+    }
+
     /** The label of the steps that take a portal's one step up under a low roof (F-25c6r1). */
     static final String STEP_UP_INTO = "Step up into the portal";
     /** When F-25c6r1's line was last said, so it is said at most once a second. */
@@ -930,6 +1009,12 @@ final class StrongholdLeg {
             descentRefusals = 0;
             descentGivenUp = false;
         }
+        // Its portal above it with no walkable way up to it (F-25c6r): up to its level by the staircase up, as the dig down
+        // goes down to one below. e40c9's 303 Sol, dug in beside its portal for the night, stood 4 to 7 below and 3 to 5
+        // across inside rock for its last 46 minutes, every walk in refused and every made way a partial plan that only
+        // dug across.
+        Optional<PortalRunCampaign.Task> up = climbToPortal(body, portal, feet, below, across);
+        if (up.isPresent()) return up;
         // Digging down to it (F-25c6k): step on step, down the staircase the stronghold's descent digs, with its checks, to
         // the portal's level. It ends there, and nowhere above it for being near: five above, with stone between, the walk
         // and the made way cannot go down. Left and come back (another dimension, or off across beyond where it began: a
