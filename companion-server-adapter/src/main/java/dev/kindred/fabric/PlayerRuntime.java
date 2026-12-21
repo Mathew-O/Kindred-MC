@@ -576,6 +576,8 @@ final class PlayerRuntime {
         initiative = new InitiativeLane(new InitiativeSource(), socials, this::socialNow);
         peerTalk = new PeerTalk(new PeerTalkSource(), socials, this::socialNow, dev.kindred.core.social.Conversation.Chatter.of(System.getenv("KINDRED_CHATTER")));
         webs = new KnowledgeWebs(server::getTicks);
+        // F-32b1: each ledger as it is saved, into its player's own record too.
+        peerRadio.writeThrough((id, snapshot) -> webs.writeLedger(id, nameOf(id), snapshot));
         // M-06e's notices in today's words after the channel's prefix (their line is the "what" fact).
         var wording = new dev.kindred.core.wire.Wording().with(dev.kindred.core.factions.Capture.VULNERABLE, "{what}")
                 .with(dev.kindred.core.factions.Capture.SECURE, "{what}").with(FactionsService.CAPTURED, "{what}")
@@ -5422,7 +5424,9 @@ final class PlayerRuntime {
         }
         if (tick - entry.atlasSavedAt >= 1200) {
             entry.atlasSavedAt = tick;
-            memories.saveAtlas(entry.data.id(), entry.data.displayName(), entry.atlas.snapshot());
+            var atlas = entry.atlas.snapshot();
+            memories.saveAtlas(entry.data.id(), entry.data.displayName(), atlas);
+            webs.writeAtlas(entry.data.id(), entry.data.displayName(), atlas); // F-32b1: into its own record too.
         }
     }
 
@@ -17724,6 +17728,8 @@ final class PlayerRuntime {
     /** A player joining the server is told the world's mode and its rules, where one is chosen. */
     void playerJoined(ServerPlayerEntity player) {
         requireThread();
+        // A sale held for reconciliation while it was away is told first (M-06g4).
+        if (ready && market != null) market.playerJoined(player);
         // A person's builder hold at its join (M-06k3); an AI player's is restored as its body connects.
         if (ready && running && entryForPlayer(player.getUuid()) == null) restoreHoldOnJoin(player);
         if (!ready || worldMode == null || entryForPlayer(player.getUuid()) != null) return;
