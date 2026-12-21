@@ -1,51 +1,71 @@
-# Throwaway (F-25c6q, q1, q2, q3): the portal, crossing, navigation, death, opening, climb and dig classes x3 a side: base
-# main b12e04f3 against it + F-25c6q + q1 + q2 + q3 (25f490d8). One run of every class a job. Never merged.
-name: F-25c6q classes
+# Throwaway (F-25c6q): NativeGatherWayUpGameTests alone x10 fresh on the fixture over main (eed4fac9) and on the fix
+# (068c607d), five runs a job. Runs on a push to this branch only; the branch is never merged.
+name: F-25c6q2 reps
 on:
   push:
     branches: [claude/ci-speed-1221-logskeptout-reps]
 permissions:
   contents: read
 jobs:
-  classes:
+  junit:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        side: [change]
-        round: [1, 2, 3, 4, 5, 6]
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'base' && 'b12e04f32b4f101118f29f09736bee0ae38e3a97' || '4d878a35c3a1f41c50e96bef4e1140f06f8619ec' }}
+          ref: 3620fa598847958a07550ee9543768b247e16f2b
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: The classes, once
+      - run: bash ./gradlew --no-daemon :companion-core:test --tests 'dev.kindred.core.route.*' 
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: q2-junit
+          path: companion-core/build/test-results/test/
+          retention-days: 7
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: main, half: 1}
+          - {side: main, half: 2}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'main' && '3620fa598847958a07550ee9543768b247e16f2b' || '3620fa598847958a07550ee9543768b247e16f2b' }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Five fresh runs (x20 staged) of the class alone
         run: |
           git log -1 --format='%H %s'
           python3 - <<'PY'
           import json
-          names = "NativeTaggedWoodGameTests NativeDeathConservationGameTests NativeCraftGameTests NativePortalReturnGameTests NativeNavigationGameTests NativeRespawnGameTests NativePortalCampaignGameTests NativePortalLightGameTests NativeNightPortalGameTests NativeLongWalkGameTests NativeNightWalkGameTests NativeCastWalkBackGameTests NativeObstructedPortalGameTests NativeRespawnCaveGameTests NativeCraftRoomGameTests NativeExitPortalSightGameTests NativeLowTopWalkGameTests NativeTripWoodGameTests NativeCastWalkUpGameTests NativeStrongholdGameTests NativeFollowUpGameTests NativeDeepPortalGameTests NativeSealedPortalGameTests NativeStrongholdTravelGameTests NativeFactionDeathGameTests NativeCoopPaceGameTests NativeTeamPortalGameTests NativeCraftHelperGameTests NativeFortressWalkGameTests NativeStrongholdRoomSeenGameTests NativePortalAboveGameTests NativeRearmAfterDeathGameTests NativeRimClimbGameTests NativeCarriedTableGameTests NativeBranchMineGameTests NativeCaveLedgeGameTests NativeCavernLedgeGameTests NativeClimbLoopGameTests NativeCoverClimbGameTests NativeDigFillGameTests NativeFloodedShaftGameTests NativeGravelTunnelGameTests NativeLakeBedClimbGameTests NativePatchMineGameTests NativePitPocketGameTests NativeStairGameTests NativeStairLandingGameTests NativeStairOverLavaGameTests NativeTunnelPocketGameTests NativeUndergroundGameTests".split()
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
-          d=json.load(open(p)); have=set(d['entrypoints']['fabric-gametest'])
-          sel=['dev.kindred.fabric.'+n for n in names if 'dev.kindred.fabric.'+n in have]
-          print(len(sel), 'classes'); d['entrypoints']['fabric-gametest']=sel; json.dump(d,open(p,'w'),indent=2)
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeGatherWayUpGameTests']; json.dump(d,open(p,'w'),indent=2)
           PY
           mkdir -p out
-          bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run.log 2>&1 || true
-          cp companion-server-adapter/build/gametest-results.xml out/ 2>/dev/null || true
-          grep -a "GAME TESTS COMPLETE\|required tests\? failed\|required tests passed\|^\S* *\[.*\] (Minecraft)    - " out/run.log | tee out/summary.txt
-          echo "q markers: $(grep -a -c 'with no pickaxe in the Overworld' out/run.log); q1: $(grep -a -c 'F-25c6q1: walk into the portal' out/run.log); q2: $(grep -a -c 'F-25c6q2: below its own rim' out/run.log); q2 forgot: $(grep -a -c 'F-25c6q2: refusals from inside' out/run.log); q3: $(grep -a -c 'F-25c6q3: its table carried' out/run.log)"; grep -a "Respawned F-25c6q5 (diagnostic)" out/run.log | sed 's/^.*(Kindred) //' | tee -a out/summary.txt; echo " | tee -a out/summary.txt
-          grep -a "F-25c6q5 (diagnostic)" out/run.log | sed 's/^.*(Kindred) //' | tee -a out/summary.txt || true
+          for i in $(seq 1 5); do
+            rm -rf companion-server-adapter/build/gametest companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            if grep -aq "All [0-9]* required tests passed" out/run-$i.log; then r=pass
+            elif grep -aqE "required tests? failed" out/run-$i.log; then r=fail; elif grep -aq "BUILD FAILED" out/run-$i.log; then r=build-failed; else r=none; fi
+            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r markers=$(grep -a -c 'F-25c6q5:' out/run-$i.log) refused=$(grep -a -c 'No walkable route toward' out/run-$i.log)" | tee -a out/summary.txt
+            gzip -f out/run-$i.log
+          done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
-          gzip -f out/run.log
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: classes-${{ matrix.side }}-${{ matrix.round }}
+          name: f25c6q-${{ matrix.side }}-${{ matrix.half }}
           path: out/
           retention-days: 7
