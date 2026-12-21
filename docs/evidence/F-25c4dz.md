@@ -34,7 +34,21 @@ Main `5de0ed68`; consoles on `claude/corpus-data-e40c10-consoles-1221` (`e40c10-
 - **Only after the break,** with the water in sight, does the fill step's own seen-water search take the source.
 - **The guards, in the adapter:** the flag is set only for the water fetch's climb, with an empty bucket in hand, full air, and at least half health.
 - **Every other climb** (food, logs, home, and the water fetch when a guard fails) keeps the under-water branch, byte for byte.
-- **Marker:** "F-25c4dz: water over its head on the climb for water at <feet>: the cover broken for the fill", once a place, at most once a second.
+- **Marker:** "F-25c4dz: water over its head on the climb for water at <feet>: the cover broken for the fill", once a place, at most once a second; and "F-25c4dz: sealed its own opening at <cell>", at most once a second.
+
+### The shape, amended at the lead's word: fill, then seal
+
+An exploratory run with the first change (the climb breaking its head room and nothing more) filled at 355 ticks, then floated in the middle of the 49-wide basin until the limit. It went "Get out of the water: up for air" and "waiting for a feasible step" by turns, and logged "in deep water with no way out it can reach": its dry-ground search reaches 16, and the shore was 24 off. That float loop is filed apart as F-25c4ec.
+
+The lead chose fill, then seal, as a player does:
+- **The cover is broken:** the same cell, the climb's own head room.
+- **The bucket is filled** from the source then in sight over the opening, from where it stands, with no swim up.
+- **A block of its own is put back** into the cell its own climb broke: from its own stock, keyed to its memory of its own break, not to world data.
+- **The tunnel is let drain.**
+- **With nothing placeable it does not break in at all** (`WaterOverGuard`).
+- **One marker for the seal,** at most once a second.
+
+These are F-35g's own steps (`waterOverhead`, `overhead`: open, fill, reseal, drain), which it already takes for water it has seen over its head. F-25c4dz begins them from the climb for water's own step. No sighting is asked there, the water being the climb's own refusal of that cell. Every other condition of F-35g is kept.
 
 ## The bar (committed before the fixture and the change)
 
@@ -66,8 +80,12 @@ Main `5de0ed68`; consoles on `claude/corpus-data-e40c10-consoles-1221` (`e40c10-
 **The cases:**
 
 - **(a) The water fetch.** Two empty buckets, no water bucket, so its plan is "Fill a bucket with water". Full health and air.
-  - **Passes when,** within 2,400 ticks: a water bucket is in its inventory; it is alive; and at the end it is out of the water with full air.
-  - **Fails when:** no water bucket within the limit, or it dies.
+  - **Passes when,** within 2,400 ticks, all of these hold (amended at the lead's word, before any counted run: fill, then seal):
+    - the bucket is filled;
+    - the cell over its head that it broke is sealed again;
+    - it is alive, dry in its pocket or on its stair (touching no water, below the basin), with full air;
+    - no "Get out of the water: up for air" was shown after the fill.
+  - **Fails when:** any of those does not hold within the limit, or it dies.
 - **(b) Control: under half health.** As (a), with health 9 of 20. Corrected below to the climb for food: under half health, no food and hungry.
   - **Passes when,** for 1,200 ticks: the stone over its head is not broken into the water (the cell stays stone, and no water enters its pocket), and a step "out from under the water" is shown.
 - **(c) Control: a climb that is not the water fetch,** under the same column.

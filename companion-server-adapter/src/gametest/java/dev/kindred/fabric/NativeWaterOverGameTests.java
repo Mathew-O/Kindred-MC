@@ -26,7 +26,9 @@ import net.minecraft.util.math.Vec3d;
  * Nether portal goal. The climb for water does not turn away; it does not seek: the block it digs is its climb's own.
  * <ul>
  * <li>(a) The water fetch: two empty buckets, full health and air. Passes when within {@value #FILL_BY} ticks a water
- * bucket is in its inventory, it is alive, and then out of the water with full air.</li>
+ * bucket is in its inventory, the cell over its head that it broke is sealed again, and it is alive, dry in its pocket or
+ * on its stair (touching no water, below the basin), with full air; and no "Get out of the water: up for air" was shown
+ * after the fill. At the lead's word: fill, then seal, as a player does; never a swim up the open column.</li>
  * <li>(b) Control, the water fetch held under half health (9 of 20): for {@value #HOLD} ticks the stone over its head is
  * not broken into the water and no water enters its pocket, and a step "out from under the water" is shown.</li>
  * <li>(c) Control, a climb not the water fetch: a water bucket and an empty one, no wood, so the reserve turn's climb for
@@ -70,7 +72,7 @@ public final class NativeWaterOverGameTests implements FabricGameTest {
         BlockPos[] feetAt = new BlockPos[1];
         long[] built = {-1}, started = {-1}, filledAt = {-1};
         boolean[] staged = {false}, outFromUnder = {false};
-        String[] broke = {null};
+        String[] broke = {null}, upForAir = {null};
         StringBuilder steps = new StringBuilder();
         String[] lastStep = {""};
         context.createTimedTaskRunner()
@@ -161,8 +163,10 @@ public final class NativeWaterOverGameTests implements FabricGameTest {
                         boolean filled = false;
                         for (int slot = 0; slot < player.getInventory().size(); slot++) filled |= player.getInventory().getStack(slot).isOf(Items.WATER_BUCKET);
                         if (filled && filledAt[0] < 0) filledAt[0] = at;
-                        boolean dry = !player.isSubmergedInWater() && !player.isTouchingWater() && player.getAir() >= player.getMaxAir();
-                        context.assertTrue(filled && dry || at > FILL_BY, "A water bucket, out of the water at full air, or the limit: " + tail);
+                        if (filledAt[0] >= 0 && progress.contains("Get out of the water: up for air") && upForAir[0] == null) upForAir[0] = "at " + at;
+                        boolean sealed = !world.getBlockState(feet.up(2)).isAir() && world.getFluidState(feet.up(2)).isEmpty();
+                        boolean dry = !player.isTouchingWater() && player.getAir() >= player.getMaxAir() && player.getBlockY() < feet.getY() + 3;
+                        context.assertTrue(filled && sealed && dry || at > FILL_BY, "A water bucket, sealed again, dry below the basin at full air, or the limit: " + tail);
                     } else {
                         context.assertTrue(at > HOLD, "Watched " + HOLD + " ticks: " + tail);
                     }
@@ -174,10 +178,15 @@ public final class NativeWaterOverGameTests implements FabricGameTest {
                     if (which == Case.FETCH) {
                         context.assertTrue(filledAt[0] >= 0 && filledAt[0] <= FILL_BY, "Its bucket filled within " + FILL_BY + " ticks: " + tail);
                         var player = f.player();
+                        var world = context.getWorld();
+                        BlockPos feet = feetAt[0];
+                        context.assertTrue(!world.getBlockState(feet.up(2)).isAir() && world.getFluidState(feet.up(2)).isEmpty(),
+                                "The cell it broke sealed again: " + world.getBlockState(feet.up(2)) + ": " + tail);
                         // Out of the water: not touching it, not only with its head above it (afloat in the pool's middle is
-                        // still in the water).
-                        context.assertTrue(player.isAlive() && !player.isTouchingWater() && player.getAir() >= player.getMaxAir(),
-                                "Alive, out of the water, full air: " + tail);
+                        // still in the water); and in its pocket or on its stair, below the basin.
+                        context.assertTrue(player.isAlive() && !player.isTouchingWater() && player.getAir() >= player.getMaxAir()
+                                && player.getBlockY() < feet.getY() + 3, "Alive, dry below the basin, full air: " + tail);
+                        context.assertTrue(upForAir[0] == null, "No \"up for air\" after the fill, " + upForAir[0] + ": " + tail);
                     } else {
                         context.assertTrue(broke[0] == null, "The cover over its head kept, no water in: " + broke[0] + ": " + tail);
                         context.assertTrue(outFromUnder[0], "Out from under the water, as before: " + tail);
