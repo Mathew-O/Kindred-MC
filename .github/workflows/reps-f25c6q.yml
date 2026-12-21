@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f4b378d031e913c83b533b7da19e2608effbdb6e
+          ref: 25f490d82793ea01cb333cbdaf9cae546f95381e
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -40,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'main' && '0c56afb800b817ce03c138e95e473c344c3c9451' || 'f4b378d031e913c83b533b7da19e2608effbdb6e' }}
+          ref: ${{ matrix.side == 'main' && '0c56afb800b817ce03c138e95e473c344c3c9451' || '25f490d82793ea01cb333cbdaf9cae546f95381e' }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
