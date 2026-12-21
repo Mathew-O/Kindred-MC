@@ -29,6 +29,8 @@ The bar from 2026-12-21 (F-22c69; for gates started after it landed; gates in fl
 over six Actions runs of main (bf66596f, run 50688132713, and 33e90117, run 50699725093, three each): each kind's cap is
 its worst run of the six, lava the higher of the two three-run means, a kind seen in none of the six 0:
   zombie 42, skeleton 22, drowned 10, spider 8, creeper 5, fall 2, other 1, warden 1, witch 1, slime 1, lava mean 7.0.
+Spider's 8 and zombie's 42 each rest on one run of the six: a gate whose spider count is over 4, or zombie count over 41
+(the next-highest runs), still gets the 10 s by-step check, even under the cap.
 """
 import collections
 import gzip
