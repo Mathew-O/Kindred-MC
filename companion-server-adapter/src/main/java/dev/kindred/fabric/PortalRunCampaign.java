@@ -8364,12 +8364,19 @@ final class PortalRunCampaign {
         // give-ups were each its own cast, in the front row of a site chosen one row back from the frame it was building; on
         // 606 Kindred cast 26 obsidian for one portal (F-25c4du, F-25c4du1).
         Set<Long> own = ownObsidian(world);
+        // Obsidian it holds no tool to harvest is no cell to clear either, its own or not: the campaign keeps no frame across a
+        // restart, so this holds where its memory of its frames does not.
+        boolean noObsidianTool = !harvestsObsidian(player);
+        boolean sayNow = lastTick - siteMarkerAt >= 20;
         if (!own.isEmpty()) {
             Optional<PortalSite> again = siteSearch(world, navigator, feet,
                     s -> !abandonedSites.contains(siteKey(s)) && !overOwn(s, own) && sameFrame(s, own));
             if (again.isPresent()) {
-                KindredMod.LOGGER.info("F-25c4du1-marker: {} takes up its own frame again at {} facing {}", player.getName().getString(),
-                        again.get().origin().toShortString(), again.get().toward());
+                if (sayNow) {
+                    siteMarkerAt = lastTick;
+                    KindredMod.LOGGER.info("F-25c4du1-marker: {} takes up its own frame again at {} facing {}", player.getName().getString(),
+                            again.get().origin().toShortString(), again.get().toward());
+                }
                 held(again.get());
                 return again;
             }
@@ -8377,14 +8384,15 @@ final class PortalRunCampaign {
         int[] passedOver = {0};
         Optional<PortalSite> site = siteSearch(world, navigator, feet, s -> {
             if (abandonedSites.contains(siteKey(s))) return false;
-            if (!own.isEmpty() && overOwn(s, own)) {
+            if (!own.isEmpty() && overOwn(s, own) || noObsidianTool && overObsidian(world, s)) {
                 passedOver[0]++;
                 return false;
             }
             return true;
         });
-        if (passedOver[0] > 0) {
-            KindredMod.LOGGER.info("F-25c4du1-marker: {} at {} passes over {} frame site(s) on its own obsidian; {}", player.getName().getString(),
+        if (passedOver[0] > 0 && sayNow) {
+            siteMarkerAt = lastTick;
+            KindredMod.LOGGER.info("F-25c4du1-marker: {} at {} passes over {} frame site(s) on its own obsidian or obsidian it cannot harvest; {}", player.getName().getString(),
                     feet.toShortString(), passedOver[0], site.map(s -> "takes the one at " + s.origin().toShortString() + " facing " + s.toward()).orElse("none taken"));
         }
         site.ifPresent(this::held);
@@ -8416,6 +8424,26 @@ final class PortalRunCampaign {
     private PortalSite standRefused;
     /** Frames kept after a refused walk to their stand, said once a frame (F-25c4du1). */
     private final Set<Long> keptSaid = new java.util.HashSet<>();
+    /** When a site choice's marker was last said: at most once a second (F-25c4du1). */
+    private long siteMarkerAt = Long.MIN_VALUE / 2;
+
+    /** Whether anything it carries harvests obsidian: a diamond pickaxe or better (F-25c4du1). */
+    private static boolean harvestsObsidian(ServerPlayerEntity player) {
+        var state = Blocks.OBSIDIAN.getDefaultState();
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) if (inventory.getStack(slot).isSuitableFor(state)) return true;
+        return false;
+    }
+
+    /** Whether a site's cast or clearing would need obsidian gone: in its row in front, its opening, or over its top (F-25c4du1). */
+    private static boolean overObsidian(ServerWorld world, PortalSite site) {
+        for (int across = 0; across <= 3; across++) {
+            for (int up = 0; up <= 5; up++) if (world.getBlockState(site.front(across, up)).isOf(Blocks.OBSIDIAN)) return true;
+            if (world.getBlockState(site.at(across, 5)).isOf(Blocks.OBSIDIAN)) return true;
+        }
+        for (int across = 1; across <= 2; across++) for (int up = 1; up <= 3; up++) if (world.getBlockState(site.at(across, up)).isOf(Blocks.OBSIDIAN)) return true;
+        return false;
+    }
 
     private void held(PortalSite site) {
         if (site == null || heldFrames.contains(site)) return;
