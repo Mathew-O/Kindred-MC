@@ -1713,6 +1713,23 @@ final class StrongholdLeg {
             stallPasses = 0;
             makePasses = 0;
         }
+        // Its heading now out over the lava sea it sees, while a heading over ground is open (F-25c6n5b, its second part):
+        // the way it would make out over the sea is not made, the heading over ground taken instead. On the fixture's west
+        // ground, its later turns brought it back east to the cliff and it bridged out over the sea. Seen once a stand.
+        if (turns == 0 && nether(player) && seaAhead(player)) {
+            Direction other = openest(player, Set.of(heading));
+            if (other != heading && seaSeen(player, other) < SEA_WIDE) {
+                KindredMod.LOGGER.info("{} keeps off the lava sea: its way {} over {} columns of open lava (seen) from {}; takes {} (F-25c6n5b)",
+                        player.getName().getString(), heading.asString(), seaAheadCount, feet.toShortString(), other.asString());
+                heading = other;
+                exploreFrom = feet;
+                exploreBest = 0;
+                exploreSince = now;
+                stallPasses = 0;
+                makePasses = 0;
+                seaAheadAt = Long.MIN_VALUE;
+            }
+        }
         // A walk to a stand that got nowhere (a partial route that ended where it began) counts as a failed one.
         if (lastWalkFrom != null && turns == 0) {
             if (along(lastWalkFrom, feet) < 2) startMaking(feet);
@@ -1856,6 +1873,21 @@ final class StrongholdLeg {
     /** F-25c6n5b: columns of seen open lava along a heading's 24 that make it a heading over the sea. */
     static final int SEA_WIDE = 6;
     private long seaToldAt = Long.MIN_VALUE / 2;
+    /** F-25c6n5b: where and along which heading the sea ahead was last judged, and what it saw: one look a stand. */
+    private long seaAheadAt = Long.MIN_VALUE;
+    private Direction seaAheadHeading;
+    private int seaAheadCount;
+
+    /** Its heading out over the lava sea it sees from where it stands ({@link #seaSeen}), judged once a stand and heading. */
+    private boolean seaAhead(ServerPlayerEntity player) {
+        long at = player.getBlockPos().asLong();
+        if (at != seaAheadAt || heading != seaAheadHeading) {
+            seaAheadAt = at;
+            seaAheadHeading = heading;
+            seaAheadCount = seaSeen(player, heading);
+        }
+        return seaAheadCount >= SEA_WIDE;
+    }
 
     /**
      * Columns toward {@code side}, out to 32, where, from its eye, it sees lava more than {@link #SEA_DROP_MIN} and at most
