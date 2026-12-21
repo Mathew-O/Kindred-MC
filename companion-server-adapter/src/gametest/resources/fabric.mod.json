@@ -334,7 +334,8 @@
       "dev.kindred.fabric.NativeClimbLoopGameTests",
       "dev.kindred.fabric.NativePortalAboveGameTests",
       "dev.kindred.fabric.NativeBlazeWithdrawGameTests",
-      "dev.kindred.fabric.NativePiglinGoldFirstGameTests"
+      "dev.kindred.fabric.NativePiglinGoldFirstGameTests",
+      "dev.kindred.fabric.NativeCoverCellGameTests"
     ]
   },
   "depends": {
