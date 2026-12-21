@@ -28,6 +28,17 @@ import net.minecraft.world.World;
  */
 public final class NativeRearmAfterDeathGameTests implements FabricGameTest {
 
+    /** What stands on either side of the portal's opening and in it, for a failure's message: x-1, x, x+1 at feet, +1, +2. */
+    private static String opening(TestContext context, BlockPos base) {
+        var world = context.getWorld();
+        var out = new StringBuilder();
+        for (int dx = -1; dx <= 1; dx++) for (int dy = 0; dy <= 2; dy++) {
+            BlockPos c = base.south(1).add(dx, dy, 0);
+            out.append(dx).append(',').append(dy).append('=').append(net.minecraft.registry.Registries.BLOCK.getId(world.getBlockState(c).getBlock()).getPath()).append(' ');
+        }
+        return out.toString().trim();
+    }
+
     /** Its goal's progress, or "stopped" once its runtime has stopped (the panel is empty then). */
     private static String progress(NativePaidSkillsGameTests.Fixture f) {
         var bots = f.runtime.panelBots(Actor.console());
@@ -94,7 +105,7 @@ public final class NativeRearmAfterDeathGameTests implements FabricGameTest {
                             "Back through its own portal to the Nether: at " + player.getBlockPos().subtract(frame[0]).toShortString()
                                     + " from the frame, pickaxes " + player.getInventory().count(Items.WOODEN_PICKAXE) + " wooden, "
                                     + player.getInventory().count(Items.STONE_PICKAXE) + " stone - "
-                                    + progress(f));
+                                    + progress(f) + "; at the opening: " + opening(context, frame[0]));
                 })
                 .createAndAdd(() -> {
                     var record = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
