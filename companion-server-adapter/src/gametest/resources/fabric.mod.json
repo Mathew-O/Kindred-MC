@@ -328,7 +328,8 @@
       "dev.kindred.fabric.NativeRetreatHeadwayGameTests",
       "dev.kindred.fabric.NativeNetherLavaExploreGameTests",
       "dev.kindred.fabric.NativeBlazeHurtGameTests",
-      "dev.kindred.fabric.NativeFightForDropGameTests"
+      "dev.kindred.fabric.NativeFightForDropGameTests",
+      "dev.kindred.fabric.NativeRearmAfterDeathGameTests"
     ]
   },
   "depends": {
