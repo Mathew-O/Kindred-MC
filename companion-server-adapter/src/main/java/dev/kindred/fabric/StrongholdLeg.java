@@ -724,7 +724,7 @@ final class StrongholdLeg {
     /** The leg end the travel's last walk or made way was making for (F-25c6k3, slice e), set aside on a spell. */
     private BlockPos travelEnd;
 
-    /** Its stages whose spell is one a stall: the clock spent until headway (F-25c6k3, slices e and f). */
+    /** Its stages whose spell is one a stall: the clock spent until headway (F-25c6k3, slices e and f; F-25c6k3a1). */
     static boolean oneSpellAStall(String stage) {
         // The walk to its portal, near and far (F-25c6k3a1): within reach and unable to step in, it earned a spell every
         // clock, 21 for one stall on 303 in e40c9.
