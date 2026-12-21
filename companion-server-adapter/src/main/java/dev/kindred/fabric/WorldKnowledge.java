@@ -168,6 +168,11 @@ final class WorldKnowledge {
         sight.onFirstSight((kind, cell) -> listener.accept(kind(kind), pos(cell)));
     }
 
+    /** Told of each memory a query pruned by reading the world at it from afar (F-22c135j0, measure only); none by default. */
+    void onPruned(java.util.function.BiConsumer<Kind, BlockPos> listener) {
+        sight.onPruned(listener == null ? null : (kind, cell) -> listener.accept(kind(kind), pos(cell)));
+    }
+
     void remember(Kind kind, BlockPos pos) { sight.remember(sight(kind), cell(pos)); }
 
     /**

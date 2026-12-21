@@ -92,6 +92,8 @@ final class PortalRunCampaign {
 
     private boolean huntersKit;
     private final WorldKnowledge knowledge = new WorldKnowledge();
+    /** The player its memories' prunes are said for (F-22c135j0); set at its first look. */
+    private String prunedBy;
     /** Its map of this world from its own play (F-30), kept across goals by the runtime; none with the atlas off. */
     private dev.kindred.core.atlas.Atlas atlas;
     /** The server's customs (E-47): the depths the people who opted in mine their ores at, which its own lean on; none by default. */
@@ -715,6 +717,11 @@ final class PortalRunCampaign {
 
     /** Bounded perception each tick; cheap enough to run while other work proceeds. */
     void observe(ServerPlayerEntity player) {
+        if (prunedBy == null) {
+            // Measure only (F-22c135j0): each memory a query pruned by reading the world at it from afar, not by a sight of it.
+            prunedBy = player.getName().getString();
+            knowledge.onPruned((kind, pos) -> KindredMod.LOGGER.info("{} memory pruned from afar: {} at {} (F-22c135j0)", prunedBy, kind, pos.toShortString()));
+        }
         atlasWorld = player.getServerWorld();
         if (recall != null) recallSightings(player);
         knowledge.scan(player);

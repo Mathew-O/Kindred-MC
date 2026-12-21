@@ -141,4 +141,22 @@ class SightTest {
         assertTrue(sight.seenWaterColumn(2, 0), "yet the cell itself is water it saw");
         assertFalse(sight.seenWaterColumn(2, -1), "the column beyond: not seen as water");
     }
+
+    /**
+     * F-22c135j0, measure only: a memory whose block the world no longer holds is pruned by a query, read from afar, and
+     * told to the listener; one still there is not.
+     */
+    @Test
+    void aMemoryPrunedByAQueryIsToldToTheListener() {
+        var scene = new Scene().set(3, 0, 3, Block.LOG).set(6, 0, 6, Block.LOG);
+        var sight = new Sight();
+        sight.remember(Sight.Kind.LOG, new Cell(3, 0, 3));
+        sight.remember(Sight.Kind.LOG, new Cell(6, 0, 6));
+        var told = new java.util.ArrayList<String>();
+        sight.onPruned((kind, cell) -> told.add(kind + " " + cell.x() + "," + cell.y() + "," + cell.z()));
+        scene.set(3, 0, 3, Block.AIR);
+        assertEquals(Optional.of(new Cell(6, 0, 6)), sight.nearest(scene, Sight.Kind.LOG, new Cell(0, 0, 0), c -> true));
+        assertEquals(java.util.List.of("LOG 3,0,3"), told);
+        assertEquals(1, sight.count(Sight.Kind.LOG));
+    }
 }

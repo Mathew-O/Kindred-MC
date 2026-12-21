@@ -423,6 +423,15 @@ public final class Sight {
     /** Listens for each block of a kind remembered for the first time. */
     public void onFirstSight(BiConsumer<Kind, Cell> listener) { firstSight = listener; }
 
+    /**
+     * Listens for each memory pruned by {@link #nearest} or {@link #best} because the world no longer holds it there
+     * (F-22c135j0, measure only): a read of the cell's current block, wherever the player is, not a sight of it; the sweep
+     * itself only adds. For counting how far answering from memory would move a player; it changes nothing.
+     */
+    public void onPruned(BiConsumer<Kind, Cell> listener) { pruned = listener; }
+
+    private BiConsumer<Kind, Cell> pruned;
+
     public void remember(Kind kind, Cell pos) {
         // Water it saw, by column, past the cap on blocks of a kind: a sea fills that cap long before it has looked round.
         if (kind == Kind.WATER) {
@@ -546,8 +555,16 @@ public final class Sight {
                 best = pos;
             }
         }
-        stale.forEach(key -> known.get(kind).remove(key));
+        prune(kind, stale);
         return Optional.ofNullable(best);
+    }
+
+    /** The stale memories of a kind removed, each told to {@link #onPruned}'s listener first (F-22c135j0). */
+    private void prune(Kind kind, List<Long> stale) {
+        for (long key : stale) {
+            Cell gone = known.get(kind).remove(key);
+            if (gone != null && pruned != null) pruned.accept(kind, gone);
+        }
     }
 
     public List<Cell> all(Kind kind) { return List.copyOf(known.get(kind).values()); }
@@ -570,7 +587,7 @@ public final class Sight {
                 best = pos;
             }
         }
-        stale.forEach(key -> known.get(kind).remove(key));
+        prune(kind, stale);
         return Optional.ofNullable(best);
     }
 
