@@ -37,6 +37,8 @@ public final class EvalRecord {
         final List<Rescue> rescues = new ArrayList<>();
         int deathsDropped, stuckDropped, rescuesDropped;
         long tokens;
+        /** Ticks the End leg worked on with no headway after its one spell a stall (F-25c6k3, slice e): stuck time. */
+        long legLatchedTicks;
         /** Chunks that came into its loaded area, and chunks held times ticks held (E-70a). */
         long chunkLoads, chunkTicks;
         /** Bridge blocks placed in its bridge runs, and the ticks those runs took (E-71a). */
@@ -110,6 +112,15 @@ public final class EvalRecord {
 
     /** The Overworld's days that passed over the run: its time of day's advance, over 24,000. */
     public void days(double days) { this.days = days; }
+
+    /**
+     * Ticks its End leg has worked at a step spent by its one spell a stall, with still no headway (F-25c6k3, slice e):
+     * stuck time with no spell of its own. The latest total replaces the last.
+     */
+    public void latched(String player, long ticks) {
+        var p = players.get(player);
+        if (p != null) p.legLatchedTicks = Math.max(p.legLatchedTicks, ticks);
+    }
 
     /** The tokens its model players have used so far: the latest total replaces the last. */
     public void tokens(String player, long tokens) {
@@ -268,6 +279,7 @@ public final class EvalRecord {
                 first = false;
             }
             out.append("],\n      \"rescuesNotListed\": ").append(p.rescuesDropped).append(",\n      \"tokens\": ").append(p.tokens)
+                    .append(",\n      \"legLatchedTicks\": ").append(p.legLatchedTicks)
                     .append(",\n      \"chunkLoads\": ").append(p.chunkLoads)
                     .append(String.format(java.util.Locale.ROOT, ",\n      \"chunkMinutes\": %.1f", p.chunkTicks / 1200.0))
                     .append(",\n      \"bridgeBlocks\": ").append(p.bridgeBlocks)

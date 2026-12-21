@@ -357,6 +357,7 @@ final class EvalBootstrap implements RunObserver {
                 rescuesSeen.put(name, held);
                 if (STRONGHOLD_FOUND.contains(state.endStage())) record.reached(name, "stronghold", at);
                 record.tokens(name, state.modelTokens());
+                record.latched(name, state.legLatchedTicks());
             });
         }
     }

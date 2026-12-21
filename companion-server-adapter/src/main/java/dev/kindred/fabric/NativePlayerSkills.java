@@ -773,11 +773,16 @@ final class NativePlayerSkills {
         final Supplier<ActionLease> lease;
         final Vec3d start, goal, heading;
         final int blocks;
+        /** The nearest it has come to its goal, and the tick it last came nearer (F-25c4dh9). */
+        double best = Double.MAX_VALUE;
+        int sinceNearer;
+        String direction;
 
         Retreat(NativePlayerBody body, Supplier<ActionLease> lease, String direction, int blocks) {
             this.body = body;
             this.lease = lease;
             this.blocks = blocks;
+            this.direction = direction;
             if (blocks < 1 || blocks > 3) throw new IllegalArgumentException("Native retreat is limited to 1..3 blocks");
             heading = switch (direction) {
                 case "north" -> new Vec3d(0, 0, -1);
@@ -829,22 +834,54 @@ final class NativePlayerSkills {
             return safeGoal();
         }
 
+        /** Ticks without coming 0.1 nearer its goal after which a retreat has no headway and ends (F-25c4dh9). */
+        static final int NO_HEADWAY_TICKS = 10;
+        /**
+         * Whether its body stands outside the band of levels its retreat runs through (F-25c4dh9): its feet block more than
+         * one below the lower or one above the higher of where it began and where it is going. A jump, in the air, or a step
+         * up onto a slab, is in the band; a drop down a shaft beside it is not.
+         */
+        boolean offLevel(ServerPlayerEntity player) {
+            int feet = player.getBlockPos().getY();
+            int low = (int) Math.floor(Math.min(start.y, goal.y)) - 1, high = (int) Math.floor(Math.max(start.y, goal.y)) + 1;
+            return player.isOnGround() && (feet < low || feet > high);
+        }
+
         @Override
         public Step tick(Map<String, String> args, Optional<Checkpoint> checkpoint, boolean fresh) {
             if (checkpoint.isPresent()) return Step.blocked("Retreat cannot replay a saved route", true);
             if (!safe()) return Step.blocked("Retreat destination became obstructed, unsupported or unavailable", true);
-            Vec3d delta = goal.subtract(body.entity().getPos());
+            var player = body.entity();
+            Vec3d delta = goal.subtract(player.getPos());
             double distance = delta.horizontalLength();
             if (distance <= 0.15) {
                 body.stopInputs();
                 return Step.completed(Map.of("arrived", "true", "remainingMillimeters", String.valueOf(Math.round(distance * 1000))));
+            }
+            // Off its goal's level, or no nearer for a while, it is going nowhere (F-25c4dh9): e40a17-7bc5b42-505-sol-120198,
+            // its retreat begun by its stair tunnel, went three down the shaft beside it and pushed into the shaft's wall at
+            // speed 0 for 12 s, the goal 1.13 across and three up, claiming progress each tick, until the zombies killed it.
+            // In a fluid it goes slowly and is carried: the headway is not judged there (a way out of lava is F-25c6a's).
+            boolean fluid = player.isInLava() || player.isTouchingWater();
+            String why = fluid ? null : offLevel(player) ? "left its level"
+                    : distance < best - 0.1 ? null : ++sinceNearer >= NO_HEADWAY_TICKS ? "no headway" : null;
+            if (distance < best - 0.1) {
+                best = distance;
+                sinceNearer = 0;
+            }
+            if (why != null) {
+                body.stopInputs();
+                KindredMod.LOGGER.info("{} retreat {} {}: {} ticks no nearer, {} off, {} below its goal (F-25c4dh9)", player.getName().getString(),
+                        direction, why, sinceNearer, String.format(java.util.Locale.ROOT, "%.2f", distance),
+                        String.format(java.util.Locale.ROOT, "%.1f", goal.y - player.getY()));
+                return Step.blocked("Retreat " + why, true);
             }
             float yaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
             // Move with sprint to clear hazard rapidly
             if (!body.move(lease.get(), distance < 0.5 ? 0.4f : 1.0f, 0, false, true, yaw)) {
                 return Step.blocked("Movement authority denied", true);
             }
-            return Step.running(Map.of("remainingMillimeters", String.valueOf(Math.round(distance * 1000))), true);
+            return Step.running(Map.of("remainingMillimeters", String.valueOf(Math.round(distance * 1000))), sinceNearer == 0);
         }
 
         @Override public void halt() { body.stopInputs(); }
