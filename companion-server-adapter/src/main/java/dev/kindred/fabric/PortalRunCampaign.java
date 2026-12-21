@@ -203,6 +203,15 @@ final class PortalRunCampaign {
     private PortalRunPlanner.Team team = PortalRunPlanner.Team.ALONE;
     private boolean portalAdopted;
     private SurvivalGoal goal = SurvivalGoal.NETHER_PORTAL;
+    /** When the climb out from below its own rim (F-25c6q2) was last logged: at most once a second. */
+    private long rimSaid = Long.MIN_VALUE / 2;
+    /**
+     * Where its last climb from below its own rim (F-25c6q2) was asked for, and in which world; null when none is under way.
+     * Read only at the last resort: found open there from within its box, the climb has opened the way, and the walks
+     * refused from inside it are forgotten, once.
+     */
+    private Cell rimClimbFrom;
+    private String rimClimbWorld;
     /** The progress line's stage name while the leg past the portal runs; null for the portal's own. */
     private String legLabel;
     private final StrongholdLeg stronghold = new StrongholdLeg(this);
@@ -3526,13 +3535,40 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": nothing to do before daylight - " + wait.get().label();
             return wait;
         }
-        // Underground with every way on refused (liquid below, holes all round): climb a step and look again.
-        if (underground(player)) {
+        // Underground with every way on refused (liquid below, holes all round): climb a step and look again. So too enclosed
+        // below its own rim (F-25c6q2): a pit, quarry or stair it dug, open to the sky, no walk from its feet leaving nine by
+        // nine by nine; there it is not "underground", and with every walk out refused it waited at the bottom.
+        boolean rim = !underground(player) && enclosedBelowRim(player);
+        String worldKey = player.getServerWorld().getRegistryKey().getValue().toString();
+        Cell feetNow = cell(player.getBlockPos());
+        if (rimClimbFrom != null && !rim) {
+            // Its climb out from below its own rim has opened the way (the walk-fill turned open), or it is elsewhere now.
+            // Opened: the walks refused from inside the pit were refused against ground its own cuts have since changed, and
+            // would hold the way aside for as long as it stood within eight of where they failed. Forgotten once, their
+            // failure counts kept; the next pass asks the walk again.
+            if (rimClimbWorld.equals(worldKey) && dev.kindred.core.route.Rim.inBox(rimClimbFrom, feetNow) && !underground(player)) {
+                int forgotten = cellsAside.forgetFrom(from -> dev.kindred.core.route.Rim.inBox(feetNow, from));
+                KindredMod.LOGGER.info("{} F-25c6q2: refusals from inside its pit forgotten ({}), its own cuts changed the way, at {}",
+                        player.getName().getString(), forgotten, player.getBlockPos().toShortString());
+            }
+            rimClimbFrom = null;
+            rimClimbWorld = null;
+        }
+        if (underground(player) || rim) {
             Optional<Task> up = climb(body, "Climb to find another way");
             if (up.isPresent()) {
                 paced(tick);
                 cellsAside.until(lastFeet.asLong(), lastTick + 2400); // A dead end: do not step back down into it.
                 progress = stageLabel(stage) + ": no way on from here - " + up.get().label();
+                if (rim && rimClimbFrom == null) {
+                    rimClimbFrom = feetNow;
+                    rimClimbWorld = worldKey;
+                }
+                if (rim && tick - rimSaid >= 20) {
+                    rimSaid = tick;
+                    KindredMod.LOGGER.info("{} F-25c6q2: below its own rim, climbing out at {} - {}", player.getName().getString(),
+                            player.getBlockPos().toShortString(), up.get().label());
+                }
                 return up;
             }
         }
@@ -4848,6 +4884,11 @@ final class PortalRunCampaign {
         return new Task("native_goto", coords(target, Map.of("range", String.valueOf(range), "partial", String.valueOf(partial))), label);
     }
 
+    /** A walk that means to go through the portal at {@code portal}: its stand there free of the portal cost (F-25c6q1). */
+    static Task goInto(BlockPos portal, double range, String label) {
+        return new Task("native_goto", coords(portal, Map.of("range", String.valueOf(range), "partial", "false", "enter", "true")), label);
+    }
+
     /** The point {@code leg} blocks from {@code from} on the straight line to {@code to}. */
     static BlockPos legToward(BlockPos from, BlockPos to, int leg) {
         double dx = to.getX() - from.getX(), dy = to.getY() - from.getY(), dz = to.getZ() - from.getZ();
@@ -5646,6 +5687,29 @@ final class PortalRunCampaign {
                 feet.toShortString(), path.nodes().size(), path.expanded(), end.toShortString(), path.complete() ? "" : ", incomplete",
                 anchor.toShortString(), down ? "climbs on" : "looks");
         return down;
+    }
+
+    /**
+     * Enclosed below its rim (F-25c6q2, {@link dev.kindred.core.route.Rim}): open sky over its head, and every stand a walk
+     * reaches from its feet inside nine by nine by nine. Read only when the goal's last resort is reached, never each tick:
+     * at most 729 stands and the blocks round them. Stateless, so its own climb's cuts keep it enclosed until the lip.
+     */
+    private static boolean enclosedBelowRim(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        return dev.kindred.core.route.Rim.enclosedBelowRim(world.getDimension().hasSkyLight(), world.isSkyVisible(feet.up()),
+                NativeNavigator.cell(feet), new dev.kindred.core.route.Rim.Ground() {
+                    private boolean solid(int x, int y, int z) {
+                        BlockState state = world.getBlockState(new BlockPos(x, y, z));
+                        return state.blocksMovement();
+                    }
+                    private boolean clear(int x, int y, int z) {
+                        BlockState state = world.getBlockState(new BlockPos(x, y, z));
+                        return !state.blocksMovement() && state.getFluidState().isEmpty();
+                    }
+                    @Override public boolean wall(int x, int y, int z) { return solid(x, y, z); }
+                    @Override public boolean stand(int x, int y, int z) { return solid(x, y - 1, z) && clear(x, y, z) && clear(x, y + 1, z); }
+                });
     }
 
     static boolean underground(ServerPlayerEntity player) {
@@ -7391,6 +7455,30 @@ final class PortalRunCampaign {
 
     // ------------------------------------------------------------------ crafting and smelting
 
+    /** When the End trip last said it put its carried table down (F-25c6q3): at most once a second. */
+    private long carriedTableSaid = Long.MIN_VALUE / 2;
+
+    /**
+     * The End trip's CRAFT (F-25c6q3): the craft as {@link #craft} has it, or, with no task for it, no table of its own in
+     * range and none within reach, and a table carried, that table put down, as the portal's PLACE_TABLE does.
+     */
+    Optional<Task> craftOrPlaceTable(NativePlayerBody body, String item) {
+        Optional<Task> task = craft(body, item);
+        var player = body.entity();
+        boolean inReach = task.isPresent() || nearestWorkstation(player, Blocks.CRAFTING_TABLE, 16).isPresent()
+                || body.findNearbyBlock(Blocks.CRAFTING_TABLE, 4.5).isPresent();
+        int carried = player.getInventory().count(Items.CRAFTING_TABLE);
+        if (!dev.kindred.core.survival.CarriedTable.placeIt(task.isPresent(), inReach, carried)) return task;
+        Optional<Task> place = placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table");
+        long now = player.getServerWorld().getTime();
+        if (place.isPresent() && now - carriedTableSaid >= 20) {
+            carriedTableSaid = now;
+            KindredMod.LOGGER.info("{} F-25c6q3: its table carried, none placed: placing it for {} at {}", player.getName().getString(),
+                    item, player.getBlockPos().toShortString());
+        }
+        return place;
+    }
+
     Optional<Task> craft(NativePlayerBody body, String item) {
         String recipe = item.equals("planks") ? planksRecipe(body) : item.equals("boat") ? boatRecipe(body) : item;
         if (recipe == null) return Optional.empty();
@@ -7420,8 +7508,21 @@ final class PortalRunCampaign {
             }
             return Optional.empty();
         }
+        // Not the makings for it: no walk to the table (F-25c6q6). It walked there with none, the plan flipped back to its
+        // gather on arrival, and it went up and down its stair for the rest of the run (F-25c6q5's fixture, 0 of 20).
+        if (!dev.kindred.core.survival.TableWalk.walk(body.makings(recipe) != dev.kindred.core.guide.Makings.Choice.NONE)) {
+            long now = player.getServerWorld().getTime();
+            if (now - noMakingsSaid >= 20) {
+                noMakingsSaid = now;
+                KindredMod.LOGGER.info("{} F-25c6q6: not walking to its table for {}: not the makings", player.getName().getString(), recipe);
+            }
+            return Optional.empty();
+        }
         return Optional.of(go(table.get(), 2.5, false, "Walk to the crafting table"));
     }
+
+    /** When it last said it skipped a walk to its table without the makings (F-25c6q6): at most once a second. */
+    private long noMakingsSaid = Long.MIN_VALUE / 2;
 
     /** When it last said it could not make each recipe at a table in reach, for its log line once a minute. */
     private final Map<String, Long> unmakeable = new HashMap<>();
