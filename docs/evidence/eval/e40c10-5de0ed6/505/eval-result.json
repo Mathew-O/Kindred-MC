@@ -1,0 +1,62 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 505,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 18.725,
+  "items": {"windows": 14409, "gained": 13961, "paid": 13961, "lapsed": 680, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 120.4, "snapshotMicrosMax": 10326.3, "tagMicrosMean": 125.1, "tagMicrosMax": 4209.0, "bySource": {"container.take:furnace": 72, "pickup:class_1428.method_6007": 5, "pickup:class_2248.method_36993": 8493, "pickup:class_3222.method_7329": 5209, "pickup:class_52.method_331": 102, "screen:class_1714": 121, "screen:class_1723": 552, "use:item": 87}, "dropsByOrigin": {"class_1308.method_6099": 1, "class_1428.method_6007": 748, "class_2248.method_36993": 8466, "class_3222.method_7329": 312, "class_52.method_331": 172, "class_9069.method_5958": 42}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 17.69, "tickMsWorst": 2268.30, "tickMsWorstAt": 954, "ticksOver50ms": 4588, "ticksOver200ms": 14, "heapMbMax": 992, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 800, "stone_tools": 2180, "iron_ingot": 6700, "iron_pickaxe": 29780, "diamond": 43340, "obsidian": 47520, "portal_lit": 48799},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 78420, "x": -1, "y": 44, "z": -33, "attempt": 1}, {"tick": 82980, "x": -1, "y": 44, "z": -33, "attempt": 2}, {"tick": 91060, "x": -1, "y": 43, "z": -33, "attempt": 3}, {"tick": 99380, "x": -1, "y": 43, "z": -33, "attempt": 4}, {"tick": 107060, "x": 0, "y": 44, "z": -33, "attempt": 5}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 2940,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 32,
+      "bridgeSeconds": 10.8
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 1120, "stone_tools": 2800, "iron_ingot": 8540, "iron_pickaxe": 22620, "obsidian": 58774, "portal_lit": 71768},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 4801,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 3,
+      "bridgeSeconds": 1.5
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1260, "stone_tools": 3380, "iron_ingot": 16340, "iron_pickaxe": 50000, "nether_entered": 179880},
+      "deaths": [
+        {"tick": 212473, "cause": "Echo tried to swim in lava", "x": 201, "y": 29, "z": -107, "light": 15, "timeOfDay": 6265, "dimension": "minecraft:the_nether", "hunger": 6, "underSky": false, "stage": "End: Fortress: Find a Nether fortress for blazes - Look round for a way on (tried elsewhere 2 times)", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 82980, "x": -153, "y": 54, "z": 23, "attempt": 1}, {"tick": 87020, "x": -155, "y": 54, "z": 25, "attempt": 2}, {"tick": 90720, "x": -150, "y": 54, "z": 21, "attempt": 3}, {"tick": 94320, "x": -150, "y": 54, "z": 21, "attempt": 4}, {"tick": 107480, "x": -178, "y": 56, "z": 37, "attempt": 5}, {"tick": 118040, "x": -184, "y": 55, "z": 40, "attempt": 6}, {"tick": 133100, "x": -183, "y": 55, "z": 44, "attempt": 1}, {"tick": 137520, "x": -173, "y": 54, "z": 32, "attempt": 2}, {"tick": 141940, "x": -148, "y": 51, "z": 30, "attempt": 1}, {"tick": 146680, "x": -149, "y": 51, "z": 20, "attempt": 1}, {"tick": 150560, "x": -192, "y": 55, "z": 58, "attempt": 2}, {"tick": 155220, "x": -179, "y": 55, "z": 56, "attempt": 3}, {"tick": 172060, "x": 3, "y": 60, "z": -32, "attempt": 1}, {"tick": 175980, "x": 3, "y": 61, "z": -33, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 13015,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 14,
+      "bridgeSeconds": 15.9
+    }
+  }
+}
