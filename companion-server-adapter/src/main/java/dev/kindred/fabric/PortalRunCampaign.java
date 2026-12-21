@@ -8864,9 +8864,12 @@ final class PortalRunCampaign {
             hurtBlazeSeenAt = lastTick;
         }
         if (hurtBlazeSeenAt == Long.MIN_VALUE) return handBack(player, "home for food; no blaze seen this spell");
-        var judged = blaze != null ? blaze : hurtBlaze != null && hurtBlaze.isAlive() ? hurtBlaze : null;
-        BlockPos portal = stronghold.netherPortal();
-        boolean homeClear = judged == null || portal != null && outOfSight(player, judged, portal);
+        // A blaze dead, or left behind in another dimension (it is home), is gone: back to its plan at once.
+        var judged = blaze != null ? blaze : hurtBlaze != null && hurtBlaze.isAlive() && hurtBlaze.getWorld() == player.getWorld() ? hurtBlaze : null;
+        if (judged == null) return handBack(player, "home for food; the blaze gone or left behind");
+        BlockPos portal = stronghold.netherPortal(player);
+        // Its portal is where it came out and looked about: a wall seen from there counts as seen.
+        boolean homeClear = judged == null || portal != null && outOfSight(player, judged, portal, portal);
         if (blaze != null) {
             withdrawnAt = Long.MIN_VALUE;
             if (withdrawTo == null || !outOfSight(player, blaze, withdrawTo)) withdrawTo = outOfSight(player, blaze);
@@ -8942,15 +8945,30 @@ final class PortalRunCampaign {
      * the player sees (a sight line from its own eyes reaches that block). A block it has not seen never counts as cover.
      */
     private static boolean outOfSight(ServerPlayerEntity player, net.minecraft.entity.mob.BlazeEntity blaze, BlockPos cell) {
+        return outOfSight(player, blaze, cell, null);
+    }
+
+    /**
+     * As {@link #outOfSight(ServerPlayerEntity, net.minecraft.entity.mob.BlazeEntity, BlockPos)}, the blocking block also
+     * counted as seen when it is in sight from eyes at {@code stood}, a cell the player has stood in (its own portal, where it
+     * came out and looked about), or null for none.
+     */
+    private static boolean outOfSight(ServerPlayerEntity player, net.minecraft.entity.mob.BlazeEntity blaze, BlockPos cell, BlockPos stood) {
         var world = player.getServerWorld();
         var to = new Vec3d(cell.getX() + 0.5, cell.getY() + player.getStandingEyeHeight(), cell.getZ() + 0.5);
         var hit = world.raycast(new net.minecraft.world.RaycastContext(blaze.getEyePos(), to, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
                 net.minecraft.world.RaycastContext.FluidHandling.NONE, blaze));
         if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
         BlockPos wall = hit.getBlockPos();
-        var look = world.raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(wall),
+        if (sees(player, player.getEyePos(), wall)) return true;
+        return stood != null && sees(player, new Vec3d(stood.getX() + 0.5, stood.getY() + player.getStandingEyeHeight(), stood.getZ() + 0.5), wall);
+    }
+
+    /** Whether a sight line from {@code eye} reaches {@code block} itself. */
+    private static boolean sees(ServerPlayerEntity player, Vec3d eye, BlockPos block) {
+        var look = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, Vec3d.ofCenter(block),
                 net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
-        return look.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && look.getBlockPos().equals(wall);
+        return look.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && look.getBlockPos().equals(block);
     }
 
     /** Whether the player sees {@code cell} open from its eyes: a sight line to its middle meets nothing that collides. */
