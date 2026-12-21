@@ -3373,7 +3373,7 @@ final class PlayerRuntime {
             while (entry.heardLately.size() > dev.kindred.core.hearing.Earshot.CAPACITY) entry.heardLately.removeFirst();
         }
         // E-71f1a: its goal is told what it heard this tick, with the way it faced as it heard it.
-        if (!drained.isEmpty() && entry.campaign != null) entry.campaign.heard(drained, body.entity().getYaw(), tick);
+        if (!drained.isEmpty() && entry.campaign != null) entry.campaign.heard(body.entity(), drained, tick);
     }
 
     /** A fixture's view of what the player (by its companion id) has heard lately, oldest first, and the ambience's mean cost in microseconds a tick. */

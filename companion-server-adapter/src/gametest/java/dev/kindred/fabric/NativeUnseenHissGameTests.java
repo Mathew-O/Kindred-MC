@@ -45,7 +45,16 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
         scene(context, Case.SEEN_MID_RUN);
     }
 
-    private enum Case { UNSEEN, LAVA_AWAY, SEEN_MID_RUN }
+    /**
+     * The guard against a fuse that is no more: a creeper lit in plain sight and gone ten ticks later (as when killed, before
+     * its fuse runs out). The fuse it heard was the seen creeper's own: no run starts once it is gone.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "unseenHissGone", tickLimit = 1200)
+    public void aFuseHeardFromACreeperInSightThatIsThenGoneIsNotRunFrom(TestContext context) {
+        scene(context, Case.SEEN_THEN_GONE);
+    }
+
+    private enum Case { UNSEEN, LAVA_AWAY, SEEN_MID_RUN, SEEN_THEN_GONE }
 
     /** A creeper's blast, power 3, hurts out to twice its power: six blocks. */
     private static final double BLAST_REACH = 6.0;
@@ -67,6 +76,8 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
         // How far off it was as the creeper went off: a creeper's blast (power 3) reaches six blocks.
         double[] atBlast = {-1};
         List<String> steps = new ArrayList<>();
+        long[] goneAt = {-1};
+        List<String> afterGone = new ArrayList<>();
         context.runAtEveryTick(() -> {
             var player = f.runtime.nativeBody(f.id).map(NativePlayerBody::entity).orElse(null);
             if (player == null || origin[0] == null) return;
@@ -78,7 +89,15 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
                 var bots = f.runtime.panelBots(Actor.console());
                 if (!bots.isEmpty()) {
                     String doing = bots.getFirst().goalProgress();
-                    if (steps.isEmpty() || !steps.getLast().equals(doing)) steps.add(doing);
+                    if (steps.isEmpty() || !steps.getLast().equals(doing)) {
+                        steps.add(doing);
+                        if (goneAt[0] >= 0) afterGone.add(doing);
+                    }
+                }
+                // Lit in sight and gone ten ticks later.
+                if (c == Case.SEEN_THEN_GONE && goneAt[0] < 0 && context.getWorld().getServer().getTicks() >= litAt[0] + 10) {
+                    creeper[0].discard();
+                    goneAt[0] = context.getWorld().getServer().getTicks();
                 }
                 // The creeper comes into sight once the run is under way.
                 if (c == Case.SEEN_MID_RUN && steps.stream().anyMatch(s -> s.contains("Run from creeper"))
@@ -105,8 +124,8 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
                     for (int x = -8; x <= 8; x++) for (int z = -8; z <= 18; z++) {
                         if (Math.abs(x) == 8 || z == -8 || z == 18) world.setBlockState(o.add(x, 0, z), Blocks.STONE.getDefaultState());
                     }
-                    // The wall two north: stone at head height, open at the feet, three wide.
-                    for (int x = -1; x <= 1; x++) world.setBlockState(o.add(x, 1, -2), Blocks.STONE.getDefaultState());
+                    // The wall two north: stone at head height, open at the feet, three wide (none where the creeper is seen).
+                    if (c != Case.SEEN_THEN_GONE) for (int x = -1; x <= 1; x++) world.setBlockState(o.add(x, 1, -2), Blocks.STONE.getDefaultState());
                     // The oak beside it, to the east, five logs high under its leaves.
                     for (int y = 0; y < 5; y++) world.setBlockState(o.add(2, y, 0), Blocks.OAK_LOG.getDefaultState());
                     for (BlockPos l : BlockPos.iterate(o.add(1, 4, -1), o.add(3, 6, 1))) {
@@ -139,14 +158,15 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
                     creeper[0].setPersistent();
                     creeper[0].setAiDisabled(true);
                     world.spawnEntity(creeper[0]);
-                    context.assertTrue(!player.canSee(creeper[0]), "The creeper out of its sight");
+                    context.assertTrue(c == Case.SEEN_THEN_GONE ? player.canSee(creeper[0]) : !player.canSee(creeper[0]),
+                            c == Case.SEEN_THEN_GONE ? "The creeper in its sight" : "The creeper out of its sight");
                     creeper[0].ignite();
                     litAt[0] = world.getServer().getTicks();
                     KindredMod.LOGGER.info("E-71f1a fixture {}: creeper lit at {}, the player at {}, health {}", c, creeper[0].getBlockPos().toShortString(),
                             player.getBlockPos().toShortString(), player.getHealth());
                 })
                 .createAndAdd(() -> {
-                    context.assertTrue(!creeper[0].isAlive(), "The creeper went off");
+                    context.assertTrue(!creeper[0].isAlive() || creeper[0].isRemoved(), "The creeper went off, or is gone");
                     KindredMod.LOGGER.info("E-71f1a fixture {}: the creeper gone ({}), difficulty {}, the player {} blocks off", c, creeper[0].getRemovalReason(),
                             context.getWorld().getDifficulty(), String.format("%.1f", f.player().getPos().distanceTo(creeper[0].getPos())));
                 })
@@ -158,7 +178,10 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
                             player.getBlockPos().subtract(origin[0]).toShortString(), steps, inLava[0], fell[0]);
                     context.assertTrue(!inLava[0], "Never in the lava");
                     context.assertTrue(fell[0] <= 3, "Never off an edge: fell " + fell[0]);
-                    if (c != Case.LAVA_AWAY) {
+                    if (c == Case.SEEN_THEN_GONE) {
+                        context.assertTrue(afterGone.stream().noneMatch(s -> s.contains("Run from creeper")),
+                                "No run from a fuse that is no more: after it was gone, " + afterGone);
+                    } else if (c != Case.LAVA_AWAY) {
                         context.assertTrue(player.isAlive() && atBlast[0] >= BLAST_REACH, "STAGED (E-71f1a): it ran from the fuse it heard, out of the blast's reach: "
                                 + String.format("%.1f", atBlast[0]) + " blocks off as it went, least health " + least[0] + ", steps " + steps);
                     }

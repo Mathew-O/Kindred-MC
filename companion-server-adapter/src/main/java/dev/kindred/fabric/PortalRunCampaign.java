@@ -8941,12 +8941,16 @@ final class PortalRunCampaign {
 
     /**
      * What the player heard this tick (E-71f, its own connection's sounds as kind, bearing and band), with the way it faced
-     * as it heard them: a creeper's fuse heard near is kept, as the way it lay then (E-71f1a). Nothing else is read.
+     * as it heard them: a creeper's fuse heard near is kept, as the way it lay then (E-71f1a). Not while a creeper is in
+     * sight: that one's own fuse, which the seen creeper's run or fight answers, and which, once that creeper is killed,
+     * is no fuse to run from. An explosion heard after it ends it: its fuse has run out. Nothing else is read.
      */
-    void heard(java.util.Collection<dev.kindred.core.hearing.HeardSound> sounds, float yaw, long tick) {
+    void heard(ServerPlayerEntity player, java.util.Collection<dev.kindred.core.hearing.HeardSound> sounds, long tick) {
         for (var s : sounds) {
+            if (s.kind() == dev.kindred.core.hearing.HeardSound.Kind.EXPLOSION) { hissHeardTick = Long.MIN_VALUE / 2; continue; }
             if (s.kind() != dev.kindred.core.hearing.HeardSound.Kind.CREEPER_HISS || s.band() != dev.kindred.core.hearing.HeardSound.Band.NEAR) continue;
-            double[] d = dev.kindred.core.hearing.Hearing.direction(s.bearing(), yaw);
+            if (creeperAfter(player) != null) { hissHeardTick = Long.MIN_VALUE / 2; continue; }
+            double[] d = dev.kindred.core.hearing.Hearing.direction(s.bearing(), player.getYaw());
             hissDx = d[0];
             hissDz = d[1];
             hissBearing = s.bearing();
