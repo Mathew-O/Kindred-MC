@@ -3,7 +3,7 @@
 Date: 2026-12-21
 Agent / branch: Claude (NETHER LAVA), `claude/food-floor-1221`, at the lead's word; from the e40c10 deaths census ([e40c10-deaths.md](e40c10-deaths.md))
 Build: this PR's head (main `b12e04f3` underneath)
-Status: in progress (the corpus gate and its cost line remaining)
+Status: in review (the cost line measured on e40c11)
 
 ## The case
 
@@ -18,16 +18,17 @@ Each of the five had gone below ground for its work, or through to the Nether, w
 
 - **Core.**
   - `PortalRunPlanner.FOOD_FLOOR` = `FOOD_STOCK` = 3.
-  - Under it, while `belowGroundWork` holds, `plan` adds SEEK_FOOD "Food before going below: look for animals" after the existing hunt of game in sight and before the route's step.
+  - Under it, while `belowGroundWork` holds and the route's step is the mining for ore (MINE_IRON or MINE_DIAMOND, never a cast), `plan` adds SEEK_FOOD "Food before going below: look for animals" after the existing hunt of game in sight and before that step.
   - `StrongholdRunPlanner.plan`, in the Overworld at PREPARE or NETHER under the floor, adds HUNT "Food before going through: hunt an animal in sight" and SEEK_FOOD "Food before going through: look for animals" before its chunks and its stage's step.
 - **Adapter, `PortalRunCampaign.foodFloor`.**
-  - **When it is offered:** in the Overworld, out of the ground and out of a pit, by day, and at `FLOOR_HEALTH` (12) or more. Otherwise it gives nothing, so food at hand, healing and the climb for food stay first, as they were.
+  - **When it is offered:** in the Overworld, out of the ground and out of a pit, by day, not while a frame is cast (a cast site or generator), and at `FLOOR_HEALTH` (12) or more. Otherwise it gives nothing, so food at hand, healing and the climb for food stay first, as they were.
   - **What it does:** game in sight or lately seen, then fish at water close by. For the look step, one look for animals a floor spell, walked to its end. None found: the floor is spent until the player holds more food, and the work goes on.
 - **No clock of its own.** The floor is the condition itself. It lifts once the player holds 3, said once.
 - **Earned food only:** animals hunted, fish, its own raw meat cooked. The code has no crop-harvest or chest-take action, so none is added.
 - **Markers, `(F-25c4ea)`, each at most once a second:**
   - "… food floor: N of 3 edible, before going below|through; <task>";
-  - "… not offered (hurt|night|below ground|in a pit|no sky here)";
+  - "…; nothing: no game in sight | nothing: no game, water or ground to look on | nothing: its one look spent", when it gives no step;
+  - "… not offered (hurt|night|below ground|in a pit|casting its frame|no sky here)";
   - "… its one look for animals ended at …, none found; on with …";
   - "… holds N edible, the floor met".
 
@@ -71,12 +72,64 @@ Each correction is its own commit.
 FoodFloor, PortalCampaign, Stronghold, SealedPortal, CoopPace, FollowUp, BranchMine, FortressWalk, PortalAbove:
 
 - **Main `b12e04f3`:** 2 failures each run, FoodFloor's (a) and (b).
-- **Branch:** 126 of 126 in runs 1 and 3. Run 2 failed one, `NativeSealedPortalGameTests.aFortressItSawAndCanNeverReachStillEndsInAStuckSpell` (Walled). That case is in the Nether, where the floor is never offered, and its log has no F-25c4ea line. Rerun on both sides below.
-- **Markers:** 17–19 F-25c4ea lines a run.
+- **Branch `7711240c`:** 126/126, 125/126, 126/126.
+- **Branch `8ce01ed7`** (final): 126/126, 126/126, 125/126. Markers 16–19 a run.
+- **The one failure each time** is `NativeSealedPortalGameTests.aFortressItSawAndCanNeverReachStillEndsInAStuckSpell` (Walled).
+  - That case is in the Nether, where the planners never give the floor's steps.
+  - It has no F-25c4ea line, under the marker that says every act.
+  - SealedPortal alone: branch ×3 8/8 each; main ×9 8/8 each.
+  - In all, Walled failed 2 of 9 branch runs and 0 of 12 main runs (one-sided Fisher p = 0.17). The floor took no act in it.
 
-### Corpus gate and the cost line
+### Fixture on the final head (`8ce01ed7`, ×20)
 
-In the PR. Against main: the iron-pickaxe and portal-lit medians, and deaths/h.
+- (a) 0 fail (began at 182–394 ticks holding 6); (b) 0 fail; (c) 0 fail (began at 75–80 ticks).
+- Full core suite passes.
+
+### Corpus gate
+
+- **50857168234 on `7711240c`:** red, 2 confirmed.
+  - **`e40a20-79a9aad-404-kindred-127500`**, branch stuck 3/3 against main's 0/3, was this change's. The floor fished at water by its portal cast site, met the floor in 6 s, and the cast then held in its standing-water loop for the spell.
+  - **Fixed in `aa9c2d1a`:** the floor before going below comes only before the mining for ore (MINE_IRON / MINE_DIAMOND), never before or during a cast. The adapter also refuses it while a cast site or generator is active.
+  - **`e40a20-79a9aad-8675309-kindred-112700`** (known intermittent): 0 F-25c4ea lines.
+- **50875079540 on `8ce01ed7`:** red, 1 confirmed of 10 flagged. 127500 is no longer flagged. 112700 cleared (branch 0/3).
+  - **The confirmed scene:** `e40a14-80b7150-707-echo-51759` (known intermittent), branch 2/3 against main's 0/3.
+  - It has 0 F-25c4ea lines in all six of its confirm logs, under the marker that says every act. It clears by equivalence (the lead's rule for 112700).
+- **Deaths (actual), runs 1/2/3,** against the bar:
+
+| Kind | Run 1 | Run 2 | Run 3 | Bar |
+| --- | --- | --- | --- | --- |
+| zombie | 35 | 35 | 41 | 42 |
+| skeleton | 20 | 19 | 17 | 22 |
+| drowned | 10 | 9 | 10 | 10 |
+| spider | 3 | 3 | 2 | 8 |
+| creeper | 3 | 4 | 4 | 5 |
+| other | 2 | 0 | 1 | 1 |
+| fall | 0 | 1 | 0 | 2 |
+| lava | 6 | 8 | 7 | mean 7.0 |
+
+  - Lava mean 7.0. Over the bar: other 2 (run 1); zombie 41 (run 3) meets the safeguard's by-step check.
+  - **By step:** in each run one death had an F-25c4ea line within 10 s before it, the same scene (`Rab431d7_1`, drowned). The line is a refusal, "2 of 3 edible, not offered (below ground)": the step gave nothing, and the death is the scene's own drowning. No other death has a line within 10 s.
+
+### The cost line
+
+The corpus gate records no stage times. The iron-pickaxe and portal-lit times are e40's eval-result stages; e40c11, which waits on this row, measures them.
+
+**The definitions** (`tools/eval/score.py:480`): each seed's first player to the stage, then the median over seeds.
+
+**e40c10 pairs 1–4** (main `5de0ed68`):
+- first iron pickaxe per seed 18.7, 16.4, 19.9, 31.5, 29.5, 16.9, 18.9, 16.8: median **18.8 min**;
+- first portal lit per seed median about **51.6 min**, lit on 8 of 8;
+- deaths **0.625/h**.
+
+**Pre-registered against e40c10:**
+
+| Measure | Regression to act on | Target |
+| --- | --- | --- |
+| First iron pickaxe, median | above 30, or more than 5 min above e40c10's (23.8) | — |
+| Portal lit | under 7 of 10 | — |
+| Deaths a game hour, median | above 0.625 | 0.5 or under |
+
+Also counted as the census counts them: deaths that began hurt and out of food, or with food 0, against e40c10's 5 in 32 h.
 
 ### Death 20 (e40c10 606 Echo)
 
