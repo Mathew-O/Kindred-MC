@@ -513,7 +513,24 @@ final class StrongholdLeg {
         if (steps.stream().noneMatch(step -> step.action() == StrongholdRunPlanner.Action.ENTER_PORTAL)) {
             leaveDescent(player.getBlockPos(), "stage " + label(stage));
         }
+        // A piglin it sees and no gold worn (F-25c6p): not on toward the fortress or its blazes. Its gold, where it can be had,
+        // comes ahead of these as a follow-up; where it cannot, the navigator's danger routing and the threat handling have
+        // the turn, and the stuck-spell watchdog bounds the wait. e40c9 202 Sol found the fortress 37 s into the Nether, its
+        // gold walk refused, and two piglins took it from 20 to 3 health in 5 s: slain by a piglin, no rod.
+        net.minecraft.entity.mob.PiglinEntity piglin = nether(player) ? piglinSeenNoGold(player) : null;
         for (var step : steps) {
+            if (piglin != null && (step.action() == StrongholdRunPlanner.Action.FIND_FORTRESS || step.action() == StrongholdRunPlanner.Action.SEEK_BLAZE
+                    || step.action() == StrongholdRunPlanner.Action.FIGHT_BLAZE)) {
+                refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): a piglin seen, no gold worn");
+                long now = player.getServerWorld().getTime();
+                if (now - piglinHeldSaid >= 20) {
+                    piglinHeldSaid = now;
+                    KindredMod.LOGGER.info("{} held from {}: a piglin seen {} off, no gold worn (F-25c6p)", player.getName().getString(),
+                            step.action() == StrongholdRunPlanner.Action.FIND_FORTRESS ? "the fortress" : "the blazes",
+                            String.format(Locale.ROOT, "%.1f", Math.sqrt(piglin.squaredDistanceTo(player))));
+                }
+                continue;
+            }
             Optional<PortalRunCampaign.Task> task = realize(step, s, p, body, policy);
             if (task.isPresent() && step.action() != StrongholdRunPlanner.Action.ENTER_PORTAL) {
                 leaveDescent(player.getBlockPos(), "another step, " + step.action());
@@ -528,6 +545,24 @@ final class StrongholdLeg {
         if (gate != null) followUps.idle(gate, player, false);
         progress = stage == StrongholdRunPlanner.Stage.DONE ? "End: found the End portal" : "End: " + label(stage) + ": waiting for a feasible step";
         return Optional.empty();
+    }
+
+    /** When its line for a step held for a piglin it sees was last said: at most once a second (F-25c6p). */
+    private long piglinHeldSaid = Long.MIN_VALUE / 2;
+
+    /**
+     * An adult piglin it sees from its own eyes within that piglin's follow range, the distance a piglin notices a player
+     * at, with no gold worn (F-25c6p); null for none. Not a brute, which gold does not calm.
+     */
+    static net.minecraft.entity.mob.PiglinEntity piglinSeenNoGold(ServerPlayerEntity player) {
+        for (var slot : List.of(net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.entity.EquipmentSlot.CHEST,
+                net.minecraft.entity.EquipmentSlot.LEGS, net.minecraft.entity.EquipmentSlot.FEET)) {
+            if (FollowUps.golden(player.getEquippedStack(slot))) return null;
+        }
+        return player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.PiglinEntity.class, player.getBoundingBox().expand(32, 16, 32),
+                piglin -> piglin.isAlive() && !piglin.isBaby() && player.canSee(piglin)
+                        && piglin.squaredDistanceTo(player) <= Math.pow(piglin.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_FOLLOW_RANGE), 2))
+                .stream().min(java.util.Comparator.comparingDouble(piglin -> piglin.squaredDistanceTo(player))).orElse(null);
     }
 
     /** F-25c4do: the trip's steps that gave nothing at its last plan, for the once-a-spell "waiting" line. */
