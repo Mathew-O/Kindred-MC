@@ -8115,11 +8115,36 @@ final class PortalRunCampaign {
                 // obsidian after, and no portal was lit on the seed (F-25c4cn).
                 return clearOrApproach(body, site, open, "Cast");
             }
-            // The mould: a block behind the cell and behind the one above, faces the pours can be aimed at from the front.
-            for (BlockPos back : List.of(cell.offset(site.toward()), cell.up().offset(site.toward()))) {
-                if (!passable(world, back)) continue;
-                Optional<Task> mould = within(body, site, at[0], back, () -> placeBlock(body, back, "Cast: mould at " + back.toShortString()));
-                if (mould.isPresent()) return mould;
+            // The mould: a block behind the cell and behind the one above, faces the pours can be aimed at from the front. Judged
+            // by the pour's own rule for a face (F-25c4dv), not by whether the cell can be walked through: in E-40's iteration 32
+            // Sol's mould cell held a mineshaft rail (walkable, so taken for open, and no block goes in it), and Kindred's water
+            // cell had only birch leaves round it (solid, so taken for a face, and a bucket waterlogs leaves): both refused "No
+            // reachable face to pour against" from every spot, 14 and 21 times. What is neither a face nor room for one is cleared
+            // first, as any cell is, its drop its own; what it may not clear is left, as before. On a side, the next cell's water
+            // cell's mould too, while this cell is still open: once this one is cast, that mould cell is out of sight from the
+            // floor, the line to it meeting this obsidian (the fixture staged a cell later failed so with every spot tried).
+            boolean side = at[0] == 0 || at[0] == 3;
+            List<BlockPos> backs = side && at[1] <= 2
+                    ? List.of(cell.offset(site.toward()), cell.up().offset(site.toward()), cell.up(2).offset(site.toward()))
+                    : List.of(cell.offset(site.toward()), cell.up().offset(site.toward()));
+            for (int b = 0; b < backs.size(); b++) {
+                BlockPos back = backs.get(b);
+                if (NativeCastAction.pourFace(world, back, b >= 1)) continue;
+                if (passable(world, back) && world.getBlockState(back).isReplaceable()) {
+                    Optional<Task> mould = within(body, site, at[0], back, () -> placeBlock(body, back, "Cast: mould at " + back.toShortString()));
+                    if (mould.isPresent()) return mould;
+                    continue;
+                }
+                boolean water = b >= 1;
+                Optional<Task> clearMould = within(body, site, at[0], back, () -> {
+                    if (!clearableNow(body, back)) return Optional.empty();
+                    if (mouldClearSaid.add(back.asLong())) {
+                        KindredMod.LOGGER.info("F-25c4dv-marker: {} clears {} at {} for a mould: no face for the pour's {}", player.getName().getString(),
+                                Registries.BLOCK.getId(world.getBlockState(back).getBlock()).getPath(), back.toShortString(), water ? "water" : "lava");
+                    }
+                    return Optional.of(clearAt(back, "Cast: clear " + back.toShortString() + " for a mould"));
+                });
+                if (clearMould.isPresent()) return clearMould;
             }
             backOnFloor(body, site);
             if (castFailedStands.contains(player.getBlockPos().asLong())) {
@@ -8138,6 +8163,9 @@ final class PortalRunCampaign {
         }
         return Optional.empty();
     }
+
+    /** Mould cells cleared for being neither a face for the pour nor room for one, said once a cell (F-25c4dv). */
+    private final Set<Long> mouldClearSaid = new java.util.HashSet<>();
 
     /** Spots the site's clearing could break nothing from, or was sent to, since it last broke a cell (F-25c4aj). */
     private final Set<Long> clearTriedFrom = new java.util.HashSet<>();
