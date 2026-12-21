@@ -352,7 +352,7 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
     }
 
     /** One case's watch from its start: the ticks since, its first spell, and its counts before (F-25c6k3, slice f). */
-    private static final class Clocks {
+    static final class Clocks {
         int spellsBefore = -1;
         long latchedAtSpell = -1;
         int ticks = -1;
@@ -430,7 +430,7 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
     }
 
     /** A 4x5 obsidian frame along Z from {@code frame}, its portal lit. */
-    private static void litFrame(net.minecraft.server.world.ServerWorld world, BlockPos frame) {
+    static void litFrame(net.minecraft.server.world.ServerWorld world, BlockPos frame) {
         for (int a = 0; a <= 3; a++) {
             world.setBlockState(frame.south(a), Blocks.OBSIDIAN.getDefaultState());
             world.setBlockState(frame.south(a).up(4), Blocks.OBSIDIAN.getDefaultState());
@@ -445,7 +445,7 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
         }
     }
 
-    private static long count(java.util.List<String> lines, String prefix) {
+    static long count(java.util.List<String> lines, String prefix) {
         return lines.stream().filter(l -> l.startsWith(prefix)).count();
     }
 
@@ -462,7 +462,7 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
     }
 
     /** {@code name}'s F-25c6k3 lines, and the campaign's "Goal made no progress … on its way to the End" lines, as logged. */
-    private static void watch(TestContext context, String name, java.util.List<String> lines) {
+    static void watch(TestContext context, String name, java.util.List<String> lines) {
         var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("strongholdLeg-" + name, null, null, true,
                 org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
             @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
