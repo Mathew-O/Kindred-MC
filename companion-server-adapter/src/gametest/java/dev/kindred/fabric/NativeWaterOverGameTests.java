@@ -150,7 +150,9 @@ public final class NativeWaterOverGameTests implements FabricGameTest {
                         steps.append(" @").append(at).append(" ").append(player.getBlockPos().subtract(feet).toShortString()).append(" ").append(progress).append(";");
                     }
                     staged[0] |= switch (which) {
-                        case FETCH -> progress.contains("Climb toward the surface for water");
+                        // The water fetch is its plan: on main its climb for water; with fill then seal, that climb's own
+                        // first step taken by F-35g's steps ("Water over its head: open"), under the same fetch.
+                        case FETCH -> progress.contains("Fill a bucket with water");
                         case HURT -> progress.contains("Climb toward the surface");
                         case LOGS -> progress.contains(PortalRunPlanner.RESERVE_WHY);
                     };
