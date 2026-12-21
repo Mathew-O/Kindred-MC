@@ -4,7 +4,7 @@ Date: 2026-12-21
 Agent / branch: Claude, LOOPS / `claude/water-over-1221`, at the lead's word
 Build: the criteria below committed before the fixture or any change
 Design parent: F-35n / F-25c4cq (the climb's way out from under water)
-Status: in progress (2026-12-21). The criteria are fixed; the fixture, its base runs and the change follow. The tracker row was filed by RUNNER 2 on train 39 (#707), not yet on main; this branch claims it once that has merged.
+Status: in progress (2026-12-21), gated; open until its live read. The fixture: main fails (a) 10 of 10, the branch passes all three 20 of 20; the F-35n box corrected and its dz case counted (main failing it 10 of 10, the branch passing 20 of 20); the classes as below; the gate passes, 0 confirmed.
 
 ## The read (e40c10, seed 505, Echo)
 
@@ -123,7 +123,7 @@ These are F-35g's own steps (`waterOverhead`, `overhead`: open, fill, reseal, dr
 | The branch passes (a), (b) and (c) at least 19 of 20 | the same, 20 runs on the branch at `9838f4f1` | **passes 20 of 20** | (a) filled at 41 to 44 ticks, resealed, drained, dry below the basin at full air, no "up for air" after the fill; each run "F-25c4dz: water over its head …" and "F-25c4dz: sealed its own opening at …" once. Before the latch (`7f2084b1`): 19 of 20, the one failure (a)'s staging check alone (run 19: the polled label had turned before the first sample, every pass criterion held) |
 | `DiggerTest`: with the flag the same cell dug; without, the under-water branch; lava refused either way | `DiggerTest` (core), `WaterOverGuardsTest` (adapter) | **20 of 20; 2 of 2** | three new `DiggerTest` cases (the head room dug with the flag, the under-water branch without, lava beside or gravel under the water refused either way); the guards: an empty bucket, a block to put back, full air, half its health or more |
 | Classes ×3 per side (water and bucket, cast, climb, under water) | 36 classes, 69 tests, main `1a83096a` with the fixture and the branch | 35 classes pass ×3 on each side; `NativeWaterBoxGameTests` (F-35n) failed ×3 on the branch | the F-35n box's premise ("no bucket can be filled here") made false by dz wherever a block can be put back: corrected at the lead's word (below), and the box class given a dz case; both counted ×10 and ×20 below |
-| Corpus gate, drowned deaths per run with the by-step check | Actions run 50860226211 on `9838f4f1` | running | |
+| Corpus gate, drowned deaths per run with the by-step check | Actions run 50860226211 on `9838f4f1`, 3 runs, baseline `33e90117` | **passes, 0 confirmed** | below |
 
 ### The F-35n box and its dz case (at the lead's word)
 
@@ -145,8 +145,68 @@ Then, within `STUCK_TICKS` + 600 of the reseal, its feet leave the box (past its
 - After the fill, the cast's lava search finds every face of the box water. It logs "WAITING … CAST_PORTAL: no task, tunnel: … liquid by …" and waits, with a one-cell "Tunnel past liquid … advance" about every 1,200 ticks.
 - Those one-cell steps do not keep resetting the watchdog. In the exploratory run on the branch, it filled at 38, resealed at 45, and the watchdog opened its spell at 3,956, within the bound.
 
-**Counts** (main ×10 at least 7 failures of case 2, the branch ×20 at least 19 passes, the F-35n case passing on both sides): running.
+**Counts** (main ×10 at least 7 failures of case 2, the branch ×20 at least 19 passes, the F-35n case passing on both sides), on `31cd8715`:
+
+| Side | F-35n case | Case 2 |
+| --- | --- | --- |
+| Main (`1a83096a` with the fixture and `SEALING`'s visibility), ×10 | **passes 10 of 10** | **fails 10 of 10** (no bucket within 2,400) |
+| The branch, ×20 | **passes 20 of 20** | **passes 20 of 20** |
+
+On the branch, case 2's watchdog opened its spell 3,555 to 3,756 ticks after the reseal in every run, within `STUCK_TICKS` + 600.
+
+## Corpus gate
+
+**Run:** Actions run 50860226211 on `9838f4f1` (main `1a83096a` merged in), baseline `33e90117`, 3 runs. Every job is green.
+
+**Verdict:** passes. 316 of 472 scenes pass (66.9%), with 70 failing and 86 intermittent.
+
+**Flagged:** 6 scenes. The confirm stage cleared all 6, so none is confirmed:
+
+| Scene | Branch failed | Main passed |
+| --- | --- | --- |
+| `diag-holepit-079bdc2-8675309-echo-51440` | 0 of 3 | 3 of 3 |
+| `e40a15-dbf4e5c-8675309-kindred-69308` | 0 of 3 | 3 of 3 |
+| `e40a20-79a9aad-8675309-kindred-127220` | 1 of 3 | 2 of 3 |
+| `f29e-on-707-echo-28809` | 1 of 3 | 3 of 3 |
+| `factions-e40a16seeds-b7b4bec-20261030-echo-43234` | 1 of 3 | 2 of 3 |
+| `factions-e40a16seeds-b7b4bec-707-kindred-88286` (known intermittent) | 0 of 3 | 3 of 3 |
+
+**Newly passing against the baseline:** 23.
+
+**The change in the corpus:** once a run, every time the same replayed body, `R2cf0174_1`.
+- It logged "F-25c4dz: water over its head on the climb for water at …: the cover broken for the fill", then "F-25c4dz: sealed its own opening at … (its bucket filled)" in the same second.
+- No "held for reconciliation" in any run.
+- That body did not die in any run.
+
+**Deaths on actual counts** (main's `tools/corpus/death_count.py`; per-run caps, lava a mean of 7.0):
+
+| Kind | Cap | Run 1 | Run 2 | Run 3 |
+| --- | --- | --- | --- | --- |
+| zombie | 42 | 35 | 34 | 33 |
+| skeleton | 22 | 18 | 15 | 18 |
+| drowned | 10 | 8 | 9 | 10 |
+| lava (mean 7.0) | 7.0 | 8 | 7 | 7 |
+| spider | 8 | 0 | 5 | 3 |
+| creeper | 5 | 4 | 3 | 3 |
+| fall | 2 | 1 | 0 | 2 |
+| other | 1 | 1 | 0 | 1 |
+| warden | 1 | 1 | 1 | 1 |
+| witch | 1 | 1 | 1 | 1 |
+
+- **Lava:** the mean is (8 + 7 + 7) / 3 = 7.3, over its 7.0.
+- **Spider:** 5 in run 2, over 4, so the 10-s by-step check applies.
+- **Clearing:** neither the lava deaths nor run 2's spider deaths are of the marked body, so each clears by the rule (an over-cap death clears if no marker from the same body came within 10 s before it). Every other kind is within its cap.
+
+**Drowned deaths per run, each by-step checked against the dz marker** (the lead's ask, even inside the cap). None is the marked body, so none had a dz marker from the same body within 10 s before it; all clear.
+
+| Run | Drowned (by drowning) | Killed by the Drowned mob | Nearest in time to the marker |
+| --- | --- | --- | --- |
+| 1 | `Rea7a3fa_1`, `Rd508fc5_1`, `R9385adc_1`, `Rab431d7_1`, `Rd5e1fbd_1`, `Refd4bc9_1`, `R4a694f6_1`, `Rfe97a78_1` | `R688ff40_1` | marker at 18:11:13, of `R2cf0174_1`, which did not die |
+| 2 | `Rd508fc5_1`, `R9385adc_1`, `Rab431d7_1`, `Rd5e1fbd_1`, `Refd4bc9_1`, `R4a694f6_1`, `Rfe97a78_1` | `Rba1af37_1`, `R688ff40_1` | `R688ff40_1` at 18:05:00, 24 s before the marker at 18:05:24 |
+| 3 | `Rd508fc5_1`, `R9385adc_1`, `Rab431d7_1`, `Rd5e1fbd_1`, `Refd4bc9_1`, `R4a694f6_1`, `Rfe97a78_1` | `Rba1af37_1`, `R6bc1429_1`, `R688ff40_1` | `R688ff40_1` at 18:07:03, 21 s before the marker at 18:07:24 |
+
+The same bodies drowned in each run, as replays of deaths by water. Their death_count tallies are 8, 9 and 10.
 
 ## Remaining limitations and handoff
 
-All of the bar above remains.
+Remaining: the PR's CI, then the live read in the next E-40 iteration (505's Echo, or any climb for water under water it was refused for).
