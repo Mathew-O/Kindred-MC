@@ -3,7 +3,7 @@
 Date: 2026-12-21
 Agent / branch: Claude, Session B (claude/f25c4dy-told-portal-1221), at the lead's word; from the Nether-ladder comms diagnosis
 Build: this branch on main `b12e04f3`
-Status: implemented; fixture bars met from committed heads; the corpus gate pending. The criteria were committed before any code (`c0f59f9a`, `b2e7dd3d`).
+Status: complete: fixture bars met from committed heads; the corpus gate passed. The criteria were committed before any code (`c0f59f9a`, `b2e7dd3d`).
 
 ## Why
 
@@ -99,3 +99,34 @@ The first counts ran from the working tree, before any of the fixture or code wa
   - Each failure was the check reading the goal's progress text, which its last line overwrites. In each, the told portal had been walked to and taken up, or its own frame lit.
 - **Second ×20,** fixture prefix `18fb04b0` (= `f122508e`'s, the corrected check), code before `TeamNotes` moved to core: main ×10 TOLD fails 10, guards 10/10; branch ×20 all 20/20.
 - **The correction (`f122508e`) is its own commit,** with its reason. The meaning is unchanged: the told portal is adopted, and a frame of its own begun is never abandoned. Only how "done" is read changed: from the progress line to the campaign's own state (`portalAdopted` or `portalBegun`, and `litPortal`).
+
+## The corpus gate (Actions run 50829275566 on `74ad3a60`, 2026-12-21)
+
+- **Verdict: passes.** 318 of 472 scenes pass over 3 runs. 0 confirmed blocks.
+- **Flagged 4, all cleared by the gate's confirm runs:**
+  - `e40a20-79a9aad-505-kindred-8833`: branch failed 1 of 3; main passed 3 of 3.
+  - `e40c4-b23acc0-303-kindred-200600`: branch failed 3 of 3; main passed 0 of 3.
+  - `f29e-on-1530142077-echo-83228`: branch failed 2 of 3; main passed 1 of 3.
+  - `f29e-on-4h-20261030-sol-170874`: branch failed 0 of 3; main passed 3 of 3.
+- **No changed line acted anywhere in the gate.** Across the three runs' logs: 0 `(F-25c4dy)` markers, and 0 of the told-portal steps ("Portal: walk to the portal", "Portal: look for the portal", "told of a portal"). The corpus replays one player a scene, with no teammate to tell.
+- **The death bar, `tools/corpus/death_count.py`, actual counts (runs 1 / 2 / 3):**
+
+| Kind | Bar | Counts |
+| --- | --- | --- |
+| zombie | 42 | 31 / 36 / 33 |
+| skeleton | 22 | 17 / 19 / 13 |
+| spider | 8 | 2 / 1 / 1 |
+| fall | 2 | **3** / 2 / 0 |
+| slime | 1 | 0 / 0 / 0 |
+| creeper | 5 | 5 / 2 / 1 |
+| other | 1 | 1 / 1 / 1 |
+| drowned | 10 | 10 / 10 / 9 |
+| warden | 1 | 1 / 1 / 1 |
+| witch | 1 | 1 / 1 / 1 |
+| lava | mean 7.0 | 6 / 6 / 9, mean 7.0 |
+
+- **Fall, run 1 (3 against 2): the per-death 10 s check.** None of the three was on a told-portal step:
+  - `f29e-on-4h-707-kindred-222518` died "Explore south for animals", at 0.9 health after a creeper fight, hungry.
+  - `e40a20-79a9aad-31102026-sol-97112` died "Run from creeper", on the climb out for food.
+  - `e40c1-eed2dc5-20261030-kindred-113934` died "Back off from spider", at night.
+  - No step of this change appears in any run, so it clears on the 10 s rule.
