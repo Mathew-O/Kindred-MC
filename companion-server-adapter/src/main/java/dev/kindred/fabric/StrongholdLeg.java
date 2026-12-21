@@ -84,6 +84,15 @@ final class StrongholdLeg {
      * flipped between walking and making a way in one spot (staged run 9).
      */
     private int makePasses, editOnlyPasses, stallPasses;
+    /**
+     * F-25c6t: the headings the explore turned from for want of a way on, kept across passes (a pass's own {@code tried}
+     * forgot them, and the next pass chose the old heading back: north, west, south by turns for 44 minutes on e40c10's
+     * 606); cleared by a heading's gain, or once it stands well off from where the first was turned from.
+     */
+    private final Set<Direction> turnedFrom = java.util.EnumSet.noneOf(Direction.class);
+    private BlockPos turnedAt;
+    /** F-25c6t: how far the made way had got when its passes were last given again; refilled only past it. */
+    private double makeGainAtRefill;
     private BlockPos makeFrom, lastWalkFrom;
     private static final int MAKE_PASSES = 16, STALL_PASSES = 24;
     /** Sight lines per pass, and how far they reach. */
@@ -104,8 +113,22 @@ final class StrongholdLeg {
     }
 
     private void startMaking(BlockPos from) {
-        if (makePasses == 0) makeFrom = from;
-        makePasses = MAKE_PASSES;
+        if (makePasses == 0) {
+            makeFrom = from;
+            makeGainAtRefill = 0;
+            makePasses = MAKE_PASSES;
+        } else {
+            // F-25c6t: given again only once the made way has got on since it was last given: a walk that ended where it
+            // began, again and again, refilled the passes for ever on 606 (along(makeFrom, feet) never reached 12). One
+            // with no gain counts toward the heading's turn instead.
+            double got = from == null || makeFrom == null ? -1 : along(makeFrom, from);
+            if (got > makeGainAtRefill + 1) {
+                makeGainAtRefill = got;
+                makePasses = MAKE_PASSES;
+            } else {
+                stallPasses++;
+            }
+        }
         lastWalkFrom = null;
     }
 
@@ -1657,6 +1680,12 @@ final class StrongholdLeg {
             exploreSince = campaign.lastTick();
         }
         long now = campaign.lastTick();
+        // F-25c6t: well off from where it first turned (a move elsewhere, a long way made): the turned-from headings are
+        // another place's.
+        if (turnedAt != null && turns == 0 && Math.hypot(feet.getX() - turnedAt.getX(), feet.getZ() - turnedAt.getZ()) > 16) {
+            turnedFrom.clear();
+            turnedAt = null;
+        }
         explored.add(net.minecraft.util.math.ChunkPos.toLong(feet.getX() >> 4, feet.getZ() >> 4));
         if (turns == 0 && editOnlyPasses > 0) editOnlyPasses--;
         double gained = along(exploreFrom, feet);
@@ -1664,6 +1693,8 @@ final class StrongholdLeg {
             exploreBest = gained;
             exploreSince = now;
             stallPasses = 0;
+            turnedFrom.clear();
+            turnedAt = null;
         } else if (turns == 0 && ++stallPasses > STALL_PASSES && now - exploreSince > EXPLORE_PATIENCE) {
             heading = openest(player, Set.of(heading, heading.getOpposite()));
             exploreFrom = feet;
@@ -1728,10 +1759,18 @@ final class StrongholdLeg {
         // led toward the lava sea (staged End run 7).
         if (turns == 0) tried.add(heading.getOpposite());
         tried.add(heading);
-        exploreFrom = null;
+        // F-25c6t: the heading given up on is kept across passes, so the next pass does not choose it back; and the stall
+        // turn's clock is not restarted by this turn (exploreSince and stallPasses run on), only the gain is measured
+        // afresh along the new heading. Cleared, the patience never ran out (on 606, 44 minutes in one place).
+        if (turnedFrom.isEmpty()) turnedAt = feet;
+        turnedFrom.add(heading);
+        exploreFrom = feet;
+        exploreBest = 0;
         makePasses = 0;
-        if (tried.size() < 4) {
-            heading = openest(player, tried);
+        var skip = java.util.EnumSet.copyOf(tried);
+        skip.addAll(turnedFrom);
+        if (skip.size() < 4) {
+            heading = openest(player, skip);
             return explore(body, what, turns + 1, tried);
         }
         return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Look round for a way on"));
@@ -1744,7 +1783,7 @@ final class StrongholdLeg {
         BlockPos ahead = from.offset(heading, 24);
         if (ahead.getY() < floor) ahead = ahead.withY(floor);
         return campaign.buildRoute(body, ahead,
-                pos -> (pos.getX() - from.getX()) * way.getOffsetX() + (pos.getZ() - from.getZ()) * way.getOffsetZ() >= 12 && pos.getY() >= floor - 2,
+                pos -> (pos.getX() - from.getX()) * way.getOffsetX() + (pos.getZ() - from.getZ()) * way.getOffsetZ() >= 12 && pos.getY() >= floor,
                 editOnlyPasses > 0, "Make a way " + heading.asString() + " for " + what);
     }
 
