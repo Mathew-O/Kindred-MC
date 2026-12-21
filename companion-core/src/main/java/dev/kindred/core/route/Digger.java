@@ -807,8 +807,10 @@ public final class Digger {
                 // 505 Echo, one stone under source water 25 deep, the climb for water turned "out from under the water"
                 // along its own level, 1,567 such goal lines, and filled its bucket 40 minutes later elsewhere. The water
                 // comes in once it is dug; the fill takes it as water in sight. Lava, sand and gravel as before.
-                if (wantsWaterOver && liquidNear(world, cell) && !body.blocked(cell) && !body.islandEdge(cell) && waterOnly(world, cell)
-                        && !falls(world, cell.up())) {
+                // Its head room only, the cell the climb digs first: the water over its own ceiling, as Echo's was. The
+                // caller opens it, fills from the water behind it, and puts a block of its own back (F-35g's own steps).
+                if (wantsWaterOver && cell.equals(feet.up(2)) && liquidNear(world, cell) && !body.blocked(cell) && !body.islandEdge(cell)
+                        && waterOnly(world, cell) && !falls(world, cell.up())) {
                     if (body.breakableNow(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + INTO_THE_WATER));
                     if (body.handClearable(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand" + INTO_THE_WATER));
                 }

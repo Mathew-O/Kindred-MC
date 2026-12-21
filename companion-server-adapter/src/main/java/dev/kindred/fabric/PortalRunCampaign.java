@@ -5344,25 +5344,44 @@ final class PortalRunCampaign {
         // blocks the way back walked it into that dig again, its dig went on, and the two undid each other at that scale,
         // 76 to 149 walks back a run of 505's replay against 6 to 9 on main (F-35o).
         retraceBarred = waterDug.stream().anyMatch(cell -> BlockPos.fromLong(cell).getSquaredDistance(lastFeet) <= 20 * 20);
-        // Water over its head on this climb is no reason to turn away (F-25c4dz): with an empty bucket, full air and half its
-        // health or more, its climb digs its step's own cell into it, as it would dig that cell anyway. It does not seek.
+        // Water over its own ceiling on this climb is no reason to turn away (F-25c4dz). With an empty bucket, a block of its
+        // own to put back, full air and half its health or more, the climb's own first step, its head room, is let through
+        // for the water over it; that step is then taken as F-35g takes the water it saw over its head: the ceiling opened,
+        // the bucket filled from the source behind it in plain sight, a block of its own put back, the tunnel let drain. It
+        // does not turn away; it does not seek: the cell is the climb's own, and nothing of the water is read before it is
+        // opened but the climb's own refusal of it. If that cannot be begun from here, the climb is as before.
         boolean emptyBucket = false;
         for (int slot = 0; slot < player.getInventory().size() && !emptyBucket; slot++) emptyBucket = player.getInventory().getStack(slot).isOf(Items.BUCKET);
-        digger.wantsWaterOver(WaterOverGuard.met(emptyBucket, player.getAir(), player.getMaxAir(), player.getHealth(), player.getMaxHealth()));
+        boolean guards = WaterOverGuard.met(emptyBucket, wayBlockSlot(player.getInventory()) >= 0, player.getAir(), player.getMaxAir(),
+                player.getHealth(), player.getMaxHealth());
+        digger.wantsWaterOver(guards);
         Optional<Task> up;
         try {
             up = wayUp(body, "Climb toward the surface for water");
         } finally {
-            retraceBarred = false;
             digger.wantsWaterOver(false);
         }
-        if (up.isPresent() && up.get().label().endsWith(dev.kindred.core.route.Digger.INTO_THE_WATER)
-                && waterOverSaidAt != lastFeet.asLong() && (waterOverSaidTick == Long.MIN_VALUE || lastTick - waterOverSaidTick >= 20)) {
-            waterOverSaidAt = lastFeet.asLong();
-            waterOverSaidTick = lastTick;
-            KindredMod.LOGGER.info("F-25c4dz: water over its head on the climb for water at {}: the cover broken for the fill ({}: {})",
-                    lastFeet.toShortString(), player.getName().getString(), up.get().label());
+        if (up.isPresent() && up.get().label().endsWith(dev.kindred.core.route.Digger.INTO_THE_WATER)) {
+            Optional<Task> open = openOverheadIf(body, true);
+            if (open.isPresent()) {
+                if (waterOverSaidAt != lastFeet.asLong() && (waterOverSaidTick == Long.MIN_VALUE || lastTick - waterOverSaidTick >= 20)) {
+                    waterOverSaidAt = lastFeet.asLong();
+                    waterOverSaidTick = lastTick;
+                    KindredMod.LOGGER.info("F-25c4dz: water over its head on the climb for water at {}: the cover broken for the fill ({}: {})",
+                            lastFeet.toShortString(), player.getName().getString(), open.get().label());
+                }
+                retraceBarred = false;
+                waterClimbTick = lastTick;
+                return open;
+            }
+            // Not begun from here (a mob in sight, not on its feet, its bucket with no room): the climb as before.
+            try {
+                up = wayUp(body, "Climb toward the surface for water");
+            } finally {
+                retraceBarred = false;
+            }
         }
+        retraceBarred = false;
         if (up.isPresent()) {
             waterClimbTick = lastTick;
             return up;
@@ -5376,8 +5395,10 @@ final class PortalRunCampaign {
         return Optional.empty();
     }
 
-    /** Where and when its marker was last said (F-25c4dz): once a place, at most once a second. */
-    private long waterOverSaidAt = Long.MIN_VALUE, waterOverSaidTick = Long.MIN_VALUE;
+    /** Where and when its marker was last said (F-25c4dz): once a place, at most once a second; and its seal's. */
+    private long waterOverSaidAt = Long.MIN_VALUE, waterOverSaidTick = Long.MIN_VALUE, waterOverSealSaid = Long.MIN_VALUE;
+    /** Whether the opening under way was the climb for water's own step (F-25c4dz), not water it saw (F-35g). */
+    private boolean overheadFromClimb;
 
     /** How near seen water keeps the water fetch from climbing away from it (F-35o). */
     static final int WATER_NEAR = 16;
@@ -7461,6 +7482,15 @@ final class PortalRunCampaign {
      * </ul>
      */
     private Optional<Task> waterOverhead(NativePlayerBody body) {
+        return openOverheadIf(body, false);
+    }
+
+    /**
+     * As {@link #waterOverhead}, or (F-25c4dz, {@code fromClimb}) for the climb for water's own first step, its head room,
+     * which the climb refused for water over it: there no sighting is asked, the water being the climb's own refusal of
+     * that cell, not something looked for. Every other condition as F-35g's.
+     */
+    private Optional<Task> openOverheadIf(NativePlayerBody body, boolean fromClimb) {
         if (overhead != null || reconcile != null) return Optional.empty();
         var player = body.entity();
         var world = player.getServerWorld();
@@ -7475,7 +7505,7 @@ final class PortalRunCampaign {
         if (knowledge.nearest(world, WorldKnowledge.Kind.WATER, feet, p -> eyeDistance(player, p) <= 4.0).isPresent()) return Optional.empty();
         boolean seen = knowledge.nearest(world, WorldKnowledge.Kind.WATER, ceiling, p -> p.getX() == ceiling.getX() && p.getZ() == ceiling.getZ()
                 && p.getY() > ceiling.getY() && p.getY() - ceiling.getY() <= OVERHEAD_DEPTH).isPresent();
-        if (!seen) return Optional.empty();
+        if (!seen && !fromClimb) return Optional.empty();
         var inventory = player.getInventory();
         int bucket = slotOf(body, Items.BUCKET);
         if (bucket < 0 || inventory.getStack(bucket).getCount() > 1 && inventory.getEmptySlot() < 0) return Optional.empty();
@@ -7492,7 +7522,8 @@ final class PortalRunCampaign {
         overheadOpenFailed = false;
         overheadLeft = null;
         overheadFault = null;
-        event("opens its ceiling at " + ceiling.toShortString() + " for the water it saw over it", false);
+        overheadFromClimb = fromClimb;
+        event("opens its ceiling at " + ceiling.toShortString() + (fromClimb ? " for the water over it on its climb for water" : " for the water it saw over it"), false);
         return Optional.of(openOverhead(ceiling));
     }
 
@@ -7550,6 +7581,11 @@ final class PortalRunCampaign {
                 if (overheadFault != null && overheadFault.startsWith("reseal")) return holdFor(overheadFault);
                 Optional<Task> seal = placeBlock(body, opening, OVERHEAD + ": reseal " + opening.toShortString());
                 return seal.isPresent() ? seal : holdFor("reseal of " + opening.toShortString() + " not possible from where it stands");
+            }
+            if (overheadFromClimb && (waterOverSealSaid == Long.MIN_VALUE || lastTick - waterOverSealSaid >= 20)) {
+                waterOverSealSaid = lastTick;
+                KindredMod.LOGGER.info("F-25c4dz: sealed its own opening at {} ({}: {})", opening.toShortString(), player.getName().getString(),
+                        overheadLeft == null ? "its bucket filled" : "its bucket empty, " + overheadLeft);
             }
             overhead = Overhead.DRAIN;
             overheadTick = lastTick;
