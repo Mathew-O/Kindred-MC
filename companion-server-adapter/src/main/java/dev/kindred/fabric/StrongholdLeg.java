@@ -1803,6 +1803,15 @@ final class StrongholdLeg {
         Direction own = Direction.fromHorizontal(Math.floorMod((int) player.getUuid().getMostSignificantBits(), 4));
         Direction best = null;
         double bestReach = -1;
+        // Over the lava sea last (F-25c6n5b): its view's rays pass through lava, so over the sea the view is longest, and
+        // each of e40c10's three Nether lava deaths fell from its own way made out over it. A heading over open lava it
+        // sees is taken only when no heading over ground is open; the best of the others otherwise.
+        java.util.Map<Direction, Integer> sea = new java.util.EnumMap<>(Direction.class);
+        if (nether(player)) {
+            for (Direction side : Direction.Type.HORIZONTAL) if (!skip.contains(side)) sea.put(side, seaSeen(player, side));
+        }
+        boolean land = sea.values().stream().anyMatch(n -> n < SEA_WIDE);
+        Direction seaBest = null;
         for (Direction side : Direction.Type.HORIZONTAL) {
             if (skip.contains(side)) continue;
             double reach = 0;
@@ -1817,12 +1826,64 @@ final class StrongholdLeg {
             // hundred blocks back along its own tunnel.
             BlockPos ahead = player.getBlockPos().offset(side, 32);
             if (explored.contains(net.minecraft.util.math.ChunkPos.toLong(ahead.getX() >> 4, ahead.getZ() >> 4))) reach *= 0.25;
+            if (land && sea.getOrDefault(side, 0) >= SEA_WIDE) {
+                if (seaBest == null || reach > bestReach + 1) seaBest = side;
+                continue;
+            }
             if (best == null || reach > bestReach + 1 || Math.abs(reach - bestReach) <= 1 && side == own) {
                 bestReach = reach;
                 best = side;
             }
         }
+        long now = campaign.lastTick();
+        if (!sea.isEmpty() && now - seaToldAt >= 20) {
+            if (land && seaBest != null) {
+                seaToldAt = now;
+                KindredMod.LOGGER.info("{} keeps off the lava sea: heading {} over {} columns of open lava (seen), takes {} (F-25c6n5b)",
+                        player.getName().getString(), seaBest.asString(), sea.get(seaBest), best == null ? own.asString() : best.asString());
+            } else if (!land) {
+                seaToldAt = now;
+                KindredMod.LOGGER.info("{} every heading over the lava sea ({}); makes its way over it (F-25c6n5b)", player.getName().getString(), sea);
+            }
+        }
         return best != null ? best : own;
+    }
+
+    /** F-25c6n5b: lava more than this far below its feet, seen, is the sea's; nearer is a shore. */
+    static final int SEA_DROP_MIN = 6;
+    /** F-25c6n5b: how far below its feet it looks for the sea. */
+    static final int SEA_DROP = 24;
+    /** F-25c6n5b: columns of seen open lava along a heading's 24 that make it a heading over the sea. */
+    static final int SEA_WIDE = 6;
+    private long seaToldAt = Long.MIN_VALUE / 2;
+
+    /**
+     * Columns toward {@code side}, out to 32, where, from its eye, it sees lava more than {@link #SEA_DROP_MIN} and at most
+     * {@link #SEA_DROP} below its feet with nothing solid on the way (F-25c6n5b). A sight line that meets rock first
+     * counts nothing: unseen is unknown, not ground and not sea.
+     */
+    private int seaSeen(ServerPlayerEntity player, Direction side) {
+        var world = player.getServerWorld();
+        var eye = player.getEyePos();
+        BlockPos feet = player.getBlockPos();
+        java.util.Set<Long> columns = new java.util.HashSet<>();
+        // One sight line a column, down past the shore's depth toward it and on (three times as far): from back on a ledge
+        // the nearer lines meet its own rim, and the sea is seen where the lines clear it, as a player sees it.
+        for (int ahead = 2; ahead <= 24; ahead++) {
+            BlockPos column = feet.offset(side, ahead);
+            var toward = new net.minecraft.util.math.Vec3d(column.getX() + 0.5, feet.getY() - SEA_DROP_MIN - 1, column.getZ() + 0.5);
+            var end = eye.add(toward.subtract(eye).multiply(3));
+            var hit = world.raycast(new net.minecraft.world.RaycastContext(eye, end, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                    net.minecraft.world.RaycastContext.FluidHandling.ANY, player));
+            if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) continue;
+            BlockPos at = hit.getBlockPos();
+            int below = feet.getY() - at.getY();
+            int out = Math.abs((at.getX() - feet.getX()) * side.getOffsetX() + (at.getZ() - feet.getZ()) * side.getOffsetZ());
+            if (below > SEA_DROP_MIN && below <= SEA_DROP && out <= 32 && world.getFluidState(at).isIn(net.minecraft.registry.tag.FluidTags.LAVA)) {
+                columns.add(net.minecraft.util.math.ChunkPos.toLong(at.getX(), at.getZ()));
+            }
+        }
+        return columns.size();
     }
 
     private static long cell(BlockPos pos) {
