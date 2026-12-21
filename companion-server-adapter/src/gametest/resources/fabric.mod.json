@@ -71,6 +71,7 @@
       "dev.kindred.fabric.NativeBackOffFlipGameTests",
       "dev.kindred.fabric.NativeStruckBackOffGameTests",
       "dev.kindred.fabric.NativeWayOffGameTests",
+      "dev.kindred.fabric.NativeKnockbackLavaGameTests",
       "dev.kindred.fabric.NativeFightLogGameTests",
       "dev.kindred.fabric.NativeFloodedShaftGameTests",
       "dev.kindred.fabric.NativeLessonsGameTests",

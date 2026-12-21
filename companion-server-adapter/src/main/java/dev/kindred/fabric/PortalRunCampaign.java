@@ -8739,8 +8739,14 @@ final class PortalRunCampaign {
         String name = Registries.ENTITY_TYPE.getId(hunters.getFirst().getType()).getPath();
         // Back the way it came first, ground it knows it can walk: straight away from the mobs led live run 59 down
         // into a dark cave beyond its staircase, onto a creeper.
+        // Melee hunters only, one already within three: a way off that ends by lava it sees is not taken. Its blow, at the end
+        // of the walk, puts the player in: on the tunnel's fixture main's back-offs all ended a cell from the lava, and the
+        // zombie's next blow put it in 6 runs in 10 (F-25c6h1). It is fought where it stands instead, as with no way off.
+        boolean meleeClose = hunters.stream().allMatch(Threats::melee)
+                && hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE);
         Optional<BlockPos> back = trailAwayFrom(hunters);
         if (back.isPresent()) {
+            if (meleeClose && lavaSeenBy(player, back.get(), name)) return Optional.empty();
             return Optional.of(new Task("native_goto", coords(back.get(), Map.of("range", "1", "partial", "true", "sprint", "true")),
                     "Back off from " + name + " the way it came"));
         }
@@ -8750,8 +8756,58 @@ final class PortalRunCampaign {
         boolean turned = wayOffTurned;
         away = away.multiply(turned ? TURNED_REACH : 10);
         BlockPos target = BlockPos.ofFloored(player.getX() + away.x, player.getY(), player.getZ() + away.z);
+        if (meleeClose && lavaSeenBy(player, target, name)) return Optional.empty();
         // At a sprint: walking, a zombie keeps pace and strikes the player's back all the way.
         return Optional.of(new Task("native_goto", coords(target, Map.of("range", turned ? "1" : "3", "partial", "true", "sprint", "true")), "Back off from " + name));
+    }
+
+    /** A melee hunter this near makes a back-off toward seen lava a fight instead (F-25c6h1). */
+    static final double MELEE_CLOSE = 3.0;
+    /** How near the way off, or its end, lava the player sees withholds it (F-25c6h1). */
+    static final int LAVA_BY_WAY = 2;
+    /** When F-25c6h1's line was last said, so it is said once a spell. */
+    private long lavaWayToldAt = Long.MIN_VALUE / 2;
+
+    /** How far a back-off's route is planned to look for seen lava along it (F-25c6h1), in nodes. */
+    static final int LAVA_WAY_NODES = 1500;
+
+    /**
+     * Lava the player sees within {@link #LAVA_BY_WAY} across of the route a back-off's walk to {@code end} would take (as
+     * the walk plans it, partial), at each step's level or up to two below: a cell of lava whose top is open, with a clear
+     * line from its eyes to a point on that top, as a player sees a lava surface. Lava behind a block is never read as
+     * seen. The straight way off in a tunnel points into its wall, and the walk then goes along the tunnel: on the tunnel's
+     * fixture toward the lava. Says so once a spell (F-25c6h1).
+     */
+    private boolean lavaSeenBy(ServerPlayerEntity player, BlockPos end, String name) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        Vec3d eye = player.getEyePos();
+        var route = new NativeNavigator(world).find(feet, end, cell -> cell.getSquaredDistance(end) <= 9, LAVA_WAY_NODES, 24);
+        var steps = new java.util.ArrayList<BlockPos>(route.nodes());
+        if (steps.isEmpty()) steps.add(feet);
+        var looked = new java.util.HashSet<Long>();
+        for (BlockPos step : steps) {
+            for (BlockPos cell : BlockPos.iterate(step.add(-LAVA_BY_WAY, -2, -LAVA_BY_WAY), step.add(LAVA_BY_WAY, 0, LAVA_BY_WAY))) {
+                if (!looked.add(cell.asLong()) || !world.isChunkLoaded(cell) || !world.getFluidState(cell).isIn(FluidTags.LAVA)) continue;
+                BlockPos above = cell.up();
+                if (!world.getBlockState(above).getCollisionShape(world, above).isEmpty()) continue;
+                boolean seen = false;
+                for (double ox : new double[]{0, 0.3, -0.3}) for (double oz : new double[]{0, 0.3, -0.3}) {
+                    if (seen) break;
+                    Vec3d surface = new Vec3d(cell.getX() + 0.5 + ox, cell.getY() + 0.85, cell.getZ() + 0.5 + oz);
+                    seen = world.raycast(new net.minecraft.world.RaycastContext(eye, surface, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                            net.minecraft.world.RaycastContext.FluidHandling.NONE, player)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+                }
+                if (!seen) continue;
+                if (lastTick - lavaWayToldAt > 200) {
+                    KindredMod.LOGGER.info("{} does not back off from {} toward the lava it sees at {} (its way off, {} steps, passes within {} of it); fights it where it stands (F-25c6h1)",
+                            player.getName().getString(), name, cell.toShortString(), steps.size(), LAVA_BY_WAY);
+                }
+                lavaWayToldAt = lastTick;
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
