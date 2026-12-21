@@ -55,9 +55,10 @@ position.
 The fixture is STAGED, and says so in its javadoc.
 
 **The scene:**
-- A flat field, 25 by 25: grass over six of dirt over stone, open to the sky. The night is held at 18000.
+- A flat field, 41 by 41: grass over five of dirt over stone, open to the sky. The night is held at 18000, the
+  difficulty normal.
 - The player at its middle as if just woken: inventory empty, no armour, no off-hand, health 20, food 20. The dragon
-  goal is started, so its stage is Wood, as in the census.
+  End goal (find the End portal) is started, so its stage is Wood, as in the census.
 - At tick 40 after the goal starts, two zombies and a skeleton are spawned 14 blocks off, on three sides, AI on and
   persistent, each set to target the player.
 
@@ -78,6 +79,12 @@ NativeKitBeforeNight, NativeWakeAtBed, NativeFactionShelter. All their required 
 
 **Corpus gate:** the usual death bar (#630). The marker line for where the change acts:
 "F-25c4di1h: woken with nothing in the open, a mob coming: holes up in its own column at …".
+
+**Changed before any counted run** (a staging fix, not the pass rule):
+- The field is 41 by 41, not 25: at 25 the mobs, 14 off, would have stood off it. The ground is grass over five of dirt.
+- The goal is the End goal, not the dragon goal. The test server refuses the dragon goal ("The dragon fight is off on
+  this server"), so the first main run failed at "Goal accepted", before the scene. That run was stopped and is not
+  counted. From scratch both goals' stage is Wood.
 
 ## Results
 

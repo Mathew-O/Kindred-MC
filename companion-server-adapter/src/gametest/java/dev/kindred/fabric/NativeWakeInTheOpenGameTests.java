@@ -39,7 +39,7 @@ public final class NativeWakeInTheOpenGameTests implements FabricGameTest {
      * was in reach ("A hostile mob is attacking; fight back first"), backed off out of what it had dug, and was dead within
      * 72 s and then 27 s. STAGED: a 41 by 41 field of grass over five of dirt over stone, open to the sky, the night held at
      * 18000 and the difficulty normal; the player at its middle as if just woken, its inventory empty, no armour, health
-     * 20, food 20, the dragon goal started. 40 ticks after the goal starts, two zombies and a skeleton are set down 14 off
+     * 20, food 20, the End goal (find the End portal) started. 40 ticks after the goal starts, two zombies and a skeleton are set down 14 off
      * on three sides, their own AI on, persistent, their target kept on the player. The staging check: within 200 ticks of
      * their coming one of them is within 8 of the player and after it, or the run fails "STAGING" and counts neither way.
      * Passes when the player is alive 4,000 ticks after they came; fails on its death.
@@ -69,7 +69,7 @@ public final class NativeWakeInTheOpenGameTests implements FabricGameTest {
                         if (goalTicks[0] >= 0) goalTicks[0]++;
                         for (var mob : mobs) if (mob.isAlive() && woken[0].isAlive()) mob.setTarget(woken[0]);
                     });
-                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.DRAGON) == 1, "Goal accepted");
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                     goalTicks[0] = 0;
                 })
                 .createAndAdd(() -> context.assertTrue(goalTicks[0] >= 40, "40 ticks into the goal"))
