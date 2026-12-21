@@ -117,3 +117,18 @@ run 16 died. A zombie came into the pit's top before the cap went on, and the ca
 block" with dirt in hand while the zombie hit it from inside the pit. Health was 11 at 200 ticks, then it died, 267 ticks
 after the mobs came. Fixed with the tightening: with a mob in reach or in the pit's top, the pit gives way to the fight.
 No "Goal made no progress" line appears in any of the 20 runs.
+
+### Not counted: the branch at `d9650ef6` ×20: 20 pass, but the end condition never ran
+
+All 20 passed at health 20 with 0 spells, but "ends its hole-up" appeared in none. Once capped, the pit counts as
+underground, and main's underground hole-up took over (with its "dig away from the skeleton" churn, 4 to 7 times a run,
+each cell sealed again), so the end check never ran. Not counted, as the lead's end condition was not in effect.
+
+**Fixed after, before the counted runs:**
+- The pit owns the hole-up, capped or not, until its end. Ended, its column is its night's shelter, and the underground
+  hole-up is not taken up there again until a hostile is seen within 16.
+- The cap waits until it has landed and its head is clear of the cap's cell. A trial run's cap was "obstructed" under a
+  second after the pit began, long before any mob 14 off could be there. This fits its own falling body being in the way;
+  run 16 of the first set failed the same way. With a block in hand and the cap still refused, it logs why and the plan
+  goes on, rather than waiting.
+- The give-up for taking too long applies only before the cap.

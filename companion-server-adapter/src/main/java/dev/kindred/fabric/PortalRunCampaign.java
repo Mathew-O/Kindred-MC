@@ -11292,10 +11292,14 @@ final class PortalRunCampaign {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        if (!underground(player)) {
-            holedUpSince = -1;
-            return pitInTheOpen(body);
+        // Its own pit in the open (F-25c4di1h), capped or not, is its hole-up until that ends; ended, the pit is its night's
+        // shelter, and the hole-up below ground is not taken up again there until a hostile is seen.
+        if (pitTop != null || !underground(player)) {
+            if (!underground(player)) holedUpSince = -1;
+            Optional<Task> pit = pitInTheOpen(body);
+            if (pit.isPresent() || !underground(player) || pitTop != null) return pit;
         }
+        if (inEndedPit(player)) return Optional.empty();
         // Hurt with nothing to eat and too hungry to heal, waiting heals nothing: by day it climbs out for food instead
         // (live run 70 waited behind its wall for sixteen minutes at four health); and no wait lasts for ever.
         boolean dark = world.isNight() && world.getDimension().hasSkyLight();
@@ -11405,7 +11409,9 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         if (world.getRegistryKey() != net.minecraft.world.World.OVERWORLD || !night(world)) {
+            if (pitTop != null) KindredMod.LOGGER.info("F-25c4di1h: {} ends its hole-up at {}: day", player.getName().getString(), feet.toShortString());
             pitTop = null;
+            pitEnded = null;
             return Optional.empty();
         }
         // Its hole-up ends once no hostile has been seen within 16 for a while, by sight only (the lead's ruling): its pit
@@ -11414,6 +11420,7 @@ final class PortalRunCampaign {
         if (pitTop != null && lastTick - pitSeen > PIT_UNSEEN) {
             KindredMod.LOGGER.info("F-25c4di1h: {} ends its hole-up at {}: no hostile seen within 16 for {} ticks", player.getName().getString(),
                     feet.toShortString(), PIT_UNSEEN);
+            pitEnded = pitTop;
             pitTop = null;
             pitGivenUpUntil = lastTick + PIT_LIMIT;
             return Optional.empty();
@@ -11421,7 +11428,8 @@ final class PortalRunCampaign {
         if (pitTop != null) {
             int depth = pitTop.getY() - feet.getY();
             boolean inColumn = feet.getX() == pitTop.getX() && feet.getZ() == pitTop.getZ() && depth >= 0 && depth <= PIT_DEPTH;
-            if (!inColumn || lastTick - pitSince > PIT_LIMIT) {
+            boolean capped = inColumn && depth == PIT_DEPTH && !passable(world, feet.up(2));
+            if (!inColumn || !capped && lastTick - pitSince > PIT_LIMIT) {
                 KindredMod.LOGGER.info("{} gives up its pit at {}: {} (F-25c4di1h)", player.getName().getString(), pitTop.toShortString(),
                         inColumn ? "too long" : "out of its column at " + feet.toShortString());
                 pitTop = null;
@@ -11430,16 +11438,7 @@ final class PortalRunCampaign {
             }
         }
         if (pitTop == null) {
-            if (lastTick < pitGivenUpUntil || !bareHanded(player) || wayBlockSlot(player.getInventory()) >= 0) return Optional.empty();
-            if (!player.isOnGround() || !world.getFluidState(feet).isEmpty() || !world.isSkyVisible(feet.up())) return Optional.empty();
-            if (!hostileAfterWithin(player, 16) || onFootInReach(player) != null) return Optional.empty();
-            for (int d = 1; d <= PIT_DEPTH; d++) {
-                BlockPos cell = feet.down(d);
-                if (!PIT_GROUND.contains(world.getBlockState(cell).getBlock()) || liquidNear(world, cell) || blocked(cell) || !mayWork(player, cell)) {
-                    return Optional.empty();
-                }
-            }
-            if (passable(world, feet.down(PIT_DEPTH + 1))) return Optional.empty();
+            if (!pitWanted(player)) return Optional.empty();
             pitTop = feet.toImmutable();
             pitSince = lastTick;
             pitSeen = lastTick;
@@ -11460,10 +11459,23 @@ final class PortalRunCampaign {
                     "Hole up: dig down at " + below.toShortString()));
         }
         BlockPos cap = feet.up(2);
-        if (!passable(world, cap)) return Optional.empty(); // Capped: the night's own shelter from here.
+        // Capped: it waits in its pit until its hole-up ends.
+        if (!passable(world, cap)) return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Hole up: wait in its pit"));
+        // Landed, its head clear of the cap's cell: capped while still dropping in, its own body was in the way ("obstructed").
+        if (!player.isOnGround() || player.getBoundingBox().maxY > cap.getY()) {
+            return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Hole up: down into its pit"));
+        }
         Optional<Task> place = placeBlock(body, cap, "Hole up: cap its pit at " + cap.toShortString());
-        // Its dug block not picked up yet: a moment for it to come to hand.
-        return place.isPresent() ? place : Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Hole up: wait for its block"));
+        if (place.isPresent()) return place;
+        // Its dug block not picked up yet: a moment for it to come to hand. With a block and the cap still refused, it is
+        // not waited on there: the plan goes on as before (an uncounted run waited so with dirt in hand and was killed).
+        if (wayBlockSlot(player.getInventory()) < 0) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Hole up: wait for its block"));
+        if (lastTick - pitCapRefusedSaid > 100) {
+            pitCapRefusedSaid = lastTick;
+            KindredMod.LOGGER.info("F-25c4di1h: {} cannot cap its pit at {} (set aside {}, reach {}): the plan goes on", player.getName().getString(),
+                    cap.toShortString(), blocked(cap), String.format(java.util.Locale.ROOT, "%.1f", eyeDistance(player, cap)));
+        }
+        return Optional.empty();
     }
 
     /** How deep its pit in the open goes: the cap's cell, the ground's top, then has ground on every side to set it against. */
@@ -11475,9 +11487,42 @@ final class PortalRunCampaign {
             net.minecraft.block.Blocks.COARSE_DIRT, net.minecraft.block.Blocks.PODZOL, net.minecraft.block.Blocks.MYCELIUM);
     /** Where its pit in the open began (its feet then); null when it has none. */
     private BlockPos pitTop;
-    private long pitSince, pitSeen, pitGivenUpUntil = Long.MIN_VALUE;
+    private long pitSince, pitSeen, pitGivenUpUntil = Long.MIN_VALUE, pitCapRefusedSaid = Long.MIN_VALUE / 2;
     /** How long with no hostile seen within 16 before its hole-up in the open ends (the lead's ruling). */
     static final long PIT_UNSEEN = 200;
+
+    /**
+     * Whether a pit in the open would be begun where it stands now (F-25c4di1h): the Overworld at night, under the sky on its
+     * feet, no weapon, armour or block, a hostile after it within 16 and none in reach, and three of soft ground under it
+     * with ground below them.
+     */
+    private boolean pitWanted(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        if (pitTop != null || underground(player) || world.getRegistryKey() != net.minecraft.world.World.OVERWORLD || !night(world)) return false;
+        if (lastTick < pitGivenUpUntil || !bareHanded(player) || wayBlockSlot(player.getInventory()) >= 0) return false;
+        if (!player.isOnGround() || !world.getFluidState(feet).isEmpty() || !world.isSkyVisible(feet.up())) return false;
+        if (!hostileAfterWithin(player, 16) || onFootInReach(player) != null) return false;
+        for (int d = 1; d <= PIT_DEPTH; d++) {
+            BlockPos cell = feet.down(d);
+            if (!PIT_GROUND.contains(world.getBlockState(cell).getBlock()) || liquidNear(world, cell) || blocked(cell) || !mayWork(player, cell)) return false;
+        }
+        return !passable(world, feet.down(PIT_DEPTH + 1));
+    }
+
+    /** Where its last hole-up in the open ended, tonight; null when none. */
+    private BlockPos pitEnded;
+
+    /** In the column of a pit whose hole-up ended tonight, with no hostile seen within 16. */
+    private boolean inEndedPit(ServerPlayerEntity player) {
+        if (pitEnded == null) return false;
+        BlockPos feet = player.getBlockPos();
+        if (!night(player.getServerWorld()) || feet.getX() != pitEnded.getX() || feet.getZ() != pitEnded.getZ()) {
+            pitEnded = null;
+            return false;
+        }
+        return !hostileSeenWithin(player, 16);
+    }
 
     /** No sword or axe carried, and no armour worn. */
     private static boolean bareHanded(ServerPlayerEntity player) {
