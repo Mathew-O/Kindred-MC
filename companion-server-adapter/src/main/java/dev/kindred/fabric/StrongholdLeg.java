@@ -507,6 +507,13 @@ final class StrongholdLeg {
                 : stage == StrongholdRunPlanner.Stage.PROVISION ? Objective.END_FIGHT : null;
         refused.setLength(0);
         var steps = StrongholdRunPlanner.plan(s, provisions);
+        // The enderman fight held off in a hurt spell (F-25c6k3i): said at most once a second, by the game's tick.
+        if (s.hurt() && s.endermanSeen() && s.enderPearls() + s.eyes() < StrongholdRunPlanner.PEARLS_TARGET && s.swordTier() >= 2
+                && campaign.lastTick() - hurtEndermanToldAt >= 20) {
+            hurtEndermanToldAt = campaign.lastTick();
+            KindredMod.LOGGER.info("F-25c6k3i: {} badly hurt ({} health), the enderman in sight not fought: {}", player.getName().getString(),
+                    String.format(Locale.ROOT, "%.1f", player.getHealth()), steps.isEmpty() ? "nothing else" : steps.getFirst().why());
+        }
         // Its descent to the portal is the portal step's alone (the lead's review of F-25c6k): a stage with no such step ends
         // it, and another step given out ahead of it (a hunt, a fight, a follow-up) ends it once given. The campaign put the
         // heading back before this pass, so no such step digs along the descent's.
@@ -1023,6 +1030,9 @@ final class StrongholdLeg {
         return clear;
     }
 
+    /** When the enderman fight held off in a hurt spell was last said (F-25c6k3i). */
+    private long hurtEndermanToldAt = Long.MIN_VALUE / 2;
+
     /** Its step out of the portal it came through has been told, once a stay in it (F-25c6k3i). */
     private boolean steppedOutLogged;
 
@@ -1054,7 +1064,7 @@ final class StrongholdLeg {
                     if (world.getBlockState(out).isOf(Blocks.NETHER_PORTAL) || !navigator.standable(out)) continue;
                     if (!steppedOutLogged) {
                         steppedOutLogged = true;
-                        KindredMod.LOGGER.info("{} steps out of the portal it came through to cross back: its cooldown holds it in place (F-25c6k3i)",
+                        KindredMod.LOGGER.info("F-25c6k3i: {} steps out of the portal it came through to cross back: its cooldown holds it in place",
                                 player.getName().getString());
                     }
                     headway = new Headway("in the portal", feet.toImmutable(), 0, "in the portal, stepping out to cross back");
