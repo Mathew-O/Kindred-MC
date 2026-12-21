@@ -13,12 +13,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        side: [base, change]
-        round: [1, 2, 3]
+        side: [change]
+        round: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'base' && 'b12e04f32b4f101118f29f09736bee0ae38e3a97' || '25f490d82793ea01cb333cbdaf9cae546f95381e' }}
+          ref: ${{ matrix.side == 'base' && 'b12e04f32b4f101118f29f09736bee0ae38e3a97' || '4d878a35c3a1f41c50e96bef4e1140f06f8619ec' }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -39,7 +39,8 @@ jobs:
           bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run.log 2>&1 || true
           cp companion-server-adapter/build/gametest-results.xml out/ 2>/dev/null || true
           grep -a "GAME TESTS COMPLETE\|required tests\? failed\|required tests passed\|^\S* *\[.*\] (Minecraft)    - " out/run.log | tee out/summary.txt
-          echo "q markers: $(grep -a -c 'with no pickaxe in the Overworld' out/run.log); q1: $(grep -a -c 'F-25c6q1: walk into the portal' out/run.log); q2: $(grep -a -c 'F-25c6q2: below its own rim' out/run.log); q2 forgot: $(grep -a -c 'F-25c6q2: refusals from inside' out/run.log); q3: $(grep -a -c 'F-25c6q3: its table carried' out/run.log)" | tee -a out/summary.txt
+          echo "q markers: $(grep -a -c 'with no pickaxe in the Overworld' out/run.log); q1: $(grep -a -c 'F-25c6q1: walk into the portal' out/run.log); q2: $(grep -a -c 'F-25c6q2: below its own rim' out/run.log); q2 forgot: $(grep -a -c 'F-25c6q2: refusals from inside' out/run.log); q3: $(grep -a -c 'F-25c6q3: its table carried' out/run.log)"; grep -a "Respawned F-25c6q5 (diagnostic)" out/run.log | sed 's/^.*(Kindred) //' | tee -a out/summary.txt; echo " | tee -a out/summary.txt
+          grep -a "F-25c6q5 (diagnostic)" out/run.log | sed 's/^.*(Kindred) //' | tee -a out/summary.txt || true
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
           gzip -f out/run.log
       - if: always()
