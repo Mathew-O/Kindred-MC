@@ -112,7 +112,7 @@ public final class NativeCastMouldFaceGameTests implements FabricGameTest {
                     var inventory = player.getInventory();
                     inventory.clear();
                     for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND) player.equipStack(slot, ItemStack.EMPTY);
-                    // The cast route's kit, its lava refilled and a bucket of water.
+                    // The cast route's kit, its lava filled and a bucket of water.
                     inventory.setStack(0, new ItemStack(Items.IRON_PICKAXE));
                     inventory.setStack(1, new ItemStack(Items.STONE_SWORD));
                     inventory.setStack(2, new ItemStack(Items.BREAD, 8));
@@ -123,6 +123,8 @@ public final class NativeCastMouldFaceGameTests implements FabricGameTest {
                     inventory.setStack(7, new ItemStack(Items.IRON_CHESTPLATE));
                     inventory.setStack(8, new ItemStack(Items.IRON_INGOT, 3));
                     inventory.setStack(9, new ItemStack(Items.FLINT));
+                    // Two casts to the cell the test looks at: a second bucket of lava, STAGED (no lava in the scene to refill from).
+                    inventory.setStack(10, new ItemStack(Items.LAVA_BUCKET));
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
                 })
