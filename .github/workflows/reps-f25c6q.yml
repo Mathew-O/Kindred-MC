@@ -1,4 +1,4 @@
-# Throwaway (F-25c6q): NativeRimClimbGameTests alone x10 fresh on the fixture over main (eed4fac9) and on the fix
+# Throwaway (F-25c6q): NativeRearmAfterDeathGameTests alone x10 fresh on the fixture over main (eed4fac9) and on the fix
 # (068c607d), five runs a job. Runs on a push to this branch only; the branch is never merged.
 name: F-25c6q2 reps
 on:
@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 05fdaba33b278bffac33d1b829d7738e9ba4d1b6
+          ref: bc5d42826373881d29a98b7ad771bd59a57ef863
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -40,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'main' && 'd48fc289fb744a4d24933be99ab76e8d950c1594' || '05fdaba33b278bffac33d1b829d7738e9ba4d1b6' }}
+          ref: ${{ matrix.side == 'main' && 'd48fc289fb744a4d24933be99ab76e8d950c1594' || 'bc5d42826373881d29a98b7ad771bd59a57ef863' }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -52,7 +52,7 @@ jobs:
           python3 - <<'PY'
           import json
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
-          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeRimClimbGameTests']; json.dump(d,open(p,'w'),indent=2)
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeRearmAfterDeathGameTests']; json.dump(d,open(p,'w'),indent=2)
           PY
           mkdir -p out
           for i in $(seq 1 5); do
