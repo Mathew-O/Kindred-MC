@@ -194,8 +194,10 @@ public final class NativeWaterBoxGameTests implements FabricGameTest {
                         }
                     }
                     String tail = seen.length() > 1200 ? "..." + seen.substring(seen.length() - 1200) : seen.toString();
-                    context.assertTrue(resealedAt[0] < 0 && watched[0] <= BUDGET || resealedAt[0] >= 0 && (onAt[0] >= 0 || watched[0] - resealedAt[0] > AFTER_RESEAL),
-                            "Filled and resealed within " + BUDGET + ", then on within " + AFTER_RESEAL + ": " + tail);
+                    // Watched until it is on its way after its reseal, or past either limit.
+                    context.assertTrue(onAt[0] >= 0 || resealedAt[0] < 0 && watched[0] > BUDGET
+                                    || resealedAt[0] >= 0 && watched[0] - resealedAt[0] > AFTER_RESEAL,
+                            "Watching: filled and resealed within " + BUDGET + ", then on within " + AFTER_RESEAL + ": " + tail);
                 })
                 .createAndAdd(() -> {
                     String tail = seen.length() > 1200 ? "..." + seen.substring(seen.length() - 1200) : seen.toString();
