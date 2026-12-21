@@ -5633,16 +5633,23 @@ final class PortalRunCampaign {
         int feetY = player.getBlockY();
         return pos -> {
             long start = System.nanoTime();
-            boolean takes = dev.kindred.core.survival.StairMining.takes(pos.getY(), feetY);
+            boolean stepOver = open(world, pos.up()) && open(world, pos.up(2));
+            boolean takes = dev.kindred.core.survival.StairMining.takes(pos.getY(), feetY, stepOver);
             wayUpPassNanos += System.nanoTime() - start;
             long now = world.getTime();
             if (!takes && now - wayUpSaid >= 20) {
                 wayUpSaid = now;
-                KindredMod.LOGGER.info("{} F-25c6q5: not breaking {}: below its feet at {}; down only by its stair", player.getName().getString(),
-                        pos.toShortString(), player.getBlockPos().toShortString());
+                KindredMod.LOGGER.info("{} F-25c6q5: not breaking {}: {} its feet at {}; down only by its stair", player.getName().getString(),
+                        pos.toShortString(), pos.getY() < feetY ? "below" : "a step's floor level with", player.getBlockPos().toShortString());
             }
             return takes;
         };
+    }
+
+    /** Nothing solid nor fluid there: room for feet or a head. */
+    private static boolean open(net.minecraft.server.world.ServerWorld world, BlockPos pos) {
+        BlockState state = world.getBlockState(pos);
+        return !state.blocksMovement() && state.getFluidState().isEmpty();
     }
 
     /** One gather pass's way-up cost kept; every hundredth pass, the last 512's p50, p90 and max said. */

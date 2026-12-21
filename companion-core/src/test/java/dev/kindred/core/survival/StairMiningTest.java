@@ -14,14 +14,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class StairMiningTest {
     @Test
     void aBlockBelowItsFeetIsNeverTaken() {
-        assertFalse(StairMining.takes(9, 10));
-        assertFalse(StairMining.takes(-48, -47));
+        assertFalse(StairMining.takes(9, 10, false));
+        assertFalse(StairMining.takes(-48, -47, true));
     }
 
     @Test
     void levelWithItsFeetAndHeadIsTaken() {
-        assertTrue(StairMining.takes(10, 10), "its feet's level");
-        assertTrue(StairMining.takes(11, 10), "its head's level");
+        assertTrue(StairMining.takes(10, 10, false), "its feet's level");
+        assertTrue(StairMining.takes(11, 10, false), "its head's level");
+    }
+
+    @Test
+    void theFloorOfItsStairsStepAboveIsNeverTaken() {
+        // At the stair's foot, the block behind it level with its feet, open over it: the floor of the step it came down by.
+        assertFalse(StairMining.takes(0, 0, true));
+        // Level with its head, open over it: the floor of the step two up its stair.
+        assertFalse(StairMining.takes(1, 0, true));
+        // Over its head, open over it: the floor of a step higher up its stair, or of the surface at its top.
+        assertFalse(StairMining.takes(2, 0, true));
+        // Over its head with rock over it: taken.
+        assertTrue(StairMining.takes(2, 0, false));
     }
 
     /** Solid to y 2, air over; the cells in {@code air} cut. */
@@ -44,10 +56,14 @@ class StairMiningTest {
         }
         assertTrue(Rim.wayOut(new Cell(3, 0, 0), ground(air)), "its stair, its way up");
         // On the bottom step it takes the stone level with its feet and head on either side, and ahead: all at y >= 0.
-        for (int[] c : new int[][] {{3, 0, 1}, {3, 1, 1}, {3, 0, -1}, {3, 1, -1}, {4, 0, 0}, {4, 1, 0}}) {
-            assertTrue(StairMining.takes(c[1], 0));
+        var g = ground(air);
+        for (int[] c : new int[][] {{3, 1, 1}, {3, 0, 1}, {3, 1, -1}, {3, 0, -1}, {4, 1, 0}, {4, 0, 0}}) {
+            boolean stepOver = !g.wall(c[0], c[1] + 1, c[2]) && !g.wall(c[0], c[1] + 2, c[2]);
+            assertTrue(StairMining.takes(c[1], 0, stepOver), "taken: " + c[0] + "," + c[1] + "," + c[2]);
             air.add(new Cell(c[0], c[1], c[2]).asLong());
         }
+        // And the step it came down by, behind it: its floor (x 2, y 0) level with its feet, open over it, refused.
+        assertFalse(StairMining.takes(0, 0, !g.wall(2, 1, 0) && !g.wall(2, 2, 0)), "the stair's step above");
         assertTrue(Rim.wayOut(new Cell(3, 0, 0), ground(air)), "the stair still its way up");
         assertTrue(Rim.wayOut(new Cell(4, 0, 0), ground(air)), "and from the pocket it opened ahead");
     }
