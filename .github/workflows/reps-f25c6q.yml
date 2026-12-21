@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9be4cfe9cf4caea26ac38c048ee9651ec02c8894
+          ref: 21e441c4440d3803b59b39f3946065b25fb1d513
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -40,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'main' && 'fc9555b61486ff50454e13b4001eebfcf836b884' || '9be4cfe9cf4caea26ac38c048ee9651ec02c8894' }}
+          ref: ${{ matrix.side == 'main' && 'fc9555b61486ff50454e13b4001eebfcf836b884' || '21e441c4440d3803b59b39f3946065b25fb1d513' }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -61,7 +61,7 @@ jobs:
             cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
             if grep -aq "All [0-9]* required tests passed" out/run-$i.log; then r=pass
             elif grep -aqE "required tests? failed" out/run-$i.log; then r=fail; elif grep -aq "BUILD FAILED" out/run-$i.log; then r=build-failed; else r=none; fi
-            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r markers=$(grep -a -c 'F-25c4ed:' out/run-$i.log) refused=$(grep -a -c 'No walkable route toward' out/run-$i.log)" | tee -a out/summary.txt
+            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r markers=$(grep -a -c 'F-25c4ed:' out/run-$i.log) steps=$(grep -a -c 'F-25c4ed: steps to the middle' out/run-$i.log) refused=$(grep -a -c 'No walkable route toward' out/run-$i.log)" | tee -a out/summary.txt
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
