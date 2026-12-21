@@ -1513,7 +1513,7 @@ final class PlayerRuntime {
         halt(entry, Actor.console(), reason);
         // A body taken out of the game leaves its match as any player who leaves does.
         if (entry.nativeBody != null && entry.nativeBody.entity() != null) matches.departed(entry.nativeBody.entity().getUuid()).ifPresent(this::announce);
-        if (entry.nativeBody != null) entry.nativeBody.disconnect();
+        if (entry.nativeBody != null) entry.nativeBody.disconnect("detached: " + reason);
         socials.discard(entry.data.id());
         entry.data = entry.snapshot();
         entry.nativeBody = null;
@@ -3395,7 +3395,7 @@ final class PlayerRuntime {
      * E-71f: one tick of hearing. Lava and water by the client's own rule into its body's earshot (when the ambience is on),
      * then everything heard
      * since the last tick drained into what it has heard lately, as immutable kind, bearing and band. Cleared on a stop.
-     * Nothing in its decisions reads it yet; the reactions are E-71f's gated slice.
+     * Its goal is told what it heard each tick (E-71f1a: a creeper's fuse heard near, with none in sight, is run from).
      */
     private void listen(Entry entry, long tick) {
         var body = entry.nativeBody;
@@ -3406,10 +3406,13 @@ final class PlayerRuntime {
             return;
         }
         if (hearingAmbienceOn) entry.ambience.listen(body.entity(), tick, body::hearAmbient);
-        for (var sound : body.drainHeard()) {
+        var drained = body.drainHeard();
+        for (var sound : drained) {
             entry.heardLately.addLast(sound);
             while (entry.heardLately.size() > dev.kindred.core.hearing.Earshot.CAPACITY) entry.heardLately.removeFirst();
         }
+        // E-71f1a: its goal is told what it heard this tick, with the way it faced as it heard it.
+        if (!drained.isEmpty() && entry.campaign != null) entry.campaign.heard(body.entity(), drained, tick);
     }
 
     /** A fixture's view of what the player (by its companion id) has heard lately, oldest first, and the ambience's mean cost in microseconds a tick. */
@@ -17218,7 +17221,7 @@ final class PlayerRuntime {
             entry.pendingConnection = null;
             entry.nativePending = false;
             if (entry.arbiter != null) halt(entry, Actor.console(), "Server stopped; manual resume required.");
-            if (entry.nativeBody != null) entry.nativeBody.disconnect();
+            if (entry.nativeBody != null) entry.nativeBody.disconnect("its runtime stopping");
             closeNativeActivity(entry);
             closeNativeAction(entry);
             ++entry.generation;
@@ -19751,6 +19754,15 @@ final class PlayerRuntime {
 
     /** Test-only: run once just as the next stop begins, after its barrier is set (a fixture's act "as it stops"). */
     void onStopBeginForTest(Runnable action) { onStopBegin = action; }
+
+    /** Test only: the arbiter takes back the lease of a running break under the named task, as a lost authority does; its runner then ends it "authority lost". */
+    boolean revokeBreakLeaseForTest(UUID id, String labelPrefix) {
+        requireThread();
+        Entry entry = entries.get(id);
+        if (entry == null || entry.runner == null || entry.activeCampaignTask == null || !entry.activeCampaignTask.label().startsWith(labelPrefix)
+                || !"native_break".equals(entry.skillId) || entry.runner.state() != SkillRunner.State.RUNNING) return false;
+        return entry.runner.lease().map(entry.arbiter::cancel).orElse(false);
+    }
 
     private Runnable onStopBegin;
 

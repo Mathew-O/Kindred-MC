@@ -29,6 +29,10 @@ ROOT = Path(__file__).resolve().parents[2]
 # The optional model players' key and settings: passed to a server only when its scenario asks for them.
 MODEL_NAMES = ("ANTHROPIC_API_KEY", "OPENAI_API_KEY")
 MODEL_PREFIX = "KINDRED_STRATEGIST"
+# The voice's and the Chronicle's own daily token caps (StrategistBridge), named one by one, never by a prefix: a run
+# sets them (KINDRED_CHRONICLE_DAILY_TOKENS=0 keeps the pages plain) only where the model is passed at all (F-34h1).
+MODEL_CAPS = ("KINDRED_VOICE_DAILY_TOKENS", "KINDRED_VOICE_PLAYER_DAILY_TOKENS",
+              "KINDRED_CHRONICLE_DAILY_TOKENS", "KINDRED_CHRONICLE_PLAYER_DAILY_TOKENS")
 
 
 def properties(path):
@@ -117,7 +121,55 @@ def free_port():
         return probe.getsockname()[1]
 
 
-def prepare(folder, seed, jar, api, vanilla, recipes=None, policy=()):
+# The Factions mode's settings (FactionSettings.properties(), config/kindred/factions.properties), each a whole number: the
+# keys an operator may set, in the file's order (F-34h). A run may set any of them; one not named keeps the rulebook's
+# default. The server refuses an unknown key or a bad value by falling back to every default with one error line, so an
+# unknown key is refused here, and the run's result says whether the server read them (`factionsSettings`).
+FACTION_KEYS = ("maxMembers", "startPower", "maxPower", "deathLoss", "regenSeconds", "claimCap", "pairCooldownSeconds",
+                "newAccountSeconds", "spawnExclusion", "claimCost", "startCoins", "newFactionShieldHours", "raidShieldMinutes",
+                "border", "auctionSalePercent", "auctionListingFee", "auctionListings", "auctionHours", "safeRadius")
+FACTIONS_UNREAD = "Factions settings could not be read"
+
+
+def factions_settings(lines):
+    """`--factions KEY=VALUE` lines as {key: value}, in the order given; an unknown key, a value that is not a whole
+    number or a key given twice is refused."""
+    settings = {}
+    for line in lines or ():
+        if "=" not in line:
+            raise ValueError("Not a factions setting: %r" % line)
+        key, value = (part.strip() for part in line.split("=", 1))
+        if key not in FACTION_KEYS:
+            raise ValueError("Unknown factions setting %r (one of %s)" % (key, ", ".join(FACTION_KEYS)))
+        if key in settings:
+            raise ValueError("Factions setting given twice: %r" % key)
+        if not value.lstrip("-").isdigit():
+            raise ValueError("Factions setting %s is not a whole number: %r" % (key, value))
+        settings[key] = int(value)
+    return settings
+
+
+def write_factions(folder, settings):
+    """The run's config/kindred/factions.properties, as an operator writes it: only the keys given, the rest the defaults."""
+    if not settings:
+        return None
+    path = folder / "config" / "kindred" / "factions.properties"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = "# The evaluation run's factions settings (tools/eval/run.py --factions): a staged condition of the run.\n"
+    text += "".join("%s=%d\n" % (k, v) for k, v in settings.items())
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def factions_read(console_text, settings):
+    """Whether the server read the run's factions settings: "refused" when it fell back to the defaults, "read" when the
+    run set some and it did not, None when the run set none."""
+    if not settings:
+        return None
+    return "refused" if FACTIONS_UNREAD in console_text else "read"
+
+
+def prepare(folder, seed, jar, api, vanilla, recipes=None, policy=(), factions=None):
     if folder.exists():
         shutil.rmtree(folder)
     (folder / "mods").mkdir(parents=True)
@@ -141,18 +193,20 @@ def prepare(folder, seed, jar, api, vanilla, recipes=None, policy=()):
                 sys.exit("Not a policy line: %r" % line)
         (folder / "world" / "kindred").mkdir(parents=True, exist_ok=True)
         (folder / "world" / "kindred" / "edits.properties").write_text("\n".join(policy) + "\n", encoding="utf-8")
+    # The Factions mode's settings the run asks for (F-34h): written before the server starts, as its operator would.
+    write_factions(folder, factions)
 
 
 def environment(scenario):
     """The server's environment: yours less every KINDRED_ setting and model key, then the scenario; the strategist's
-    key and settings only when the scenario says strategist=on or voice=on (the voice speaks through the strategist's
-    connection). With voice=on and strategist=off the server asks no stance, question or rescue of the model (E-20d):
-    the key is passed for the voice's lines alone."""
+    key and settings, and the voice's and the Chronicle's named daily caps (MODEL_CAPS), only when the scenario says
+    strategist=on or voice=on (the voice speaks through the strategist's connection). With voice=on and strategist=off
+    the server asks no stance, question or rescue of the model (E-20d): the key is passed for the voice's lines alone."""
     env = {k: v for k, v in os.environ.items() if k not in MODEL_NAMES and not k.startswith("KINDRED_")}
     wants_model = any(part.replace(" ", "").lower() in ("strategist=on", "voice=on") for part in scenario.split(";"))
     if wants_model:
         for name, value in os.environ.items():
-            if name in MODEL_NAMES or name.startswith(MODEL_PREFIX):
+            if name in MODEL_NAMES or name in MODEL_CAPS or name.startswith(MODEL_PREFIX):
                 env[name] = value
     env["KINDRED_EVAL"] = scenario
     return env
@@ -169,7 +223,7 @@ def run_player_ids(folder):
     return {entry["uuid"] for entry in cache if isinstance(entry, dict) and entry.get("name") in names and "uuid" in entry}
 
 
-def finish(folder, process, started, keep_world=False):
+def finish(folder, process, started, keep_world=False, factions=None):
     """Keeps the log and the result beside the run, and removes the world and the server's own files."""
     logs = folder / "logs"
     for name in ("latest.log", "eval-result.json"):
@@ -221,8 +275,14 @@ def finish(folder, process, started, keep_world=False):
             shutil.rmtree(path, ignore_errors=True)
     result = folder / "eval-result.json"
     ticks = json.loads(result.read_text(encoding="utf-8")).get("ticksRun") if result.is_file() else None
-    (folder / "run.json").write_text(json.dumps({"exit": process.returncode, "seconds": round(time.time() - started),
-                                                  "result": result.is_file(), "ticksRun": ticks, "jar": jars[0] if jars else None}) + "\n", encoding="utf-8")
+    info = {"exit": process.returncode, "seconds": round(time.time() - started), "result": result.is_file(), "ticksRun": ticks,
+            "jar": jars[0] if jars else None}
+    # The run's factions settings, its staged condition, and whether the server read them (F-34h).
+    if factions:
+        console = folder / "console.txt"
+        info["factions"] = factions
+        info["factionsSettings"] = factions_read(console.read_text(encoding="utf-8", errors="replace") if console.is_file() else "", factions)
+    (folder / "run.json").write_text(json.dumps(info) + "\n", encoding="utf-8")
     return result.is_file(), ticks
 
 
@@ -358,7 +418,14 @@ def main():
     parser.add_argument("--keep-world", action="store_true", help="keep each run's region files, companion database and its players' saves (world-kept/) for diagnosis")
     parser.add_argument("--policy", action="append", default=[], metavar="KEY=VALUE",
                         help="a line of the server's own policy (world/kindred/edits.properties), e.g. maxNativePlayers=8; repeatable")
+    parser.add_argument("--factions", action="append", default=[], metavar="KEY=VALUE",
+                        help="a Factions mode setting (config/kindred/factions.properties), e.g. border=400; repeatable; "
+                             "a staged condition of the run (F-34h)")
     args = parser.parse_args()
+    try:
+        args.factions_settings = factions_settings(args.factions)
+    except ValueError as refused:
+        parser.error(str(refused))
 
     out = Path(args.out).resolve()
     cache = out / "cache"
@@ -376,7 +443,8 @@ def main():
     vanilla = vanilla_server(cache, minecraft)
     (out / name).mkdir(parents=True, exist_ok=True)
     (out / name / "build.json").write_text(json.dumps({"build": name, "jar": jar.name, "scenario": args.scenario, "minecraft": minecraft,
-                                                       "loader": loader, "fabricApi": fabric, "launcher": start.name, "policy": args.policy}, indent=1) + "\n", encoding="utf-8")
+                                                       "loader": loader, "fabricApi": fabric, "launcher": start.name, "policy": args.policy,
+                                                       "factions": args.factions_settings}, indent=1) + "\n", encoding="utf-8")
     print("build %s, %d seeds, scenario: %s, parallel %d" % (name, len(seed_list), args.scenario, args.parallel), flush=True)
     pending, running = list(seed_list), []
     for sig in (signal.SIGTERM, signal.SIGINT):
@@ -399,7 +467,7 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
         while pending and len(running) < args.parallel:
             seed = pending.pop(0)
             folder = out / name / seed
-            prepare(folder, seed, jar, api, vanilla, recipes_for(args.recipes, seed), args.policy)
+            prepare(folder, seed, jar, api, vanilla, recipes_for(args.recipes, seed), args.policy, args.factions_settings)
             console = open(folder / "console.txt", "w", encoding="utf-8")
             process = subprocess.Popen(["java", "-Xmx" + args.memory, "-jar", str(start), "nogui"], cwd=folder, env=environment(args.scenario),
                                        stdin=subprocess.DEVNULL, stdout=console, stderr=subprocess.STDOUT)
@@ -431,7 +499,7 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
             if process.poll() is None:
                 continue
             console.close()
-            ok, ticks = finish(folder, process, started, args.keep_world)
+            ok, ticks = finish(folder, process, started, args.keep_world, args.factions_settings)
             if stalls[seed][1]:
                 # Counted, not silent: the run's own record says its stop hung, for the summary and the census (M-06k4a).
                 note_stall(folder, stalls[seed][2])

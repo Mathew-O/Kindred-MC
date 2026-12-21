@@ -427,7 +427,7 @@ final class NativePlayerBody implements BodyAdapter {
         } catch (RuntimeException failure) {
             // Only our validated physical state may have reached registration; save/remove it once.
             if (player.server.getPlayerManager().getPlayer(player.getUuid()) == player) {
-                removeOwn();
+                removeOwn("its registration failed");
             } else if (player.getServerWorld().getEntity(player.getUuid()) == player) {
                 player.getServerWorld().removePlayer(player, net.minecraft.entity.Entity.RemovalReason.DISCARDED);
             }
@@ -438,6 +438,11 @@ final class NativePlayerBody implements BodyAdapter {
     }
 
     void disconnect() {
+        disconnect("not said");
+    }
+
+    /** As {@link #disconnect()}, saying why for the line its own removal logs (E-70a3): its runtime stopping, or a detach. */
+    void disconnect(String why) {
         requireThread();
         earshot.clear(); // E-71f: nothing heard before it left is read after.
         if (arbiter != null && controls != null) arbiter.cancel(controls);
@@ -445,7 +450,7 @@ final class NativePlayerBody implements BodyAdapter {
         controls = null;
         if (connected && player.server.getPlayerManager().getPlayer(player.getUuid()) == player) {
             writeNativePlayerFile();
-            removeOwn(); // Physical state is already in the native player file.
+            removeOwn(why); // Physical state is already in the native player file.
         }
         connected = false;
         if (connection != null) connection.open = false;
@@ -3154,7 +3159,13 @@ final class NativePlayerBody implements BodyAdapter {
     /** The body taking itself off the player list: its own removal, not one to report. */
     private boolean removingOwn;
 
-    private void removeOwn() {
+    /**
+     * Its own leaving of the player list, logged once with why and the frames that called it (E-70a3): on train 19 a night
+     * test's body left the list a moment after taking its bed up, while its runtime ran on, and the line E-70a's diagnostic
+     * writes for any other removal was not there. Nothing else changes here.
+     */
+    private void removeOwn(String why) {
+        KindredMod.LOGGER.info("{}: leaves the player list by its own body ({}), from {}", identity.displayName(), why, callers());
         removingOwn = true;
         try {
             player.server.getPlayerManager().remove(player);
