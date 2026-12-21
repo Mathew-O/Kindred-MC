@@ -343,6 +343,14 @@ final class PortalRunCampaign {
     int stuckSpells() { return stuckSpells; }
 
     /**
+     * Game ticks worked at a leg step spent by its one spell a stall with still no headway (F-25c6k3, slice e): no second
+     * spell or rescue, but stuck time all the same, for the run record's stuck minutes. Kept across a restart.
+     */
+    private long legLatchedTicks;
+
+    long legLatchedTicks() { return legLatchedTicks; }
+
+    /**
      * The tick its goal last gained something (material progress, the watchdog's measure less new ground), 0 if none yet
      * (F-27a). New ground is left out: a replay's goal starts with no ground seen, so its first step anywhere would count.
      */
@@ -1368,7 +1376,7 @@ final class PortalRunCampaign {
         // digs, and the descent ended when the End leg is not what it is on.
         stronghold.descentHeadingBack();
         if (!endGoal() || !stronghold.active(body.entity())) stronghold.leaveDescent(body.entity().getBlockPos(), "the End leg not under way");
-        if (tick > lastTick) leg.elapsed(tick - lastTick);
+        if (tick > lastTick) legLatchedTicks += leg.elapsed(tick - lastTick);
         stronghold.clearHeadway();
         rescueBody = body;
         Optional<Task> planned = plan(body, policy, tick);
@@ -1614,18 +1622,25 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("{} leg waiting {} ticks: {} ({}, {}) (F-25c6k3)", player.getName().getString(), leg.waited(), legWaiting,
                     h.stage(), h.target().toShortString());
         }
+        if (leg.spentToLog(stuckTicks)) {
+            KindredMod.LOGGER.info("{} leg still without headway {} ticks after its spell: {}, {}, best {} off; one spell a stall, {} ticks latched in all, still stuck time (F-25c6k3)",
+                    player.getName().getString(), leg.worked(), h.stage(), h.target().toShortString(), String.format(java.util.Locale.ROOT, "%.1f", leg.best()),
+                    legLatchedTicks);
+        }
         if (leg.spell(stuckTicks)) {
             KindredMod.LOGGER.info("{} leg made no headway: {}, {}, {} ticks, best {} off (F-25c6k3)", player.getName().getString(), h.stage(),
                     h.target().toShortString(), leg.worked(), String.format(java.util.Locale.ROOT, "%.1f", leg.best()));
             stuckSpells++;
             event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
             stuckLevel++;
-            leg.spellCounted(h.off());
+            if (StrongholdLeg.oneSpellAStall(h.stage())) leg.spellCountedOnce(h.off());
+            else leg.spellCounted(h.off());
             digger.forgetTunnelled();
             relocateFor(stuckLevel, false);
             legRelocate = true;
             legRelocateWorld = world;
-            stronghold.noHeadway();
+            String givenUp = stronghold.noHeadway(h.stage());
+            if (givenUp != null) KindredMod.LOGGER.info("{} sets aside {} (F-25c6k3)", player.getName().getString(), givenUp);
             KindredMod.LOGGER.info("Goal made no progress for {} ticks near {} on its way to the End; trying {} (attempt {})", stuckTicks,
                     lastFeet.toShortString(), relocate.toShortString(), stuckLevel);
         }
@@ -1647,6 +1662,9 @@ final class PortalRunCampaign {
     /** How far above its feet a move elsewhere goes when the plan's own step was a climb up (F-25c4do1). */
     static final int RELOCATE_RISE = 24;
 
+    /** How far along a heading a move elsewhere looks for the end of the water it saw, every heading toward it (F-25c4do1a). */
+    static final int RELOCATE_SHORE = 48;
+
     /**
      * The move elsewhere of attempt {@code level}: a heading turned once more for each, and every third home. When the
      * plan's own step was a climb up toward something (food, the surface, logs), the new place is up as well as along, not at
@@ -1654,7 +1672,10 @@ final class PortalRunCampaign {
      * the surface for food was put off by one sideways move after another at that depth. Nor is it a place it saw to be
      * open water: far out at sea, two moves 24 on along the sea's surface came before the one home that ended the spell
      * (FACTIONS A's shipped-configuration runs on 101; F-25c4do1), nor a cell of water it saw at a shore, where land within
-     * two makes the water not open. Every heading toward water, it goes home if it has one.
+     * two makes the water not open. Every heading toward water, it goes home if it has one; with no home, to the nearest
+     * end of the water it saw along the four headings, the first column beyond 24 not seen as water, within
+     * {@link #RELOCATE_SHORE}. Before, it went on 24 along its first heading at its own level, into that water: swimming far
+     * out in the relocate fixture's pool, every move went to water it saw (CI on #572, #580, #585; main 1 in 10, F-25c4do1a).
      */
     private void relocateFor(int level) {
         relocateFor(level, true);
@@ -1682,9 +1703,33 @@ final class PortalRunCampaign {
             }
             heading = heading.rotateYClockwise();
         }
+        BlockPos shore = homeFar ? null : waterEnd(first, rise);
         KindredMod.LOGGER.info("F-25c4do1: the move elsewhere from {}: every heading toward water it saw; {}", lastFeet.toShortString(),
-                homeFar ? "home, " + home.toShortString() : "on as before");
-        relocateTo(homeFar ? home : lastFeet.offset(first, 24).up(rise));
+                homeFar ? "home, " + home.toShortString() : shore != null ? "to the nearest end of it, " + shore.toShortString() + " (F-25c4do1a)" : "on as before");
+        relocateTo(homeFar ? home : shore != null ? shore : lastFeet.offset(first, 24).up(rise));
+    }
+
+    /**
+     * The nearest end of the water it saw along the four headings from {@link #lastFeet}, starting with {@code first}: the
+     * first column beyond 24 not seen as water, within {@link #RELOCATE_SHORE}, raised by {@code rise}; null when every
+     * heading is water that far (F-25c4do1a).
+     */
+    private BlockPos waterEnd(Direction first, int rise) {
+        BlockPos best = null;
+        int nearest = Integer.MAX_VALUE;
+        Direction heading = first;
+        for (int turn = 0; turn < 4; turn++) {
+            for (int along = 25; along <= RELOCATE_SHORE && along < nearest; along++) {
+                BlockPos at = lastFeet.offset(heading, along);
+                if (!knowledge.seenWaterColumn(at)) {
+                    nearest = along;
+                    best = at.up(rise);
+                    break;
+                }
+            }
+            heading = heading.rotateYClockwise();
+        }
+        return best;
     }
 
     /** Whether the plan's own step, when the spell came, was a climb up (F-25c4do1). */
@@ -1705,6 +1750,12 @@ final class PortalRunCampaign {
     void backOffGainlessForTest() {
         backOffEndedAt = lastTick;
         backOffGainlessUntil = lastTick + GAINLESS_HOLD;
+    }
+
+    /** The watchdog's move elsewhere chosen now as if its feet were at {@code feet}, attempt 1 (fixtures only, F-25c4do1a). */
+    void relocateFromForTest(BlockPos feet) {
+        lastFeet = feet.toImmutable();
+        relocateFor(1);
     }
 
     /** Where the move elsewhere under way is going, or null (fixtures only). */
@@ -1932,6 +1983,9 @@ final class PortalRunCampaign {
         Task walk = go(to, 1, true, "a fixture");
         return outUnderTheSky(player, walk) || wayOutUnderTheSky(player, to);
     }
+
+    /** Its End fight, for F-22c135h's fixture. */
+    EndFightLeg endFightForTest() { return stronghold.endFight(); }
 
     /** The cell the goal's gather would go for first (its first {@code nearest}, with the one rule {@link #gatherable}). */
     Optional<BlockPos> gatherTargetForTest(NativePlayerBody body, WorldKnowledge.Kind kind, int radius, Predicate<BlockPos> also) {
@@ -5738,23 +5792,9 @@ final class PortalRunCampaign {
         // staircase comes first (with no daylight on its way in there is nothing to walk back to).
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        String source;
-        int depth;
-        BlockPos daylight;
-        Optional<BlockPos> seenTop;
-        if (world.isSkyVisible(feet.up())) {
-            source = "its own sky";
-            depth = 1;
-        } else if ((seenTop = WorldKnowledge.looks(player, 1).ground(feet.getX(), feet.getZ())).isPresent() && seenTop.get().getY() > feet.getY()) {
-            source = "the top of its column, seen";
-            depth = Math.max(1, seenTop.get().getY() + 1 - feet.getY());
-        } else if ((daylight = daylightBack(world)) != null) {
-            source = "its way in";
-            depth = Math.max(1, daylight.getY() - feet.getY());
-        } else {
-            source = "unknown";
-            depth = 1;
-        }
+        DepthSeen seen = depthSeen(player);
+        String source = seen.source();
+        int depth = seen.depth();
         // A step of the way back costs about a third of a staircase step (three blocks dug per block climbed).
         boolean walkBack = stepsBackToDaylight(world) <= 3 * depth;
         lastWayUpDepth = source + " " + depth;
@@ -5832,6 +5872,31 @@ final class PortalRunCampaign {
         var cells = new java.util.ArrayList<>(trail);
         for (int i = index; i >= 0; i--) if (world.isSkyVisible(cells.get(i).up())) return index - i;
         return Integer.MAX_VALUE;
+    }
+
+    /** How deep it is as it has seen it, and from what: its source, and the depth, at least one (F-22c135). */
+    record DepthSeen(String source, int depth) {
+        static final String UNKNOWN = "unknown";
+
+        boolean known() { return !UNKNOWN.equals(source); }
+    }
+
+    /**
+     * How deep it is, as it has seen it (F-22c135), never the height of ground over its head that it cannot see. In order:
+     * open sky over its own head (depth one); the top of its own column, if a sight line from its eyes reaches it (a shaft
+     * open above); the last cell of its way in where it stood under open sky, as a player remembers how far it came down;
+     * otherwise unknown, the depth taken as one. Shared by its way up and its night's shelter (F-22c135a).
+     */
+    private DepthSeen depthSeen(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        if (world.isSkyVisible(feet.up())) return new DepthSeen("its own sky", 1);
+        Optional<BlockPos> seenTop = WorldKnowledge.looks(player, 1).ground(feet.getX(), feet.getZ());
+        if (seenTop.isPresent() && seenTop.get().getY() > feet.getY())
+            return new DepthSeen("the top of its column, seen", Math.max(1, seenTop.get().getY() + 1 - feet.getY()));
+        BlockPos daylight = daylightBack(world);
+        if (daylight != null) return new DepthSeen("its way in", Math.max(1, daylight.getY() - feet.getY()));
+        return new DepthSeen(DepthSeen.UNKNOWN, 1);
     }
 
     /** Its way up's last depth and where it came from, for fixtures; and the last line said, so each is said once a place (F-22c135). */
@@ -6258,7 +6323,16 @@ final class PortalRunCampaign {
         }
         var allowance = new NativeRoutePlanner.Allowance(cell -> diggableLater(body, cell), cell -> !blocked(cell), blocks);
         long started = System.nanoTime();
-        var route = new NativeRoutePlanner(new NativeNavigator(world), allowance).find(feet, target, goal, ROUTE_NODES, 48);
+        var planner = new NativeRoutePlanner(new NativeNavigator(world), allowance);
+        var route = planner.find(feet, target, goal, ROUTE_NODES, 48);
+        // A stair landing passed over for lava beside it (F-25c6l4b), said at most every 10 s.
+        var landing = planner.firstLandingBesideLava();
+        if (landing != null && world.getTime() - landingLogged >= 200) {
+            landingLogged = world.getTime();
+            KindredMod.LOGGER.info("{} route toward {}: stair landing at {} refused, lava beside it at {}; {} such in the plan, its first step {} (F-25c6l4b)",
+                    player.getName().getString(), target.toShortString(), landing[0].toShortString(), landing[1].toShortString(),
+                    planner.landingsBesideLava(), route.steps().isEmpty() ? "none" : route.steps().getFirst().kind() + " to " + route.steps().getFirst().to().toShortString());
+        }
         long millis = (System.nanoTime() - started) / 1_000_000;
         // Planned on the server thread: a slow plan shows in the log, so live runs can tell whether it costs ticks.
         if (millis >= 20) KindredMod.LOGGER.info("{} planned a way toward {} in {} ms ({} positions, {})", player.getName().getString(),
@@ -6293,6 +6367,9 @@ final class PortalRunCampaign {
         lastRouteEdit = change.orElse(null);
         return change;
     }
+
+    /** When F-25c6l4b's "stair landing … refused" line was last logged (world time). */
+    private long landingLogged = Long.MIN_VALUE / 2;
 
     /** The last change a made way asked for: if it fails, its cell is set aside so the next plan goes another way. */
     private Task lastRouteEdit;
@@ -7921,7 +7998,7 @@ final class PortalRunCampaign {
         // Its dig along the floor under way: on to its stand before any pour or mould. From inside its own tunnel the next
         // cell came within reach by distance with no face of it in sight, and three refused pours set the cast aside, the
         // goal climbing away (F-25c4bx2's staged runs).
-        if (digAlong && site.origin().equals(digBackSite) && body.entity().getBlockY() == site.origin().getY()) {
+        if (digAlong && site.origin().equals(digBackSite) && (body.entity().getBlockY() == site.origin().getY() || nearAbove(body.entity().getBlockPos(), site))) {
             Optional<Task> along = alongTheFloor(body, site);
             if (along.isPresent()) return along;
         }
@@ -7975,11 +8052,13 @@ final class PortalRunCampaign {
             digAlong = false;
             digAlongSaid = null;
         }
-        if (y > site.origin().getY()) {
+        // A few above the floor and near its stands: the same dig, down to the floor and along (F-25c4bx3). Further up or
+        // further off, a walk's, as before.
+        if (y > site.origin().getY() && !nearAbove(body.entity().getBlockPos(), site)) {
             backOnFloor(body, site);
             return Optional.empty();
         }
-        if (y == site.origin().getY()) return alongTheFloor(body, site);
+        if (y >= site.origin().getY()) return alongTheFloor(body, site);
         if (y > digBackBestY) {
             digBackBestY = y;
             digBackSince = lastTick;
@@ -8023,12 +8102,26 @@ final class PortalRunCampaign {
      * Its progress is the distance across to its stand; two spells of {@link #DIG_BACK_TICKS} that get no nearer, or two
      * with no cell to dig, give the site up. Beside its stand, the stands are its to walk to again.
      */
+    /** How far above the frame's floor, and across from its stand, its dig down to the stand begins (F-25c4bx3). */
+    private static final int ABOVE_FLOOR = 4, ABOVE_ACROSS = 8;
+
+    /** Above the frame's floor by no more than {@link #ABOVE_FLOOR}, within {@link #ABOVE_ACROSS} across of its stand (F-25c4bx3). */
+    private static boolean nearAbove(BlockPos feet, PortalSite site) {
+        int over = feet.getY() - site.origin().getY();
+        BlockPos stand = site.stand();
+        int flat = Math.max(Math.abs(feet.getX() - stand.getX()), Math.abs(feet.getZ() - stand.getZ()));
+        return over > 0 && over <= ABOVE_FLOOR && flat <= ABOVE_ACROSS;
+    }
+
     private Optional<Task> alongTheFloor(NativePlayerBody body, PortalSite site) {
         var player = body.entity();
         BlockPos feet = player.getBlockPos();
         BlockPos stand = site.stand();
-        int across = Math.max(Math.abs(feet.getX() - stand.getX()), Math.abs(feet.getZ() - stand.getZ()));
-        if (across <= 1) {
+        int flat = Math.max(Math.abs(feet.getX() - stand.getX()), Math.abs(feet.getZ() - stand.getZ()));
+        // Above the floor (F-25c4bx3) its height over it counts as distance too, and it arrives only at the floor's level.
+        int over = Math.max(0, feet.getY() - site.origin().getY());
+        int across = flat + over;
+        if (flat <= 1 && over == 0) {
             if (digAlong) {
                 digAlong = false;
                 for (BlockPos s : stands(site)) cellsAside.put(s.asLong(), lastTick);
@@ -8054,8 +8147,13 @@ final class PortalRunCampaign {
             // Said once a site, where the dig along begins.
             if (digAlongSaid == null) {
                 digAlongSaid = feet;
-                KindredMod.LOGGER.info("F-25c4bx2-marker: {} at its frame's floor at {}, no walk to a stand: digs along to its stand at {}, {} across",
-                        player.getName().getString(), feet.toShortString(), stand.toShortString(), across);
+                if (over > 0) {
+                    KindredMod.LOGGER.info("F-25c4bx3-marker: {} at {}, {} above its frame's floor, no walk to a stand: digs down to its stand at {}",
+                            player.getName().getString(), feet.toShortString(), over, stand.toShortString());
+                } else {
+                    KindredMod.LOGGER.info("F-25c4bx2-marker: {} at its frame's floor at {}, no walk to a stand: digs along to its stand at {}, {} across",
+                            player.getName().getString(), feet.toShortString(), stand.toShortString(), across);
+                }
             }
             return dig;
         }
@@ -8994,7 +9092,7 @@ final class PortalRunCampaign {
         return open;
     }
 
-    /** How far below the ground's top over it a night's shelter is: the night's dig-in goes three down (F-25c4bx). */
+    /** How deep a night's shelter is, as it has seen its depth (F-22c135a): the night's dig-in goes three down (F-25c4bx). */
     static final int NIGHT_SHELTER_DEPTH = 6;
 
     /** Where it last dug in tonight; cleared by day. */
@@ -9574,10 +9672,30 @@ final class PortalRunCampaign {
 
     private boolean inNightShelter(ServerPlayerEntity player) {
         BlockPos feet = player.getBlockPos();
-        if (player.getServerWorld().getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, feet.getX(), feet.getZ()) - feet.getY() <= NIGHT_SHELTER_DEPTH) return true;
-        return nightShelterAt != null && Math.abs(feet.getX() - nightShelterAt.getX()) <= 4 && Math.abs(feet.getZ() - nightShelterAt.getZ()) <= 4
+        // Within a night shelter's depth as it has seen its depth (F-22c135a): its own sky, its column's top seen, or how
+        // far it came down from open sky on its way in; never the ground's top over it that it cannot see. On main it was
+        // the heightmap's over its own column, through rock: a few blocks down under a hill it never saw was "down in a
+        // mine", and it climbed on at night. With its depth unknown (no open sky on its way in, its column's top unseen),
+        // it is not taken as dug in for the night, unless by where it dug in tonight.
+        DepthSeen seen = depthSeen(player);
+        boolean shallow = seen.known() && seen.depth() <= NIGHT_SHELTER_DEPTH;
+        boolean dugIn = nightShelterAt != null && Math.abs(feet.getX() - nightShelterAt.getX()) <= 4 && Math.abs(feet.getZ() - nightShelterAt.getZ()) <= 4
                 && Math.abs(feet.getY() - nightShelterAt.getY()) <= NIGHT_SHELTER_DEPTH;
+        String answer = NightShelterLine.answer(shallow, dugIn);
+        String said = NightShelterLine.key(seen.source(), answer);
+        if (!said.equals(nightShelterDepthSaid)) {
+            nightShelterDepthSaid = said;
+            KindredMod.LOGGER.info("{} night shelter: depth {} from {} at {}; {} (F-22c135a)", player.getName().getString(), seen.depth(), seen.source(),
+                    feet.toShortString(), answer);
+        }
+        return shallow || dugIn;
     }
+
+    /** The last night-shelter line's key ({@link NightShelterLine#key}): said again only when its source or answer changes (F-22c135a1). */
+    private String nightShelterDepthSaid;
+
+    /** For fixtures only: whether it counts itself in a night's shelter where it stands (F-22c135a). Package-private; called from no main source. */
+    boolean inNightShelterForTest(ServerPlayerEntity player) { return inNightShelter(player); }
 
     /** Below ground, or on a sky island down in a pit with ground on every side at feet and head. */
     private static boolean sheltered(ServerPlayerEntity player) {
@@ -10972,6 +11090,7 @@ final class PortalRunCampaign {
         memory.addProperty("exploreStalls", exploreStalls);
         memory.addProperty("exploreFailures", exploreFailures);
         memory.addProperty("stuckSpells", stuckSpells);
+        memory.addProperty("legLatchedTicks", legLatchedTicks);
         memory.addProperty("stuckLevel", stuckLevel);
         memory.addProperty("leftOut", left[0]);
         return memory;
@@ -11029,7 +11148,7 @@ final class PortalRunCampaign {
         }
         var known = Set.of("version", "blocked", "failures", "approaches", "unreachable", "coverHeld", "treesGivenUp", "dug",
                 "tunnelled", "visitedCaves", "setAside", "known", "home", "strandedAt", "strandedWalks", "strandedAgo",
-                "exploreHeading", "exploreStalls", "exploreFailures", "stuckSpells", "stuckLevel", "leftOut");
+                "exploreHeading", "exploreStalls", "exploreFailures", "stuckSpells", "stuckLevel", "leftOut", "legLatchedTicks");
         for (String key : memory.keySet()) if (!known.contains(key)) dropped.add(key + ": not known");
         java.util.function.Function<com.google.gson.JsonElement, BlockPos> at = element -> {
             try {
@@ -11139,6 +11258,7 @@ final class PortalRunCampaign {
         if (memory.has("exploreStalls")) exploreStalls = memory.get("exploreStalls").getAsInt();
         if (memory.has("exploreFailures")) exploreFailures = memory.get("exploreFailures").getAsInt();
         if (memory.has("stuckSpells")) stuckSpells = memory.get("stuckSpells").getAsInt();
+        if (memory.has("legLatchedTicks")) legLatchedTicks = memory.get("legLatchedTicks").getAsLong();
         if (memory.has("stuckLevel")) stuckLevel = memory.get("stuckLevel").getAsInt();
         return dropped;
     }
