@@ -12697,7 +12697,7 @@ final class PlayerRuntime {
                         b.phase = Bring.Phase.BOARD;
                         return bringCandidates(entry, body);
                     }
-                    var again = dev.kindred.core.construction.RailRoute.plan(bringGround(world, b), villager.getBlockX(), villager.getBlockZ(),
+                    var again = dev.kindred.core.construction.RailRoute.plan(bringGround(world, b, entry.seenGround), villager.getBlockX(), villager.getBlockZ(),
                             new dev.kindred.core.construction.Pos(b.origin.getX(), b.origin.getY(), b.origin.getZ()), b.cells, b.layout,
                             dev.kindred.core.construction.TradingHall.cells(b.cells, b.layout).get(b.cellIndex), dev.kindred.core.construction.RailRoute.BOAT_ROOM);
                     if (again.isEmpty()) return giveUp(entry, body, "No rail line with room for the " + b.noun + " in its boat from where it sits.");
@@ -12897,7 +12897,7 @@ final class PlayerRuntime {
                 if (boat == null) return giveUp(entry, body, "The " + b.noun + " got out of its boat.");
                 // The line laid along the bank past the boat: a rolling empty cart takes up a boat its box comes within a
                 // fifth of a block of, there beside its rail as well as before it, and carries it on, villager and all.
-                var ground = bringGround(world, b);
+                var ground = bringGround(world, b, entry.seenGround);
                 var cell = dev.kindred.core.construction.TradingHall.cells(b.cells, b.layout).get(b.cellIndex);
                 var hallAt = new dev.kindred.core.construction.Pos(b.origin.getX(), b.origin.getY(), b.origin.getZ());
                 dev.kindred.core.construction.RailRoute.Route best = null;
@@ -13038,7 +13038,7 @@ final class PlayerRuntime {
                 int on = b.rails.indexOf(b.crossed ? b.dock : villager.getBlockPos());
                 if (on < 1 || on > 4) {
                     if (b.replans >= 4) return giveUp(entry, body, "The " + b.noun + " kept wandering off the line.");
-                    var again = dev.kindred.core.construction.RailRoute.plan(bringGround(world, b), villager.getBlockX(), villager.getBlockZ(),
+                    var again = dev.kindred.core.construction.RailRoute.plan(bringGround(world, b, entry.seenGround), villager.getBlockX(), villager.getBlockZ(),
                             new dev.kindred.core.construction.Pos(b.origin.getX(), b.origin.getY(), b.origin.getZ()), b.cells, b.layout,
                             dev.kindred.core.construction.TradingHall.cells(b.cells, b.layout).get(b.cellIndex), heldBoat(world, b) != null
                                     ? dev.kindred.core.construction.RailRoute.BOAT_ROOM : dev.kindred.core.construction.RailRoute.CART_ROOM);
@@ -14033,10 +14033,20 @@ final class PlayerRuntime {
             net.minecraft.util.math.Direction.WEST, net.minecraft.util.math.Direction.EAST, net.minecraft.util.math.Direction.DOWN};
 
     /** The ground for a line laid again: its own bridge's blocks count as ground, whatever they are made of. */
-    private static dev.kindred.core.construction.BaseSite.Ground bringGround(net.minecraft.server.world.ServerWorld world, Bring b) {
+    private static dev.kindred.core.construction.BaseSite.Ground bringGround(net.minecraft.server.world.ServerWorld world, Bring b, SeenGround seenGround) {
         var ground = ground(world);
-        return (x, z) -> ground.at(x, z).map(c -> b.bridged.contains(new BlockPos(x, c.top(), z)) && isShutter(world.getBlockState(new BlockPos(x, c.top(), z)))
-                ? new dev.kindred.core.construction.BaseSite.Column(c.top(), true, c.open()) : c);
+        // DIAGNOSTIC ONLY (F-22c135g1's census): each column the re-plan reads, against what it has seen there. Log only.
+        var seenDiag = seenGround == null ? null : seenGround.ground(world);
+        return (x, z) -> {
+            var read = ground.at(x, z);
+            if (seenDiag != null) {
+                var known = seenDiag.at(x, z);
+                FarReads.count(world.getServer(), "PlayerRuntime.BRING_GROUND", read.isEmpty() ? "unloaded" : known.isEmpty() ? "unseen"
+                        : known.get().top() != read.get().top() ? "differs" : "agrees");
+            }
+            return read.map(c -> b.bridged.contains(new BlockPos(x, c.top(), z)) && isShutter(world.getBlockState(new BlockPos(x, c.top(), z)))
+                    ? new dev.kindred.core.construction.BaseSite.Column(c.top(), true, c.open()) : c);
+        };
     }
 
     /**

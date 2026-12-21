@@ -186,6 +186,9 @@ final class EndFightLeg {
         int caged = (int) crystals.stream().filter(c -> caged(player, c) && !givenUp(world, c.getUuid())).count();
         int shootable = (int) crystals.stream().filter(c -> !caged(player, c) && !givenUp(world, c.getUuid())).count();
         EnderDragonEntity dragon = dragon(world);
+        // DIAGNOSTIC ONLY (F-22c135k's census): the world's dragon against its own sight of it, in the End. Log only.
+        if (inEnd(player)) FarReads.count(world.getServer(), "EndFightLeg.DRAGON", dragon == null ? (dragonSeen ? "goneAfterSeen" : "none")
+                : player.canSee(dragon) ? "inSight" : dragonSeen ? "outOfSightAfterSeen" : "outOfSightFirst");
         if (dragon != null) dragonSeen = true;
         boolean exit = exitPortal(player).isPresent();
         // The dragon's death as it perceives it (F-22c135h): its exit portal seen, or the fight's health bar, shown to it,

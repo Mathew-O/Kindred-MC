@@ -42,6 +42,25 @@ final class FarReads {
         return answer;
     }
 
+    private static final java.util.Map<String, Long> BUCKETS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static long bucketsSaidAt = Long.MIN_VALUE / 2;
+
+    /** Counts one event under {@code site.bucket}; one summary line a minute of server time. Log only. */
+    static void count(net.minecraft.server.MinecraftServer server, String site, String bucket) {
+        try {
+            BUCKETS.merge(site + "." + bucket, 1L, Long::sum);
+            long now = server.getTicks();
+            if (now - bucketsSaidAt >= 1200) {
+                bucketsSaidAt = now;
+                var lines = new StringBuilder();
+                new java.util.TreeMap<>(BUCKETS).forEach((k, n) -> lines.append(' ').append(k).append('=').append(n).append(';'));
+                KindredMod.LOGGER.info("F-22c135 diag counts since start:{}", lines);
+            }
+        } catch (RuntimeException ignored) {
+            // A diagnostic never changes anything.
+        }
+    }
+
     /** Out of sight from its eyes (a block in the way), or past the perception radius. */
     private static boolean far(ServerPlayerEntity player, BlockPos pos) {
         Vec3d eye = player.getEyePos();
