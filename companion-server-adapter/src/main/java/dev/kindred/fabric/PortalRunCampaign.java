@@ -5491,10 +5491,13 @@ final class PortalRunCampaign {
                         Integer.parseInt(t.args().get("z"))));
             }
         }
-        if (task.isPresent() && lastTick - floorToldAt >= 20) {
+        if (lastTick - floorToldAt >= 20) {
             floorToldAt = lastTick;
+            // Every act said, at most once a second: the step it gives, or that it gives none (nothing in sight, no water,
+            // its one look spent), so a run with the floor in it and no line has none of its acts.
+            String what = task.map(Task::label).orElse(floorSpent ? "nothing: its one look spent" : look ? "nothing: no game, water or ground to look on" : "nothing: no game in sight");
             KindredMod.LOGGER.info("{} food floor: {} of {} edible, before {}; {} (F-25c4ea)", player.getName().getString(), s.edibleFood(),
-                    PortalRunPlanner.FOOD_FLOOR, before, task.get().label());
+                    PortalRunPlanner.FOOD_FLOOR, before, what);
         }
         return task;
     }
