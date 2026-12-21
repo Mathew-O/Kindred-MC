@@ -257,6 +257,9 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
                 + ", waited " + c.waited() + ", best " + c.best() + "; progress " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
     }
 
+    /** How far east the stranded test is moved in the Nether before its hall, away from the other Nether tests. */
+    static final int FAR_OFF = 4000;
+
     /** The stage the portal room test's plan is to be at: the search, not travel or the dig. */
     private static final String SEARCH_STAGE = "PORTAL_ROOM";
 
@@ -306,6 +309,11 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
                         "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
                 .createAndAdd(() -> {
                     var player = f.player();
+                    // STAGED: moved 4,000 east first, away from the other Nether tests, which come out close together; one's
+                    // arrival portal kept reaching its way home in class runs (fK1, fM1 to fM3, fQ3) however it was forgotten.
+                    BlockPos away = player.getBlockPos().add(FAR_OFF, 0, 0);
+                    player.getServerWorld().getChunk(away.getX() >> 4, away.getZ() >> 4);
+                    player.refreshPositionAndAngles(away.getX() + 0.5, away.getY(), away.getZ() + 0.5, player.getYaw(), 0);
                     // Bedrock, not barrier: barrier stops no sight line, and another test's portal 20 off was seen through it and walked at.
                     origin[0] = NetherHall.build(context, player, REACH, 6, 1, Blocks.BEDROCK.getDefaultState(), null, false).toImmutable();
                     player.getInventory().insertStack(new ItemStack(Items.ENDER_EYE, 12));
@@ -325,8 +333,12 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
                     // Its own portals too: recalled from its saved memory, which outlasts a run in the shared test world, a
                     // portal of an earlier run's came back (class runs fM1 to fM3).
                     context.runAtEveryTick(() -> {
-                        known.all(WorldKnowledge.Kind.PORTAL).forEach(known::forget);
-                        campaign.stronghold().forgetPortalsForTest();
+                        // Looked up each tick, not held: the campaign's knowledge may be another object by then.
+                        var c = f.runtime.campaignForTest(f.id);
+                        if (c == null) return;
+                        var k = c.knowledge();
+                        k.all(WorldKnowledge.Kind.PORTAL).forEach(k::forget);
+                        c.stronghold().forgetPortalsForTest();
                     });
                     clocks.start(f);
                     clocks.tick(context, f, World.NETHER);
