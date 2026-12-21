@@ -5444,7 +5444,7 @@ final class PortalRunCampaign {
 
     /**
      * The food floor's step (F-25c4ea): under {@link PortalRunPlanner#FOOD_FLOOR} edible items, before going below or
-     * through. Only in the Overworld, out of the ground, by day and at {@link #FLOOR_HEALTH} or more: hurt, the eating,
+     * through. Only in the Overworld, out of the ground, by day, not while its frame is cast, and at {@link #FLOOR_HEALTH} or more: hurt, the eating,
      * healing and the climb for food that come before it are as they were, and it gives nothing. Then game in sight or
      * lately seen, fish at water close by, and for the look step one look for animals a spell: one explore's walk, to the
      * end; none found, the floor is spent until it holds more food, and the work goes on. No clock of its own.
@@ -5453,7 +5453,11 @@ final class PortalRunCampaign {
         var player = body.entity();
         var world = player.getServerWorld();
         String not = player.getHealth() < FLOOR_HEALTH ? "hurt" : !world.getDimension().hasSkyLight() ? "no sky here" : night(world) ? "night"
-                : underground(player) ? "below ground" : inPit(player) ? "in a pit" : null;
+                : underground(player) ? "below ground" : inPit(player) ? "in a pit"
+                // Not in the middle of its frame's cast or generator: a fish at the cast's own water, then the cast,
+                // left it in the cast's standing-water loop for a whole spell (corpus e40a20 404 kindred-127500, gate
+                // 50857168234, 3 of 3 against main's 0).
+                : obsidianSite != null || generator != null || generatorPlan != null ? "casting its frame" : null;
         if (not != null) {
             if (lastTick - floorToldAt >= 20) {
                 floorToldAt = lastTick;

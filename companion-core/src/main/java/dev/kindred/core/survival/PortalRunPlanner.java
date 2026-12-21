@@ -275,12 +275,6 @@ public final class PortalRunPlanner {
         } else if (!foodFirst && s.edibleFood() < foodStock) {
             steps.add(new Step(Action.HUNT, "", foodStock - s.edibleFood(), stage(s, facts), "Stock some food while animals are around"));
         }
-        // Under the food floor before its work below (F-25c4ea): none in sight, it looks for some, while it can still go up
-        // to look. The adapter offers the look only out of the ground, by day and not hurt; otherwise the step gives nothing
-        // and the work goes on as before.
-        if (!foodFirst && s.edibleFood() < FOOD_FLOOR && belowGroundWork(s, facts, frameMethod(s, facts))) {
-            steps.add(new Step(Action.SEEK_FOOD, "", FOOD_FLOOR - s.edibleFood(), stage(s, facts), FLOOR_BELOW));
-        }
         // Where trees do not come back by themselves, every tree cut is replanted, as sky-island players do: saplings
         // go straight into the ground, and the leaves a cut tree leaves behind are broken for more before they decay.
         if (facts.can(WorldFacts.Method.REPLANT)) {
@@ -291,7 +285,16 @@ public final class PortalRunPlanner {
                 steps.add(Step.of(Action.GATHER_SAPLINGS, stage(s, facts), "Break the leaves left behind for saplings"));
             }
         }
-        steps.add(primary(s, facts, prefs));
+        Step primary = primary(s, facts, prefs);
+        // Under the food floor before its work below (F-25c4ea), the mining for ore that takes it down: none in sight, it
+        // looks for some, while it can still go up to look. Not before a cast or the other steps of the stage: a fish at
+        // a cast's own water left it in the cast's standing-water loop (corpus e40a20 404 kindred-127500). The adapter
+        // offers the look only out of the ground, by day and not hurt; otherwise the step gives nothing, as before.
+        if (!foodFirst && s.edibleFood() < FOOD_FLOOR && belowGroundWork(s, facts, frameMethod(s, facts))
+                && (primary.action() == Action.MINE_IRON || primary.action() == Action.MINE_DIAMOND)) {
+            steps.add(new Step(Action.SEEK_FOOD, "", FOOD_FLOOR - s.edibleFood(), stage(s, facts), FLOOR_BELOW));
+        }
+        steps.add(primary);
         return steps;
     }
 
