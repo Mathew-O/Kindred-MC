@@ -724,6 +724,11 @@ final class StrongholdLeg {
     /** The leg end the travel's last walk or made way was making for (F-25c6k3, slice e), set aside on a spell. */
     private BlockPos travelEnd;
 
+    /** Whether {@code stage} is a fight for a drop (slice d), whose headway is gains, not a distance. */
+    static boolean fightStage(String stage) {
+        return FIGHT_FOR_RODS.equals(stage) || FIGHT_FOR_PEARLS.equals(stage);
+    }
+
     /** Its stages whose spell is one a stall: the clock spent until headway (F-25c6k3, slices e and f). */
     static boolean oneSpellAStall(String stage) {
         return TRAVEL_TO_STRONGHOLD.equals(stage) || DIG_TO_STRONGHOLD.equals(stage);
