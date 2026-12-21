@@ -55,7 +55,7 @@ Each run: two placements refused, none placed, alive at 5.0.
 ## The change (`145148e5`)
 
 In `PortalRunCampaign.cover`:
-- A cell any living body's box is in, its own included (`bodyIn`), is passed over, and the line goes on.
+- A cell another living body's box is in (`bodyIn`) is passed over, and the line goes on, with a log line "F-25c4eb: … passed over <cell>: <body>". Its own box is not counted (`882a1382`, below): its own cell is tried, refused and struck off.
 - A cell refused NO_EFFECT is passed over for 40 ticks (`coverRefused`, `COVER_REFUSED_FOR`). This is memory only, keyed by cell, cleared at a new hurt spell or a death.
 - The refusal logs the cell: "F-25c4eb: … cover refused at <cell> (…); passed over 40 ticks", so the next census can tell (1) from (2).
 
@@ -77,10 +77,42 @@ Pillar-up as a fallback was not needed.
 
 Main fails both cover cases each run. In run 3 it also fails F-25c6i3's NO FOOD, a blaze death after its cover was refused the same way: the second scene, as in #700's timing runs (2 of 5).
 
-## The gate
+## The gate on `76880ca5`: red, cleared
+
+Gate 50857918706: 2 confirmed failures, the same two scenes as #700's data-only gate (e40a15 …-8675309-kindred-37265; factions-e40a16seeds …-echo-43234). Deaths over the bar: skeleton 18, 18, 23 (cap 22), drowned 11, 10, 10 (cap 10).
+- Drowned, run 1: 11 of 11 clear, no F-25c4eb line and no cover in the 10 s before death.
+- Skeleton, run 3: 13 of 23 clear; 10 had a cover in the 10 s before death and could not be judged, since that build had no pass-over line. It is logged now.
+
+Confirms ×10 on committed heads:
+
+| Scene | Branch `882a1382` | Main `0b9c79d3` |
+|---|---|---|
+| 37265 | 5 of 10 fail | 5 of 10 fail |
+| 43234 | 6 of 10 fail | 6 of 10 fail |
+
+Main fails alone and the branch is not worse (one-sided Fisher p 0.67, 0.68). The lead cleared both. Branch runs 6 to 10 of an earlier confirm used uncommitted code in the tree and were thrown out.
+
+## A regression claim, withdrawn
+
+Stacked on F-25c6i3e, ALIGHT went 11 of 20 with the first change and I said passing over its own box left the cover cell empty against the blaze. Wrong: after (b) below there were no pass-overs and the cover-less deaths stayed 7 of 20. They come from the hold's bare wait with the blaze out of view (F-25c6i3g) and the attack interrupt cancelling the hold (F-25c6i3f), not from this change. The claim is withdrawn.
+
+(b), `882a1382`, kept at the lead's word: `bodyIn(world, cell, self)` leaves out its own box, so its own cell is tried, refused and struck off; only other bodies' cells are passed over. Branch ×20 at `882a1382`: `NativeCoverCellGameTests` 20 of 20 each case.
+
+## The control: `NativeCoverBlazeCloseGameTests` (STAGED)
+
+The first version (`82dcda5c`) was invalid: 13 of 20 failed on both sides; the fight made a 60-tick window a coin flip and its own box was seldom on the line. Re-staged, criteria before any run (`35b91f0a`; on main as `claude/f25c4eb-main-control` `6e241f94`): no weapon, health 5, food 16, the blaze on the player's floor 2 east with its AI off. At the first "Take cover from blaze" it latches whether its own box is in the first cell cover's line tries, then wakes the blaze. Fails on a staging error (box not in that cell), a death, no cover taken, or no cover within 60 ticks of the first cover step.
+
+| Side | ×20 | Staging | First cover after the step | Refused |
+|---|---|---|---|---|
+| Branch `35b91f0a` | **20 of 20** | true every run | 33 to 37 ticks | 0 to 1 |
+| Main `6e241f94` | **20 of 20** | true every run | 34 to 41 ticks | 0 to 1 |
+
+Bar: each side 19 of 20. Met.
+
+## The gate on the final head
 
 To come.
 
 ## Remaining
 
-The gate and the PR.
+The gate on the final head.
