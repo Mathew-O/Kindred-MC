@@ -141,9 +141,9 @@ public final class NativeWaterBoxGameTests implements FabricGameTest {
      * F-25c4dz, in the same box with a block in hand (the original kit): its climb for water meets the water over its own
      * ceiling, and takes that step by F-35g's steps. Passes when, within {@value #BUDGET} ticks, a water bucket is in its
      * inventory, the cell it opened is sealed again, and no step out from under the water is shown after the reseal; and,
-     * within {@value #AFTER_RESEAL} ticks of the reseal (the stuck bound and a margin), it either completes a step that takes
-     * its feet out of the box's tunnel cells (the tunnel acting, or a dig out) or the watchdog opens a spell ("no progress
-     * for a while"). A fetched bucket that leaves it waiting in a box is a fault of the fill, not of this test.
+     * within {@value #AFTER_RESEAL} ticks of the reseal (the stuck bound and a margin), its feet leave the box (past its stone
+     * eight each way, or over its lake) or the watchdog opens a spell ("no progress for a while"); a cell along its own
+     * tunnel is not leaving it. A fetched bucket that leaves it waiting in a box is a fault of the fill, not of this test.
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "waterBoxFill", tickLimit = BUDGET + AFTER_RESEAL + 600)
     public void boxedInUnderWaterWithABlockItFillsReseatsAndGoesOn(TestContext context) {
@@ -196,12 +196,15 @@ public final class NativeWaterBoxGameTests implements FabricGameTest {
                     if (filledAt[0] >= 0 && resealedAt[0] < 0 && opening[0] != null && !world.getBlockState(opening[0]).isAir()
                             && world.getFluidState(opening[0]).isEmpty()) resealedAt[0] = watched[0];
                     if (resealedAt[0] >= 0 && onAt[0] < 0) {
+                        // Out of the box: its feet past the box's stone (eight each way) or over its lake's top; a step a cell
+                        // along its own tunnel is not. Tightened at the lead's word before any count: "gains ground" is out of
+                        // the box.
                         BlockPos rel = player.getBlockPos().subtract(o);
-                        boolean outOfTunnel = !(rel.getZ() == 0 && Math.abs(rel.getX()) <= 1 && rel.getY() == 0);
+                        boolean outOfBox = rel.getY() >= 6 || Math.abs(rel.getX()) > 8 || Math.abs(rel.getZ()) > 8;
                         boolean spell = campaign.lastEvents(16).stream().anyMatch(e -> e.contains("no progress for a while"));
-                        if (outOfTunnel || spell) {
+                        if (outOfBox || spell) {
                             onAt[0] = watched[0];
-                            how[0] = outOfTunnel ? "its feet out of the tunnel at " + rel.toShortString() : "a spell opened";
+                            how[0] = outOfBox ? "its feet out of the box at " + rel.toShortString() : "a spell opened";
                         }
                     }
                     String tail = seen.length() > 1200 ? "..." + seen.substring(seen.length() - 1200) : seen.toString();
