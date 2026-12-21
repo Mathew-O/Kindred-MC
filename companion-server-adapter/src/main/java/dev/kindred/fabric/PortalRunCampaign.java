@@ -11445,13 +11445,17 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c4di1h: {} woken with nothing in the open, a mob coming: holes up in its own column at {}",
                     player.getName().getString(), feet.toShortString());
         }
-        // A mob already in reach, or in its pit's top: fought or backed off from as before, the pit taken up again after.
+        // A mob in reach before it is two down, or one in its pit's top: fought or backed off from as before, the pit taken
+        // up again after.
         // Waiting on there for its block, it was killed in its own pit by a zombie come down into it (1 run in 20).
         BlockPos top = pitTop.down();
         boolean intruded = !world.getOtherEntities(player, new net.minecraft.util.math.Box(top).union(new net.minecraft.util.math.Box(top.down())),
                 entity -> entity instanceof MobEntity mob && mob.isAlive()).isEmpty();
-        if (onFootInReach(player) != null || intruded) return Optional.empty();
         int depth = pitTop.getY() - feet.getY();
+        // Two down or more, a mob on the rim cannot strike it, though it is within 3 and in sight: the pit goes on to its cap.
+        // Given way to the fight from there, it fought from the bottom of its open pit and was killed (2 of the first
+        // counted 20).
+        if (intruded || depth < 2 && onFootInReach(player) != null) return Optional.empty();
         if (depth < PIT_DEPTH) {
             if (!player.isOnGround()) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Hole up: down into its pit"));
             BlockPos below = feet.down();

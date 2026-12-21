@@ -132,3 +132,13 @@ each cell sealed again), so the end check never ran. Not counted, as the lead's 
   run 16 of the first set failed the same way. With a block in hand and the cap still refused, it logs why and the plan
   goes on, rather than waiting.
 - The give-up for taking too long applies only before the cap.
+
+### The branch at `cf3011e7` ×20 (counted): 18 pass, 2 fail; below the bar of 19
+
+Runs 2 and 15 died, 287 and 268 ticks after the mobs came. Each was three down, its cap step chosen, when a zombie on the
+pit's rim counted as "in reach" (`onFootInReach`: within 3 and in sight). The pit gave way to the fight, as its rule then
+said, and it fought from the bottom of its open pit and was killed. Three down, a mob on the rim cannot strike it. The
+other 18 passed at health 20, 0 spells each, each hole-up ended "no hostile seen within 16 for 200 ticks".
+
+**Fixed after:** from two down, only a mob inside the pit's top makes it give way; a mob in reach still does before then.
+The ×20 is run again from the fixed head, the criteria unchanged.
