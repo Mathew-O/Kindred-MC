@@ -161,6 +161,11 @@ public final class Ranch {
     /** The animals it shut in, and the young born to them: those it checks are still in as it leaves. */
     private final Set<UUID> penned = new HashSet<>();
     private int returns;
+    /** The draw off the gate this leave (F-22c88b1), when it began, and the notes for the runner's marker. */
+    private Lure lure = Lure.NONE;
+    private long lureSince = -1;
+    private int lureFrom;
+    private String lureNote, withheldNote;
 
     public Ranch(Pos origin, int width, int depth, Kind kind) {
         this(origin, width, depth, kind, null);
@@ -387,6 +392,8 @@ public final class Ranch {
         var out = escaped(seen);
         if (!out.isEmpty() && returns < RETURNS && seen.food() > 0) {
             returns++;
+            // Each leave draws them off at most once: a new leave after bringing one back may again.
+            lure = Lure.NONE;
             phase = Phase.RETURN;
             return next(seen);
         }
@@ -655,15 +662,61 @@ public final class Ranch {
      */
     private Step out(Observation seen, String open, String step) {
         if (!seen.gateOpen()) {
-            boolean crowded = seen.animals().stream().anyMatch(a -> a.kind() == kind && inside(a.at()) && a.at().distanceSquared(inner()) <= 2);
+            boolean crowded = crowdAtGate(seen) > 0;
+            // Crowded at the gate with their food in its pack: drawn off first, once a leave, as a player draws them off with
+            // the food in hand, then puts it away and goes. The food is only shown, never fed (F-22c88b1). Waited for passively
+            // in a pen five across inside, they stayed within reach of the gate; it opened on them, one walked out behind it, and
+            // after RETURNS times back it was left out (CI, train 18's #627 and #615's; a local run's chickens).
+            if (lure == Lure.NONE && crowded && seen.food() > 0) {
+                lure = Lure.DRAWING;
+                lureSince = -1;
+                lureFrom = crowdAtGate(seen);
+            }
+            if (lure == Lure.DRAWING) {
+                if (Math.sqrt(far().distanceSquared(seen.feet())) > 1.5) return go(far(), 1, true, 0, "Draw the " + kind.plural() + " off the gate");
+                if (lureSince < 0) lureSince = seen.tick();
+                // At most the passive wait's own bound (CLEAR), over once none is within 2 of the gate's inner cell.
+                if (crowdAtGate(seen) > 0 && seen.tick() - lureSince <= CLEAR) return new Step.Wait(true, "Let the " + kind.plural() + " come off the gate");
+                lure = Lure.DRAWN;
+                lureNote = "the " + kind.plural() + " drawn off the gate: " + lureFrom + " within 2 of it at the start, " + crowdAtGate(seen)
+                        + " after " + (seen.tick() - lureSince) + " ticks";
+            }
             if (crowded && Math.sqrt(gate().distanceSquared(seen.feet())) <= AT_GATE) {
                 if (clearSince < 0) clearSince = seen.tick();
-                if (seen.tick() - clearSince <= CLEAR) return new Step.Wait(false, "Wait for the " + kind.plural() + " to move off the gate");
+                if (seen.tick() - clearSince <= CLEAR) {
+                    withheldNote = "the gate kept shut, " + crowdAtGate(seen) + " within 2 of it";
+                    return new Step.Wait(false, "Wait for the " + kind.plural() + " to move off the gate");
+                }
             }
             return gate(seen, true, inner(), false, open);
         }
         clearSince = -1;
         return go(outside(), 0.6, false, 0, step);
+    }
+
+    /** How many of its kind in the pen stand within 2 of the gate's inner cell (by squared distance, as the wait counts them). */
+    private int crowdAtGate(Observation seen) {
+        return (int) seen.animals().stream().filter(a -> a.kind() == kind && inside(a.at()) && a.at().distanceSquared(inner()) <= 2).count();
+    }
+
+    /** The draw off the gate as it leaves (F-22c88b1): not begun, under way, or done for this leave. */
+    enum Lure { NONE, DRAWING, DRAWN }
+
+    /**
+     * For the runner's marker (F-22c88b1): a draw off the gate as it ends (how many were within 2 of the gate's inner cell at
+     * its start and at its end), read once; null when there is none new.
+     */
+    public String takeLureNote() {
+        String note = lureNote;
+        lureNote = null;
+        return note;
+    }
+
+    /** For the runner's marker (F-22c88b1): the last open of the gate withheld for the crowd at it, read once; else null. */
+    public String takeWithheldNote() {
+        String note = withheldNote;
+        withheldNote = null;
+        return note;
     }
 
     /** Work the gate from within reach of it, else walk to {@code from} beside it first. */

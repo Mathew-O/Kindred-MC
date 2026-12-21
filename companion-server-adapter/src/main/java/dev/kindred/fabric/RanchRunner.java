@@ -51,6 +51,8 @@ final class RanchRunner {
     private BuildRunner shutting;
     /** Whether the last task it gave was a walk of the ranch's own, its refusal to be told to the ranch. */
     private boolean ranchWalk;
+    /** When F-22c88b1's markers were last logged, so each is said at most once a second. */
+    private long lureLoggedAt = Long.MIN_VALUE, withheldLoggedAt = Long.MIN_VALUE;
     private boolean opened;
     private int openFailures;
     private String ranched;
@@ -153,6 +155,17 @@ final class RanchRunner {
         ranchWalk = false;
         String before = ranch.phase();
         var step = ranch.next(seen);
+        // F-22c88b1's markers, each at most once a second: a draw off the gate as it ends, and an open withheld for the crowd.
+        String lured = ranch.takeLureNote();
+        if (lured != null && world.getTime() - lureLoggedAt >= 20) {
+            lureLoggedAt = world.getTime();
+            KindredMod.LOGGER.info("{} ranch at {}: {} (F-22c88b1)", player.getName().getString(), origin.toShortString(), lured);
+        }
+        String withheld = ranch.takeWithheldNote();
+        if (withheld != null && world.getTime() - withheldLoggedAt >= 20) {
+            withheldLoggedAt = world.getTime();
+            KindredMod.LOGGER.info("{} ranch at {}: {} (F-22c88b1)", player.getName().getString(), origin.toShortString(), withheld);
+        }
         // What it saw as it gave up fetching, as well as at the end: the ranch fixture once left with cows at the gate
         // that the look at its end saw.
         if (step instanceof Ranch.Step.Done || !before.equals(ranch.phase()) && ranch.phase().equals("leaving the pen")) {
