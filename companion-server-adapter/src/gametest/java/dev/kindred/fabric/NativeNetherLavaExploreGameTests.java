@@ -25,7 +25,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * came through, out of rock and over a lava lake, does not die in the lava (F-25c6n5).
  *
  * Technical, STAGED: the End goal walks the player through a lit portal (as {@link NativeStrongholdGameTests}), stocked for
- * the Nether (64 cobblestone for a way). In the Nether, round where it came out and at that height, a closed scene is built
+ * the Nether (64 cobblestone for a way). In the Nether a closed scene is built before it sets out, where it will come out
+ * (F-25c6n4a's {@code standFor}, with a lit portal in it, F-25c6n4a1), and again as it comes out, the portal taken away
  * ({@link NetherHall}, every block kept and put back as the case ends, passed or failed), the same on all four sides, as
  * the explorer's heading is its own: a room {@value #ROOM} out each way, 3 high, in netherrack out to {@value #ROCK} (the rock
  * it must cut through); past it, out to {@value #LAKE}, a cavern whose floor is a lava lake {@value #DROP} below the room's
