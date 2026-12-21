@@ -201,12 +201,14 @@ public final class NativeToldPortalGameTests implements FabricGameTest {
                     if (kase != Case.TOLD && campaign.portalAdopted() && failed[0] == null) failed[0] = "Walker took up Lighter's portal: " + seen;
                     if (failed[0] != null) throw new GameTestException(failed[0]);
                     boolean done = switch (kase) {
-                        case TOLD -> campaign.portalAdopted() && doing.contains("the team's Nether portal is lit");
+                        // Done with the team's portal: taken up as its own, and lit where it stands (its campaign's own check),
+                        // not a progress line, which the goal's last line overwrites.
+                        case TOLD -> campaign.portalAdopted() && campaign.litPortal(walker).isPresent();
                         // Its own portal under way again: a site of its own chosen, or its own cast's steps begun.
                         case BROKEN -> ownAfter[0] && !campaign.portalAdopted()
                                 && (!walked[0] || campaign.lastEvents(32).stream().anyMatch(e -> e.contains("set aside the portal Lighter told of")));
                         case FAR -> own && watched[0] > 200;
-                        case HALF_BUILT -> doing.contains("the Nether portal is built and lit");
+                        case HALF_BUILT -> campaign.portalBegun() && campaign.litPortal(walker).isPresent();
                     };
                     context.assertTrue(watched[0] <= BUDGET || done, kase + " not done in " + BUDGET + " ticks: walked " + walked[0] + ", adopted " + campaign.portalAdopted()
                             + ", begun " + campaign.portalBegun() + ", own obsidian steps " + ownObsidian[0] + ": " + seen);
