@@ -89,9 +89,10 @@ public final class NativeCastMouldFaceGameTests implements FabricGameTest {
                     world.setBlockState(site.at(0, 0), Blocks.COBBLESTONE.getDefaultState());
                     world.setBlockState(site.at(3, 0), Blocks.COBBLESTONE.getDefaultState());
                     for (int[] c : cast) world.setBlockState(site.at(c[0], c[1]), Blocks.OBSIDIAN.getDefaultState());
-                    // The moulds a cast leaves: behind the frame up to the next cell's height.
-                    for (int across = 0; across <= 3; across++) for (int up = 0; up <= 3; up++) {
-                        world.setBlockState(site.at(across, up).offset(site.toward()), Blocks.COBBLESTONE.getDefaultState());
+                    // The moulds its casts left: behind each cast cell and the one over it, the next cell's among them; nothing
+                    // behind the opening above them.
+                    for (int[] c : cast) for (int up = c[1]; up <= c[1] + 1; up++) {
+                        world.setBlockState(site.at(c[0], up).offset(site.toward()), Blocks.COBBLESTONE.getDefaultState());
                     }
                     BlockPos behind = water.offset(site.toward());
                     if (leaves) {
