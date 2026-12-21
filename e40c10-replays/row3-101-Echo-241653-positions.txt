@@ -1,0 +1,43 @@
+# Echo's last positions before its death (console line 37127), from the console's 'Echo goal at X Y Z' lines: the last 40, oldest first
+08:57:03 Echo goal at -255 67 -142: End: Prepare: waiting for a feasible step
+08:57:04 Echo goal at -255 67 -142: End: Prepare: fight back - Back off from zombie
+08:57:04 Echo goal at -255 67 -142: End: Prepare: waiting for a feasible step
+08:57:05 Echo goal at -255 67 -142: End: Prepare: fight back - Back off from zombie
+08:57:06 Echo goal at -255 67 -142: End: Prepare: waiting for a feasible step
+08:57:07 Echo goal at -255 67 -142: End: Prepare: shelter for the night - Dig in for the night: clear -255, 68, -141
+08:57:07 Echo goal at -255 67 -142: End: Prepare: shelter for the night - Dig in for the night: clear -255, 67, -141
+08:57:08 Echo goal at -255 67 -142: End: Prepare: fight back - Back off from zombie
+08:57:08 Echo goal at -255 67 -142: End: Prepare: shelter for the night - Dig in for the night: clear -255, 66, -141
+08:57:08 Echo goal at -255 67 -142: End: Prepare: shelter for the night - Dig in for the night: step down
+08:57:08 Echo goal at -255 67 -141: End: Prepare: nothing to do before daylight - Seal the shelter at -255, 67, -143
+08:57:08 Echo goal at -255 66 -141: End: Prepare: nothing to do before daylight - Wait for daylight
+08:57:09 Echo goal at -255 66 -141: End: Prepare: fight back - Back off from zombie
+08:57:09 Echo goal at -256 66 -140: End: Prepare: fight back - Back off from zombie the way it came
+08:57:10 Echo goal at -254 65 -138: End: Prepare: fight back - Back off from zombie
+08:57:10 Echo goal at -249 65 -140: End: Prepare: nothing to do before daylight - Wait for daylight
+08:59:51 Echo goal at -247 65 -140: End: Prepare: fight back - Take cover from skeleton
+08:59:51 Echo goal at -247 65 -140: End: Prepare: fight back - Back off from skeleton
+08:59:51 Echo goal at -247 65 -140: End: Prepare: nothing to do before daylight - Wait for daylight
+08:59:52 Echo goal at -247 65 -140: End: Prepare: fight back - Fight skeleton
+08:59:53 Echo goal at -247 65 -140: End: Prepare: fight back - Take cover from skeleton
+08:59:53 Echo goal at -247 65 -138: End: Prepare: fight back - Fight skeleton
+08:59:53 Echo goal at -247 65 -138: End: Prepare: fight back - Back off from skeleton
+08:59:53 Echo goal at -247 65 -138: End: Prepare: fight back - Take cover from skeleton
+08:59:54 Echo goal at -247 65 -138: End: Prepare: fight back - Back off from skeleton
+08:59:54 Echo goal at -247 65 -138: End: Prepare: fight back - Take cover from skeleton
+08:59:54 Echo goal at -247 65 -138: End: Prepare: fight back - Back off from skeleton
+08:59:54 Echo goal at -247 65 -138: End: Prepare: fight back - Take cover from skeleton
+08:59:54 Echo goal at -247 65 -138: End: Prepare: fight back - Back off from skeleton
+08:59:55 Echo goal at -247 65 -138: End: Prepare: fight back - Take cover from skeleton
+08:59:55 Echo goal at -247 65 -138: End: Prepare: fight back - Back off from skeleton
+08:59:55 Echo goal at -247 65 -138: End: Prepare: fight back - Take cover from skeleton
+08:59:55 Echo goal at -247 65 -138: End: Prepare: fight back - Back off from skeleton
+08:59:56 Echo goal at -247 65 -139: End: Prepare: fight back - Take cover from skeleton
+08:59:56 Echo goal at -247 65 -138: End: Prepare: Pick up bow
+08:59:56 Echo goal at -248 64 -136: End: Prepare: nothing to do before daylight - Wait for daylight
+09:00:20 Echo goal at -248 64 -136: End: Prepare: hurt and out of food - Climb toward the surface for food: back the way it came
+09:00:21 Echo goal at -250 65 -139: End: Prepare: fight back - Back off from zombie
+09:00:24 Echo goal at -277 67 -120: End: Prepare: hurt and out of food - Climb toward the surface for food: back the way it came
+09:00:25 Echo goal at -275 67 -122: End: Prepare: fight back - Fight zombie
+# the death line
+09:00:26 Echo died at -276, 67, -121: Echo was slain by Zombie (tick 241653, day, under cover, hunger 14, armour 0, holding dirt, no shield; doing "Fight zombie" in "End: Prepare: fight back - Fight zombie"; stance PRESS_ON, focus NONE, habits [])

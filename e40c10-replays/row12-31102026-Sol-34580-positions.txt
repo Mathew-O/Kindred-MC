@@ -1,0 +1,43 @@
+# Sol's last positions before its death (console line 12310), from the console's 'Sol goal at X Y Z' lines: the last 40, oldest first
+10:39:42 Sol goal at -59 29 159: Wood: hurt and out of food - Climb toward the surface for food: clear -58, 30, 159 by hand
+10:39:42 Sol goal at -59 30 158: Wood: on the way, for what comes later - Walk to gravel at -67, 25, 157
+10:39:43 Sol goal at -59 30 158: Wood: Gather logs for sticks - Head back up toward home
+10:39:43 Sol goal at -59 30 159: Wood: hurt and out of food - Climb toward the surface for food: clear -59, 32, 159 by hand
+10:39:43 Sol goal at -59 29 159: Wood: hurt and out of food - Climb toward the surface for food: back the way it came
+10:39:51 Sol goal at -1 17 138: Wood: fight back - Back off from zombie the way it came
+10:39:52 Sol goal at 3 17 133: Wood: fight back - Back off from creeper the way it came
+10:39:52 Sol goal at 7 17 129: Wood: fight back - Back off from creeper
+10:39:53 Sol goal at 8 17 117: Wood: hurt and out of food - Climb toward the surface for food: back the way it came
+10:39:54 Sol goal at 3 19 102: Wood: hurt and out of food - Climb toward the surface for food: to the wall
+10:39:55 Sol goal at 2 19 100: Wood: hurt and out of food - Climb toward the surface for food: back the way it came
+10:39:55 Sol goal at 2 20 100: Wood: hurt and out of food - Climb toward the surface for food: to the wall
+10:39:55 Sol goal at 1 20 98: Wood: hurt and out of food - Climb toward the surface for food: back the way it came
+10:39:55 Sol goal at 1 21 98: Wood: hurt and out of food - Climb toward the surface for food: to the wall
+10:39:55 Sol goal at 1 22 97: Wood: on the way, for what comes later - Walk to gravel at 0, 28, 98
+10:39:55 Sol goal at 1 22 96: Wood: hurt and out of food - Climb toward the surface for food: to the wall
+10:39:55 Sol goal at 1 21 96: Wood: hurt and out of food - Climb toward the surface for food: back the way it came
+10:39:55 Sol goal at 1 22 96: Wood: hurt and out of food - Climb toward the surface for food: to the wall
+10:39:56 Sol goal at 1 22 95: Wood: hurt and out of food - Climb toward the surface for food: back the way it came
+10:39:56 Sol goal at 1 23 94: Wood: hurt and out of food - Climb toward the surface for food: to the wall
+10:39:56 Sol goal at 1 23 93: Wood: hurt and out of food - Climb toward the surface for food: step up
+10:39:56 Sol goal at 0 24 93: Wood: on the way, for what comes later - Walk to gravel at 0, 28, 98
+10:39:56 Sol goal at 0 24 92: Wood: on the way, for what comes later - Walk to gravel at 0, 29, 97
+10:39:56 Sol goal at -1 25 90: Wood: on the way, for what comes later - Walk to gravel at -6, 31, 88
+10:39:56 Sol goal at -2 24 88: Wood: hurt and out of food - Climb toward the surface for food: back the way it came
+10:39:58 Sol goal at -1 24 91: Wood: on the way, for what comes later - Walk to gravel at 0, 29, 97
+10:39:58 Sol goal at -1 24 91: Wood: on the way, for what comes later - Walk to gravel at -5, 20, 97
+10:39:58 Sol goal at -1 24 93: Wood: hurt and out of food - Climb toward the surface for food: back the way it came
+10:40:00 Sol goal at -2 24 91: Wood: on the way, for what comes later - Walk to gravel at -5, 20, 97
+10:40:00 Sol goal at -1 24 92: Wood: hurt and out of food - Climb toward the surface for food: back the way it came
+10:40:00 Sol goal at -1 22 95: Wood: fight back - Back off from zombie the way it came
+10:40:02 Sol goal at -3 23 93: Wood: fight back - Back off from zombie
+10:40:03 Sol goal at -2 25 82: Wood: hurt and out of food - Climb toward the surface for food: back the way it came
+10:40:03 Sol goal at -2 25 84: Wood: fight back - Back off from zombie
+10:40:03 Sol goal at -3 24 87: Wood: fight back - Back off from zombie the way it came
+10:40:05 Sol goal at -2 25 84: Wood: fight back - Back off from zombie
+10:40:05 Sol goal at 2 25 82: Wood: fight back - Take cover from zombie
+10:40:06 Sol goal at 2 25 82: Wood: hurt and out of food - Climb toward the surface for food: back the way it came
+10:40:06 Sol goal at 1 25 82: Wood: fight back - Take cover from zombie
+10:40:06 Sol goal at -1 25 83: Wood: fight back - Fight zombie
+# the death line
+10:40:06 Sol died at -1, 25, 83: Sol was slain by Zombie (tick 34580, day, under cover, hunger 9, armour 0, holding stone_sword, no shield; doing "Fight zombie" in "Wood: fight back - Fight zombie"; stance PRESS_ON, focus NONE, habits [SPARE_PICKAXE])

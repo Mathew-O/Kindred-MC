@@ -1,0 +1,43 @@
+# Echo's last positions before its death (console line 22557), from the console's 'Echo goal at X Y Z' lines: the last 40, oldest first
+10:44:52 Echo goal at 32 -3 -9: End: Prepare: light the way - Place a torch at 32, -2, -10
+10:44:52 Echo goal at 32 -3 -9: End: Prepare: Gather 12 food for the Nether trip - Climb out to look for animals: clear 31, -2, -9
+10:44:53 Echo goal at 32 -3 -9: End: Prepare: Gather 12 food for the Nether trip - Climb out to look for animals: clear 31, -1, -9
+10:44:53 Echo goal at 32 -3 -9: End: Prepare: inventory full - Drop surplus cobbled deepslate
+10:44:53 Echo goal at 32 -3 -9: End: Prepare: inventory full - Drop surplus cobblestone
+10:44:53 Echo goal at 32 -3 -9: End: Prepare: inventory full - Drop surplus diorite
+10:44:53 Echo goal at 32 -3 -9: End: Prepare: inventory full - Drop surplus raw copper
+10:44:53 Echo goal at 32 -3 -9: End: Prepare: Gather 12 food for the Nether trip - Climb out to look for animals: step up
+10:44:53 Echo goal at 32 -2 -9: End: Prepare: fight back - Fight skeleton
+10:44:54 Echo goal at 31 -1 -11: End: Prepare: fight back - Take cover from skeleton: ready a block
+10:44:55 Echo goal at 31 -1 -11: End: Prepare: fight back - Back off from skeleton
+10:44:55 Echo goal at 29 -1 -11: End: Prepare: inventory full - Drop surplus cobbled deepslate
+10:44:55 Echo goal at 29 -2 -12: End: Prepare: inventory full - Drop surplus cobblestone
+10:44:55 Echo goal at 29 -2 -12: End: Prepare: inventory full - Drop surplus diorite
+10:44:55 Echo goal at 28 -2 -12: End: Prepare: inventory full - Drop surplus raw copper
+10:44:55 Echo goal at 28 -2 -12: End: Prepare: fight back - Take cover from skeleton
+10:44:56 Echo goal at 28 -2 -13: End: Prepare: fight back - Back off from skeleton
+10:44:56 Echo goal at 28 -2 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: clear 27, -1, -13
+10:44:56 Echo goal at 28 -2 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: clear 27, 0, -13
+10:44:56 Echo goal at 28 -2 -13: End: Prepare: fight back - Take cover from skeleton
+10:44:57 Echo goal at 28 -2 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: step up
+10:44:57 Echo goal at 28 -1 -13: End: Prepare: fight back - Take cover from skeleton
+10:44:57 Echo goal at 28 -2 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: step up
+10:44:57 Echo goal at 27 -1 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: clear 27, 1, -13
+10:44:57 Echo goal at 27 -1 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: clear 26, 0, -13
+10:44:58 Echo goal at 27 -1 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: clear 26, 1, -13
+10:44:58 Echo goal at 27 -1 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: step up
+10:44:58 Echo goal at 26 0 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: clear 26, 2, -13
+10:44:59 Echo goal at 26 0 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: clear 25, 1, -13
+10:44:59 Echo goal at 26 0 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: clear 25, 2, -13
+10:44:59 Echo goal at 26 0 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: step up
+10:44:59 Echo goal at 25 1 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: clear 25, 3, -13
+10:45:00 Echo goal at 25 1 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: clear 24, 2, -13
+10:45:00 Echo goal at 25 1 -13: End: Prepare: inventory full - Drop surplus cobbled deepslate
+10:45:00 Echo goal at 25 1 -13: End: Prepare: inventory full - Drop surplus cobblestone
+10:45:00 Echo goal at 25 1 -13: End: Prepare: inventory full - Drop surplus diorite
+10:45:00 Echo goal at 25 1 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: clear 24, 3, -13
+10:45:01 Echo goal at 25 1 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: step up
+10:45:01 Echo goal at 24 2 -13: End: Prepare: hurt and out of food - Climb toward the surface for food: clear 24, 4, -13
+10:45:01 Echo goal at 24 2 -13: End: Prepare: fight back - Take cover from skeleton
+# the death line
+10:45:01 Echo died at 24, 2, -13: Echo was shot by Skeleton (tick 58526, day, under cover, hunger 6, armour 0, holding stone_pickaxe, a shield; doing "Climb toward the surface for food: clear 24, 4, -13" in "End: Prepare: fight back - Take cover from skeleton"; stance PRESS_ON, focus NONE, habits [])
