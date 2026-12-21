@@ -106,6 +106,13 @@ final class PortalRunCampaign {
     private final Set<Long> ownWorkstations = new HashSet<>();
     /** Cells and columns given up on for now (F-35e: the core's ledger). */
     private final dev.kindred.core.route.SetAside cellsAside = new dev.kindred.core.route.SetAside();
+    /**
+     * Walks to logs refused from under its own roof, held until it is up rather than set aside (F-25c4cr3); the name its
+     * marker says, and the tick it was last said, at most once a second.
+     */
+    private final CoveredWalkHold logHold = new CoveredWalkHold();
+    private NativePlayerBody logHoldBody;
+    private long logHoldSaidAt = Long.MIN_VALUE;
     private BlockPos lastFeet = BlockPos.ORIGIN;
     private final Map<Long, Integer> approaches = new HashMap<>();
     private final Map<Task, Integer> repeatFailures = new HashMap<>();
@@ -867,6 +874,7 @@ final class PortalRunCampaign {
             if (toldTrees != null && toldTrees.isWithinDistance(cut, TREES_APART)) toldTrees = null;
         }
         if (task != null) lavaTaskFinished(task, completed, why);
+        if (task != null) toldPortalTaskFinished(task, completed, why);
         // Its walks that found no way from about here. A walk that did go somewhere does not end it: a few steps across
         // the chamber it is shut in, or up its own stair, are no way out. Once it stands well off from there, or no walk
         // has failed for a minute, it is stranded no longer.
@@ -1106,7 +1114,20 @@ final class PortalRunCampaign {
         boolean pickupRefused = "native_goto".equals(task.skill()) && task.label().startsWith("Pick up ") && pos != null
                 && leafClears.getOrDefault(pos.asLong(), 0) < LEAF_CLEARS;
         if (pickupRefused) refusedPickup = pos.toImmutable();
-        if (pos != null && !firstRefusedFill && !framePlacement && !pickupRefused) avoid(pos, walk, pool, tick);
+        // A walk to logs refused from under its own roof: held until it is up, not set aside (F-25c4cr3). From three below
+        // the top, under its roof, the walks to all three trees it knew were refused in one tick, each set aside with its
+        // column, and at the top it explored away from them (F-25c4cr2's fixture, 11 of 20 runs). Up, as before.
+        boolean logWalk = walk && pos != null && logWalk(task.label());
+        if (logWalk && !firstRefusedFill && !framePlacement && !pickupRefused) {
+            var holder = logHoldBody == null ? null : logHoldBody.entity();
+            boolean covered = holder != null && logCovered(holder);
+            if (logHold.refused(cell(pos), covered, cellsAside, tick, cell(lastFeet)) == CoveredWalkHold.Outcome.HELD
+                    && (logHoldSaidAt == Long.MIN_VALUE || tick - logHoldSaidAt >= 20)) {
+                logHoldSaidAt = tick;
+                KindredMod.LOGGER.info("F-25c4cr3: a walk to logs refused under cover at {}, held until it is up ({}: {})",
+                        lastFeet.toShortString(), holder.getName().getString(), task.label());
+            }
+        } else if (pos != null && !firstRefusedFill && !framePlacement && !pickupRefused) avoid(pos, walk, pool, tick);
         if ("native_goto".equals(task.skill()) && task.label().startsWith("Explore")) {
             exploreFailures++;
             exploreHeading = null;
@@ -1187,6 +1208,7 @@ final class PortalRunCampaign {
         approaches.clear();
         snug = null; // A new life starts somewhere else, walled in nowhere.
         trail.clear();
+        logHold.clear(); // F-25c4cr3: nothing held into a new life.
         holedUpSince = -1;
         holdingSince = -1;
         fightHeldUntil = -1;
@@ -1496,6 +1518,15 @@ final class PortalRunCampaign {
         if (tick > lastTick) legLatchedTicks += leg.elapsed(tick - lastTick);
         stronghold.clearHeadway();
         rescueBody = body;
+        // Under its own roof or up (F-25c4cr3): a pass up lets the logs it held go, to be asked for again from here. Judged
+        // only while something is held; a refusal judges where it stands then.
+        logHoldBody = body;
+        if (logHold.size() > 0) {
+            BlockPos holdFeet = body.entity().getBlockPos();
+            int let = logHold.pass(logCovered(body.entity()));
+            if (let > 0) KindredMod.LOGGER.info("F-25c4cr3: {} up at {}: {} held tree(s) asked for again", body.entity().getName().getString(),
+                    holdFeet.toShortString(), let);
+        }
         Optional<Task> planned = plan(body, policy, tick);
         // Dug in for the night, a walk that would take it back out under the sky is daylight work, as the night's own
         // steps already leave the surface's: it waits in its shelter, its way in sealed, and nothing moves it out before
@@ -1675,6 +1706,7 @@ final class PortalRunCampaign {
      */
     private void startRelocating(boolean elsewhere) {
         stuckSpells++;
+        logHold.clear(); // F-25c4cr3: nothing held into a new spell.
         event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
         stuckLevel++;
         stuckClock = 0;
@@ -4348,13 +4380,14 @@ final class PortalRunCampaign {
                     // a run of that spell's replay, and filled no bucket.
                     .or(() -> fillWater(body)).or(() -> waterUp(body))
                     .or(() -> searchForWater(body));
-            case MAKE_OBSIDIAN -> gather(body, WorldKnowledge.Kind.OBSIDIAN, 32, "obsidian", true).or(() -> obsidian(body))
+            // A portal a teammate lit, told as a heading, before any obsidian or frame of its own (F-25c4dy).
+            case MAKE_OBSIDIAN -> toldPortal(body).or(() -> gather(body, WorldKnowledge.Kind.OBSIDIAN, 32, "obsidian", true)).or(() -> obsidian(body))
                     .or(() -> cave(body, "lava", DIAMOND_TARGET))
                     .or(this::lookAround).or(() -> descendOrTunnel(body, LAVA_TOP, LAVA_TARGET, "lava"));
             case GATHER_FLINT -> flint(body);
-            case BUILD_PORTAL -> buildPortal(body);
+            case BUILD_PORTAL -> toldPortal(body).or(() -> buildPortal(body));
             case IGNITE_PORTAL -> ignite(body);
-            case CAST_PORTAL -> castPortal(body);
+            case CAST_PORTAL -> toldPortal(body).or(() -> castPortal(body));
             case COOK -> cook(body);
         };
     }
@@ -5230,7 +5263,25 @@ final class PortalRunCampaign {
                 && (kind != WorldKnowledge.Kind.OBSIDIAN || madeFromLava(world, p))
                 && mayWork(player, p)
                 && harvest.computeIfAbsent(world.getBlockState(p), state -> NativeBreakAction.bestTool(body, state) != -2)
-                && (kind != WorldKnowledge.Kind.LOG || p.getY() <= feet.getY() + TRUNK_REACH && trunkFoot(world, p).isPresent());
+                && (kind != WorldKnowledge.Kind.LOG || p.getY() <= feet.getY() + TRUNK_REACH && trunkFoot(world, p).isPresent()
+                        // Held from under its roof: passed over until it is up, the climb next (F-25c4cr3).
+                        && !logHold.held(p.getX(), p.getZ()));
+    }
+
+    /**
+     * Under cover where it stands (F-25c4cr3): below ground, or in a pit or shaft of its own, its rim on three sides as it
+     * sees them, and not just under where it last stood up.
+     */
+    private boolean logCovered(ServerPlayerEntity player) {
+        BlockPos feet = player.getBlockPos();
+        boolean below = underground(player);
+        return logHold.covered(below, !below && inPit(player), feet.getX(), feet.getY(), feet.getZ());
+    }
+
+    /** A walk to logs, as {@link #gatherFrom} names its walks for {@code "logs"} (F-25c4cr3). */
+    static boolean logWalk(String label) {
+        return (label.startsWith("Walk to logs at ") || label.startsWith("Walk under the logs at ")
+                || label.startsWith("Walk to the foot of the trunk under the logs at "));
     }
 
     /**
@@ -5736,6 +5787,174 @@ final class PortalRunCampaign {
             toldLavaLogged = true;
         }
         if (toldLavaWalkFrom < 0) toldLavaWalkFrom = off;
+        return Optional.of(walk);
+    }
+
+    // ------------------------------------------------------------------ a portal a teammate lit (F-25c4dy)
+
+    /** How far off, across, a portal a teammate lit is still walked to rather than its own made: past it, its own. */
+    static final int TOLD_PORTAL_REACH = 256;
+    /** How near it must stand, and see, the lit portal to take it up: as a player sees the purple of a portal it walks to. */
+    private static final double TOLD_PORTAL_SIGHT = 24;
+    private static final String TOLD_PORTAL_WALK = "Portal: walk to the portal ", TOLD_PORTAL_LOOK = "Portal: look for the portal ";
+    private PortalSite toldPortal;
+    private String toldPortalBy = "";
+    private long toldPortalSince = -1, toldPortalNear = -1, toldPortalMarked = -1;
+    private double toldPortalBest = Double.MAX_VALUE, toldPortalWalkFrom = -1;
+    private String toldPortalRefused;
+    private boolean toldPortalWalkEnded;
+    /** Portals it set aside, and those it was told of past its reach (told once), by their lit cell. */
+    private final Set<Long> toldPortalAside = new HashSet<>(), toldPortalFar = new HashSet<>();
+    /** A told portal it came to and found unlit, taken once by the runtime, which drops the team's word of it. */
+    private BlockPos toldPortalUnlit;
+
+    /**
+     * A teammate's word of the portal it lit (F-25c4dy): a heading, never a sighting. Taken only with no portal of its own
+     * begun and none taken up, so never over obsidian of its own in a frame; one past {@link #TOLD_PORTAL_REACH} across is
+     * its own to make, as before, said once. Nothing is known of the portal until it sees it lit for itself.
+     */
+    void toldOfPortal(PortalSite site, String by, long tick) {
+        if (site == null || portalSite != null) return;
+        long key = site.at(1, 1).asLong();
+        if (toldPortalAside.contains(key) || toldPortal != null && toldPortal.at(1, 1).equals(site.at(1, 1))) return;
+        if (lastFeet != null) {
+            double across = Math.hypot(site.stand().getX() - lastFeet.getX(), site.stand().getZ() - lastFeet.getZ());
+            if (across > TOLD_PORTAL_REACH) {
+                if (toldPortalFar.add(key)) KindredMod.LOGGER.info("{} makes its own portal: the one {} lit at {} is {} blocks off, past {} (F-25c4dy)",
+                        who, by, site.at(1, 1).toShortString(), Math.round(across), TOLD_PORTAL_REACH);
+                return;
+            }
+        }
+        toldPortal = site;
+        toldPortalBy = by;
+        toldPortalSince = tick;
+        toldPortalBest = Double.MAX_VALUE;
+        toldPortalNear = -1;
+        toldPortalWalkFrom = -1;
+        toldPortalRefused = null;
+        toldPortalWalkEnded = false;
+        event("told of a portal at " + site.at(1, 1).toShortString() + " by " + by, false);
+    }
+
+    /** The portal a teammate told it of, for fixtures: none once taken up or set aside. */
+    BlockPos toldPortalForTest() { return toldPortal == null ? null : toldPortal.at(1, 1); }
+
+    /** A told portal it found unlit on arrival, once, for the runtime to drop the team's word of it. */
+    Optional<BlockPos> takeToldPortalUnlit() {
+        BlockPos unlit = toldPortalUnlit;
+        toldPortalUnlit = null;
+        return Optional.ofNullable(unlit);
+    }
+
+    private void toldPortalTaskFinished(Task task, boolean completed, String why) {
+        if (toldPortal == null || !"native_goto".equals(task.skill()) || !task.label().startsWith(TOLD_PORTAL_WALK)) return;
+        if (completed) toldPortalWalkEnded = true;
+        else toldPortalRefused = why == null || why.isBlank() ? "its walk there did not go" : why;
+    }
+
+    private void setToldPortalAside(String reason) {
+        toldPortalAside.add(toldPortal.at(1, 1).asLong());
+        KindredMod.LOGGER.info("{} sets aside the portal {} told it of at {}: {} (F-25c4dy)", who, toldPortalBy, toldPortal.at(1, 1).toShortString(), reason);
+        event("set aside the portal " + toldPortalBy + " told of at " + toldPortal.at(1, 1).toShortString() + ": " + reason);
+        toldPortal = null;
+    }
+
+    /**
+     * Its own sight of the told portal lit: the portal cell within {@link #TOLD_PORTAL_SIGHT}, loaded, a portal block, and
+     * the first thing a line from its eyes to it meets. Never the portal's state read from afar or through rock.
+     */
+    private static boolean seesLitPortal(ServerPlayerEntity player, PortalSite site) {
+        var world = player.getServerWorld();
+        BlockPos inside = site.at(1, 1);
+        if (!world.isChunkLoaded(inside) || player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(inside)) > TOLD_PORTAL_SIGHT * TOLD_PORTAL_SIGHT) return false;
+        if (!world.getBlockState(inside).isOf(Blocks.NETHER_PORTAL)) return false;
+        var hit = world.raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(inside),
+                net.minecraft.world.RaycastContext.ShapeType.OUTLINE, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && world.getBlockState(hit.getBlockPos()).isOf(Blocks.NETHER_PORTAL);
+    }
+
+    /** Whether the told portal's cell, in its own sight, holds no portal now: it came, it looked, it is out. */
+    private static boolean seesUnlitPortal(ServerPlayerEntity player, PortalSite site) {
+        var world = player.getServerWorld();
+        BlockPos inside = site.at(1, 1);
+        if (!world.isChunkLoaded(inside) || player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(inside)) > 8 * 8) return false;
+        if (world.getBlockState(inside).isOf(Blocks.NETHER_PORTAL)) return false;
+        var hit = world.raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(inside),
+                net.minecraft.world.RaycastContext.ShapeType.OUTLINE, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS || hit.getBlockPos().equals(inside);
+    }
+
+    /**
+     * With no portal of its own begun, to the portal a teammate told it it lit, a leg at a time, as a player goes to the
+     * portal a friend lit rather than make another; taken up as the team's only once it sees it lit (F-25c4dy). Set aside,
+     * and its own portal goes on as before, on a refused walk, a walk that got it no nearer, there with it in sight and
+     * out, there with no portal seen a while, or two minutes with no ground gained. In E-40's e40c10 on 101 Sol mined
+     * obsidian and lit a second portal 12 minutes after Echo lit one about 180 blocks off and died in the Nether.
+     */
+    private Optional<Task> toldPortal(NativePlayerBody body) {
+        if (toldPortal == null) return Optional.empty();
+        var player = body.entity();
+        who = player.getName().getString();
+        if (portalSite != null) {
+            toldPortal = null;
+            return Optional.empty();
+        }
+        if (player.getServerWorld().getRegistryKey() != net.minecraft.world.World.OVERWORLD) return Optional.empty();
+        if (seesLitPortal(player, toldPortal)) {
+            KindredMod.LOGGER.info("{} sees the portal {} lit at {}: the team's portal (F-25c4dy)", who, toldPortalBy, toldPortal.at(1, 1).toShortString());
+            event("took up the portal " + toldPortalBy + " lit at " + toldPortal.at(1, 1).toShortString());
+            adoptPortal(toldPortal);
+            toldPortal = null;
+            return Optional.empty();
+        }
+        if (seesUnlitPortal(player, toldPortal)) {
+            toldPortalUnlit = toldPortal.at(1, 1);
+            setToldPortalAside("there, and it is not lit");
+            return Optional.empty();
+        }
+        double off = Math.sqrt(lastFeet.getSquaredDistance(toldPortal.stand()));
+        if (toldPortalRefused != null) {
+            setToldPortalAside("its walk there was refused (" + toldPortalRefused + ")");
+            return Optional.empty();
+        }
+        if (toldPortalWalkEnded) {
+            toldPortalWalkEnded = false;
+            if (toldPortalWalkFrom >= 0 && off > toldPortalWalkFrom - 2 && off > 6) {
+                setToldPortalAside("its walk there got it no nearer (" + Math.round(off) + " blocks off)");
+                return Optional.empty();
+            }
+            toldPortalWalkFrom = -1;
+        }
+        if (off < toldPortalBest - 2) {
+            toldPortalBest = off;
+            toldPortalSince = lastTick;
+        }
+        if (lastTick - toldPortalSince > 2400) {
+            setToldPortalAside("no ground gained toward it in two minutes");
+            return Optional.empty();
+        }
+        if (off <= 6) {
+            if (toldPortalNear < 0) toldPortalNear = lastTick;
+            if (lastTick - toldPortalNear > 200) {
+                // There a while and no lit portal seen: as good as seen out, so the team's word of it is dropped too.
+                toldPortalUnlit = toldPortal.at(1, 1);
+                setToldPortalAside("there, and no portal in sight");
+                return Optional.empty();
+            }
+            return Optional.of(new Task("native_wait", Map.of("seconds", "1"), TOLD_PORTAL_LOOK + toldPortalBy + " lit at " + toldPortal.at(1, 1).toShortString()));
+        }
+        BlockPos to = off > LAVA_LEG ? legToward(lastFeet, toldPortal.stand(), LAVA_LEG) : toldPortal.stand();
+        Task walk = go(to, 3, true, TOLD_PORTAL_WALK + toldPortalBy + " lit at " + toldPortal.at(1, 1).toShortString());
+        if (setAside(walk)) {
+            setToldPortalAside("its walk there was set aside");
+            return Optional.empty();
+        }
+        // The marker on the act, at most once a second.
+        if (toldPortalMarked < 0 || lastTick - toldPortalMarked >= 20) {
+            toldPortalMarked = lastTick;
+            KindredMod.LOGGER.info("{} walks to the portal {} told it of at {}, {} blocks off (F-25c4dy)", who, toldPortalBy, toldPortal.at(1, 1).toShortString(), Math.round(off));
+        }
+        if (toldPortalWalkFrom < 0) toldPortalWalkFrom = off;
         return Optional.of(walk);
     }
 
@@ -9233,6 +9452,9 @@ final class PortalRunCampaign {
             hurtSpell = true;
             coverRefused.clear(); // A new spell: cells refused for cover before it are not passed over (F-25c4eb).
             hurtBlazeSeenAt = Long.MIN_VALUE;
+            withdrawTo = null;
+            withdrawSeenFrom.clear();
+            noneFoundAt = Long.MIN_VALUE;
             withdrawnAt = Long.MIN_VALUE;
             handBackTold.clear();
             hurtBlazeEye = null;
@@ -9294,18 +9516,46 @@ final class PortalRunCampaign {
      */
     private Vec3d hurtBlazeEye;
     private net.minecraft.registry.RegistryKey<net.minecraft.world.World> hurtBlazeWorld;
-    /** When it was last first out of the blaze's sight, and when its last F-25c6i3a line was said. */
+    /** The cell out of the blaze's sight it withdraws to, when it got there, and when its last F-25c6i3a line was said. */
+    private BlockPos withdrawTo;
+    /**
+     * A look that found no cell out of the blaze's sight, kept {@value #NONE_FOUND_KEPT} ticks while its feet and the blaze's
+     * cell are as they were (F-25c6i3c): it found none again and again, a look at every decision, while it kept its cover.
+     */
+    private long noneFoundAt = Long.MIN_VALUE;
+    private BlockPos noneFoundFeet, noneFoundBlaze;
+    static final int NONE_FOUND_KEPT = 20;
+
+    private BlockPos lookForCover(ServerPlayerEntity player, Vec3d blazeEye) {
+        BlockPos feet = player.getBlockPos(), blazeCell = BlockPos.ofFloored(blazeEye);
+        if (lastTick - noneFoundAt < NONE_FOUND_KEPT && feet.equals(noneFoundFeet) && blazeCell.equals(noneFoundBlaze)) return null;
+        BlockPos cell = outOfSight(player, blazeEye);
+        // Log only: each look, so a corpus run can count where the look ran (the lead's, for F-25c6i3c's gate).
+        KindredMod.LOGGER.info("F-25c6i3c: {} looks for cover from the blaze: {}", player.getName().getString(),
+                cell == null ? "none" : cell.toShortString());
+        if (cell == null) {
+            noneFoundAt = lastTick;
+            noneFoundFeet = feet;
+            noneFoundBlaze = blazeCell;
+        }
+        return cell;
+    }
+
+    /** Cells it stood on while the blaze still saw it, this spell: never again a cell out of its sight (F-25c6i3c). */
+    private final Set<Long> withdrawSeenFrom = new HashSet<>();
     private long withdrawnAt = Long.MIN_VALUE, withdrawToldAt = Long.MIN_VALUE;
-    /** How long it stays where it is once out of the blaze's sight, before it goes on (F-25c6i3a): two seconds. */
+    /** How long it stays where it withdrew to, once an arrival, before it goes on (F-25c6i3a): two seconds. */
     static final int WITHDRAWN_HOLD = 40;
+    /** How far it looks for ground out of the blaze's sight, and how many cells a look tries (F-25c6i3a; the cap, F-25c6i3c). */
+    static final int WITHDRAW_REACH = WithdrawOffsets.REACH, WITHDRAW_TRIES = WithdrawSearch.TRIES;
 
     /**
-     * Hurt, unfed, with a blaze about (F-25c6i3a). Out of its sight: {@value #WITHDRAWN_HOLD} ticks where it is, once each
-     * time. Then, and with a blaze in sight, home for food ({@link #home}), but only while the portal it remembers is out of
-     * the blaze's sight ({@link #outOfSight}, judged from where it last saw the blaze's eyes) and not seen gone, judged afresh
-     * at each decision; otherwise the cover F-25c6i3 takes. A withdraw to ground out of the blaze's sight is not here: no case
-     * showed it acting, and where it did act, a step within its own block's shadow, it was fireballed (F-25c6i3c, its code
-     * at {@code 6634775d}). The blaze is gone once it is in another dimension than the player, or the player has a sight line
+     * Hurt, unfed, with a blaze about (F-25c6i3a; the withdraw, F-25c6i3c). With a blaze in sight: to the nearest cell within
+     * {@value #WITHDRAW_REACH} it has seen standable from which that blaze's eyes have no line, the line blocked by a block it
+     * has seen ({@link #outOfSight}). Out of its sight: {@value #WITHDRAWN_HOLD} ticks there, once an arrival. Then home for
+     * food ({@link #home}), but only while the portal it remembers is out of the blaze's sight (judged from where it last saw
+     * the blaze's eyes) and not seen gone, judged afresh at each decision; otherwise, and with no ground out of its sight, the
+     * cover F-25c6i3 takes. The blaze is gone once it is in another dimension than the player, or the player has a sight line
      * to where it last saw it and it is not there; never by reading a blaze it cannot see. Sent home with no such check, it
      * walked through the fire to a portal in the open and was fireballed (F-25c6i3's NO FOOD case, 10 of 10). It gives way
      * to {@link #defend} for anything but the blaze ({@link #yieldToDefend}). Each act is said, at most once a second.
@@ -9332,8 +9582,19 @@ final class PortalRunCampaign {
         boolean homeClear = portal != null && !portalSeenGone(player, portal) && outOfSight(player, eye, portal);
         if (blaze != null) {
             withdrawnAt = Long.MIN_VALUE;
-            if (homeClear) return home(player, portal, "its portal out of the blaze's sight");
-            return keepCover(body, blaze, "its portal in the blaze's sight or gone");
+            // Stood on it and the blaze still sees it: the cell is not out of its sight, whatever the lines said.
+            if (withdrawTo != null && player.getBlockPos().equals(withdrawTo)) {
+                withdrawSeenFrom.add(withdrawTo.asLong());
+                withdrawTo = null;
+            }
+            if (withdrawTo == null || !hidden(player, eye, withdrawTo)) withdrawTo = lookForCover(player, eye);
+            if (withdrawTo != null) {
+                tellWithdraw(name, "withdraws out of the blaze's sight to " + withdrawTo.toShortString() + ", "
+                        + Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(withdrawTo))) + " off");
+                return Optional.of(goWary(withdrawTo, 0.5, true, "Withdraw out of the blaze's sight", ""));
+            }
+            if (homeClear) return home(player, portal, "no ground seen out of the blaze's sight, its portal out of it");
+            return keepCover(body, blaze, "no ground seen out of the blaze's sight, its portal in it or gone");
         }
         // Out of its sight: a moment there, once an arrival, then home while its way home is out of the blaze's sight.
         if (withdrawnAt == Long.MIN_VALUE) {
@@ -9406,6 +9667,7 @@ final class PortalRunCampaign {
      * hurt, unfed player with no blaze about said it about five thousand times a corpus run (gate 50767850798).
      */
     private Optional<Task> handBack(ServerPlayerEntity player, String reason) {
+        withdrawTo = null;
         if (!handBackTold.add(reason)) return Optional.empty();
         KindredMod.LOGGER.info("F-25c6i3a: {} {}", player.getName().getString(), String.format(java.util.Locale.ROOT, "hands back to its plan: %s (%.1f health, food %d)", reason,
                 player.getHealth(), player.getHungerManager().getFoodLevel()));
@@ -9419,15 +9681,51 @@ final class PortalRunCampaign {
     }
 
     /**
+     * The nearest cell within {@value #WITHDRAW_REACH} (three up or down) it sees standable, the cell and the one over it
+     * seen open from its eyes, from which eyes at {@code blazeEye} have no line ({@link #outOfSight(ServerPlayerEntity, Vec3d,
+     * BlockPos)}); at most {@value #WITHDRAW_TRIES} cells tried, nearest first.
+     */
+    private BlockPos outOfSight(ServerPlayerEntity player, Vec3d blazeEye) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        return WithdrawSearch.first(WithdrawOffsets.round(feet), cell -> standable(world, cell), cell -> !withdrawSeenFrom.contains(cell.asLong())
+                && seenOpenFrom(player, cell) && seenOpenFrom(player, cell.up()) && hidden(player, blazeEye, cell));
+    }
+
+    /**
+     * Whether a player standing at {@code cell} is hidden from eyes at {@code blazeEye} (F-25c6i3c): the lines to its eyes at
+     * each corner of its body ({@value #BODY_HALF} either side) all meet a wall ({@link #outOfSight(ServerPlayerEntity, Vec3d,
+     * Vec3d)}). One line, to the cell's middle, grazed a wall's corner while its body stood in the blaze's sight, and it was
+     * fireballed there (5 of 10 on the first build).
+     */
+    private boolean hidden(ServerPlayerEntity player, Vec3d blazeEye, BlockPos cell) {
+        double y = cell.getY() + player.getStandingEyeHeight();
+        for (double dx : new double[] {-BODY_HALF, BODY_HALF})
+            for (double dz : new double[] {-BODY_HALF, BODY_HALF})
+                if (!outOfSight(player, blazeEye, new Vec3d(cell.getX() + 0.5 + dx, y, cell.getZ() + 0.5 + dz))) return false;
+        return true;
+    }
+
+    /** Half a player's width, a little under its hitbox's 0.3: the corners its hidden cell keeps from the blaze. */
+    static final double BODY_HALF = 0.29;
+
+    /**
      * Whether eyes at {@code blazeEye} have no line to a player's eyes standing at {@code cell}: the line meets a block, and one
      * the player has seen: in a sight line from its eyes now, or one its sight remembers (a nether brick it saw within
      * {@value #REMEMBERED_WALL} of it). A block it has not seen never counts as cover. Nor does the cover it put up itself
-     * ({@link #ownCover}): one block, whose shadow is where it already stands and which a blaze moving round it sweeps, so a
-     * way home hidden only by that block is no way out of the blaze's sight.
+     * ({@link #ownCover}): one block, whose shadow is where it already stands and which a blaze moving round it sweeps; a cell
+     * hidden only by that block is a step out from behind it, not a withdraw, and the cover F-25c6i3 takes keeps that block
+     * between them instead. So stepped one cell off, out from behind its block, its next block was refused where it stood
+     * and it was fireballed waiting (F-25c6i3's NO FOOD case, 1 of 13). Nor is a way home hidden only by that block a way
+     * out of the blaze's sight.
      */
     private boolean outOfSight(ServerPlayerEntity player, Vec3d blazeEye, BlockPos cell) {
+        return outOfSight(player, blazeEye, new Vec3d(cell.getX() + 0.5, cell.getY() + player.getStandingEyeHeight(), cell.getZ() + 0.5));
+    }
+
+    /** As {@link #outOfSight(ServerPlayerEntity, Vec3d, BlockPos)}, to a point. */
+    private boolean outOfSight(ServerPlayerEntity player, Vec3d blazeEye, Vec3d to) {
         var world = player.getServerWorld();
-        var to = new Vec3d(cell.getX() + 0.5, cell.getY() + player.getStandingEyeHeight(), cell.getZ() + 0.5);
         var hit = world.raycast(new net.minecraft.world.RaycastContext(blazeEye, to, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
                 net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
         if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
@@ -9454,6 +9752,13 @@ final class PortalRunCampaign {
         var look = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, Vec3d.ofCenter(block),
                 net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
         return look.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && look.getBlockPos().equals(block);
+    }
+
+    /** Whether the player sees {@code cell} open from its eyes: a sight line to its middle meets nothing that collides. */
+    private static boolean seenOpenFrom(ServerPlayerEntity player, BlockPos cell) {
+        var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(cell),
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;
     }
 
     /**
@@ -9933,9 +10238,16 @@ final class PortalRunCampaign {
             BlockPos cell = BlockPos.ofFloored(eye.add(toward.multiply(d)));
             if (cell.equals(feet) || cell.equals(feet.up())) continue;
             if (!opening(world, cell)) return Optional.empty(); // Something already stands in the way.
-            // A cell a living body's box is in takes no block, its own included, nor one refused so just now: on down the
-            // line (F-25c4eb).
-            if (bodyIn(world, cell) || refusedForCover(cell)) continue;
+            // A cell a mob's box is in takes no block, nor one refused so just now: on down the line (F-25c4eb). A cell its own
+            // box is in is tried once, refused, and passed over a while as any refused cell is: passed over at once, a blaze
+            // above it left no cell on the line, and it kept behind cover with no block put up (F-25c6i3e's ALIGHT, stacked).
+            if (refusedForCover(cell)) continue;
+            String body0 = bodyIn(world, cell, player);
+            if (body0 != null) {
+                // Log only: so a gate can tell where cover went past a cell for a body (the lead's, for F-25c4eb's gate).
+                KindredMod.LOGGER.info("F-25c4eb: {} passed over {}: {}", player.getName().getString(), cell.toShortString(), body0);
+                continue;
+            }
             String label = "Take cover from " + Registries.ENTITY_TYPE.getId(shooter.getType()).getPath();
             Optional<Task> place = placeBlock(body, cell, label);
             // Nothing to set it against in the open: build up from the block below it first.
@@ -9945,10 +10257,14 @@ final class PortalRunCampaign {
         return Optional.empty();
     }
 
-    /** Whether a living body's box (the player's own included) is in {@code cell}, where vanilla puts no block (F-25c4eb). */
-    private static boolean bodyIn(ServerWorld world, BlockPos cell) {
-        return !world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class, new net.minecraft.util.math.Box(cell),
-                e -> e.isAlive() && !e.isSpectator()).isEmpty();
+    /**
+     * The living body other than {@code self} whose box is in {@code cell}, where vanilla puts no block, named; null when none
+     * is (F-25c4eb). Its own box is left to the refusal and its strike-off.
+     */
+    private static String bodyIn(ServerWorld world, BlockPos cell, ServerPlayerEntity self) {
+        return world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class, new net.minecraft.util.math.Box(cell),
+                e -> e != self && e.isAlive() && !e.isSpectator()).stream().findFirst()
+                .map(e -> e instanceof ServerPlayerEntity ? e.getName().getString() : Registries.ENTITY_TYPE.getId(e.getType()).getPath()).orElse(null);
     }
 
     /** Whether {@code cell} was refused for cover "no effect or obstructed" in the last {@value #COVER_REFUSED_FOR} ticks (F-25c4eb). */
@@ -11937,6 +12253,15 @@ final class PortalRunCampaign {
         return Optional.empty();
     }
 
+    /** When a hunt's set-aside line was last said, at most one a second (F-25c6j3). */
+    private long huntAsideSaidAt = -1;
+
+    private void huntAsideSaid(ServerPlayerEntity player, BlockPos at, String why) {
+        if (huntAsideSaidAt >= 0 && lastTick - huntAsideSaidAt < 20) return;
+        huntAsideSaidAt = lastTick;
+        KindredMod.LOGGER.info("{} sets aside the food drop at {} for the hunt: {} (F-25c6j3)", player.getName().getString(), at.toShortString(), why);
+    }
+
     private Optional<Task> hunt(NativePlayerBody body, java.util.function.Predicate<PassiveEntity> spare) {
         var player = body.entity();
         var world = player.getServerWorld();
@@ -11944,9 +12269,27 @@ final class PortalRunCampaign {
         var drops = world.getEntitiesByClass(ItemEntity.class, area.contract(16, 4, 16),
                 drop -> drop.getStack().contains(DataComponentTypes.FOOD) && safeFood(drop.getStack()) && player.canSee(drop)
                         && !blocked(drop.getBlockPos()) && !watched(world, drop));
-        if (!drops.isEmpty()) {
-            ItemEntity drop = drops.getFirst();
-            return Optional.of(go(drop.getBlockPos(), 0.6, false, "Pick up food"));
+        // A drop no walk gets into is set aside as the loose pickup sets it aside (F-25c6j3): its walk just refused, the
+        // leaves in the way first, else avoided; its cell with no way in and no head room to open, set aside a minute. The
+        // hunt asked "Pick up food" of meat lying where no walk went, again and again, the refusal never read (F-25c6j1's
+        // Famished, run 7 of the diagnostic: a cow's one beef, which the loose pickup passes over as not worth its detour).
+        for (ItemEntity drop : drops) {
+            BlockPos at = drop.getBlockPos();
+            if (refusedPickup != null && refusedPickup.equals(at)) {
+                refusedPickup = null;
+                Optional<Task> leaves = leavesToDrop(body, at, "Pick up food");
+                if (leaves.isPresent()) return leaves;
+                avoid(at, false, false, lastTick);
+                huntAsideSaid(player, at, "its walk refused");
+                continue;
+            }
+            Optional<Task> intoIt = intoTheDropsCell(body, drop, at, "Pick up food");
+            if (intoIt != null) {
+                if (intoIt.isPresent()) return intoIt;
+                huntAsideSaid(player, at, "no way into its cell");
+                continue;
+            }
+            return Optional.of(go(at, 0.6, false, "Pick up food"));
         }
         var animals = world.getEntitiesByClass(PassiveEntity.class, area, animal -> animal.isAlive() && !animal.isBaby() && !blocked(animal.getBlockPos())
                 && !spare.test(animal)
