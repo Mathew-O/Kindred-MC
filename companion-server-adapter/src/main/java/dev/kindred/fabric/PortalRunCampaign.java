@@ -4754,6 +4754,29 @@ final class PortalRunCampaign {
         return world.getBlockState(feet.down()).isSideSolidFullSquare(world, feet.down(), Direction.UP);
     }
 
+    /** Room to stand at {@code feet}: feet and head clear of blocks and fluids, over a full floor (F-25c6r1). */
+    static boolean roomToStandAt(net.minecraft.server.world.ServerWorld world, BlockPos feet) {
+        return roomToStand(world, feet);
+    }
+
+    /**
+     * The cell over the player's head cleared, for a step up it has no room to jump (F-25c6r1): only one it sees (the line
+     * from its eyes to the cell's middle meets that cell first), that it may break now ({@link #breakableNow}: reach, the
+     * policy, no liquid released), with nothing that falls resting on it, and never obsidian or a portal's block.
+     */
+    Optional<Task> clearHeadRoom(NativePlayerBody body, BlockPos cell, String label) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        var state = world.getBlockState(cell);
+        if (state.isOf(Blocks.OBSIDIAN) || state.isOf(Blocks.CRYING_OBSIDIAN) || state.isOf(Blocks.NETHER_PORTAL)) return Optional.empty();
+        if (world.getBlockState(cell.up()).getBlock() instanceof net.minecraft.block.FallingBlock) return Optional.empty();
+        var hit = world.raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(cell),
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.ANY, player));
+        if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK || !((net.minecraft.util.hit.BlockHitResult) hit).getBlockPos().equals(cell)) return Optional.empty();
+        if (!breakableNow(body, cell)) return Optional.empty();
+        return Optional.of(clearAt(cell, label));
+    }
+
     /** A block this player could break right now from where it stands. */
     private boolean breakableNow(NativePlayerBody body, BlockPos pos) {
         return breakableNow(body, pos, false);
