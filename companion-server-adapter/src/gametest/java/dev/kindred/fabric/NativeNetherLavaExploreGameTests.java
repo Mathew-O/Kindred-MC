@@ -53,7 +53,7 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherLavaExplore", tickLimit = 5200)
     public void exploringOutOfRockOverALavaLakeBeforeAFortressIsSeenItDoesNotDieInTheLava(TestContext context) {
-        run(context, "Lavaway", NativeNetherLavaExploreGameTests::scene);
+        run(context, "Lavaway", NativeNetherLavaExploreGameTests::scene, null);
     }
 
     /**
@@ -62,7 +62,23 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherLavaShore", tickLimit = 5200)
     public void exploringAlongACausewayOverALavaLakeBeforeAFortressIsSeenItDoesNotDieInTheLava(TestContext context) {
-        run(context, "Lavashore", NativeNetherLavaExploreGameTests::shore);
+        run(context, "Lavashore", NativeNetherLavaExploreGameTests::shore, null);
+    }
+
+    /**
+     * F-25c6n5c, STAGED from #690's WORN case (train 36's CI, run 50809977795, job 156805308379): Goldwearer, the fortress
+     * seen and its step "Look for blazes about the fortress", cut out of netherrack into basalt-delta ground (basalt,
+     * blackstone, magma) and, on "Explore north for blazes", came onto a cell whose floor was lava, flush with the ground
+     * round it. The hazard spell cancelled the walk with free cells about it ("feet air, floor lava; retreat cells: north
+     * free, south free, … west free"); its next step was "Make a way north for blazes: walk on" from that cell, and it
+     * was in the lava a tick later and died there, 133 ticks into the spell. Here: the room's floor ringed with nether
+     * bricks it sees (its fortress, so its step is the blaze search), the rock as {@link #scene}, and past it a delta field
+     * ({@link #deltas}): pools of lava two deep flush with a basalt and blackstone floor, magma at their rims. Fails as the
+     * other cases, and as not tested if its plan never reached "Blaze rods".
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherLavaDeltas", tickLimit = 5200)
+    public void exploringForBlazesOverBasaltDeltaGroundWithLavaFlushInItItDoesNotDieInTheLava(TestContext context) {
+        run(context, "Lavadelta", NativeNetherLavaExploreGameTests::deltas, "Blaze rods");
     }
 
     /** Health it is left on, as after RUNNER 2's fall of 13 off its made way: less than the fire's 15 will take. */
@@ -215,7 +231,8 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
     /** Ticks the burn is watched for: past the fire's 300. */
     static final int BURN_WATCH = 500;
 
-    private static void run(TestContext context, String name, NetherHall.Fill fill) {
+    /** {@code stage}, if given, a step its plan must reach for the case to count as tested. */
+    private static void run(TestContext context, String name, NetherHall.Fill fill, String stage) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> steps = watch(context, name);
         BlockPos[] feet = new BlockPos[1];
@@ -284,6 +301,8 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
                             pl == null ? "none" : pl.getBlockPos().toShortString(), progress, steps.size());
                     context.assertTrue(deaths.isEmpty(), GameTestMessages.cap(name + " died exploring for a fortress: " + deaths + "; steps " + steps));
                     context.assertTrue(farthest[0] > ROOM + 1, GameTestMessages.cap(name + " never left the room: not tested; steps " + steps));
+                    if (stage != null) context.assertTrue(steps.stream().anyMatch(l -> l.contains(": End: " + stage + ":")),
+                            GameTestMessages.cap(name + " never reached \"" + stage + "\": not tested; steps " + steps));
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
@@ -326,6 +345,32 @@ public final class NativeNetherLavaExploreGameTests implements FabricGameTest {
         if (y == -1) return b == line || a % 4 == 0 && (b == 0 || b == 1) ? rack : Blocks.LAVA.getDefaultState();
         if (y == ROOF - 3 && a % 4 == 2 && Math.abs(b - line) == 2) return Blocks.LAVA.getDefaultState();
         return y < ROOF - 3 ? Blocks.AIR.getDefaultState() : rack;
+    }
+
+    /**
+     * The delta scene: the room as {@link #scene}, its floor's edge (one in from the rock) nether bricks, the fortress it
+     * sees; the rock as {@link #scene}; past the rock a floor at y -1 of basalt and blackstone in a checker, pools of lava
+     * three by three, two deep (y -1 and -2), flush with it in a five-block grid starting two past the rock, magma beside
+     * each pool on the floor; air over it to the roof, basalt under it.
+     */
+    private static BlockState deltas(int x, int y, int z) {
+        int r = Math.max(Math.abs(x), Math.abs(z));
+        if (r > REACH || y <= -DEPTH || y >= ROOF) return null;
+        if (r == ROOM && y == -1) return Blocks.NETHER_BRICKS.getDefaultState();
+        if (r <= ROCK) return scene(x, y, z);
+        if (y >= 0) return y <= ROOF - 3 ? Blocks.AIR.getDefaultState() : Blocks.NETHERRACK.getDefaultState();
+        if (y < -2) return Blocks.BASALT.getDefaultState();
+        if (pool(x, z)) return Blocks.LAVA.getDefaultState();
+        if (y == -2) return Blocks.BASALT.getDefaultState();
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+            if (pool(x + dx, z + dz) && Math.max(Math.abs(x + dx), Math.abs(z + dz)) > ROCK) return Blocks.MAGMA_BLOCK.getDefaultState();
+        }
+        return ((x + z) & 1) == 0 ? Blocks.BASALT.getDefaultState() : Blocks.BLACKSTONE.getDefaultState();
+    }
+
+    /** A pool's cell: three by three in a five-block grid from two past the rock, on both axes. */
+    private static boolean pool(int x, int z) {
+        return Math.floorMod(x - ROCK - 2, 5) < 3 && Math.floorMod(z - ROCK - 2, 5) < 3;
     }
 
     /** The chunks round the hall at {@code p} held loaded until the case ends, as the fortress-walk stand's are. */
