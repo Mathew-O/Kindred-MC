@@ -296,6 +296,11 @@ public final class StrongholdRunPlanner {
     /** The step that makes a spare pickaxe, by its why. */
     public static final String SPARE_PICKAXE = "A spare pickaxe";
 
+    /** The spare pickaxe's handle is at hand (F-25c6j5): two sticks held, or planks or a log to make them of. */
+    static boolean spareHandle(StrongholdRunSnapshot s) {
+        return s.sticks() >= 2 || s.planks() >= 2 || s.logs() >= 1;
+    }
+
     private static void prepare(StrongholdRunSnapshot s, Provisions provisions, List<Step> steps) {
         Stage stage = Stage.PREPARE;
         // Iron in hand goes into what keeps it alive over there first: a sword, a shield, then a helmet and boots.
@@ -315,9 +320,11 @@ public final class StrongholdRunPlanner {
         if (s.armorPieces() < 3 && iron >= 4) steps.add(Step.craft("iron_boots", 1, stage, "Iron boots"));
         // Food and blocks for the trip are the Nether trip's own needs in the queue, gathered at this gate.
         // The spare's stone first when it carries too little (F-25c6j5): the craft alone had no task with none held, and on
-        // earned e40c9 Prepare waited to the run's end. Not once the spare is given up.
+        // earned e40c9 Prepare waited to the run's end. Not once the spare is given up. Not without the handle either:
+        // with no sticks, planks or logs no stone makes the pickaxe, and the gather only dug the ground from under the
+        // way to the portal. The craft then has no task, and the spare's idle clock gives it up.
         if (s.pickaxes() < 2 && !provisions.spareGivenUp()) {
-            if (s.pickaxeStone() < 3) steps.add(Step.of(Action.GATHER_STONE, stage, SPARE_STONE));
+            if (s.pickaxeStone() < 3 && spareHandle(s)) steps.add(Step.of(Action.GATHER_STONE, stage, SPARE_STONE));
             steps.add(Step.craft("stone_pickaxe", 1, stage, SPARE_PICKAXE));
         }
         if (s.swordTier() < 2) steps.add(Step.craft("stone_sword", 1, stage, "A sword"));

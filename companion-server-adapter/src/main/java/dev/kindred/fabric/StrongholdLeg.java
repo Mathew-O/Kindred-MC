@@ -385,7 +385,7 @@ final class StrongholdLeg {
      * Where the trip stands now: what the player carries for it, where it is, and what it has found and seen.
      */
     StrongholdRunSnapshot snapshot(ServerPlayerEntity player, PortalRunSnapshot p) {
-        int rods = 0, powder = 0, pearls = 0, eyes = 0, blocks = 0, armor = 0, boats = 0, planks = 0, logs = 0, pickaxeStone = 0;
+        int rods = 0, powder = 0, pearls = 0, eyes = 0, blocks = 0, armor = 0, boats = 0, planks = 0, logs = 0, pickaxeStone = 0, sticks = 0;
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack stack = inventory.getStack(slot);
@@ -401,6 +401,7 @@ final class StrongholdLeg {
             else if (stack.getItem() instanceof net.minecraft.item.BoatItem) boats += n;
             else if (stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS)) planks += n;
             else if (stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS)) logs += n;
+            else if (stack.isOf(Items.STICK)) sticks += n;
         }
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
@@ -430,7 +431,7 @@ final class StrongholdLeg {
                 p.edibleFood(), p.foodLevel(), p.swordTier(), p.pickaxeTier(), p.pickaxes(), armor, p.shields(), blocks, p.ironIngots(),
                 rods, powder, pearls, eyes, inNether && fortress != null, inNether && inSight(player, BlazeEntity.class, 32) != null,
                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
-                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone);
+                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks);
     }
 
     /** In a boat now: it has one, on the water. */

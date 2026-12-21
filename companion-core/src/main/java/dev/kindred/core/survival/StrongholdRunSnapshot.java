@@ -43,6 +43,7 @@ package dev.kindred.core.survival;
  *                          sixteen health (F-25c6i3)
  * @param pickaxeStone      stone a stone pickaxe is made of, carried: cobblestone, cobbled deepslate and blackstone, not
  *                          the other building blocks {@code blocks} counts (F-25c6j5)
+ * @param sticks            sticks carried (F-25c6j5)
  */
 public record StrongholdRunSnapshot(
         Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
@@ -50,7 +51,7 @@ public record StrongholdRunSnapshot(
         int blazeRods, int blazePowder, int enderPearls, int eyes,
         boolean fortressSeen, boolean blazeSeen, boolean endermanSeen, boolean pearlHuntStalled,
         int throwsRecorded, boolean strongholdEstimate, boolean nearEstimate, boolean strongholdSeen,
-        boolean portalRoomSeen, int framesFilled, int boats, int planks, int logs, boolean hurt, int pickaxeStone) {
+        boolean portalRoomSeen, int framesFilled, int boats, int planks, int logs, boolean hurt, int pickaxeStone, int sticks) {
 
     public enum Dimension { OVERWORLD, NETHER, END }
 
