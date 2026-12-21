@@ -28,6 +28,12 @@ import net.minecraft.world.World;
  */
 public final class NativeRearmAfterDeathGameTests implements FabricGameTest {
 
+    /** Its goal's progress, or "stopped" once its runtime has stopped (the panel is empty then). */
+    private static String progress(NativePaidSkillsGameTests.Fixture f) {
+        var bots = f.runtime.panelBots(Actor.console());
+        return bots.isEmpty() ? "stopped" : bots.getFirst().goalProgress();
+    }
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "rearmAfterDeath", tickLimit = 12000)
     public void backInTheOverworldWithNothingItMakesAPickaxeAndGoesBackThroughItsPortal(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
@@ -83,12 +89,12 @@ public final class NativeRearmAfterDeathGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
-                    context.assertTrue(player != null, "Its body in the world: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                    context.assertTrue(player != null, "Its body in the world: " + progress(f));
                     context.assertTrue(player.getServerWorld().getRegistryKey() == World.NETHER,
                             "Back through its own portal to the Nether: at " + player.getBlockPos().subtract(frame[0]).toShortString()
                                     + " from the frame, pickaxes " + player.getInventory().count(Items.WOODEN_PICKAXE) + " wooden, "
                                     + player.getInventory().count(Items.STONE_PICKAXE) + " stone - "
-                                    + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                                    + progress(f));
                 })
                 .createAndAdd(() -> {
                     var record = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
