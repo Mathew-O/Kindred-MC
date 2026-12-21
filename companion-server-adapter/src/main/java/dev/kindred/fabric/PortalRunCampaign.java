@@ -9935,7 +9935,13 @@ final class PortalRunCampaign {
             if (!opening(world, cell)) return Optional.empty(); // Something already stands in the way.
             // A cell a living body's box is in takes no block, its own included, nor one refused so just now: on down the
             // line (F-25c4eb).
-            if (bodyIn(world, cell) || refusedForCover(cell)) continue;
+            if (refusedForCover(cell)) continue;
+            String body0 = bodyIn(world, cell);
+            if (body0 != null) {
+                // Log only: so a gate can tell where cover went past a cell for a body (the lead's, for F-25c4eb's gate).
+                KindredMod.LOGGER.info("F-25c4eb: {} passed over {}: {}", player.getName().getString(), cell.toShortString(), body0);
+                continue;
+            }
             String label = "Take cover from " + Registries.ENTITY_TYPE.getId(shooter.getType()).getPath();
             Optional<Task> place = placeBlock(body, cell, label);
             // Nothing to set it against in the open: build up from the block below it first.
@@ -9945,10 +9951,14 @@ final class PortalRunCampaign {
         return Optional.empty();
     }
 
-    /** Whether a living body's box (the player's own included) is in {@code cell}, where vanilla puts no block (F-25c4eb). */
-    private static boolean bodyIn(ServerWorld world, BlockPos cell) {
-        return !world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class, new net.minecraft.util.math.Box(cell),
-                e -> e.isAlive() && !e.isSpectator()).isEmpty();
+    /**
+     * The living body whose box (the player's own included) is in {@code cell}, where vanilla puts no block, named; null when
+     * none is (F-25c4eb).
+     */
+    private static String bodyIn(ServerWorld world, BlockPos cell) {
+        return world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class, new net.minecraft.util.math.Box(cell),
+                e -> e.isAlive() && !e.isSpectator()).stream().findFirst()
+                .map(e -> e instanceof ServerPlayerEntity ? e.getName().getString() : Registries.ENTITY_TYPE.getId(e.getType()).getPath()).orElse(null);
     }
 
     /** Whether {@code cell} was refused for cover "no effect or obstructed" in the last {@value #COVER_REFUSED_FOR} ticks (F-25c4eb). */
