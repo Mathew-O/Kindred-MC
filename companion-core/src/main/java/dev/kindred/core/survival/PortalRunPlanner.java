@@ -88,6 +88,14 @@ public final class PortalRunPlanner {
     static final int SPARE_TABLE_PLANKS = 4;
     /** Food items to carry before work takes the player away from animals. */
     public static final int FOOD_STOCK = 3;
+    /**
+     * The food floor (F-25c4ea): under this many edible items, before going below for its work or through to the Nether,
+     * it looks for food first. e40c10's five deaths that began hurt and out of food (deaths 1, 6, 9, 15, 20 of
+     * {@code docs/evidence/e40c10-deaths.md}) went below or through with none.
+     */
+    public static final int FOOD_FLOOR = FOOD_STOCK;
+    /** The food floor's step before going below (F-25c4ea); the adapter knows the step by these words. */
+    public static final String FLOOR_BELOW = "Food before going below: look for animals";
     /** More food carried for the work below ground. */
     static final int BELOW_FOOD = 3;
 
@@ -266,6 +274,12 @@ public final class PortalRunPlanner {
             steps.add(new Step(Action.HUNT, "", 1, stage(s, facts), "Out of food; hunt an animal in sight"));
         } else if (!foodFirst && s.edibleFood() < foodStock) {
             steps.add(new Step(Action.HUNT, "", foodStock - s.edibleFood(), stage(s, facts), "Stock some food while animals are around"));
+        }
+        // Under the food floor before its work below (F-25c4ea): none in sight, it looks for some, while it can still go up
+        // to look. The adapter offers the look only out of the ground, by day and not hurt; otherwise the step gives nothing
+        // and the work goes on as before.
+        if (!foodFirst && s.edibleFood() < FOOD_FLOOR && belowGroundWork(s, facts, frameMethod(s, facts))) {
+            steps.add(new Step(Action.SEEK_FOOD, "", FOOD_FLOOR - s.edibleFood(), stage(s, facts), FLOOR_BELOW));
         }
         // Where trees do not come back by themselves, every tree cut is replanted, as sky-island players do: saplings
         // go straight into the ground, and the leaves a cut tree leaves behind are broken for more before they decay.
