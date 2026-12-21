@@ -17,7 +17,7 @@ import java.util.UUID;
  * one until it is captured (M-06e).
  */
 public final class Territory {
-    public static final String OVERWORLD = "minecraft:overworld";
+    public static final String OVERWORLD = dev.kindred.core.VanillaIds.OVERWORLD;
 
     private Territory() {}
 
@@ -57,7 +57,7 @@ public final class Territory {
 
     /** Whether {@code chunk} is inside the playable area: the border in its dimension (the Nether's an eighth). */
     public static boolean playable(Chunk chunk, FactionSettings settings) {
-        int scale = chunk.dimension().equals("minecraft:the_nether") ? 8 : 1;
+        int scale = chunk.dimension().equals(dev.kindred.core.VanillaIds.THE_NETHER) ? 8 : 1;
         return chunk.inside(settings.border(), scale);
     }
 
