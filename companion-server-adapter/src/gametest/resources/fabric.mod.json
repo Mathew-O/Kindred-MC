@@ -341,7 +341,8 @@
       "dev.kindred.fabric.NativeBlazeWorldCoverGameTests",
       "dev.kindred.fabric.NativePiglinGoldFirstGameTests",
       "dev.kindred.fabric.NativeHungryCrossingGameTests",
-      "dev.kindred.fabric.NativeHuntDropGameTests"
+      "dev.kindred.fabric.NativeHuntDropGameTests",
+      "dev.kindred.fabric.NativePortalBoxGameTests"
     ]
   },
   "depends": {
