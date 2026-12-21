@@ -7138,6 +7138,30 @@ final class PortalRunCampaign {
 
     // ------------------------------------------------------------------ crafting and smelting
 
+    /** When the End trip last said it put its carried table down (F-25c6q3): at most once a second. */
+    private long carriedTableSaid = Long.MIN_VALUE / 2;
+
+    /**
+     * The End trip's CRAFT (F-25c6q3): the craft as {@link #craft} has it, or, with no task for it, no table of its own in
+     * range and none within reach, and a table carried, that table put down, as the portal's PLACE_TABLE does.
+     */
+    Optional<Task> craftOrPlaceTable(NativePlayerBody body, String item) {
+        Optional<Task> task = craft(body, item);
+        var player = body.entity();
+        boolean inReach = task.isPresent() || nearestWorkstation(player, Blocks.CRAFTING_TABLE, 16).isPresent()
+                || body.findNearbyBlock(Blocks.CRAFTING_TABLE, 4.5).isPresent();
+        int carried = player.getInventory().count(Items.CRAFTING_TABLE);
+        if (!dev.kindred.core.survival.CarriedTable.placeIt(task.isPresent(), inReach, carried)) return task;
+        Optional<Task> place = placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table");
+        long now = player.getServerWorld().getTime();
+        if (place.isPresent() && now - carriedTableSaid >= 20) {
+            carriedTableSaid = now;
+            KindredMod.LOGGER.info("{} F-25c6q3: its table carried, none placed: placing it for {} at {}", player.getName().getString(),
+                    item, player.getBlockPos().toShortString());
+        }
+        return place;
+    }
+
     Optional<Task> craft(NativePlayerBody body, String item) {
         String recipe = item.equals("planks") ? planksRecipe(body) : item.equals("boat") ? boatRecipe(body) : item;
         if (recipe == null) return Optional.empty();
