@@ -35,7 +35,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * diagnostic on main 406749ef did not reproduce it.
  *
  * STAGED: {@link NativeBlazeWithdrawGameTests}' hall, health {@value #HURT}, nothing to eat, the blaze {@value #OFF} east
- * and three up, set on the player. At the first goal line whose step is "Withdraw out of the blaze's sight", a mob is put
+ * and three up, set on the player. At the first tick its running goal task is "Withdraw out of the blaze's sight", a mob is put
  * on the floor {@value #REACH} east of the player, its AI off (a blaze 2 or less off strikes for 6 in vanilla, killing a
  * player at 5 either side, so it is kept from striking), set on the player, in its sight. BLAZE: that mob is the blaze
  * itself, moved down. ZOMBIE (control): a zombie, the blaze left where it was. A STAGING ERROR fails a case if the cell
@@ -133,7 +133,7 @@ public final class NativeBlazePointBlankGameTests implements FabricGameTest {
                     if (staged[0] < 0) {
                         context.assertFalse(died[0], "Died before the withdraw: " + t + " ticks in");
                         context.assertTrue(t < START_BY, "No withdraw within " + START_BY + " ticks: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
-                        if (lines.stream().noneMatch(l -> l.startsWith(name + " goal at ") && l.endsWith("Withdraw out of the blaze's sight")))
+                        if (!f.runtime.campaignTaskForTest(f.id).equals("Withdraw out of the blaze's sight"))
                             throw new net.minecraft.test.GameTestException("Waiting for the withdraw: " + t);
                         ServerWorld nether = player.getServerWorld();
                         BlockPos foot = BlockPos.ofFloored(player.getX() + REACH, player.getY(), player.getZ());

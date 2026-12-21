@@ -1971,6 +1971,13 @@ final class PlayerRuntime {
         return entry == null || entry.runner == null || entry.skillId == null ? "" : entry.skillId;
     }
 
+    /** Test-only: the label of the goal task a native player is running now, or "" (F-25c6i3f's fixture). */
+    String campaignTaskForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        return entry == null || entry.activeCampaignTask == null ? "" : entry.activeCampaignTask.label();
+    }
+
     /** The native player's running or last skill, by identity, and its runner's state, for fixtures: {@code [identity, state]}. */
     String[] nativeTaskForTest(UUID id) {
         requireThread();
