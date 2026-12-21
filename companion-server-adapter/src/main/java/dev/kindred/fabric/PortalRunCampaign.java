@@ -9165,6 +9165,8 @@ final class PortalRunCampaign {
         if (!hurtSpell && tooHurtToFight(player)) {
             hurtSpell = true;
             hurtBlazeSeenAt = Long.MIN_VALUE;
+            withdrawTo = null;
+            withdrawSeenFrom.clear();
             withdrawnAt = Long.MIN_VALUE;
             handBackTold.clear();
             hurtBlazeEye = null;
@@ -9226,18 +9228,23 @@ final class PortalRunCampaign {
      */
     private Vec3d hurtBlazeEye;
     private net.minecraft.registry.RegistryKey<net.minecraft.world.World> hurtBlazeWorld;
-    /** When it was last first out of the blaze's sight, and when its last F-25c6i3a line was said. */
+    /** The cell out of the blaze's sight it withdraws to, when it got there, and when its last F-25c6i3a line was said. */
+    private BlockPos withdrawTo;
+    /** Cells it stood on while the blaze still saw it, this spell: never again a cell out of its sight (F-25c6i3c). */
+    private final Set<Long> withdrawSeenFrom = new HashSet<>();
     private long withdrawnAt = Long.MIN_VALUE, withdrawToldAt = Long.MIN_VALUE;
-    /** How long it stays where it is once out of the blaze's sight, before it goes on (F-25c6i3a): two seconds. */
+    /** How long it stays where it withdrew to, once an arrival, before it goes on (F-25c6i3a): two seconds. */
     static final int WITHDRAWN_HOLD = 40;
+    /** How far it looks for ground out of the blaze's sight, and how many cells a look tries (F-25c6i3a). */
+    static final int WITHDRAW_REACH = 24, WITHDRAW_TRIES = 600;
 
     /**
-     * Hurt, unfed, with a blaze about (F-25c6i3a). Out of its sight: {@value #WITHDRAWN_HOLD} ticks where it is, once each
-     * time. Then, and with a blaze in sight, home for food ({@link #home}), but only while the portal it remembers is out of
-     * the blaze's sight ({@link #outOfSight}, judged from where it last saw the blaze's eyes) and not seen gone, judged afresh
-     * at each decision; otherwise the cover F-25c6i3 takes. A withdraw to ground out of the blaze's sight is not here: no case
-     * showed it acting, and where it did act, a step within its own block's shadow, it was fireballed (F-25c6i3c, its code
-     * at {@code 6634775d}). The blaze is gone once it is in another dimension than the player, or the player has a sight line
+     * Hurt, unfed, with a blaze about (F-25c6i3a; the withdraw, F-25c6i3c). With a blaze in sight: to the nearest cell within
+     * {@value #WITHDRAW_REACH} it has seen standable from which that blaze's eyes have no line, the line blocked by a block it
+     * has seen ({@link #outOfSight}). Out of its sight: {@value #WITHDRAWN_HOLD} ticks there, once an arrival. Then home for
+     * food ({@link #home}), but only while the portal it remembers is out of the blaze's sight (judged from where it last saw
+     * the blaze's eyes) and not seen gone, judged afresh at each decision; otherwise, and with no ground out of its sight, the
+     * cover F-25c6i3 takes. The blaze is gone once it is in another dimension than the player, or the player has a sight line
      * to where it last saw it and it is not there; never by reading a blaze it cannot see. Sent home with no such check, it
      * walked through the fire to a portal in the open and was fireballed (F-25c6i3's NO FOOD case, 10 of 10). It gives way
      * to {@link #defend} for anything but the blaze ({@link #yieldToDefend}). Each act is said, at most once a second.
@@ -9264,8 +9271,19 @@ final class PortalRunCampaign {
         boolean homeClear = portal != null && !portalSeenGone(player, portal) && outOfSight(player, eye, portal);
         if (blaze != null) {
             withdrawnAt = Long.MIN_VALUE;
-            if (homeClear) return home(player, portal, "its portal out of the blaze's sight");
-            return keepCover(body, blaze, "its portal in the blaze's sight or gone");
+            // Stood on it and the blaze still sees it: the cell is not out of its sight, whatever the lines said.
+            if (withdrawTo != null && player.getBlockPos().equals(withdrawTo)) {
+                withdrawSeenFrom.add(withdrawTo.asLong());
+                withdrawTo = null;
+            }
+            if (withdrawTo == null || !hidden(player, eye, withdrawTo)) withdrawTo = outOfSight(player, eye);
+            if (withdrawTo != null) {
+                tellWithdraw(name, "withdraws out of the blaze's sight to " + withdrawTo.toShortString() + ", "
+                        + Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(withdrawTo))) + " off");
+                return Optional.of(goWary(withdrawTo, 0.5, true, "Withdraw out of the blaze's sight", ""));
+            }
+            if (homeClear) return home(player, portal, "no ground seen out of the blaze's sight, its portal out of it");
+            return keepCover(body, blaze, "no ground seen out of the blaze's sight, its portal in it or gone");
         }
         // Out of its sight: a moment there, once an arrival, then home while its way home is out of the blaze's sight.
         if (withdrawnAt == Long.MIN_VALUE) {
@@ -9338,6 +9356,7 @@ final class PortalRunCampaign {
      * hurt, unfed player with no blaze about said it about five thousand times a corpus run (gate 50767850798).
      */
     private Optional<Task> handBack(ServerPlayerEntity player, String reason) {
+        withdrawTo = null;
         if (!handBackTold.add(reason)) return Optional.empty();
         KindredMod.LOGGER.info("F-25c6i3a: {} {}", player.getName().getString(), String.format(java.util.Locale.ROOT, "hands back to its plan: %s (%.1f health, food %d)", reason,
                 player.getHealth(), player.getHungerManager().getFoodLevel()));
@@ -9351,15 +9370,63 @@ final class PortalRunCampaign {
     }
 
     /**
+     * The nearest cell within {@value #WITHDRAW_REACH} (three up or down) it sees standable, the cell and the one over it
+     * seen open from its eyes, from which eyes at {@code blazeEye} have no line ({@link #outOfSight(ServerPlayerEntity, Vec3d,
+     * BlockPos)}); at most {@value #WITHDRAW_TRIES} cells tried, nearest first.
+     */
+    private BlockPos outOfSight(ServerPlayerEntity player, Vec3d blazeEye) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        var cells = new java.util.ArrayList<BlockPos>();
+        for (BlockPos at : BlockPos.iterate(feet.add(-WITHDRAW_REACH, -3, -WITHDRAW_REACH), feet.add(WITHDRAW_REACH, 3, WITHDRAW_REACH))) {
+            if (at.getSquaredDistance(feet) <= WITHDRAW_REACH * WITHDRAW_REACH) cells.add(at.toImmutable());
+        }
+        cells.sort(java.util.Comparator.comparingDouble(c -> c.getSquaredDistance(feet)));
+        int tries = 0;
+        for (BlockPos cell : cells) {
+            if (!standable(world, cell)) continue;
+            if (++tries > WITHDRAW_TRIES) break;
+            if (withdrawSeenFrom.contains(cell.asLong())) continue;
+            if (!seenOpenFrom(player, cell) || !seenOpenFrom(player, cell.up())) continue;
+            if (hidden(player, blazeEye, cell)) return cell;
+        }
+        return null;
+    }
+
+    /**
+     * Whether a player standing at {@code cell} is hidden from eyes at {@code blazeEye} (F-25c6i3c): the lines to its eyes at
+     * each corner of its body ({@value #BODY_HALF} either side) all meet a wall ({@link #outOfSight(ServerPlayerEntity, Vec3d,
+     * Vec3d)}). One line, to the cell's middle, grazed a wall's corner while its body stood in the blaze's sight, and it was
+     * fireballed there (5 of 10 on the first build).
+     */
+    private boolean hidden(ServerPlayerEntity player, Vec3d blazeEye, BlockPos cell) {
+        double y = cell.getY() + player.getStandingEyeHeight();
+        for (double dx : new double[] {-BODY_HALF, BODY_HALF})
+            for (double dz : new double[] {-BODY_HALF, BODY_HALF})
+                if (!outOfSight(player, blazeEye, new Vec3d(cell.getX() + 0.5 + dx, y, cell.getZ() + 0.5 + dz))) return false;
+        return true;
+    }
+
+    /** Half a player's width, a little under its hitbox's 0.3: the corners its hidden cell keeps from the blaze. */
+    static final double BODY_HALF = 0.29;
+
+    /**
      * Whether eyes at {@code blazeEye} have no line to a player's eyes standing at {@code cell}: the line meets a block, and one
      * the player has seen: in a sight line from its eyes now, or one its sight remembers (a nether brick it saw within
      * {@value #REMEMBERED_WALL} of it). A block it has not seen never counts as cover. Nor does the cover it put up itself
-     * ({@link #ownCover}): one block, whose shadow is where it already stands and which a blaze moving round it sweeps, so a
-     * way home hidden only by that block is no way out of the blaze's sight.
+     * ({@link #ownCover}): one block, whose shadow is where it already stands and which a blaze moving round it sweeps; a cell
+     * hidden only by that block is a step out from behind it, not a withdraw, and the cover F-25c6i3 takes keeps that block
+     * between them instead. So stepped one cell off, out from behind its block, its next block was refused where it stood
+     * and it was fireballed waiting (F-25c6i3's NO FOOD case, 1 of 13). Nor is a way home hidden only by that block a way
+     * out of the blaze's sight.
      */
     private boolean outOfSight(ServerPlayerEntity player, Vec3d blazeEye, BlockPos cell) {
+        return outOfSight(player, blazeEye, new Vec3d(cell.getX() + 0.5, cell.getY() + player.getStandingEyeHeight(), cell.getZ() + 0.5));
+    }
+
+    /** As {@link #outOfSight(ServerPlayerEntity, Vec3d, BlockPos)}, to a point. */
+    private boolean outOfSight(ServerPlayerEntity player, Vec3d blazeEye, Vec3d to) {
         var world = player.getServerWorld();
-        var to = new Vec3d(cell.getX() + 0.5, cell.getY() + player.getStandingEyeHeight(), cell.getZ() + 0.5);
         var hit = world.raycast(new net.minecraft.world.RaycastContext(blazeEye, to, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
                 net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
         if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
@@ -9386,6 +9453,13 @@ final class PortalRunCampaign {
         var look = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, Vec3d.ofCenter(block),
                 net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
         return look.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && look.getBlockPos().equals(block);
+    }
+
+    /** Whether the player sees {@code cell} open from its eyes: a sight line to its middle meets nothing that collides. */
+    private static boolean seenOpenFrom(ServerPlayerEntity player, BlockPos cell) {
+        var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(cell),
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;
     }
 
     /**
