@@ -29,7 +29,7 @@ class StrongholdRunPlannerTest {
     private static final class Builder {
         Dimension dimension = Dimension.OVERWORLD;
         boolean portalKnown = true, fortressSeen, blazeSeen, endermanSeen, stalled, estimate, near, strongholdSeen, roomSeen, hurt;
-        int food = 3, foodLevel = 20, sword = 2, pickaxe = 2, pickaxes = 1, armor = 1, shields = 0, blocks = 10, iron = 0;
+        int food = 3, foodLevel = 20, sword = 2, pickaxe = 2, pickaxes = 1, armor = 1, shields = 0, blocks = 10, iron = 0, pickaxeStone = 10;
         int rods, powder, pearls, eyes, throwsRecorded, filled, boats, planks, logs;
 
         Builder in(Dimension d) { dimension = d; return this; }
@@ -52,16 +52,43 @@ class StrongholdRunPlannerTest {
         Builder ready() { food = 12; blocks = 48; pickaxes = 2; return this; }
         Builder wood(int planks, int logs) { this.planks = planks; this.logs = logs; return this; }
         Builder boat() { boats = 1; return this; }
+        Builder pickaxeStone(int n) { pickaxeStone = n; return this; }
 
         StrongholdRunSnapshot build() {
             return new StrongholdRunSnapshot(dimension, portalKnown, food, foodLevel, sword, pickaxe, pickaxes, armor, shields, blocks, iron,
                     rods, powder, pearls, eyes, fortressSeen, blazeSeen, endermanSeen, stalled, throwsRecorded, estimate, near,
-                    strongholdSeen, roomSeen, filled, boats, planks, logs, hurt);
+                    strongholdSeen, roomSeen, filled, boats, planks, logs, hurt, pickaxeStone);
         }
     }
 
     private static List<Action> actions(StrongholdRunSnapshot s) {
         return StrongholdRunPlanner.plan(s).stream().map(StrongholdRunPlanner.Step::action).toList();
+    }
+
+    /** F-25c6j5: the spare pickaxe's stone first when too little is held, and the spare given up lets it go through. */
+    @Test
+    void itGetsStoneForItsSparePickaxeAndGoesWithoutItOnceItIsGivenUp() {
+        // Netherrack or dirt counts as blocks, but no stone pickaxe is made of it.
+        var noStone = justLit().ready().pickaxeStone(0).build();
+        var oneShort = new StrongholdRunSnapshot(noStone.dimension(), noStone.portalKnown(), noStone.edibleFood(), noStone.foodLevel(),
+                noStone.swordTier(), noStone.pickaxeTier(), 1, noStone.armorPieces(), noStone.shields(), 64, noStone.ironIngots(),
+                0, 0, 0, 0, false, false, false, false, 0, false, false, false, false, 0, noStone.boats(), noStone.planks(),
+                noStone.logs(), false, 0);
+        var whys = StrongholdRunPlanner.plan(oneShort).stream().map(StrongholdRunPlanner.Step::why).toList();
+        assertEquals(StrongholdRunPlanner.SPARE_STONE, whys.get(whys.indexOf(StrongholdRunPlanner.SPARE_PICKAXE) - 1),
+                "the stone, then the pickaxe: " + whys);
+        assertEquals(Stage.PREPARE, StrongholdRunPlanner.stage(oneShort));
+        // Three stone held: the craft only.
+        var held = new StrongholdRunSnapshot(oneShort.dimension(), true, oneShort.edibleFood(), oneShort.foodLevel(), oneShort.swordTier(),
+                oneShort.pickaxeTier(), 1, oneShort.armorPieces(), oneShort.shields(), 64, 0, 0, 0, 0, 0, false, false, false, false, 0,
+                false, false, false, false, 0, oneShort.boats(), oneShort.planks(), oneShort.logs(), false, 3);
+        assertFalse(StrongholdRunPlanner.plan(held).stream().anyMatch(step -> step.why().equals(StrongholdRunPlanner.SPARE_STONE)));
+        // Given up: no spare steps, and through it goes.
+        var base = StrongholdRunPlanner.Provisions.of(oneShort);
+        var givenUp = new StrongholdRunPlanner.Provisions(base.chunks(), base.gated(), base.atHand(), base.held(), true);
+        assertEquals(Stage.NETHER, StrongholdRunPlanner.stage(oneShort, givenUp));
+        assertFalse(StrongholdRunPlanner.plan(oneShort, givenUp).stream().anyMatch(step -> step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE)
+                || step.why().equals(StrongholdRunPlanner.SPARE_STONE)));
     }
 
     @Test
