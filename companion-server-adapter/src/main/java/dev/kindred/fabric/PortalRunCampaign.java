@@ -7171,8 +7171,21 @@ final class PortalRunCampaign {
             }
             return Optional.empty();
         }
+        // Not the makings for it: no walk to the table (F-25c6q6). It walked there with none, the plan flipped back to its
+        // gather on arrival, and it went up and down its stair for the rest of the run (F-25c6q5's fixture, 0 of 20).
+        if (!dev.kindred.core.survival.TableWalk.walk(body.makings(recipe) != dev.kindred.core.guide.Makings.Choice.NONE)) {
+            long now = player.getServerWorld().getTime();
+            if (now - noMakingsSaid >= 20) {
+                noMakingsSaid = now;
+                KindredMod.LOGGER.info("{} F-25c6q6: not walking to its table for {}: not the makings", player.getName().getString(), recipe);
+            }
+            return Optional.empty();
+        }
         return Optional.of(go(table.get(), 2.5, false, "Walk to the crafting table"));
     }
+
+    /** When it last said it skipped a walk to its table without the makings (F-25c6q6): at most once a second. */
+    private long noMakingsSaid = Long.MIN_VALUE / 2;
 
     /** When it last said it could not make each recipe at a table in reach, for its log line once a minute. */
     private final Map<String, Long> unmakeable = new HashMap<>();
