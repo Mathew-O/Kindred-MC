@@ -71,4 +71,14 @@ final class CrossingHold {
         if (idleSince >= 0 && now - idleSince > idle) return "no step toward food in " + idle + " ticks";
         return null;
     }
+
+    /**
+     * Whether a planned look goes below {@code anchorY} (F-25c6j4): by its end, as the hurt spell judges it ({@code held}
+     * false), or, while the crossing is held, by the lowest node on its path too. A path down its own stair and up again
+     * elsewhere ends level, but going down the stair is going down (the Lookout case: "Explore west", its plan ending at
+     * the top, walked it from 48 to 52 down its stair).
+     */
+    static boolean lookBelow(int endY, int lowestY, int anchorY, boolean held) {
+        return endY < anchorY || held && lowestY < anchorY;
+    }
 }

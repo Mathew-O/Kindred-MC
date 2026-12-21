@@ -598,6 +598,7 @@ final class StrongholdLeg {
         int feetY = player.getBlockY();
         boolean underSky = !PortalRunCampaign.underground(player);
         int top = crossingHold.held() ? Math.max(crossingHold.topY(), feetY) : feetY;
+        if (!crossingHold.held()) campaign.heldSaid(player, "its first pass: its top Y " + feetY + (underSky ? ", under the sky" : ", below ground") + ", guarded from here");
         int sky = crossingHold.held() ? crossingHold.skyY() : Integer.MIN_VALUE;
         if (underSky) sky = Math.max(sky, feetY);
         int skyNow = sky;
