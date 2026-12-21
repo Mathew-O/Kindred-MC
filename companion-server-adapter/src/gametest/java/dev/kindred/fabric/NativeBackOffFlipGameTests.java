@@ -67,7 +67,7 @@ public class NativeBackOffFlipGameTests implements FabricGameTest {
     }
 
     /**
-     * F-22c134a, STAGED: the scene after the fight broke off in CI on #620 (Pacebehind, 4 switches): at 2.4 health with
+     * F-22c134a1, STAGED: the scene after the fight broke off in CI on #620 (Pacebehind, 4 switches): at 2.4 health with
      * fifteen in the bar, too little to heal, cooked porkchop in hand, a zombie after it nine off. There it backed off,
      * then rested "behind the wall" in the open with the zombie 17 to 18 off and still coming, which cut the rest short for
      * another back-off, twice. Alive a minute on, or the zombie killed, its sword drawn and its choice held, as the others.
@@ -388,7 +388,7 @@ public class NativeBackOffFlipGameTests implements FabricGameTest {
         run(context, name, second, spider, staged, false);
     }
 
-    /** With {@code brokenOff}, staged as F-22c134a's scene after the fight broke off: 2.4 health, 15 food, the zombie nine off. */
+    /** With {@code brokenOff}, staged as F-22c134a1's scene after the fight broke off: 2.4 health, 15 food, the zombie nine off. */
     private static void run(TestContext context, String name, boolean second, boolean spider, Second staged, boolean brokenOff) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         // Mobs that strike, as in the scenes (the test world's own difficulty leaves them harmless): normal difficulty while
