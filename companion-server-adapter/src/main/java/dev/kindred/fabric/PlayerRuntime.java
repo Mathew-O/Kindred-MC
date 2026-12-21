@@ -3015,6 +3015,22 @@ final class PlayerRuntime {
                         || mob instanceof net.minecraft.entity.ai.RangedAttackMob) && player.canSee(mob)).isEmpty();
     }
 
+    /**
+     * The steps that put cover between it and a ranged shooter or hold behind it, kept from the hazard's cancel while alight
+     * and nothing more (F-25c6n5; the holds, F-25c6i3e): cover going down, its hold, and F-25c6i3a's moment out of the blaze's
+     * sight. Never cover from a creeper.
+     */
+    static final List<String> COVER_OR_HOLD = List.of("Take cover from", "Keep behind cover from", "Out of the blaze's sight");
+
+    static boolean coverOrHold(String label) {
+        if (label.startsWith("Take cover from creeper")) return false;
+        for (String step : COVER_OR_HOLD) if (label.startsWith(step)) return true;
+        return false;
+    }
+
+    /** How long a ranged shooter it saw counts as seen for that exemption, and how often it looks when not alight (F-25c6i3e). */
+    static final int SHOOTER_SEEN_WITHIN = 40, SHOOTER_LOOK_EVERY = 5;
+
     /** Health beyond the fire's one a second that it keeps to spare before it eats, alight (F-25c6n5). */
     static final int ALIGHT_MARGIN = 2;
 
@@ -8069,6 +8085,7 @@ final class PlayerRuntime {
         if (atlasOn && entry.atlas != null) {
             entry.atlas.harmed(PortalRunCampaign.place(world, deathPos), world.isNight(), world.getTime(), dev.kindred.core.atlas.Atlas.DEATH);
         }
+        entry.shooterSeenAt = Long.MIN_VALUE / 2; // A shooter seen before a death is not seen after it (F-25c6i3e).
         if (entry.campaign != null) entry.campaign.died(deathPos, world, server.getTicks(), killedByMob,
                 player.getDamageTracker().getDeathMessage().getString(), facts, killerAt);
         entry.blocker = "Died at " + deathPos.toShortString() + "; respawning.";
@@ -8323,11 +8340,16 @@ final class PlayerRuntime {
                         && !body.entity().isInLava();
         // Nor a meal while alight and nothing more: the fire burns on through a step aside, and the meal outlasts it (F-25c6n5).
         boolean eatingAlight = ("native_eat".equals(entry.skillId) || "native_swap".equals(entry.skillId)) && alightOnly(body.entity());
-        // Nor cover going down against a ranged shooter it sees, while alight and nothing more (F-25c6n5, for F-25c6i3): a block
-        // between it and the blaze does what a step aside cannot, and cancelled, the next fireball found it in the open.
-        boolean coveringAlight = entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith("Take cover from")
-                && !entry.activeCampaignTask.label().startsWith("Take cover from creeper") && alightOnly(body.entity())
-                && shooterSeen(body.entity());
+        // Nor cover going down against a ranged shooter, nor its hold behind it, while alight and nothing more (F-25c6n5, for
+        // F-25c6i3; F-25c6i3e): a block between it and the blaze does what a step aside cannot, and cancelled, the next
+        // fireball found it in the open. The shooter is one it saw within SHOOTER_SEEN_WITHIN ticks: behind its own block it no
+        // longer sees the blaze, and asked of sight now the exemption ended just as the cover worked (e40c10 303 Kindred).
+        long now = server.getTicks();
+        if (body.entity().isOnFire() || now % SHOOTER_LOOK_EVERY == 0) {
+            if (shooterSeen(body.entity())) entry.shooterSeenAt = now;
+        }
+        boolean coveringAlight = entry.activeCampaignTask != null && coverOrHold(entry.activeCampaignTask.label()) && alightOnly(body.entity())
+                && now - entry.shooterSeenAt <= SHOOTER_SEEN_WITHIN;
                 // A long fall to break with water ends whatever else it was doing (E-07d).
         boolean breakFall = clutchSlot(body.entity()) >= 0 && !"native_clutch".equals(entry.skillId);
         // A spell of hazard ends on the first tick none of the interrupt's triggers holds (F-25c6d's diagnostic).
@@ -20535,6 +20557,8 @@ final class PlayerRuntime {
         private BlockPos fireAtFeetCell;
         /** The hazard interrupt's line written for this spell (F-25c6d), the tick it began and the tasks it cancelled. */
         private boolean hazardSpellLogged;
+        /** When it last saw a ranged shooter, in server ticks (F-25c6i3e); forgotten at its death. */
+        private long shooterSeenAt = Long.MIN_VALUE / 2;
         private long hazardSpellTick;
         private int hazardSpellCancels;
         /** The tactical observation's refresh failing: logged at its first failure, again only after one succeeds (F-25c6d). */
