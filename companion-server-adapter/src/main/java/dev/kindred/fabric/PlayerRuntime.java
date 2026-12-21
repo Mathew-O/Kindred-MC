@@ -1513,7 +1513,7 @@ final class PlayerRuntime {
         halt(entry, Actor.console(), reason);
         // A body taken out of the game leaves its match as any player who leaves does.
         if (entry.nativeBody != null && entry.nativeBody.entity() != null) matches.departed(entry.nativeBody.entity().getUuid()).ifPresent(this::announce);
-        if (entry.nativeBody != null) entry.nativeBody.disconnect();
+        if (entry.nativeBody != null) entry.nativeBody.disconnect("detached: " + reason);
         socials.discard(entry.data.id());
         entry.data = entry.snapshot();
         entry.nativeBody = null;
@@ -17215,7 +17215,7 @@ final class PlayerRuntime {
             entry.pendingConnection = null;
             entry.nativePending = false;
             if (entry.arbiter != null) halt(entry, Actor.console(), "Server stopped; manual resume required.");
-            if (entry.nativeBody != null) entry.nativeBody.disconnect();
+            if (entry.nativeBody != null) entry.nativeBody.disconnect("its runtime stopping");
             closeNativeActivity(entry);
             closeNativeAction(entry);
             ++entry.generation;
