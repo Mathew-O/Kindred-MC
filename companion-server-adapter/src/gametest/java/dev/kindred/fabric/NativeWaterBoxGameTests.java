@@ -123,6 +123,95 @@ public final class NativeWaterBoxGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /** Ticks after its reseal within which it must gain ground or the watchdog open a spell: the stuck bound and a margin. */
+    static final int AFTER_RESEAL = PortalRunCampaign.STUCK_TICKS + 600;
+
+    /**
+     * F-25c4dz, in the same box with a block in hand (the original kit): its climb for water meets the water over its own
+     * ceiling, and takes that step by F-35g's steps. Passes when, within {@value #BUDGET} ticks, a water bucket is in its
+     * inventory, the cell it opened is sealed again, and no step out from under the water is shown after the reseal; and,
+     * within {@value #AFTER_RESEAL} ticks of the reseal (the stuck bound and a margin), it either completes a step that takes
+     * its feet out of the box's tunnel cells (the tunnel acting, or a dig out) or the watchdog opens a spell ("no progress
+     * for a while"). A fetched bucket that leaves it waiting in a box is a fault of the fill, not of this test.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "waterBoxFill", tickLimit = BUDGET + AFTER_RESEAL + 600)
+    public void boxedInUnderWaterWithABlockItFillsReseatsAndGoesOn(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, BUDGET + AFTER_RESEAL + 500);
+        BlockPos o = context.getAbsolutePos(new BlockPos(40, 8, 40));
+        int[] watched = {0}, filledAt = {-1}, resealedAt = {-1}, onAt = {-1};
+        BlockPos[] opening = new BlockPos[1];
+        String[] outAfter = {null}, how = {null};
+        String[] last = {""};
+        StringBuilder seen = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Boxfill"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
+                .createAndAdd(() -> {
+                    FixtureGround.keep(context, o.add(-9, -5, -9), o.add(9, 9, 9));
+                    box(context, o);
+                    context.getWorld().setTimeOfDay(6000);
+                    kit(f.player());
+                    var player = f.player();
+                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, -90, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(o), "In its tunnel"))
+                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    world.setTimeOfDay(6000);
+                    var player = f.player();
+                    context.assertTrue(player != null && player.isAlive(), "Alive; " + seen);
+                    var campaign = f.runtime.campaignForTest(f.id);
+                    String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    if (!progress.equals(last[0])) {
+                        seen.append(watched[0]).append(": ").append(progress).append(" @ ").append(player.getBlockPos().subtract(o).toShortString()).append("; ");
+                        if (resealedAt[0] >= 0 && progress.contains("out from under the water") && outAfter[0] == null) outAfter[0] = "at " + watched[0];
+                    }
+                    last[0] = progress;
+                    watched[0]++;
+                    var done = campaign.completedForTest();
+                    for (String label : done) {
+                        if (opening[0] == null && label.startsWith("Water over its head: open ")) {
+                            String[] xyz = label.substring("Water over its head: open ".length()).split(", ");
+                            opening[0] = new BlockPos(Integer.parseInt(xyz[0].trim()), Integer.parseInt(xyz[1].trim()), Integer.parseInt(xyz[2].trim()));
+                        }
+                    }
+                    boolean filled = false;
+                    for (int slot = 0; slot < player.getInventory().size(); slot++) filled |= player.getInventory().getStack(slot).isOf(Items.WATER_BUCKET);
+                    if (filled && filledAt[0] < 0) filledAt[0] = watched[0];
+                    if (filledAt[0] >= 0 && resealedAt[0] < 0 && opening[0] != null && !world.getBlockState(opening[0]).isAir()
+                            && world.getFluidState(opening[0]).isEmpty()) resealedAt[0] = watched[0];
+                    if (resealedAt[0] >= 0 && onAt[0] < 0) {
+                        BlockPos rel = player.getBlockPos().subtract(o);
+                        boolean outOfTunnel = !(rel.getZ() == 0 && Math.abs(rel.getX()) <= 1 && rel.getY() == 0);
+                        boolean spell = campaign.lastEvents(16).stream().anyMatch(e -> e.contains("no progress for a while"));
+                        if (outOfTunnel || spell) {
+                            onAt[0] = watched[0];
+                            how[0] = outOfTunnel ? "its feet out of the tunnel at " + rel.toShortString() : "a spell opened";
+                        }
+                    }
+                    String tail = seen.length() > 1200 ? "..." + seen.substring(seen.length() - 1200) : seen.toString();
+                    context.assertTrue(resealedAt[0] < 0 && watched[0] <= BUDGET || resealedAt[0] >= 0 && (onAt[0] >= 0 || watched[0] - resealedAt[0] > AFTER_RESEAL),
+                            "Filled and resealed within " + BUDGET + ", then on within " + AFTER_RESEAL + ": " + tail);
+                })
+                .createAndAdd(() -> {
+                    String tail = seen.length() > 1200 ? "..." + seen.substring(seen.length() - 1200) : seen.toString();
+                    context.assertTrue(filledAt[0] >= 0 && filledAt[0] <= BUDGET, "A water bucket within " + BUDGET + ": " + tail);
+                    context.assertTrue(resealedAt[0] >= 0, "The cell it opened sealed again (" + opening[0] + "): " + tail);
+                    context.assertTrue(outAfter[0] == null, "No step out from under the water after the reseal, " + outAfter[0] + ": " + tail);
+                    context.assertTrue(onAt[0] >= 0 && onAt[0] - resealedAt[0] <= AFTER_RESEAL, "On within " + AFTER_RESEAL + " of the reseal (at "
+                            + resealedAt[0] + "): " + how[0] + ": " + tail);
+                    KindredMod.LOGGER.info("Water box fill: filled at {}, resealed at {}, on at {} ({}); {}", filledAt[0], resealedAt[0], onAt[0], how[0], tail);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
     /**
      * A block of stone round {@code o}: a lake three deep over it (Y +3 to +5, open to the sky), its tunnel three long and
      * two high at {@code o} (east to west), water past each of the tunnel's walls three out from its middle and a layer of
