@@ -49,6 +49,11 @@ final class PlayerMemoryStore implements AutoCloseable {
         boolean pinned;
         /** It saw the Ender Dragon die (E-39). */
         boolean dragonKilled;
+        /**
+         * The stronghold's brick cells (8 blocks a side, {@code BlockPos.asLong} of the coordinates shifted right by 3) its
+         * search for the portal room has walked to (F-25c6k3, slice f): the search's headway. Absent in older files.
+         */
+        List<Long> roomCells = new ArrayList<>();
     }
 
     /**
