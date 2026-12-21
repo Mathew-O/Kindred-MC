@@ -106,6 +106,13 @@ final class PortalRunCampaign {
     private final Set<Long> ownWorkstations = new HashSet<>();
     /** Cells and columns given up on for now (F-35e: the core's ledger). */
     private final dev.kindred.core.route.SetAside cellsAside = new dev.kindred.core.route.SetAside();
+    /**
+     * Walks to logs refused from under its own roof, held until it is up rather than set aside (F-25c4cr3); the name its
+     * marker says, and the tick it was last said, at most once a second.
+     */
+    private final CoveredWalkHold logHold = new CoveredWalkHold();
+    private String logHoldName = "";
+    private long logHoldSaidAt = Long.MIN_VALUE;
     private BlockPos lastFeet = BlockPos.ORIGIN;
     private final Map<Long, Integer> approaches = new HashMap<>();
     private final Map<Task, Integer> repeatFailures = new HashMap<>();
@@ -1093,7 +1100,18 @@ final class PortalRunCampaign {
         boolean pickupRefused = "native_goto".equals(task.skill()) && task.label().startsWith("Pick up ") && pos != null
                 && leafClears.getOrDefault(pos.asLong(), 0) < LEAF_CLEARS;
         if (pickupRefused) refusedPickup = pos.toImmutable();
-        if (pos != null && !firstRefusedFill && !framePlacement && !pickupRefused) avoid(pos, walk, pool, tick);
+        // A walk to logs refused from under its own roof: held until it is up, not set aside (F-25c4cr3). From three below
+        // the top, under its roof, the walks to all three trees it knew were refused in one tick, each set aside with its
+        // column, and at the top it explored away from them (F-25c4cr2's fixture, 11 of 20 runs). Up, as before.
+        boolean logWalk = walk && pos != null && logWalk(task.label());
+        if (logWalk && !firstRefusedFill && !framePlacement && !pickupRefused) {
+            if (logHold.refused(cell(pos), cellsAside, tick, cell(lastFeet)) == CoveredWalkHold.Outcome.HELD
+                    && (logHoldSaidAt == Long.MIN_VALUE || tick - logHoldSaidAt >= 20)) {
+                logHoldSaidAt = tick;
+                KindredMod.LOGGER.info("F-25c4cr3: a walk to logs refused under cover at {}, held until it is up ({}: {})",
+                        lastFeet.toShortString(), logHoldName, task.label());
+            }
+        } else if (pos != null && !firstRefusedFill && !framePlacement && !pickupRefused) avoid(pos, walk, pool, tick);
         if ("native_goto".equals(task.skill()) && task.label().startsWith("Explore")) {
             exploreFailures++;
             exploreHeading = null;
@@ -1173,6 +1191,7 @@ final class PortalRunCampaign {
         approaches.clear();
         snug = null; // A new life starts somewhere else, walled in nowhere.
         trail.clear();
+        logHold.clear(); // F-25c4cr3: nothing held into a new life.
         holedUpSince = -1;
         holdingSince = -1;
         fightHeldUntil = -1;
@@ -1482,6 +1501,11 @@ final class PortalRunCampaign {
         if (tick > lastTick) legLatchedTicks += leg.elapsed(tick - lastTick);
         stronghold.clearHeadway();
         rescueBody = body;
+        // Under its own roof or up (F-25c4cr3): a pass up lets the logs it held go, to be asked for again from here.
+        BlockPos holdFeet = body.entity().getBlockPos();
+        logHoldName = body.entity().getName().getString();
+        int let = logHold.pass(underground(body.entity()), holdFeet.getX(), holdFeet.getY(), holdFeet.getZ());
+        if (let > 0) KindredMod.LOGGER.info("F-25c4cr3: {} up at {}: {} held tree(s) asked for again", logHoldName, holdFeet.toShortString(), let);
         Optional<Task> planned = plan(body, policy, tick);
         // Dug in for the night, a walk that would take it back out under the sky is daylight work, as the night's own
         // steps already leave the surface's: it waits in its shelter, its way in sealed, and nothing moves it out before
@@ -1661,6 +1685,7 @@ final class PortalRunCampaign {
      */
     private void startRelocating(boolean elsewhere) {
         stuckSpells++;
+        logHold.clear(); // F-25c4cr3: nothing held into a new spell.
         event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
         stuckLevel++;
         stuckClock = 0;
@@ -5206,7 +5231,15 @@ final class PortalRunCampaign {
                 && (kind != WorldKnowledge.Kind.OBSIDIAN || madeFromLava(world, p))
                 && mayWork(player, p)
                 && harvest.computeIfAbsent(world.getBlockState(p), state -> NativeBreakAction.bestTool(body, state) != -2)
-                && (kind != WorldKnowledge.Kind.LOG || p.getY() <= feet.getY() + TRUNK_REACH && trunkFoot(world, p).isPresent());
+                && (kind != WorldKnowledge.Kind.LOG || p.getY() <= feet.getY() + TRUNK_REACH && trunkFoot(world, p).isPresent()
+                        // Held from under its roof: passed over until it is up, the climb next (F-25c4cr3).
+                        && !logHold.held(p.getX(), p.getZ()));
+    }
+
+    /** A walk to logs, as {@link #gatherFrom} names its walks for {@code "logs"} (F-25c4cr3). */
+    static boolean logWalk(String label) {
+        return (label.startsWith("Walk to logs at ") || label.startsWith("Walk under the logs at ")
+                || label.startsWith("Walk to the foot of the trunk under the logs at "));
     }
 
     /**
