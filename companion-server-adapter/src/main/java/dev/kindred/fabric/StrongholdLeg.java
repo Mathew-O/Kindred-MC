@@ -55,6 +55,15 @@ final class StrongholdLeg {
 
     private final PortalRunCampaign campaign;
     private BlockPos overworldPortal, netherPortal, fortress;
+
+    /**
+     * The Nether portal it remembers, its way home, or null (F-25c6i3a reads it), what it sees noted first: F-25c6i3a's
+     * cover is asked before this leg's step, from the tick it comes out, so the portal it came out by was not yet noted.
+     */
+    BlockPos netherPortal(ServerPlayerEntity player) {
+        observe(player);
+        return netherPortal;
+    }
     private final List<EyeFlights.Flight> flights = new ArrayList<>();
     private double[] estimate;
     private BlockPos asideFor;
@@ -541,7 +550,7 @@ final class StrongholdLeg {
             case SEEK_FOOD -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy);
             // Never by hand (F-25c6q): stone dug without a pickaxe drops nothing; the campaign makes one first.
             case GATHER_STONE -> overworld(player) && p.pickaxeTier() > 0 ? shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy) : Optional.empty();
-            case CRAFT -> campaign.craft(body, step.item());
+            case CRAFT -> campaign.craftOrPlaceTable(body, step.item());
             case ENTER_PORTAL -> enterPortal(body);
             case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
@@ -824,6 +833,58 @@ final class StrongholdLeg {
         return false;
     }
 
+    /** The label of the steps that take a portal's one step up under a low roof (F-25c6r1). */
+    static final String STEP_UP_INTO = "Step up into the portal";
+    /** When F-25c6r1's line was last said, so it is said at most once a second. */
+    private long stepUpToldAt = Long.MIN_VALUE / 2;
+
+    /**
+     * A portal whose interior's foot is one step up from a stand in front of it, with no head room over that stand for the
+     * jump (F-25c6r1): e40c9's 303 Sol cast its frame standing on the floor and was refused the walk in four times before
+     * night. The stand in front of the interior's foot nearest the player, room to stand there and a full floor under it,
+     * the cell two over it blocking: walked to, then that cell cleared from it, when it is seen and may be broken now (the
+     * campaign's own checks: no liquid released, no column falling, never obsidian or the portal). With no such stand, or
+     * a cell it may not clear, nothing: the walk in as before.
+     */
+    private Optional<PortalRunCampaign.Task> stepUpInto(NativePlayerBody body, BlockPos portal) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        var state = world.getBlockState(portal);
+        if (!state.isOf(Blocks.NETHER_PORTAL)) return Optional.empty();
+        var axis = state.get(net.minecraft.block.NetherPortalBlock.AXIS);
+        Direction along = axis == Direction.Axis.X ? Direction.EAST : Direction.SOUTH;
+        Direction[] fronts = axis == Direction.Axis.X ? new Direction[]{Direction.NORTH, Direction.SOUTH} : new Direction[]{Direction.EAST, Direction.WEST};
+        BlockPos best = null;
+        for (BlockPos foot : new BlockPos[]{portal, portal.offset(along), portal.offset(along.getOpposite())}) {
+            if (!world.getBlockState(foot).isOf(Blocks.NETHER_PORTAL) || world.getBlockState(foot.down()).isOf(Blocks.NETHER_PORTAL)) continue;
+            for (Direction side : fronts) {
+                BlockPos stand = foot.offset(side).down();
+                if (!PortalRunCampaign.roomToStandAt(world, stand)) continue;
+                BlockPos head = stand.up(2);
+                if (world.getBlockState(head).getCollisionShape(world, head).isEmpty()) continue;
+                if (best == null || stand.getSquaredDistance(feet) < best.getSquaredDistance(feet)) best = stand.toImmutable();
+            }
+        }
+        if (best == null) return Optional.empty();
+        if (!feet.equals(best)) {
+            if (campaign.lastTick() - stepUpToldAt >= 20) {
+                stepUpToldAt = campaign.lastTick();
+                KindredMod.LOGGER.info("{} walks to {} to step up into the portal at {}, no head room over it (F-25c6r1)",
+                        player.getName().getString(), best.toShortString(), portal.toShortString());
+            }
+            return Optional.of(PortalRunCampaign.go(best, 0.4, false, STEP_UP_INTO + ": to its stand"));
+        }
+        BlockPos head = best.up(2);
+        Optional<PortalRunCampaign.Task> clear = campaign.clearHeadRoom(body, head, STEP_UP_INTO + ": clear " + head.toShortString());
+        if (clear.isPresent() && campaign.lastTick() - stepUpToldAt >= 20) {
+            stepUpToldAt = campaign.lastTick();
+            KindredMod.LOGGER.info("{} clears head room at {} to step up into the portal at {} (F-25c6r1)",
+                    player.getName().getString(), head.toShortString(), portal.toShortString());
+        }
+        return clear;
+    }
+
     private Optional<PortalRunCampaign.Task> enterPortal(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
@@ -939,6 +1000,10 @@ final class StrongholdLeg {
                     }
                 }
             }
+            // Its interior's foot a step up from its stand with no head room over the stand for the jump: to the stand, and
+            // the cell over its head cleared (F-25c6r1). Before, the walk in was refused there and nothing else was asked.
+            Optional<PortalRunCampaign.Task> stepUp = stepUpInto(body, portal);
+            if (stepUp.isPresent()) return stepUp;
             return Optional.of(PortalRunCampaign.goInto(portal, 0.4, PortalRunCampaign.INTO_PORTAL));
         }
         boolean stalled = portalWalkFrom >= 0 && off > portalWalkFrom - 2;
