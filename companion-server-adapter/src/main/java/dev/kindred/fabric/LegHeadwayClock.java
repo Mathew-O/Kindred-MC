@@ -92,7 +92,11 @@ final class LegHeadwayClock {
      * it): the clock starts again from where it stands, and no further spell is counted at this key until headway.
      */
     void spellCountedOnce(double off) {
-        spellCounted(off);
+        // The stall's best is kept, never put back to where it stands now (F-25c6k3e1): reset to a worse distance, a body
+        // jostled half a block back toward its old best "made headway", re-armed the clock and earned a second spell for
+        // one stall (the dig's fixture: train 23, job 156492073506, best 88.1 then 88.5).
+        worked = 0;
+        best = Math.min(best, off);
         spent = true;
         spentLogged = false;
     }
@@ -129,6 +133,21 @@ final class LegHeadwayClock {
 
     String key() { return key; }
     double best() { return best; }
+
+    /**
+     * The best so far, in words for the leg's lines (F-25c6k3). For a step with somewhere to get to it is a distance:
+     * "best 2.4 off". For a fight (slice d) there is no distance: its off is minus what the fight has gained (an item
+     * newly held, a blow taking the mob to a new low), so it reads "best 2 gains", never a negative distance. No pass
+     * yet reads "no best yet".
+     */
+    static String bestText(boolean fight, double best) {
+        if (best == Double.MAX_VALUE) return "no best yet";
+        if (fight) {
+            long gains = Math.max(0, Math.round(-best));
+            return "best " + gains + (gains == 1 ? " gain" : " gains");
+        }
+        return "best " + String.format(java.util.Locale.ROOT, "%.1f", best) + " off";
+    }
     long worked() { return worked; }
     long waited() { return waited; }
     boolean working() { return working; }

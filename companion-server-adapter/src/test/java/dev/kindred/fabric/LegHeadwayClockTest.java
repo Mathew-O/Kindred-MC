@@ -273,4 +273,56 @@ class LegHeadwayClockTest {
         clock.pass("the travel to the stronghold 380, 63, 40 overworld", 390, false);
         assertFalse(clock.spent(), "a new estimate: a fresh clock");
     }
+
+    /**
+     * F-25c6k3e1: a stall's spell keeps the stall's best. Spelled while it stood 0.5 worse than its best, coming back to
+     * within half a block of that best is no headway and does not re-arm the clock; only a new best below it does.
+     */
+    @Test
+    void aSpellKeepsTheStallsBestSoJostlingBackIsNoHeadway() {
+        String dig = "the dig to the stronghold 10, -40, 10 overworld";
+        var clock = new LegHeadwayClock();
+        clock.pass(dig, 88.1, false);
+        boolean spell = false;
+        for (long t = 0; t < BOUND + 2 * STEP && !spell; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(dig, 88.6, false);
+            spell = clock.spell(BOUND);
+        }
+        assertTrue(spell, "the first spell, standing at 88.6 with its best 88.1");
+        clock.spellCountedOnce(88.6);
+        assertEquals(88.1, clock.best(), 1e-9, "the stall's best kept");
+        clock.elapsed(STEP);
+        clock.pass(dig, 88.0, false);
+        assertTrue(clock.spent(), "back to 88.0: 0.1 below its best, no headway");
+        int spells = 0;
+        for (long t = 0; t < 2 * BOUND; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(dig, t % 40 == 0 ? 88.0 : 88.6, false);
+            if (clock.spell(BOUND)) spells++;
+        }
+        assertEquals(0, spells, "jostled between 88.0 and 88.6 for two clocks: no second spell");
+        clock.elapsed(STEP);
+        clock.pass(dig, 87.5, false);
+        assertFalse(clock.spent(), "a new best 0.6 below: headway, re-armed");
+    }
+
+    /**
+     * e40c10 606: a stalled fight for ender pearls logged "best -2.0 off", its gains read as a negative distance. A fight
+     * reads its best as gains; a walk keeps its distance; no pass yet reads as none (F-25c6k3, slice d's line).
+     */
+    @Test
+    void aFightsBestReadsAsGainsAWalksAsADistance() {
+        var fight = new LegHeadwayClock();
+        fight.pass("the fight for ender pearls - the_nether", -2, false);
+        assertEquals("best 2 gains", LegHeadwayClock.bestText(true, fight.best()));
+        assertEquals("best 1 gain", LegHeadwayClock.bestText(true, -1));
+        assertEquals("best 0 gains", LegHeadwayClock.bestText(true, 0));
+        assertEquals("best 0 gains", LegHeadwayClock.bestText(true, -0.0));
+        var walk = new LegHeadwayClock();
+        walk.pass(WALK, 1.44, false);
+        assertEquals("best 1.4 off", LegHeadwayClock.bestText(false, walk.best()));
+        assertEquals("no best yet", LegHeadwayClock.bestText(true, new LegHeadwayClock().best()));
+        assertEquals("no best yet", LegHeadwayClock.bestText(false, new LegHeadwayClock().best()));
+    }
 }

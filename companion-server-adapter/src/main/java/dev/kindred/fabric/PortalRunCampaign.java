@@ -134,9 +134,12 @@ final class PortalRunCampaign {
     /**
      * The reserve turn's wood search (F-25c4cr1): daylight ticks spent on it with no wood gained, the tick last counted, and
      * whether it is set aside for this descent. On a seed with no trees in reach (31102026's open sand) the search would
-     * otherwise go on while the last pickaxe could still be finding lava.
+     * otherwise go on while the last pickaxe could still be finding lava. Only where a search can happen is counted, not
+     * the climb up to it (F-25c4cr2, {@link ReserveSearchClock}); the tick its counting last began was said, at most once a
+     * second.
      */
-    private long reserveSearchTicks, reserveCountedAt = Long.MIN_VALUE;
+    private final ReserveSearchClock reserveClock = new ReserveSearchClock();
+    private long reserveCountedAt = Long.MIN_VALUE, reserveSaidAt = Long.MIN_VALUE;
     private boolean reserveAside;
     /** Daylight ticks a reserve wood search runs with no wood gained before it is set aside, as the other set-asides. */
     static final int RESERVE_SEARCH_TICKS = 2400;
@@ -1736,13 +1739,13 @@ final class PortalRunCampaign {
                     h.stage(), at);
         }
         if (leg.spentToLog(stuckTicks)) {
-            KindredMod.LOGGER.info("{} leg still without headway {} ticks after its spell: {}, {}, best {} off; one spell a stall, {} ticks latched in all, still stuck time (F-25c6k3)",
-                    player.getName().getString(), leg.worked(), h.stage(), at, String.format(java.util.Locale.ROOT, "%.1f", leg.best()),
+            KindredMod.LOGGER.info("{} leg still without headway {} ticks after its spell: {}, {}, {}; one spell a stall, {} ticks latched in all, still stuck time (F-25c6k3)",
+                    player.getName().getString(), leg.worked(), h.stage(), at, LegHeadwayClock.bestText(StrongholdLeg.fightStage(h.stage()), leg.best()),
                     legLatchedTicks);
         }
         if (leg.spell(stuckTicks)) {
-            KindredMod.LOGGER.info("{} leg made no headway: {}, {}, {} ticks, best {} off (F-25c6k3)", player.getName().getString(), h.stage(),
-                    at, leg.worked(), String.format(java.util.Locale.ROOT, "%.1f", leg.best()));
+            KindredMod.LOGGER.info("{} leg made no headway: {}, {}, {} ticks, {} (F-25c6k3)", player.getName().getString(), h.stage(),
+                    at, leg.worked(), LegHeadwayClock.bestText(StrongholdLeg.fightStage(h.stage()), leg.best()));
             stuckSpells++;
             event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
             stuckLevel++;
@@ -2942,6 +2945,16 @@ final class PortalRunCampaign {
 
     /** The new place whose column hand-off was last logged (F-25c4do2), so the marker is once a move. */
     private BlockPos relocateColumnLogged;
+
+    /**
+     * A climb up toward feet at {@code feetY}, heading {@code heading}, by the digger's own staircase up ({@code
+     * Digger.vertical}, its checks: no liquid, no falling column, refusals turning): F-25c6r's way up to its own portal
+     * above it in rock. Empty when the staircase is refused every way.
+     */
+    Optional<Task> climbUpToward(NativePlayerBody body, int feetY, Direction heading, String label) {
+        if (heading != null) digDirection(heading);
+        return digger.vertical(dig(body), feetY, label);
+    }
 
     private Optional<Task> climbed(Optional<Task> up) {
         if (up.get().label().endsWith(": step up")) relocateFloor = Math.max(relocateFloor, lastFeet.getY() + 1);
@@ -8416,11 +8429,45 @@ final class PortalRunCampaign {
                 // obsidian after, and no portal was lit on the seed (F-25c4cn).
                 return clearOrApproach(body, site, open, "Cast");
             }
-            // The mould: a block behind the cell and behind the one above, faces the pours can be aimed at from the front.
-            for (BlockPos back : List.of(cell.offset(site.toward()), cell.up().offset(site.toward()))) {
-                if (!passable(world, back)) continue;
-                Optional<Task> mould = within(body, site, at[0], back, () -> placeBlock(body, back, "Cast: mould at " + back.toShortString()));
-                if (mould.isPresent()) return mould;
+            // The mould: a block behind the cell and behind the one above, faces the pours can be aimed at from the front. Judged
+            // by the pour's own rule for a face (F-25c4dv), not by whether the cell can be walked through: in E-40's iteration 32
+            // Sol's mould cell held a mineshaft rail (walkable, so taken for open, and no block goes in it), and Kindred's water
+            // cell had only birch leaves round it (solid, so taken for a face, and a bucket waterlogs leaves): both refused "No
+            // reachable face to pour against" from every spot, 14 and 21 times. What is neither a face nor room for one is cleared
+            // first, as any cell is, its drop its own; what it may not clear is left, as before. On a side, the next cell's water
+            // cell's mould too, while this cell is still open: once this one is cast, that mould cell is out of sight from the
+            // floor, the line to it meeting this obsidian (the fixture staged a cell later failed so with every spot tried).
+            boolean side = at[0] == 0 || at[0] == 3;
+            List<BlockPos> backs = side && at[1] <= 2
+                    ? List.of(cell.offset(site.toward()), cell.up().offset(site.toward()), cell.up(2).offset(site.toward()))
+                    : List.of(cell.offset(site.toward()), cell.up().offset(site.toward()));
+            for (int b = 0; b < backs.size(); b++) {
+                BlockPos back = backs.get(b);
+                if (NativeCastAction.pourFace(world, back, b >= 1)) continue;
+                if (passable(world, back) && world.getBlockState(back).isReplaceable()) {
+                    Optional<Task> mould = within(body, site, at[0], back, () -> placeBlock(body, back, "Cast: mould at " + back.toShortString()));
+                    if (mould.isPresent()) {
+                        // Said once a cell, at most once a second: the mould a cell ahead, put in while this cell is open (F-25c4dv).
+                        if (b == 2 && mould.get().label().equals("Cast: mould at " + back.toShortString()) && lastTick - mouldAheadAt >= 20
+                                && mouldAheadSaid.add(back.asLong())) {
+                            mouldAheadAt = lastTick;
+                            KindredMod.LOGGER.info("F-25c4dv-marker: {} moulds a cell ahead at {}: the next cell's water, while this cell is open",
+                                    player.getName().getString(), back.toShortString());
+                        }
+                        return mould;
+                    }
+                    continue;
+                }
+                boolean water = b >= 1;
+                Optional<Task> clearMould = within(body, site, at[0], back, () -> {
+                    if (!clearableNow(body, back)) return Optional.empty();
+                    if (mouldClearSaid.add(back.asLong())) {
+                        KindredMod.LOGGER.info("F-25c4dv-marker: {} clears {} at {} for a mould: no face for the pour's {}", player.getName().getString(),
+                                Registries.BLOCK.getId(world.getBlockState(back).getBlock()).getPath(), back.toShortString(), water ? "water" : "lava");
+                    }
+                    return Optional.of(clearAt(back, "Cast: clear " + back.toShortString() + " for a mould"));
+                });
+                if (clearMould.isPresent()) return clearMould;
             }
             backOnFloor(body, site);
             if (castFailedStands.contains(player.getBlockPos().asLong())) {
@@ -8439,6 +8486,12 @@ final class PortalRunCampaign {
         }
         return Optional.empty();
     }
+
+    /** Mould cells cleared for being neither a face for the pour nor room for one, said once a cell (F-25c4dv). */
+    private final Set<Long> mouldClearSaid = new java.util.HashSet<>();
+    /** Moulds put in a cell ahead, said once a cell and at most once a second (F-25c4dv). */
+    private final Set<Long> mouldAheadSaid = new java.util.HashSet<>();
+    private long mouldAheadAt = Long.MIN_VALUE / 2;
 
     /** Spots the site's clearing could break nothing from, or was sent to, since it last broke a cell (F-25c4aj). */
     private final Set<Long> clearTriedFrom = new java.util.HashSet<>();
@@ -11357,11 +11410,14 @@ final class PortalRunCampaign {
      * The reserve turn, bounded (F-25c4cr1): its wood search runs {@link #RESERVE_SEARCH_TICKS} daylight ticks at most with
      * no wood gained (a walk refused or nothing left to explore gains none either), then is set aside for this descent and
      * the cast goes on. The descent's reserve is over once the lava is found or the wood it wanted is in hand.
+     * Counted only where a search can happen (F-25c4cr2): under the open sky, or on a climb that has stopped gaining
+     * height. On e40c10's 31102026 Kindred's climb from depth 53 used the whole bound, and the reserve was set aside at
+     * Y=15 with no wood search made; its stone pickaxe wore out on the way down, and it climbed by hand for about 27 minutes.
      */
     private void boundReserve(ServerPlayerEntity player, PortalRunSnapshot snapshot, WorldFacts facts, List<PortalRunPlanner.Step> steps) {
         if (facts.knows(WorldFacts.Source.LAVA) || snapshot.lavaBuckets() > 0 || snapshot.woodUnits() >= 2 || snapshot.sticks() >= 2) {
             reserveAside = false;
-            reserveSearchTicks = 0;
+            reserveClock.reset();
             reserveCountedAt = Long.MIN_VALUE;
         }
         if (steps.isEmpty() || !PortalRunPlanner.RESERVE_WHY.equals(steps.getLast().why())) {
@@ -11369,13 +11425,20 @@ final class PortalRunCampaign {
             return;
         }
         if (!reserveAside) {
-            // By day only: a wait for daylight before going up is no search that failed.
-            if (player.getServerWorld().isDay() && reserveCountedAt != Long.MIN_VALUE) reserveSearchTicks += lastTick - reserveCountedAt;
+            // By day only: a wait for daylight before going up is no search that failed. Nor a climb gaining height.
+            long ticks = reserveCountedAt == Long.MIN_VALUE ? 0 : lastTick - reserveCountedAt;
             reserveCountedAt = lastTick;
-            if (reserveSearchTicks < RESERVE_SEARCH_TICKS) return;
+            BlockPos feet = player.getBlockPos();
+            String began = reserveClock.credit(ticks, player.getServerWorld().isDay(), underground(player), feet.getX(), feet.getY(), feet.getZ());
+            if (began != null && (reserveSaidAt == Long.MIN_VALUE || lastTick - reserveSaidAt >= 20)) {
+                reserveSaidAt = lastTick;
+                KindredMod.LOGGER.info("F-25c4cr2: reserve search counted from {} ({}: {}, {} ticks so far)", feet.getY(),
+                        player.getName().getString(), began, reserveClock.counted());
+            }
+            if (reserveClock.counted() < RESERVE_SEARCH_TICKS) return;
             reserveAside = true;
             KindredMod.LOGGER.info("{} found no wood for its reserve in {} ticks; set aside for this descent, on to the lava",
-                    player.getName().getString(), reserveSearchTicks);
+                    player.getName().getString(), reserveClock.counted());
         }
         steps.set(steps.size() - 1, PortalRunPlanner.castStep(snapshot));
     }
