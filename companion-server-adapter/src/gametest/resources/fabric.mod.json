@@ -181,6 +181,7 @@
       "dev.kindred.fabric.NativeCaveLedgeGameTests",
       "dev.kindred.fabric.NativeDeepPortalGameTests",
       "dev.kindred.fabric.NativeSealedPortalGameTests",
+      "dev.kindred.fabric.NativeStrongholdTravelGameTests",
       "dev.kindred.fabric.NativeAuctionScreenGameTests",
       "dev.kindred.fabric.NativeMarketScreenGameTests",
       "dev.kindred.fabric.NativeMarketHistoryGameTests",
@@ -316,7 +317,8 @@
       "dev.kindred.fabric.NativeBlazeSeekSeenGameTests",
       "dev.kindred.fabric.NativeStairLandingGameTests",
       "dev.kindred.fabric.NativeFoodFuelFactsGameTests",
-      "dev.kindred.fabric.NativeStrongholdRoomSeenGameTests"
+      "dev.kindred.fabric.NativeStrongholdRoomSeenGameTests",
+      "dev.kindred.fabric.NativeRetreatHeadwayGameTests"
     ]
   },
   "depends": {
