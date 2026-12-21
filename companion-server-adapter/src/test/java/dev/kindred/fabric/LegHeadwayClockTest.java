@@ -195,4 +195,49 @@ class LegHeadwayClockTest {
         }
         assertTrue(due, "the same fortress's clock, carried on: the spell comes due");
     }
+
+    /**
+     * F-25c6k3 slice e: the travel to the stronghold (and the dig down to it) is one spell a stall. Spent by its spell, the
+     * clock counts no second one however long the stall goes on, and logs that once; headway re-arms it, and a new
+     * estimate starts afresh.
+     */
+    @Test
+    void aTravelSpellIsOneAStallUntilHeadway() {
+        String travel = "the travel to the stronghold 400, 63, 0 overworld";
+        var clock = new LegHeadwayClock();
+        clock.pass(travel, 400, false);
+        boolean spell = false;
+        for (long t = 0; t < BOUND + 2 * STEP && !spell; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(travel, 400, false);
+            spell = clock.spell(BOUND);
+        }
+        assertTrue(spell, "the first spell");
+        clock.spellCountedOnce(400);
+        assertTrue(clock.spent());
+        int spells = 0, logged = 0;
+        for (long t = 0; t < 3 * BOUND; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(travel, 400.3, false);
+            if (clock.spell(BOUND)) spells++;
+            if (clock.spentToLog(BOUND)) logged++;
+        }
+        assertEquals(0, spells, "three more clocks with no headway: no second spell");
+        assertEquals(1, logged, "the stall past its spell logged once");
+        clock.elapsed(STEP);
+        clock.pass(travel, 399.4, false);
+        assertFalse(clock.spent(), "headway re-arms it");
+        assertEquals(0, clock.worked());
+        boolean again = false;
+        for (long t = 0; t < BOUND + 2 * STEP; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(travel, 399.4, false);
+            again |= clock.spell(BOUND);
+        }
+        assertTrue(again, "a new stall after headway is a new spell");
+        clock.spellCountedOnce(399.4);
+        clock.elapsed(STEP);
+        clock.pass("the travel to the stronghold 380, 63, 40 overworld", 390, false);
+        assertFalse(clock.spent(), "a new estimate: a fresh clock");
+    }
 }
