@@ -1,0 +1,56 @@
+# Throwaway (F-25c6q): NativeRearmAfterDeathGameTests alone x10 fresh on the fixture over main (eed4fac9) and on the fix
+# (068c607d), five runs a job. Runs on a push to this branch only; the branch is never merged.
+name: F-25c6q counted
+on:
+  push:
+    branches: [claude/ci-speed-1221-logskeptout-reps]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: main, half: 1}
+          - {side: main, half: 2}
+          - {side: fix, half: 1}
+          - {side: fix, half: 2}
+          - {side: fix, half: 3}
+          - {side: fix, half: 4}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'main' && 'b23e068ac86d9de104fa278066a4ece263b3077f' || '9ce8ead57ed3475fcc6263fb2a712002752ce65c' }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Five fresh runs (x20 over #677) of the class alone
+        run: |
+          git log -1 --format='%H %s'
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeRearmAfterDeathGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 5); do
+            rm -rf companion-server-adapter/build/gametest companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            if grep -aq "All [0-9]* required tests passed" out/run-$i.log; then r=pass
+            elif grep -aqE "required tests? failed" out/run-$i.log; then r=fail; elif grep -aq "BUILD FAILED" out/run-$i.log; then r=build-failed; else r=none; fi
+            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r markers=$(grep -a -c 'with no pickaxe in the Overworld' out/run-$i.log) handdig=$(grep -a -c 'Gather [0-9]* blocks for the Nether trip - Dig for stone' out/run-$i.log)" | tee -a out/summary.txt
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f25c6q-${{ matrix.side }}-${{ matrix.half }}
+          path: out/
+          retention-days: 7
