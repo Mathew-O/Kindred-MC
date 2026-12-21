@@ -46,8 +46,10 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
     }
 
     /**
-     * The guard against a fuse that is no more: a creeper lit in plain sight and gone ten ticks later (as when killed, before
-     * its fuse runs out). The fuse it heard was the seen creeper's own: no run starts once it is gone.
+     * The guard against a fuse that is no more: a creeper lit in plain sight of a player armed to fight it, and gone ten
+     * ticks later (as when killed, before its fuse runs out). The fuse it heard was the seen creeper's own: no run starts
+     * once it is gone. In the gate's run 3 on `a29d10bd` Sol, its creeper fought and gone, ran from its fuse (f29e-on-4h-
+     * 20261030-sol-170874).
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "unseenHissGone", tickLimit = 1200)
     public void aFuseHeardFromACreeperInSightThatIsThenGoneIsNotRunFrom(TestContext context) {
@@ -142,6 +144,9 @@ public final class NativeUnseenHissGameTests implements FabricGameTest {
                     var inventory = player.getInventory();
                     inventory.clear();
                     inventory.setStack(0, new ItemStack(Items.BREAD, 8));
+                    // Armed where it fights the creeper it sees (as in the corpus's scenes), so that its seen creeper's own
+                    // step is a fight, not the same run.
+                    if (c == Case.SEEN_THEN_GONE) inventory.setStack(1, new ItemStack(Items.IRON_SWORD));
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
                 })
