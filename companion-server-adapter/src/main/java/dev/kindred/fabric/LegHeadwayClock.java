@@ -5,7 +5,7 @@ package dev.kindred.fabric;
  * The campaign's watchdog is off for the whole leg; this is the leg's own. A step with somewhere to get to says on every
  * pass what it is getting to and how far off it is; time spent working at it with no new best distance is time stuck.
  *
- * Technical: F-25c6k3 (slices a and b). Pure: no Minecraft object. {@link #pass} is called once a planning pass with
+ * Technical: F-25c6k3 (slices a, b and e). Pure: no Minecraft object. {@link #pass} is called once a planning pass with
  * the step's key (what it is getting to, in which dimension: the walk to a portal keeps one key on both sides of the
  * near walk's reach, so crossing it neither starts a second clock nor resets this one), its distance, and whether it is
  * waiting; {@link #elapsed} credits the game time since the last pass to what that pass was doing. Time is credited to
@@ -26,6 +26,9 @@ final class LegHeadwayClock {
     private boolean working;
     private boolean waiting;
     private boolean elsewhere;
+    /** A spell was counted at this key and no headway made since: one spell a stall (slice e). */
+    private boolean spent;
+    private boolean spentLogged;
 
     /**
      * A pass at the step {@code key}, {@code off} from what it is getting to: a new key starts afresh, and a new best at
@@ -45,19 +48,27 @@ final class LegHeadwayClock {
             this.worked = 0;
             this.waited = 0;
             this.waitLogged = false;
+            this.spent = false;
+            this.spentLogged = false;
         } else if (!waiting && off <= best - HEADWAY) {
             this.best = off;
             this.worked = 0;
+            this.spent = false;
+            this.spentLogged = false;
         }
         this.working = !waiting;
         this.waiting = waiting;
     }
 
-    /** The game time since the last pass, credited to what that pass was doing unless something else ran meanwhile. */
-    void elapsed(long ticks) {
-        if (ticks <= 0 || elsewhere) return;
+    /**
+     * The game time since the last pass, credited to what that pass was doing unless something else ran meanwhile. Returns
+     * the ticks of it worked at a step spent by its spell (slice e): latched time, which is still stuck time.
+     */
+    long elapsed(long ticks) {
+        if (ticks <= 0 || elsewhere) return 0;
         if (working) worked += ticks;
         else if (waiting) waited += ticks;
+        return working && spent ? ticks : 0;
     }
 
     /** Something other than the step ran since the last pass (the runtime's own task, a fight): that time is not the step's. */
@@ -65,9 +76,9 @@ final class LegHeadwayClock {
         elsewhere = true;
     }
 
-    /** The step has gone {@code bound} ticks of work with no headway. */
+    /** The step has gone {@code bound} ticks of work with no headway, and no spell has been counted on this stall. */
     boolean spell(long bound) {
-        return working && worked > bound;
+        return working && !spent && worked > bound;
     }
 
     /** A spell was counted: the clock starts again from where it stands. */
@@ -75,6 +86,25 @@ final class LegHeadwayClock {
         worked = 0;
         best = off;
     }
+
+    /**
+     * A spell was counted at a step whose spell is one a stall (slice e: the travel to the stronghold, the dig down to
+     * it): the clock starts again from where it stands, and no further spell is counted at this key until headway.
+     */
+    void spellCountedOnce(double off) {
+        spellCounted(off);
+        spent = true;
+        spentLogged = false;
+    }
+
+    /** True once a stall, when a step spent by its spell has gone {@code bound} more ticks with no headway: logged, never counted. */
+    boolean spentToLog(long bound) {
+        if (!spent || spentLogged || !working || worked <= bound) return false;
+        spentLogged = true;
+        return true;
+    }
+
+    boolean spent() { return spent; }
 
     /** True once a key, when a wait has gone past {@code bound}: the wait is logged, never counted. */
     boolean waitToLog(long bound) {
@@ -93,6 +123,8 @@ final class LegHeadwayClock {
         working = false;
         waiting = false;
         elsewhere = false;
+        spent = false;
+        spentLogged = false;
     }
 
     String key() { return key; }

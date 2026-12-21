@@ -217,6 +217,21 @@ final class StrongholdLeg {
         pearlHuntSince = campaign.lastTick() - ticks;
     }
 
+    /**
+     * A fixture's eyes (F-25c6k3, slice e), STAGED: the stronghold estimated at {@code x}, {@code z} as if two eyes thrown
+     * earlier had crossed there, so a test need not find a stronghold in its world; what follows is the leg's own.
+     */
+    void strongholdEstimateForTest(double x, double z) {
+        estimate = new double[] {x, z};
+        pinned = false;
+        arrived = false;
+        digCorner = 0;
+        memoryRevision++;
+    }
+
+    /** The column the dig goes down at now, for the fixtures (F-25c6k3, slice e). */
+    BlockPos digColumnForTest() { return estimate == null ? null : digColumn(); }
+
     /** On the move between places (across water, too), rather than working where it stands. */
     boolean crossing() {
         return stage == StrongholdRunPlanner.Stage.TRAVEL || stage == StrongholdRunPlanner.Stage.LOCATE
@@ -635,6 +650,41 @@ final class StrongholdLeg {
      */
     static final String FIGHT_FOR_RODS = "the fight for blaze rods", FIGHT_FOR_PEARLS = "the fight for ender pearls";
 
+    /**
+     * The travel to the stronghold, the stage name for the leg's clock and its line (F-25c6k3, slice e): its walk legs,
+     * its made way and its crossing by boat alike, judged by the eyes' estimate getting nearer across the ground.
+     */
+    static final String TRAVEL_TO_STRONGHOLD = "the travel to the stronghold";
+
+    /**
+     * The dig down to the stronghold, the stage name for the leg's clock and its line (F-25c6k3, slice e): its dig down,
+     * its tunnel toward, its way to dry land or inland and its tunnel round the spot alike, judged by the dig column at
+     * {@link #DIG_FLOOR} getting nearer.
+     */
+    static final String DIG_TO_STRONGHOLD = "the dig to the stronghold";
+
+    /** How deep the dig goes over the spot before it tunnels round it. */
+    static final int DIG_FLOOR = -40;
+
+    /** How long the leg end a travel spell was walking to stays set aside (F-25c6k3, slice e): a game day. */
+    static final long TRAVEL_END_ASIDE = 24_000;
+
+    /**
+     * The corners round the eyes' estimate the dig goes down at, by turns (F-25c6k3, slice e): the stronghold's starting
+     * staircase lies two to six in from the corner the eyes point at, and a spell on the dig sets the spot dug round aside
+     * for the next corner.
+     */
+    private static final int[][] DIG_CORNERS = {{4, 4}, {-4, 4}, {-4, -4}, {4, -4}};
+    private int digCorner;
+
+    /** The leg end the travel's last walk or made way was making for (F-25c6k3, slice e), set aside on a spell. */
+    private BlockPos travelEnd;
+
+    /** Its stages whose spell is one a stall: the clock spent until headway (F-25c6k3, slices e and f). */
+    static boolean oneSpellAStall(String stage) {
+        return TRAVEL_TO_STRONGHOLD.equals(stage) || DIG_TO_STRONGHOLD.equals(stage);
+    }
+
     /** The step's headway on this pass, or null when the step given out has none (F-25c6k3). */
     Headway headway() { return headway; }
 
@@ -646,7 +696,9 @@ final class StrongholdLeg {
      * on the walk to the fortress (slice c) sets that fortress aside ({@link #fortressesSetAside}): the plan goes back to
      * finding one, and a fortress it can never reach is not walked at again, clock after clock. A spell in the fight for
      * blaze rods or ender pearls (slice d) sets aside what held it: the spawner it waited by, for the session, and the mobs
-     * it fought or closed on, until one comes within the fight's reach. Returns what was set aside, in words, or null.
+     * it fought or closed on, until one's health falls (the lead's ruling D). A spell on the travel to the stronghold
+     * (slice e) sets the leg end it was making for aside for {@link #TRAVEL_END_ASIDE}; one on the dig down to it moves the
+     * dig to the estimate's next corner. Returns what was set aside, in words for the campaign's line, or null.
      */
     String noHeadway(String stage) {
         approachPortal = null;
@@ -665,6 +717,23 @@ final class StrongholdLeg {
             if (rods) spawnerWaited = null;
             closingOn = null;
             return given.isEmpty() ? null : String.join(" and ", given) + ": no headway in " + stage + "; looks elsewhere";
+        }
+        if (TRAVEL_TO_STRONGHOLD.equals(stage)) {
+            // The line it was taking (slice e): that leg end set aside for a day, so the next leg takes another.
+            if (travelEnd == null) return null;
+            BlockPos given = travelEnd;
+            campaign.setAside(given, campaign.lastTick() + TRAVEL_END_ASIDE);
+            travelEnd = null;
+            return "the leg end at " + given.toShortString() + ": no headway on the travel to the stronghold; takes another line";
+        }
+        if (DIG_TO_STRONGHOLD.equals(stage)) {
+            // The spot dug round (slice e): the next corner round the estimate, its tunnel heading afresh.
+            if (estimate == null) return null;
+            BlockPos given = digColumn();
+            digCorner = (digCorner + 1) % DIG_CORNERS.length;
+            heading = null;
+            return "the spot dug round at " + given.toShortString() + ": no headway on the dig to the stronghold; digs at "
+                    + digColumn().toShortString();
         }
         if (!WALK_TO_FORTRESS.equals(stage) || fortress == null) return null;
         BlockPos given = fortress;
@@ -1523,6 +1592,7 @@ final class StrongholdLeg {
             double flown = result.containsKey("dx") ? Math.hypot(Double.parseDouble(result.get("dx")), Double.parseDouble(result.get("dz"))) : 0;
             if (arrived && estimate != null && flown < 11.5 && result.containsKey("toX")) {
                 estimate = new double[] {Double.parseDouble(result.get("toX")), Double.parseDouble(result.get("toZ"))};
+                digCorner = 0;
                 pinned = true;
                 memoryRevision++;
                 KindredMod.LOGGER.info("Stronghold pinned at {} {} by an eye thrown close by", Math.round(estimate[0]), Math.round(estimate[1]));
@@ -1539,6 +1609,7 @@ final class StrongholdLeg {
                 var crossing = EyeFlights.crossing(flights.get(i), flight);
                 if (crossing.isPresent()) {
                     estimate = crossing.get();
+                    digCorner = 0;
                     KindredMod.LOGGER.info("Stronghold estimated near {} {}", Math.round(estimate[0]), Math.round(estimate[1]));
                 }
             }
@@ -1551,9 +1622,46 @@ final class StrongholdLeg {
         var player = body.entity();
         if (estimate == null) return Optional.empty();
         double distance = Math.hypot(estimate[0] - player.getX(), estimate[1] - player.getZ());
-        // Rounded, so the progress line changes every fifty blocks rather than every step.
-        long about = Math.max(50, Math.round(distance / 50) * 50);
-        return walkToward(body, estimate[0], estimate[1], "Head for the stronghold, about " + about + " blocks off");
+        // Its headway, its walk legs, its made way and its crossing by boat alike, is the estimate getting nearer across the
+        // ground (F-25c6k3, slice e); the leg end it makes for is kept, to be set aside on a spell.
+        headway = new Headway(TRAVEL_TO_STRONGHOLD, travelTarget(player), distance, null);
+        travelEnd = null;
+        travelling = true;
+        try {
+            // Rounded, so the progress line changes every fifty blocks rather than every step.
+            long about = Math.max(50, Math.round(distance / 50) * 50);
+            return walkToward(body, estimate[0], estimate[1], "Head for the stronghold, about " + about + " blocks off");
+        } finally {
+            travelling = false;
+        }
+    }
+
+    /** Within {@link #travel}: the leg end {@link #walkToward} picks is the travel's own (F-25c6k3, slice e). */
+    private boolean travelling;
+
+    /** The travel's target for its clock and its line (F-25c6k3, slice e): the estimate's column at sea level. */
+    private BlockPos travelTarget(ServerPlayerEntity player) {
+        return BlockPos.ofFloored(estimate[0], player.getServerWorld().getSeaLevel(), estimate[1]);
+    }
+
+    /** The column it digs down at (F-25c6k3, slice e): the estimate's corner dug at now, {@link #DIG_FLOOR} deep. */
+    private BlockPos digColumn() {
+        int[] corner = DIG_CORNERS[digCorner];
+        return BlockPos.ofFloored(estimate[0] + corner[0], DIG_FLOOR, estimate[1] + corner[1]);
+    }
+
+    /**
+     * The dig's target for its clock and its line (F-25c6k3, slice e): the estimate's column at {@link #DIG_FLOOR}, the
+     * same whichever corner it digs at, so a spot set aside neither starts a fresh clock nor counts as headway.
+     */
+    private BlockPos digTarget() {
+        return BlockPos.ofFloored(estimate[0], DIG_FLOOR, estimate[1]);
+    }
+
+    /** How far its feet are from the dig's target (F-25c6k3, slice e): across to the estimate, and down to the floor. */
+    private double digOff(ServerPlayerEntity player) {
+        double across = Math.hypot(estimate[0] - player.getX(), estimate[1] - player.getZ());
+        return Math.hypot(across, Math.max(0, player.getY() - DIG_FLOOR));
     }
 
     /**
@@ -1581,12 +1689,14 @@ final class StrongholdLeg {
                 if (!world.isChunkLoaded(column)) continue;
                 BlockPos end = looks.ground(tx, tz).map(BlockPos::up).orElse(column);
                 if (campaign.blocked(end) || campaign.unreachable(end)) continue;
+                if (travelling) travelEnd = end.toImmutable();
                 return Optional.of(PortalRunCampaign.goWary(end, 4, true, label, wanted()));
             }
             if (step >= distance) break;
         }
         double px = player.getX(), pz = player.getZ(), want = Math.min(12, distance - 2);
         BlockPos ahead = BlockPos.ofFloored(px + ux * Math.min(distance, 24), player.getY(), pz + uz * Math.min(distance, 24));
+        if (travelling) travelEnd = ahead.toImmutable();
         return campaign.buildRoute(body, ahead, pos -> (pos.getX() + 0.5 - px) * ux + (pos.getZ() + 0.5 - pz) * uz >= want, false,
                 label + ": make a way");
     }
@@ -1628,6 +1738,12 @@ final class StrongholdLeg {
      */
     Optional<PortalRunCampaign.Task> afloat(NativePlayerBody body) {
         var player = body.entity();
+        // Rowing is the travel's or the dig's own work (F-25c6k3, slice e): its headway as on land.
+        if (estimate != null && stage == StrongholdRunPlanner.Stage.TRAVEL) {
+            headway = new Headway(TRAVEL_TO_STRONGHOLD, travelTarget(player), Math.hypot(estimate[0] - player.getX(), estimate[1] - player.getZ()), null);
+        } else if (estimate != null && stage == StrongholdRunPlanner.Stage.DESCEND) {
+            headway = new Headway(DIG_TO_STRONGHOLD, digTarget(), digOff(player), null);
+        }
         // Over the stronghold's spot at sea: pin it with an eye from the boat, as on land.
         if (estimate != null && !pinned && Math.hypot(estimate[0] - player.getX(), estimate[1] - player.getZ()) < NEAR
                 && player.getInventory().count(Items.ENDER_EYE) > 0) {
@@ -1823,12 +1939,15 @@ final class StrongholdLeg {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         if (estimate == null) return Optional.empty();
+        // Its headway, its dig down, its tunnel toward, its way to dry land or inland and its tunnel round the spot alike, is
+        // the dig column at its floor getting nearer (F-25c6k3, slice e).
+        headway = new Headway(DIG_TO_STRONGHOLD, digTarget(), digOff(player), null);
         double off = Math.hypot(estimate[0] - player.getX(), estimate[1] - player.getZ());
         if (!pinned && off < NEAR && player.getInventory().count(Items.ENDER_EYE) > 0) {
             Optional<PortalRunCampaign.Task> look = throwEye(body);
             if (look.isPresent()) return look;
         }
-        BlockPos column = BlockPos.ofFloored(estimate[0] + 4, feet.getY(), estimate[1] + 4);
+        BlockPos column = digColumn().withY(feet.getY());
         int dx = column.getX() - feet.getX(), dz = column.getZ() - feet.getZ();
         Direction toward = Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? Direction.EAST : Direction.WEST) : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
         boolean over = Math.abs(dx) <= 2 && Math.abs(dz) <= 2;
@@ -1853,7 +1972,7 @@ final class StrongholdLeg {
         }
         if (!over) return campaign.tunnelAlong(body, toward, "Tunnel toward the stronghold");
         // Over the spot with no bricks yet: further down, then out round about it.
-        Optional<PortalRunCampaign.Task> deeper = feet.getY() > -40 ? campaign.digDown(body, -40, "Dig down through the stronghold's depth") : Optional.empty();
+        Optional<PortalRunCampaign.Task> deeper = feet.getY() > DIG_FLOOR ? campaign.digDown(body, DIG_FLOOR, "Dig down through the stronghold's depth") : Optional.empty();
         if (deeper.isPresent()) return deeper;
         if (heading == null) heading = Direction.NORTH;
         Optional<PortalRunCampaign.Task> cut = campaign.tunnelAlong(body, heading, "Tunnel round the stronghold's spot");

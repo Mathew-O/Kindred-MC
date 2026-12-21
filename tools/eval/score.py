@@ -386,7 +386,9 @@ def score(build_dir, use_metrics=True):
             players[name] = {"furthest": STAGES[furthest] if furthest >= 0 else "none", "furthestIndex": furthest,
                              "minutesTo": {s: round(p["stages"][s] / 1200, 1) for s in reached},
                              "deaths": deaths, "deathsPerHour": round(deaths / hours, 2), "causes": causes,
-                             "stuckSpells": len(p["stuck"]) + p.get("stuckNotListed", 0), "stuckMinutes": stuck_minutes(len(p["stuck"]) + p.get("stuckNotListed", 0)),
+                             "stuckSpells": len(p["stuck"]) + p.get("stuckNotListed", 0),
+                             "stuckMinutes": stuck_minutes(len(p["stuck"]) + p.get("stuckNotListed", 0), p.get("legLatchedTicks", 0)),
+                             "legLatchedMinutes": round(p.get("legLatchedTicks", 0) / 1200, 1),
                              "rescues": len(rescues), "rescuesUnstuck": sum(1 for r in rescues if r["line"].endswith("-> unstuck")),
                              "rescueAsks": len(asked), "askSeconds": [round(t / 20, 1) for t in asks],
                              "rescueSpells": len(spells), "rescueSpellsOut": sum(1 for m in spells if m.group(1) == "out"),
@@ -497,10 +499,12 @@ def score(build_dir, use_metrics=True):
             "stuckKinds": stuck_kinds, "deathKinds": death_kinds, "perSeed": per_seed}
 
 
-def stuck_minutes(spells):
+def stuck_minutes(spells, latched_ticks=0):
     """Game minutes the watchdog counted as stuck: three for each spell, the minutes of no progress after which it gives a
-    spot up. Time spent on a move elsewhere that got nowhere, short of another spell, is not counted."""
-    return 3 * spells
+    spot up. Time spent on a move elsewhere that got nowhere, short of another spell, is not counted. With them, the End
+    leg's latched ticks (F-25c6k3, slice e): time worked with still no headway after a step's one spell a stall, which
+    earns no second spell but is stuck time all the same (run records without the field count 0)."""
+    return 3 * spells if not latched_ticks else round(3 * spells + latched_ticks / 1200, 1)
 
 
 def fmt(s, unit=""):
