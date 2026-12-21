@@ -243,6 +243,9 @@ final class PortalRunCampaign {
     private final Map<Long, Long> ownCover = new HashMap<>();
     /** Of that cover, the cells still standing with a hostile mob close by: held from every dig, as a cell set aside is (F-25c4cy). */
     private final Set<Long> coverHeld = new HashSet<>();
+    /** Cover cells refused "no effect or obstructed", by the tick: passed over {@value #COVER_REFUSED_FOR} ticks (F-25c4eb). */
+    private final Map<Long, Long> coverRefused = new HashMap<>();
+    static final int COVER_REFUSED_FOR = 40;
     /** Cover is kept for at most two minutes, against a hostile mob within six blocks of it (F-25c4cy). */
     private static final int COVER_KEPT = 2400, COVER_MOB_NEAR = 6;
     /** Of that cover, the cells of a passage sealed from mobs after it, by the tick a mob was last within six of them (F-25c4dc). */
@@ -981,6 +984,16 @@ final class PortalRunCampaign {
             ownSeals.put(position(task.args()).asLong(), tick);
             if (atlas != null && atlasWorld != null) atlas.shelter(place(atlasWorld, lastFeet), "seal");
         }
+        // Cover refused "no effect or obstructed" (a living body's box in the cell): the cell is passed over a while, and the
+        // cell said (F-25c4eb). The next decision built the same line to the same cell, refused 2 to 4 times in three
+        // seconds while the mob closed (e40c10: 31102026 Sol, 404 Echo, 202 Kindred).
+        if (task != null && !completed && "native_place".equals(task.skill()) && task.label().startsWith("Take cover from")
+                && why != null && why.startsWith(NativePlaceAction.NO_EFFECT) && !why.contains("will not take") && position(task.args()) != null) {
+            BlockPos refusedAt = position(task.args());
+            if (coverRefused.size() > 32) coverRefused.clear();
+            coverRefused.put(refusedAt.asLong(), tick);
+            KindredMod.LOGGER.info("F-25c4eb: {} cover refused at {} ({}); passed over {} ticks", who, refusedAt.toShortString(), why, COVER_REFUSED_FOR);
+        }
         // Its own cover from a mob: kept from its digs while a mob is about (F-25c4cy).
         if (task != null && completed && "native_place".equals(task.skill()) && task.label().startsWith("Take cover from")
                 && position(task.args()) != null) {
@@ -1141,6 +1154,7 @@ final class PortalRunCampaign {
     void died(BlockPos pos, ServerWorld world, long tick, boolean killedByMob, String cause, dev.kindred.core.survival.Lessons.Death facts,
               BlockPos killerAt) {
         futile.clear(); // A hopeless way is not served past a death (F-25c6k1).
+        coverRefused.clear(); // Cells refused for cover are not carried past a death (F-25c4eb).
         if (facts != null && killedByMob && killerAt != null && !facts.underSky() && !killerAt.equals(pos) && trail.contains(killerAt)) {
             facts = new dev.kindred.core.survival.Lessons.Death(facts.time(), facts.y(), facts.night(), facts.underSky(), facts.overworld(),
                     facts.food(), facts.how(), true);
@@ -9214,6 +9228,7 @@ final class PortalRunCampaign {
     boolean hurtSpell(ServerPlayerEntity player) {
         if (!hurtSpell && tooHurtToFight(player)) {
             hurtSpell = true;
+            coverRefused.clear(); // A new spell: cells refused for cover before it are not passed over (F-25c4eb).
             hurtBlazeSeenAt = Long.MIN_VALUE;
             withdrawnAt = Long.MIN_VALUE;
             handBackTold.clear();
@@ -9915,6 +9930,9 @@ final class PortalRunCampaign {
             BlockPos cell = BlockPos.ofFloored(eye.add(toward.multiply(d)));
             if (cell.equals(feet) || cell.equals(feet.up())) continue;
             if (!opening(world, cell)) return Optional.empty(); // Something already stands in the way.
+            // A cell a living body's box is in takes no block, its own included, nor one refused so just now: on down the
+            // line (F-25c4eb).
+            if (bodyIn(world, cell) || refusedForCover(cell)) continue;
             String label = "Take cover from " + Registries.ENTITY_TYPE.getId(shooter.getType()).getPath();
             Optional<Task> place = placeBlock(body, cell, label);
             // Nothing to set it against in the open: build up from the block below it first.
@@ -9922,6 +9940,18 @@ final class PortalRunCampaign {
             return place;
         }
         return Optional.empty();
+    }
+
+    /** Whether a living body's box (the player's own included) is in {@code cell}, where vanilla puts no block (F-25c4eb). */
+    private static boolean bodyIn(ServerWorld world, BlockPos cell) {
+        return !world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class, new net.minecraft.util.math.Box(cell),
+                e -> e.isAlive() && !e.isSpectator()).isEmpty();
+    }
+
+    /** Whether {@code cell} was refused for cover "no effect or obstructed" in the last {@value #COVER_REFUSED_FOR} ticks (F-25c4eb). */
+    private boolean refusedForCover(BlockPos cell) {
+        Long at = coverRefused.get(cell.asLong());
+        return at != null && lastTick - at < COVER_REFUSED_FOR;
     }
 
     /**
