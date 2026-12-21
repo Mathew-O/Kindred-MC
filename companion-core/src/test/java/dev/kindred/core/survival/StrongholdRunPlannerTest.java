@@ -120,9 +120,25 @@ class StrongholdRunPlannerTest {
     void inAHurtSpellTheBlazeFightIsNotGiven() {
         // F-25c6i3: e40c8 606 Echo, badly hurt and out of food, was given the blaze fight and broke it off 108 times.
         var hurt = justLit().ready().in(Dimension.NETHER).fortress().blaze().rods(2).hurt().build();
-        assertEquals(List.of(Action.SEEK_BLAZE), actions(hurt));
+        // Nor the search for blazes (F-25c6i3a): it walked straight back into the fire.
+        assertEquals(List.of(), actions(hurt));
         var well = justLit().ready().in(Dimension.NETHER).fortress().blaze().rods(2).build();
         assertEquals(List.of(Action.FIGHT_BLAZE, Action.SEEK_BLAZE), actions(well), "out of it, the fight as before");
+    }
+
+    @Test
+    void inAHurtSpellNoBlazeIsSoughtAndUnfedItGoesHomeForFood() {
+        // F-25c6i3a: hurt with food, no search for blazes (it rests where F-25c6i3 put it).
+        var fed = justLit().ready().in(Dimension.NETHER).fortress().rods(2).hurt().build();
+        assertEquals(List.of(), actions(fed));
+        // Hurt with nothing to eat and too little food to heal: home through its own portal for food.
+        var unfed = justLit().in(Dimension.NETHER).fortress().blaze().rods(2).hurt().food(0, 16).build();
+        assertEquals(List.of(Action.ENTER_PORTAL), actions(unfed));
+        // Home, hurt and unfed: food, and not straight back through to the Nether.
+        var home = justLit().hurt().food(0, 16).build();
+        assertEquals(List.of(Action.HUNT), actions(home));
+        // Unhurt, as before: no hunt at 16.
+        assertFalse(actions(justLit().food(0, 16).build()).contains(Action.HUNT));
     }
 
     @Test
