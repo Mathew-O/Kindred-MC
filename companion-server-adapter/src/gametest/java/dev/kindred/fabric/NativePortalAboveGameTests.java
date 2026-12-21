@@ -25,8 +25,10 @@ import net.minecraft.world.World;
  * Staged in a sealed block of stone round the test's plot, a hundred up, every block kept and put back; the portal
  * walled round, handed over as the player's own (as NativeSealedPortalGameTests hands it); the End goal's crossing kit (64
  * cobblestone, stone pickaxes, bread); day, no mobs. The layouts:
+ * The layouts here are F-25c6r1's (B); F-25c6r's (A, the player in rock below its portal) ship with F-25c6r's climb up,
+ * which passes them, in that change.
  * <ul>
- *   <li>Above (A): a lit 4x5 frame along Z on the stone's surface, its bottom row in the floor (the interior's foot at the
+ *   <li>Above (A, with F-25c6r): a lit 4x5 frame along Z on the stone's surface, its bottom row in the floor (the interior's foot at the
  *   surface), and the player in a pocket one wide and two high in the stone {@code depth} below the portal's foot and
  *   {@code across} east of its front.</li>
  *   <li>Raised (B): the frame stood on the floor as 303's was cast, so its interior's foot is one step up from the stand
@@ -41,44 +43,11 @@ public final class NativePortalAboveGameTests implements FabricGameTest {
     /** How far up from the plot the block is built: clear of the plot's own ground. */
     static final int UP = 100;
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalAboveD4A1", tickLimit = WATCH + 600)
-    public void aboveFourOneAcross(TestContext context) { above(context, "Upfour", 4, 1); }
-
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalAboveD4A3", tickLimit = WATCH + 600)
-    public void aboveFourThreeAcross(TestContext context) { above(context, "Upfourx", 4, 3); }
-
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalAboveD6A1", tickLimit = WATCH + 600)
-    public void aboveSixOneAcross(TestContext context) { above(context, "Upsix", 6, 1); }
-
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalAboveD6A3", tickLimit = WATCH + 600)
-    public void aboveSixThreeAcross(TestContext context) { above(context, "Upsixx", 6, 3); }
-
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalAboveD8A1", tickLimit = WATCH + 600)
-    public void aboveEightOneAcross(TestContext context) { above(context, "Upeight", 8, 1); }
-
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalAboveD8A3", tickLimit = WATCH + 600)
-    public void aboveEightThreeAcross(TestContext context) { above(context, "Upeightx", 8, 3); }
-
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalRaisedOpen", tickLimit = WATCH + 600)
     public void raisedOneStepUpWithHeadRoom(TestContext context) { raised(context, "Stepopen", false); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "portalRaisedCeiling", tickLimit = WATCH + 600)
     public void raisedOneStepUpUnderACeiling(TestContext context) { raised(context, "Stepceil", true); }
-
-    /** Layout A: the portal's foot at the surface, the player {@code depth} below it and {@code across} east of its front. */
-    private static void above(TestContext context, String name, int depth, int across) {
-        run(context, name, (world, o) -> {
-            // Stone from 12 below the surface to it; air over it.
-            block(world, o);
-            BlockPos frame = o.add(0, -1, -2);
-            litFrame(world, frame, 0);
-            // The front cell of the portal's foot is (frame.x + 1, o.y, frame.z + 1); the pocket below and east of it.
-            BlockPos pocket = new BlockPos(frame.getX() + 1 + across, o.getY() - depth, frame.getZ() + 1);
-            world.setBlockState(pocket, Blocks.AIR.getDefaultState());
-            world.setBlockState(pocket.up(), Blocks.AIR.getDefaultState());
-            return new Staged(pocket, new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
-        });
-    }
 
     /** Layout B: the frame stood on the floor, its interior's foot one up from the stand east of it; a ceiling at +2 if asked. */
     private static void raised(TestContext context, String name, boolean ceiling) {
