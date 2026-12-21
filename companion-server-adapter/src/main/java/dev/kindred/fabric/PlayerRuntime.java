@@ -5558,6 +5558,7 @@ final class PlayerRuntime {
         divideTheRun(entry, body);
         entry.campaign.takeTreesFound().ifPresent(at -> tellOfTrees(entry, body, at));
         entry.campaign.takeLavaFound().ifPresent(at -> tellOfLava(entry, body, at));
+        teamPortalNote(entry, body);
         var task = entry.campaign.next(body, edits, server.getTicks());
         // Through a portal only on purpose: while it is after the End portal (the operator's goal is what allows the
         // trip) and the step it is on or about to take goes through one. Never while it works beside one: a player
@@ -8208,6 +8209,14 @@ final class PlayerRuntime {
         // (F-22c103): its moves are rechecked against the slice as they are made, and a slice lapsing inside a long tick
         // refused one, ending the walk ("Movement authority denied") where the period's hold below would have carried it.
         // Left unused, that last of the slice is held over instead. A lapse at the hours' end or the cap is unchanged.
+        // F-22c143's diagnostic (log only): the slice as this check saw it, for the line at a "Movement authority denied".
+        if (busy && entry.activity != null) {
+            entry.sliceCheckNanos = System.nanoTime();
+            entry.sliceAtCheck = entry.activity.remaining();
+            java.time.Instant end = entry.activity.snapshot().period().endExclusive();
+            entry.sliceEndAfterCheck = java.time.Duration.between(java.time.Instant.now(), end);
+            entry.sliceBookedToEnd = entry.activity.bookedUntil().filter(booked -> !booked.isBefore(end)).isPresent();
+        }
         if (busy && (entry.activity == null || !entry.activity.paid() || endsItsPeriodWithin(entry, RENEW_GAIN_MIN))) usable = false;
         // A walk or wait whose slice lapsed at its period's end holds still for the next period's slice (F-11g).
         boolean holding = admitted && !usable && busy && holdOverPeriodEnd(entry);
@@ -8227,6 +8236,9 @@ final class PlayerRuntime {
                 if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
                 entry.campaign.atlas(atlasOn ? entry.atlas : null); // What it sees goes into its atlas from the first look (F-30).
                 if (entry.atlasRecall && atlasOn && entry.atlas != null) { entry.campaign.recall(entry.atlas); entry.atlasRecall = false; }
+                // Its own breaks and places first: what it changed itself is not remembered as it was (F-22c135j1).
+                var campaign = entry.campaign;
+                body.drainOwnEdits(pos -> campaign.edited(body.entity().getServerWorld(), pos));
                 entry.campaign.observe(body.entity());
             }
         }
@@ -9530,6 +9542,15 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} {} {}{}{}{}", entry.data.displayName(), entry.skillId, state,
                     entry.runner.reason().map(r -> ": " + r).orElse(""), label.isEmpty() ? "" : " [" + label + "]",
                     factionWalk ? entry.walkAskedFrom : "");
+            // F-22c143 (log only): a move refused on a lapsed slice, with the slice the last check saw and how long ago it was:
+            // whether the slice lapsed inside a tick begun with more than RENEW_GAIN_MIN of it left (main's push build on
+            // 22572bd0 stopped a walk so, a second before its period's end).
+            if (state == SkillRunner.State.BLOCKED && entry.sliceAtCheck != null
+                    && entry.runner.reason().filter(r -> r.contains("Movement authority denied")).isPresent()) {
+                KindredMod.LOGGER.info("{} F-22c143: movement authority denied: its slice {} ms at the last check, {} ms before this; its period's end {} ms after the check, the slice {}booked to it; the margin {} ms",
+                        entry.data.displayName(), entry.sliceAtCheck.toMillis(), (System.nanoTime() - entry.sliceCheckNanos) / 1_000_000,
+                        entry.sliceEndAfterCheck.toMillis(), entry.sliceBookedToEnd ? "" : "not ", RENEW_GAIN_MIN.toMillis());
+            }
             if ("native_fight".equals(entry.skillId)) KindredMod.LOGGER.info("{} fight ends {}{}: {}", entry.data.displayName(), state,
                     entry.runner.reason().map(r -> " (" + r + ")").orElse(""), fightState(entry.nativeBody == null ? null : entry.nativeBody.entity()));
             if (watch != null) entry.decided(server.getTicks(), entry.skillId + " " + state + entry.runner.reason().map(r -> ": " + r).orElse("")
@@ -10645,6 +10666,33 @@ final class PlayerRuntime {
         if (told > 0) say(entry, "Lava here, if anyone needs it for the cast.", "near " + at.getX() + ", " + at.getY() + ", " + at.getZ());
     }
 
+    /**
+     * The team's word of a lit portal (F-25c4dy, {@link dev.kindred.core.team.TeamNotes}), held in the runtime only and
+     * never saved: per world, the latest portal a teammate lit, as that teammate saw it. Read by exactly whom {@link #tellOfLava} tells; kept past its finder's death
+     * or a trip to another world, so a teammate far off or come later still has the heading. A restart forgets it.
+     */
+    private final dev.kindred.core.team.TeamNotes<PortalRunCampaign.PortalSite> portalNotes = new dev.kindred.core.team.TeamNotes<>();
+
+    /** Its own lit portal written to the team's note; the note's portal it finds out dropped; the note given as a heading. */
+    private void teamPortalNote(Entry entry, NativePlayerBody body) {
+        var player = body.entity();
+        var campaign = entry.campaign;
+        if (campaign == null || matches.active(player.getUuid()).isPresent()) return;
+        String world = player.getServerWorld().getRegistryKey().getValue().toString();
+        boolean overworld = player.getServerWorld().getRegistryKey() == net.minecraft.world.World.OVERWORLD;
+        var mine = campaign.portalSite();
+        if (overworld && campaign.portalBegun() && mine.isPresent()) {
+            long key = mine.get().at(1, 1).asLong();
+            if (campaign.litPortal(player).isPresent()) portalNotes.put(world, mine.get(), key, entry.data.id(), entry.data.displayName(), server.getTicks());
+            else if (player.getServerWorld().isChunkLoaded(mine.get().at(1, 1))) portalNotes.dropOwn(world, key, entry.data.id());
+        }
+        campaign.takeToldPortalUnlit().ifPresent(at -> portalNotes.drop(world, at.asLong()));
+        var note = portalNotes.get(world).orElse(null);
+        if (note == null || note.by().equals(entry.data.id()) || campaign.portalSite().isPresent() || campaign.portalAdopted()) return;
+        if (entry.goal == dev.kindred.core.survival.SurvivalGoal.NONE || !player.isAlive() || entry.snapshot().stopLatched()) return;
+        campaign.toldOfPortal(note.place(), note.byName(), server.getTicks());
+    }
+
     /** A player's personality as its profile holds it now, for fixtures (C13). */
     Personality personalityForFixtures(UUID id) {
         Entry entry = entries.get(id);
@@ -11368,6 +11416,18 @@ final class PlayerRuntime {
         if (!where.isEmpty()) facts.put("where", dev.kindred.core.wire.Fact.of(where, dev.kindred.core.wire.Visibility.FACTION));
         facts.put("what", dev.kindred.core.wire.Fact.of(line, dev.kindred.core.wire.Visibility.FACTION));
         return dev.kindred.core.wire.Message.of(kind, entry.data.id(), dev.kindred.core.wire.Scope.faction(faction.id().toString()), facts, eventIds);
+    }
+
+    /**
+     * F-34i: a person's join as its faction's message, as an AI player's join is ({@link #factionMessage}): kind
+     * {@code faction.joined}, the decision's line as its one fact, the person its sender; null when it is in no faction.
+     */
+    private dev.kindred.core.wire.Message personJoinedMessage(UUID person, String line, List<Long> eventIds) {
+        var faction = projected().factions().of(person).orElse(null);
+        if (faction == null) return null;
+        var facts = new java.util.LinkedHashMap<String, dev.kindred.core.wire.Fact>();
+        facts.put("what", dev.kindred.core.wire.Fact.of(line, dev.kindred.core.wire.Visibility.FACTION));
+        return dev.kindred.core.wire.Message.of("faction.joined", person, dev.kindred.core.wire.Scope.faction(faction.id().toString()), facts, eventIds);
     }
 
     /**
@@ -20304,7 +20364,22 @@ final class PlayerRuntime {
             var player = server.getPlayerManager().getPlayer(who);
             String world = player != null ? player.getServerWorld().getRegistryKey().getValue().toString() : source.getWorld().getRegistryKey().getValue().toString();
             BlockPos pos = player != null ? player.getBlockPos() : BlockPos.ofFloored(source.getPosition());
-            reply = factions.request(who, verb.toLowerCase(java.util.Locale.ROOT), args, world, pos, this::playerByName, this::factionName);
+            boolean personJoins = verb.equalsIgnoreCase("join") && player != null && !(player instanceof PreparedNativePlayer) && entryForPlayer(who) == null;
+            if (personJoins) {
+                // F-34i: a person's accepted join told to its faction as an AI player's is (faction.joined): its events
+                // written first, the message citing exactly them, the person its sender (never told its own news). A
+                // refused join holds no events and tells nothing.
+                var drafts = new ArrayList<dev.kindred.core.record.WorldEvent>();
+                reply = factions.request(who, "join", args, world, pos, this::playerByName, this::factionName, drafts::addAll);
+                if (reply.accepted() && !drafts.isEmpty()) {
+                    String line = String.join("; ", reply.lines());
+                    recordAndTell(List.copyOf(drafts), eventIds -> personJoinedMessage(who, line, eventIds), null);
+                } else {
+                    record(drafts);
+                }
+            } else {
+                reply = factions.request(who, verb.toLowerCase(java.util.Locale.ROOT), args, world, pos, this::playerByName, this::factionName);
+            }
             if (reply.accepted() && verb.equalsIgnoreCase("home") && player != null) reply = homeTravel(player, reply);
         }
         for (String line : reply.lines()) {
@@ -20765,6 +20840,10 @@ final class PlayerRuntime {
         private ActivityLimit activityLimit;
         /** A skill held over its period's end while the next period's slice is asked for (F-11g); null otherwise. */
         private PeriodHold periodHold;
+        /** F-22c143's diagnostic: the slice the last tick's check saw, when, its period's end then, and whether it was booked to it. */
+        private long sliceCheckNanos;
+        private java.time.Duration sliceAtCheck, sliceEndAfterCheck;
+        private boolean sliceBookedToEnd;
         private FollowBehavior follow;
         private SocialProfile profile;
         private CompletableFuture<SocialProfile> profileWrite;
