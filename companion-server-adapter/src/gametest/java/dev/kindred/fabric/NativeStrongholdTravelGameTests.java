@@ -275,7 +275,8 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
      * out at, a closed barrier hall ({@link NetherHall#build}, the portal it came out of cleared, every block put back);
      * the eyes it went for handed over (twelve: the plan's stage is the way home, Return); and the portals it knew
      * forgotten ({@code StrongholdLeg.forgetPortalsForTest}) once the leg has noted its arrival, as after a portal broken
-     * unseen, so the way home has nothing to walk to.
+     * unseen, and every portal it saw forgotten with them (another test's, seen on the way in), so the way home has nothing
+     * to walk to.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "strongholdStranded", tickLimit = TICKS)
     public void withNothingItCanDoOnTheWayToTheEndItStillEndsInOneStuckSpell(TestContext context) {
@@ -313,6 +314,10 @@ public final class NativeStrongholdTravelGameTests implements FabricGameTest {
                     context.assertTrue(campaign.stronghold().stage() == dev.kindred.core.survival.StrongholdRunPlanner.Stage.RETURN,
                             "On its way home: " + campaign.stronghold().stage());
                     campaign.stronghold().forgetPortalsForTest();
+                    // STAGED: nor any other portal seen here. Another test's portal 42 off, seen on the way in before the hall
+                    // went up, was walked at instead (class run fH2: three spells on "the walk to the portal").
+                    var known = campaign.knowledge();
+                    known.all(WorldKnowledge.Kind.PORTAL).forEach(known::forget);
                     clocks.start(f);
                     clocks.tick(context, f, World.NETHER);
                 })
