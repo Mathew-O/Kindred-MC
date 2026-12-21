@@ -213,7 +213,7 @@ final class StrongholdLeg {
     private Optional<BlockPos> seenPortal(ServerPlayerEntity player) {
         var world = player.getServerWorld();
         return campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, player.getBlockPos(),
-                b -> world.isChunkLoaded(b) && world.getBlockState(b).isOf(Blocks.NETHER_PORTAL));
+                b -> world.isChunkLoaded(b) && FarReads.note("StrongholdLeg.PORTAL_SEEN", player, b, world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)));
     }
 
     StrongholdRunPlanner.Stage stage() { return stage; }
@@ -1046,8 +1046,8 @@ final class StrongholdLeg {
         }
         stepThroughLogged = false;
         BlockPos portal = overworld(player) ? overworldPortal : nether(player) ? netherPortal : null;
-        if (portal == null || !world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) {
-            portal = campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, feet, b -> world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)).orElse(portal);
+        if (portal == null || !FarReads.note("StrongholdLeg.PORTAL_KEPT", player, portal, world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL))) {
+            portal = campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, feet, b -> FarReads.note("StrongholdLeg.PORTAL_WAY", player, b, world.getBlockState(b).isOf(Blocks.NETHER_PORTAL))).orElse(portal);
         }
         if (portal == null) return Optional.empty();
         // The portal's lowest block: its feet cell.
@@ -1468,7 +1468,7 @@ final class StrongholdLeg {
         // A fortress seen from afar (staged run 9 saw one 125 blocks off): there first, before looking about it.
         if (fortress != null && fortress.getSquaredDistance(feet) > 24 * 24) return toFortress(body);
         var spawner = campaign.knowledge().nearest(world, WorldKnowledge.Kind.SPAWNER, feet,
-                b -> world.getBlockState(b).isOf(Blocks.SPAWNER) && !campaign.unreachable(b) && !spawnersSetAside.contains(b));
+                b -> FarReads.note("StrongholdLeg.SPAWNER", player, b, world.getBlockState(b).isOf(Blocks.SPAWNER)) && !campaign.unreachable(b) && !spawnersSetAside.contains(b));
         if (spawner.isPresent()) {
             if (spawner.get().getSquaredDistance(feet) > 7 * 7) {
                 return Optional.of(PortalRunCampaign.go(spawner.get(), 5, true, "Walk to the blaze spawner"));

@@ -295,12 +295,12 @@ final class FollowUps {
                     boolean spider = swordTier >= 2 && player.getHealth() >= 14 && !world.getEntitiesByClass(SpiderEntity.class,
                             player.getBoundingBox().expand(16, 8, 16), mob -> mob.isAlive() && player.canSee(mob)).isEmpty();
                     boolean web = swordTier >= 1 && campaign.knowledge().nearest(world, WorldKnowledge.Kind.COBWEB, feet,
-                            b -> b.getSquaredDistance(feet) <= 16 * 16 && world.getBlockState(b).isOf(Blocks.COBWEB)).isPresent();
+                            b -> b.getSquaredDistance(feet) <= 16 * 16 && FarReads.note("FollowUps.COBWEB", player, b, world.getBlockState(b).isOf(Blocks.COBWEB))).isPresent();
                     if (ashore && (spider || web)) at.add(Need.STRING);
                 }
                 case "FLINT" -> {
                     boolean gravel = campaign.knowledge().nearest(world, WorldKnowledge.Kind.GRAVEL, feet,
-                            b -> b.getSquaredDistance(feet) <= 12 * 12 && world.getBlockState(b).isOf(Blocks.GRAVEL)).isPresent();
+                            b -> b.getSquaredDistance(feet) <= 12 * 12 && FarReads.note("FollowUps.GRAVEL", player, b, world.getBlockState(b).isOf(Blocks.GRAVEL))).isPresent();
                     if (ashore && (gravel || player.getInventory().count(Items.GRAVEL) > 0)) at.add(Need.FLINT);
                 }
                 case "STICKS" -> {
@@ -317,7 +317,7 @@ final class FollowUps {
                     boolean ore = goldFirst(player)
                             && player.getInventory().containsAny(stack -> stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES))
                             && campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_GOLD_ORE, feet,
-                            b -> b.getSquaredDistance(feet) <= near * near && world.getBlockState(b).isOf(Blocks.NETHER_GOLD_ORE)
+                            b -> b.getSquaredDistance(feet) <= near * near && FarReads.note("FollowUps.NETHER_GOLD_ORE", player, b, world.getBlockState(b).isOf(Blocks.NETHER_GOLD_ORE))
                                     && RoamingEdits.clearOfPiglins(world, b)).isPresent();
                     if (ore || player.getInventory().count(Items.GOLD_NUGGET) >= 9) at.add(Need.GOLD);
                 }

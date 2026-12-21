@@ -6700,7 +6700,10 @@ final class PlayerRuntime {
         if (entry.campaign == null) return null;
         var world = player.getServerWorld();
         return entry.campaign.knowledge().nearest(world, WorldKnowledge.Kind.LOG, player.getBlockPos(), p -> true)
-                .map(p -> dev.kindred.core.construction.BuildStyle.woodOf(Registries.BLOCK.getId(world.getBlockState(p).getBlock()).getPath()))
+                .map(p -> {
+                    FarReads.note("PlayerRuntime.LOG_WOOD", player, p, world.getBlockState(p).isIn(net.minecraft.registry.tag.BlockTags.LOGS));
+                    return dev.kindred.core.construction.BuildStyle.woodOf(Registries.BLOCK.getId(world.getBlockState(p).getBlock()).getPath());
+                })
                 .orElse(null);
     }
 
