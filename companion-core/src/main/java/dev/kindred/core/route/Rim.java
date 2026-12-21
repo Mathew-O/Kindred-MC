@@ -28,6 +28,12 @@ public final class Rim {
     /** The deepest drop the walk takes onto a stand; deeper, it is a way off. */
     public static final int DROP = 3;
 
+    /** Whether {@code cell} lies in the box the fill judges round {@code feet}: four each way, nine by nine by nine. */
+    public static boolean inBox(Cell feet, Cell cell) {
+        int half = SPAN / 2;
+        return Math.abs(cell.x() - feet.x()) <= half && Math.abs(cell.y() - feet.y()) <= half && Math.abs(cell.z() - feet.z()) <= half;
+    }
+
     /** The blocks the fill reads, at a cell. */
     public interface Ground {
         /** Solid there: nothing walks or stands in it. */

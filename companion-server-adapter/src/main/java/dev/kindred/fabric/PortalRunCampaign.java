@@ -189,9 +189,16 @@ final class PortalRunCampaign {
     private PortalRunPlanner.Team team = PortalRunPlanner.Team.ALONE;
     private boolean portalAdopted;
     private SurvivalGoal goal = SurvivalGoal.NETHER_PORTAL;
-    /** The progress line's stage name while the leg past the portal runs; null for the portal's own. */
     /** When the climb out from below its own rim (F-25c6q2) was last logged: at most once a second. */
     private long rimSaid = Long.MIN_VALUE / 2;
+    /**
+     * Where its last climb from below its own rim (F-25c6q2) was asked for, and in which world; null when none is under way.
+     * Read only at the last resort: found open there from within its box, the climb has opened the way, and the walks
+     * refused from inside it are forgotten, once.
+     */
+    private Cell rimClimbFrom;
+    private String rimClimbWorld;
+    /** The progress line's stage name while the leg past the portal runs; null for the portal's own. */
     private String legLabel;
     private final StrongholdLeg stronghold = new StrongholdLeg(this);
     private BlockPos dropSite;
@@ -3419,12 +3426,31 @@ final class PortalRunCampaign {
         // below its own rim (F-25c6q2): a pit, quarry or stair it dug, open to the sky, no walk from its feet leaving nine by
         // nine by nine; there it is not "underground", and with every walk out refused it waited at the bottom.
         boolean rim = !underground(player) && enclosedBelowRim(player);
+        String worldKey = player.getServerWorld().getRegistryKey().getValue().toString();
+        Cell feetNow = cell(player.getBlockPos());
+        if (rimClimbFrom != null && !rim) {
+            // Its climb out from below its own rim has opened the way (the walk-fill turned open), or it is elsewhere now.
+            // Opened: the walks refused from inside the pit were refused against ground its own cuts have since changed, and
+            // would hold the way aside for as long as it stood within eight of where they failed. Forgotten once, their
+            // failure counts kept; the next pass asks the walk again.
+            if (rimClimbWorld.equals(worldKey) && dev.kindred.core.route.Rim.inBox(rimClimbFrom, feetNow) && !underground(player)) {
+                int forgotten = cellsAside.forgetFrom(from -> dev.kindred.core.route.Rim.inBox(feetNow, from));
+                KindredMod.LOGGER.info("{} F-25c6q2: refusals from inside its pit forgotten ({}), its own cuts changed the way, at {}",
+                        player.getName().getString(), forgotten, player.getBlockPos().toShortString());
+            }
+            rimClimbFrom = null;
+            rimClimbWorld = null;
+        }
         if (underground(player) || rim) {
             Optional<Task> up = climb(body, "Climb to find another way");
             if (up.isPresent()) {
                 paced(tick);
                 cellsAside.until(lastFeet.asLong(), lastTick + 2400); // A dead end: do not step back down into it.
                 progress = stageLabel(stage) + ": no way on from here - " + up.get().label();
+                if (rim && rimClimbFrom == null) {
+                    rimClimbFrom = feetNow;
+                    rimClimbWorld = worldKey;
+                }
                 if (rim && tick - rimSaid >= 20) {
                     rimSaid = tick;
                     KindredMod.LOGGER.info("{} F-25c6q2: below its own rim, climbing out at {} - {}", player.getName().getString(),

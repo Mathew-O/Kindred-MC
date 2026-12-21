@@ -3,6 +3,7 @@ package dev.kindred.core.route;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * In plain terms: the places a player has given up on for now, as a person gives up on ore it cannot get to: the
@@ -48,6 +49,25 @@ public final class SetAside {
         if (until == null) return false;
         Cell from = unreachableFrom.get(pos.asLong());
         return until > now || from != null && from.squaredDistance(feet) < 8 * 8;
+    }
+
+    /**
+     * Forgets every column given up from where {@code from} holds, and the target set aside with it at the same cell: walks
+     * refused against ground since changed by the player's own hand (F-25c6q2: the stair it cut out of its own pit). The
+     * failure counts are kept, so a walk refused again backs off as long as before. Returns how many cells it forgot.
+     */
+    public int forgetFrom(Predicate<Cell> from) {
+        int forgotten = 0;
+        var keys = unreachableFrom.entrySet().iterator();
+        while (keys.hasNext()) {
+            var entry = keys.next();
+            if (entry.getValue() == null || !from.test(entry.getValue())) continue;
+            keys.remove();
+            unreachableUntil.remove(entry.getKey());
+            blockedUntil.remove(entry.getKey());
+            forgotten++;
+        }
+        return forgotten;
     }
 
     /** Whether the cell with key {@code key} is set aside at {@code now}. */
