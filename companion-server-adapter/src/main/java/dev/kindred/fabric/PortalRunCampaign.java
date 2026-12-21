@@ -255,6 +255,89 @@ final class PortalRunCampaign {
     /** Lava source L to convert, the air cell W to pour water into, and the stand cell S beyond it. */
     private record ObsidianSite(BlockPos lava, BlockPos water, BlockPos stand) { }
 
+    /** The obsidian it last asked to mine, and how much obsidian it held then (F-22c135i); null with none pending. */
+    private BlockPos obsidianMined;
+    private int obsidianHeld;
+
+    /** At most how many failed obsidian tasks a site is kept through, so a task that cannot go is not tried for ever (F-22c135i). */
+    static final int OBSIDIAN_KEEPS = 3;
+
+    /** Why the last obsidian task ended without going, its site kept for the next decision to look at again; null with none. */
+    private String obsidianKeptFor;
+    private int obsidianKeeps;
+    private long obsidianKeptSaidAt = Long.MIN_VALUE / 2;
+
+    /**
+     * The site kept after an obsidian task did not go (F-22c135i), decided afresh now, never replayed: kept only while its
+     * cell is obsidian now and in its sight or reach; anything else there, or out of sight and reach, and it is given up
+     * as before. Said at most once a second, naming the cell and why the task ended.
+     */
+    private void obsidianKeptOrDropped(ServerPlayerEntity player) {
+        String why = obsidianKeptFor;
+        obsidianKeptFor = null;
+        ObsidianSite site = obsidianSite;
+        if (site == null) return;
+        var world = player.getServerWorld();
+        BlockPos cell = site.lava();
+        boolean hardened = world.getBlockState(cell).isOf(Blocks.OBSIDIAN);
+        boolean reach = hardened && player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(cell)) <= 4.5 * 4.5;
+        boolean sight = hardened && !reach && WorldKnowledge.looks(player, 1).firstSeen(List.of(cell), c -> true).isPresent();
+        if (!reach && !sight) {
+            obsidianSite = null;
+            return;
+        }
+        obsidianKeeps++;
+        if (lastTick - obsidianKeptSaidAt >= 20) {
+            obsidianKeptSaidAt = lastTick;
+            KindredMod.LOGGER.info("{} obsidian site kept at {}: its task ended ({}), the cell obsidian and in its {} (F-22c135i)",
+                    player.getName().getString(), cell.toShortString(), why, reach ? "reach" : "sight");
+        }
+    }
+
+    /** Pools set aside after their obsidian's drop was lost, by a source of each, said once a pool (F-22c135i). */
+    private final Set<Long> poolsSetAside = new HashSet<>();
+
+    /**
+     * Its obsidian mined and none gained (F-22c135i): the block gone from where it hardened, nothing new in hand, the drop
+     * fallen where it would not follow it (under it more lava, or a drop it did not take). What it saw: the block gone
+     * and its hands empty of it, never the cell below. That pool's sources it remembers, joined to the one it mined, are
+     * set aside from the search for a site, so it casts elsewhere rather than waste another bucket there.
+     */
+    private void obsidianDropLost(ServerPlayerEntity player) {
+        if (obsidianMined == null) return;
+        var world = player.getServerWorld();
+        BlockPos mined = obsidianMined;
+        if (world.getBlockState(mined).isOf(Blocks.OBSIDIAN)) return; // Not mined yet: still to come.
+        obsidianMined = null;
+        if (ItemMoves.count(player.getInventory(), Items.OBSIDIAN) > obsidianHeld) return;
+        // A drop still lying in reach to be picked up is not lost.
+        if (!world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, new net.minecraft.util.math.Box(mined).expand(2, 1, 2),
+                item -> item.isAlive() && item.getStack().isOf(Items.OBSIDIAN)).isEmpty()) return;
+        var pool = new java.util.ArrayList<BlockPos>();
+        var remembered = new HashSet<Long>();
+        for (BlockPos lava : knowledge.all(WorldKnowledge.Kind.LAVA)) remembered.add(lava.asLong());
+        var queue = new java.util.ArrayDeque<BlockPos>(List.of(mined));
+        var visited = new HashSet<Long>(List.of(mined.asLong()));
+        while (!queue.isEmpty() && pool.size() < 256) {
+            BlockPos at = queue.poll();
+            pool.add(at);
+            for (Direction d : Direction.values()) {
+                BlockPos next = at.offset(d);
+                if (remembered.contains(next.asLong()) && visited.add(next.asLong())) queue.add(next);
+            }
+        }
+        for (BlockPos lava : pool) setAside(lava, lastTick + 72_000);
+        if (poolsSetAside.add(mined.asLong())) {
+            KindredMod.LOGGER.info("{} obsidian at {}: mined and none gained, its drop fallen where it would not follow; the pool's {} source(s) set aside (F-22c135i)",
+                    player.getName().getString(), mined.toShortString(), pool.size());
+        }
+    }
+
+    /** For fixtures only: the obsidian site it would choose from where it stands (F-22c135i). Package-private; called from no main source. */
+    Optional<BlockPos[]> obsidianSiteForTest(ServerPlayerEntity player) {
+        return findObsidianSite(player).map(site -> new BlockPos[] {site.lava(), site.water(), site.stand()});
+    }
+
     /** Origin is the frame's bottom-left corner; the frame spans origin..origin+3 along {@code axis}, five tall. */
     record PortalSite(BlockPos origin, Direction along, Direction toward, BlockPos stand) {
         BlockPos at(int across, int up) { return origin.offset(along, across).up(up); }
@@ -1021,7 +1104,13 @@ final class PortalRunCampaign {
             foe = null;
         }
         if (task.label().startsWith("Dig") || task.label().startsWith("Tunnel") || task.label().startsWith("Climb")) digDirection(digDirection().rotateYClockwise());
-        if (task.label().startsWith("Obsidian")) obsidianSite = null;
+        // An obsidian task that did not go: its site given up, as before, unless its lava has hardened (F-22c135i). Then the
+        // site is kept for the next decision to look again, with why the task ended: on #646's CI a mine of hardened obsidian
+        // was cancelled ("authority lost"), its site given up here, and the block, no longer lava, was never found again.
+        if (task.label().startsWith("Obsidian")) {
+            if (obsidianSite != null && obsidianKeeps < OBSIDIAN_KEEPS) obsidianKeptFor = why == null || why.isEmpty() ? "it did not go" : why;
+            else obsidianSite = null;
+        }
         if ("native_goto".equals(task.skill()) && task.label().startsWith("Portal")) {
             portalSite = null; // Its stand is out of reach: choose again, without that spot.
         }
@@ -7619,10 +7708,13 @@ final class PortalRunCampaign {
     private Optional<Task> obsidian(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
+        obsidianDropLost(player);
+        if (obsidianKeptFor != null) obsidianKeptOrDropped(player);
         if (obsidianSite != null && !siteStillUseful(world, obsidianSite)) obsidianSite = null;
         if (obsidianSite == null) {
             obsidianSite = findObsidianSite(player).orElse(null);
             pourWaits = 0;
+            obsidianKeeps = 0; // A new site: its own failed tasks counted afresh.
         }
         if (obsidianSite == null) return Optional.empty();
         ObsidianSite site = obsidianSite;
@@ -7644,6 +7736,8 @@ final class PortalRunCampaign {
             return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Obsidian: let the water reach the lava"));
         }
         if (hardened) {
+            obsidianMined = site.lava();
+            obsidianHeld = ItemMoves.count(player.getInventory(), Items.OBSIDIAN);
             return Optional.of(new Task("native_break", coords(site.lava(), Map.of("guarded", "true")), "Obsidian: mine " + site.lava().toShortString()));
         }
         // Done with this lava source: the water back into the bucket for the next one. The site is kept until it is back,
@@ -7672,27 +7766,33 @@ final class PortalRunCampaign {
                 || world.getFluidState(site.water()).isIn(FluidTags.WATER);
     }
 
+    /** At most how many sight lines one search for an obsidian site casts to check its cells were seen (F-22c135i). */
+    static final int SITE_LOOKS = 96;
+
+    /**
+     * The nearest site to make obsidian at, round a lava source it remembers. Judged from what it sees (F-22c135i): a
+     * site is taken only if each cell it stands or pours on was seen from its eyes now, one sight line a cell, at most
+     * {@value #SITE_LOOKS} a search (the water's cell and its floor, the stand and its floor, and for a recessed pool
+     * the cell over the lava). A read of a cell it has not seen may rule a site out (lava beside a stand, say), never in:
+     * on main a pool seen from one side was judged by its unseen far side, and a site there could be chosen. Nor is the
+     * lava's support read: under a source it cannot see, and the cast hardens a source whatever is under it; a source on
+     * more lava or over air costs its obsidian's drop, which falls where it cannot follow, and that pool is then set
+     * aside from what it saw ({@link #obsidianDropLost}).
+     */
     private Optional<ObsidianSite> findObsidianSite(ServerPlayerEntity player) {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         var navigator = new NativeNavigator(world);
-        ObsidianSite best = null;
-        double bestDistance = Double.MAX_VALUE;
+        var candidates = new java.util.ArrayList<java.util.Map.Entry<Double, ObsidianSite>>();
         for (BlockPos lava : knowledge.all(WorldKnowledge.Kind.LAVA)) {
             if (blocked(lava) || lava.getSquaredDistance(feet) > 48 * 48) continue;
             if (!world.getFluidState(lava).isStill() || !world.getFluidState(lava).isIn(FluidTags.LAVA)) continue;
-            BlockState below = world.getBlockState(lava.down());
-            if (below.getCollisionShape(world, lava.down()).isEmpty()) continue;
             for (Direction d : List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST)) {
                 BlockPos water = lava.offset(d);
                 BlockPos stand = water.offset(d);
                 if (!navigator.clear(water) || world.getBlockState(water.down()).getCollisionShape(world, water.down()).isEmpty()) continue;
                 if (!navigator.standable(stand) || lavaAdjacent(world, stand) || lavaAdjacentExcept(world, water, lava)) continue;
-                double distance = stand.getSquaredDistance(feet);
-                if (distance < bestDistance) {
-                    bestDistance = distance;
-                    best = new ObsidianSite(lava.toImmutable(), water.toImmutable(), stand.toImmutable());
-                }
+                candidates.add(java.util.Map.entry(stand.getSquaredDistance(feet), new ObsidianSite(lava.toImmutable(), water.toImmutable(), stand.toImmutable())));
             }
             // A pool recessed below its shore, the usual cave case: pour onto the shore beside the open cell above
             // the lava, and the water runs out over the pool, hardening every source it covers.
@@ -7703,14 +7803,22 @@ final class PortalRunCampaign {
                 BlockPos stand = water.offset(d);
                 if (!navigator.standable(water) || !world.getFluidState(water.down()).isEmpty()) continue;
                 if (!navigator.standable(stand) || lavaAdjacent(world, stand) || lavaAdjacent(world, water)) continue;
-                double distance = stand.getSquaredDistance(feet) + 4; // Prefer the one-source method when both exist.
-                if (distance < bestDistance) {
-                    bestDistance = distance;
-                    best = new ObsidianSite(lava.toImmutable(), water.toImmutable(), stand.toImmutable());
-                }
+                // Prefer the one-source method when both exist.
+                candidates.add(java.util.Map.entry(stand.getSquaredDistance(feet) + 4, new ObsidianSite(lava.toImmutable(), water.toImmutable(), stand.toImmutable())));
             }
         }
-        return Optional.ofNullable(best);
+        candidates.sort(java.util.Map.Entry.comparingByKey());
+        var looks = WorldKnowledge.looks(player, SITE_LOOKS);
+        for (var candidate : candidates) {
+            ObsidianSite site = candidate.getValue();
+            var cells = new java.util.ArrayList<BlockPos>(List.of(site.water(), site.water().down(), site.stand(), site.stand().down()));
+            if (site.water().getY() > site.lava().getY()) cells.add(site.lava().up());
+            boolean seen = true;
+            for (BlockPos cell : cells) if (looks.firstSeen(List.of(cell), c -> true).isEmpty()) { seen = false; break; }
+            if (seen) return Optional.of(site);
+            if (looks.rays() >= SITE_LOOKS) break;
+        }
+        return Optional.empty();
     }
 
     private static boolean lavaAdjacent(ServerWorld world, BlockPos pos) {
@@ -9055,7 +9163,7 @@ final class PortalRunCampaign {
     private long heldToFightTold = Long.MIN_VALUE;
 
     /** A hurt spell under way (F-25c6i3), and whether its no-food line has been said this spell. */
-    private boolean hurtSpell, hurtSpellFoodTold;
+    private boolean hurtSpell;
 
     /**
      * Whether the player is in a hurt spell (F-25c6i3): begun at the line below which a fight is broken off
@@ -9066,8 +9174,11 @@ final class PortalRunCampaign {
     boolean hurtSpell(ServerPlayerEntity player) {
         if (!hurtSpell && tooHurtToFight(player)) {
             hurtSpell = true;
-            hurtSpellFoodTold = false;
             hurtBlazeSeenAt = Long.MIN_VALUE;
+            withdrawnAt = Long.MIN_VALUE;
+            handBackTold.clear();
+            hurtBlazeEye = null;
+            hurtBlazeWorld = null;
             KindredMod.LOGGER.info("F-25c6i3: {} badly hurt ({} health): no blaze fight until {}; out of its fire first",
                     player.getName().getString(), String.format("%.1f", player.getHealth()), HURT_SPELL_END);
         } else if (hurtSpell && (player.getHealth() >= HURT_SPELL_END || !player.isAlive())) {
@@ -9092,8 +9203,9 @@ final class PortalRunCampaign {
      * In a hurt spell with a blaze about (F-25c6i3): a block on the line to a blaze it sees within
      * {@link dev.kindred.core.route.Sight#HORIZONTAL_RADIUS} (the cover {@link #cover} places against a shooter); with that
      * line blocked, or the blaze out of sight behind it, once one has been seen this spell, it keeps behind the cover for
-     * the rest of the spell, resting (the survival tasks eat what it holds) or, with nothing to eat, waiting, that said once
-     * a spell. Before: the heal rested in the blaze's fire and a back-off walked out into it (on main 6 of 10 staged runs
+     * the rest of the spell, resting (the survival tasks eat what it holds). With nothing to eat and too little food to heal
+     * by itself, it withdraws out of the blaze's sight instead and hands back to its plan ({@link #withdraw}, F-25c6i3a).
+     * Before: the heal rested in the blaze's fire and a back-off walked out into it (on main 6 of 10 staged runs
      * died so); and kept there only ten seconds after it last saw the blaze, the cover hiding it, its search walked straight
      * back out into the fire (with n5a, 2 of 10 with nothing to eat).
      */
@@ -9104,6 +9216,10 @@ final class PortalRunCampaign {
         var blaze = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class,
                         player.getBoundingBox().expand(range, range / 2, range), mob -> mob.isAlive() && player.canSee(mob)).stream()
                 .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        // Unfed and unable to heal where it is (F-25c6i3a): out of the blaze's sight, a moment there, then back to its plan,
+        // which takes it home for food; not behind a block for a spell that cannot end.
+        boolean unfed = player.getHungerManager().getFoodLevel() < dev.kindred.core.survival.StrongholdRunPlanner.STARVING_BELOW && snapshot.edibleFood() == 0;
+        if (unfed) return withdraw(body, blaze);
         if (blaze != null) {
             hurtBlazeSeenAt = lastTick;
             Optional<Task> wall = cover(body, blaze);
@@ -9111,14 +9227,175 @@ final class PortalRunCampaign {
         } else if (hurtBlazeSeenAt == Long.MIN_VALUE) {
             return Optional.empty();
         }
-        boolean food = player.getHungerManager().getFoodLevel() >= 18 || snapshot.edibleFood() > 0;
-        if (food) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Rest behind cover from blaze"));
-        if (!hurtSpellFoodTold) {
-            hurtSpellFoodTold = true;
-            KindredMod.LOGGER.info("F-25c6i3: {} badly hurt with nothing to eat: it keeps behind its cover from the blaze ({} health)",
-                    player.getName().getString(), String.format("%.1f", player.getHealth()));
+        return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Rest behind cover from blaze"));
+    }
+
+    /**
+     * Where it last saw the blaze's eyes this spell, and in which world (F-25c6i3a): what its way home is judged against while
+     * the blaze is out of view; never the blaze itself, which it cannot see then.
+     */
+    private Vec3d hurtBlazeEye;
+    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> hurtBlazeWorld;
+    /** When it was last first out of the blaze's sight, and when its last F-25c6i3a line was said. */
+    private long withdrawnAt = Long.MIN_VALUE, withdrawToldAt = Long.MIN_VALUE;
+    /** How long it stays where it is once out of the blaze's sight, before it goes on (F-25c6i3a): two seconds. */
+    static final int WITHDRAWN_HOLD = 40;
+
+    /**
+     * Hurt, unfed, with a blaze about (F-25c6i3a). Out of its sight: {@value #WITHDRAWN_HOLD} ticks where it is, once each
+     * time. Then, and with a blaze in sight, home for food ({@link #home}), but only while the portal it remembers is out of
+     * the blaze's sight ({@link #outOfSight}, judged from where it last saw the blaze's eyes) and not seen gone, judged afresh
+     * at each decision; otherwise the cover F-25c6i3 takes. A withdraw to ground out of the blaze's sight is not here: no case
+     * showed it acting, and where it did act, a step within its own block's shadow, it was fireballed (F-25c6i3c, its code
+     * at {@code 6634775d}). The blaze is gone once it is in another dimension than the player, or the player has a sight line
+     * to where it last saw it and it is not there; never by reading a blaze it cannot see. Sent home with no such check, it
+     * walked through the fire to a portal in the open and was fireballed (F-25c6i3's NO FOOD case, 10 of 10). It gives way
+     * to {@link #defend} for anything but the blaze ({@link #yieldToDefend}). Each act is said, at most once a second.
+     */
+    private Optional<Task> withdraw(NativePlayerBody body, net.minecraft.entity.mob.BlazeEntity blaze) {
+        var player = body.entity();
+        String name = player.getName().getString();
+        if (blaze != null) {
+            hurtBlazeEye = blaze.getEyePos();
+            hurtBlazeWorld = player.getServerWorld().getRegistryKey();
+            hurtBlazeSeenAt = lastTick;
+        }
+        if (hurtBlazeSeenAt == Long.MIN_VALUE) return handBack(player, "home for food; no blaze seen this spell");
+        if (blaze == null) {
+            // Home, it left the blaze in another dimension; or it sees where the blaze was and the blaze is not there.
+            if (hurtBlazeWorld != player.getServerWorld().getRegistryKey()) return handBack(player, "home for food; the blaze left behind");
+            if (clearLine(player, player.getEyePos(), hurtBlazeEye)) return handBack(player, "home for food; it sees the blaze gone from where it was");
+        }
+        String yield = yieldToDefend(player);
+        if (yield != null) return handBack(player, yield);
+        Vec3d eye = hurtBlazeEye;
+        BlockPos portal = stronghold.netherPortal(player);
+        // A portal it sees is gone is no way home.
+        boolean homeClear = portal != null && !portalSeenGone(player, portal) && outOfSight(player, eye, portal);
+        if (blaze != null) {
+            withdrawnAt = Long.MIN_VALUE;
+            if (homeClear) return home(player, portal, "its portal out of the blaze's sight");
+            return keepCover(body, blaze, "its portal in the blaze's sight or gone");
+        }
+        // Out of its sight: a moment there, once an arrival, then home while its way home is out of the blaze's sight.
+        if (withdrawnAt == Long.MIN_VALUE) {
+            withdrawnAt = lastTick;
+            tellWithdraw(name, "out of the blaze's sight at " + player.getBlockPos().toShortString() + "; a moment there");
+        }
+        if (lastTick - withdrawnAt < WITHDRAWN_HOLD) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Out of the blaze's sight: a moment"));
+        if (homeClear) return home(player, portal, "out of the blaze's sight");
+        return keepCover(body, null, "its portal in the blaze's sight or gone");
+    }
+
+    /**
+     * Why its F-25c6i3a step gives way to {@link #defend} now, or null: a mob on foot in reach that is not the blaze, or a
+     * blow in the last second from anything but a blaze or its fire. Asked before every step it takes, so the walk home is
+     * never a way past the defence against what else is after it.
+     */
+    private String yieldToDefend(ServerPlayerEntity player) {
+        var close = onFootInReach(player);
+        if (close != null) return "gives way to its defence: a " + Registries.ENTITY_TYPE.getId(close.getType()).getPath() + " in reach";
+        var attacker = player.getAttacker();
+        if (attacker != null && !(attacker instanceof net.minecraft.entity.mob.BlazeEntity) && player.age - player.getLastAttackedTime() < 20) {
+            return "gives way to its defence: struck by a " + Registries.ENTITY_TYPE.getId(attacker.getType()).getPath();
+        }
+        return null;
+    }
+
+    /**
+     * Home for food (F-25c6i3a): the walk to the portal it remembers, by the way it knows (the goto its plan's own return
+     * takes), asked here so no back-off from the blaze cuts in between; in the portal, its plan's own step waits it across.
+     * Handed to the plan and left to {@link #defend}, a back-off from the blaze walked it out from its cover and it was
+     * fireballed walking back (2 of 10 WITHDRAW runs, 3 and 4 of 10 of F-25c6i3's NO FOOD).
+     */
+    private Optional<Task> home(ServerPlayerEntity player, BlockPos portal, String why) {
+        if (player.getServerWorld().getBlockState(player.getBlockPos()).isOf(net.minecraft.block.Blocks.NETHER_PORTAL)) {
+            return handBack(player, "in its portal");
+        }
+        tellWithdraw(player.getName().getString(), String.format(java.util.Locale.ROOT, "goes home for food to its portal at %s, %d off: %s (%.1f health, food %d)",
+                portal.toShortString(), Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(portal))), why, player.getHealth(),
+                player.getHungerManager().getFoodLevel()));
+        return Optional.of(goWary(portal, 0.5, true, "Back through the portal for food", ""));
+    }
+
+    /**
+     * Whether it sees that the portal it remembers is gone: a sight line from its eyes (portal blocks stopping it) reaches the
+     * cell and finds no portal there. A cell it cannot see keeps its memory.
+     */
+    private static boolean portalSeenGone(ServerPlayerEntity player, BlockPos portal) {
+        var world = player.getServerWorld();
+        var hit = world.raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(portal),
+                net.minecraft.world.RaycastContext.ShapeType.OUTLINE, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        if (hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) return !world.getBlockState(portal).isOf(net.minecraft.block.Blocks.NETHER_PORTAL);
+        return hit.getBlockPos().equals(portal) && !world.getBlockState(portal).isOf(net.minecraft.block.Blocks.NETHER_PORTAL);
+    }
+
+    /** The cover F-25c6i3 takes, kept while its way home is in the blaze's sight (F-25c6i3a), the reason said once a second. */
+    private Optional<Task> keepCover(NativePlayerBody body, net.minecraft.entity.mob.BlazeEntity blaze, String why) {
+        tellWithdraw(body.entity().getName().getString(), "keeps its cover: " + why);
+        if (blaze != null) {
+            Optional<Task> wall = cover(body, blaze);
+            if (wall.isPresent()) return wall;
         }
         return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Keep behind cover from blaze"));
+    }
+
+    /** The reasons it has handed back to its plan for, said once a spell each (F-25c6i3a). */
+    private final Set<String> handBackTold = new HashSet<>();
+
+    /**
+     * Back to its plan, no step of its own. Said once a spell for each reason, not once a second: it is not an act, and a
+     * hurt, unfed player with no blaze about said it about five thousand times a corpus run (gate 50767850798).
+     */
+    private Optional<Task> handBack(ServerPlayerEntity player, String reason) {
+        if (!handBackTold.add(reason)) return Optional.empty();
+        KindredMod.LOGGER.info("F-25c6i3a: {} {}", player.getName().getString(), String.format(java.util.Locale.ROOT, "hands back to its plan: %s (%.1f health, food %d)", reason,
+                player.getHealth(), player.getHungerManager().getFoodLevel()));
+        return Optional.empty();
+    }
+
+    private void tellWithdraw(String name, String what) {
+        if (withdrawToldAt != Long.MIN_VALUE && lastTick - withdrawToldAt < 20) return;
+        withdrawToldAt = lastTick;
+        KindredMod.LOGGER.info("F-25c6i3a: {} {}", name, what);
+    }
+
+    /**
+     * Whether eyes at {@code blazeEye} have no line to a player's eyes standing at {@code cell}: the line meets a block, and one
+     * the player has seen: in a sight line from its eyes now, or one its sight remembers (a nether brick it saw within
+     * {@value #REMEMBERED_WALL} of it). A block it has not seen never counts as cover. Nor does the cover it put up itself
+     * ({@link #ownCover}): one block, whose shadow is where it already stands and which a blaze moving round it sweeps, so a
+     * way home hidden only by that block is no way out of the blaze's sight.
+     */
+    private boolean outOfSight(ServerPlayerEntity player, Vec3d blazeEye, BlockPos cell) {
+        var world = player.getServerWorld();
+        var to = new Vec3d(cell.getX() + 0.5, cell.getY() + player.getStandingEyeHeight(), cell.getZ() + 0.5);
+        var hit = world.raycast(new net.minecraft.world.RaycastContext(blazeEye, to, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
+        BlockPos wall = hit.getBlockPos();
+        if (ownCover.containsKey(wall.asLong())) return false;
+        if (sees(player, player.getEyePos(), wall)) return true;
+        return knowledge.nearest(world, WorldKnowledge.Kind.NETHER_BRICK, wall, b -> b.getSquaredDistance(wall) <= REMEMBERED_WALL * REMEMBERED_WALL).isPresent();
+    }
+
+    /**
+     * How near a remembered nether brick counts the wall as one it saw (F-25c6i3a): its sight keeps one brick for each
+     * four-block cell it saw bricks in, so a wall it saw lies within four of the one kept.
+     */
+    static final int REMEMBERED_WALL = 4;
+
+    /** Whether nothing that collides lies on the line between two points. */
+    private static boolean clearLine(ServerPlayerEntity player, Vec3d from, Vec3d to) {
+        return player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(from, to, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                net.minecraft.world.RaycastContext.FluidHandling.NONE, player)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+    }
+
+    /** Whether a sight line from {@code eye} reaches {@code block} itself. */
+    private static boolean sees(ServerPlayerEntity player, Vec3d eye, BlockPos block) {
+        var look = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, Vec3d.ofCenter(block),
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        return look.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && look.getBlockPos().equals(block);
     }
 
     /**
@@ -9176,6 +9453,23 @@ final class PortalRunCampaign {
         return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 3, range),
                 mob -> mob.isAlive() && mob.getTarget() == player && Threats.melee(mob), player, "hunted on foot").isEmpty();
     }
+
+    /**
+     * A mob on foot, not a creeper, after the player within the range it follows a target at (a zombie's is 35): it is
+     * still coming, however far it was left (F-22c134a1).
+     */
+    private static boolean huntedOnFootFollowing(ServerPlayerEntity player) {
+        return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(FOLLOWED_WITHIN, 3, FOLLOWED_WITHIN),
+                mob -> mob.isAlive() && mob.getTarget() == player && Threats.melee(mob) && player.squaredDistanceTo(mob)
+                        <= Math.pow(mob.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_FOLLOW_RANGE), 2),
+                player, "hunted following").isEmpty();
+    }
+
+    /** When its F-22c134a1 marker last fired, so it fires at most once a second. */
+    private long openRestRefusedAt = Long.MIN_VALUE / 2;
+
+    /** How far {@link #huntedOnFootFollowing} looks: past a zombie's follow range. */
+    private static final double FOLLOWED_WITHIN = 48;
 
     private static int hunters(ServerPlayerEntity player) {
         return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(12, 6, 12),
@@ -10713,10 +11007,26 @@ final class PortalRunCampaign {
         if (player.isOnGround() && open.size() <= 3 && world.getFluidState(feet).isEmpty()) snug = feet.toImmutable();
         if (holedUpSince >= 0) {
             if (pressed) return Optional.empty(); // Something got in: fight back rather than wait.
-            // No wall round it (more than four ways open) with a mob on foot after it within sixteen: a rest there is no
-            // hole-up, only a pause for the mob to close in. In e40a22's A1 and the staged second zombie the goal rested so
-            // between back-offs in the open, eight times in a run (F-25c4dh); the back-off or the fight goes on instead.
-            if (open.size() > 4 && huntedOnFootWithin(player, 16)) return Optional.empty();
+            // No wall round it (more than four ways open) with a mob on foot still after it: a rest there is no hole-up, only
+            // a pause for the mob to close in. In e40a22's A1 and the staged second zombie the goal rested so between
+            // back-offs in the open, eight times in a run (F-25c4dh); the back-off or the fight goes on instead. With the bar
+            // under 18, where a wait heals nothing, still after it is within the range the mob follows at, not sixteen: a
+            // back-off ends just past sixteen, and there, at 2.4 health and 15 food with the zombie 17 to 19 off and coming,
+            // the rest (an urgent step) outranked the meal it needed and was cut short as the zombie came back within
+            // sixteen, for another back-off, twice in a row (F-22c134a1, CI on #620). With a full bar the rest heals, and
+            // sixteen stands: refused there too, the player fought two zombies at 12.6 health and was killed (1 run in 23).
+            boolean unhealing = player.getHungerManager().getFoodLevel() < 18;
+            if (open.size() > 4 && (huntedOnFootWithin(player, 16) || unhealing && huntedOnFootFollowing(player))) {
+                // Its marker, on each such refusal at most once a second (log only): a rest the bound of sixteen would have
+                // let it take.
+                if (!huntedOnFootWithin(player, 16) && lastTick - openRestRefusedAt >= 20) {
+                    openRestRefusedAt = lastTick;
+                    KindredMod.LOGGER.info("{} takes no rest in the open at {} health and {} food: a mob on foot still after it past sixteen, within its follow range (F-22c134a1)",
+                            player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                            player.getHungerManager().getFoodLevel());
+                }
+                return Optional.empty();
+            }
             if (player.getHealth() >= 18 || lastTick - holedUpSince > 2400) {
                 holedUpSince = -1;
                 return Optional.empty();

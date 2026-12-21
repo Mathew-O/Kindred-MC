@@ -281,6 +281,44 @@ class FactionsSettingsTest(unittest.TestCase):
             self.assertNotIn('factions', json.loads((folder / 'run.json').read_text(encoding='utf-8')))
 
 
+class ModelCapsTest(unittest.TestCase):
+    """F-34h1: the voice's and the Chronicle's daily caps, by name, reach a server only where the model does."""
+    CAPS = {'KINDRED_VOICE_DAILY_TOKENS': '60000', 'KINDRED_VOICE_PLAYER_DAILY_TOKENS': '10000',
+            'KINDRED_CHRONICLE_DAILY_TOKENS': '0', 'KINDRED_CHRONICLE_PLAYER_DAILY_TOKENS': '0'}
+    OTHERS = {'KINDRED_VOICE_API_KEY': 'not-a-key', 'KINDRED_CHRONICLE_BASE_URL': 'http://example.invalid',
+              'KINDRED_VOICE': 'on', 'KINDRED_RESCUE': 'off'}
+
+    def env(self, scenario):
+        import os
+        from unittest import mock
+        with mock.patch.dict(os.environ, {**self.CAPS, **self.OTHERS, 'KINDRED_STRATEGIST': 'on'}, clear=False):
+            return run.environment(scenario)
+
+    def test_01_the_names_are_the_servers_own(self):
+        java = (HERE.parent.parent / 'companion-server-adapter' / 'src' / 'main' / 'java' / 'dev' / 'kindred' / 'fabric'
+                / 'StrategistBridge.java').read_text(encoding='utf-8')
+        import re
+        read = set(re.findall(r'tokensSetting\("(KINDRED_(?:VOICE|CHRONICLE)_\w+)"', java))
+        self.assertEqual(read, set(run.MODEL_CAPS))
+
+    def test_02_the_caps_pass_where_the_scenario_wants_the_model(self):
+        for scenario in ('voice=on', 'strategist=on', 'goal=none; voice = on; ticks=100'):
+            env = self.env(scenario)
+            for name, value in self.CAPS.items():
+                self.assertEqual(env.get(name), value, (scenario, name))
+            self.assertEqual(env.get('KINDRED_STRATEGIST'), 'on')
+
+    def test_03_and_nowhere_else(self):
+        for scenario in ('goal=none', 'voice=off; strategist=off', ''):
+            env = self.env(scenario)
+            self.assertEqual([k for k in env if k.startswith('KINDRED_') and k != 'KINDRED_EVAL'], [], scenario)
+
+    def test_04_every_other_kindred_setting_is_still_stripped(self):
+        env = self.env('voice=on; strategist=on')
+        for name in self.OTHERS:
+            self.assertNotIn(name, env)
+
+
 class KeepWorldTest(unittest.TestCase):
     """F-26d: --keep-world keeps the run's players' own saves beside its ground."""
     IDS = {'Kindred': 'c3eed6dc-3bd3-4239-85eb-cfc75047f22d', 'Sol': 'ddc070f5-3cb9-4e18-a639-41eff507547a',

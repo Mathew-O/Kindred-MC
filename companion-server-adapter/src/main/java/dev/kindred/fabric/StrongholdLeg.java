@@ -55,6 +55,15 @@ final class StrongholdLeg {
 
     private final PortalRunCampaign campaign;
     private BlockPos overworldPortal, netherPortal, fortress;
+
+    /**
+     * The Nether portal it remembers, its way home, or null (F-25c6i3a reads it), what it sees noted first: F-25c6i3a's
+     * cover is asked before this leg's step, from the tick it comes out, so the portal it came out by was not yet noted.
+     */
+    BlockPos netherPortal(ServerPlayerEntity player) {
+        observe(player);
+        return netherPortal;
+    }
     private final List<EyeFlights.Flight> flights = new ArrayList<>();
     private double[] estimate;
     private BlockPos asideFor;
