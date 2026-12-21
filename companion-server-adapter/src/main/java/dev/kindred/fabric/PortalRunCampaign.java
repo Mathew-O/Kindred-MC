@@ -8742,7 +8742,10 @@ final class PortalRunCampaign {
         // Melee hunters only, one already within three: a way off that ends by lava it sees is not taken. Its blow, at the end
         // of the walk, puts the player in: on the tunnel's fixture main's back-offs all ended a cell from the lava, and the
         // zombie's next blow put it in 6 runs in 10 (F-25c6h1). It is fought where it stands instead, as with no way off.
+        // Never with a warden among them: withholding the way off makes it stand and fight, and a warden is never fought (the
+        // lead, on F-25c6h1's gate: one way off from a warden was withheld there). With one, the back-off is as before.
         boolean meleeClose = hunters.stream().allMatch(Threats::melee)
+                && hunters.stream().noneMatch(mob -> mob instanceof net.minecraft.entity.mob.WardenEntity)
                 && hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE);
         Optional<BlockPos> back = trailAwayFrom(hunters);
         if (back.isPresent()) {
