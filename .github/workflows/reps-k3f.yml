@@ -1,0 +1,53 @@
+# Throwaway (STRONGHOLD, F-25c6k3f #708): NativeStrongholdTravelGameTests alone, x20 on #708's head and x10 on main with the
+# corrected fixture alone. Runs on a push to this branch only; the branch is never merged.
+name: k3f reps
+on:
+  push:
+    branches: [claude/f25c6k3f-reps-1221]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: branch, half: 1, ref: a63032264e1dec23abe0ad9a1809ab1ebe3134d9}
+          - {side: branch, half: 2, ref: a63032264e1dec23abe0ad9a1809ab1ebe3134d9}
+          - {side: main, half: 1, ref: b31be6f41d07a2501c03b826bac19f7cf1e52d61}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Ten runs of the class alone
+        run: |
+          git log -1 --format='%H %s'
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeStrongholdTravelGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 10); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            if grep -aq "All [0-9]* required tests passed" out/run-$i.log; then r=pass
+            elif grep -aq "required tests failed" out/run-$i.log; then r="fail: $(grep -a -A5 'required tests failed' out/run-$i.log | grep -a -o '   - [a-z.]*' | tr -d ' -' | paste -sd,)"; else r=none; fi
+            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r" | tee -a out/summary.txt
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k3f-reps-${{ matrix.side }}-${{ matrix.half }}
+          path: out/
+          retention-days: 7
