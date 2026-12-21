@@ -172,6 +172,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 ## The gate death counter counts what died in the run (F-27a8) — 20 December 2026 (`claude/movement-1220-death-count`)
 
 - [F-27a8](evidence/F-27a8.md): tooling only; `tools/corpus/death_count.py` prints recorded and actual kinds; `test_death_count.py` 6 of 6; main `8d5faef8` re-counted (59 scenes differ), caps from its actual counts proposed.
+- [F-27a9](evidence/F-27a9.md) (2026-12-21, Actions run 50719677767): `NativeLogsKeptOutGameTests` alone, main `94f945d9` 0 of 20 failing (3 lines at exactly 8 blocks), the fix `8b60ba32` 20 of 20 with one run on main's failing path rescued; log-only, no corpus gate.
 
 ## The walk to a fortress it saw aims at a cell it saw open (F-25c6n) — 20 December 2026 (`claude/movement-1220-fortress-walk-fix`)
 
