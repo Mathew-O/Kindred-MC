@@ -9235,8 +9235,9 @@ final class PlayerRuntime {
         String lifeLabel = finishedTaskId != null && finishedTaskId.equals(entry.lifeTaskId) && entry.lifeTask != null ? entry.lifeTask.label() : null;
         if (state == SkillRunner.State.CANCELLED && entry.runner.reason().filter(r -> r.startsWith("authority lost")).isPresent()) {
             var snapshot = entry.arbiter.snapshot();
-            KindredMod.LOGGER.debug("{} {} lost authority: lifecycle={} stop={} intent={} task={} lease={}", entry.data.displayName(),
-                    entry.skillId, snapshot.lifecycle(), snapshot.stopLatched(), snapshot.intentRevision(), snapshot.taskRevision(),
+            // Said at info (F-22c135i1, log only): the moment a running skill lost its lease, and why the arbiter says so.
+            KindredMod.LOGGER.info("{} {} lost authority ({}): lifecycle={} stop={} intent={} task={} lease={}", entry.data.displayName(),
+                    entry.skillId, entry.activeCampaignTask == null ? "no campaign task" : entry.activeCampaignTask.label(), snapshot.lifecycle(), snapshot.stopLatched(), snapshot.intentRevision(), snapshot.taskRevision(),
                     entry.runner.lease().map(l -> l.intentRevision() + "/" + l.taskRevision()).orElse("none"));
         }
         // A step back that got nowhere (F-25c4dh9): none again for a while, in that direction or the one opposite.

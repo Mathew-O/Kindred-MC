@@ -111,6 +111,24 @@ final class PortalRunCampaign {
     /** Cells and columns given up on for now (F-35e: the core's ledger). */
     private final dev.kindred.core.route.SetAside cellsAside = new dev.kindred.core.route.SetAside();
     /**
+     * Who last set each cell aside, and until when (F-22c135i1, log only): the call into the set-aside and the campaign's
+     * method and line that made it, the last 512 cells. Said where a drop is left lying in a cell set aside.
+     */
+    private final java.util.LinkedHashMap<Long, String> asideBy = new java.util.LinkedHashMap<>(16, 0.75f, false) {
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<Long, String> eldest) { return size() > 512; }
+    };
+    {
+        cellsAside.onWrite((key, until, how) -> asideBy.put(key, how + " by " + asideCaller() + " at tick " + this.lastTick + " until " + until));
+    }
+
+    /** The campaign's own method and line that set a cell aside, past the set-aside's wrappers (F-22c135i1, log only). */
+    private static String asideCaller() {
+        return StackWalker.getInstance().walk(frames -> frames
+                .filter(f -> f.getClassName().equals(PortalRunCampaign.class.getName()) && !f.getMethodName().startsWith("lambda$")
+                        && !f.getMethodName().equals("asideCaller") && !f.getMethodName().equals("setAside") && !f.getMethodName().equals("avoid"))
+                .findFirst().map(f -> f.getMethodName() + ":" + f.getLineNumber()).orElse("unknown"));
+    }
+    /**
      * Walks to logs refused from under its own roof, held until it is up rather than set aside (F-25c4cr3); the name its
      * marker says, and the tick it was last said, at most once a second.
      */
@@ -12071,10 +12089,13 @@ final class PortalRunCampaign {
             if (!toldLeft.add(drop.getUuid())) continue;
             var fluid = world.getFluidState(drop.getBlockPos());
             Long since = dropWaits.get(drop.getUuid());
-            KindredMod.LOGGER.info("{} leaves {} lying at {} ({}): in sight {}, blocked {}, watched {}, in water {}{}, settle wait {}, within the wait's reach {}; the obsidian site {}; the player at {}",
+            long dropKey = drop.getBlockPos().asLong();
+            String why = coverHeld.contains(dropKey) ? " (cover held)"
+                    : cellsAside.blocked(dropKey, lastTick) ? " (set aside: " + asideBy.getOrDefault(dropKey, "by an earlier goal or a replay's memory") + ")" : "";
+            KindredMod.LOGGER.info("{} leaves {} lying at {} ({}): in sight {}, blocked {}{}, watched {}, in water {}{}, settle wait {}, within the wait's reach {}; the obsidian site {}; the player at {}",
                     player.getName().getString(), drop.getStack(), drop.getBlockPos().toShortString(),
                     String.format(java.util.Locale.ROOT, "%.2f, %.2f, %.2f", drop.getX(), drop.getY(), drop.getZ()),
-                    player.canSee(drop), blocked(drop.getBlockPos()), watched(world, drop), !fluid.isEmpty(), fluid.isEmpty() ? "" : fluid.isStill() ? " (still)" : " (flowing)",
+                    player.canSee(drop), blocked(drop.getBlockPos()), why, watched(world, drop), !fluid.isEmpty(), fluid.isEmpty() ? "" : fluid.isStill() ? " (still)" : " (flowing)",
                     since == null ? "none" : (lastTick - since) + " ticks", player.getBoundingBox().expand(5, 3, 5).contains(drop.getPos()),
                     obsidianSite == null ? "none" : obsidianSite.lava().toShortString(),
                     String.format(java.util.Locale.ROOT, "%.2f, %.2f, %.2f", player.getX(), player.getY(), player.getZ()));

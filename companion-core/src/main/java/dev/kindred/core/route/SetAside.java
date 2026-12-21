@@ -33,6 +33,7 @@ public final class SetAside {
         int count = failures.merge(pos.asLong(), 1, Integer::sum);
         long until = tick + (2400L << Math.min(count - 1, 5));
         blockedUntil.merge(pos.asLong(), until, Math::max); // The exact target, whatever kind it was.
+        told(pos.asLong(), until, "avoid (failure " + count + ")");
         if (!column) return;
         int across = pool ? 6 : 1, up = pool ? 2 : 6;
         for (int dy = -up; dy <= up; dy++) for (int dx = -across; dx <= across; dx++) for (int dz = -across; dz <= across; dz++) {
@@ -59,11 +60,27 @@ public final class SetAside {
     /** The cell with key {@code key} set aside until {@code until} at least. */
     public void until(long key, long until) {
         blockedUntil.merge(key, until, Math::max);
+        told(key, until, "until");
     }
 
     /** The cell with key {@code key} set aside until {@code until}, whatever it was set aside until before. */
     public void put(long key, long until) {
         blockedUntil.put(key, until);
+        told(key, until, "put");
+    }
+
+    /** Told of each cell set aside, its key, until when and by which call (F-22c135i1, log only). */
+    public interface Written {
+        void wrote(long key, long until, String how);
+    }
+
+    private Written written;
+
+    /** Listens for each cell set aside (F-22c135i1, log only); none by default. */
+    public void onWrite(Written listener) { written = listener; }
+
+    private void told(long key, long until, String how) {
+        if (written != null) written.wrote(key, until, how);
     }
 
     /** The cells set aside and until when, read-only: for a replay's copy of the goal's memory (F-27a). */
