@@ -135,6 +135,7 @@
       "dev.kindred.fabric.NativeTripWoodGameTests",
       "dev.kindred.fabric.NativeReserveBoundGameTests",
       "dev.kindred.fabric.NativeReserveClimbGameTests",
+      "dev.kindred.fabric.NativeCoveredWalkGameTests",
       "dev.kindred.fabric.NativeCastWaterLostGameTests",
       "dev.kindred.fabric.NativeBarrierGameTests",
       "dev.kindred.fabric.NativeCoverClimbGameTests",
