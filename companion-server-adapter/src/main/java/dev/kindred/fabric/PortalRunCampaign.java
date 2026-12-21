@@ -1738,13 +1738,13 @@ final class PortalRunCampaign {
                     h.stage(), at);
         }
         if (leg.spentToLog(stuckTicks)) {
-            KindredMod.LOGGER.info("{} leg still without headway {} ticks after its spell: {}, {}, best {} off; one spell a stall, {} ticks latched in all, still stuck time (F-25c6k3)",
-                    player.getName().getString(), leg.worked(), h.stage(), at, String.format(java.util.Locale.ROOT, "%.1f", leg.best()),
+            KindredMod.LOGGER.info("{} leg still without headway {} ticks after its spell: {}, {}, {}; one spell a stall, {} ticks latched in all, still stuck time (F-25c6k3)",
+                    player.getName().getString(), leg.worked(), h.stage(), at, LegHeadwayClock.bestText(StrongholdLeg.fightStage(h.stage()), leg.best()),
                     legLatchedTicks);
         }
         if (leg.spell(stuckTicks)) {
-            KindredMod.LOGGER.info("{} leg made no headway: {}, {}, {} ticks, best {} off (F-25c6k3)", player.getName().getString(), h.stage(),
-                    at, leg.worked(), String.format(java.util.Locale.ROOT, "%.1f", leg.best()));
+            KindredMod.LOGGER.info("{} leg made no headway: {}, {}, {} ticks, {} (F-25c6k3)", player.getName().getString(), h.stage(),
+                    at, leg.worked(), LegHeadwayClock.bestText(StrongholdLeg.fightStage(h.stage()), leg.best()));
             stuckSpells++;
             event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
             stuckLevel++;

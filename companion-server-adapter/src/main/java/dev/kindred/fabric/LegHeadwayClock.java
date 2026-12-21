@@ -133,6 +133,21 @@ final class LegHeadwayClock {
 
     String key() { return key; }
     double best() { return best; }
+
+    /**
+     * The best so far, in words for the leg's lines (F-25c6k3). For a step with somewhere to get to it is a distance:
+     * "best 2.4 off". For a fight (slice d) there is no distance: its off is minus what the fight has gained (an item
+     * newly held, a blow taking the mob to a new low), so it reads "best 2 gains", never a negative distance. No pass
+     * yet reads "no best yet".
+     */
+    static String bestText(boolean fight, double best) {
+        if (best == Double.MAX_VALUE) return "no best yet";
+        if (fight) {
+            long gains = Math.max(0, Math.round(-best));
+            return "best " + gains + (gains == 1 ? " gain" : " gains");
+        }
+        return "best " + String.format(java.util.Locale.ROOT, "%.1f", best) + " off";
+    }
     long worked() { return worked; }
     long waited() { return waited; }
     boolean working() { return working; }
