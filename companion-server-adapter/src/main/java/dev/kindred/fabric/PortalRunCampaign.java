@@ -351,6 +351,14 @@ final class PortalRunCampaign {
     long legLatchedTicks() { return legLatchedTicks; }
 
     /**
+     * Passes on which the campaign gained something or stood on new ground, the watchdog's own progress (F-25c6k3, slice
+     * f): the End leg's clock judges a pass with nothing of its own to do by this growing.
+     */
+    private long progressMarks;
+
+    long progressMarks() { return progressMarks; }
+
+    /**
      * The tick its goal last gained something (material progress, the watchdog's measure less new ground), 0 if none yet
      * (F-27a). New ground is left out: a replay's goal starts with no ground seen, so its first step anywhere would count.
      */
@@ -1409,6 +1417,7 @@ final class PortalRunCampaign {
                 && seenCells.add(BlockPos.asLong(lastFeet.getX() >> 3, lastFeet.getY() >> 3, lastFeet.getZ() >> 3));
         if (gainedSomething()) {
             lastGain = tick;
+            progressMarks++;
             paced = 0;
             stuckClock = 0;
             stuckLevel = 0;
@@ -1416,6 +1425,7 @@ final class PortalRunCampaign {
             relocateEarly = false;
             progressMade(tick);
         } else if (newGround) {
+            progressMarks++;
             stuckClock = 0;
             progressMade(tick);
         }
@@ -1614,22 +1624,24 @@ final class PortalRunCampaign {
         // A safety step or honest wait of the campaign's own in its place (a fight, cover, rest) is a wait: timed for its
         // line, never counted.
         boolean passiveStep = planned.isPresent() && passive(planned.get());
-        String key = h.stage() + " " + h.target().toShortString() + " " + world.getValue().getPath();
+        // A pass with nothing of the leg's own to do has no place (F-25c6k3, slice f): "-" for it.
+        String at = h.target() == null ? "-" : h.target().toShortString();
+        String key = h.stage() + " " + at + " " + world.getValue().getPath();
         boolean waiting = h.waiting() != null || nightIn || passiveStep;
         leg.pass(key, h.off(), waiting);
         legWaiting = !waiting ? null : h.waiting() != null ? h.waiting() : nightIn ? "dug in for the night" : planned.get().label();
         if (leg.waitToLog(stuckTicks)) {
             KindredMod.LOGGER.info("{} leg waiting {} ticks: {} ({}, {}) (F-25c6k3)", player.getName().getString(), leg.waited(), legWaiting,
-                    h.stage(), h.target().toShortString());
+                    h.stage(), at);
         }
         if (leg.spentToLog(stuckTicks)) {
             KindredMod.LOGGER.info("{} leg still without headway {} ticks after its spell: {}, {}, best {} off; one spell a stall, {} ticks latched in all, still stuck time (F-25c6k3)",
-                    player.getName().getString(), leg.worked(), h.stage(), h.target().toShortString(), String.format(java.util.Locale.ROOT, "%.1f", leg.best()),
+                    player.getName().getString(), leg.worked(), h.stage(), at, String.format(java.util.Locale.ROOT, "%.1f", leg.best()),
                     legLatchedTicks);
         }
         if (leg.spell(stuckTicks)) {
             KindredMod.LOGGER.info("{} leg made no headway: {}, {}, {} ticks, best {} off (F-25c6k3)", player.getName().getString(), h.stage(),
-                    h.target().toShortString(), leg.worked(), String.format(java.util.Locale.ROOT, "%.1f", leg.best()));
+                    at, leg.worked(), String.format(java.util.Locale.ROOT, "%.1f", leg.best()));
             stuckSpells++;
             event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
             stuckLevel++;
