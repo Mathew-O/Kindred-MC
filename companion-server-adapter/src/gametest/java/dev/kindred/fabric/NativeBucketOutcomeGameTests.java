@@ -73,6 +73,8 @@ public class NativeBucketOutcomeGameTests implements FabricGameTest {
         BlockPos[] water = new BlockPos[1];
         long[] asked = {-1};
         boolean[] staged = {false};
+        long[] gravelAt = {-1};
+        String[] gravelPhase = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -97,14 +99,6 @@ public class NativeBucketOutcomeGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     BlockPos source = water[0];
-                    if (stage == Stage.MISSED) {
-                        // A gravel at its feet, picked up a couple of ticks on, as the drop of the dig before was.
-                        var player = f.player();
-                        var gravel = new ItemEntity(context.getWorld(), player.getX(), player.getY(), player.getZ(), new ItemStack(Items.GRAVEL));
-                        gravel.setVelocity(Vec3d.ZERO);
-                        gravel.setPickupDelay(2);
-                        context.getWorld().spawnEntity(gravel);
-                    }
                     f.runtime.nativeTaskForFixtures(f.source, f.id, "native_bucket", Map.of("x", String.valueOf(source.getX()),
                             "y", String.valueOf(source.getY()), "z", String.valueOf(source.getZ()), "mode", "fill"));
                     asked[0] = context.getTick();
@@ -131,6 +125,23 @@ public class NativeBucketOutcomeGameTests implements FabricGameTest {
                         KindredMod.LOGGER.info("Bucket outcome ({}): the fill taken {} ticks after it was asked for; the source set back{}", name,
                                 context.getTick() - asked[0], stage == Stage.GONE ? ", and a cobblestone held gone" : stage == Stage.WRONG_FLUID ? ", and the bucket made one of lava" : "");
                     }
+                    // A gravel at its feet once the use has taken its evidence of what it held, picked up then, before it settles
+                    // (F-22c144): staged on a fixed delay from the ask, the gravel was sometimes held before the use took that
+                    // evidence (its dispatch slower than the delay), and there was no pickup between for the case to settle.
+                    if (stage == Stage.MISSED && gravelAt[0] < 0) {
+                        String phase = f.runtime.nativeActionStatus(Actor.console(), f.id).phase();
+                        if (java.util.Set.of("PREPARING", "DISPATCHING", "READY", "ISSUED").contains(phase)) {
+                            var gravel = new ItemEntity(context.getWorld(), player.getX(), player.getY(), player.getZ(), new ItemStack(Items.GRAVEL));
+                            gravel.setVelocity(Vec3d.ZERO);
+                            gravel.setPickupDelay(0);
+                            context.getWorld().spawnEntity(gravel);
+                            gravelAt[0] = context.getTick() - asked[0];
+                            gravelPhase[0] = phase;
+                        } else if (!"NOT_PREPARED".equals(phase) && !"NONE".equals(phase)) {
+                            gravelAt[0] = Long.MAX_VALUE; // Past the window: the staging missed, said below.
+                            gravelPhase[0] = phase;
+                        }
+                    }
                     if (stage == Stage.MISSED && !staged[0] && ItemMoves.count(inventory, Items.GRAVEL) > 0) {
                         staged[0] = true;
                         KindredMod.LOGGER.info("Bucket outcome ({}): the gravel picked up {} ticks after the fill was asked for; {} empty bucket, {} water",
@@ -153,6 +164,8 @@ public class NativeBucketOutcomeGameTests implements FabricGameTest {
                         context.assertTrue(inventory != null, "Its body still in the world: " + record);
                         // Settled by what it holds, with the outcome's own marker in its evidence.
                         var settled = stage == Stage.REFILLED ? ActionRecord.State.VERIFIED : ActionRecord.State.FAILED;
+                        if (stage == Stage.MISSED) context.assertTrue(gravelAt[0] >= 0 && gravelAt[0] != Long.MAX_VALUE,
+                                "Staged: the gravel set at its feet once the use had taken its evidence (its phase " + gravelPhase[0] + ")");
                         String marker = stage == Stage.REFILLED ? "settled as filled: the cell a source again" : "settled as no effect: loose items picked up";
                         context.assertTrue(record.state() == settled && String.valueOf(record).contains(marker),
                                 "Settled " + settled + ", \"" + marker + "\": " + record);

@@ -306,4 +306,23 @@ class LegHeadwayClockTest {
         clock.pass(dig, 87.5, false);
         assertFalse(clock.spent(), "a new best 0.6 below: headway, re-armed");
     }
+
+    /**
+     * e40c10 606: a stalled fight for ender pearls logged "best -2.0 off", its gains read as a negative distance. A fight
+     * reads its best as gains; a walk keeps its distance; no pass yet reads as none (F-25c6k3, slice d's line).
+     */
+    @Test
+    void aFightsBestReadsAsGainsAWalksAsADistance() {
+        var fight = new LegHeadwayClock();
+        fight.pass("the fight for ender pearls - the_nether", -2, false);
+        assertEquals("best 2 gains", LegHeadwayClock.bestText(true, fight.best()));
+        assertEquals("best 1 gain", LegHeadwayClock.bestText(true, -1));
+        assertEquals("best 0 gains", LegHeadwayClock.bestText(true, 0));
+        assertEquals("best 0 gains", LegHeadwayClock.bestText(true, -0.0));
+        var walk = new LegHeadwayClock();
+        walk.pass(WALK, 1.44, false);
+        assertEquals("best 1.4 off", LegHeadwayClock.bestText(false, walk.best()));
+        assertEquals("no best yet", LegHeadwayClock.bestText(true, new LegHeadwayClock().best()));
+        assertEquals("no best yet", LegHeadwayClock.bestText(false, new LegHeadwayClock().best()));
+    }
 }
