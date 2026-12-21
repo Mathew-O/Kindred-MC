@@ -49,9 +49,16 @@ public final class NativeReserveClimbGameTests implements FabricGameTest {
     /** Ticks it waits once the ground is set, for the sky light to settle. */
     static final int SETTLE = 60;
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "reserveClimb", tickLimit = 12_000)
+    /**
+     * The test's limit, and the tick its runtime is stopped at: the same. Staging correction: the fixture's runtime was
+     * stopped at the fixture default's 8,000 ticks, under its 12,000-tick limit, and a slow run on F-25c4cr3's branch ran
+     * past it and failed on "Its panel and body", not on its criteria.
+     */
+    static final int LIMIT = 12_000;
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "reserveClimb", tickLimit = LIMIT)
     public void deepDownForWoodItsClimbIsNotCountedAsSearchAndItCutsALog(TestContext context) {
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, LIMIT);
         BlockPos[] top = new BlockPos[1];
         List<BlockPos> way = new ArrayList<>();
         long[] built = {-1}, started = {-1};
