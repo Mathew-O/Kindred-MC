@@ -24,6 +24,11 @@ Usage: python3 -I death_count.py RUN.xml [RUN.xml ...]
   actual count (shown as "-").
 Bar (as LEAD set it): lava mean <= main's mean; every other kind's mean <= main's worst run. Until LEAD refreshes the bar
 from actual counts, a gate is judged on recorded and reports both.
+
+The bar from 2026-12-21 (F-22c69; for gates started after it landed; gates in flight report both bars), from ACTUAL counts
+over six Actions runs of main (bf66596f, run 50688132713, and 33e90117, run 50699725093, three each): each kind's cap is
+its worst run of the six, lava the higher of the two three-run means, a kind seen in none of the six 0:
+  zombie 42, skeleton 22, drowned 10, spider 8, creeper 5, fall 2, other 1, warden 1, witch 1, slime 1, lava mean 7.0.
 """
 import collections
 import gzip
