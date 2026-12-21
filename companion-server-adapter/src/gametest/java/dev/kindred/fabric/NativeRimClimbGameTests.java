@@ -23,7 +23,7 @@ import net.minecraft.util.math.Vec3d;
  * feasible step" to the limit; the last resort's climb is asked for only "underground", and under open sky it is not.
  * STAGED, the pit and not the failure: a platform of sixteen stone under grass, a quarry three by three and three deep in
  * it, the player at its bottom on the End goal with its portal lit and adopted, one stone pickaxe (so its spare is the
- * step), cobblestone, sticks, a stone sword and bread (so nothing else is due), and its crafting table on the rim. Passes
+ * step), cobblestone, sticks, a stone sword and bread (so nothing else is due), and its own crafting table on the rim. Passes
  * when it holds two stone pickaxes.
  */
 public final class NativeRimClimbGameTests implements FabricGameTest {
@@ -55,8 +55,10 @@ public final class NativeRimClimbGameTests implements FabricGameTest {
                         world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
                     }
                     pit[0] = context.getAbsolutePos(new BlockPos(5, 15, 6));
-                    // Its crafting table on the rim, two from the quarry's edge.
-                    world.setBlockState(context.getAbsolutePos(new BlockPos(9, 18, 6)), Blocks.CRAFTING_TABLE.getDefaultState());
+                    // Its crafting table on the rim, four from the quarry's edge: out of reach from the floor and the first stair
+                    // (at two, 4 of 20 crafted from there, F-25c6q2's third attempt).
+                    BlockPos table = context.getAbsolutePos(new BlockPos(11, 18, 6));
+                    world.setBlockState(table, Blocks.CRAFTING_TABLE.getDefaultState());
                     // Its own portal, lit, at the platform's east end, as F-25c6q's fixture has it.
                     BlockPos base = context.getAbsolutePos(new BlockPos(20, 18, 4));
                     for (int a = 0; a <= 3; a++) {
@@ -72,6 +74,9 @@ public final class NativeRimClimbGameTests implements FabricGameTest {
                         world.setBlockState(base.south(a).up(up), portal, net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS);
                     }
                     f.runtime.campaignForTest(f.id).portalSiteForTest(new PortalRunCampaign.PortalSite(base, Direction.SOUTH, Direction.EAST, base.south(1).west(1)));
+                    // STAGED: its own table, as in q's case (it crafted and placed it there); a table it did not place is walked to
+                    // by no step, only crafted at within reach.
+                    f.runtime.campaignForTest(f.id).placedWorkstation(table);
                     world.setTimeOfDay(1000);
                     var player = f.player();
                     player.refreshPositionAndAngles(pit[0].getX() + 0.5, pit[0].getY(), pit[0].getZ() + 0.5, -90, 0);
