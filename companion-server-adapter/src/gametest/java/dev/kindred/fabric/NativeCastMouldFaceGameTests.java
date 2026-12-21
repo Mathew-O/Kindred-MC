@@ -123,8 +123,10 @@ public final class NativeCastMouldFaceGameTests implements FabricGameTest {
                     inventory.setStack(7, new ItemStack(Items.IRON_CHESTPLATE));
                     inventory.setStack(8, new ItemStack(Items.IRON_INGOT, 3));
                     inventory.setStack(9, new ItemStack(Items.FLINT));
-                    // Two casts to the cell the test looks at: a second bucket of lava, STAGED (no lava in the scene to refill from).
+                    // Three casts to the cell the test looks at, the far side's between: two more buckets of lava, STAGED (no lava in
+                    // the scene to refill from).
                     inventory.setStack(10, new ItemStack(Items.LAVA_BUCKET));
+                    inventory.setStack(11, new ItemStack(Items.LAVA_BUCKET));
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
                 })
