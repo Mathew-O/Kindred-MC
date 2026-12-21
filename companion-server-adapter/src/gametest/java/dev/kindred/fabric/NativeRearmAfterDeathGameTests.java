@@ -100,7 +100,7 @@ public final class NativeRearmAfterDeathGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
-                    context.assertTrue(player != null, "Its body in the world: " + progress(f));
+                    context.assertTrue(player != null, "Its body in the world: " + progress(f) + "; at the opening: " + opening(context, frame[0]));
                     context.assertTrue(player.getServerWorld().getRegistryKey() == World.NETHER,
                             "Back through its own portal to the Nether: at " + player.getBlockPos().subtract(frame[0]).toShortString()
                                     + " from the frame, pickaxes " + player.getInventory().count(Items.WOODEN_PICKAXE) + " wooden, "
