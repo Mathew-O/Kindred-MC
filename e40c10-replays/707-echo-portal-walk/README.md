@@ -13,7 +13,7 @@ target is 173, 65, 46.
   - The window is anchored on the last attempt, not on the spell line, because Echo waits 10 to 16 s of console time
     ("waiting for a feasible step") between its last attempt and the spell. A plain 10 s window before the spell line
     missed the attempt on 20 of the 28.
-  - Console times are wall clock; the server ran about 3.8 times faster than real time.
+  - Console times are wall clock; the server ran about 3.6 times faster than real time (288,000 ticks in 4,006 s for pair 5).
 - `707-echo-spell-summary.txt`: one row per spell, with
   - Echo's cells;
   - the `native_goto` outcomes;
