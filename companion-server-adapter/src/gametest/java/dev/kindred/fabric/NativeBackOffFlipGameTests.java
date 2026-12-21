@@ -66,6 +66,17 @@ public class NativeBackOffFlipGameTests implements FabricGameTest {
         run(context, "Pacebehind", true, false, Second.KEPT_OFF);
     }
 
+    /**
+     * F-22c134a1, STAGED: the scene after the fight broke off in CI on #620 (Pacebehind, 4 switches): at 2.4 health with
+     * fifteen in the bar, too little to heal, cooked porkchop in hand, a zombie after it nine off. There it backed off,
+     * then rested "behind the wall" in the open with the zombie 17 to 18 off and still coming, which cut the rest short for
+     * another back-off, twice. Alive a minute on, or the zombie killed, its sword drawn and its choice held, as the others.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "backOffFlipBrokenOff", tickLimit = 1400)
+    public void brokenOffAtTwoHealthWithAZombieStillAfterItItHoldsOneChoice(TestContext context) {
+        run(context, "Pacebroke", false, false, Second.FREE, true);
+    }
+
     /** How the second zombie is staged until {@link #SECOND_HELD_UNTIL} ticks in (F-22c134). */
     private enum Second { FREE, KEPT_OFF }
 
@@ -374,6 +385,11 @@ public class NativeBackOffFlipGameTests implements FabricGameTest {
     }
 
     private static void run(TestContext context, String name, boolean second, boolean spider, Second staged) {
+        run(context, name, second, spider, staged, false);
+    }
+
+    /** With {@code brokenOff}, staged as F-22c134a1's scene after the fight broke off: 2.4 health, 15 food, the zombie nine off. */
+    private static void run(TestContext context, String name, boolean second, boolean spider, Second staged, boolean brokenOff) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         // Mobs that strike, as in the scenes (the test world's own difficulty leaves them harmless): normal difficulty while
         // it runs, put back as it ends, as NativeMobGriefGameTests does.
@@ -417,10 +433,10 @@ public class NativeBackOffFlipGameTests implements FabricGameTest {
                     player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
                     player.equipStack(EquipmentSlot.CHEST, new ItemStack(Items.LEATHER_CHESTPLATE));
                     player.equipStack(EquipmentSlot.LEGS, new ItemStack(Items.LEATHER_LEGGINGS));
-                    player.setHealth(5);
-                    player.getHungerManager().setFoodLevel(16);
+                    player.setHealth(brokenOff ? 2.4f : 5);
+                    player.getHungerManager().setFoodLevel(brokenOff ? 15 : 16);
                     player.getHungerManager().setSaturationLevel(0);
-                    zombies[0] = zombie(context, player, context.getRelative(new net.minecraft.util.math.Vec3d(player.getX(), player.getY(), player.getZ() + 2.3)));
+                    zombies[0] = zombie(context, player, context.getRelative(new net.minecraft.util.math.Vec3d(player.getX(), player.getY(), player.getZ() + (brokenOff ? 9.3 : 2.3))));
                     if (spider) {
                         var s = context.spawnEntity(net.minecraft.entity.EntityType.SPIDER, context.getRelative(new net.minecraft.util.math.Vec3d(player.getX() + 2.5, player.getY(), player.getZ())));
                         s.setPersistent();

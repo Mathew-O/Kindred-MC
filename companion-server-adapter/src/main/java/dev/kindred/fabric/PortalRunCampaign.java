@@ -9252,6 +9252,23 @@ final class PortalRunCampaign {
                 mob -> mob.isAlive() && mob.getTarget() == player && Threats.melee(mob), player, "hunted on foot").isEmpty();
     }
 
+    /**
+     * A mob on foot, not a creeper, after the player within the range it follows a target at (a zombie's is 35): it is
+     * still coming, however far it was left (F-22c134a1).
+     */
+    private static boolean huntedOnFootFollowing(ServerPlayerEntity player) {
+        return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(FOLLOWED_WITHIN, 3, FOLLOWED_WITHIN),
+                mob -> mob.isAlive() && mob.getTarget() == player && Threats.melee(mob) && player.squaredDistanceTo(mob)
+                        <= Math.pow(mob.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_FOLLOW_RANGE), 2),
+                player, "hunted following").isEmpty();
+    }
+
+    /** When its F-22c134a1 marker last fired, so it fires at most once a second. */
+    private long openRestRefusedAt = Long.MIN_VALUE / 2;
+
+    /** How far {@link #huntedOnFootFollowing} looks: past a zombie's follow range. */
+    private static final double FOLLOWED_WITHIN = 48;
+
     private static int hunters(ServerPlayerEntity player) {
         return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(12, 6, 12),
                 mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "hunters").size();
@@ -10788,10 +10805,26 @@ final class PortalRunCampaign {
         if (player.isOnGround() && open.size() <= 3 && world.getFluidState(feet).isEmpty()) snug = feet.toImmutable();
         if (holedUpSince >= 0) {
             if (pressed) return Optional.empty(); // Something got in: fight back rather than wait.
-            // No wall round it (more than four ways open) with a mob on foot after it within sixteen: a rest there is no
-            // hole-up, only a pause for the mob to close in. In e40a22's A1 and the staged second zombie the goal rested so
-            // between back-offs in the open, eight times in a run (F-25c4dh); the back-off or the fight goes on instead.
-            if (open.size() > 4 && huntedOnFootWithin(player, 16)) return Optional.empty();
+            // No wall round it (more than four ways open) with a mob on foot still after it: a rest there is no hole-up, only
+            // a pause for the mob to close in. In e40a22's A1 and the staged second zombie the goal rested so between
+            // back-offs in the open, eight times in a run (F-25c4dh); the back-off or the fight goes on instead. With the bar
+            // under 18, where a wait heals nothing, still after it is within the range the mob follows at, not sixteen: a
+            // back-off ends just past sixteen, and there, at 2.4 health and 15 food with the zombie 17 to 19 off and coming,
+            // the rest (an urgent step) outranked the meal it needed and was cut short as the zombie came back within
+            // sixteen, for another back-off, twice in a row (F-22c134a1, CI on #620). With a full bar the rest heals, and
+            // sixteen stands: refused there too, the player fought two zombies at 12.6 health and was killed (1 run in 23).
+            boolean unhealing = player.getHungerManager().getFoodLevel() < 18;
+            if (open.size() > 4 && (huntedOnFootWithin(player, 16) || unhealing && huntedOnFootFollowing(player))) {
+                // Its marker, on each such refusal at most once a second (log only): a rest the bound of sixteen would have
+                // let it take.
+                if (!huntedOnFootWithin(player, 16) && lastTick - openRestRefusedAt >= 20) {
+                    openRestRefusedAt = lastTick;
+                    KindredMod.LOGGER.info("{} takes no rest in the open at {} health and {} food: a mob on foot still after it past sixteen, within its follow range (F-22c134a1)",
+                            player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                            player.getHungerManager().getFoodLevel());
+                }
+                return Optional.empty();
+            }
             if (player.getHealth() >= 18 || lastTick - holedUpSince > 2400) {
                 holedUpSince = -1;
                 return Optional.empty();
