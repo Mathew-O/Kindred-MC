@@ -573,12 +573,21 @@ final class StrongholdLeg {
         }
         if (crossingHoldOver) return Optional.empty();
         long now = campaign.lastTick();
+        // Its top and its sky in this hold, from its first pass: before it, where it stands (F-25c6j4). Unguarded on the
+        // hold's first pass, a look walked it two down its stair before the hold had a top.
+        int feetY = player.getBlockY();
+        boolean underSky = !PortalRunCampaign.underground(player);
+        int top = crossingHold.held() ? Math.max(crossingHold.topY(), feetY) : feetY;
+        int sky = crossingHold.held() ? crossingHold.skyY() : Integer.MIN_VALUE;
+        if (underSky) sky = Math.max(sky, feetY);
+        int skyNow = sky;
         var food = shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy)
-                .or(() -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy));
+                .or(() -> campaign.heldNotDown(body, shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy), top, skyNow));
         // SEEK_FOOD's climb out is a step toward food only while it gains height (CrossingHold).
         var kind = food.isEmpty() ? CrossingHold.Step.NONE
                 : food.get().label().startsWith(CLIMB_FOR_FOOD) ? CrossingHold.Step.CLIMB : CrossingHold.Step.OTHER;
-        String why = crossingHold.pass(now, player.getBlockY(), kind);
+        String why = crossingHold.pass(now, feetY, kind);
+        if (underSky) crossingHold.sky(feetY);
         var hunger = player.getHungerManager();
         String saturation = String.format(Locale.ROOT, "%.1f", hunger.getSaturationLevel());
         if (why != null) {

@@ -18,7 +18,7 @@ final class CrossingHold {
 
     private final long stall, idle;
     private long since = -1, idleSince = -1, lastPass = -1, climbing;
-    private int topY;
+    private int topY, skyY = Integer.MIN_VALUE;
 
     CrossingHold(long stall, long idle) {
         this.stall = stall;
@@ -34,7 +34,14 @@ final class CrossingHold {
         idleSince = -1;
         lastPass = -1;
         climbing = 0;
+        skyY = Integer.MIN_VALUE;
     }
+
+    /** Its feet at {@code y} under the open sky in this hold (F-25c6j4): the highest such is where it was up. */
+    void sky(int y) { skyY = Math.max(skyY, y); }
+
+    /** The highest Y it stood at under the open sky in this hold, or {@link Integer#MIN_VALUE} if none yet. */
+    int skyY() { return skyY; }
 
     /** The highest Y its feet reached in this hold. */
     int topY() { return topY; }
