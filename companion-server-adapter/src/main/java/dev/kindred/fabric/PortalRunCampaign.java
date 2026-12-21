@@ -3024,6 +3024,15 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": " + outOfFire.get().label();
             return outOfFire;
         }
+        // At night with only shooters in sight, or mobs that cannot get at it on foot, and no weapon to fight with: down out
+        // of their line before any back-off, cover or fight (F-22c141). In the corpus scene
+        // factions-e40a16seeds-b7b4bec-20261030-echo-43234, at midnight with five dirt and nothing else, defend's back-off,
+        // cover and fight came first turn after turn, the dig-in seldom, and main lost the scene 7 runs in 10.
+        Optional<Task> dugIn = digInBeforeDefend(body);
+        if (dugIn.isPresent()) {
+            progress = stageLabel(stage) + SHELTER_FOR_THE_NIGHT + dugIn.get().label();
+            return dugIn;
+        }
         Optional<Task> defense = defend(body);
         if (defense.isPresent() && retreating && defense.get().label().startsWith("Fight") && !creeperTask(defense.get())
                 && finishable(player) == null) {
@@ -3176,7 +3185,10 @@ final class PortalRunCampaign {
         // learned to shelter early counts the last of the afternoon as night already.
         var here = player.getServerWorld();
         boolean night = night(here);
-        if (!night) nightShelterAt = null;
+        if (!night) {
+            nightShelterAt = null;
+            digInFromY = null;
+        }
         // Woken at night just after a death, its kit lying near and nothing hostile about: back for the kit first, then
         // the night's shelter. The shelter was decided before the walk back, and a night outlasts a drop: in E-40 iteration
         // 24 (#384) 8675309 Sol died at night and, woken, dug in at once (F-25c4di1f1).
@@ -3186,9 +3198,10 @@ final class PortalRunCampaign {
             return kit;
         }
         if (night && !sheltered(player)) {
-            Optional<Task> dig = digDown(body, player.getBlockY() - 3, "Dig in for the night");
+            Optional<Task> dig = digDown(body, player.getBlockY() - 3, NIGHT_DIG_IN);
             if (dig.isPresent()) {
                 nightShelterAt = player.getBlockPos();
+                if (digInFromY == null) digInFromY = player.getBlockY();
                 progress = stageLabel(stage) + SHELTER_FOR_THE_NIGHT + dig.get().label();
                 return dig;
             }
@@ -9656,6 +9669,16 @@ final class PortalRunCampaign {
 
     /** Where it last dug in tonight; cleared by day. */
     private BlockPos nightShelterAt;
+    /** The label of the night's dig-in steps, as {@link #plan} gives them and {@link #stopFor} keeps them (F-22c141). */
+    static final String NIGHT_DIG_IN = "Dig in for the night";
+    /** The feet's height where tonight's dig-in began, or null by day (F-22c141). */
+    private Integer digInFromY;
+    /** How near a creeper stops a night dig-in: its blast (power 3) does harm out to six blocks (F-22c141). */
+    static final double DIG_IN_CREEPER_STOP = 6.0;
+    /** How deep a dig-in must be for a blow just landed no longer to stop it (F-22c141). */
+    static final int DIG_IN_DEEP = 2;
+    /** When its F-22c141 markers last fired (the kept step's, the plan's choice's), so each fires at most once a second. */
+    private long digInKeptAt = Long.MIN_VALUE / 2, digInFirstAt = Long.MIN_VALUE / 2;
 
     /**
      * Dug in for the night, not down in a mine or a cave: within a night shelter's depth of the ground's top over it,
@@ -11011,6 +11034,13 @@ final class PortalRunCampaign {
         // `335da88` the hungry climb went on digging by hand with a zombie on the player, and the zombie killed it (F-25c4dd).
         // A creeper's fuse heard close by, none in sight (E-71f1a): its work stops for the run, as for one it sees.
         if (hissHeard() && creeperAfter(player) == null) return HISS_HEARD_STOP;
+        // The night's dig-in is not stopped for a mob it only sees: going down out of a skeleton's line is its cover from it.
+        // In the corpus scene factions-e40a16seeds-b7b4bec-20261030-echo-43234, at midnight with five dirt and nothing else,
+        // its dig-in was stopped "fight back first" at step after step while skeletons shot from range; the shelter was
+        // never finished, and main lost the scene 7 runs in 10, fighting them with dirt in hand (F-22c141). It still stops
+        // for a mob on foot in reach, a creeper within its blast, and a blow landed in the last second while the dig is
+        // less than two deep.
+        if (running.label().startsWith(NIGHT_DIG_IN + ":") && digInKept(player)) return null;
         return !threats(player).isEmpty() || player.getHealth() >= 6 && creeperAfter(player) != null || onFootInReach(player) != null
                 ? "A hostile mob is attacking; fight back first" : null;
     }
@@ -11127,6 +11157,82 @@ final class PortalRunCampaign {
                                 && (!Threats.ranged(mob) || player.distanceTo(mob) < POINT_BLANK)
                                 && player.distanceTo(mob) < 3.0 && player.canSee(mob), player, "on foot in reach")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+    }
+
+    /**
+     * Whether the night's dig-in under way goes on despite the mobs about (F-22c141): none on foot in reach, no creeper
+     * within {@link #DIG_IN_CREEPER_STOP}, and no blow from a mob on foot in the last 20 ticks unless the dig is
+     * {@link #DIG_IN_DEEP} deep; a shooter's arrow does not stop it at any depth. Kept, it says so, at most once a second.
+     */
+    private boolean digInKept(ServerPlayerEntity player) {
+        if (onFootInReach(player) != null) return false;
+        CreeperEntity creeper = creeperAfter(player);
+        if (creeper != null && player.distanceTo(creeper) <= DIG_IN_CREEPER_STOP) return false;
+        int deep = digInFromY == null ? 0 : digInFromY - player.getBlockY();
+        if (struckByMelee(player) && deep < DIG_IN_DEEP) return false;
+        var seen = threats(player);
+        if (seen.isEmpty() && creeper == null) return true;
+        if (lastTick - digInKeptAt >= 20) {
+            digInKeptAt = lastTick;
+            net.minecraft.entity.LivingEntity mob = seen.isEmpty() ? creeper
+                    : seen.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(creeper);
+            KindredMod.LOGGER.info("{} F-22c141: dig-in kept, {} at {}", player.getName().getString(),
+                    net.minecraft.registry.Registries.ENTITY_TYPE.getId(mob.getType()).getPath(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(mob)));
+        }
+        return true;
+    }
+
+    /** Struck in the last 20 ticks by a mob that is not a shooter (F-22c141). */
+    private static boolean struckByMelee(ServerPlayerEntity player) {
+        var attacker = player.getAttacker();
+        return attacker != null && player.age - player.getLastAttackedTime() <= 20 && !Threats.ranged(attacker);
+    }
+
+    /** Soil a bare hand breaks: what a night's dig-in may go down through with no tool (F-22c141). */
+    private static final java.util.Set<net.minecraft.block.Block> HAND_SOIL = java.util.Set.of(net.minecraft.block.Blocks.DIRT,
+            net.minecraft.block.Blocks.GRASS_BLOCK, net.minecraft.block.Blocks.COARSE_DIRT, net.minecraft.block.Blocks.SAND,
+            net.minecraft.block.Blocks.GRAVEL);
+
+    /**
+     * The night's dig-in, given before {@link #defend} (F-22c141): at night, not sheltered, no sword or axe in the hotbar, a
+     * hostile after it in sight and every one of them a shooter or one with no path on foot to it; no mob on foot in reach,
+     * no creeper within {@link #DIG_IN_CREEPER_STOP}, no blow from a mob on foot in the last 20 ticks; and the two cells
+     * under its feet soil a hand breaks, or ground it holds a tool for, with no liquid at them ({@link #liquidNear}).
+     * Otherwise empty, and defend keeps its place. Given, it says so, at most once a second.
+     */
+    private Optional<Task> digInBeforeDefend(NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        if (!night(world) || sheltered(player) || armed(player)) return Optional.empty();
+        if (onFootInReach(player) != null || struckByMelee(player)) return Optional.empty();
+        CreeperEntity creeper = creeperAfter(player);
+        if (creeper != null && player.distanceTo(creeper) <= DIG_IN_CREEPER_STOP) return Optional.empty();
+        var seen = Threats.in(world, player.getBoundingBox().expand(16, 6, 16),
+                mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity) && player.canSee(mob), player, "dig-in first");
+        if (seen.isEmpty()) return Optional.empty();
+        for (MobEntity mob : seen) {
+            if (Threats.ranged(mob)) continue;
+            var path = mob.getNavigation().findPathTo(player, 1);
+            if (path != null && path.reachesTarget()) return Optional.empty(); // One on foot that can get at it: defend first.
+        }
+        BlockPos feet = player.getBlockPos();
+        for (BlockPos cell : List.of(feet.down(), feet.down(2))) {
+            if (liquidNear(world, cell)) return Optional.empty();
+            if (!HAND_SOIL.contains(world.getBlockState(cell).getBlock()) && !breakableNow(body, cell)) return Optional.empty();
+        }
+        Optional<Task> dig = digDown(body, player.getBlockY() - 3, NIGHT_DIG_IN);
+        if (dig.isEmpty()) return dig;
+        nightShelterAt = player.getBlockPos();
+        if (digInFromY == null) digInFromY = player.getBlockY();
+        if (lastTick - digInFirstAt >= 20) {
+            digInFirstAt = lastTick;
+            MobEntity nearest = seen.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
+            KindredMod.LOGGER.info("{} F-22c141: dig-in before defend: {} at {}", player.getName().getString(),
+                    net.minecraft.registry.Registries.ENTITY_TYPE.getId(nearest.getType()).getPath(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(nearest)));
+        }
+        return dig;
     }
 
     /** A sword or an axe in the hotbar, as {@link #strike} would use. */
