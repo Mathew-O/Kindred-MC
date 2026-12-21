@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3620fa598847958a07550ee9543768b247e16f2b
+          ref: d5eac17c633da0e8a2056787617288a3ef14d27c
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -33,12 +33,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, half: 1}
-          - {side: main, half: 2}
+          - {side: fix, half: 1}
+          - {side: fix, half: 2}
+          - {side: fix, half: 3}
+          - {side: fix, half: 4}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'main' && '3620fa598847958a07550ee9543768b247e16f2b' || '3620fa598847958a07550ee9543768b247e16f2b' }}
+          ref: ${{ matrix.side == 'main' && '3620fa598847958a07550ee9543768b247e16f2b' || 'd5eac17c633da0e8a2056787617288a3ef14d27c' }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
