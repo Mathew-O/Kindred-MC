@@ -116,6 +116,27 @@ class DiggerTest {
         assertEquals(Optional.of("go 0, 1, -1 Up: step up"), digger.climb(body, "Up"));
     }
 
+    /**
+     * F-25c6j2: two cells open in rock it cannot dig, side by side. From the one it walks "to the wall", to the other; from
+     * there, back to the first is refused, and from the first again, back to the second, where it found no step up. On main
+     * it went between them for good (NativeClimbLoopGameTests: 233 to 264 walks a watch, never a block higher).
+     */
+    @Test
+    void aClimbDoesNotGoToTheWallAndBackBetweenTwoCellsItCannotClimbFrom() {
+        var scene = pocket().set(1, 0, 0, Block.AIR).set(1, 1, 0, Block.AIR);
+        var digger = new Digger();
+        var a = new Body(scene, new Cell(0, 0, 0));
+        var b = new Body(scene, new Cell(1, 0, 0));
+        a.pickaxe = false;
+        b.pickaxe = false;
+        Optional<String> first = digger.climb(a, "Up");
+        assertEquals(Optional.of("go 1, 0, 0 Up: to the wall"), first, "over to the far wall: " + first);
+        Optional<String> back = digger.climb(b, "Up");
+        assertFalse(back.isPresent() && back.get().endsWith("to the wall"), "not back to the wall it came from: " + back);
+        Optional<String> again = digger.climb(a, "Up");
+        assertFalse(again.isPresent() && again.get().endsWith("to the wall"), "not over again to the wall it found no step up at: " + again);
+    }
+
     @Test
     void aClimbTurnsFromWaterOverTheStepAndDigsAnotherWay() {
         var scene = pocket().set(0, 2, -1, Block.WATER).set(0, 2, 0, Block.AIR);

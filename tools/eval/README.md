@@ -54,6 +54,12 @@ operator guide.
   scenario says `strategist=on` or `voice=on`, and never writes them to a file. The voice has no switch of its own: it
   speaks only when spoken to, through the strategist, so in a run with no people it is rarely asked. A run that asks
   for either with none configured says so in its result's `build` field.
+  - The voice's and the Chronicle's own daily token caps pass too, by name and under the same rule (F-34h1):
+    `KINDRED_VOICE_DAILY_TOKENS`, `KINDRED_VOICE_PLAYER_DAILY_TOKENS`, `KINDRED_CHRONICLE_DAILY_TOKENS` and
+    `KINDRED_CHRONICLE_PLAYER_DAILY_TOKENS`. Unset, each falls back to the strategist's cap. With
+    `strategist=off` the Chronicle's pages still ask the model once a game day for each player when a provider is
+    set; `KINDRED_CHRONICLE_DAILY_TOKENS=0` keeps them the plain list (the start line says "pages 0 and 0"). Every
+    other `KINDRED_` setting is still left out.
   - The release jar `run.py --ref` builds does not carry the Anthropic SDK, so a run reaches Anthropic's server through
     the compatible route. Give these to the one `run.py` process, on its command line:
     `KINDRED_STRATEGIST=on`, `KINDRED_STRATEGIST_PROVIDER=openai-compatible`,

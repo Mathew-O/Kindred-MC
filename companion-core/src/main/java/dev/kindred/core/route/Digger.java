@@ -119,6 +119,14 @@ public final class Digger {
     /** Where the climb last stepped aside from and to, and when (F-25c4cq). */
     private Cell asideFrom, asideTo;
     private long asideTick;
+    /**
+     * Where the climb last walked "to the wall" from and to, and when; and the last wall it walked to and found no step up
+     * from, and when (F-25c6j2).
+     */
+    private Cell wallFrom, wallTo, deadWall;
+    private long wallTick, deadWallTick;
+    /** When its line for a walk back to the wall refused was last said: at most once a second (F-25c6j2). */
+    private long wallRefusedSaid = Long.MIN_VALUE / 2;
     /** Where a climb last found water over its ceiling every way up, when, and the way it tunnels out (F-25c4ah). */
     private Cell underWaterAt;
     private long underWaterTick;
@@ -968,7 +976,27 @@ public final class Digger {
         // "out from under the water" to 196, 56, -126 and "to the wall" back to 195 some thirty times each a stuck spell,
         // through 12 of them (F-35g).
         if (wall.equals(underWaterAt) && now - underWaterTick < 1200) return Optional.empty();
+        // Nor straight back to the cell its last walk to a wall came from, standing where that walk took it, with no step up
+        // there: between two walls it can dig no stair up from, it went from one to the other and back for good. In F-25c6j1's
+        // sealed chamber (NativeClimbLoopGameTests) Shutin went "to the wall" east and west between the two cells of its
+        // portal's opening 233 to 264 times a watch, never a block higher (F-25c6j2). The same window as the step aside's.
+        // Come to the wall it walked to, nothing climbed from there: that wall is no way up for a while, from anywhere.
+        if (feet.equals(wallTo) && now - wallTick < 1200 && !(feet.equals(deadWall) && now - deadWallTick < 1200)) {
+            deadWall = feet;
+            deadWallTick = now;
+        }
+        if (wall.equals(wallFrom) && feet.equals(wallTo) && now - wallTick < 1200 || wall.equals(deadWall) && now - deadWallTick < 1200) {
+            if (now - wallRefusedSaid >= 20) {
+                wallRefusedSaid = now;
+                body.diagnostic("climb: to the wall from " + feet.x() + ", " + feet.y() + ", " + feet.z() + " back to " + wall.x() + ", "
+                        + wall.y() + ", " + wall.z() + " refused, " + (wall.equals(deadWall) ? "it found no step up there" : "its last to the wall came from there with no step up") + " (F-25c6j2)");
+            }
+            return Optional.empty();
+        }
         heading = toWall;
+        wallFrom = feet;
+        wallTo = wall;
+        wallTick = now;
         return Optional.of(body.go(wall, 0.4, false, label + ": to the wall"));
     }
 
