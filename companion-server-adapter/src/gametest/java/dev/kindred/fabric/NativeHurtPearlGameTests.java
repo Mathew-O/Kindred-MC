@@ -123,6 +123,83 @@ public final class NativeHurtPearlGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * In plain terms: badly hurt in the Nether with nothing to eat, a player after ender pearls goes home through its portal
+     * for food rather than starting, over and over, the enderman fight its own guard breaks off at once.
+     *
+     * Technical: F-25c6k3i, e40c10 606 Echo's case (in the Nether, food 15, nothing to eat). Hurt and unfed in the Nether,
+     * the plan's "Back through the portal for food" (F-25c6i3a) came after FIGHT_ENDERMAN, which was offered whatever its
+     * health: the fight was picked first and broken off "Badly hurt" at once, pass after pass. The criterion, fixed before
+     * any run: over the {@value #WATCH} ticks after its hall, fewer than {@value #CANCELS} fights broken off "Badly hurt",
+     * and alive. STAGED: across on its own End goal through a lit portal (stocked as {@link
+     * NativeStrongholdGameTests#stockedForTheNether} stocks it), then, at the height it came out at, a closed hall of bedrock
+     * ({@link NetherHall#build}, the portal it came out of kept, so its way home stands); its food taken, six rods and an
+     * iron sword handed over, health 2.2, food 15, saturation 0; an enderman five off in the hall with its AI off.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hurtPearlNether", tickLimit = 5000)
+    public void badlyHurtAndUnfedInTheNetherItGoesHomeRatherThanStartTheFightItsGuardBreaksOff(TestContext context) {
+        String name = "Spent";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        java.util.List<String> cancels = new java.util.concurrent.CopyOnWriteArrayList<>();
+        watchCancels(context, name, cancels);
+        int[] ticks = {-1};
+        boolean[] home = {false};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    NativeStrongholdGameTests.litPortal(context);
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    BlockPos start = context.getAbsolutePos(new BlockPos(3, 2, 7));
+                    player.refreshPositionAndAngles(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 180, 0);
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().getServerWorld().getRegistryKey() == net.minecraft.world.World.NETHER,
+                        "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    var nether = player.getServerWorld();
+                    BlockPos feet = NetherHall.build(context, player, 6, 6, 1, Blocks.BEDROCK.getDefaultState(), null, true).toImmutable();
+                    var enderman = EntityType.ENDERMAN.create(nether);
+                    context.assertTrue(enderman != null, "An enderman");
+                    enderman.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 5.5, 180, 0);
+                    enderman.setAiDisabled(true);
+                    enderman.setPersistent();
+                    nether.spawnEntity(enderman);
+                    var inventory = player.getInventory();
+                    for (int slot = 0; slot < inventory.size(); slot++) if (inventory.getStack(slot).getComponents()
+                            .contains(net.minecraft.component.DataComponentTypes.FOOD)) inventory.setStack(slot, ItemStack.EMPTY);
+                    inventory.setStack(0, new ItemStack(Items.IRON_SWORD));
+                    inventory.insertStack(new ItemStack(Items.BLAZE_ROD, 6));
+                    player.setHealth(2.2f);
+                    player.getHungerManager().setFoodLevel(15);
+                    player.getHungerManager().setSaturationLevel(0);
+                    ticks[0] = 0;
+                    context.runAtEveryTick(() -> {
+                        var pl = f.player();
+                        if (pl == null || ticks[0] < 0 || ticks[0] > WATCH) return;
+                        ticks[0]++;
+                        if (pl.getServerWorld().getRegistryKey() == net.minecraft.world.World.OVERWORLD) home[0] = true;
+                    });
+                })
+                .createAndAdd(() -> context.assertTrue(ticks[0] > WATCH, "Watching: " + ticks[0] + " of " + WATCH + " ticks"))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    KindredMod.LOGGER.info("Hurt pearl ({}): over {} ticks, {} fight(s) broken off badly hurt, home {}, health {} - {}", name, WATCH,
+                            cancels.size(), home[0], player == null ? "gone" : String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                            f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                    context.assertTrue(player != null && player.isAlive(), "Alive");
+                    context.assertTrue(cancels.size() < CANCELS, "Fewer than " + CANCELS + " fights broken off badly hurt: " + cancels.size());
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     /** A 4x5 obsidian frame along Z from {@code frame}, its portal lit. */
     private static void litFrame(net.minecraft.server.world.ServerWorld world, BlockPos frame) {
         for (int a = 0; a <= 3; a++) {
