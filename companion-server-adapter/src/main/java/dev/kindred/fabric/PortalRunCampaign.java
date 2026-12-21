@@ -5601,6 +5601,10 @@ final class PortalRunCampaign {
     private long wayUpPassNanos;
     private final long[] wayUpCosts = new long[512];
     private int wayUpPasses;
+    /** F-25c6q5: where this stone gather began (its feet's Y), in which world, and when it last gathered. */
+    private Integer gatherStartY;
+    private String gatherStartWorld;
+    private long gatherLastTick = Long.MIN_VALUE / 2;
     /** While the trip's stone gather runs: the way-up filter, for the cover it would clear as well (F-25c6q5). */
     private Predicate<BlockPos> wayUpCover;
 
@@ -5612,7 +5616,19 @@ final class PortalRunCampaign {
      */
     private Optional<Task> gatherStone(NativePlayerBody body, int radius) {
         var player = body.entity();
-        Predicate<BlockPos> keeps = keepsWayUp(player);
+        // Where this gather began, in its own memory (not the world's heightmap, which in an open pit it dug is the pit's
+        // floor): set when a gather starts afresh (none for ten seconds, or another world), raised to any higher stand it
+        // gathers from.
+        String worldKey = player.getServerWorld().getRegistryKey().getValue().toString();
+        int feetY = player.getBlockY();
+        if (gatherStartY == null || lastTick - gatherLastTick > 200 || !worldKey.equals(gatherStartWorld)) {
+            gatherStartY = feetY;
+            gatherStartWorld = worldKey;
+        } else if (feetY > gatherStartY) {
+            gatherStartY = feetY;
+        }
+        gatherLastTick = lastTick;
+        Predicate<BlockPos> keeps = keepsWayUp(player, feetY < gatherStartY);
         wayUpCover = keeps;
         try {
             return gather(body, WorldKnowledge.Kind.STONE, radius, "stone", keeps);
@@ -5628,19 +5644,22 @@ final class PortalRunCampaign {
      * nothing it mines opens the floor under it; it goes down only by its own staircase ({@code digDown}), and what it takes
      * is level with its feet and head, the stair left its way up ({@link dev.kindred.core.survival.StairMining}).
      */
-    private Predicate<BlockPos> keepsWayUp(ServerPlayerEntity player) {
+    private Predicate<BlockPos> keepsWayUp(ServerPlayerEntity player, boolean belowStart) {
         var world = player.getServerWorld();
         int feetY = player.getBlockY();
         return pos -> {
             long start = System.nanoTime();
             boolean stepOver = open(world, pos.up()) && open(world, pos.up(2));
-            boolean takes = dev.kindred.core.survival.StairMining.takes(pos.getY(), feetY, stepOver);
+            // One below its feet: with it gone, a stand (rock under it) with its two cells over it open, to step back up.
+            boolean stepOut = pos.getY() == feetY - 1 && stepOver && world.getBlockState(pos.down()).blocksMovement();
+            boolean takes = dev.kindred.core.survival.StairMining.takes(pos.getY(), feetY, stepOver, belowStart, stepOut);
             wayUpPassNanos += System.nanoTime() - start;
             long now = world.getTime();
             if (!takes && now - wayUpSaid >= 20) {
                 wayUpSaid = now;
                 KindredMod.LOGGER.info("{} F-25c6q5: not breaking {}: {} its feet at {}; down only by its stair", player.getName().getString(),
-                        pos.toShortString(), pos.getY() < feetY ? "below" : "a step's floor level with", player.getBlockPos().toShortString());
+                        pos.toShortString(), pos.getY() < feetY ? "below" : "below where its gather began, a step's floor level with or over",
+                        player.getBlockPos().toShortString());
             }
             return takes;
         };
