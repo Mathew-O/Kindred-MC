@@ -11294,7 +11294,7 @@ final class PortalRunCampaign {
         BlockPos feet = player.getBlockPos();
         if (!underground(player)) {
             holedUpSince = -1;
-            return Optional.empty();
+            return pitInTheOpen(body);
         }
         // Hurt with nothing to eat and too hungry to heal, waiting heals nothing: by day it climbs out for food instead
         // (live run 70 waited behind its wall for sixteen minutes at four health); and no wait lasts for ever.
@@ -11389,6 +11389,92 @@ final class PortalRunCampaign {
             return Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Hole up: recover behind the wall"));
         }
         return Optional.empty();
+    }
+
+    /**
+     * Woken with nothing at night in the open, a mob coming but none in reach (F-25c4di1h): it holes up in its own column,
+     * three down by hand and its own dug block over its head, as a player with nothing does. Its night's dig-in, a staircase,
+     * was cut by the first mob after it before any was in reach ("fight back first"), and the back-off took it out of what
+     * it had dug: in e40c10's consoles 606 Sol, woken so twice, was dead within 72 s and then 27 s. Its steps are hole-up
+     * steps, which a mob not yet in reach does not stop. Only in the Overworld at night, under the sky, on soft ground that
+     * gives dirt, with no weapon, no armour and no block; once begun it goes on to the cap, and it gives up if it is put out
+     * of its column or takes too long. Otherwise nothing changes.
+     */
+    private Optional<Task> pitInTheOpen(NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        if (world.getRegistryKey() != net.minecraft.world.World.OVERWORLD || !night(world)) {
+            pitTop = null;
+            return Optional.empty();
+        }
+        if (pitTop != null) {
+            int depth = pitTop.getY() - feet.getY();
+            boolean inColumn = feet.getX() == pitTop.getX() && feet.getZ() == pitTop.getZ() && depth >= 0 && depth <= PIT_DEPTH;
+            if (!inColumn || lastTick - pitSince > PIT_LIMIT) {
+                KindredMod.LOGGER.info("{} gives up its pit at {}: {} (F-25c4di1h)", player.getName().getString(), pitTop.toShortString(),
+                        inColumn ? "too long" : "out of its column at " + feet.toShortString());
+                pitTop = null;
+                pitGivenUpUntil = lastTick + PIT_LIMIT;
+                return Optional.empty();
+            }
+        }
+        if (pitTop == null) {
+            if (lastTick < pitGivenUpUntil || !bareHanded(player) || wayBlockSlot(player.getInventory()) >= 0) return Optional.empty();
+            if (!player.isOnGround() || !world.getFluidState(feet).isEmpty() || !world.isSkyVisible(feet.up())) return Optional.empty();
+            if (!hostileAfterWithin(player, 16) || onFootInReach(player) != null) return Optional.empty();
+            for (int d = 1; d <= PIT_DEPTH; d++) {
+                BlockPos cell = feet.down(d);
+                if (!PIT_GROUND.contains(world.getBlockState(cell).getBlock()) || liquidNear(world, cell) || blocked(cell) || !mayWork(player, cell)) {
+                    return Optional.empty();
+                }
+            }
+            if (passable(world, feet.down(PIT_DEPTH + 1))) return Optional.empty();
+            pitTop = feet.toImmutable();
+            pitSince = lastTick;
+            KindredMod.LOGGER.info("F-25c4di1h: {} woken with nothing in the open, a mob coming: holes up in its own column at {}",
+                    player.getName().getString(), feet.toShortString());
+        }
+        int depth = pitTop.getY() - feet.getY();
+        if (depth < PIT_DEPTH) {
+            if (!player.isOnGround()) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Hole up: down into its pit"));
+            BlockPos below = feet.down();
+            return Optional.of(new Task("native_break", coords(below, Map.of("collect", "true", "underfoot", "true")),
+                    "Hole up: dig down at " + below.toShortString()));
+        }
+        BlockPos cap = feet.up(2);
+        if (!passable(world, cap)) return Optional.empty(); // Capped: the night's own shelter from here.
+        Optional<Task> place = placeBlock(body, cap, "Hole up: cap its pit at " + cap.toShortString());
+        // Its dug block not picked up yet: a moment for it to come to hand.
+        return place.isPresent() ? place : Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Hole up: wait for its block"));
+    }
+
+    /** How deep its pit in the open goes: the cap's cell, the ground's top, then has ground on every side to set it against. */
+    static final int PIT_DEPTH = 3;
+    /** How long a pit in the open may take before it is given up, and how long after that none is begun. */
+    static final long PIT_LIMIT = 400;
+    /** Ground a hand digs quickly and that gives a block to cap the pit with (dirt, or coarse dirt). */
+    private static final Set<net.minecraft.block.Block> PIT_GROUND = Set.of(net.minecraft.block.Blocks.GRASS_BLOCK, net.minecraft.block.Blocks.DIRT,
+            net.minecraft.block.Blocks.COARSE_DIRT, net.minecraft.block.Blocks.PODZOL, net.minecraft.block.Blocks.MYCELIUM);
+    /** Where its pit in the open began (its feet then); null when it has none. */
+    private BlockPos pitTop;
+    private long pitSince, pitGivenUpUntil = Long.MIN_VALUE;
+
+    /** No sword or axe carried, and no armour worn. */
+    private static boolean bareHanded(ServerPlayerEntity player) {
+        if (player.getArmor() > 0) return false;
+        var inventory = player.getInventory();
+        for (int s = 0; s < inventory.size(); s++) {
+            var stack = inventory.getStack(s);
+            if (stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)) return false;
+        }
+        return true;
+    }
+
+    /** A hostile, on foot or a shooter, after the player within {@code range} blocks. */
+    private static boolean hostileAfterWithin(ServerPlayerEntity player, double range) {
+        return !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 4, range),
+                mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "after it").isEmpty();
     }
 
     /** How long it waits walled in with what it is no match for still about, before it digs away from it. */
