@@ -78,7 +78,7 @@ class RimTest {
         // A quarry three by three with one cell dug a block deeper: a step down counts as a way off (conservative).
         Rim.Ground holed = new Rim.Ground() {
             private final Dug q = new Dug(0).area(-1, -1, 1, 1);
-            @Override public boolean wall(int x, int y, int z) { return x == 1 && z == 1 ? y < -1 : q.wall(x, y, z); // dug a block deeper: air from y -1 up }
+            @Override public boolean wall(int x, int y, int z) { return x == 1 && z == 1 ? y < -1 : q.wall(x, y, z); } // dug a block deeper: air from y -1 up
             @Override public boolean stand(int x, int y, int z) { return x == 1 && z == 1 ? y == -1 : q.stand(x, y, z); }
         };
         assertFalse(rim(holed, 0, 0, 0), "a hole one deep in its floor: a step down, read as a way off");
