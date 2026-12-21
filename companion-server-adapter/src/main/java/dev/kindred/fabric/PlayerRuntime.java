@@ -1513,7 +1513,7 @@ final class PlayerRuntime {
         halt(entry, Actor.console(), reason);
         // A body taken out of the game leaves its match as any player who leaves does.
         if (entry.nativeBody != null && entry.nativeBody.entity() != null) matches.departed(entry.nativeBody.entity().getUuid()).ifPresent(this::announce);
-        if (entry.nativeBody != null) entry.nativeBody.disconnect();
+        if (entry.nativeBody != null) entry.nativeBody.disconnect("detached: " + reason);
         socials.discard(entry.data.id());
         entry.data = entry.snapshot();
         entry.nativeBody = null;
@@ -1964,7 +1964,6 @@ final class PlayerRuntime {
         return nativeTask(source, id, "native_throw_eye", Map.of("slot", String.valueOf(hotbarSlot), "yaw", String.valueOf(yaw)));
     }
 
-    /** The native player's running or last skill, by identity, and its runner's state, for fixtures: {@code [identity, state]}. */
     /** Test-only: the skill a native player's runner is running now, or "" (F-25c4dh9's fixture). */
     String nativeSkillForTest(UUID id) {
         requireThread();
@@ -1972,6 +1971,7 @@ final class PlayerRuntime {
         return entry == null || entry.runner == null || entry.skillId == null ? "" : entry.skillId;
     }
 
+    /** The native player's running or last skill, by identity, and its runner's state, for fixtures: {@code [identity, state]}. */
     String[] nativeTaskForTest(UUID id) {
         requireThread();
         Entry entry = entries.get(id);
@@ -17218,7 +17218,7 @@ final class PlayerRuntime {
             entry.pendingConnection = null;
             entry.nativePending = false;
             if (entry.arbiter != null) halt(entry, Actor.console(), "Server stopped; manual resume required.");
-            if (entry.nativeBody != null) entry.nativeBody.disconnect();
+            if (entry.nativeBody != null) entry.nativeBody.disconnect("its runtime stopping");
             closeNativeActivity(entry);
             closeNativeAction(entry);
             ++entry.generation;
