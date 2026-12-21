@@ -322,7 +322,8 @@
       "dev.kindred.fabric.NativeStrongholdRoomSeenGameTests",
       "dev.kindred.fabric.NativeRetreatHeadwayGameTests",
       "dev.kindred.fabric.NativeNetherLavaExploreGameTests",
-      "dev.kindred.fabric.NativeBlazeHurtGameTests"
+      "dev.kindred.fabric.NativeBlazeHurtGameTests",
+      "dev.kindred.fabric.NativeBlazeWithdrawGameTests"
     ]
   },
   "depends": {

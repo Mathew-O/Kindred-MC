@@ -167,7 +167,7 @@ public final class NativeBlazeHurtGameTests implements FabricGameTest {
     }
 
     /** The player's fight, goal, rescue and death lines and the stuck spells, as logged. */
-    private static List<String> watch(TestContext context, String name) {
+    static List<String> watch(TestContext context, String name) {
         List<String> lines = new CopyOnWriteArrayList<>();
         var appender = new AbstractAppender("blazeHurt-" + name, null, null, true, Property.EMPTY_ARRAY) {
             @Override public void append(LogEvent event) {
