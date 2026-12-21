@@ -114,7 +114,7 @@ public record MarketTable(Map<String, Root> roots, Map<String, As> as, Map<Strin
         return slash < 0 ? Double.parseDouble(text) : Double.parseDouble(text.substring(0, slash)) / Double.parseDouble(text.substring(slash + 1));
     }
 
-    public static String id(String item) { return item.indexOf(':') >= 0 ? item : "minecraft:" + item; }
+    public static String id(String item) { return item.indexOf(':') >= 0 ? item : dev.kindred.core.VanillaIds.NAMESPACE + item; }
 
     /** The same table with {@code root} set, as an operator sets a baseline. */
     public MarketTable with(Root root) {
