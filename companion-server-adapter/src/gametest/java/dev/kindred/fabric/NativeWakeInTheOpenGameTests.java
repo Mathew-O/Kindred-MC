@@ -105,8 +105,9 @@ public final class NativeWakeInTheOpenGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     long alive = mobs.stream().filter(HostileEntity::isAlive).count();
-                    KindredMod.LOGGER.info("Woken in the open: alive {} ticks after the mobs came, at {}, health {}, {} of 3 mobs alive",
-                            ALIVE_FOR, woken[0].getBlockPos().toShortString(), Math.round(woken[0].getHealth()), alive);
+                    KindredMod.LOGGER.info("Woken in the open: alive {} ticks after the mobs came, at {}, health {}, {} of 3 mobs alive (tick {})",
+                            ALIVE_FOR, woken[0].getBlockPos().toShortString(), Math.round(woken[0].getHealth()), alive,
+                            context.getWorld().getServer().getTicks());
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))

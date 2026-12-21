@@ -11409,18 +11409,20 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         if (world.getRegistryKey() != net.minecraft.world.World.OVERWORLD || !night(world)) {
-            if (pitTop != null) KindredMod.LOGGER.info("F-25c4di1h: {} ends its hole-up at {}: day", player.getName().getString(), feet.toShortString());
+            if (pitTop != null) KindredMod.LOGGER.info("F-25c4di1h: {} ends its hole-up at {}: day, after {} ticks (tick {})", player.getName().getString(),
+                    feet.toShortString(), lastTick - pitSince, lastTick);
             pitTop = null;
-            pitEnded = null;
+            shelterLeft(player, "day");
             return Optional.empty();
         }
         // Its hole-up ends once no hostile has been seen within 16 for a while, by sight only (the lead's ruling): its pit
         // is left to the plan, which by day climbs out through its own block and at night keeps to its shelter as before.
         if (pitTop != null && hostileSeenWithin(player, 16)) pitSeen = lastTick;
         if (pitTop != null && lastTick - pitSeen > PIT_UNSEEN) {
-            KindredMod.LOGGER.info("F-25c4di1h: {} ends its hole-up at {}: no hostile seen within 16 for {} ticks", player.getName().getString(),
-                    feet.toShortString(), PIT_UNSEEN);
+            KindredMod.LOGGER.info("F-25c4di1h: {} ends its hole-up at {}: no hostile seen within 16 for {} ticks, after {} ticks (tick {})",
+                    player.getName().getString(), feet.toShortString(), PIT_UNSEEN, lastTick - pitSince, lastTick);
             pitEnded = pitTop;
+            pitEndedAt = lastTick;
             pitTop = null;
             pitGivenUpUntil = lastTick + PIT_LIMIT;
             return Optional.empty();
@@ -11442,8 +11444,8 @@ final class PortalRunCampaign {
             pitTop = feet.toImmutable();
             pitSince = lastTick;
             pitSeen = lastTick;
-            KindredMod.LOGGER.info("F-25c4di1h: {} woken with nothing in the open, a mob coming: holes up in its own column at {}",
-                    player.getName().getString(), feet.toShortString());
+            KindredMod.LOGGER.info("F-25c4di1h: {} woken with nothing in the open, a mob coming: holes up in its own column at {} (tick {})",
+                    player.getName().getString(), feet.toShortString(), lastTick);
         }
         // A mob in reach before it is two down, or one in its pit's top: fought or backed off from as before, the pit taken
         // up again after.
@@ -11514,15 +11516,24 @@ final class PortalRunCampaign {
         return !passable(world, feet.down(PIT_DEPTH + 1));
     }
 
-    /** Where its last hole-up in the open ended, tonight; null when none. */
+    /** Where its last hole-up in the open ended, tonight, and when; null when none. */
     private BlockPos pitEnded;
+    private long pitEndedAt;
+
+    /** Its pit's night shelter, after its hole-up there ended, left or ended (log only: the ticks spent in it, the lead's measure). */
+    private void shelterLeft(ServerPlayerEntity player, String why) {
+        if (pitEnded == null) return;
+        KindredMod.LOGGER.info("F-25c4di1h: {} leaves its pit's shelter at {}: {}, after {} ticks in it (tick {})", player.getName().getString(),
+                pitEnded.toShortString(), why, lastTick - pitEndedAt, lastTick);
+        pitEnded = null;
+    }
 
     /** In the column of a pit whose hole-up ended tonight, with no hostile seen within 16. */
     private boolean inEndedPit(ServerPlayerEntity player) {
         if (pitEnded == null) return false;
         BlockPos feet = player.getBlockPos();
         if (!night(player.getServerWorld()) || feet.getX() != pitEnded.getX() || feet.getZ() != pitEnded.getZ()) {
-            pitEnded = null;
+            shelterLeft(player, night(player.getServerWorld()) ? "out of its column at " + feet.toShortString() : "day");
             return false;
         }
         return !hostileSeenWithin(player, 16);
