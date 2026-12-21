@@ -381,7 +381,8 @@ final class FollowUps {
             case "WOOL" -> !ashore ? Optional.empty() : campaign.huntFor(player, net.minecraft.entity.passive.SheepEntity.class, "sheep for wool",
                             campaign.bedUrgent() ? 40 : 24)
                     .or(() -> due ? shared(PortalRunPlanner.Action.SEEK_FOOD, count, why, p, body, policy) : Optional.empty());
-            case "BLOCKS" -> ashore ? shared(PortalRunPlanner.Action.GATHER_STONE, count, why, p, body, policy) : Optional.empty();
+            // Not by hand (F-25c6q): stone dug without a pickaxe drops nothing, so with none held the blocks wait for one.
+            case "BLOCKS" -> ashore && p.pickaxeTier() > 0 ? shared(PortalRunPlanner.Action.GATHER_STONE, count, why, p, body, policy) : Optional.empty();
             case "FOOD" -> ashore ? shared(PortalRunPlanner.Action.HUNT, count, why, p, body, policy)
                     .or(() -> shared(PortalRunPlanner.Action.SEEK_FOOD, count, why, p, body, policy)) : Optional.empty();
             // Nuggets made up into ingots first, then the ore: any pickaxe mines it, two to six nuggets a block.
