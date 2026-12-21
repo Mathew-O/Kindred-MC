@@ -3415,11 +3415,10 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": nothing to do before daylight - " + wait.get().label();
             return wait;
         }
-        // Underground with every way on refused (liquid below, holes all round): climb a step and look again. So too below
-        // its own rim (F-25c6q2): a pit or stair it dug, open to the sky, walled at head height on three sides; there it
-        // is not "underground", and with every walk out refused it waited at the bottom.
-        boolean rim = !underground(player) && dev.kindred.core.route.Rim.belowOwnRim(player.getServerWorld().getDimension().hasSkyLight(),
-                player.getServerWorld().isSkyVisible(player.getBlockPos().up()), rimSides(player, 3));
+        // Underground with every way on refused (liquid below, holes all round): climb a step and look again. So too enclosed
+        // below its own rim (F-25c6q2): a pit, quarry or stair it dug, open to the sky, its floor walled all round at head
+        // height; there it is not "underground", and with every walk out refused it waited at the bottom.
+        boolean rim = !underground(player) && enclosedBelowRim(player);
         if (underground(player) || rim) {
             Optional<Task> up = climb(body, "Climb to find another way");
             if (up.isPresent()) {
@@ -5488,6 +5487,29 @@ final class PortalRunCampaign {
                 feet.toShortString(), path.nodes().size(), path.expanded(), end.toShortString(), path.complete() ? "" : ", incomplete",
                 anchor.toShortString(), down ? "climbs on" : "looks");
         return down;
+    }
+
+    /**
+     * On a floor enclosed below its rim (F-25c6q2, {@link dev.kindred.core.route.Rim}): open sky over its head, and the floor
+     * at its feet's level, filled out to nine by nine, walled all round at head height with no step up or down off it. Read
+     * only when the goal's last resort is reached, never each tick: at most 81 cells and the blocks round them.
+     */
+    private static boolean enclosedBelowRim(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        return dev.kindred.core.route.Rim.enclosedBelowRim(world.getDimension().hasSkyLight(), world.isSkyVisible(feet.up()),
+                NativeNavigator.cell(feet), new dev.kindred.core.route.Rim.Ground() {
+                    private boolean solid(int x, int y, int z) {
+                        BlockState state = world.getBlockState(new BlockPos(x, y, z));
+                        return state.blocksMovement() && !state.isIn(BlockTags.LEAVES);
+                    }
+                    private boolean clear(int x, int y, int z) {
+                        BlockState state = world.getBlockState(new BlockPos(x, y, z));
+                        return !state.blocksMovement() && state.getFluidState().isEmpty();
+                    }
+                    @Override public boolean wall(int x, int y, int z) { return solid(x, y, z); }
+                    @Override public boolean stand(int x, int y, int z) { return solid(x, y - 1, z) && clear(x, y, z) && clear(x, y + 1, z); }
+                });
     }
 
     static boolean underground(ServerPlayerEntity player) {
