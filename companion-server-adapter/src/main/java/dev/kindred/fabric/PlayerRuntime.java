@@ -1965,6 +1965,13 @@ final class PlayerRuntime {
     }
 
     /** The native player's running or last skill, by identity, and its runner's state, for fixtures: {@code [identity, state]}. */
+    /** Test-only: the skill a native player's runner is running now, or "" (F-25c4dh9's fixture). */
+    String nativeSkillForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        return entry == null || entry.runner == null || entry.skillId == null ? "" : entry.skillId;
+    }
+
     String[] nativeTaskForTest(UUID id) {
         requireThread();
         Entry entry = entries.get(id);
@@ -3150,6 +3157,11 @@ final class PlayerRuntime {
         return player.isTouchingWater() && !player.isOnGround() && player.getServerWorld().getFluidState(below).isIn(FluidTags.WATER);
     }
 
+    /** How long no tactical step back is offered after one got nowhere (F-25c4dh9): the rested gate's own 5 s. */
+    static final int TACTICAL_RETREAT_HOLD_TICKS = 100;
+    /** How long the side a step back got nowhere on, and its opposite, are set aside while it stays there (F-25c4dh9). */
+    static final int RETREAT_ASIDE_TICKS = 600;
+
     static String findBestEscapeDirection(ServerPlayerEntity player, Vec3d threatPos) {
         return findBestEscapeDirection(player, threatPos, 0);
     }
@@ -3160,6 +3172,11 @@ final class PlayerRuntime {
      * as well as the distance (E-39i, {@link dev.kindred.core.tactics.BlastExposure}), the farther where two are alike.
      */
     static String findBestEscapeDirection(ServerPlayerEntity player, Vec3d threatPos, double power) {
+        return findBestEscapeDirection(player, threatPos, power, java.util.Set.of());
+    }
+
+    /** As {@link #findBestEscapeDirection(ServerPlayerEntity, Vec3d, double)}, never one of {@code aside} (F-25c4dh9). */
+    static String findBestEscapeDirection(ServerPlayerEntity player, Vec3d threatPos, double power, java.util.Set<String> aside) {
         var world = player.getServerWorld();
         BlockPos feetPos = player.getBlockPos();
         String[] dirs = new String[]{"north", "south", "east", "west"};
@@ -3168,6 +3185,7 @@ final class PlayerRuntime {
         double maxDistSq = -1.0;
 
         for (int d = 0; d < 4; d++) {
+            if (aside.contains(dirs[d])) continue;
             BlockPos targetFeet = adj[d];
             BlockPos targetGround = targetFeet.down();
             if (!world.isChunkLoaded(targetFeet) || !world.isInBuildLimit(targetFeet.up()) || !world.getWorldBorder().contains(targetFeet)) continue;
@@ -4227,10 +4245,15 @@ final class PlayerRuntime {
                                 "slot", String.valueOf(weaponSlot))));
                     }
                 } else if (seq.containsStep(dev.kindred.core.tactics.ActionStep.RETREAT_TO_SAFE_CORRIDOR)) {
-                    String escapeDir = findBestEscapeDirection(player, null);
+                    // Not the side a step back from here got nowhere on, nor the side opposite it (F-25c4dh9).
+                    boolean asideHere = server.getTicks() < entry.retreatAsideUntil && entry.retreatAsideFrom != null
+                            && entry.retreatAsideFrom.getManhattanDistance(player.getBlockPos()) <= 1;
+                    String escapeDir = findBestEscapeDirection(player, null, 0, asideHere ? entry.retreatAside : java.util.Set.of());
                     // One step back, then reassess: retreating again at once from a mob that is not pressing in
                     // walks the player away forever. Only fresh damage justifies another step straight away.
                     boolean rested = server.getTicks() - entry.lastTacticalRetreatTick >= 100 || player.hurtTime > 0;
+                    // One that got nowhere is not sent again at once, that side or another, however it is hit (F-25c4dh9).
+                    rested &= server.getTicks() >= entry.tacticalRetreatHeldUntil;
                     if (escapeDir != null && rested) {
                         UUID taskId = UUID.nameUUIDFromBytes(("tactical_retreat:" + entry.data.id() + ":" + escapeDir).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                         var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 94.0,
@@ -9117,6 +9140,24 @@ final class PlayerRuntime {
             KindredMod.LOGGER.debug("{} {} lost authority: lifecycle={} stop={} intent={} task={} lease={}", entry.data.displayName(),
                     entry.skillId, snapshot.lifecycle(), snapshot.stopLatched(), snapshot.intentRevision(), snapshot.taskRevision(),
                     entry.runner.lease().map(l -> l.intentRevision() + "/" + l.taskRevision()).orElse("none"));
+        }
+        // A step back that got nowhere (F-25c4dh9): none again for a while, in that direction or the one opposite.
+        if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.tacticalRetreatTaskId)
+                && entry.runner.reason().filter(r -> r.startsWith("Retreat no headway") || r.startsWith("Retreat left its level")).isPresent()) {
+            entry.tacticalRetreatHeldUntil = server.getTicks() + TACTICAL_RETREAT_HOLD_TICKS;
+            String side = entry.skillArgs == null ? null : entry.skillArgs.get("direction");
+            var feet = entry.nativeBody == null || entry.nativeBody.entity() == null ? null : entry.nativeBody.entity().getBlockPos();
+            if (side != null && feet != null) {
+                if (entry.retreatAsideFrom == null || entry.retreatAsideFrom.getManhattanDistance(feet) > 1
+                        || server.getTicks() >= entry.retreatAsideUntil) entry.retreatAside.clear();
+                entry.retreatAside.add(side);
+                String opposite = switch (side) { case "north" -> "south"; case "south" -> "north"; case "east" -> "west"; case "west" -> "east"; default -> side; };
+                entry.retreatAside.add(opposite);
+                entry.retreatAsideFrom = feet;
+                entry.retreatAsideUntil = server.getTicks() + RETREAT_ASIDE_TICKS;
+            }
+            KindredMod.LOGGER.info("{} steps back no more for {} ticks, to tick {}, nor {} from here: {}", entry.data.displayName(), TACTICAL_RETREAT_HOLD_TICKS,
+                    entry.tacticalRetreatHeldUntil, entry.retreatAside, entry.runner.reason().orElse(""));
         }
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.waterEscapeTaskId)) {
             entry.waterEscapeRetryTick = server.getTicks() + 200; // That shore is out of reach; try again in a while.
@@ -17204,7 +17245,8 @@ final class PlayerRuntime {
      * What a run's observer reads of a player once a second (F-26): the stuck spells its goal has had and the latest's
      * level, where it stands, its End leg's stage, and the model tokens it has used today; empty with no such player.
      */
-    record RunState(int stuckSpells, int stuckLevel, net.minecraft.util.math.BlockPos at, String endStage, long modelTokens, List<String> rescues) { }
+    record RunState(int stuckSpells, int stuckLevel, net.minecraft.util.math.BlockPos at, String endStage, long modelTokens, List<String> rescues,
+                    long legLatchedTicks) { }
 
     Optional<RunState> runState(String name) {
         requireThread();
@@ -17214,7 +17256,7 @@ final class PlayerRuntime {
             long tokens = strategist.map(bridge -> bridge.tokensToday(entry.data.id())).orElse(0L);
             return Optional.of(new RunState(campaign == null ? 0 : campaign.stuckSpells(), campaign == null ? 0 : campaign.stuckLevel(),
                     entry.nativeBody.entity().getBlockPos().toImmutable(), campaign == null ? "" : String.valueOf(campaign.stronghold().stage()), tokens,
-                    campaign == null ? List.of() : campaign.rescues()));
+                    campaign == null ? List.of() : campaign.rescues(), campaign == null ? 0 : campaign.legLatchedTicks()));
         }
         return Optional.empty();
     }
@@ -17730,6 +17772,8 @@ final class PlayerRuntime {
     /** A player joining the server is told the world's mode and its rules, where one is chosen. */
     void playerJoined(ServerPlayerEntity player) {
         requireThread();
+        // A sale held for reconciliation while it was away is told first (M-06g4).
+        if (ready && market != null) market.playerJoined(player);
         // A person's builder hold at its join (M-06k3); an AI player's is restored as its body connects.
         if (ready && running && entryForPlayer(player.getUuid()) == null) restoreHoldOnJoin(player);
         if (!ready || worldMode == null || entryForPlayer(player.getUuid()) != null) return;
@@ -20569,6 +20613,12 @@ final class PlayerRuntime {
         private boolean endPortalAnnounced, dragonAnnounced;
         private UUID tacticalRetreatTaskId;
         private long lastTacticalRetreatTick = Long.MIN_VALUE / 2;
+        /** Until when no tactical step back is offered, one having got nowhere (F-25c4dh9). */
+        private long tacticalRetreatHeldUntil = Long.MIN_VALUE / 2;
+        /** The sides a tactical step back from {@link #retreatAsideFrom} is not taken, and until when (F-25c4dh9). */
+        private final java.util.Set<String> retreatAside = new java.util.TreeSet<>();
+        private BlockPos retreatAsideFrom;
+        private long retreatAsideUntil = Long.MIN_VALUE / 2;
         private UUID barricadeTaskId;
         private long lastBarricadeTick = Long.MIN_VALUE / 2;
         private boolean nativePending;

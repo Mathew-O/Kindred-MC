@@ -270,17 +270,26 @@ final class MarketDesk {
                 events.addAll(sale);
                 coins = Coins.INSTANCE.apply(coins, sale.get(1));
             }
-            recorder.record(events, () -> done.accept("Sold for " + Coins.show(cents) + " coins"), failure -> {
-                // Nothing was paid: the stacks go back where they were, and the file is written again with them.
+            recordCoins(events, () -> done.accept("Sold for " + Coins.show(cents) + " coins"), failure -> {
                 var back = server.getPlayerManager().getPlayer(seller);
+                if (back == null) {
+                    // The seller has left: its file holds the sale's stacks gone and no coins. Nothing is handed back or made
+                    // again here; the sale is held for an operator to reconcile, as a file that could not be written is
+                    // (M-06g4), and the seller told so when it is next on, never that the items are back.
+                    uncertain(seller, intent, world, "the sale's coins could not be written after the seller left", taken.values(), cents);
+                    String held = "Your sale could not be finished: its coins could not be written after you left. It is held for an operator to reconcile; nothing was paid and the items are not back yet.";
+                    toldOnReturn.computeIfAbsent(seller, k -> new ArrayList<>()).add(held);
+                    done.accept("The sale is held for reconciliation; it is on the record and in the server log for an operator");
+                    return;
+                }
+                // Nothing was paid: the stacks go back where they were, and the file is written again with them.
                 EvalItemSources.enter(back);
                 for (var e : taken.entrySet()) {
-                    if (back != null && back.getInventory().getStack(e.getKey()).isEmpty()) back.getInventory().setStack(e.getKey(), e.getValue());
-                    else if (back != null) back.getInventory().offerOrDrop(e.getValue());
-                    else KindredMod.LOGGER.error("Sale {} failed and its seller left: {} x{} to return by an operator", intent, e.getValue().getItem(), e.getValue().getCount());
+                    if (back.getInventory().getStack(e.getKey()).isEmpty()) back.getInventory().setStack(e.getKey(), e.getValue());
+                    else back.getInventory().offerOrDrop(e.getValue());
                 }
                 EvalItemSources.exit(back, "market.return");
-                if (back != null) save(back);
+                save(back);
                 cancel(seller, intent, "the sale could not be written", new Factions.At(server.getTicks(), System.currentTimeMillis(), world));
                 done.accept("The sale could not be written; the items are back");
             });
@@ -321,6 +330,39 @@ final class MarketDesk {
         var at = new Factions.At(server.getTicks(), System.currentTimeMillis(), world);
         recorder.record(List.of(WorldEvent.recorded(at.tick(), at.realTimeMs(), world, UNCERTAIN, who, id, "", data)), () -> { },
                 failure -> KindredMod.LOGGER.error("Market {} uncertain, and that not written", id, failure));
+    }
+
+    /**
+     * What a seller is told when it is next on (M-06g4): a sale held for reconciliation after it left. On the runtime's
+     * thread; kept until it joins, not across a restart (the UNCERTAIN record stays for the operator either way).
+     */
+    private final Map<UUID, List<String>> toldOnReturn = new java.util.HashMap<>();
+
+    /** Tells {@code player}, as it joins, of any sale held for reconciliation while it was away (M-06g4). */
+    void playerJoined(ServerPlayerEntity player) {
+        var lines = toldOnReturn.remove(player.getUuid());
+        if (lines == null) return;
+        for (String line : lines) player.sendMessage(net.minecraft.text.Text.literal(line).formatted(net.minecraft.util.Formatting.YELLOW), false);
+    }
+
+    /**
+     * For fixtures only (M-06g4): the next sale's coin record runs {@code first} (a disconnect, say) and then fails as
+     * written, the Record left as it was. Package-private; called from no main source.
+     */
+    private Runnable coinsFailForTest;
+
+    void failNextCoinsForTest(Runnable first) { coinsFailForTest = first; }
+
+    /** The sale's coins written, or for a fixture failed once without writing. */
+    private void recordCoins(List<WorldEvent> events, Runnable written, Consumer<Throwable> failed) {
+        if (coinsFailForTest != null) {
+            var first = coinsFailForTest;
+            coinsFailForTest = null;
+            first.run();
+            failed.accept(new IllegalStateException("A fixture's coin record failure"));
+            return;
+        }
+        recorder.record(events, written, failed);
     }
 
     /** {@code done}, with the player's hold released first. */

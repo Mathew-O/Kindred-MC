@@ -42,6 +42,9 @@ public final class NativeFortressWalkGameTests implements FabricGameTest {
      * "Walk to the fortress" and "Make a way to the fortress" more than {@link #MAX_TURNS} times, or (F-25c6n4) if it never
      * asked either nor logged an F-25c6n line, the fortress walk not tested. The stand is sealed in bedrock (F-25c6n4):
      * explores out of it cut into raw Nether and its lava (two branches' deaths), which is not what this test is about.
+     * The stand is built before it sets out (F-25c6n4a), where it comes out, a lit portal in it, set in sight's sections
+     * ({@link #standFor}): its first tick in the Nether is in the stand and the wall is read early in its first sweep,
+     * whatever the placement; the portal is taken away as it comes out, and it fails if it came out elsewhere.
      * Logs the turns, the stall line (F-25c6n) if any, and how far it got.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fortressWalkSeenBrick", tickLimit = 4400)
@@ -58,7 +61,21 @@ public final class NativeFortressWalkGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
-                    NativeStrongholdGameTests.litPortal(context);
+                    BlockPos lit = NativeStrongholdGameTests.litPortal(context);
+                    // F-25c6n4a: the stand built before it sets out, where it will come out, with a lit portal in it to
+                    // come out by, so its first tick in the Nether is in the sealed stand, not on raw Nether; and set in
+                    // the sections as its sight sweeps them, so the wall is read early in the first sweep whatever the
+                    // placement (see standFor).
+                    var nether = context.getWorld().getServer().getWorld(World.NETHER);
+                    p[0] = standFor(lit);
+                    // The stand and its bedrock shell kept and put back as the case ends, passed or failed (F-25c6n4, the
+                    // larger box over F-25c6n2's): left standing in the Nether, its trench and brick wall were a fortress to
+                    // the next test to come out by them (as F-25c6m5 puts back the blaze-reach hall).
+                    FixtureGround.keep(context, nether, p[0].add(-9, -4, -11), p[0].add(41, 9, 11));
+                    stand(nether, p[0], true);
+                    portal(context, nether, p[0]);
+                    BlockPos built = p[0];
+                    FixtureGround.whenDone(context, () -> stand(nether, built, false));
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
@@ -71,15 +88,9 @@ public final class NativeFortressWalkGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     var nether = player.getServerWorld();
-                    BlockPos here = player.getBlockPos();
-                    p[0] = new BlockPos(here.getX() + 30, 90, here.getZ());
-                    // The stand and its bedrock shell kept and put back as the case ends, passed or failed (F-25c6n4, the
-                    // larger box over F-25c6n2's): left standing in the Nether, its trench and brick wall were a fortress to
-                    // the next test to come out by them (as F-25c6m5 puts back the blaze-reach hall).
-                    FixtureGround.keep(context, nether, p[0].add(-9, -4, -11), p[0].add(41, 9, 11));
+                    // Came out in the stand: the portal it came out by taken away, the stand as staged, it at its end.
+                    context.assertTrue(player.getBlockPos().isWithinDistance(p[0], 4), "Came out in the stand: at " + player.getBlockPos() + ", the stand at " + p[0]);
                     stand(nether, p[0], true);
-                    BlockPos built = p[0];
-                    FixtureGround.whenDone(context, () -> stand(nether, built, false));
                     player.refreshPositionAndAngles(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5, -90, 0);
                     player.fallDistance = 0;
                     context.runAtEveryTick(() -> {
@@ -112,6 +123,46 @@ public final class NativeFortressWalkGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    /**
+     * Where the stand goes for a portal lit at {@code lit} (F-25c6n4a): within 8 of the Nether's own scale of it, so the
+     * portal built there is the one it comes out by, at x a multiple of 16, z 8 into its section and y 84 (4 into its
+     * section). Its sight sweeps the 16-block sections round where it stands nearest first, those holding anything it
+     * remembers read in full, six thousand blocks a tick, so a section two out came after whatever raw Nether lay nearer:
+     * at x 30 in a section two out, after up to some twenty, it had bridged within 24 before reading it, varying with the
+     * placement (CI, 2 runs in 3 of #607's; locally 1 in 6 with the stand at its arrival). So set, the floor, the trench
+     * and the wall (x 16..31 of it, z and y in its own) lie in the section it stands in and the one east of it.
+     */
+    static BlockPos standFor(BlockPos lit) {
+        return new BlockPos((int) Math.round(lit.getX() / 8.0 / 16.0) * 16, 84, Math.floorDiv(Math.floorDiv(lit.getZ(), 8), 16) * 16 + 8);
+    }
+
+    /**
+     * How far across, each way from the stand, another test's portal is taken away before it sets out (F-25c6n4a1): the
+     * game looks for a portal to come out by within 16 across of the Nether's own scale of the one it walks into, at any
+     * height, and the stand is within 8 of that.
+     */
+    static final int PORTAL_SEARCH = 24;
+
+    /**
+     * A lit portal along Z with its interior at {@code p} and the cell south of it, in obsidian on the stand's floor: its
+     * frame in the plane of {@code p}, nothing between its eyes there and the wall east. Any other portal the crossing could
+     * come out by is taken away first, kept and put back as the case ends (F-25c6n4a1).
+     */
+    static void portal(TestContext context, ServerWorld world, BlockPos p) {
+        FixtureGround.otherPortalsCleared(context, world, p, PORTAL_SEARCH);
+        for (int z = -1; z <= 2; z++) {
+            world.setBlockState(p.add(0, -1, z), Blocks.OBSIDIAN.getDefaultState());
+            world.setBlockState(p.add(0, 3, z), Blocks.OBSIDIAN.getDefaultState());
+        }
+        for (int dy = 0; dy <= 2; dy++) {
+            world.setBlockState(p.add(0, dy, -1), Blocks.OBSIDIAN.getDefaultState());
+            world.setBlockState(p.add(0, dy, 2), Blocks.OBSIDIAN.getDefaultState());
+        }
+        var lit = Blocks.NETHER_PORTAL.getDefaultState().with(net.minecraft.block.NetherPortalBlock.AXIS, net.minecraft.util.math.Direction.Axis.Z);
+        for (int z = 0; z <= 1; z++) for (int dy = 0; dy <= 2; dy++)
+            world.setBlockState(p.add(0, dy, z), lit, net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS);
     }
 
     /**

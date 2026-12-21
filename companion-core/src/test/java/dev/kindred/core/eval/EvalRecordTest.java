@@ -33,6 +33,8 @@ class EvalRecordTest {
         record.stuck("Kindred", new EvalRecord.Stuck(193500, -2, 45, 156, 3));
         record.tokens("Kindred", 1200);
         record.tokens("Kindred", 900);
+        record.latched("Kindred", 4800);
+        record.latched("Kindred", 3600);
         String json = record.toJson("abc \"quoted\"", 8675309, 200, true);
         assertTrue(json.contains("\"scenario\": \"starters=Kindred,Sol; goal=nether; edits=on; ticks=200; sprint=on; strategist=off; voice=off; keep=inventory; lessons=on; atlas=on; rescue=on; advice=on\""), json);
         assertTrue(json.contains("\"kind\": \"staged\""), "kept inventories are staged");
@@ -43,6 +45,7 @@ class EvalRecordTest {
                 + "\"stance\": \"PRESS_ON\", \"habits\": \"[]\", \"task\": \"Take cover from skeleton\"}"), json);
         assertTrue(json.contains("\"stuck\": [{\"tick\": 193500, \"x\": -2, \"y\": 45, \"z\": 156, \"attempt\": 3}]"), json);
         assertTrue(json.contains("\"tokens\": 1200"), "the highest total stands");
+        assertTrue(json.contains("\"legLatchedTicks\": 4800"), "the End leg's latched ticks, the highest total (F-25c6k3e)");
         assertEquals(1, record.deaths("Sol"));
         assertEquals(0, record.deaths("Kindred"));
     }
