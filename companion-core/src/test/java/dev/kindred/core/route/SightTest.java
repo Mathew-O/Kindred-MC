@@ -141,4 +141,132 @@ class SightTest {
         assertTrue(sight.seenWaterColumn(2, 0), "yet the cell itself is water it saw");
         assertFalse(sight.seenWaterColumn(2, -1), "the column beyond: not seen as water");
     }
+
+    /** A memory's changes, F-22c135j1: by its own act, a sight line to the cell, or arrival; never a read from afar. */
+    private static java.util.List<String> listen(Sight sight) {
+        var told = new java.util.ArrayList<String>();
+        sight.onForgotten((kind, pos, why) -> told.add(kind + " " + pos.x() + "," + pos.y() + "," + pos.z() + " " + why));
+        return told;
+    }
+
+    @Test
+    void aLogFelledOutOfItsSightIsStillItsAnswerUntilItArrives() {
+        var sight = new Sight();
+        var scene = scene();
+        var told = listen(sight);
+        sweep(sight, scene, new Cell(-6, 0, -10));
+        assertTrue(sight.all(Sight.Kind.LOG).contains(new Cell(-10, 0, -10)), "the trunk seen");
+        // Felled while it is down in the cave room: no sight line reaches the trunk through the rock.
+        for (int y = 0; y <= 4; y++) scene.set(-10, y, -10, Block.AIR);
+        var room = new Cell(0, -10, 0);
+        var kept = new java.util.ArrayList<String>();
+        sight.onKeptUnseen((kind, pos, why) -> kept.add(kind + " " + pos.x() + "," + pos.y() + "," + pos.z()));
+        sight.scan(scene, new double[] {0.5, -8.38, 0.5}, room);
+        assertEquals(Optional.of(new Cell(-10, 0, -10)), sight.nearest(scene, Sight.Kind.LOG, room, c -> true),
+                "out of its sight and reach the log is answered from memory");
+        assertTrue(told.isEmpty(), "nothing forgotten from afar: " + told);
+        assertTrue(kept.contains("LOG -10,0,-10"), "the ghost answered is told as kept unseen: " + kept);
+        // It walks there: arriving, it finds the trunk gone, forgets it and says so.
+        sight.scan(scene, new double[] {-8.5, 1.62, -9.5}, new Cell(-9, 0, -10));
+        assertFalse(sight.all(Sight.Kind.LOG).contains(new Cell(-10, 0, -10)), "forgotten on arrival");
+        assertTrue(told.contains("LOG -10,0,-10 REACHED"), "said as reached: " + told);
+        assertEquals(Optional.empty(), sight.nearest(scene, Sight.Kind.LOG, new Cell(-9, 0, -10), c -> true), "no ghost left to walk back to");
+    }
+
+    @Test
+    void aLogFelledInItsSightIsForgottenAtOnce() {
+        var sight = new Sight();
+        var scene = scene();
+        var told = listen(sight);
+        var feet = new Cell(0, 0, 0);
+        sweep(sight, scene, feet);
+        assertTrue(sight.all(Sight.Kind.LOG).contains(new Cell(-10, 0, -10)), "the trunk seen");
+        scene.set(-10, 0, -10, Block.AIR);
+        // Ten off, in the open: the answer it would choose is checked by a sight line and found gone; the next log answers.
+        assertEquals(Optional.of(new Cell(-10, 1, -10)), sight.nearest(scene, Sight.Kind.LOG, feet, c -> c.y() <= 1));
+        assertTrue(told.contains("LOG -10,0,-10 SEEN"), "said as seen: " + told);
+        assertFalse(sight.all(Sight.Kind.LOG).contains(new Cell(-10, 0, -10)), "forgotten at once");
+    }
+
+    @Test
+    void twoGhostsInARowAreEachForgottenOnArrivalAndNeitherReturnedTo() {
+        var sight = new Sight();
+        var scene = new Scene().set(10, 0, 0, Block.LOG).set(20, 0, 0, Block.LOG).set(-12, 0, 0, Block.LOG);
+        var told = listen(sight);
+        sweep(sight, scene, new Cell(0, 0, 0));
+        assertEquals(3, sight.all(Sight.Kind.LOG).size(), "three logs seen");
+        // Felled out of its sight: walls of stone between it and the first, and between the first and the second.
+        for (int y = 0; y <= 3; y++) for (int z = -3; z <= 3; z++) scene.set(3, y, z, Block.STONE).set(15, y, z, Block.STONE);
+        scene.set(10, 0, 0, Block.AIR).set(20, 0, 0, Block.AIR);
+        var feet = new Cell(0, 0, 0);
+        double[] eye = {0.5, 1.62, 0.5};
+        sight.scan(scene, eye, feet);
+        assertEquals(Optional.of(new Cell(10, 0, 0)), sight.nearest(scene, Sight.Kind.LOG, new Cell(9, 0, 0), c -> true), "the first ghost");
+        sight.scan(scene, new double[] {9.5, 1.62, 0.5}, new Cell(9, 0, 0));
+        var next = sight.nearest(scene, Sight.Kind.LOG, new Cell(19, 0, 0), c -> true);
+        assertEquals(Optional.of(new Cell(20, 0, 0)), next, "the second, from where the first was");
+        sight.scan(scene, new double[] {19.5, 1.62, 0.5}, new Cell(19, 0, 0));
+        assertEquals(Optional.of(new Cell(-12, 0, 0)), sight.nearest(scene, Sight.Kind.LOG, new Cell(19, 0, 0), c -> true),
+                "neither ghost returned to: the log still standing");
+        assertTrue(told.contains("LOG 10,0,0 REACHED") && told.contains("LOG 20,0,0 REACHED"), "both said: " + told);
+    }
+
+    @Test
+    void itsOwnBreakIsForgottenWhereverItIsAfter() {
+        var sight = new Sight();
+        var scene = scene();
+        var told = listen(sight);
+        sweep(sight, scene, new Cell(0, -10, 0));
+        assertTrue(sight.all(Sight.Kind.IRON_ORE).contains(new Cell(5, -10, 0)), "the ore seen");
+        scene.set(5, -10, 0, Block.AIR);
+        sight.edited(scene, new Cell(5, -10, 0));
+        assertFalse(sight.all(Sight.Kind.IRON_ORE).contains(new Cell(5, -10, 0)), "its own break forgotten");
+        assertTrue(told.contains("IRON_ORE 5,-10,0 OWN_EDIT"), "said as its own: " + told);
+        sight.edited(scene, new Cell(6, -9, 0));
+        assertEquals(1, told.size(), "a cell it never remembered tells nothing: " + told);
+    }
+
+    @Test
+    void anAnswerPastItsChecksIsSaidAsAGhostWhenItHasChanged() {
+        var sight = new Sight();
+        var scene = new Scene();
+        var told = listen(sight);
+        var kept = new java.util.ArrayList<String>();
+        sight.onKeptUnseen((kind, pos, why) -> kept.add(kind + " " + pos.x() + "," + pos.y() + "," + pos.z()));
+        for (int x = 3; x <= 11; x++) scene.set(x, 0, 0, Block.LOG);
+        var feet = new Cell(0, 0, 0);
+        sweep(sight, scene, feet);
+        assertEquals(9, sight.all(Sight.Kind.LOG).size(), "nine logs seen in a row");
+        for (int x = 3; x <= 11; x++) scene.set(x, 0, 0, Block.AIR);
+        // All nine felled in its sight: eight checks let eight go, and the ninth is answered unchecked, said as a ghost.
+        assertEquals(Optional.of(new Cell(11, 0, 0)), sight.nearest(scene, Sight.Kind.LOG, feet, c -> true));
+        assertEquals(8, told.size(), "eight let go as seen: " + told);
+        assertEquals(java.util.List.of("LOG 11,0,0"), kept, "the ninth said as kept unseen");
+    }
+
+    @Test
+    void arrivalForgetsExactlyTheChangedMemoriesInItsBoxAndNothingElse() {
+        // Every remembered cell round the feet, some changed and some not, some just outside the box: the scan lets go
+        // exactly those in the box (two each way, three up) whose block has changed, and reads nothing to let go any other.
+        var rng = new java.util.Random(1221);
+        for (int trial = 0; trial < 50; trial++) {
+            var sight = new Sight();
+            var scene = new Scene();
+            var told = listen(sight);
+            var feet = new Cell(0, 5, 0);
+            var expected = new java.util.TreeSet<String>();
+            for (int x = -4; x <= 4; x++) for (int y = 2; y <= 10; y++) for (int z = -4; z <= 4; z++) {
+                if (rng.nextInt(4) != 0) continue;
+                var cell = new Cell(x, y, z);
+                Block was = rng.nextBoolean() ? Block.LOG : Block.IRON;
+                sight.remember(was == Block.LOG ? Sight.Kind.LOG : Sight.Kind.IRON_ORE, cell);
+                boolean changed = rng.nextBoolean();
+                scene.set(x, y, z, changed ? Block.AIR : was);
+                boolean inBox = Math.abs(x) <= Sight.REACH && Math.abs(z) <= Sight.REACH && y >= feet.y() - Sight.REACH && y <= feet.y() + Sight.REACH + 1;
+                if (changed && inBox) expected.add((was == Block.LOG ? "LOG " : "IRON_ORE ") + x + "," + y + "," + z + " REACHED");
+            }
+            sight.scan(scene, new double[] {0.5, 6.62, 0.5}, feet);
+            assertEquals(expected, new java.util.TreeSet<>(told), "trial " + trial);
+        }
+    }
 }
