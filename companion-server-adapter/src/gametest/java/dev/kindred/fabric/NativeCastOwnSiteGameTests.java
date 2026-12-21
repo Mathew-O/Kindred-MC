@@ -52,7 +52,7 @@ public final class NativeCastOwnSiteGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "castOwnSiteRefused", tickLimit = BUDGET + 400)
     public void itsWalkToTheStandRefusedItKeepsItsFrameOrGivesItUpAndNeverSitesOverItsOwnObsidian(TestContext context) {
-        own(context, false, "Refused");
+        own(context, false, true, "Refused");
     }
 
     /**
@@ -65,10 +65,24 @@ public final class NativeCastOwnSiteGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "castOwnSiteResite", tickLimit = BUDGET + 400)
     public void givenUpForAnOreItsNextSiteIsNotOverItsOwnObsidian(TestContext context) {
-        own(context, true, "Resite");
+        own(context, true, true, "Resite");
     }
 
-    private void own(TestContext context, boolean standOpen, String name) {
+    /**
+     * In plain terms: the same frame, after the server has restarted: the player no longer remembers that the frame is its
+     * own, and with no pickaxe that breaks obsidian it still does not start a frame on top of that obsidian.
+     *
+     * Technical: F-25c4du1. A campaign keeps no frame site across a restart (its sites and given-up sites are not saved), so
+     * the frame is STAGED as never held: no site set, the rest as the test above. Fails if any site it takes puts its frame,
+     * interior, front row or the row over its top on that obsidian; passes once it holds a site clear of it, its goal's step a
+     * cast's.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "castOwnSiteForgot", tickLimit = BUDGET + 400)
+    public void afterARestartItsFrameForgottenItsNextSiteIsNotOverThatObsidian(TestContext context) {
+        own(context, true, false, "Forgot");
+    }
+
+    private void own(TestContext context, boolean standOpen, boolean heldAtStart, String name) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, BUDGET + 300);
         BlockPos o = context.getAbsolutePos(new BlockPos(30, 8, 40));
         BlockPos stand = o.add(0, 0, 2);
@@ -137,7 +151,7 @@ public final class NativeCastOwnSiteGameTests implements FabricGameTest {
                         + f.player().getBlockPos().subtract(o).toShortString()))
                 .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
-                    f.runtime.campaignForTest(f.id).portalSiteForTest(site);
+                    if (heldAtStart) f.runtime.campaignForTest(f.id).portalSiteForTest(site);
                 })
                 .createAndAdd(() -> {
                     var world = context.getWorld();
@@ -150,7 +164,7 @@ public final class NativeCastOwnSiteGameTests implements FabricGameTest {
                     var campaign = f.runtime.campaignForTest(f.id);
                     var held = campaign.portalSiteForTest();
                     if (watched[0]++ % 100 == 0) seen.append(watched[0]).append(": ").append(progress.replaceAll("^.* - ", "")).append(" @ ").append(at).append("; ");
-                    if (verdict[0] == null && held != site && !letGo[0]) {
+                    if (verdict[0] == null && heldAtStart && held != site && !letGo[0]) {
                         letGo[0] = true;
                         if (!given(campaign).contains(key)) {
                             verdict[0] = within("Its frame, 8 of 10 cast, was let go without being given up, at " + at + " after " + watched[0] + " ticks: " + seen + " now " + progress);
