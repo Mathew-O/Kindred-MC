@@ -262,6 +262,13 @@ final class NativeGoToSkill implements SkillBody {
         BlockPos over = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
         BlockPos start = goalReached(over) ? over : restingOn(player, navigator);
         var found = navigator.find(start, target, this::goalReached, maxNodes, 96);
+        // F-22c137's marker, a diagnostic that acts on nothing: a route searched from a bed's own cell, the one case where the
+        // bed's low stand changes the search's start (across the bed to the nearest stand).
+        if (player.getServerWorld().getBlockState(start).getBlock() instanceof net.minecraft.block.BedBlock) {
+            KindredMod.LOGGER.info("{} walk toward {}: its route begins on a bed at {}, {} (F-22c137)", player.getName().getString(), target.toShortString(),
+                    start.toShortString(), found.nodes().size() > 1 ? "found, first to " + found.nodes().get(found.nodes().size() > 1 ? 1 : 0).toShortString()
+                            : "none found");
+        }
         // A body over an edge searches from the block below its feet; when that is the goal, the route is the step off.
         boolean below = found.complete() && found.nodes().size() == 1 && goalReached(found.nodes().getFirst());
         if (found.nodes().size() < 2 && !goalReached(start) && !below || !found.complete() && !partial) {
