@@ -34,8 +34,8 @@ import java.util.List;
  * comes out, sealed in bedrock, kept and put back; its health and food set as it comes out; a blaze spawned on it,
  * persistent, its AI on, set on the player with {@code setTarget}), with a passage two wide off the hall's west end: five
  * blocks west, then north to the hall's side, so there is ground out of the blaze's sight. Its own portal, the one it came
- * out by, is staged in that passage's north arm and kept lit (its way home), and as it comes out it is set in the hall's
- * middle, 16 east and 7 south of it. WITHDRAW: health
+ * out by, is staged in that passage's north arm and kept lit (its way home); {@value #SETTLE} ticks after it comes out, as
+ * it would have looked about there, it is set in the hall's middle, 16 east and 7 south of it. WITHDRAW: health
  * {@value #HURT}, nothing to eat, the blaze {@value #OFF} east and three up. ROUND: health {@value #HURT} with bread, the
  * blaze moved (STAGED) a quarter turn round where the player came out every {@value #QUARTER} ticks, {@value #ARC} off and
  * three up. Watches {@value #WATCH} ticks. WITHDRAW fails on a death; on being, at the watch's end, in the blaze's sight (a
@@ -45,6 +45,8 @@ import java.util.List;
  */
 public final class NativeBlazeWithdrawGameTests implements FabricGameTest {
     static final int HURT = 5, FOOD = 16, OFF = 10, ARC = 8, QUARTER = 60, WATCH = 600, NEAR = 16, MAX_WAIT = 300;
+    /** Ticks it is left in its portal as it comes out, before it is set in the hall. */
+    static final int SETTLE = 10;
     /** The hall round the stand: this far west, east, north and south, and up to its roof; the passage's reach west. */
     private static final int WEST = 10, EAST = 16, SIDE = 9, ROOF = 9, PASS = 7;
     /** Where its own portal stands from the hall's centre: in the passage's north arm, out of the blaze's sight. */
@@ -66,7 +68,7 @@ public final class NativeBlazeWithdrawGameTests implements FabricGameTest {
         // p: where it comes out, its own portal (kept, out of the blaze's sight at the passage's far end); c: the hall's centre.
         BlockPos[] p = new BlockPos[1], c = new BlockPos[1];
         BlazeEntity[] blaze = new BlazeEntity[1];
-        long[] set = {-1}, outAt = {-1};
+        long[] set = {-1}, outAt = {-1}, arrived = {-1};
         int[] waiting = {0};
         boolean[] died = {false};
         String[] verdict = {null}, progressAtOut = {null};
@@ -93,8 +95,16 @@ public final class NativeBlazeWithdrawGameTests implements FabricGameTest {
                     player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                 })
-                .createAndAdd(() -> context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
-                        "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
+                .createAndAdd(() -> {
+                    context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
+                            "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                    arrived[0] = context.getTick();
+                })
+                // A moment in its portal as it comes out, as any crossing has, so it notes the portal it came out by before it
+                // is set in the hall (moved on its first tick there, it noted the hall's middle as its portal).
+                .createAndAdd(() -> {
+                    if (context.getTick() - arrived[0] < SETTLE) throw new net.minecraft.test.GameTestException("Coming out");
+                })
                 .createAndAdd(() -> {
                     var player = f.player();
                     ServerWorld nether = player.getServerWorld();

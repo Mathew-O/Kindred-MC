@@ -36,7 +36,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * STAGED: the player crosses into the Nether through a lit portal on its own End goal ({@link NativeStrongholdGameTests#stockedForTheNether}:
  * a stone sword, two stone pickaxes, 16 bread, 64 cobblestone; a shield added) and comes out in a hall built before it set
  * out where it comes out ({@link NativeFortressWalkGameTests#standFor}, F-25c6n4a): nether-brick floor, air over it, sealed
- * in bedrock, kept and put back. As it comes out its health is set ({@value #HURT} hurt, 20 for the control), its food at
+ * in bedrock, kept and put back; the portal it came out by is taken away as it comes out (STAGED, as F-25c6n4a stages it:
+ * no way home in the hall, so the NO FOOD case also holds that a portal seen gone is no way home, F-25c6i3a). As it comes
+ * out its health is set ({@value #HURT} hurt, 20 for the control), its food at
  * {@value #FOOD} (too little to heal by itself), and a blaze is spawned {@value #OFF} blocks east and three up, its AI on,
  * set on the player ({@code setTarget}) and persistent. The case with no food has its bread taken. Watches {@value #WATCH}
  * ticks. HURT and NO FOOD fail if it dies, or if {@value #MAX_BREAKS} or more fights are broken off "Badly hurt"; CONTROL
