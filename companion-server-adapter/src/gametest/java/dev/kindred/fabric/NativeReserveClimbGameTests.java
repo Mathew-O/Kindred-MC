@@ -26,7 +26,7 @@ import net.minecraft.util.math.Vec3d;
  * on the cast's descent, it made a stone pickaxe from its last sticks, and the reserve turn sent it up for wood; it
  * climbed its staircase from "depth 53 from its way in", and at Y=15, 41 seconds in, "found no wood for its reserve in
  * 2401 ticks; set aside for this descent, on to the lava", no wood search made. Staged: a ridge of stone raised clear of
- * the world's floor, open ground on top under the sky with oak trees on it; its way in an open stair from a top cell
+ * the world's floor, deepslate in its lower part, open ground on top under the sky with oak trees on it; its way in an open stair from a top cell
  * under the sky down {@value #DEPTH}, then a winding passage at its foot, recorded as its trail, so its way up is the
  * staircase first, as Kindred's was; the heading its staircase digs along set along the ridge, toward the trees. The
  * depth {@value #DEPTH}, not 50: a fresh stone pickaxe digs 131 blocks, a staircase about three a step, and at 50 it
@@ -41,6 +41,11 @@ public final class NativeReserveClimbGameTests implements FabricGameTest {
     static final int DEPTH = 40;
     /** The ridge's reach west of the stair's top (where the staircase up comes out) and east of it (the stair down). */
     static final int WEST = 52, EAST = DEPTH + 6, HALF = 6;
+    /**
+     * The climb's first {@value #DEEPSLATE} layers are deepslate, as Kindred's from Y=-14 was below Y=0: in stone alone a
+     * climb of {@value #DEPTH} took about 2,350 ticks on main (the fixture's first run on `750ec7a6`), under the bound.
+     */
+    static final int DEEPSLATE = 20;
     /** Ticks it waits once the ground is set, for the sky light to settle. */
     static final int SETTLE = 60;
 
@@ -67,8 +72,8 @@ public final class NativeReserveClimbGameTests implements FabricGameTest {
                     BlockPos low = e.add(-WEST, -DEPTH - 6, -HALF), high = e.add(EAST, 12, HALF);
                     FixtureGround.keep(context, low, high);
                     for (BlockPos cell : BlockPos.iterate(low, high)) {
-                        world.setBlockState(cell, cell.getY() < e.getY() ? Blocks.STONE.getDefaultState() : Blocks.AIR.getDefaultState(),
-                                net.minecraft.block.Block.NOTIFY_LISTENERS);
+                        var rock = cell.getY() < e.getY() - DEPTH + DEEPSLATE ? Blocks.DEEPSLATE.getDefaultState() : Blocks.STONE.getDefaultState();
+                        world.setBlockState(cell, cell.getY() < e.getY() ? rock : Blocks.AIR.getDefaultState(), net.minecraft.block.Block.NOTIFY_LISTENERS);
                     }
                     // Its stair down, east along z = 0: feet at (x, -x), three cells clear over each.
                     for (int x = 1; x <= DEPTH; x++) for (int y = -x; y <= -x + 2; y++) world.setBlockState(e.add(x, y, 0), Blocks.AIR.getDefaultState());
