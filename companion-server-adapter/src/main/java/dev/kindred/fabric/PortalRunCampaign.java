@@ -11201,6 +11201,15 @@ final class PortalRunCampaign {
         return Optional.empty();
     }
 
+    /** When a hunt's set-aside line was last said, at most one a second (F-25c6j3). */
+    private long huntAsideSaidAt = -1;
+
+    private void huntAsideSaid(ServerPlayerEntity player, BlockPos at, String why) {
+        if (huntAsideSaidAt >= 0 && lastTick - huntAsideSaidAt < 20) return;
+        huntAsideSaidAt = lastTick;
+        KindredMod.LOGGER.info("{} sets aside the food drop at {} for the hunt: {} (F-25c6j3)", player.getName().getString(), at.toShortString(), why);
+    }
+
     private Optional<Task> hunt(NativePlayerBody body, java.util.function.Predicate<PassiveEntity> spare) {
         var player = body.entity();
         var world = player.getServerWorld();
@@ -11208,9 +11217,27 @@ final class PortalRunCampaign {
         var drops = world.getEntitiesByClass(ItemEntity.class, area.contract(16, 4, 16),
                 drop -> drop.getStack().contains(DataComponentTypes.FOOD) && safeFood(drop.getStack()) && player.canSee(drop)
                         && !blocked(drop.getBlockPos()) && !watched(world, drop));
-        if (!drops.isEmpty()) {
-            ItemEntity drop = drops.getFirst();
-            return Optional.of(go(drop.getBlockPos(), 0.6, false, "Pick up food"));
+        // A drop no walk gets into is set aside as the loose pickup sets it aside (F-25c6j3): its walk just refused, the
+        // leaves in the way first, else avoided; its cell with no way in and no head room to open, set aside a minute. The
+        // hunt asked "Pick up food" of meat lying where no walk went, again and again, the refusal never read (F-25c6j1's
+        // Famished, run 7 of the diagnostic: a cow's one beef, which the loose pickup passes over as not worth its detour).
+        for (ItemEntity drop : drops) {
+            BlockPos at = drop.getBlockPos();
+            if (refusedPickup != null && refusedPickup.equals(at)) {
+                refusedPickup = null;
+                Optional<Task> leaves = leavesToDrop(body, at, "Pick up food");
+                if (leaves.isPresent()) return leaves;
+                avoid(at, false, false, lastTick);
+                huntAsideSaid(player, at, "its walk refused");
+                continue;
+            }
+            Optional<Task> intoIt = intoTheDropsCell(body, drop, at, "Pick up food");
+            if (intoIt != null) {
+                if (intoIt.isPresent()) return intoIt;
+                huntAsideSaid(player, at, "no way into its cell");
+                continue;
+            }
+            return Optional.of(go(at, 0.6, false, "Pick up food"));
         }
         var animals = world.getEntitiesByClass(PassiveEntity.class, area, animal -> animal.isAlive() && !animal.isBaby() && !blocked(animal.getBlockPos())
                 && !spare.test(animal)
