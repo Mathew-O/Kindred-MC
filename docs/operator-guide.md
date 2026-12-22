@@ -1133,7 +1133,7 @@ On the walk, the kill caught 2 of the 8 (both digging andesite); both were settl
 ### After a crash: a player whose save and record disagree
 
 Rare. A player's own save (`world/playerdata`) and Kindred's record of it each say which dimension it is in. A crash in the
-very tick a player goes through a portal can leave them saying different ones. Kindred does not guess which is right (F-31l).
+very tick a player comes home to the Overworld through a portal can leave them saying different ones. Kindred does not guess which is right (F-31l).
 A normal stop or a disconnect does not do this.
 
 - **What you see:** `aiplayer native connect <name>` answers `Native connection requires reconciliation; no replacement
@@ -1145,8 +1145,8 @@ A normal stop or a disconnect does not do this.
 - **To get it back:** stop the server and restore the last whole-world backup from before the crash. Everyone goes back to
   that time. If the others have since done more than that is worth, leave it blocked. Do not edit or delete its save, and do
   not make a new player under its name: neither brings back what it carries. (Not walked on a real crash.)
-- **How often to back up:** this can only happen if the server crashes in the very tick a player crosses a portal, and the
-  way back is the last backup. So the time between backups is the most play it can cost, if you restore before playing on.
+- **How often to back up:** this can only happen if the server crashes in the very tick a player comes home through a
+  portal, and the way back is the last backup. So the time between backups is the most play it can cost, if you restore before playing on.
   The Factions pack backs up every 3 hours and keeps the last 16, so at most 3 hours; once those 16 are used up, a backup
   from before the crash is gone. For less at risk, set a shorter `backupInterval` (in seconds) in
   `config/textile_backup.json5`, and raise `backupsToKeep` with it. Before a Nether or End trip that matters, `/backup
