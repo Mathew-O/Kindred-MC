@@ -489,7 +489,7 @@ are the fixture's own (begun, capped 96 ticks after, ended). It does not act in 
 - **Live (that gate):** 8 pits begun, 0 capped, 0 died in a pit, 8 given up (6 out of its column while still moving, 2 on
   a refused dig, ground cover in its own cell).
 
-It is safe, but the live gain is not shown. Both live causes are F-25c4di1i's.
+It is safe, but the live gain is not shown. Both live causes went to F-25c4di1i, closed not shipped: each fix lengthens the time to the cap past what R = 12.6 allows. A different bound or shelter goes to the e40c11 death classification.
 
 **Hole-up and night-shelter time (the lead's measure; F-25c4di1h1's):**
 - the ×20 at `56d6f017`: hole-up 215 to 297 ticks a pit, night shelter after it 3,693 to 3,775 (to the fixture's end,
