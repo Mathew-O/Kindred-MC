@@ -29,14 +29,17 @@ import java.util.Set;
  * blocks players had put there taken out; lava on the lowest layer kept, for the sea below; a shell of bedrock.
  *
  * STAGED besides, on a pool of lava: Detour, the short way by a jump over a dry hole two long, which needs a sprint, onto a block
- * one wide with lava straight on, where the way turns (at a sprint it comes to rest with its body at the block's very edge); a long way round by land. Nojump, the same with no way round. (A jump over
+ * of packed ice with lava straight on, where the way turns: its slide there is not one the walk reckons; a long way round by land. Nojump, the same with no way round. (A jump over
  * lava itself the route refuses already.) And the pace guards, a way three wide with two bends and a dry hole one long:
  * Lavalane over lava, Plainlane over a drop of three with none.
+ *
+ * And Interrupted: Lavafall's walk cut off as a fight cuts one off, once by its take-off, and asked again.
  *
  * Criteria, fixed before any counted run, over {@value #WATCH} ticks from the walk's start; none may touch lava:
  * <ul>
  * <li>Lavafall: through the gap (z -84 or beyond). Lavarim: the walk ends of itself. Each kept if main fails at least 7 of 10;
  * the change at least 19 of 20.</li>
+ * <li>Interrupted: as Lavafall; the change at least 19 of 20 (its main fails as Lavafall's does).</li>
  * <li>Detour: at the far side. Nojump: the walk ends of itself, there or given up. The change at least 19 of 20 on each; main's
  * count reported.</li>
  * <li>Lavalane, Plainlane: at the far end; main at least 9 of 10, the change at least 19 of 20, and no run of the change longer
@@ -58,6 +61,12 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
     public void turningIntoAGapBesideALavafallItGoesThrough(TestContext context) {
         double gap = context.getAbsolutePos(at303(97, 68, -84)).getZ() + 1;
         run(context, "Lavafall", at303(101, 68, -78), at303(92, 71, -112), "2", true, walked -> walked.leastZ < gap);
+    }
+
+    @GameTest(templateName = "kindred_gametest:lavafall-303", batchId = "lavaSideInterrupted", tickLimit = WATCH + 900)
+    public void cutOffAsItLinesUpAndAskedAgainItGoesThrough(TestContext context) {
+        double gap = context.getAbsolutePos(at303(97, 68, -84)).getZ() + 1;
+        run(context, "Interrupted", at303(101, 68, -78), at303(92, 71, -112), "2", true, walked -> walked.leastZ < gap);
     }
 
     @GameTest(templateName = "kindred_gametest:lavarim-606", batchId = "lavaSideRim", tickLimit = WATCH + 900)
@@ -93,15 +102,16 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
         run(context, name, new BlockPos(X + 1, Y + 1, Z + 1), to, "0.6", false, walked -> Vec3d.ofBottomCenter(context.getAbsolutePos(to)).distanceTo(walked.at) < 1.5);
     }
 
-    /** What stands at a place in the pool: lava (or a dry drop), the way, a dry hole three deep to jump, a wall three high by one. */
-    private static final int WAY = 1, HOLE = 2, WALL = 3;
+    /** What stands at a place in the pool: lava (or a dry drop), the way, a dry hole three deep to jump, a wall three high by one, packed ice in the way. */
+    private static final int WAY = 1, HOLE = 2, WALL = 3, ICE = 4;
 
     /**
-     * A pad, a dry hole two long east of it, a block one wide with lava straight on past it, and from that block a way one wide
+     * A pad, a dry hole two long east of it, a block of packed ice with lava straight on past it, and from that block a way one wide
      * south to another pad: the jump needs a sprint, and the block is where it must turn.
      */
     private static int corner(int x, int z) {
-        if (x >= 0 && x <= 2 && z >= 6 && z <= 8 || x == 5 && z >= 7 && z <= 9 || x >= 4 && x <= 6 && z >= 10 && z <= 12) return WAY;
+        if (x == 5 && z == 7) return ICE;
+        if (x >= 0 && x <= 2 && z >= 6 && z <= 8 || x == 5 && z >= 8 && z <= 9 || x >= 4 && x <= 6 && z >= 10 && z <= 12) return WAY;
         return x == 3 || x == 4 ? z == 7 ? HOLE : z == 6 || z == 8 ? WALL : 0 : 0;
     }
 
@@ -113,7 +123,7 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
         for (int x = -3; x <= 30; x++) for (int z = -3; z <= 18; z++) for (int y = 0; y <= Y + 5; y++) {
             boolean wall = x == -3 || x == 30 || z == -3 || z == 18;
             int here = wall ? 0 : way.at(x, z);
-            var state = y == 0 || wall ? Blocks.BEDROCK : here == WALL && y <= Y + 3 ? Blocks.STONE : y > Y ? Blocks.AIR : here == WAY ? Blocks.STONE
+            var state = y == 0 || wall ? Blocks.BEDROCK : here == WALL && y <= Y + 3 ? Blocks.STONE : y > Y ? Blocks.AIR : here == WAY ? Blocks.STONE : here == ICE ? Blocks.PACKED_ICE
                     : here == HOLE || !lava ? Blocks.AIR : y == Y ? Blocks.LAVA : Blocks.STONE;
             context.getWorld().setBlockState(context.getAbsolutePos(new BlockPos(X + x, y, Z + z)), state.getDefaultState());
         }
@@ -125,9 +135,12 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos from = context.getAbsolutePos(start), to = context.getAbsolutePos(goal);
         Walked[] walked = {null};
-        int[] tick = {0};
+        int[] tick = {0}, waiting = {0};
         double[] least = {Double.MAX_VALUE};
-        boolean[] logged = {false};
+        boolean[] logged = {false}, cut = {!name.equals("Interrupted")};
+        // Where it takes off from on 303, a block round its middle: cut off there, still or slowing, once.
+        Vec3d takeOff = Vec3d.ofBottomCenter(context.getAbsolutePos(at303(97, 68, -80)));
+        Map<String, String> walk = Map.of("x", String.valueOf(to.getX()), "y", String.valueOf(to.getY()), "z", String.valueOf(to.getZ()), "range", range, "partial", String.valueOf(partial));
         StringBuilder trail = new StringBuilder();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -145,11 +158,17 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
-                .createAndAdd(() -> f.runtime.nativeTaskForFixtures(f.source, f.id, "native_goto", Map.of("x", String.valueOf(to.getX()), "y", String.valueOf(to.getY()),
-                        "z", String.valueOf(to.getZ()), "range", range, "partial", String.valueOf(partial))))
+                .createAndAdd(() -> f.runtime.nativeTaskForFixtures(f.source, f.id, "native_goto", walk))
                 .createAndAdd(() -> {
                     var player = f.player();
-                    if (walked[0] == null) {
+                    if (!cut[0] && player.isOnGround() && player.getPos().distanceTo(takeOff) < 0.4) {
+                        cut[0] = f.runtime.interruptForFixtures(f.id, "A hostile mob is attacking; fight back first");
+                        tick[0] = 0;
+                        context.waitAndRun(20, () -> f.runtime.nativeTaskForFixtures(f.source, f.id, "native_goto", walk));
+                        waiting[0] = 26;
+                    }
+                    if (waiting[0] > 0) waiting[0]--;
+                    else if (walked[0] == null) {
                         tick[0]++;
                         boolean lava = player.isInLava() || !player.isAlive();
                         least[0] = Math.min(least[0], player.getZ());
