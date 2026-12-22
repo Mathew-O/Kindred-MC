@@ -1,9 +1,9 @@
-# Throwaway (STRONGHOLD, F-25c6k3j): NativePrepareMakingsGameTests alone, x20 on the branch 64a97448 (main 70d70091,
-# the fixtures 2d891437 and the fix). Runs on a push to this branch only; the branch is never merged.
-name: k3j branch
+# Throwaway (STRONGHOLD, F-25c6k3j): NativePrepareMakingsGameTests, with NativePrepareSpareGameTests (#733), x20 on #747
+# merged with main f2d3b442 (b26cb070). Runs on a push to this branch only; the branch is never merged.
+name: k3j merged
 on:
   push:
-    branches: [claude/f25c6k3j-repsbranch-1222]
+    branches: [claude/f25c6k3j-repsmerged-1222]
 permissions:
   contents: read
 jobs:
@@ -14,10 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: branch, half: 1, ref: 64a97448377a7fee445e0f8f81450b3727175201}
-          - {side: branch, half: 2, ref: 64a97448377a7fee445e0f8f81450b3727175201}
-          - {side: branch, half: 3, ref: 64a97448377a7fee445e0f8f81450b3727175201}
-          - {side: branch, half: 4, ref: 64a97448377a7fee445e0f8f81450b3727175201}
+          - {side: branch, half: 1, ref: b26cb070876899ed586c3796269c27da5f8b38c4}
+          - {side: branch, half: 2, ref: b26cb070876899ed586c3796269c27da5f8b38c4}
+          - {side: branch, half: 3, ref: b26cb070876899ed586c3796269c27da5f8b38c4}
+          - {side: branch, half: 4, ref: b26cb070876899ed586c3796269c27da5f8b38c4}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,7 +33,7 @@ jobs:
           python3 - <<'PY'
           import json
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
-          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativePrepareMakingsGameTests']; json.dump(d,open(p,'w'),indent=2)
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativePrepareMakingsGameTests','dev.kindred.fabric.NativePrepareSpareGameTests']; json.dump(d,open(p,'w'),indent=2)
           PY
           cat > /tmp/one.py <<'PY'
           import os, sys, xml.etree.ElementTree as ET
@@ -64,6 +64,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: k3j-branch-${{ matrix.side }}-${{ matrix.half }}
+          name: k3j-merged-${{ matrix.side }}-${{ matrix.half }}
           path: out/
           retention-days: 7
