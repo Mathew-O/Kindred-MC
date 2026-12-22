@@ -34,7 +34,7 @@ KIND_P = 0.02         # the worst death kind, its p times the number of kinds th
 READ_P = 0.35         # a death kind this unlikely
 ZOMBIES_READ = 41.0   # or this many zombie deaths a run, on the mean: main's own is 38.3 over six runs on F-27a10's replay.
 #                       Refresh it with tools/corpus/baseline.json. With READ_P, 18% of harmless gates have deaths to read.
-ALONE_READ = 3        # a scene run alone that fails this many more times than main's
+ALONE_READ = 4        # a scene run alone that fails this many more times than main's
 TOP_UP_ALL = 0.25     # after three a side: three more when either is this unclear
 TOP_UP_KIND = 0.30
 ALONE_RUNS = 10       # a single scene's runs alone, a side

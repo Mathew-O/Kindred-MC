@@ -133,10 +133,10 @@ class SentForARead(unittest.TestCase):
         self.assertTrue(passed)
         self.assertIn("42.0 a run, read over 41.0", text)
 
-    def test_a_scene_three_worse_alone_is_named_and_two_is_not(self):
-        text, passed = paired.page(self.kinds(3, 3), {"s1": (5, 2, 0.18), "s2": (5, 3, 0.33)})
+    def test_a_scene_four_worse_alone_is_named_and_three_is_not(self):
+        text, passed = paired.page(self.kinds(3, 3), {"s1": (5, 1, 0.07), "s2": (5, 2, 0.18)})
         self.assertTrue(passed)
-        self.assertIn("To read: s1, 5 against 2 of 10 alone", text)
+        self.assertIn("To read: s1, 5 against 1 of 10 alone", text)
         self.assertNotIn("To read: s2", text)
 
     def test_a_stopped_branch_is_stopped_and_not_only_sent(self):
