@@ -1269,6 +1269,14 @@ final class PortalRunCampaign {
             backOffRefusedPending = true;
             backOffRefusedWhy = why == null || why.isBlank() ? "no reason given" : why;
         }
+        // Cover offered instead of the held fight, refused where it was to go: no placement, so the hold as before, read at the
+        // next turn as a refusal is, and no more cover offers this spell (F-25c4dh12).
+        if (task.label().endsWith(COVER_INSTEAD)) {
+            coverInstead.refusedAtMutation(hurtSpells);
+            backOffRefusedPending = true;
+            backOffRefusedWhy = "its cover instead of the fight refused: " + (why == null || why.isBlank() ? "no reason given" : why);
+            KindredMod.LOGGER.info("F-25c4dh12: cover instead of the fight refused where it was to go ({}): the hold, as before", backOffRefusedWhy);
+        }
         if (task.label().startsWith("Cut through")) exploreStalls = 0; // That way is closed too; walk and look again.
         // A foe in a hole or across a ravine cannot be reached; leave it be for a while rather than try forever.
         if ((task.label().startsWith("Close in") || task.label().startsWith("Fight")) && foe != null) {
@@ -3379,6 +3387,7 @@ final class PortalRunCampaign {
             backOffRefusedPending = false;
             var inReach = onFootInReach(player);
             // The ways other than the fight come first, and only with none is the fight held (the lead's order).
+            hurtSpell(player); // The spell kept current for the cover offers' bound (it is read elsewhere only with none in reach).
             Optional<Task> instead = inReach == null ? Optional.empty() : insteadOfTheFight(body, inReach);
             if (instead.isPresent()) {
                 progress = stageLabel(stage) + ": fight back - " + instead.get().label();
@@ -9966,7 +9975,7 @@ final class PortalRunCampaign {
         // zombie's player backed off four times so, two of them already gainless, and was killed backing off).
         boolean gainless = heldToFight(player);
         if (!gainless && (player.getHealth() < 6 || player.getHealth() < 14 && hunters(player) >= 3)) {
-            Optional<Task> away = backOff(player).or(() -> close == null ? coverFromHunters(body) : Optional.empty());
+            Optional<Task> away = backOff(player).or(() -> dev.kindred.core.tactics.CoverInstead.defendTakesCover(close != null) ? coverFromHunters(body) : Optional.empty());
             if (away.isEmpty() && close == null) away = holdPinched(player);
             if (away.isPresent() || close == null) return away;
         }
@@ -10102,8 +10111,39 @@ final class PortalRunCampaign {
      * cell in reach (F-25c6w) goes, ahead of the hold. None yet: the fight, held.
      */
     private Optional<Task> insteadOfTheFight(NativePlayerBody body, MobEntity inReach) {
-        return Optional.empty();
+        var player = body.entity();
+        // Cover first, if a block walls that mob off (the lead's exception to defend's "no cover from a mob in reach", here
+        // only): NativeCoverClimbGameTests' Covered, refused with the zombie 1.8 off, was held to the fight and killed in 1 to
+        // 4 s, where its cover had held twice. At most two a hurt spell, none after one refused where it went; then the hold.
+        if (!coverInstead.mayOffer(hurtSpells)) return Optional.empty();
+        Optional<Task> cover = cover(body, inReach);
+        if (cover.isEmpty()) return Optional.empty();
+        Task task = cover.get();
+        if ("native_place".equals(task.skill())) {
+            BlockPos cell = position(task.args());
+            BlockPos feet = player.getBlockPos();
+            boolean walls = cell != null && !cell.equals(feet) && !cell.equals(feet.up())
+                    && !inReach.getBoundingBox().intersects(new net.minecraft.util.math.Box(cell).expand(1.0E-3))
+                    && Vec3d.ofCenter(cell).distanceTo(inReach.getEyePos()) < player.getEyePos().distanceTo(inReach.getEyePos());
+            if (!walls) {
+                KindredMod.LOGGER.info("F-25c4dh12: {} cover instead of the fight not offered: {} does not wall the {} off; the hold",
+                        player.getName().getString(), cell == null ? "no cell" : cell.toShortString(), Registries.ENTITY_TYPE.getId(inReach.getType()).getPath());
+                return Optional.empty();
+            }
+        }
+        int n = coverInstead.offered(hurtSpells);
+        String name = Registries.ENTITY_TYPE.getId(inReach.getType()).getPath();
+        KindredMod.LOGGER.info("F-25c4dh12: {} cover instead of the fight, {} {} off, try {}", player.getName().getString(), name,
+                String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)), n);
+        return Optional.of(new Task(task.skill(), task.args(), task.label() + COVER_INSTEAD));
     }
+
+    /** The label's end for cover given instead of the held fight (F-25c4dh12). */
+    static final String COVER_INSTEAD = " instead of the fight";
+    /** Its cover offers instead of the fight, bounded a hurt spell (F-25c4dh12). */
+    private final dev.kindred.core.tactics.CoverInstead coverInstead = new dev.kindred.core.tactics.CoverInstead();
+    /** Hurt spells begun, numbering them for {@link #coverInstead}'s bound. */
+    private long hurtSpells;
 
     /** The hold whose unarmed back-off withheld was last told (F-25c4dh12), so it is told once a hold. */
     private long unarmedWithheldTold = Long.MIN_VALUE;
@@ -10123,6 +10163,7 @@ final class PortalRunCampaign {
     boolean hurtSpell(ServerPlayerEntity player) {
         if (!hurtSpell && tooHurtToFight(player)) {
             hurtSpell = true;
+            hurtSpells++;
             coverRefused.clear(); // A new spell: cells refused for cover before it are not passed over (F-25c4eb).
             hurtBlazeSeenAt = Long.MIN_VALUE;
             withdrawTo = null;
