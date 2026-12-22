@@ -60,7 +60,7 @@ public final class NativeUnarmedHeldGameTests implements FabricGameTest {
         long[] held = {-1};
         String[] verdict = {null};
         StringBuilder steps = new StringBuilder();
-        String[] lastStep = {""};
+        String[] lastStep = {""}, before = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> {
@@ -86,15 +86,25 @@ public final class NativeUnarmedHeldGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(FOOD);
                     player.getHungerManager().setSaturationLevel(0);
                     context.getWorld().setTimeOfDay(14000);
-                    spider[0] = held(context, EntityType.SPIDER, player.getPos().add(SPIDER_X, 0, SPIDER_Z), player);
-                    skeleton[0] = held(context, EntityType.SKELETON, player.getPos().add(SKELETON_X, 0, SKELETON_Z), player);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
-                // The goal's first turn, so its campaign stands, then the hold, as a gainless back-off sets it.
-                .createAndAdd(() -> context.assertTrue(f.runtime.campaignForTest(f.id) != null, "Its campaign"))
+                // The goal's turn, current to the server's tick, then the hold and the failed back-off, as a gainless back-off
+                // and a blocked one set them. Both are set from its last turn: before its first, 0, they ran out at once on a
+                // server already thousands of ticks in (CI, the whole class's runs: main backed off, as without the hold).
+                // Standing still, as its night's first step leaves it.
                 .createAndAdd(() -> {
-                    f.runtime.campaignForTest(f.id).backOffGainlessForTest();
-                    f.runtime.campaignForTest(f.id).backOffFailedForTest();
+                    var campaign = f.runtime.campaignForTest(f.id);
+                    context.assertTrue(campaign != null && server.getTicks() - campaign.lastTickForTest() <= 1 && f.player().isOnGround(), "Its campaign's turn, current, on its feet");
+                    campaign.backOffGainlessForTest();
+                    campaign.backOffFailedForTest();
+                    // The mobs come only now, with both set: placed before, the goal's first turn backed off from them
+                    // under neither, and the back-off ran on (CI). Its step under way, with no mob about, is stopped, so the
+                    // next is decided under them; that one is judged.
+                    var player = f.player();
+                    spider[0] = held(context, EntityType.SPIDER, player.getPos().add(SPIDER_X, 0, SPIDER_Z), player);
+                    skeleton[0] = held(context, EntityType.SKELETON, player.getPos().add(SKELETON_X, 0, SKELETON_Z), player);
+                    before[0] = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    f.runtime.interruptForFixtures(f.id, "Staged: the spider and the skeleton come on");
                     held[0] = context.getTick();
                 })
                 .createAndAdd(() -> {
@@ -110,6 +120,8 @@ public final class NativeUnarmedHeldGameTests implements FabricGameTest {
                             lastStep[0] = progress;
                             steps.append(String.format(java.util.Locale.ROOT, "@%d %s [%s; health %.1f, the spider %.1f off]; ", t, progress, bot.task(), player.getHealth(), off));
                         }
+                        // The step decided before the hold, still shown until the next is decided, is not judged.
+                        if (progress.equals(before[0])) step = "";
                         boolean dead = !player.isAlive() || player.getHealth() <= 0;
                         boolean inReach = off < 3.0;
                         boolean fight = step.startsWith("Fight") || step.startsWith("Close in");

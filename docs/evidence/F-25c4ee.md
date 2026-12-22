@@ -60,6 +60,20 @@ Ways out, against e40c12's 8 A1 cases and e40a22's 5 A1 deaths: no way out held 
 - **First form** (the skeleton in sight, no failed back-off): passed on main ("Take cover from skeleton" first). `defend`'s shooter cover comes before the hold is read, and the unarmed back-off was free.
 - **As above:** fails on main. Its log reads "F-25c4dh7: Gravelhand held to fight at 1.0 health, the mob 5.5 off", then "Fight spider", as in #8.
 
+## Restaged (before any counted run)
+
+Main ×10 at e04dedb6 on GitHub runners (throwaway run 51073412413, both classes per run) passed 10 of 10, each "Back off from skeleton" or "Back off from spider" first. That is a staging defect, not a result, and it is not counted:
+- The hooks set the hold and the failed back-off from the campaign's last turn. Before its first turn that is 0. On a server thousands of ticks in (another class's tests first), both had expired by the next decision.
+- The mobs were placed before the goal's first turn, so that turn backed off from them under neither. The back-off then ran on into a sprint-jump, and cover cannot be placed from the air.
+
+Run alone locally, the fixture had held by luck of small tick numbers.
+
+Restaged with no other change to the criteria:
+- The goal starts with no mob about (night, its first step a wait).
+- Once its turn is current to the server's tick and it is on its feet, the fixture sets the two hooks, places the mobs where they were, and interrupts the wait. The first goal step decided after that is judged.
+
+With `NativeBackOffFlipGameTests` run first in the same server, main fails ("Fight spider", the spider 5.5 off) and the branch passes ("Take cover from spider"), 1 of 1 each.
+
 ## Runs
 
 (Counted runs follow this commit.)
