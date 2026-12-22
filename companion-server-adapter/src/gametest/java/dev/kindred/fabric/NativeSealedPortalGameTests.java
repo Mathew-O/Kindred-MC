@@ -440,7 +440,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
         int[] firstSpell = {-1};
         boolean[] across = {false};
         double[] nearest = {Double.MAX_VALUE};
-        var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0]);
+        var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0], () -> f.player());
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -524,7 +524,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
                     context.assertTrue(setAside == 1, "The fortress set aside once: " + spells);
                     // F-25c6t1: the leg's spells exact, and each spell counted in stuckSpells is the leg's or the watchdog's.
                     long legSpells = spells.stream().filter(l -> l.startsWith(name + " leg made no headway: ")).count();
-                    var dog = watchdog.near(at[0], SHELL_REACH + 4);
+                    var dog = watchdog.spells();
                     context.assertTrue(legSpells == 1, "One leg spell over the three clocks: " + legSpells + ", " + spells);
                     context.assertTrue(counted == legSpells + dog.size(), "Each spell counted in stuckSpells, the leg's or the watchdog's: "
                             + counted + " for " + legSpells + " + " + dog.size() + ", " + WatchdogSpells.describe(dog));

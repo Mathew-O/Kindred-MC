@@ -61,7 +61,7 @@ public final class NativeEndLegWatchdogGameTests implements FabricGameTest {
         int[] ticks = {-1};
         boolean[] logged = {false};
         BlockPos[] room = new BlockPos[1];
-        var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0]);
+        var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0], () -> f.player());
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -109,7 +109,7 @@ public final class NativeEndLegWatchdogGameTests implements FabricGameTest {
                     if (!third) return;
                     var player = f.player();
                     context.assertTrue(player != null && player.isAlive(), name + " died");
-                    var dog = watchdog.near(room[0], 8);
+                    var dog = watchdog.spells();
                     if (dog.size() < THIRD_SPELLS && ticks[0] < WATCH) throw new GameTestException("Watching: " + dog.size() + " spell(s)");
                     KindredMod.LOGGER.info("End leg watchdog (THIRD): {} spell(s) in {} ticks: {}; moves ended {}", dog.size(), ticks[0],
                             WatchdogSpells.describe(dog), watchdog.describeMoveEnds());

@@ -6,6 +6,7 @@ import net.minecraft.util.math.BlockPos;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
@@ -14,9 +15,15 @@ import java.util.regex.Pattern;
  * (F-25c6k3) say " on its way to the End"; the watchdog's do not ("; trying …", "with nowhere else to go …", "; its move
  * elsewhere toward … goes on"). Since F-25c6t1 the watchdog times an End-leg step that gives out no headway, as the search
  * after a set-aside is: sealed in there, it counts one spell a clock. Each line is kept with the case's tick when logged.
+ * A line names no player: it is this case's when the cell it was logged "near" is within {@value #SAME_CELL} of where this
+ * case's body stands as it is logged (the campaign logs it from the body's own last feet, in the same tick), so a move
+ * along of any length is followed, and no other case's body can stand there.
  */
 final class WatchdogSpells {
     record Spell(int tick, String line) {}
+
+    /** How far the logged cell may be from the body's block as it is logged: its last feet, at most a step behind. */
+    static final int SAME_CELL = 2;
 
     private static final Pattern NEAR = Pattern.compile(" near (-?\\d+), (-?\\d+), (-?\\d+)[ ;]");
     private static final Pattern TARGET = Pattern.compile("(?:; trying|elsewhere toward) (-?\\d+), (-?\\d+), (-?\\d+) ");
@@ -31,14 +38,18 @@ final class WatchdogSpells {
      * The watchdog's spell lines, and {@code name}'s "sets aside" lines, from now until the case ends, each stamped with
      * {@code tick} as it is logged.
      */
-    static WatchdogSpells watch(TestContext context, String name, IntSupplier tick) {
+    static WatchdogSpells watch(TestContext context, String name, IntSupplier tick, Supplier<net.minecraft.entity.Entity> body) {
         var watched = new WatchdogSpells();
         var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("watchdogSpells-" + name, null, null, true,
                 org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
             @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
                 if (line.startsWith("Goal made no progress for ") && !line.contains(" on its way to the End")) {
-                    watched.spells.add(new Spell(tick.getAsInt(), line));
+                    var self = body.get();
+                    BlockPos at = pos(NEAR, line);
+                    if (self != null && at != null && at.getSquaredDistance(self.getBlockPos()) <= SAME_CELL * SAME_CELL) {
+                        watched.spells.add(new Spell(tick.getAsInt(), line));
+                    }
                 } else if (line.startsWith(name + " sets aside ")) {
                     watched.setAside.add(tick.getAsInt());
                 } else if (line.startsWith(name + " leg's move elsewhere to ") && line.contains(" ends after ")) {
@@ -55,12 +66,9 @@ final class WatchdogSpells {
         return watched;
     }
 
-    /** The watchdog's spells logged within {@code reach} of {@code feet} (its lines name no player). */
-    List<Spell> near(BlockPos feet, int reach) {
-        return spells.stream().filter(s -> {
-            BlockPos at = pos(NEAR, s.line());
-            return at != null && at.getSquaredDistance(feet) <= (double) reach * reach;
-        }).toList();
+    /** This case's watchdog spells, in the order logged. */
+    List<Spell> spells() {
+        return List.copyOf(spells);
     }
 
     /** The tick of the first "sets aside" line, or -1. */
@@ -129,7 +137,7 @@ final class WatchdogSpells {
     }
 
     /** One line: each spell's tick and line, and the set-asides' ticks. */
-    String describe(BlockPos feet, int reach) {
-        return "set aside at " + setAside + "; watchdog spells " + describe(near(feet, reach));
+    String describe() {
+        return "set aside at " + setAside + "; watchdog spells " + describe(spells());
     }
 }

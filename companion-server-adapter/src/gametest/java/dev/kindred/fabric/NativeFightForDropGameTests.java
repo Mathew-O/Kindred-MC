@@ -77,8 +77,6 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
     enum Moat { HELD, DRIFT, STRUCK, FRESH }
     /** The spawner hall's reach and roof; the spawner east of its feet, in a solid cap of barrier round it. */
     static final int SPAWNER_HALL = 12, SPAWNER_ROOF = 7, SPAWNER_OFF = 6, CAP = 4;
-    /** The watchdog's spells taken as this case's: logged this near its feet (its lines name no player; F-25c6t1). */
-    static final int WATCHDOG_REACH = SPAWNER_HALL + 4;
 
     /**
      * A blaze it sees across a lava moat it cannot cross, {@value #NEAR} off over an islet it cannot get to, held there
@@ -142,7 +140,7 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
         watch(context, name, lines);
         BlockPos[] at = new BlockPos[2];
         int[] spellsBefore = {-1}, ticks = {-1}, first = {-1}, waitsAfter = {0}, waitsBefore = {0};
-        var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0]);
+        var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0], () -> f.player());
         boolean[] across = {false};
         lead(context, f, name)
                 .createAndAdd(() -> {
@@ -195,7 +193,7 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
                     context.assertTrue(setAside == 1, "The spawner set aside once: " + lines);
                     // F-25c6t1: the leg's spells exact, and each spell counted in stuckSpells is the leg's or the watchdog's.
                     long legSpells = lines.stream().filter(l -> l.startsWith(name + " leg made no headway: ")).count();
-                    var dog = watchdog.near(at[0], WATCHDOG_REACH);
+                    var dog = watchdog.spells();
                     context.assertTrue(legSpells == 1, "One leg spell over the three clocks: " + legSpells + ", " + lines);
                     context.assertTrue(counted == legSpells + dog.size(), "Each spell counted in stuckSpells, the leg's or the watchdog's: "
                             + counted + " for " + legSpells + " + " + dog.size() + ", " + WatchdogSpells.describe(dog));
@@ -217,7 +215,7 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
         BlockPos[] at = new BlockPos[1];
         BlazeEntity[] blaze = new BlazeEntity[2];
         int[] spellsBefore = {-1}, ticks = {-1}, first = {-1}, closesAfter = {0}, closesBefore = {0}, staged = {0}, fresh = {0}, freshHurt = {0}, rodAt = {-1};
-        var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0]);
+        var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0], () -> f.player());
         boolean[] across = {false}, hurtNow = {false};
         lead(context, f, name)
                 .createAndAdd(() -> {
@@ -325,7 +323,7 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
                     context.assertTrue(setAside == spells, "The blaze set aside at each spell: " + setAside + " for " + spells + ", " + lines);
                     // F-25c6t1: the leg's spells exact, and each spell counted in stuckSpells is the leg's or the watchdog's.
                     long legSpells = lines.stream().filter(l -> l.startsWith(name + " leg made no headway: ")).count();
-                    var dog = watchdog.near(at[0], WATCHDOG_REACH);
+                    var dog = watchdog.spells();
                     context.assertTrue(legSpells == spells, "Every leg spell in the fight for blaze rods: " + legSpells + " for " + spells + ", " + lines);
                     context.assertTrue(counted == legSpells + dog.size(), "Each spell counted in stuckSpells, the leg's or the watchdog's: "
                             + counted + " for " + legSpells + " + " + dog.size() + ", " + WatchdogSpells.describe(dog));
