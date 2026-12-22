@@ -923,7 +923,7 @@ final class PortalRunCampaign {
 
     /** As {@link #taskFinished(Task, boolean, long)}, with why a task that did not go did not: the runtime's word for it. */
     /** The refusal of a placement whose inventory changed between its note of it and its turn ({@code NativePlaceAction}). */
-    static final String STALE_PLACEMENT = "Placement preconditions, claim, or policy no longer valid";
+    static final String STALE_PLACEMENT = StaleRetry.PLACE;
     /** When the last cover tried again after such a refusal was said (F-25c6i3g): at most once a second. */
     private long coverStaleSaidAt = Long.MIN_VALUE;
 

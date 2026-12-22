@@ -36,6 +36,9 @@ import java.util.function.Supplier;
  * has set the respawn point at the bed.
  */
 final class NativeBedAction extends NativeRecordedAction {
+    /** Test-only: told as a bed takes its inventory snapshot (F-25c4eg's fixture); null in production. */
+    static volatile java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> snapshotTakenForTest;
+
     private final NativePlayerBody body;
     private final Supplier<ActionLease> lease;
     private final UUID worldId;
@@ -103,6 +106,7 @@ final class NativeBedAction extends NativeRecordedAction {
                     System.currentTimeMillis(), 15_000).orElse(null);
             if (claim == null) return Step.blocked("Another task holds the bed's ground", true);
             before = InventoryEvidence.capture(body);
+            PlaceSnapshotHook.fire(snapshotTakenForTest, body.entity());
             admission = new ActionAdmission(ActionRecord.prepare(UUID.randomUUID(), lease.get(), "native_bed",
                     "bed=" + Registries.ITEM.getId(bed) + "; foot=" + foot().toShortString() + "; facing=" + facing.asString()), before.description(), writer, dispatch);
         }
@@ -124,7 +128,7 @@ final class NativeBedAction extends NativeRecordedAction {
         if (!placed) {
             if (admission.phase() != ActionAdmission.Phase.READY) return waiting();
             if (!before.matches(body) || !player.isAlive()) {
-                result = Step.blocked("Owned inventory changed before the bed was set down; nothing placed", true);
+                result = Step.blocked(StaleRetry.BED + "; nothing placed", true);
                 flush = admission.close();
                 return waiting();
             }
