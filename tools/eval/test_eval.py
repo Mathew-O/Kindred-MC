@@ -691,5 +691,47 @@ class ActivityCapTest(unittest.TestCase):
                       score.markdown(s))
 
 
+class ProbeTest(unittest.TestCase):
+    """E-40c13: the Actions probe's inputs refused before a runner is taken, and a seed cut short never scored."""
+    LINE = ("starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; "
+            "lessons=on; atlas=on; rescue=on; advice=on")
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location('eval_probe', Path(__file__).with_name('probe.py'))
+        cls.probe = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.probe)
+
+    def test_01_a_line_is_passed_on_to_the_letter_and_only_its_ticks_replaced(self):
+        self.assertEqual(self.probe.plan('101, 202', self.LINE), {'seeds': ['101', '202'], 'scenario': self.LINE, 'ticks': 288000})
+        shorter = self.probe.plan('-5', self.LINE, '12000')
+        self.assertEqual(shorter['scenario'], self.LINE.replace('288000', '12000'))
+        self.assertEqual((shorter['seeds'], shorter['ticks']), (['-5'], 12000))
+
+    def test_02_an_input_it_may_not_have_is_refused(self):
+        many = ','.join(str(n) for n in range(self.probe.MOST_SEEDS + 1))
+        for seeds in ('', ' , ', 'abc', '1;rm', '1,1', '../2', many):
+            with self.assertRaises(ValueError, msg=seeds):
+                self.probe.plan(seeds, self.LINE)
+        for line in ('', 'goal=dragon', 'ticks=1; ticks=2', self.LINE.replace('strategist=off', 'strategist=on'),
+                     self.LINE.replace('voice=off', 'voice = ON'), self.LINE + '\nsha=evil'):
+            with self.assertRaises(ValueError, msg=line):
+                self.probe.plan('101', line)
+        for ticks in ('0', '-1', 'x', '1e5'):
+            with self.assertRaises(ValueError, msg=ticks):
+                self.probe.plan('101', self.LINE, ticks)
+
+    def test_03_a_seed_that_did_not_run_its_whole_scenario_is_wrong(self):
+        with tempfile.TemporaryDirectory() as folder:
+            run = Path(folder) / 'run.json'
+            self.assertIn('no run.json', self.probe.check(folder, 100))
+            run.write_text(json.dumps({'exit': 143, 'result': False, 'ticksRun': None}))
+            self.assertIn('no eval-result.json', self.probe.check(folder, 100))
+            run.write_text(json.dumps({'exit': 0, 'result': True, 'ticksRun': 99}))
+            self.assertIn('99 of 100', self.probe.check(folder, 100))
+            run.write_text(json.dumps({'exit': 0, 'result': True, 'ticksRun': 100}))
+            self.assertIsNone(self.probe.check(folder, 100))
+
+
 if __name__ == '__main__':
     unittest.main()

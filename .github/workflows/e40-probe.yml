@@ -1,0 +1,200 @@
+# An evaluation batch (tools/eval/run.py) on GitHub's runners, one seed a job, started by hand for one ref (E-40c13):
+#   1. plan: the ref named once as a full sha, and the inputs checked before any runner is taken;
+#   2. probe: each seed alone on its own runner, the scenario line as given, never shortened to fit: a seed that did not
+#      run all its ticks fails its job;
+#   3. score: score.py over every seed that finished, its summary uploaded and shown; it fails when a seed is missing.
+# No model key: the scenario may not say strategist=on or voice=on, and this workflow passes no secret.
+# A runner runs a seed about three times as fast as a session's container with two at a time (seed 101, 288,000 ticks:
+# 32 minutes against 93). What is counted in real time therefore differs from a container's batch, the players' daily
+# activity allowance above all: compare a batch from here with another from here.
+name: E-40 probe
+run-name: "E-40 probe ${{ inputs.ref }}: ${{ inputs.seeds }}"
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The branch, tag or commit to run
+        required: true
+        default: main
+      seeds:
+        description: The seeds, comma-separated, one job each (at most 20)
+        required: true
+        default: '8675309,20261030,31102026,101,202,303,404,505,606,707'
+      scenario:
+        description: The scenario line, as KINDRED_EVAL takes it (the default is e40c10's and e40c11's)
+        required: true
+        default: 'starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on'
+      ticks:
+        description: Ticks in place of the line's own (empty keeps the line as it is)
+        required: false
+        default: ''
+      keep_world:
+        description: Keep each seed's world (run.py --keep-world), as an artifact of its own
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      build: ${{ steps.plan.outputs.build }}
+      seeds: ${{ steps.plan.outputs.seeds }}
+      scenario: ${{ steps.plan.outputs.scenario }}
+      ticks: ${{ steps.plan.outputs.ticks }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          path: asked
+      - uses: actions/checkout@v4
+        with:
+          path: tools
+      - id: plan
+        env:
+          REF: ${{ inputs.ref }}
+          SEEDS: ${{ inputs.seeds }}
+          SCENARIO: ${{ inputs.scenario }}
+          TICKS: ${{ inputs.ticks }}
+        run: |
+          set -euo pipefail
+          sha=$(git -C asked rev-parse HEAD)
+          python3 tools/tools/eval/probe.py plan --seeds="$SEEDS" --scenario="$SCENARIO" --ticks="$TICKS" > plan.json
+          python3 - "$sha" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          p = json.load(open('plan.json'))
+          print('sha=' + sys.argv[1]); print('build=e40-' + sys.argv[1][:7])
+          print('seeds=' + json.dumps(p['seeds'])); print('scenario=' + p['scenario']); print('ticks=%d' % p['ticks'])
+          PY
+          { echo "Probing \`$REF\` as $sha"; echo; echo '```'; cat plan.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+  probe:
+    needs: plan
+    runs-on: ubuntu-latest
+    # The job's wall-clock limit, under GitHub's 6 hours; run.py's own --timeout (5.5 hours) comes first, so a server that
+    # runs that long is stopped with its console kept, and its job fails: the run is never shortened.
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
+    env:
+      SEED: ${{ matrix.seed }}
+      BUILD: ${{ needs.plan.outputs.build }}
+    steps:
+      # The harness is this workflow's own; run.py builds the ref asked for in a worktree of its own.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run the seed
+        env:
+          SHA: ${{ needs.plan.outputs.sha }}
+          SCENARIO: ${{ needs.plan.outputs.scenario }}
+          KEEP: ${{ inputs.keep_world && '--keep-world' || '' }}
+        run: |
+          set -euo pipefail
+          git cat-file -e "$SHA^{commit}" 2>/dev/null || git fetch -q origin "$SHA"
+          python3 tools/eval/run.py --ref "$SHA" --name "$BUILD" --seeds="$SEED" --scenario "$SCENARIO" --timeout 19800 $KEEP
+      - name: Its pace, and whether it ran all its ticks
+        if: always()
+        env:
+          TICKS: ${{ needs.plan.outputs.ticks }}
+        run: |
+          folder="run/eval/$BUILD/$SEED"
+          [ -d "$folder" ] || { echo "Seed $SEED: no run at all" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          {
+            echo "cores $(nproc), memory $(free -g | awk '/Mem/{print $2}') GB, $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs)"
+            echo "Can't keep up lines: $(grep -a -c "Can't keep up" "$folder/console.txt" || true)"
+            python3 -c "import json,sys; r=json.load(open(sys.argv[1])); print('%s ticks in %s s, %.0f a second' % (r['ticksRun'], r['seconds'], (r['ticksRun'] or 0)/max(1,r['seconds'])))" "$folder/run.json" || true
+          } | tee "$folder/host.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/eval/probe.py check "$folder" --ticks "$TICKS" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
+      - name: Set the kept world apart
+        if: always() && inputs.keep_world
+        run: |
+          [ -d "run/eval/$BUILD/$SEED/world-kept" ] || { echo "No world kept"; exit 0; }
+          mkdir -p world-kept && mv "run/eval/$BUILD/$SEED/world-kept" "world-kept/$SEED"
+      - if: always() && inputs.keep_world
+        uses: actions/upload-artifact@v4
+        with:
+          name: e40-world-${{ matrix.seed }}-${{ github.run_attempt }}
+          path: world-kept/
+          if-no-files-found: ignore
+          retention-days: 14
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e40-seed-${{ matrix.seed }}-${{ github.run_attempt }}
+          path: |
+            run/eval/${{ needs.plan.outputs.build }}
+          if-no-files-found: warn
+          retention-days: 30
+  score:
+    needs: [plan, probe]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BUILD: ${{ needs.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: e40-seed-*
+          path: got
+      - name: One folder a seed, from its latest attempt that ran it whole
+        env:
+          SEEDS: ${{ needs.plan.outputs.seeds }}
+          TICKS: ${{ needs.plan.outputs.ticks }}
+        run: |
+          python3 - <<'PY'
+          import json, os, shutil, sys
+          from pathlib import Path
+          sys.path.insert(0, 'tools/eval')
+          import probe
+          out = Path('run/eval') / os.environ['BUILD']; out.mkdir(parents=True, exist_ok=True)
+          ticks, missing = int(os.environ['TICKS']), []
+          for seed in json.loads(os.environ['SEEDS']):
+              tries = sorted(Path('got').glob('e40-seed-%s-*' % seed), key=lambda p: -int(p.name.rsplit('-', 1)[1]))
+              whole = [t for t in tries if probe.check(t / seed, ticks) is None]
+              if not whole:
+                  missing.append('%s (%s)' % (seed, probe.check(tries[0] / seed, ticks) if tries else 'no artifact')); continue
+              shutil.copytree(whole[0] / seed, out / seed)
+              shutil.copy2(whole[0] / 'build.json', out / 'build.json')
+          Path('missing.txt').write_text('\n'.join(missing))
+          print('missing:', missing or 'none')
+          PY
+      - name: Score
+        run: |
+          set -o pipefail
+          ls "run/eval/$BUILD" | grep -q -v build.json || { echo "No seed ran whole; nothing to score" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          python3 tools/eval/score.py "run/eval/$BUILD"
+          for f in "run/eval/$BUILD"/*/host.txt; do echo "- $(basename "$(dirname "$f")"): $(paste -sd';' "$f")"; done >> "$GITHUB_STEP_SUMMARY"
+          head -c 900000 "run/eval/$BUILD/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e40-summary-${{ github.run_attempt }}
+          path: |
+            run/eval/${{ env.BUILD }}/summary.md
+            run/eval/${{ env.BUILD }}/summary.json
+            run/eval/${{ env.BUILD }}/build.json
+            missing.txt
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Every seed asked for ran whole
+        if: always()
+        run: |
+          [ -f missing.txt ] && [ ! -s missing.txt ] && exit 0
+          echo "Not scored: $(paste -sd', ' missing.txt 2>/dev/null)" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1
