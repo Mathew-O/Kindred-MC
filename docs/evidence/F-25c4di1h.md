@@ -664,3 +664,66 @@ speed (0.3) gives it a spider's R.
 - **One new gate** on the new head, the death bar step by step.
 
 If it fails again, F-25c4di1h closes as not shipped, with its evidence kept.
+
+### Results at `ed60b896` (the fix; criteria unchanged from `41030f33`)
+
+The change: a new pure class `PitClear` (`radius(speed, width)`), and `pitWanted` holds each seen hostile to its own R
+(`pitClearOf`: its movement-speed attribute and width; a 32-block search box only). The zombie constant `PIT_CLEAR` is gone.
+The "no pit, as before" line now names the mob's own R.
+
+- **`PitClearTest`:** 3 of 3 pass. A zombie 12.6, a spider 20.9, a baby zombie 26.4. A spider at 15 gives no pit on the
+  fix, and a pit on main's 12.6.
+- **WakeInTheOpen ×40 (STAGED), fresh:** 40 of 40 pass. It capped every time, 62 to 68 ticks after it began. No "no pit"
+  line: the fixture's zombies at 14.0 are beyond a zombie's R, as before.
+- **The co-measures (one run):** the 12 classes, PitReach and WakeInTheOpen: all 29 required tests pass. The only F-25c4di1h
+  lines are WakeInTheOpen's own (begun, capped, ended).
+- **factions-e40a16seeds-b7b4bec-31102026-kindred-22521 ×10 a side,** alternating with main `a0b247e4`, actual counts
+  (`tools/corpus/death_count.py`):
+
+  | | Spider deaths | Other deaths | Scene failures |
+  |---|---|---|---|
+  | Branch `ed60b896` | 4 (runs 1, 2, 5, 9) | 2 (runs 4, 6) | 6 of 10 |
+  | Main `a0b247e4` | 6 (runs 1, 2, 3, 6, 8, 9) | 3 (runs 5, 7, 10) | 9 of 10 |
+
+  One-sided Fisher, branch worse: spider deaths p = 0.91, scene failures p = 0.98. Not worse, so the bar is met. The
+  change acted in 1 of the branch's 10 runs (run 7: one "no pit, as before" line, a husk at 5.4; that run lived). It began
+  no pit in any of them. Before the fix (the run above) it began or gave up pits in 6 of 10.
+- **The gate:** run 51005438609 on `ed60b896` (baseline `33e90117`). Its own verdict is "fails": 11 flagged, 1 confirmed.
+
+### Corpus gate on `ed60b896` (run 51005438609)
+
+**Death bar, actual counts (runs 1, 2, 3):**
+
+| Kind | Cap | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|---|
+| zombie | 42 | 34 | 34 | 35 |
+| skeleton | 22 | 20 | **23** | **25** |
+| drowned | 10 | 10 | 10 | 10 |
+| spider | 8 | 2 | 2 | 3 |
+| creeper | 5 | **8** | 2 | 3 |
+| fall | 2 | 1 | 2 | 0 |
+| warden / witch / slime / other | 1 each | 1 / 1 / 0 / 0 | 1 / 1 / 0 / 0 | 1 / 1 / 0 / 0 |
+
+Lava 6, 6, 7 (mean 6.3 against 7.0). Zombie ≤ 41 and spider ≤ 4 in every run, so no by-step check for them.
+
+**Where the change acted:** F-25c4di1h lines in 3 bodies (8 pits begun, 8 given up, 0 capped, 0 deaths in a pit; 2 "no
+pit" lines). The over-cap deaths, step by step:
+- **Skeleton, runs 2 and 3:** one skeleton death came from a body with a marker. R65fc281_1 (factions-110-d5057a4-110-sol-115671)
+  run 3 was shot at tick 93619, 368 ticks after its last marker (93251, "gives up its pit … out of its column"). Outside
+  200 ticks, so it clears. No other skeleton death came from a marked body. Both runs clear.
+- **Creeper, run 1:** 8 deaths. 7 came from bodies with no F-25c4di1h line, and they clear. **One does not clear:**
+  R65fc281_1 (the same 110 sol scene) was blown up at tick 92442. That was **98 ticks** after it gave up its pit at tick
+  92344: "its dig refused (Would remove the block the player stands on), after 2 ticks". It was starving (hunger 0),
+  bare-handed, and fighting the creeper when it died. Its scene records "doomed to fall by Phantom". The scene failed
+  in runs 1 and 3 and passed in run 2, so it was not flagged. A dig refused for "the block the player stands on" is
+  seen in no earlier gate log of this change (0 in the 3 runs and 48 confirm logs of gate 50988582684).
+
+**Scenes:** 1 confirmed, factions-e40a16seeds-b7b4bec-404-kindred-143470. The branch failed runs 1 and 2 and passed run 3,
+then failed 3 of 3 confirms. Main failed 1 of 3 confirms alone. One-sided Fisher (branch 5 of 6 against main 1 of 3) p =
+0.23. Its body R67b967c_1 has no F-25c4di1h line in the 3 runs or the 6 confirms. It is shot by a skeleton each time,
+as at `c7ea0c96`. **It clears on the scene rule:** main failed it alone, p ≥ 0.10, and no changed line acted in its body.
+The 10 others were cleared by the gate itself.
+
+**Reading:** the death bar does not pass as is. One over-cap death (creeper, run 1) had a marker from its body 98 ticks
+before it. This goes to the lead. The proposal is the same check as for the spider: the scene alone, ×10 a side, against
+main.
