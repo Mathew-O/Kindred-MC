@@ -23,6 +23,7 @@ final class WatchdogSpells {
 
     private final List<Spell> spells = new CopyOnWriteArrayList<>();
     private final List<Integer> setAside = new CopyOnWriteArrayList<>();
+    private final List<Spell> moveEnds = new CopyOnWriteArrayList<>();
 
     private WatchdogSpells() {}
 
@@ -40,6 +41,8 @@ final class WatchdogSpells {
                     watched.spells.add(new Spell(tick.getAsInt(), line));
                 } else if (line.startsWith(name + " sets aside ")) {
                     watched.setAside.add(tick.getAsInt());
+                } else if (line.startsWith(name + " leg's move elsewhere to ") && line.contains(" ends after ")) {
+                    watched.moveEnds.add(new Spell(tick.getAsInt(), line));
                 }
             }
         };
@@ -94,6 +97,26 @@ final class WatchdogSpells {
             context.assertTrue(to.getY() == at.getY() && across <= PortalRunCampaign.RELOCATE_SHORE,
                     "The watchdog's move along where it is, never home: " + s.line());
         }
+    }
+
+    /**
+     * The watchdog's moves on the End leg carried on by the leg for their clock (F-25c6t1): each "leg's move elsewhere …
+     * ends" line comes at least {@code clock} ticks of the case after the watchdog's spell that began the move (the last of
+     * {@code dog} before it). A move whose start the leg never took ended on its next pass, a tick or so after its spell.
+     */
+    void assertMovesRunTheirClock(TestContext context, List<Spell> dog, long clock) {
+        for (Spell end : moveEnds) {
+            Spell began = null;
+            for (Spell s : dog) if (s.tick() <= end.tick()) began = s;
+            if (began == null) continue;
+            context.assertTrue(end.tick() - began.tick() >= clock, "The watchdog's move carried on for its clock: ended "
+                    + (end.tick() - began.tick()) + " ticks after its spell, " + clock + " wanted; " + end.line() + " after " + began.line());
+        }
+    }
+
+    /** The "leg's move elsewhere … ends" lines, each with its tick. */
+    String describeMoveEnds() {
+        return describe(moveEnds);
     }
 
     private static BlockPos pos(Pattern pattern, String line) {

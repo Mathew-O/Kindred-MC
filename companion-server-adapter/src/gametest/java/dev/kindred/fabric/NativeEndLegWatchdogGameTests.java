@@ -45,7 +45,8 @@ public final class NativeEndLegWatchdogGameTests implements FabricGameTest {
      * THIRD: as STALL, the watchdog's clock {@value #THIRD_CLOCK} ticks (STAGED, {@code stuckTicksForTest}), watched for
      * {@value #THIRD_SPELLS} of its spells. Every third spell the watchdog's move went home, which on the End leg is in
      * another world (the Overworld's place, walked to in the Nether). Asked: each move along where it is, never home
-     * ({@link WatchdogSpells#assertAlong}), and no two spells closer than its clock.
+     * ({@link WatchdogSpells#assertAlong}); each carried on by the leg for its clock, not ended on its next pass
+     * ({@link WatchdogSpells#assertMovesRunTheirClock}); and no two spells closer than its clock.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "endLegWatchdogThird", tickLimit = WATCH + 2400)
     public void sealedInOnTheEndLegItsThirdSpellMovesAlongNotHome(TestContext context) {
@@ -110,10 +111,12 @@ public final class NativeEndLegWatchdogGameTests implements FabricGameTest {
                     context.assertTrue(player != null && player.isAlive(), name + " died");
                     var dog = watchdog.near(room[0], 8);
                     if (dog.size() < THIRD_SPELLS && ticks[0] < WATCH) throw new GameTestException("Watching: " + dog.size() + " spell(s)");
-                    KindredMod.LOGGER.info("End leg watchdog (THIRD): {} spell(s) in {} ticks: {}", dog.size(), ticks[0], WatchdogSpells.describe(dog));
+                    KindredMod.LOGGER.info("End leg watchdog (THIRD): {} spell(s) in {} ticks: {}; moves ended {}", dog.size(), ticks[0],
+                            WatchdogSpells.describe(dog), watchdog.describeMoveEnds());
                     context.assertTrue(dog.size() == THIRD_SPELLS, GameTestMessages.cap("THIRD: " + dog.size() + " watchdog spell(s) in " + WATCH
                             + " ticks, " + THIRD_SPELLS + " wanted: " + WatchdogSpells.describe(dog) + "; " + progress(f)));
                     WatchdogSpells.assertAlong(context, dog);
+                    watchdog.assertMovesRunTheirClock(context, dog, THIRD_CLOCK);
                     for (int i = 1; i < dog.size(); i++) {
                         context.assertTrue(dog.get(i).tick() - dog.get(i - 1).tick() >= THIRD_CLOCK, "No two spells closer than its clock: "
                                 + WatchdogSpells.describe(dog));
