@@ -105,6 +105,10 @@ public final class NativeBlazeHurtGameTests implements FabricGameTest {
                     ServerWorld nether = player.getServerWorld();
                     context.assertTrue(player.getBlockPos().isWithinDistance(p[0], 4), "Came out in the hall: at " + player.getBlockPos() + ", the hall at " + p[0]);
                     hall(nether, p[0], true);
+                    // The hall staged bare: what its building knocked loose (a crimson root, a warped fungus off the netherrack
+                    // it replaced) is not part of the scene. Picked up there, such a drop staged F-25c6i3g's refusal by chance;
+                    // that is staged on purpose in NativeCoverStaleGameTests. Cleared only with F-25c6i3g's fix, never alone.
+                    clearDrops(nether, p[0]);
                     player.refreshPositionAndAngles(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5, -90, 0);
                     player.fallDistance = 0;
                     player.setHealth(health);
@@ -166,6 +170,12 @@ public final class NativeBlazeHurtGameTests implements FabricGameTest {
             else if (dy < 0) state = Blocks.NETHER_BRICKS.getDefaultState();
             world.setBlockState(at, state);
         }
+    }
+
+    /** Item drops lying in the hall round {@code p} (STAGED), discarded: the hall is staged bare. */
+    static void clearDrops(ServerWorld world, BlockPos p) {
+        var box = new net.minecraft.util.math.Box(p.add(-WEST - 1, -4, -SIDE - 1).toCenterPos(), p.add(EAST + 1, ROOF + 1, SIDE + 1).toCenterPos()).expand(1);
+        world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, box, e -> true).forEach(net.minecraft.entity.Entity::discard);
     }
 
     /** The player's fight, goal, rescue and death lines and the stuck spells, as logged. */
