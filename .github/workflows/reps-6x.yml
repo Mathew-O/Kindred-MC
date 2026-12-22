@@ -1,4 +1,4 @@
-# Throwaway (REFACTOR, F-25c6x): NativeDistractionGameTests x10 on main + the fixture only (a00cac16), its bar each held
+# Throwaway (REFACTOR, F-25c6x): NativeDistractionGameTests x10 on main + the fixture only (66f97c1b), its bar each held
 # case failing >= 7 of 10 for its stated reason. Runs on a push to this branch only; never merged.
 name: 6x reps
 on:
@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: main, ref: a00cac1637f43c0bb9a05a4e93e501ac76641027, runs: 10, bar: main}
+          - {name: main, ref: 66f97c1b911f9446e2bc3e5da76b9199df15808d, runs: 10, bar: main}
     steps:
       - uses: actions/checkout@v4
         with:
