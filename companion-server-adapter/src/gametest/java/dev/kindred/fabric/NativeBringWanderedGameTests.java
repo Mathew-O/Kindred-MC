@@ -32,4 +32,25 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     public void aLibrarianThatStopsBesideTheDoorsColumnIsStillBroughtHome(TestContext context) {
         NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 14);
     }
+
+    /**
+     * F-22c156d. As the lake's, the librarian in the lake as Hal sets about holding it in a boat, where CI's had strolled
+     * (#823, run 51101708151, at (-10.5, -0.46, 14.2) from the hall): Hal holds it there and brings it home. On main Hal aimed
+     * its boat at the lake's bed, its look met the water twelve times in a second, and it let the librarian be. Staged: the
+     * librarian, its AI on but slowed to a stand until it sits in a boat, set in the water, once.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringFromTheWater", tickLimit = 16000)
+    public void aLibrarianStandingInTheLakeIsHeldInABoatThere(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 16);
+    }
+
+    /**
+     * F-22c156c. As the lake's, the boat rowed across still a block of water short of the bank as Hal gets out of it, as
+     * CI's was (#777, run 51030775893, 1.2 off its landing; #796, run 51091605127, 1.1): Hal brings it in to the bank and the librarian
+     * home, never giving the bring up with "No line along the bank past the librarian's boat.". Staged: the boat kept there for its first landing.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringShortOfTheBank", tickLimit = 16000)
+    public void aBoatThatStopsShortOfTheBankIsBroughtInToIt(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 17);
+    }
 }
