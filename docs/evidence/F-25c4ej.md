@@ -240,6 +240,8 @@ Deaths by kind, the mean of the three runs (`death_count.py`, actual), all withi
 | `mateShort`, `FoodStock` | Read by `stockFood` only |
 | **`stockFood` asks `hunt`, then gives no step** | **No.** `hunt` may note where it saw an animal, start a drop's settle wait or set a drop aside, and if its step is one already set aside, nothing is given and nothing said. A later hunt could then choose differently |
 
+**The last now has a line** (`a94bba7c`, log only, after the gate, by the lead's word): "food stock: asked for a hunt at N points, its step set aside, none given", so in later batches no line means it did not act.
+
 The last needs an animal or a piece of food in sight, by day, armed, at 12 health or more. **Neither blocking scene can reach it:** e40a15-…-69308 starts at time 21308 and runs 1,200 ticks, all night, when `stockFood` is not asked; e40a20-…-8833 has no farm animal and no dropped item in its recorded box.
 
 **The corpus does not test slice A.** Its marker fired in 2 of 472 scenes, and it hunted an animal in none. Its evidence is its fixtures, and e40c14 is its first real test.
@@ -253,6 +255,20 @@ The last needs an animal or a piece of food in sight, by day, armed, at 12 healt
 **Its silent path is off there too.** That path is `stockFood` asking `hunt` and then giving no step. The new test stands before `hunt` is asked, in the same `if` as "below ground" and "in a pit", and returns. What runs before it (`FoodStock.verdict`, `rest`) is read by `stockFood` only. So at the crossing, hungry with nothing to eat, nothing of slice A's changes a choice. **The gate stands by that argument** (the lead's ruling: no new gate): the fix only gives main's answer back in that one situation, and neither of the gate's two scenes where slice A acted was in it.
 
 **What is run, and the bar (written before the runs):** the crossing class ×20 on main (`3d40d341`), on slice A as gated, and with the fix. With the fix, no "food for the work ahead" step may be given at the crossing in any run, every test in the class passes at least 19 of 20, and the one above fails no more often than on main (one-sided Fisher p < 0.10 holds it).
+
+**Result** (run 51158553504, ×20 a side):
+
+| | Main `3d40d341` | Slice A as gated `25b1b0c8` | With the fix `afc017e7` |
+|---|---|---|---|
+| Runs with a "food for the work ahead" step at the crossing | 0 of 20 | **20 of 20** (107 steps) | **0 of 20** |
+| `hungryWithAnAnimalUpItsStairItEatsBeforeGoingThrough` | passes 19 | passes 20 | passes 20 |
+| The class's other three tests | pass 20 each | pass 20 each | pass 20 each |
+
+Every bar is met. **A correction:** the one failure that led here is not shown to be slice A's doing. As gated it passed this test 20 of 20, and main failed it once. What is shown is that it took the hold's place in every run, against the design, and that with the fix it does not.
+
+**The fix is a code change, so slice A's own cases are run again** (the lead's word), on the fix with train 59 merged in (`48132000`), written before the runs: Herd, Shared and None, and every test of the crossing class, ×20, at least 19 of 20 each. Slice B, with the same fix and train 59 (`f7cf6235`), the same way: its Far, None, Herd, Shared, Flesh and Fleshfed, F-25c6k10's three cases, and the crossing class.
+
+**Far is not in slice A's suite.** It is slice B's case, and slice A alone fails it by design, 10 of 10 so far. Its test comes with slice B's PR, on the staging and bars above; in the runs named here it was in the class.
 
 ## Slice D: parked until e40c14 (the lead's ruling, 2026-12-22)
 

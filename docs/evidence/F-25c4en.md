@@ -57,3 +57,13 @@ Related classes ×3: 191 of 195 tests passed all three. The four that did not:
 | The one-cow scene, kept as a new case (`NativeHerdPairGameTests`, Advised), on the branch ×20 | passes at least 19: the cow lives, and the player goes 4 blocks or more, so it does not stand waiting |
 
 One local run of the branch, not counted: all pass; in Advised it went off to look for other animals.
+
+**Result** (run 51159681350; main `03208c27`, branch `fdc28d7a`, without advice or lesson `d34a87d4`):
+
+| | Goal hunts first when advised | Two hungry deaths teach more food | Advised, one cow |
+|---|---|---|---|
+| Main ×20 | passes 20 | passes 20 | |
+| Branch ×20 | passes 20 | passes 20 | passes 20 |
+| Without what they test ×10 | fails 10 | fails 10 | |
+
+Every bar is met. Pair, Three and Newcomer passed 20 of 20 again, and no other test of the two older classes failed on any side.
