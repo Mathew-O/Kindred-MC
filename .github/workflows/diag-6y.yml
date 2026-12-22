@@ -1,0 +1,66 @@
+# Throwaway (REFACTOR, F-25c6y diag, at the lead's word): six corpus scenes alone, three rounds a side, on the diagnostic
+# builds (log-only lines for hand changes, fight starts and attacks by tick): branch 6b7144f4 + diag (262dcb04) and main
+# e15023a3 + diag (0f72da6f). For measurement only; no bar but that the runs were made. Never merged.
+name: 6y diag
+on:
+  push:
+    branches: [claude/f25c6y-diagrun-1222]
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [branch, main]
+        round: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'branch' && '262dcb040ef5531f79b247e3106da9dadc07b904' || '0f72da6fbabcd3667baf36e3fe259259a28e4bcc' }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Scenes alone
+        run: |
+          git log -1 --format='%H %s'
+          mkdir -p out
+          made=0
+          for scene in factions-e40a16seeds-b7b4bec-707-kindred-88286 f29e-on-4h-8675309-kindred-20101 e40a15-dbf4e5c-101-kindred-7726 e40a17-7bc5b42-707-kindred-7797 e40c1-eed2dc5-20261030-sol-222246 f29e-on-126202224-sol-21962; do
+            log=out/$scene.log
+            for attempt in 1 2 3; do
+              rm -rf companion-server-adapter/build/corpus/world companion-server-adapter/build/corpus/kindred
+              rm -f companion-server-adapter/build/corpus-results.xml
+              KINDRED_CORPUS_ONLY=$scene bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > "$log" 2>&1 || true
+              if [ -f companion-server-adapter/build/corpus-results.xml ] && grep -q "GAME TESTS COMPLETE" "$log"; then
+                cp companion-server-adapter/build/corpus-results.xml out/$scene.xml; made=$((made + 1)); break
+              fi
+              grep -q -E "429|Could not (GET|download|resolve)" "$log" && { sleep $((attempt * 60)); continue; }
+              break
+            done
+            python3 - out/$scene.xml "${{ matrix.side }} ${{ matrix.round }} $scene" <<'PY' | tee -a out/summary.txt
+          import os, sys, xml.etree.ElementTree as ET
+          p, tag = sys.argv[1], sys.argv[2]
+          if not os.path.exists(p): print(tag, 'no xml'); sys.exit()
+          cases = list(ET.parse(p).iter('testcase'))
+          fails = [(c.find('failure') if c.find('failure') is not None else c.find('error')) for c in cases]
+          fails = [f.get('message', '')[:120] for f in fails if f is not None]
+          print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
+          PY
+            gzip -f "$log"
+          done
+          echo "made $made of 6" | tee -a out/summary.txt
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+          echo $made > out/made
+      - name: Bar (every scene run made)
+        run: test "$(cat out/made)" = 6
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diag-${{ matrix.side }}-${{ matrix.round }}
+          path: out/
+          retention-days: 7
