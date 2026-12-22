@@ -29,14 +29,15 @@ public final class NativeDryStartGameTests implements FabricGameTest {
      * -404, -50, -24, 112 below the sea's surface, the shore about 34 across: respawned, it came over land, swam out, and
      * had its dig down refused twice over the portal's column ("liquid under the step") and given up; it walked to the
      * portal and made ways to it for the rest of the run. Here the pool's shore is {@link #POOL} + 1 across, the portal
-     * {@link #UNDER_POOL} below, sealed in stone. The player starts six back from the shore on dry ground and walks and
-     * swims out by itself: the shore is in its trail by its own walk, the water seen by its own sight, and nothing stages
+     * {@link #UNDER_POOL} below, sealed in stone. The player starts six back from the shore, walks
+     * itself to the shoreline, and with its goal swims out from there: the shoreline is in its trail by its own walk and is
+     * its nearest dry cell, where only the step inland can be dug at first, the water seen by its own sight, and nothing stages
      * the refusal. Passes once it stands at the portal's level or is across, within the watch.
      */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "sealedPortalUnderPool", tickLimit = 9000)
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "sealedPortalUnderPool", tickLimit = 5200)
     public void aLitPortalDeepUnderAPoolIsDugToFromTheShoreItCameFrom(TestContext context) {
         String name = "Shorer";
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 8900);
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 5100);
         BlockPos[] origin = new BlockPos[1];
         StringBuilder trace = new StringBuilder();
         int[] ticks = new int[1];
@@ -58,6 +59,9 @@ public final class NativeDryStartGameTests implements FabricGameTest {
                     f.player().getInventory().setStack(2, new ItemStack(Items.IRON_PICKAXE));
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0].add(POOL + 7, 0, 0)), "On the shore"))
+                .createAndAdd(() -> context.assertTrue(f.runtime.nativeGoto(f.source, f.id, origin[0].add(POOL + 1, 0, 0), 0.4) == 1, "Its walk to the shoreline"))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0].add(POOL + 1, 0, 0))
+                        && f.runtime.nativeActivityStatus(Actor.console(), f.id).phase().equals("IDLE"), "At the shoreline by its own walk"))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
@@ -80,7 +84,10 @@ public final class NativeDryStartGameTests implements FabricGameTest {
                             "Dug down to the portal's level, " + UNDER_POOL + " under the pool: at " + at.toShortString() + ", nearest its column "
                                     + String.format(java.util.Locale.ROOT, "%.1f", nearest[0]) + "; trace " + trace);
                 })
-                .createAndAdd(f.runtime::stop)
+                .createAndAdd(() -> {
+                    context.assertTrue(dry[0] == POOL + 1, "STAGING: the shoreline its nearest dry cell, not " + dry[0]);
+                    f.runtime.stop();
+                })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }

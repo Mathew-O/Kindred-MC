@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -23,7 +24,7 @@ class DryStartTest {
     private static final Predicate<Cell> SEA = c -> c.z() > -55;
 
     private static Optional<Cell> choose(Cell... stood) {
-        return DryStart.choose(List.of(stood), SEA, AFLOAT, PORTAL, RING);
+        return DryStart.choose(List.of(stood), SEA, AFLOAT, PORTAL, RING, Set.of());
     }
 
     @Test
@@ -34,13 +35,13 @@ class DryStartTest {
     @Test
     void aDryCellWithinTheRingLeavesTheDigAsItWas() {
         Predicate<Cell> sea = c -> SEA.test(c) && c.z() != -30;
-        assertTrue(DryStart.choose(List.of(SHORE, new Cell(-404, 63, -30)), sea, AFLOAT, PORTAL, RING).isEmpty());
+        assertTrue(DryStart.choose(List.of(SHORE, new Cell(-404, 63, -30)), sea, AFLOAT, PORTAL, RING, Set.of()).isEmpty());
     }
 
     @Test
     void offSeenWaterTheDigIsAsItWas() {
-        assertTrue(DryStart.choose(List.of(SHORE), c -> false, AFLOAT, PORTAL, RING).isEmpty(), "no water seen");
-        assertTrue(DryStart.choose(List.of(INLAND, SHORE), SEA, SHORE, PORTAL, RING).isEmpty(), "its feet dry");
+        assertTrue(DryStart.choose(List.of(SHORE), c -> false, AFLOAT, PORTAL, RING, Set.of()).isEmpty(), "no water seen");
+        assertTrue(DryStart.choose(List.of(INLAND, SHORE), SEA, SHORE, PORTAL, RING, Set.of()).isEmpty(), "its feet dry");
     }
 
     @Test
@@ -68,5 +69,21 @@ class DryStartTest {
     void nothingStoodInDryIsNone() {
         assertTrue(choose(SWUM, AFLOAT).isEmpty());
         assertTrue(choose().isEmpty());
+    }
+
+    @Test
+    void aStartSpentIsNotChosenAgain() {
+        assertEquals(Optional.of(INLAND), DryStart.choose(List.of(INLAND, SHORE), SEA, AFLOAT, PORTAL, RING, Set.of(SHORE)));
+        assertTrue(DryStart.choose(List.of(INLAND, SHORE), SEA, AFLOAT, PORTAL, RING, Set.of(SHORE, INLAND)).isEmpty());
+    }
+
+    /** From the shoreline only the step inland is allowed at first: further across than the start, and it goes on. */
+    @Test
+    void theDescentGoesOnWhileThePortalIsStillInReachByStairs() {
+        assertTrue(DryStart.goesOn(35.2, 113, RING), "101, one step inland of its shore");
+        assertTrue(DryStart.goesOn(20, 20, RING));
+        assertFalse(DryStart.goesOn(20, 19, RING), "20 across, 19 below");
+        assertTrue(DryStart.goesOn(12, 3, RING), "within the ring, as every descent");
+        assertFalse(DryStart.goesOn(12.1, 3, RING));
     }
 }

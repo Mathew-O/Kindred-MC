@@ -21,9 +21,11 @@ public final class DryStart {
 
     /**
      * The dry cell to begin from: the nearest to {@code portal}'s column of those {@code stood} in, ties by the nearest to
-     * {@code feet}; or empty. {@code ring}: how far across the dig is begun without it.
+     * {@code feet}; or empty. {@code ring}: how far across the dig is begun without it. {@code spent}: the starts already tried
+     * for this portal, never offered again.
      */
-    public static Optional<Cell> choose(Collection<Cell> stood, Predicate<Cell> seenWater, Cell feet, Cell portal, int ring) {
+    public static Optional<Cell> choose(Collection<Cell> stood, Predicate<Cell> seenWater, Cell feet, Cell portal, int ring,
+            Collection<Cell> spent) {
         Objects.requireNonNull(stood, "stood");
         if (!seenWater.test(feet)) return Optional.empty();
         Cell best = null;
@@ -32,7 +34,7 @@ public final class DryStart {
             if (seenWater.test(cell)) continue;
             long across = across(cell, portal);
             if (across <= (long) ring * ring) return Optional.empty();
-            if (!reaches(cell, portal)) continue;
+            if (!reaches(cell, portal) || spent.contains(cell)) continue;
             if (best == null || across < bestAcross || across == bestAcross && cell.squaredDistance(feet) < best.squaredDistance(feet)) {
                 best = cell;
                 bestAcross = across;
@@ -45,6 +47,14 @@ public final class DryStart {
     public static boolean reaches(Cell from, Cell portal) {
         long below = from.y() - portal.y();
         return below > 0 && across(from, portal) <= below * below;
+    }
+
+    /**
+     * Whether a descent begun from a dry start, {@code across} from its portal's column with the portal {@code below} it, goes
+     * on: no further across than what is still below it, the start's own rule at every step, or than {@code ring}.
+     */
+    public static boolean goesOn(double across, int below, int ring) {
+        return across <= Math.max(ring, below);
     }
 
     private static long across(Cell a, Cell b) {
