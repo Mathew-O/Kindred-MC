@@ -22,12 +22,14 @@ final class UnarmedHold {
         return held && !armed && !mobInReach;
     }
 
-    /** Whether the step {@code label} is new to the hold ending at {@code holdUntil}; once given, it is not again in that hold. */
-    boolean first(long holdUntil, String label) {
-        if (holdUntil != hold) {
-            hold = holdUntil;
-            given.clear();
-        }
+    /**
+     * Whether the step {@code label} is new to the hold running at {@code now} until {@code holdUntil}; once given, it is not
+     * again in that hold. A hold extended while it runs (A1 at each turn a mob is in reach after a back-off; a refused
+     * back-off, F-25c4dh12) is the same hold: only one begun after the last ran out gives its ways again.
+     */
+    boolean first(long now, long holdUntil, String label) {
+        if (now >= hold) given.clear();
+        hold = now >= hold ? holdUntil : Math.max(hold, holdUntil);
         return given.add(label);
     }
 }

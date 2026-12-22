@@ -9998,7 +9998,7 @@ final class PortalRunCampaign {
             if (away.isEmpty()) away = coverFromAnyHunter(body).filter(step -> unarmedWay(player, step));
             if (away.isEmpty()) away = holdPinched(player).filter(step -> unarmedWay(player, step));
             if (away.isPresent()) return away;
-            if (unarmedHold.first(backOffGainlessUntil, SPENT)) {
+            if (unarmedHold.first(lastTick, backOffGainlessUntil, SPENT)) {
                 KindredMod.LOGGER.info("F-25c4ee: {} unarmed and held at {} health: every way spent, it fights",
                         player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
             }
@@ -10116,7 +10116,7 @@ final class PortalRunCampaign {
 
     /** Whether {@code step} is new to this hold; if so it is given, and told. */
     private boolean unarmedWay(ServerPlayerEntity player, Task step) {
-        if (!unarmedHold.first(backOffGainlessUntil, step.label())) return false;
+        if (!unarmedHold.first(lastTick, backOffGainlessUntil, step.label())) return false;
         KindredMod.LOGGER.info("F-25c4ee: {} unarmed and held at {} health, nothing in reach: {} first",
                 player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), step.label());
         return true;

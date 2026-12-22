@@ -26,13 +26,24 @@ class UnarmedHoldTest {
     @Test
     void eachStepOnceAHoldAndAgainInTheNext() {
         var hold = new UnarmedHold();
-        assertTrue(hold.first(300, "Back off from spider"));
-        assertFalse(hold.first(300, "Back off from spider"));
-        assertTrue(hold.first(300, "Take cover from spider"));
-        assertTrue(hold.first(300, "Hole up: back into the passage"));
-        assertFalse(hold.first(300, "Take cover from spider"));
-        // A new hold (a later back-off ended gainless): its ways are new again.
-        assertTrue(hold.first(520, "Back off from spider"));
-        assertFalse(hold.first(520, "Back off from spider"));
+        assertTrue(hold.first(100, 300, "Back off from spider"));
+        assertFalse(hold.first(101, 300, "Back off from spider"));
+        assertTrue(hold.first(102, 300, "Take cover from spider"));
+        assertTrue(hold.first(103, 300, "Hole up: back into the passage"));
+        assertFalse(hold.first(104, 300, "Take cover from spider"));
+        // A new hold, begun after the last ran out: its ways are new again.
+        assertTrue(hold.first(320, 520, "Back off from spider"));
+        assertFalse(hold.first(321, 520, "Back off from spider"));
+    }
+
+    @Test
+    void aHoldExtendedWhileItRunsIsTheSameHold() {
+        var hold = new UnarmedHold();
+        assertTrue(hold.first(100, 300, "Back off from zombie"));
+        // Extended at 150 (A1 with the zombie back in reach, or a refused back-off): no way given again.
+        assertFalse(hold.first(151, 350, "Back off from zombie"));
+        assertFalse(hold.first(340, 350, "Back off from zombie"));
+        // It runs out at 350; one begun after is new.
+        assertTrue(hold.first(360, 560, "Back off from zombie"));
     }
 }
