@@ -178,11 +178,6 @@ final class StrongholdLeg {
     private final SearchTurns turned = new SearchTurns();
     /** The clock's turn back, after the watchdog's own moves (F-25c6v, ruling (e)). */
     private final ClockTurn clockTurn = new ClockTurn();
-    /** Its walk and its food spent since it came into the Nether, for the walk back's cost (F-25c6v). */
-    private double walkedSince, spentSince;
-    private long netherSince = -1;
-    private BlockPos lastFed;
-    private float lastFood = -1;
     private StrongholdRunPlanner.Stage stage;
     private StrongholdRunSnapshot lastSnapshot;
     private boolean killRemembered;
@@ -304,11 +299,6 @@ final class StrongholdLeg {
             clockTurn.reset();
             turned.clear();
             turnStop = false;
-            walkedSince = 0;
-            spentSince = 0;
-            netherSince = campaign.lastTick();
-            lastFed = null;
-            lastFood = -1;
         }
         if (overworld(player) && player.isOnGround() && !player.isTouchingWater() && world.getFluidState(feet.down()).isEmpty()) {
             lastDryLand = feet.toImmutable();
@@ -537,52 +527,23 @@ final class StrongholdLeg {
     }
 
     /**
-     * Its turn back toward its Nether entry on the fortress search (F-25c6v): on food, when what it carries is no more than
-     * the walk back's cost and a meal ({@link #MEAL}), the walk back the distance to its entry at its own measured rate
-     * (the vanilla sprint's, {@link #SPRINT_RATE}, until it has {@link #RATE_AFTER} ticks of its own); on its clock, at a
-     * second watchdog spell in a row with no chunk newly seen since the one before. Once taken, it walks back through its
-     * portal; logged once.
+     * Its turn back toward its Nether entry on the fortress search (F-25c6v): on its clock, at a second watchdog spell in a
+     * row with no chunk newly seen since the one before ({@link ClockTurn}). Once taken, it walks back through its portal;
+     * logged once. What it has to eat turns nothing here: that is F-25c4eq's, with the bag and the hunger bar together.
      */
     private Optional<PortalRunCampaign.Task> turnBack(NativePlayerBody body) {
         var player = body.entity();
         if (!nether(player) || netherPortal == null) return Optional.empty();
-        long now = campaign.lastTick();
-        // What it has walked and spent since it came in: hunger and saturation fall only as it spends them (eating raises them).
-        var hunger = player.getHungerManager();
-        float food = hunger.getFoodLevel() + hunger.getSaturationLevel();
-        if (lastFed != null) {
-            double step = Math.hypot(player.getX() - lastFed.getX() - 0.5, player.getZ() - lastFed.getZ() - 0.5);
-            if (step < 32) walkedSince += step;
-        }
-        if (lastFood >= 0 && food < lastFood) spentSince += lastFood - food;
-        lastFed = player.getBlockPos();
-        lastFood = food;
         if (turnedBack == null) {
-            int carried = carriedFood(player);
-            double home = Math.hypot(player.getX() - netherPortal.getX(), player.getZ() - netherPortal.getZ());
-            double rate = netherSince >= 0 && now - netherSince >= RATE_AFTER && walkedSince >= 32 ? spentSince / walkedSince : SPRINT_RATE;
-            double cost = home * rate;
-            if (carried <= cost + MEAL) {
-                turnedBack = String.format(Locale.ROOT, "food: carries %d, the walk back %.0f blocks at %.3f a block is %.1f, and a meal %d",
-                        carried, home, rate, cost, MEAL);
-                heldForFood = cost + MEAL;
-            }
-            if (turnedBack == null) {
-                String clock = clockTurn.pass(campaign.stuckLevel(), coverage.seenCount());
-                if (clock != null) {
-                    turnedBack = clock;
-                    heldUntil = now + 2 * campaign.stuckTicks();
-                }
-            }
-            if (turnedBack != null) {
-                KindredMod.LOGGER.info("{} turns back toward its Nether entry at {}: {} (F-25c6v)", player.getName().getString(),
-                        netherPortal.toShortString(), turnedBack);
-                // It stops where it turns: the walk out it was on ran on to its end, twelve blocks farther out, while the
-                // way back was given (the FOOD fixture). The runtime ends that walk ({@link #takeTurnStop}).
-                turnStop = true;
-            }
+            turnedBack = clockTurn.pass(campaign.stuckLevel(), coverage.seenCount());
+            if (turnedBack == null) return Optional.empty();
+            heldUntil = campaign.lastTick() + 2 * campaign.stuckTicks();
+            KindredMod.LOGGER.info("{} turns back toward its Nether entry at {}: {} (F-25c6v)", player.getName().getString(),
+                    netherPortal.toShortString(), turnedBack);
+            // It stops where it turns: a walk out it was on would run on to its end while the way back was given. The
+            // runtime ends that walk ({@link #takeTurnStop}).
+            turnStop = true;
         }
-        if (turnedBack == null) return Optional.empty();
         // Turned back, it goes back and only back: with no way to its portal this pass, a look round, never the search
         // again. Falling through to the search, it stepped a block to the portal and a block on, pass after pass, and the
         // watchdog saw headway in the shuffle (the End leg's THIRD case, two spells where three were due).
@@ -590,46 +551,29 @@ final class StrongholdLeg {
         return enterPortal(body).or(() -> Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Look round for a way back to the portal")));
     }
 
-    /** The nourishment of the food it carries, in hunger points. */
-    static int carriedFood(ServerPlayerEntity player) {
-        int carried = 0;
-        var inventory = player.getInventory();
-        for (int slot = 0; slot < inventory.size(); slot++) {
-            var stack = inventory.getStack(slot);
-            var nourishing = stack.get(net.minecraft.component.DataComponentTypes.FOOD);
-            if (nourishing != null) carried += nourishing.nutrition() * stack.getCount();
-        }
-        return carried;
-    }
-
     /**
-     * Its way back into the Nether held while the turn back's own condition holds (F-25c6v): after a turn back on food,
-     * until what it carries is above what turned it ({@code heldForFood}); after one on its clock, until two of the
-     * watchdog's clocks have passed ({@code heldUntil}). Turned back and straight through again, it was back at the same
-     * want: the loop of crossings a turn back would otherwise make. Getting the food is not this (F-25c6x); while held,
-     * it hunts or seeks food as before a hungry crossing, else waits. Kept across its crossings; logged when it starts
-     * and when it ends.
+     * Its way back into the Nether held after a turn back (F-25c6v), until two of the watchdog's clocks have passed since
+     * ({@code heldUntil}). Turned back and straight through again, it was back at the same want: the loop of crossings a
+     * turn back would otherwise make. While held, it hunts or seeks food as before a hungry crossing, else waits. Kept
+     * across its crossings; logged when it starts and when it ends.
      */
     private Optional<PortalRunCampaign.Task> reentryHeld(StrongholdRunPlanner.Step step, PortalRunSnapshot p, NativePlayerBody body,
                                                          EditPolicy.ServerPolicy policy) {
         var player = body.entity();
         if (!overworld(player) || step.stage() != StrongholdRunPlanner.Stage.NETHER) return Optional.empty();
         long now = campaign.lastTick();
-        int carried = carriedFood(player);
-        if (heldForFood >= 0 && carried > heldForFood) heldForFood = -1;
         if (heldUntil >= 0 && now >= heldUntil) heldUntil = -1;
-        if (heldForFood < 0 && heldUntil < 0) {
+        if (heldUntil < 0) {
             if (reentryHeldSaid) {
                 reentryHeldSaid = false;
-                KindredMod.LOGGER.info("{} may go back through: carries {} (F-25c6v)", player.getName().getString(), carried);
+                KindredMod.LOGGER.info("{} may go back through (F-25c6v)", player.getName().getString());
             }
             return Optional.empty();
         }
         if (!reentryHeldSaid) {
             reentryHeldSaid = true;
-            KindredMod.LOGGER.info("{} holds off going back through: {} (F-25c6v)", player.getName().getString(),
-                    heldForFood >= 0 ? String.format(Locale.ROOT, "carries %d, no more than the %.1f that turned it back", carried, heldForFood)
-                            : "its clock turned it back; " + (heldUntil - now) + " ticks yet");
+            KindredMod.LOGGER.info("{} holds off going back through: its clock turned it back; {} ticks yet (F-25c6v)",
+                    player.getName().getString(), heldUntil - now);
         }
         return shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy)
                 .or(() -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy))
@@ -637,7 +581,6 @@ final class StrongholdLeg {
     }
 
     /** What holds its way back into the Nether after a turn back (F-25c6v): kept across its crossings, unlike the turn itself. */
-    private double heldForFood = -1;
     private long heldUntil = -1;
     private boolean reentryHeldSaid;
 
@@ -666,13 +609,6 @@ final class StrongholdLeg {
         turnStop = false;
         return stop;
     }
-
-    /** A meal, in hunger points, the turn back on food keeps in hand beyond the walk back (F-25c6v). */
-    static final int MEAL = 6;
-    /** The vanilla sprint's hunger a block (0.1 exhaustion a metre, 4 to a point): the walk back's rate until its own (F-25c6v). */
-    static final double SPRINT_RATE = 0.025;
-    /** Its own measured rate stands after this long in the Nether (F-25c6v). */
-    static final long RATE_AFTER = 1200;
 
     /** The portal block the player stands in or right beside, as it is when it has just come through. */
     private static Optional<BlockPos> portalAt(ServerWorld world, BlockPos feet) {
