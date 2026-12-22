@@ -917,6 +917,7 @@ final class PortalRunCampaign {
 
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
     void taskStarted(Task task, ServerPlayerEntity player) {
+        countStart(task, player);
         answers.bump(); // A task started: a new decision due (F-25c6j8).
         // A swim for the shore it sees, set out from here: the next for the same stand must set out nearer (F-25c4ec).
         if (task != null && TO_SEEN_SHORE_LABEL.equals(task.label()) && shoreOffered != null) {
@@ -948,6 +949,7 @@ final class PortalRunCampaign {
     private final StaleRetry staleRetry = new StaleRetry();
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
+        countEnd(task, completed ? "completed" : why == null || why.isEmpty() ? "not completed" : why);
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
         StaleRetry.Verdict bedStale = bedTaskEnded(task, completed, why);
         // A dig in its pit in the open that did not go: the pit given up at once, not stood in open (F-25c4di1h, the lead's
@@ -10581,8 +10583,50 @@ final class PortalRunCampaign {
                 mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "hunters").size();
     }
 
-    /** Too hurt to fight: put distance between the player and whatever is after it. */
+    // DO NOT MERGE. F-22c134a's counting build: what main's back-off does, logged only; no choice reads any of it.
+    private long countedOfferAt = Long.MIN_VALUE / 2, countedFrom = -1;
+    private ServerPlayerEntity countedPlayer;
+    private BlockPos countedAt;
+    private float countedHealth;
+
+    private static String countedNearest(ServerPlayerEntity player) {
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16), mob -> mob.isAlive() && mob.getTarget() == player)
+                .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo))
+                .map(m -> String.format(java.util.Locale.ROOT, "%s %.1f off", Registries.ENTITY_TYPE.getId(m.getType()).getPath(), m.distanceTo(player))).orElse("none");
+    }
+
+    private void countStart(Task task, ServerPlayerEntity player) {
+        if (task == null || !task.label().startsWith("Back off")) return;
+        countedPlayer = player;
+        countedFrom = lastTick;
+        countedAt = player.getBlockPos();
+        countedHealth = player.getHealth();
+        KindredMod.LOGGER.info("F-22c134a COUNT: {} begins \"{}\" at {} health, nearest {} (tick {})", player.getName().getString(), task.label(),
+                String.format(java.util.Locale.ROOT, "%.1f", countedHealth), countedNearest(player), player.getServer().getTicks());
+    }
+
+    private void countEnd(Task task, String how) {
+        if (task == null || countedPlayer == null || !task.label().startsWith("Back off")) return;
+        var player = countedPlayer;
+        countedPlayer = null;
+        KindredMod.LOGGER.info("F-22c134a COUNT: {} ends \"{}\" after {} ticks, {} blocks: {}; health {} to {}, nearest {} (tick {})", player.getName().getString(),
+                task.label(), lastTick - countedFrom, String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(player.getBlockPos().getSquaredDistance(countedAt))),
+                how, String.format(java.util.Locale.ROOT, "%.1f", countedHealth), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                countedNearest(player), player.getServer().getTicks());
+    }
+
     private Optional<Task> backOff(ServerPlayerEntity player) {
+        Optional<Task> away = backOffAsMain(player);
+        if (player.getHealth() < 6 && away.isPresent() && lastTick - countedOfferAt >= 20) {
+            countedOfferAt = lastTick;
+            KindredMod.LOGGER.info("F-22c134a COUNT: {} has a way off at {} health: {} (tick {})", player.getName().getString(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), away.get().label(), player.getServer().getTicks());
+        }
+        return away;
+    }
+
+    /** Too hurt to fight: put distance between the player and whatever is after it. */
+    private Optional<Task> backOffAsMain(ServerPlayerEntity player) {
         // A way off that just failed is not tried again at once: in live run 59 it was tried a dozen times in a row
         // while a skeleton went on shooting, and cover came too late.
         if (lastTick < backOffFailedUntil) return Optional.empty();
@@ -12945,6 +12989,7 @@ final class PortalRunCampaign {
 
     /** Work stopped for a fight is not a failed target; plan again without counting it. */
     void taskInterrupted(Task task) {
+        countEnd(task, "interrupted");
         answers.bump(); // Interrupted: a new decision due (F-25c6j8).
         leg.elsewhere();
         progress = "Interrupted: " + (task == null ? "work" : task.label());
