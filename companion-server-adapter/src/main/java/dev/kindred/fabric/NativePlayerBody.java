@@ -2769,6 +2769,19 @@ final class NativePlayerBody implements BodyAdapter {
                 + (hit.getType() == HitResult.Type.BLOCK ? world.getBlockState(hit.getBlockPos()) + " at " + hit.getBlockPos().toShortString() : "nothing");
     }
 
+    /**
+     * The first block the eyes' line to {@code target}'s middle meets, or null when it meets {@code target} itself or nothing:
+     * what stands in the way of seeing it, as {@link #miningRefusal} names it (F-25c4di1k).
+     */
+    BlockPos firstOnLine(BlockPos target) {
+        requireThread();
+        ServerWorld world = player.getServerWorld();
+        if (!world.isChunkLoaded(target)) return null;
+        BlockHitResult hit = world.raycast(new RaycastContext(player.getEyePos(), Vec3d.ofCenter(target), RaycastContext.ShapeType.OUTLINE,
+                RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == HitResult.Type.BLOCK && !hit.getBlockPos().equals(target) ? hit.getBlockPos().toImmutable() : null;
+    }
+
     private boolean canMine(BlockPos target) {
         ServerWorld world = player.getServerWorld();
         if (!world.isChunkLoaded(target) || !world.getWorldBorder().contains(target)
