@@ -58,6 +58,8 @@ final class NativeFightAction extends NativeRecordedAction {
     private ActionAdmission admission;
     private InventoryEvidence before;
     private boolean halted, unknown, fighting;
+    /** When E-07e2's no-jump line was last said, so it is said at most once a second. */
+    private long noJumpToldAt = Long.MIN_VALUE / 2;
     private int ticks, unseen, hits, crits, unsafe, guardTicks;
     private Step result;
     private CompletableFuture<ActionRecord> flush;
@@ -467,11 +469,25 @@ final class NativeFightAction extends NativeRecordedAction {
                 && !(target instanceof CreeperEntity) && target instanceof net.minecraft.entity.mob.HostileEntity;
         boolean jumping = jumps(player, target) && !target.isBlocking() && !shielding;
         boolean airborne = !player.isOnGround();
-        boolean jump = jumping && !airborne && player.getAttackCooldownProgress(0.5f) >= JUMP_AT;
+        boolean behindSafe = safeFrom(navigator, player.getX(), player.getY(), player.getZ(), yaw + 180, target);
+        // No jump for a critical while a blow could carry the player into lava or a drop behind it (E-07e2): its guards
+        // below are read on the ground only, and a blow taken in the air carries it from there. In each of E-07e2's three
+        // failures on main, every strike was a critical (13 of 13), the player 0.5 from the trench's edge, and its hazard
+        // spell came with its feet in the air over the lava.
+        boolean jumpReady = jumping && !airborne && player.getAttackCooldownProgress(0.5f) >= JUMP_AT;
+        boolean jump = jumpReady && behindSafe;
+        if (jumpReady && !behindSafe) {
+            long now = player.getServerWorld().getTime();
+            if (now - noJumpToldAt >= 20) {
+                noJumpToldAt = now;
+                KindredMod.LOGGER.info("{} no jump for a critical on {}: a blow could carry it into lava or a drop behind it, {} blocks (E-07e2)",
+                        player.getName().getString(), net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(),
+                        heavy(target) ? dev.kindred.core.route.KnockbackGuard.HEAVY : dev.kindred.core.route.KnockbackGuard.LIGHT);
+            }
+        }
         // With an edge behind (lava, a drop), a hit would knock the player over it: a player sidesteps round the mob
         // until the ground behind is safe, still facing it (a hoglin threw the staged End run into a fortress's lava).
-        int[] step = player.isOnGround() && !safeFrom(navigator, player.getX(), player.getY(), player.getZ(), yaw + 180, target)
-                ? offTheEdge(navigator, target, yaw) : new int[]{0, 0};
+        int[] step = player.isOnGround() && !behindSafe ? offTheEdge(navigator, target, yaw) : new int[]{0, 0};
         boolean stepping = step[0] != 0 || step[1] != 0;
         moved = body.move(issuedLease, step[0], step[1], jump && !stepping, false, yaw);
         if (moved && jump && !stepping) jumpedAt = player.getServerWorld().getTime();
@@ -521,11 +537,6 @@ final class NativeFightAction extends NativeRecordedAction {
                 || target instanceof net.minecraft.entity.mob.PiglinBruteEntity;
     }
 
-    /** How far a hit from {@code target} can push the player. */
-    private static double knockback(LivingEntity target) {
-        return heavy(target) ? 3.6 : 1.6;
-    }
-
     /**
      * Whether a hit from {@code target} cannot push a player at x, y, z over an edge, pushed toward {@code away}. A
      * heavy hitter's toss is not only straight back: vanilla adds a second push turned by a random angle (a hoglin's,
@@ -533,9 +544,7 @@ final class NativeFightAction extends NativeRecordedAction {
      * must be safe too; a hoglin's toss threw the player into the lava beside it when only the ground behind was.
      */
     private static boolean safeFrom(NativeNavigator navigator, double x, double y, double z, float away, LivingEntity target) {
-        float[] fan = heavy(target) ? new float[]{0, -45, 45, -90, 90} : new float[]{0};
-        for (float turn : fan) if (!navigator.safeKnockback(x, y, z, away + turn, knockback(target))) return false;
-        return true;
+        return dev.kindred.core.route.KnockbackGuard.safe(navigator.core(), x, y, z, away, heavy(target));
     }
 
     /**
