@@ -1,9 +1,9 @@
-# Throwaway (STRONGHOLD, F-25c6k3l): k3l merged with main a0b247e4 (48c024d6) x20, NativePrepareMakingsGameTests and
-# NativePrepareSpareGameTests; the last job counts each case against its bar and fails when one is short. Never merged.
-name: k3l final bars
+# Throwaway (STRONGHOLD, F-25c6j5b): Pitted on main e15023a3 + the fixture (1acb83cd) x10, Quarry counted beside it;
+# the last job fails when Pitted passes more than 3 of 10. Never merged.
+name: j5b main bars
 on:
   push:
-    branches: [claude/f25c6k3l-repsfinal-1222]
+    branches: [claude/f25c6j5b-repsmain-1222]
 permissions:
   contents: read
 jobs:
@@ -14,10 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: fixed, half: 1, ref: 48c024d6c0f75d2e1cf237d4ee68d8a59737a5f2, n: 5}
-          - {side: fixed, half: 2, ref: 48c024d6c0f75d2e1cf237d4ee68d8a59737a5f2, n: 5}
-          - {side: fixed, half: 3, ref: 48c024d6c0f75d2e1cf237d4ee68d8a59737a5f2, n: 5}
-          - {side: fixed, half: 4, ref: 48c024d6c0f75d2e1cf237d4ee68d8a59737a5f2, n: 5}
+          - {side: main, half: 1, ref: 1acb83cd7f17f290ba4379cf34f1b361b51fbba3, n: 5}
+          - {side: main, half: 2, ref: 1acb83cd7f17f290ba4379cf34f1b361b51fbba3, n: 5}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,14 +30,7 @@ jobs:
         run: |
           set -u
           git log -1 --format='%H %s'
-          if [ "${{ matrix.side }}" = main ]; then
-            git checkout f2b2d8ef8e47c318b5c9b5be8e9c6ec0c68426f4 -- companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativePrepareMakingsGameTests.java
-            CLASSES='["dev.kindred.fabric.NativePrepareMakingsGameTests"]'
-          elif [ "${{ matrix.side }}" = unfixed ]; then
-            CLASSES='["dev.kindred.fabric.NativePrepareMakingsGameTests"]'
-          else
-            CLASSES='["dev.kindred.fabric.NativePrepareMakingsGameTests","dev.kindred.fabric.NativePrepareSpareGameTests"]'
-          fi
+          CLASSES='["dev.kindred.fabric.NativePrepareSpareGameTests"]'
           python3 - "$CLASSES" <<'PY'
           import json, sys
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
@@ -52,6 +43,7 @@ jobs:
           keys['undermined'] = 'withnothingtomakeaspareofandstone'
           keys['splinter'] = 'withonestickoneplankandstone'
           keys['ironbound'] = 'heldinpreparewithtwoingots'
+          keys['pitted'] = 'fromapitbelowitsfloor'
           out = {}
           p = sys.argv[1]
           if os.path.exists(p):
@@ -77,7 +69,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: k3lfinal-${{ matrix.side }}-${{ matrix.half }}
+          name: j5bmain-${{ matrix.side }}-${{ matrix.half }}
           path: out/
           retention-days: 7
   bar:
@@ -93,7 +85,7 @@ jobs:
           python3 - <<'PY'
           import json, glob, os, collections
           runs = collections.defaultdict(list)
-          for f in glob.glob('all/k3lfinal-*/counts.jsonl'):
+          for f in glob.glob('all/j5bmain-*/counts.jsonl'):
               side = os.path.basename(os.path.dirname(f)).split('-')[1]
               for line in open(f):
                   line = line.strip()
@@ -102,7 +94,7 @@ jobs:
               rs = runs[side]
               return sum(1 for r in rs if r.get(key) == 'pass'), len(rs)
           # (side, case, wanted passes at least, wanted fails at least, runs expected)
-          bars = [('fixed', k, 19, 0, 20) for k in ['ironbound', 'stripped', 'bare', 'undermined', 'tableless', 'splinter', 'maker', 'quarry']]
+          bars = [('main', 'pitted', 0, 7, 10), ('main', 'quarry', 0, 0, 10)]
           lines, ok = ['| side | case | passed | runs | bar | met |', '| --- | --- | --- | --- | --- | --- |'], True
           for side, key, p_min, f_min, n in bars:
               p, total = count(side, key)
