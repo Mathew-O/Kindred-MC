@@ -36,6 +36,13 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   A replay is committed only if it played its death again in at least two of three runs before its fix, and only
   with the fix that makes it pass three of three; one over a megabyte is not committed. A replay is staged by
   definition: the ground, the mobs and the player's state are copied, and its personality is the fixtures' own.
+- **Fixture ground past a test's plot (F-22c151).** A GameTest that keeps ground outside its own plot (`FixtureGround.keep`
+  past the plot's edge) needs an entry in `companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json`,
+  west, east, north and south, added in the same PR with its reason. Measure it from that PR's own CI log with
+  `python3 tools/support-batch-01/support.py reach <log> --reason TEST:WHY`; `--raise TEST:WHY` widens an entry. Once F-22c151
+  is on main, the placement reserves that much room round the plot, and ground kept more than 2 blocks past the entry fails
+  the test at once ("Ground kept beyond its recorded reach (F-22c151)"), whatever ran beside it. `support.py reach-check` (CI's
+  support job) refuses entries naming no test. Nether and End ground follows with F-22c151a.
 
 - F-35f, the simulator sees, digs toward lava and finds ore as the game does: [evidence](evidence/F-35f.md).
 - F-35e, the campaign's climb, dig down, tunnel and giving up, in core: [evidence](evidence/F-35e.md).
@@ -262,6 +269,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 - [F-25c6j2](evidence/F-25c6j2.md) (2026-12-21, the climb's to-the-wall shuttle): `Digger.climb` refuses a walk to the wall straight back, or to a wall it found no step up at; the sealed-chamber fixture fails on main 20 of 20 and passes on the branch 13 of 13; DiggerTest's case fails on main and passes here; 24 climb and relocate classes ×10 a side; the corpus gate on Actions (run 50725999295, cf12660d) passes, deaths over the bar clearing by step. Pure, native-fixture and corpus results; no live playthrough.
 - [F-25c6p](evidence/F-25c6p.md) (2026-12-21, piglins seen and no gold worn): `StrongholdLeg` holds its fortress and blaze steps while it sees an adult piglin and wears no gold, and `FollowUps` takes the gold step then (seen ore clear of piglins only); the STAGED Nether fixture fails on main 10 of 10 (no gold) and passes on the branch 10 of 10 in each of three cases; 11 Nether classes ×3 a side; the corpus gate on Actions (run 50781933601, 3b6aa23c) clears, its one confirmed scene failing alone on main and no marker in the corpus. Pure, native-fixture and corpus results; no live playthrough.
 - [F-22c135j2](evidence/F-22c135j2.md) (2026-12-22, the callers' far re-reads): a log-only census (gates 50877686831, 50918364547) found only the flint check's gravel reading a cell changed out of sight (5 in 6 runs), eight sites never run; out of sight the flint check now takes the remembered gravel; `RememberedOrSeenTest`; corpus gate 50927306382 clears (two confirmed failing alone on main with 0 of the marker; over-cap kinds clear by step); walks to gravel unchanged (corrected 2026-12-22: the arrival-scan count is not a walk measure). Pure and corpus results; no live playthrough.
+- [F-25c6l5](evidence/F-25c6l5.md) (2026-12-22, the floor a hazard is read from): on the ground, vanilla's supporting block under its box (soul sand, a slab, a block's edge over lava stood on), in the air as before; `SupportLevelTest`; the soul-sand and slab fixture fails main 10 of 10 and passes the branch 20 of 20; the 12 hazard and lava classes ×3; the edge-fight test 0 of 20 on the branch; corpus gate 50982084858 passes. Pure, native-fixture and corpus results; no live playthrough.
 
 - [E-71e1](evidence/E-71e.md) (2026-11-12, mobs): a block asked for as cover is readied under its step's name, so a mob on it does not stop the swap; the staged fixture 0 of 3 before, 3 of 3 after, and the corpus's kindred-21883 alone 2 of 3 failing on main, 3 of 3 passing with it.
 - [F-22c31](evidence/F-22c31.md) (2026-11-09, diagnostics): the voice fixture's "same gather" failure names the action that ran instead, the work line and what was said.

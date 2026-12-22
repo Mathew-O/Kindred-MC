@@ -691,7 +691,8 @@ final class StrongholdLeg {
     private Optional<PortalRunCampaign.Task> prepareMakings(StrongholdRunPlanner.Step step, NativePlayerBody body, EditPolicy.ServerPolicy policy) {
         var player = body.entity();
         if (step.stage() != StrongholdRunPlanner.Stage.PREPARE || !overworld(player)) return Optional.empty();
-        if (!step.item().equals("stone_pickaxe") && !step.item().equals("stone_sword")) return Optional.empty();
+        // An iron sword's stick and table as well (F-25c6k3l): on p11's 505 Sol asked for it 186 times, "not the makings".
+        if (!step.item().equals("stone_pickaxe") && !step.item().equals("stone_sword") && !step.item().equals("iron_sword")) return Optional.empty();
         // Prepare's spare pickaxe (F-25c6j5's step): its handle first, the give-up its own with nothing to be had, and its stone
         // only by spareStone.
         boolean spare = step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE);
