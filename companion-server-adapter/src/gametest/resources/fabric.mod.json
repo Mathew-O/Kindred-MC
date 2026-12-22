@@ -364,6 +364,7 @@
       "dev.kindred.fabric.NativeCoverStaleGameTests",
       "dev.kindred.fabric.NativeEdgeFightAirborneGameTests",
       "dev.kindred.fabric.NativeEdgeFightControlGameTests",
+      "dev.kindred.fabric.NativeCubeRimGameTests",
       "dev.kindred.fabric.NativeSupportHazardGameTests"
     ]
   },
