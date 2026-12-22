@@ -413,3 +413,59 @@ This is the open edge seen before, and R = 12.6 leaves it by design: a zombie 14
 | 18 | pass | capped at 98 | 217 | 3774 | 0 |
 | 19 | **fail** | not capped: died in its pit after 238 ticks, a zombie in its top | - | - | 0 |
 | 20 | pass | capped at 97 | 296 | 3694 | 0 |
+
+## Corpus gate on `34473d64` (run 50949479417; code `56d6f017`; baseline `33e90117`)
+
+The gate's own verdict is "fails": 9 flagged, 1 confirmed. Read on the death bar (#630) and the three-part scene rule:
+
+**Death bar, actual counts (runs 1, 2, 3):**
+- Within cap: skeleton 17/22/18 (cap 22), drowned 10/10/10, spider 1/2/3, creeper 2/2/3, witch 1, warden 1/0/1, fall
+  2/0/1, slime 1/0/1. Lava 6/6/7, mean 6.33 against 7.0.
+- **Zombie 43 in run 1, over 42:** cleared on the marker rule. None of the three bodies the change touched in run 1 died by
+  a zombie.
+- **Other 2 in run 2, over 1:** a husk, a suffocation and a warden's shriek. Only the husk death was a marked body's
+  (factions-e40a16seeds-b7b4bec-31102026-kindred-22521); its last di1h line came 803 ticks (40 s) before, so it clears.
+
+**Confirmed: e40a15-dbf4e5c-8675309-kindred-37265** (branch failed 2 of 3, main passed 3 of 3; baseline pass). Its body
+has no di1h line in any run, so the change did not act in it, and the one-sided Fisher p is 0.2. But main did not fail
+it alone in this gate. In the earlier gate's confirms (50929698096) main failed it alone 2 of 3 and the branch passed
+3 of 3. Whether that history meets the rule's first part is the lead's to rule.
+
+**Where the change acted (per pit):**
+
+| Run | Scene (baseline) | Pit (tick) | Then | Ticks |
+| --- | --- | --- | --- | --- |
+| 1 | factions-110-d5057a4-110-sol-115671 (intermittent) | 93473 | given up: out of its column, 2 off | 10 |
+| 1 | factions-e40a16seeds-b7b4bec-20261030-echo-41484 (intermittent) | 97315 | given up: out of its column | 10 |
+| 2 | factions-e40a16seeds-b7b4bec-31102026-kindred-22521 (intermittent) | 24250 | given up: out of its column | 5 |
+| 2 | factions-110-d5057a4-110-sol-115671 | 95128 | given up: out of its column | 10 |
+| 2 | e40a22-d2389c9-707-kindred-136143 (intermittent) | 141065 | given up: out of its column | 40 |
+| 2 | e40a22-d2389c9-707-kindred-136143 | 142005 | given up: its dig refused, the line to the block underfoot meeting a snow layer in its own cell | 37 |
+| 3 | factions-110-d5057a4-110-sol-115671 | 89629 | given up: its dig refused, the line meeting a fern in its own cell | 0 |
+| 3 | e40a22-d2389c9-707-kindred-136143 | 135530 | given up: out of its column | 10 |
+
+**"No pit, as before," 4 times:** a spider at 5.3, a zombie at 4.6, a spider at 10.3, a skeleton at 7.3.
+
+**Totals:** 8 pits begun, 0 capped, 0 died in a pit, 8 given up (6 out of its column after 5 to 40 ticks, 2 on a refused
+dig). Hole-up ticks 122 in all. There was no night shelter after any pit. No scene died in a pit, and no flagged scene is
+one where the change acted.
+
+**Reading:** the death bar passes, cleared on the marker rule; the one confirmed scene is the lead's to rule on. Live, the
+pit now does almost nothing: it gives itself up at once. Two causes are seen here, and the staged fixture tests
+neither:
+- **Begun while still moving:** it leaves its own column within 5 to 40 ticks. The fixture's player stands still, at
+  its cell's middle.
+- **Ground cover in its own cell (fern, snow layer):** this blocks the sight line to the block under it, so the dig is
+  refused at once. The fixture's grass has no cover.
+
+## p11, seed 707: Echo's deaths #5 and #7 (the lead's question)
+
+From `claude/corpus-data-p11-1222` at `1962e70a` (`p11/p11-707-deaths.txt`, and the console
+`p11/p11-f40904f-707-console.txt.gz`). Neither is a fresh waking: #5 came about 98,500 ticks after Echo's previous
+respawn, and #7 about 126,000.
+- **#5 (tick 159561): no.** It carried dirt, so the "no block" condition fails, and a zombie was in reach.
+- **#7 (tick 285529): no.** This is the di1h pattern: at night under the sky, unarmed, armour 0, "Dig in for the night"
+  cut every second or two by a back-off from a zombie. But the zombie was on it the whole minute, so a hostile was seen
+  within 12.6 and the pit is not begun. It does what main does.
+
+Both are fights at low health or unarmed: MODES's.
