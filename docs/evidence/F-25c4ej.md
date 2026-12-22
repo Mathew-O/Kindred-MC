@@ -230,3 +230,16 @@ Deaths by kind, the mean of the three runs (`death_count.py`, actual), all withi
 | creeper | 3/5/4 | 4 | 5 |
 | warden, witch | 1 each | 1 | 1 |
 | fall | 1/0/0 | 0.3 | 2 |
+
+**The lead cleared both scenes (2026-12-22), because slice A never acted in them.** That rests on "no stock line" meaning "it did not act", so the changed code was read for a path that can change a choice and print nothing:
+
+| Changed code | Does it always print? |
+|---|---|
+| `stockFood` gives a step | Yes: the first step of a stop always has its line, or one within the second before, and the stop's end has its own |
+| `hunt`, split into `foodDrops` and `gameInSight` | Same boxes, same tests, same order as before: no change of choice |
+| `mateShort`, `FoodStock` | Read by `stockFood` only |
+| **`stockFood` asks `hunt`, then gives no step** | **No.** `hunt` may note where it saw an animal, start a drop's settle wait or set a drop aside, and if its step is one already set aside, nothing is given and nothing said. A later hunt could then choose differently |
+
+The last needs an animal or a piece of food in sight, by day, armed, at 12 health or more. **Neither blocking scene can reach it:** e40a15-…-69308 starts at time 21308 and runs 1,200 ticks, all night, when `stockFood` is not asked; e40a20-…-8833 has no farm animal and no dropped item in its recorded box.
+
+**The corpus does not test slice A.** Its marker fired in 2 of 472 scenes, and it hunted an animal in none. Its evidence is its fixtures, and e40c14 is its first real test.
