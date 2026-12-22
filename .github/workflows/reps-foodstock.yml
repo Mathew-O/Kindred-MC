@@ -1,8 +1,8 @@
 # Throwaway (MODES, MODES): NativeFoodStockGameTests. Never merged.
-name: MODES F-25c6i3f3 related
+name: MODES slices A and B on the fix
 on:
   push:
-    branches: [claude/movement-1222-food-reps-h]
+    branches: [claude/movement-1222-food-reps-i]
 permissions:
   contents: read
 jobs:
@@ -13,10 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeSeekSeenGameTests NativeCoverBlazeCloseGameTests NativeEdgeFightGameTests NativeHoglinTossGameTests NativeTacticalRefreshGameTests", sha: a02ad7b31d960c72ef787ec5dd1315a5ec602e1d}
-          - {side: related, part: 2, n: 3, classes: "NativeBlazeLavaRimGameTests NativeBlazeWalkStopGameTests NativeCoverStaleGameTests NativeFightForDropGameTests NativeNetherGameTests NativeTreedSpellLogGameTests", sha: a02ad7b31d960c72ef787ec5dd1315a5ec602e1d}
-          - {side: related, part: 3, n: 3, classes: "NativeBlazePointBlankGameTests NativeBlazeWithdrawGameTests NativeEdgeFightAirborneGameTests NativeHoglinFlipGameTests NativeNetherLavaExploreGameTests", sha: a02ad7b31d960c72ef787ec5dd1315a5ec602e1d}
-          - {side: related, part: 4, n: 3, classes: "NativeBlazeReachGameTests NativeBlazeWorldCoverGameTests NativeEdgeFightControlGameTests NativeHoglinHoldGameTests NativeStaleRetryGameTests", sha: a02ad7b31d960c72ef787ec5dd1315a5ec602e1d}
+          - {side: a, part: 1, n: 5, classes: "NativeFoodStockGameTests NativeHungryCrossingGameTests", sha: 481320001fa142053f2ccc617095f74cf00743ff}
+          - {side: a, part: 2, n: 5, classes: "NativeFoodStockGameTests NativeHungryCrossingGameTests", sha: 481320001fa142053f2ccc617095f74cf00743ff}
+          - {side: a, part: 3, n: 5, classes: "NativeFoodStockGameTests NativeHungryCrossingGameTests", sha: 481320001fa142053f2ccc617095f74cf00743ff}
+          - {side: a, part: 4, n: 5, classes: "NativeFoodStockGameTests NativeHungryCrossingGameTests", sha: 481320001fa142053f2ccc617095f74cf00743ff}
+          - {side: b, part: 1, n: 5, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests NativeHungryCrossingGameTests", sha: f7cf6235dcd1426309b4b4c5be7e30f8450fb3e3}
+          - {side: b, part: 2, n: 5, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests NativeHungryCrossingGameTests", sha: f7cf6235dcd1426309b4b4c5be7e30f8450fb3e3}
+          - {side: b, part: 3, n: 5, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests NativeHungryCrossingGameTests", sha: f7cf6235dcd1426309b4b4c5be7e30f8450fb3e3}
+          - {side: b, part: 4, n: 5, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests NativeHungryCrossingGameTests", sha: f7cf6235dcd1426309b4b4c5be7e30f8450fb3e3}
     steps:
       - uses: actions/checkout@v4
         with:
