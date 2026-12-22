@@ -37,6 +37,12 @@ For the player who saw the fortress; the other two are reported apart.
 A world's score on each is 0, 1 or 2 of its two runs. Also reported, deciding nothing: ticks alive, the killer, health, food,
 armour and what it was fighting at the start, the nearest it came to a blaze spawner, and rods picked up.
 
+Added 2026-12-22, still before any world was made, at NETHER LAVA's asking for F-25c6n6 and F-25c6n8: **whether the player reached a blaze or a
+blaze spawner, and how many ticks after it first saw the fortress.** Reached: its first fight with a blaze, or a place within 16 blocks of
+a spawner, read from the kept world. The ticks before the restart are counted from the sighting. With it, how each "Walk along the fortress
+for blazes" and "Make a way onto the fortress" ended (COMPLETED or BLOCKED lines only; goal lines are only the plan, asked again every few
+ticks), and the `(F-25c6n6)` and `(F-25c6n8)` lines where the build has them.
+
 An opening death stays in the count, as a world that did not reach it. It is shown on its own line so that it hides nothing else.
 
 ## The number to move, and what would count
