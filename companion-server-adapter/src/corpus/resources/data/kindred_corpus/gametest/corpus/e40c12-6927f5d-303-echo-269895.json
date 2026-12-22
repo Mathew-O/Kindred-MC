@@ -1,0 +1,726 @@
+{
+ "kind": "death",
+ "player": "Echo",
+ "tick": 269895,
+ "dimension": "minecraft:the_nether",
+ "origin": [
+  95,
+  65,
+  -183
+ ],
+ "size": [
+  33,
+  17,
+  33
+ ],
+ "at": [
+  16.624667970551783,
+  8.0,
+  16.606706232668017
+ ],
+ "yaw": -167.53705,
+ "pitch": -7.0,
+ "health": 18.166666,
+ "food": 10,
+ "saturation": 0.0,
+ "air": 300,
+ "absorption": 0.0,
+ "effects": [
+  {
+   "id": "minecraft:wither",
+   "amplifier": 0,
+   "duration": 40
+  }
+ ],
+ "inventory": [
+  {
+   "slot": 0,
+   "stack": {
+    "id": "minecraft:stone_sword",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 13
+    }
+   }
+  },
+  {
+   "slot": 1,
+   "stack": {
+    "id": "minecraft:coal",
+    "count": 1
+   }
+  },
+  {
+   "slot": 2,
+   "stack": {
+    "id": "minecraft:stone_pickaxe",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 54
+    }
+   }
+  },
+  {
+   "slot": 5,
+   "stack": {
+    "id": "minecraft:stone_pickaxe",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 3
+    }
+   }
+  },
+  {
+   "slot": 6,
+   "stack": {
+    "id": "minecraft:gold_ingot",
+    "count": 1
+   }
+  },
+  {
+   "slot": 7,
+   "stack": {
+    "id": "minecraft:torch",
+    "count": 1
+   }
+  },
+  {
+   "slot": 8,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 48
+   }
+  },
+  {
+   "slot": 9,
+   "stack": {
+    "id": "minecraft:leather",
+    "count": 1
+   }
+  },
+  {
+   "slot": 10,
+   "stack": {
+    "id": "minecraft:oak_door",
+    "count": 1
+   }
+  },
+  {
+   "slot": 11,
+   "stack": {
+    "id": "minecraft:oak_boat",
+    "count": 1
+   }
+  },
+  {
+   "slot": 12,
+   "stack": {
+    "id": "minecraft:stick",
+    "count": 13
+   }
+  },
+  {
+   "slot": 13,
+   "stack": {
+    "id": "minecraft:oak_stairs",
+    "count": 1
+   }
+  },
+  {
+   "slot": 14,
+   "stack": {
+    "id": "minecraft:oak_log",
+    "count": 3
+   }
+  },
+  {
+   "slot": 15,
+   "stack": {
+    "id": "minecraft:wooden_pickaxe",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 3
+    }
+   }
+  },
+  {
+   "slot": 16,
+   "stack": {
+    "id": "minecraft:dirt",
+    "count": 11
+   }
+  },
+  {
+   "slot": 17,
+   "stack": {
+    "id": "minecraft:gold_nugget",
+    "count": 2
+   }
+  },
+  {
+   "slot": 35,
+   "stack": {
+    "id": "minecraft:oak_planks",
+    "count": 3
+   }
+  }
+ ],
+ "selected": 8,
+ "timeOfDay": 14818,
+ "raining": false,
+ "thundering": false,
+ "difficulty": "easy",
+ "goal": "DRAGON",
+ "stage": "End: Blaze rods: Keep behind cover from blaze",
+ "task": "Keep behind cover from blaze",
+ "stance": "PRESS_ON",
+ "habits": "[MORE_FOOD, SPARE_PICKAXE]",
+ "cause": "Echo withered away",
+ "ticks": 1200,
+ "memory": {
+  "version": 1,
+  "blocked": [
+   {
+    "at": [
+     16,
+     10,
+     15
+    ],
+    "left": 2283
+   }
+  ],
+  "failures": [
+   {
+    "at": [
+     16,
+     10,
+     15
+    ],
+    "n": 1
+   },
+   {
+    "at": [
+     2,
+     10,
+     32
+    ],
+    "n": 1
+   }
+  ],
+  "approaches": [],
+  "unreachable": [],
+  "coverHeld": [],
+  "treesGivenUp": [],
+  "dug": [],
+  "tunnelled": [
+   [
+    15,
+    8,
+    21
+   ],
+   [
+    16,
+    8,
+    16
+   ]
+  ],
+  "visitedCaves": [],
+  "setAside": [
+   {
+    "skill": "native_wait",
+    "label": "Out of the blaze's sight: a moment",
+    "args": {
+     "seconds": "1"
+    },
+    "left": 1122
+   },
+   {
+    "skill": "native_wait",
+    "label": "Keep behind cover from blaze",
+    "args": {
+     "seconds": "1"
+    },
+    "left": 1167
+   }
+  ],
+  "known": {
+   "NETHER_BRICK": [
+    [
+     17,
+     8,
+     31
+    ],
+    [
+     17,
+     8,
+     32
+    ],
+    [
+     17,
+     8,
+     29
+    ],
+    [
+     17,
+     8,
+     30
+    ],
+    [
+     15,
+     7,
+     24
+    ],
+    [
+     15,
+     7,
+     23
+    ],
+    [
+     15,
+     7,
+     25
+    ],
+    [
+     15,
+     7,
+     27
+    ],
+    [
+     15,
+     7,
+     29
+    ],
+    [
+     15,
+     7,
+     31
+    ],
+    [
+     15,
+     7,
+     32
+    ],
+    [
+     15,
+     7,
+     30
+    ],
+    [
+     15,
+     7,
+     28
+    ],
+    [
+     15,
+     7,
+     26
+    ],
+    [
+     15,
+     7,
+     15
+    ],
+    [
+     15,
+     7,
+     12
+    ],
+    [
+     15,
+     7,
+     13
+    ],
+    [
+     15,
+     7,
+     14
+    ],
+    [
+     15,
+     7,
+     21
+    ],
+    [
+     15,
+     7,
+     22
+    ],
+    [
+     15,
+     7,
+     20
+    ],
+    [
+     15,
+     7,
+     17
+    ],
+    [
+     15,
+     7,
+     18
+    ],
+    [
+     15,
+     7,
+     19
+    ],
+    [
+     15,
+     7,
+     16
+    ],
+    [
+     16,
+     7,
+     24
+    ],
+    [
+     16,
+     7,
+     23
+    ],
+    [
+     16,
+     7,
+     25
+    ],
+    [
+     16,
+     7,
+     27
+    ],
+    [
+     16,
+     7,
+     29
+    ],
+    [
+     16,
+     7,
+     31
+    ],
+    [
+     16,
+     7,
+     32
+    ],
+    [
+     16,
+     7,
+     30
+    ],
+    [
+     16,
+     7,
+     28
+    ],
+    [
+     16,
+     7,
+     26
+    ],
+    [
+     16,
+     7,
+     15
+    ],
+    [
+     16,
+     7,
+     12
+    ],
+    [
+     16,
+     7,
+     13
+    ],
+    [
+     16,
+     7,
+     16
+    ],
+    [
+     16,
+     7,
+     14
+    ],
+    [
+     16,
+     7,
+     21
+    ],
+    [
+     16,
+     7,
+     22
+    ],
+    [
+     16,
+     7,
+     20
+    ],
+    [
+     16,
+     7,
+     17
+    ],
+    [
+     16,
+     7,
+     18
+    ],
+    [
+     16,
+     7,
+     19
+    ],
+    [
+     13,
+     8,
+     23
+    ],
+    [
+     13,
+     8,
+     24
+    ],
+    [
+     13,
+     8,
+     25
+    ],
+    [
+     13,
+     8,
+     27
+    ],
+    [
+     13,
+     8,
+     29
+    ],
+    [
+     13,
+     8,
+     30
+    ],
+    [
+     13,
+     8,
+     28
+    ],
+    [
+     13,
+     8,
+     26
+    ],
+    [
+     13,
+     8,
+     31
+    ],
+    [
+     13,
+     8,
+     32
+    ],
+    [
+     13,
+     8,
+     11
+    ],
+    [
+     13,
+     8,
+     13
+    ],
+    [
+     13,
+     8,
+     15
+    ],
+    [
+     13,
+     8,
+     18
+    ],
+    [
+     13,
+     8,
+     17
+    ],
+    [
+     13,
+     8,
+     20
+    ],
+    [
+     13,
+     8,
+     21
+    ],
+    [
+     13,
+     8,
+     22
+    ],
+    [
+     13,
+     8,
+     19
+    ],
+    [
+     13,
+     8,
+     16
+    ],
+    [
+     13,
+     8,
+     14
+    ],
+    [
+     13,
+     8,
+     12
+    ],
+    [
+     14,
+     7,
+     24
+    ],
+    [
+     14,
+     7,
+     25
+    ],
+    [
+     14,
+     7,
+     27
+    ],
+    [
+     14,
+     7,
+     29
+    ],
+    [
+     14,
+     7,
+     31
+    ],
+    [
+     14,
+     7,
+     32
+    ],
+    [
+     14,
+     7,
+     30
+    ],
+    [
+     14,
+     7,
+     28
+    ],
+    [
+     14,
+     7,
+     26
+    ],
+    [
+     14,
+     7,
+     23
+    ],
+    [
+     14,
+     7,
+     20
+    ],
+    [
+     14,
+     7,
+     21
+    ],
+    [
+     14,
+     7,
+     22
+    ],
+    [
+     14,
+     7,
+     19
+    ],
+    [
+     14,
+     7,
+     15
+    ],
+    [
+     14,
+     7,
+     16
+    ],
+    [
+     14,
+     7,
+     17
+    ],
+    [
+     14,
+     7,
+     18
+    ]
+   ]
+  },
+  "strandedAt": [
+   16,
+   8,
+   15
+  ],
+  "strandedWalks": 1,
+  "strandedAgo": 126,
+  "exploreHeading": "south",
+  "exploreStalls": 13,
+  "exploreFailures": 3,
+  "stuckSpells": 3,
+  "legLatchedTicks": 0,
+  "stuckLevel": 0,
+  "leftOut": 8031
+ },
+ "log": [
+  "[15:52:48] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:48] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:48] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:48] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:48] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:49] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:49] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:49] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:49] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:49] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:49] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:49] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:49] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:49] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:49] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:50] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:50] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",
+  "[15:52:50] [Server thread/INFO]: Echo native_wait COMPLETED [Keep behind cover from blaze]",
+  "[15:52:50] [Server thread/INFO]: Echo native_wait CANCELLED: The player died [Keep behind cover from blaze]",
+  "[15:52:50] [Server thread/INFO]: Echo died at 111, 73, -167: Echo withered away (tick 269895, day, under cover, hunger 9, armour 0, holding cobblestone, no shield; doing \"Keep behind cover from blaze\" in \"End: Blaze rods: Keep behind cover from blaze\"; stance PRESS_ON, focus NONE, habits [MORE_FOOD, SPARE_PICKAXE])"
+ ],
+ "corpus": {
+  "run": "e40c12-6927f5d",
+  "seed": "303",
+  "build": "6927f5d",
+  "replay": "",
+  "source": "claude/corpus-data-e40c12-consoles-1222@edd4db6:e40c12-6927f5d/303/replays/world/Echo-269895",
+  "class": "death: other",
+  "staged": "the ground captured round the player at the time (the structure); the player made from its recorded state; nothing given beyond what it held"
+ }
+}
