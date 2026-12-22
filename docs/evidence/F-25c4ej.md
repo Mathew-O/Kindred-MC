@@ -243,3 +243,31 @@ Deaths by kind, the mean of the three runs (`death_count.py`, actual), all withi
 The last needs an animal or a piece of food in sight, by day, armed, at 12 health or more. **Neither blocking scene can reach it:** e40a15-…-69308 starts at time 21308 and runs 1,200 ticks, all night, when `stockFood` is not asked; e40a20-…-8833 has no farm animal and no dropped item in its recorded box.
 
 **The corpus does not test slice A.** Its marker fired in 2 of 472 scenes, and it hunted an animal in none. Its evidence is its fixtures, and e40c14 is its first real test.
+
+## Slice D: parked until e40c14 (the lead's ruling, 2026-12-22)
+
+Written, never counted, and left as it is on `claude/movement-1222-food-climb` (`4b7cb4c6f`): `MealClimb`, `PortalRunCampaign.mealClimb`, `NativeMealClimbGameTests`, and a longer account in this file there.
+
+**1. The approved trigger could not do what it was for.** It asked for 4 points or less in the bag *and* food at 18 or less. A player eats a raw beef as soon as food is down to 18, so the climb would begin only once the bag was empty. Suggested instead: 4 points or less, and either something still in the bag or food at 18 or less.
+
+**2. As written it would cost about 24% of player time,** against the lead's bar of about 5%. `tools/corpus/meal_climb_cost.py` replayed it over e40c12's four container seeds and e40c12r's 20261030, 15 players of 240 minutes:
+
+| Rule | Climbs | Share of play | 101 / 202 / 303 / 20261030 / r20261030 |
+|---|---|---|---|
+| Either half, once in 20 min, any depth | 79 | **23.8%** | 11.2 / 37.8 / 6.3 / 14.5 / 49.1% |
+| Only with its last meal in the bag | 11 | 2.3% | 1.3 / 8.5 / 0.4 / 0.0 / 1.0% |
+| Only with an empty bag, at food 18 | 74 | 22.8% | 11.0 / 33.5 / 5.9 / 14.5 / 49.1% |
+| Either, once in 40 min, at most 40 blocks down | 36 | 4.4% | 4.0 / 4.9 / 2.2 / 3.6 / 7.2% |
+| Today's climb, hurt and out of food (measured) | | 4.4% | 0.0 / 0.9 / 2.3 / 6.9 / 12.0% |
+
+The estimate's two limits pull opposite ways: no climb is credited with the food it brings, on bags neither A nor B had filled (too high); and the looking on top is not counted (too low).
+
+**Why it waits:** the bags are empty mainly because players never fill them, which A and B are for. At 40 blocks it would also leave out the two first deaths at Y -49 and -50.
+
+**What brings it back:** run the same tool on e40c14's consoles, once A and B are both in that batch. If players still run out below ground often enough that a climb would save more minutes, or deaths, than it costs, it returns, starting with "only with its last meal in the bag".
+
+**Any later version keeps to these:**
+- The lead's guards: never in a fight, never at night, not where a look has just found nothing.
+- The portal's stages and End: Prepare only; the crossing is F-25c6j1's.
+- Never once a dig down to a portal has begun (F-25c6k6): food first, then the dig. The exact border is being agreed with REFACTOR.
+- Only if it can get back up: a pickaxe with uses enough for the height, or its own way it can walk (F-25c6k16). Not built or tested.
