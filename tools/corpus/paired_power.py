@@ -102,7 +102,8 @@ def trial(model, rng, harm, stages=(3, 6)):
         x, y = rng.binomial(runs - made, q), rng.binomial(runs - made, p)
         made = runs
         b, m, bw, mw = b + x, m + y, bw + ways(rng, x, how), mw + ways(rng, y, model.how)
-        kind = min(stratified(bw[:, k], mw[:, k], runs) for k in range(len(gate.KINDS))) * len(gate.KINDS)
+        seen = [k for k in range(len(gate.KINDS)) if bw[:, k].any() or mw[:, k].any()]
+        kind = min((stratified(bw[:, k], mw[:, k], runs) for k in seen), default=1.0) * max(1, len(seen))
         scenes = []
         for i in np.nonzero((b - m >= gate.excess(runs)) & (m <= runs // 3))[0]:
             if i not in alone:

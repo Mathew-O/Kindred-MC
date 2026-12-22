@@ -29,13 +29,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import death_count  # noqa: E402
 
 ALL_P = 0.03          # all scenes together
-KIND_P = 0.02         # the worst death kind, its p times the number of kinds
+KIND_P = 0.02         # the worst death kind, its p times the number of kinds that killed on either side
 TOP_UP_ALL = 0.25     # after three a side: three more when either is this unclear
 TOP_UP_KIND = 0.30
 ALONE_RUNS = 10       # a single scene's runs alone, a side
 ALONE_P = 0.01
 SPLITS = 200
-KINDS = ["zombie", "skeleton", "drowned", "spider", "creeper", "fall", "lava", "other", "warden", "witch", "slime"]
+KINDS = [k for k, _ in death_count.KINDS] + ["lava", "other"]
 
 
 def excess(runs):
@@ -108,12 +108,10 @@ class Sides:
         return stratified(self.count(self.branch), self.count(self.main), self.runs)
 
     def kinds(self):
-        """kind -> (branch's deaths, main's, p times the number of kinds)"""
-        out = {}
-        for k in KINDS:
-            b, m = self.count(self.branch, k), self.count(self.main, k)
-            out[k] = (sum(b), sum(m), min(1.0, stratified(b, m, self.runs) * len(KINDS)))
-        return out
+        """kind -> (branch's deaths, main's, p times the number of kinds that killed on either side)"""
+        found = {k: (self.count(self.branch, k), self.count(self.main, k)) for k in KINDS}
+        seen = sum(1 for b, m in found.values() if sum(b) + sum(m))
+        return {k: (sum(b), sum(m), min(1.0, stratified(b, m, self.runs) * max(1, seen))) for k, (b, m) in found.items()}
 
     def alone(self):
         b, m = self.count(self.branch), self.count(self.main)
@@ -174,7 +172,7 @@ def page(sides, alone):
     lines += ["", f"**All scenes:** {b / sides.runs:.1f} failing a run on the branch, {m / sides.runs:.1f} on main, "
               f"p = {whole:.3f} (stops at {ALL_P}).", "", "| Death kind | Branch, all runs | Main | Corrected p |", "|---|---|---|---|"]
     lines += [f"| {k} | {x} | {y} | {p:.3f} |" for k, (x, y, p) in kinds.items() if x + y]
-    lines += ["", f"A kind stops at {KIND_P}, its p already times {len(KINDS)}.", ""]
+    lines += ["", f"A kind stops at {KIND_P}, its p already times the {sum(1 for x, y, _ in kinds.values() if x + y)} kinds here.", ""]
     if alone:
         lines += [f"| Scene run alone, {ALONE_RUNS} a side | Branch failed | Main failed | p (stops at {ALONE_P}) |", "|---|---|---|---|"]
         lines += [f"| {s} | {x} | {y} | {p:.4f} |" for s, (x, y, p) in alone.items()]

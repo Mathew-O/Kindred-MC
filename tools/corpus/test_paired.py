@@ -73,6 +73,13 @@ class Judged(unittest.TestCase):
         stops, _, _ = paired.verdict(sides, {})
         self.assertEqual(["drowned" in s for s in stops], [True])
 
+    def test_kinds_that_killed_nobody_do_not_weaken_the_others(self):
+        branch, main = runs(6, **{f"s{i}": (3, "drowned") for i in range(8)}), runs(6)
+        alone = paired.Sides(branch, main).kinds()["drowned"][2]
+        for r in branch + main:
+            r["s30"] = "zombie"
+        self.assertAlmostEqual(paired.Sides(branch, main).kinds()["drowned"][2], min(1.0, 2 * alone))
+
     def test_one_broken_scene_is_run_alone_and_stops_it(self):
         # As many failures on main, in other scenes: only the single scene speaks.
         sides = paired.Sides(runs(3, s7=(3, "fall"), s8=(2, "zombie"), s9=(1, "zombie")), runs(3, s20=(3, "fall"), s21=(2, "zombie"), s22=(1, "zombie")))
