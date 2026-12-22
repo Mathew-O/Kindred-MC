@@ -7445,6 +7445,12 @@ final class PortalRunCampaign {
      * placing a block of its own to bridge a gap, or pillaring up. Planned afresh on every pass from where the player
      * stands, so each step is one ordinary recorded skill under the edit policy, and a world that changed is seen.
      */
+    /**
+     * Neither on the ground nor touching water: no way is planned from here, whatever there is to plan ({@link #buildRoute}
+     * answers nothing). A caller that takes that nothing as "no way" asks this first (F-25c6k18).
+     */
+    static boolean inTheAir(ServerPlayerEntity player) { return !player.isOnGround() && !player.isTouchingWater(); }
+
     /** Positions one route plan may look at: about 25 microseconds each on the server thread. */
     static final int ROUTE_NODES = 2_500;
 
@@ -7468,7 +7474,7 @@ final class PortalRunCampaign {
     Optional<Task> buildRoute(NativePlayerBody body, BlockPos target, java.util.function.Predicate<BlockPos> goal, boolean needEdit, String label) {
         standing(body);
         var player = body.entity();
-        if (!player.isOnGround() && !player.isTouchingWater()) return Optional.empty(); // Mid-jump: plan on landing.
+        if (inTheAir(player)) return Optional.empty(); // Mid-jump: plan on landing.
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         var inventory = player.getInventory();

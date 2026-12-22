@@ -868,6 +868,16 @@ final class StrongholdLeg {
      */
     private boolean refusedWalkIn;
     private int refusedWaysInto;
+    /**
+     * A look at a way into its portal while in the air (F-25c6k18): the planner answers nothing there, which is not "no way".
+     * On e40c12 20261030's ground 24 of 24 such ways ended in the air, three on one step up, and it climbed about beside its
+     * portal for up to 3,900 ticks. The step the way was given stands until it lands, {@link AirHold#LANDS_WITHIN} at most.
+     */
+    private final dev.kindred.core.route.AirHold airHold = new dev.kindred.core.route.AirHold();
+    private PortalRunCampaign.Task wayIntoStep;
+    private boolean wayHeldSaid;
+    /** A way into its portal once begun is kept to this far off, its own first step up out of a stair's foot with it (F-25c6k18). */
+    private static final int WAY_INTO_KEPT = 8;
     private boolean madeWayIntoLogged;
 
     /**
@@ -1346,7 +1356,8 @@ final class StrongholdLeg {
         // to its portal is the one walk into it, as before the legs: refused from the shelter, it stays in till daylight
         // rather than dig its way out to the portal in the dark. With the legs at night, a player sealed in five below
         // its portal dug out to it and back, and the night shelter's fixture (F-25c4bx) failed in the suite (F-35c1).
-        if (off <= PORTAL_NEAR || campaign.dugInForTheNight(player)) {
+        boolean inAir = airHold.holds(world.getTime(), PortalRunCampaign.inTheAir(player));
+        if (off <= PORTAL_NEAR || makingWayInto && off <= WAY_INTO_KEPT || campaign.dugInForTheNight(player)) {
             // Within reach and unable to step in, no other bound ends this (F-25c6k3): dug in for the night it is a wait.
             if (campaign.dugInForTheNight(player)) headway = new Headway(WALK_TO_PORTAL, portal.toImmutable(), off, "dug in for the night");
             portalWalkFrom = -1;
@@ -1355,9 +1366,10 @@ final class StrongholdLeg {
             // after its dig down to it. e40c12r's 101 Echo stood one below its portal with a pit in front of it for 116 minutes,
             // refused 340 times, until a dig down to the portal let it make its way in: one stair and one walk.
             PortalRunCampaign.Task walkIn = PortalRunCampaign.goInto(portal, 0.4, PortalRunCampaign.INTO_PORTAL);
-            if (dugToPortalWalkFrom < 0 && refusedWaysInto < MAX_MADE_WAY_INTO && campaign.setAside(walkIn) && !campaign.dugInForTheNight(player)) {
+            if (!inAir && dugToPortalWalkFrom < 0 && refusedWaysInto < MAX_MADE_WAY_INTO && campaign.setAside(walkIn) && !campaign.dugInForTheNight(player)) {
                 refusedWaysInto++;
                 makingWayInto = true;
+                wayIntoStep = null;
                 refusedWalkIn = true;
                 dugToPortalWalkFrom = 0;
                 KindredMod.LOGGER.info("{} makes a way into the portal: at {}, the portal at {}, {} off, its walk in refused, way {} of {} (F-25c6j7)",
@@ -1369,9 +1381,18 @@ final class StrongholdLeg {
             // it again; at most MAX_MADE_WAY_INTO such ways a descent. Elsewhere the walk into it, as before.
             if (dugToPortalWalkFrom >= 0 && !campaign.dugInForTheNight(player)) {
                 if (makingWayInto) {
+                    if (inAir && wayIntoStep != null) {
+                        if (!wayHeldSaid) KindredMod.LOGGER.info("{} way into the portal kept in the air: {}, at {}, the portal {} off (F-25c6k18)",
+                                player.getName().getString(), wayIntoStep.label(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", off));
+                        wayHeldSaid = true;
+                        return Optional.of(wayIntoStep);
+                    }
                     BlockPos into = portal;
                     Optional<PortalRunCampaign.Task> step = campaign.buildRoute(body, into, pos -> pos.getSquaredDistance(into) <= 1, false, "Make a way into the portal");
-                    if (step.isPresent()) return step;
+                    if (step.isPresent()) {
+                        wayIntoStep = step.get();
+                        return step;
+                    }
                     makingWayInto = false;
                     dugToPortalWalkFrom = 0;
                     // The way made, or none to be made: the walk in asked again, and refused again it may make another (F-25c6j7).
@@ -1383,8 +1404,11 @@ final class StrongholdLeg {
                 } else {
                     // A block and a half off or less, the walk in is one step: never a stall for a way to be made.
                     boolean intoStalled = dugToPortalWalkFrom > 0 && off > 1.5 && off > dugToPortalWalkFrom - 1;
-                    if (intoStalled && madeWaysInto < MAX_MADE_WAY_INTO) {
+                    if (inAir) {
+                        // Neither a stall nor a way to be begun until it lands (F-25c6k18): what it walked from stands.
+                    } else if (intoStalled && madeWaysInto < MAX_MADE_WAY_INTO) {
                         madeWaysInto++;
+                        wayHeldSaid = false;
                         makingWayInto = true;
                         dugToPortalWalkFrom = 0;
                         // Its own line, apart from the descent's (F-25c6k): a second way it acts, counted on its own, once a descent.
@@ -1394,7 +1418,10 @@ final class StrongholdLeg {
                         madeWayIntoLogged = true;
                         BlockPos into = portal;
                         Optional<PortalRunCampaign.Task> step = campaign.buildRoute(body, into, pos -> pos.getSquaredDistance(into) <= 1, false, "Make a way into the portal");
-                        if (step.isPresent()) return step;
+                        if (step.isPresent()) {
+                            wayIntoStep = step.get();
+                            return step;
+                        }
                         makingWayInto = false;
                     } else if (intoStalled) {
                         KindredMod.LOGGER.info("{} make a way into the portal: spent at {}, {} ways made, the portal {} off (F-25c6k)",
@@ -1411,7 +1438,7 @@ final class StrongholdLeg {
             if (stepUp.isPresent()) return stepUp;
             return Optional.of(walkIn);
         }
-        refusedWaysInto = 0;
+        if (off > WAY_INTO_KEPT) refusedWaysInto = 0;
         if (refusedWalkIn) { // Gone from beside it before that way was made.
             refusedWalkIn = false;
             makingWayInto = false;
