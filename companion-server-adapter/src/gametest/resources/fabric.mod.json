@@ -360,7 +360,8 @@
       "dev.kindred.fabric.NativeBlazePointBlankGameTests",
       "dev.kindred.fabric.NativeFailurePageGameTests",
       "dev.kindred.fabric.NativeUnexpectedTaskGameTests",
-      "dev.kindred.fabric.NativeCoverStaleGameTests"
+      "dev.kindred.fabric.NativeCoverStaleGameTests",
+      "dev.kindred.fabric.NativeSupportHazardGameTests"
     ]
   },
   "depends": {
