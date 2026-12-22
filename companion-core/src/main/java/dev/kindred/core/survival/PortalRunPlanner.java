@@ -833,7 +833,8 @@ public final class PortalRunPlanner {
      * and {@link #plan} stops at a lit portal. A stone pickaxe or sword: logs, planks, sticks and a table placed
      * ({@link #craftAtTable}), a wooden pickaxe first with no pickaxe to mine stone, cobblestone, then the item. Logs and
      * stone with none seen are the same steps: {@code GATHER_LOGS} and {@code GATHER_STONE}, whose own realization looks
-     * for them (an explore for logs, a search or a dig for stone), so never nothing. Empty for any other item.
+     * for them (an explore for logs, a search or a dig for stone), so never nothing. An iron sword's stick and table the same way, with two
+     * ingots in hand, never its iron (F-25c6k3l). Empty for any other item.
      */
     public static Optional<Step> toward(PortalRunSnapshot s, WorldFacts facts, String item) {
         return toward(s, facts, item, false);
@@ -849,6 +850,12 @@ public final class PortalRunPlanner {
     public static Optional<Step> toward(PortalRunSnapshot s, WorldFacts facts, String item, boolean spare) {
         Objects.requireNonNull(s);
         Objects.requireNonNull(facts);
+        // An iron sword (F-25c6k3l): its stick and its table by the same chain, never its iron. Iron short, nothing here:
+        // that is Prepare's own, which asks for the sword only with two ingots in hand.
+        if (item.equals("iron_sword")) {
+            if (s.ironIngots() < 2) return Optional.empty();
+            return Optional.of(craftAtTable(s, facts, item, 0, 1, Stage.DONE, "Craft an iron sword for the End trip"));
+        }
         int cobble = switch (item) {
             case "stone_pickaxe" -> 3;
             case "stone_sword" -> 2;
