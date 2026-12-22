@@ -21,6 +21,7 @@ import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.mob.CreeperEntity;
 import net.minecraft.entity.mob.EndermanEntity;
+import net.minecraft.entity.mob.MagmaCubeEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.passive.ChickenEntity;
 import net.minecraft.entity.passive.CowEntity;
@@ -12521,6 +12522,8 @@ final class PortalRunCampaign {
         if (foe == null || lastTick > foeUntil || player.getHealth() < 6 || ignoredFoes.getOrDefault(foe, Long.MIN_VALUE) >= lastTick) return null;
         if (player.getServerWorld().getEntity(foe) instanceof MobEntity mob && Threats.counted(mob) && Threats.reachable(mob) && mob.isAlive() && mob.getTarget() == player
                 && !(mob instanceof EndermanEntity) && !(mob instanceof CreeperEntity)
+                // A remembered magma cube is not chased either (F-25c6w1): a fight was begun on one 15 off.
+                && !(mob instanceof MagmaCubeEntity && player.squaredDistanceTo(mob) > CUBE_REACH * CUBE_REACH)
                 && player.squaredDistanceTo(mob) < 24 * 24) {
             return mob;
         }
@@ -12571,6 +12574,9 @@ final class PortalRunCampaign {
                 mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity) && Threats.reachable(mob) && player.canSee(mob)
                         // An enderman is not chased (it out-teleports and out-hits early gear); it is struck when it comes close.
                         && !(mob instanceof EndermanEntity && player.squaredDistanceTo(mob) > 3.5 * 3.5)
+                        // Nor a magma cube (F-25c6w1): chased across basalt from 12 and 16 off, the fight broke off and began
+                        // again at four, and the cube's blows took what was left (e40c11 101 Sol, 20261030 Sol and Kindred).
+                        && !(mob instanceof MagmaCubeEntity && player.squaredDistanceTo(mob) > CUBE_REACH * CUBE_REACH)
                         && (ignoredFoes.getOrDefault(mob.getUuid(), Long.MIN_VALUE) < lastTick || player.squaredDistanceTo(mob) < 4 * 4), player, "threats");
     }
 
@@ -12829,6 +12835,9 @@ final class PortalRunCampaign {
                                 && player.canSee(mob) && NativePlayerBody.believedHealth(player, mob) <= 2 * damage, player, "finishable")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
+
+    /** A magma cube nearer than this is fought, as an enderman is; one farther is not chased (F-25c6w1). */
+    static final double CUBE_REACH = 3.5;
 
     /** Closer than this, a shooter is a mob in reach (see {@link #onFootInReach}). */
     static final double POINT_BLANK = 2.0;
