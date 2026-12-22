@@ -26,7 +26,7 @@ import net.minecraft.util.Identifier;
  *
  * Technical: Builds a {@link Capabilities} snapshot from the server's registries and tags. Called on the server
  * thread once the server has started and again after every datapack reload, and installed whole; core reads only
- * the plain strings it holds. For each exact {@link VanillaIds.Group} the item tag of that name is resolved (the
+ * the plain strings and numbers it holds (foods' nutrition and fuels' burn ticks among them, F-38f). For each exact {@link VanillaIds.Group} the item tag of that name is resolved (the
  * block tag where no item tag exists); tools are read from each tool item's class and material, a vanilla tool
  * keeping the tier {@link VanillaIds} gives it.
  */
@@ -45,7 +45,8 @@ final class KindredCapabilities {
     /** Builds the snapshot from the server's current tags, tools and recipes, and installs it. Server thread only. */
     static Capabilities refresh(net.minecraft.server.MinecraftServer server) {
         var tags = tagMembers();
-        Capabilities facts = Capabilities.fromServer(tags, tools(), woods(server, tags), recipes(server));
+        Capabilities facts = Capabilities.fromServer(tags, tools(), woods(server, tags), recipes(server), foods(), fuels(),
+                entityTypes(VanillaIds.BOSSES_TAG), entityTypes(VanillaIds.EXPLODES_TAG));
         Capabilities.install(facts);
         return facts;
     }
@@ -72,6 +73,37 @@ final class KindredCapabilities {
             // A tag the server lacks altogether (none bound) leaves the vanilla members in place.
             if (!ids.isEmpty()) out.put(group.tag(), ids);
         }
+        return out;
+    }
+
+    /** The entity types in an entity-type tag ("#c:bosses"), as this server has it bound (F-38g); none for one it lacks. */
+    static Set<String> entityTypes(String tag) {
+        Identifier id = Identifier.tryParse(tag.substring(1));
+        if (id == null) return Set.of();
+        Set<String> ids = new LinkedHashSet<>();
+        Registries.ENTITY_TYPE.iterateEntries(TagKey.of(RegistryKeys.ENTITY_TYPE, id))
+                .forEach(e -> ids.add(Registries.ENTITY_TYPE.getId(e.value()).toString()));
+        return ids;
+    }
+
+    /** Every item with a food component by default, as its nutrition and saturation (F-38f). Server thread only. */
+    static Map<String, Capabilities.Food> foods() {
+        Map<String, Capabilities.Food> out = new HashMap<>();
+        for (Item item : Registries.ITEM) {
+            var food = item.getComponents().get(net.minecraft.component.DataComponentTypes.FOOD);
+            if (food != null) out.put(Registries.ITEM.getId(item).toString(), new Capabilities.Food(food.nutrition(), food.saturation()));
+        }
+        return out;
+    }
+
+    /**
+     * Every furnace fuel and its burn ticks, as the furnace's own fuel map gives them (F-38f): built from the item tags, so
+     * read once the server's are bound, at start and after each reload. Server thread only.
+     */
+    static Map<String, Integer> fuels() {
+        Map<String, Integer> out = new HashMap<>();
+        net.minecraft.block.entity.AbstractFurnaceBlockEntity.createFuelTimeMap()
+                .forEach((item, ticks) -> out.put(Registries.ITEM.getId(item).toString(), ticks));
         return out;
     }
 

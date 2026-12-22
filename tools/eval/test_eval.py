@@ -231,6 +231,94 @@ class NightsMeasureTest(unittest.TestCase):
         self.assertNotIn('Chunk-loads', score.markdown(s))
 
 
+class FactionsSettingsTest(unittest.TestCase):
+    """F-34h: --factions KEY=VALUE written as the run's config/kindred/factions.properties, a staged condition."""
+    class Done:
+        returncode = 0
+
+    def test_01_the_keys_are_the_servers_own(self):
+        java = (HERE.parent.parent / 'companion-core' / 'src' / 'main' / 'java' / 'dev' / 'kindred' / 'core' / 'factions'
+                / 'FactionSettings.java').read_text(encoding='utf-8')
+        import re
+        body = java[java.index('public Map<String, String> properties()'):]
+        body = body[:body.index('return out;')]
+        self.assertEqual(tuple(re.findall(r'out\.put\("(\w+)"', body)), run.FACTION_KEYS)
+
+    def test_02_settings_parsed_in_order_and_refused_when_not_understood(self):
+        self.assertEqual(run.factions_settings(['border=400', ' spawnExclusion = 96 ']), {'border': 400, 'spawnExclusion': 96})
+        self.assertEqual(list(run.factions_settings(['spawnExclusion=96', 'border=400'])), ['spawnExclusion', 'border'])
+        self.assertEqual(run.factions_settings([]), {})
+        for bad in (['bordr=400'], ['border'], ['border=four'], ['border=4.5'], ['border=400', 'border=500']):
+            with self.assertRaises(ValueError, msg=bad):
+                run.factions_settings(bad)
+
+    def test_03_the_file_as_an_operator_writes_it_and_the_result_says_it_was_read(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / '8675309'
+            folder.mkdir()
+            self.assertIsNone(run.write_factions(folder, {}))
+            path = run.write_factions(folder, {'border': 400, 'spawnExclusion': 96})
+            self.assertEqual(path, folder / 'config' / 'kindred' / 'factions.properties')
+            lines = [l for l in path.read_text(encoding='utf-8').splitlines() if not l.startswith('#')]
+            self.assertEqual(lines, ['border=400', 'spawnExclusion=96'])
+            # The run ends: the file goes with the server's own files, its contents and whether it was read kept in run.json.
+            (folder / 'console.txt').write_text('[Server thread/INFO]: World mode: Factions, for an evaluation run\n', encoding='utf-8')
+            run.finish(folder, self.Done(), 0, factions={'border': 400, 'spawnExclusion': 96})
+            info = json.loads((folder / 'run.json').read_text(encoding='utf-8'))
+            self.assertEqual(info['factions'], {'border': 400, 'spawnExclusion': 96})
+            self.assertEqual(info['factionsSettings'], 'read')
+            self.assertFalse((folder / 'config').exists())
+
+    def test_04_a_server_that_fell_back_to_the_defaults_is_said_so(self):
+        self.assertEqual(run.factions_read('ERROR Factions settings could not be read from config/kindred/factions.properties; the rulebook\'s defaults apply',
+                                           {'border': 400}), 'refused')
+        self.assertEqual(run.factions_read('anything', {'border': 400}), 'read')
+        self.assertIsNone(run.factions_read('anything', {}))
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / '101'
+            folder.mkdir()
+            run.finish(folder, self.Done(), 0)
+            self.assertNotIn('factions', json.loads((folder / 'run.json').read_text(encoding='utf-8')))
+
+
+class ModelCapsTest(unittest.TestCase):
+    """F-34h1: the voice's and the Chronicle's daily caps, by name, reach a server only where the model does."""
+    CAPS = {'KINDRED_VOICE_DAILY_TOKENS': '60000', 'KINDRED_VOICE_PLAYER_DAILY_TOKENS': '10000',
+            'KINDRED_CHRONICLE_DAILY_TOKENS': '0', 'KINDRED_CHRONICLE_PLAYER_DAILY_TOKENS': '0'}
+    OTHERS = {'KINDRED_VOICE_API_KEY': 'not-a-key', 'KINDRED_CHRONICLE_BASE_URL': 'http://example.invalid',
+              'KINDRED_VOICE': 'on', 'KINDRED_RESCUE': 'off'}
+
+    def env(self, scenario):
+        import os
+        from unittest import mock
+        with mock.patch.dict(os.environ, {**self.CAPS, **self.OTHERS, 'KINDRED_STRATEGIST': 'on'}, clear=False):
+            return run.environment(scenario)
+
+    def test_01_the_names_are_the_servers_own(self):
+        java = (HERE.parent.parent / 'companion-server-adapter' / 'src' / 'main' / 'java' / 'dev' / 'kindred' / 'fabric'
+                / 'StrategistBridge.java').read_text(encoding='utf-8')
+        import re
+        read = set(re.findall(r'tokensSetting\("(KINDRED_(?:VOICE|CHRONICLE)_\w+)"', java))
+        self.assertEqual(read, set(run.MODEL_CAPS))
+
+    def test_02_the_caps_pass_where_the_scenario_wants_the_model(self):
+        for scenario in ('voice=on', 'strategist=on', 'goal=none; voice = on; ticks=100'):
+            env = self.env(scenario)
+            for name, value in self.CAPS.items():
+                self.assertEqual(env.get(name), value, (scenario, name))
+            self.assertEqual(env.get('KINDRED_STRATEGIST'), 'on')
+
+    def test_03_and_nowhere_else(self):
+        for scenario in ('goal=none', 'voice=off; strategist=off', ''):
+            env = self.env(scenario)
+            self.assertEqual([k for k in env if k.startswith('KINDRED_') and k != 'KINDRED_EVAL'], [], scenario)
+
+    def test_04_every_other_kindred_setting_is_still_stripped(self):
+        env = self.env('voice=on; strategist=on')
+        for name in self.OTHERS:
+            self.assertNotIn(name, env)
+
+
 class KeepWorldTest(unittest.TestCase):
     """F-26d: --keep-world keeps the run's players' own saves beside its ground."""
     IDS = {'Kindred': 'c3eed6dc-3bd3-4239-85eb-cfc75047f22d', 'Sol': 'ddc070f5-3cb9-4e18-a639-41eff507547a',
@@ -466,6 +554,22 @@ class BlockedTest(unittest.TestCase):
         self.assertEqual(9.0, s['team']['blockedMinutes']['median'])
         self.assertIn('| Blocked for reconciliation, game minutes, the team (apart from stuck) | 9', score.markdown(s))
 
+    def test_02b_latched_leg_time_is_stuck_minutes(self):
+        """F-25c6k3e: the End leg's latched ticks (no second spell after a stall's one) are stuck minutes all the same."""
+        self.assertEqual(3, score.stuck_minutes(1))
+        self.assertEqual(9.0, score.stuck_minutes(1, 7200))
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / 'b' / '101'
+            folder.mkdir(parents=True)
+            players = {'Sol': {'stages': {}, 'deaths': [], 'deathsNotListed': 0, 'stuck': [{'tick': 6000, 'x': 0, 'y': 0, 'z': 0}],
+                               'tokens': 0, 'legLatchedTicks': 7200}}
+            result = {'scenario': 'goal=nether; ticks=24000', 'kind': 'earned', 'build': 'x', 'seed': 101, 'ticks': 24000,
+                      'ticksRun': 24000, 'complete': True, 'policy': {}, 'players': players}
+            (folder / 'eval-result.json').write_text(json.dumps(result), encoding='utf-8')
+            s = score.score(folder.parent, use_metrics=False)
+        sol = s['perSeed']['101']['players']['Sol']
+        self.assertEqual((1, 9.0, 6.0), (sol['stuckSpells'], sol['stuckMinutes'], sol['legLatchedMinutes']))
+
     def test_03_no_console_no_blocks(self):
         self.assertEqual({}, score.blocked_of(None, 24000))
 
@@ -556,6 +660,35 @@ class StallTest(unittest.TestCase):
             s = score.score(folder.parent, use_metrics=False)
         self.assertEqual({'109': {'killedAfter': 600, 'dumps': 'stall/'}}, s['stopHung'])
         self.assertIn('Seed 109: stop hung past Saving worlds, killed at 600 s, dumps in stall/ (M-06k4a).', score.markdown(s))
+
+
+
+class ActivityCapTest(unittest.TestCase):
+    """E-40c12a: the daily activity cap each run played under, one line in the summary."""
+
+    def test_01_set_by_the_scenario_with_the_store_read_back(self):
+        result = {'activityCapHours': 24, 'activityCap': 'set by the scenario', 'activityCapsStoredHours': {'Sol': 24.0, 'Echo': 24.0}}
+        self.assertEqual("24 h, set by the scenario (the eval's operator policy), stored Echo 24 h, Sol 24 h", score.activity_cap(result))
+
+    def test_02_not_set_is_the_default(self):
+        self.assertEqual('default 2 h, not set, not read back', score.activity_cap({'activityCapHours': None, 'activityCap': 'default 2 h, not set'}))
+
+    def test_03_an_older_record_says_it_did_not_record_one(self):
+        self.assertTrue(score.activity_cap({}).startswith('not recorded'))
+
+    def test_04_the_summary_prints_it(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / 'b' / '101'
+            folder.mkdir(parents=True)
+            players = {n: {'stages': {}, 'deaths': [], 'deathsNotListed': 0, 'stuck': [], 'tokens': 0} for n in ('Sol', 'Echo', 'Kindred')}
+            result = {'scenario': 'goal=dragon; ticks=288000; cap=24', 'kind': 'earned', 'build': 'x', 'seed': 101, 'ticks': 288000,
+                      'ticksRun': 288000, 'complete': True, 'policy': {}, 'players': players, 'activityCapHours': 24,
+                      'activityCap': "set by the scenario (the eval's operator policy)",
+                      'activityCapsStoredHours': {'Echo': 24.0, 'Kindred': 24.0, 'Sol': 24.0}}
+            (folder / 'eval-result.json').write_text(json.dumps(result), encoding='utf-8')
+            s = score.score(folder.parent, use_metrics=False)
+        self.assertIn("Daily activity cap: 24 h, set by the scenario (the eval's operator policy), stored Echo 24 h, Kindred 24 h, Sol 24 h.",
+                      score.markdown(s))
 
 
 if __name__ == '__main__':

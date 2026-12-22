@@ -195,6 +195,15 @@ final class NativeGoToSkill implements SkillBody {
     /** The atlas's night cost of a place (F-30), or none. */
     private java.util.function.ToDoubleFunction<BlockPos> shun;
 
+    /** The walk means to enter the portal at its target (F-25c6q1); marked once a walk, at most once a second in all. */
+    private boolean enter, enterSaid;
+    private static volatile long enterSaidAt;
+
+    NativeGoToSkill entering() {
+        enter = true;
+        return this;
+    }
+
     /** A route that keeps out of places dear by {@code cost}, where it was hurt or killed at night (F-30). */
     NativeGoToSkill shunning(java.util.function.ToDoubleFunction<BlockPos> cost) {
         shun = cost;
@@ -245,6 +254,26 @@ final class NativeGoToSkill implements SkillBody {
         return best;
     }
 
+    /**
+     * Whether a walk into the portal at {@code portal} would find its route from where the player stands now (F-25c6j5b): the
+     * search {@link #plan} makes for the leg's "Walk into the portal" ({@code PortalRunCampaign.goInto}: range 0.4, no
+     * partial route, the default node limit, the safe drop, the portal's own cost waived, gaps jumped by its food), from the
+     * same start ({@link #restingOn}). The climb up to a portal asked a different search (a plain navigator from the feet,
+     * any cell within one of the portal) and called a portal walkable that this walk then found no route to: #733's Quarry
+     * on #774, "No walkable route … [Walk into the portal]", then waiting to the end of its watch.
+     */
+    static boolean walkIntoPortalFinds(net.minecraft.server.network.ServerPlayerEntity player, BlockPos portal) {
+        var navigator = new NativeNavigator(player.getServerWorld(), NativeNavigator.MAX_SAFE_DROP).throughDoors();
+        navigator.jumpingGaps(player.getHungerManager().getFoodLevel() >= SPRINT_FOOD ? 2 : 1);
+        navigator.entering(portal);
+        java.util.function.Predicate<BlockPos> reached = cell -> Math.sqrt(cell.getSquaredDistance(portal)) <= 0.4 + 0.01;
+        BlockPos over = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
+        BlockPos start = reached.test(over) ? over : restingOn(player, navigator);
+        if (reached.test(start)) return true;
+        var found = navigator.find(start, portal, reached, NativeNavigator.DEFAULT_MAX_NODES, 96);
+        return found.complete() && found.nodes().size() >= 2;
+    }
+
     private boolean plan() {
         var player = body.entity();
         var navigator = new NativeNavigator(player.getServerWorld(), maxDrop).throughDoors();
@@ -257,11 +286,27 @@ final class NativeGoToSkill implements SkillBody {
         }
         if (engage != null) navigator.avoiding(dangers());
         if (shun != null) navigator.shunning(shun);
+        if (enter) {
+            navigator.entering(target);
+            long now = System.currentTimeMillis();
+            if (!enterSaid && now - enterSaidAt >= 1000) {
+                enterSaid = true;
+                enterSaidAt = now;
+                KindredMod.LOGGER.info("{} F-25c6q1: walk into the portal, goal free of portal cost, at {}", player.getName().getString(), target.toShortString());
+            }
+        }
         // Where its middle is, when that is already the goal: a block just dug out from under it, its body still on the
         // edge of the next, it is where it was asked to be (searched from the edge, the walk was "no walkable route").
         BlockPos over = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
         BlockPos start = goalReached(over) ? over : restingOn(player, navigator);
         var found = navigator.find(start, target, this::goalReached, maxNodes, 96);
+        // F-22c137's marker, a diagnostic that acts on nothing: a route searched from a bed's own cell, the one case where the
+        // bed's low stand changes the search's start (across the bed to the nearest stand).
+        if (player.getServerWorld().getBlockState(start).getBlock() instanceof net.minecraft.block.BedBlock) {
+            KindredMod.LOGGER.info("{} walk toward {}: its route begins on a bed at {}, {} (F-22c137)", player.getName().getString(), target.toShortString(),
+                    start.toShortString(), found.nodes().size() > 1 ? "found, first to " + found.nodes().get(found.nodes().size() > 1 ? 1 : 0).toShortString()
+                            : "none found");
+        }
         // A body over an edge searches from the block below its feet; when that is the goal, the route is the step off.
         boolean below = found.complete() && found.nodes().size() == 1 && goalReached(found.nodes().getFirst());
         if (found.nodes().size() < 2 && !goalReached(start) && !below || !found.complete() && !partial) {

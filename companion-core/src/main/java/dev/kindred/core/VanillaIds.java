@@ -972,6 +972,66 @@ public final class VanillaIds {
     public static List<Capabilities.Wood> woods() { return WOODS; }
 
     /**
+     * Vanilla 1.21.1's foods by item id, nutrition and saturation as each item's default food component gives them (F-38f):
+     * the resource {@code vanilla-foods.txt}. They stand in for the server's until the adapter installs those, and in pure
+     * tests and the simulator.
+     */
+    public static java.util.Map<String, Capabilities.Food> foods() { return FOODS_WRITTEN; }
+
+    /**
+     * Vanilla 1.21.1's furnace fuels by item id, burn time in ticks as the furnace's fuel map gives it (F-38f): the resource
+     * {@code vanilla-fuels.txt}, standing in as {@link #foods()} does.
+     */
+    public static java.util.Map<String, Integer> fuels() { return FUELS_WRITTEN; }
+
+    /** The server's entity-type tag of bosses, the convention's (F-38g): a mod's boss is in it once its datapack says so. */
+    public static final String BOSSES_TAG = "#c:bosses";
+    /** Kindred's entity-type tag of mobs that blow themselves up, shipped with the creeper; a datapack adds others (F-38g). */
+    public static final String EXPLODES_TAG = "#kindred:explodes";
+
+    /**
+     * Vanilla's bosses, never to be taken on (F-38g): the wither and the ender dragon (the convention's #c:bosses holds
+     * these), and the warden and the elder guardian, which it does not. Always bosses, whatever the server's tag holds.
+     */
+    public static java.util.Set<String> bosses() { return BOSSES_WRITTEN; }
+
+    /** Vanilla's mobs that blow themselves up (F-38g): the creeper; standing in until the server's #kindred:explodes is read. */
+    public static java.util.Set<String> exploders() { return EXPLODERS_WRITTEN; }
+
+    private static final java.util.Set<String> BOSSES_WRITTEN = java.util.Set.of(WITHER, ENDER_DRAGON, WARDEN, ELDER_GUARDIAN);
+    private static final java.util.Set<String> EXPLODERS_WRITTEN = java.util.Set.of(CREEPER);
+
+    private static final java.util.Map<String, Capabilities.Food> FOODS_WRITTEN;
+    private static final java.util.Map<String, Integer> FUELS_WRITTEN;
+
+    static {
+        java.util.Map<String, Capabilities.Food> foods = new java.util.LinkedHashMap<>();
+        for (String[] f : table("vanilla-foods.txt", 3)) foods.put(f[0], new Capabilities.Food(Integer.parseInt(f[1]), Float.parseFloat(f[2])));
+        FOODS_WRITTEN = java.util.Collections.unmodifiableMap(foods);
+        java.util.Map<String, Integer> fuels = new java.util.LinkedHashMap<>();
+        for (String[] f : table("vanilla-fuels.txt", 2)) fuels.put(f[0], Integer.parseInt(f[1]));
+        FUELS_WRITTEN = java.util.Collections.unmodifiableMap(fuels);
+    }
+
+    /** A resource of whitespace-separated rows beside this class, {@code fields} to a row; lines starting # are notes. */
+    private static List<String[]> table(String name, int fields) {
+        var rows = new ArrayList<String[]>();
+        try (var in = VanillaIds.class.getResourceAsStream(name)) {
+            if (in == null) throw new IllegalStateException("Missing resource " + name);
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                String row = line.strip();
+                if (row.isEmpty() || row.startsWith("#")) continue;
+                String[] f = row.split("\\s+");
+                if (f.length != fields) throw new IllegalStateException(name + ": expected " + fields + " fields: " + row);
+                rows.add(f);
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return rows;
+    }
+
+    /**
      * Planks in #minecraft:planks that builds never used (Nether stems, bamboo): kept out of the server's woods so a
      * vanilla build is chosen as before.
      */

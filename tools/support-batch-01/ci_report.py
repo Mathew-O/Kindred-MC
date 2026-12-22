@@ -22,6 +22,7 @@ JUNIT_MODULES = (
 )
 OUTCOMES = ('success', 'failure', 'cancelled', 'skipped', 'not_run')
 COUNTS = ('tests', 'passed', 'failure', 'error', 'skipped')
+NATIVE_REPORT = 'companion-server-adapter/build/gametest-results.xml'
 
 
 def report_group(paths: list[Path]) -> dict:
@@ -41,14 +42,15 @@ def report_group(paths: list[Path]) -> dict:
     return {'status': status, 'totals': totals, 'files': result['files']}
 
 
-def summarize(root: Path, source: dict, steps: dict[str, str]) -> dict:
+def summarize(root: Path, source: dict, steps: dict[str, str], native: list[str] | None = None) -> dict:
+    """`native` lists the GameTest reports, one a shard when the suite is split across jobs (F-22c69); each must exist."""
     if set(steps) != {'build', 'testkit', 'native'} or any(value not in OUTCOMES for value in steps.values()):
         raise ValueError('Explicit build, testkit and native outcomes are required.')
     groups = {
         module: report_group(sorted((root / module / 'build/test-results/test').glob('TEST-*.xml')))
         for module in JUNIT_MODULES
     }
-    groups['native'] = report_group([root / 'companion-server-adapter/build/gametest-results.xml'])
+    groups['native'] = report_group([root / path for path in (native or [NATIVE_REPORT])])
     passed = all(outcome == 'success' for outcome in steps.values()) and all(
         group['status'] == 'passed' for group in groups.values()
     )
@@ -95,6 +97,8 @@ def main() -> int:
     parser.add_argument('--output', type=Path, default=Path('build/ci-evidence'))
     for step in ('build', 'testkit', 'native'):
         parser.add_argument(f'--{step}-outcome', choices=OUTCOMES, default='not_run')
+    parser.add_argument('--native-report', action='append', default=None,
+                        help='a GameTest report, relative to the root; once per shard (default: the single-job report)')
     args = parser.parse_args()
     root = args.root.resolve()
 
@@ -109,7 +113,7 @@ def main() -> int:
         'runAttempt': os.environ.get('GITHUB_RUN_ATTEMPT'),
     }
     steps = {step: getattr(args, f'{step}_outcome') for step in ('build', 'testkit', 'native')}
-    result = summarize(root, source, steps)
+    result = summarize(root, source, steps, args.native_report)
     output = root / args.output
     output.mkdir(parents=True, exist_ok=True)
     (output / 'summary.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')

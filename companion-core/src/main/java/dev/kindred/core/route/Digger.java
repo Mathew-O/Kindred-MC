@@ -119,6 +119,14 @@ public final class Digger {
     /** Where the climb last stepped aside from and to, and when (F-25c4cq). */
     private Cell asideFrom, asideTo;
     private long asideTick;
+    /**
+     * Where the climb last walked "to the wall" from and to, and when; and the last wall it walked to and found no step up
+     * from, and when (F-25c6j2).
+     */
+    private Cell wallFrom, wallTo, deadWall;
+    private long wallTick, deadWallTick;
+    /** When its line for a walk back to the wall refused was last said: at most once a second (F-25c6j2). */
+    private long wallRefusedSaid = Long.MIN_VALUE / 2;
     /** Where a climb last found water over its ceiling every way up, when, and the way it tunnels out (F-25c4ah). */
     private Cell underWaterAt;
     private long underWaterTick;
@@ -274,6 +282,31 @@ public final class Digger {
      * Lava on any side, or water above or beside, which would pour into the opening; or a liquid held up by sand or
      * gravel resting on it, which comes down after the column once the block under it is dug (F-25c4bg).
      */
+    /**
+     * Water above or beside the block and nothing worse: no lava on any side or in it, and no sand or gravel holding a
+     * liquid up over it (F-25c4dz). What the climb for water may dig into, as its step's own cell; {@link #liquidNear} is
+     * unchanged and refuses it for every other climb.
+     */
+    static boolean waterOnly(DigTerrain world, Cell pos) {
+        if (fluid(world, pos) == Terrain.Fluid.LAVA) return false;
+        for (Side direction : Side.values()) if (fluid(world, pos.offset(direction)) == Terrain.Fluid.LAVA) return false;
+        return !liquidOverColumn(world, pos);
+    }
+
+    /** The label's end for a step cell dug into the water over it, on the climb for water (F-25c4dz). */
+    public static final String INTO_THE_WATER = " into the water over it";
+
+    /**
+     * Whether this climb is the water fetch's, its guards met (F-25c4dz): set by the caller around the one climb it asks
+     * for, never left on. The climb for water does not turn away; it does not seek.
+     */
+    private boolean wantsWaterOver;
+
+    /** Sets {@link #wantsWaterOver} for the climbs asked until it is set again (F-25c4dz). */
+    public void wantsWaterOver(boolean wants) {
+        this.wantsWaterOver = wants;
+    }
+
     public static boolean liquidNear(DigTerrain world, Cell pos) {
         for (Side direction : Side.values()) {
             var fluid = fluid(world, pos.offset(direction));
@@ -769,6 +802,18 @@ public final class Digger {
             boolean refused = passable(world, step) || body.blocked(landing);
             for (Cell cell : List.of(feet.up(2), landing, landing.up())) {
                 if (refused || passable(world, cell) && walk.passable(cell)) continue;
+                // The climb for water (F-25c4dz): a cell of its own step refused only for water above or beside it is dug
+                // as the climb would dig it, the same cell in the same order, nothing sought or steered toward. On e40c10's
+                // 505 Echo, one stone under source water 25 deep, the climb for water turned "out from under the water"
+                // along its own level, 1,567 such goal lines, and filled its bucket 40 minutes later elsewhere. The water
+                // comes in once it is dug; the fill takes it as water in sight. Lava, sand and gravel as before.
+                // Its head room only, the cell the climb digs first: the water over its own ceiling, as Echo's was. The
+                // caller opens it, fills from the water behind it, and puts a block of its own back (F-35g's own steps).
+                if (wantsWaterOver && cell.equals(feet.up(2)) && liquidNear(world, cell) && !body.blocked(cell) && !body.islandEdge(cell)
+                        && waterOnly(world, cell) && !falls(world, cell.up())) {
+                    if (body.breakableNow(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + INTO_THE_WATER));
+                    if (body.handClearable(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand" + INTO_THE_WATER));
+                }
                 if (body.blocked(cell) || liquidNear(world, cell) || body.islandEdge(cell)) {
                     // Over the sand or gravel resting on it, if any: a lake's bed over the ceiling (F-25c4bg).
                     waterOver |= fluid(world, columnTop(world, cell)) == Terrain.Fluid.WATER;
@@ -968,7 +1013,27 @@ public final class Digger {
         // "out from under the water" to 196, 56, -126 and "to the wall" back to 195 some thirty times each a stuck spell,
         // through 12 of them (F-35g).
         if (wall.equals(underWaterAt) && now - underWaterTick < 1200) return Optional.empty();
+        // Nor straight back to the cell its last walk to a wall came from, standing where that walk took it, with no step up
+        // there: between two walls it can dig no stair up from, it went from one to the other and back for good. In F-25c6j1's
+        // sealed chamber (NativeClimbLoopGameTests) Shutin went "to the wall" east and west between the two cells of its
+        // portal's opening 233 to 264 times a watch, never a block higher (F-25c6j2). The same window as the step aside's.
+        // Come to the wall it walked to, nothing climbed from there: that wall is no way up for a while, from anywhere.
+        if (feet.equals(wallTo) && now - wallTick < 1200 && !(feet.equals(deadWall) && now - deadWallTick < 1200)) {
+            deadWall = feet;
+            deadWallTick = now;
+        }
+        if (wall.equals(wallFrom) && feet.equals(wallTo) && now - wallTick < 1200 || wall.equals(deadWall) && now - deadWallTick < 1200) {
+            if (now - wallRefusedSaid >= 20) {
+                wallRefusedSaid = now;
+                body.diagnostic("climb: to the wall from " + feet.x() + ", " + feet.y() + ", " + feet.z() + " back to " + wall.x() + ", "
+                        + wall.y() + ", " + wall.z() + " refused, " + (wall.equals(deadWall) ? "it found no step up there" : "its last to the wall came from there with no step up") + " (F-25c6j2)");
+            }
+            return Optional.empty();
+        }
         heading = toWall;
+        wallFrom = feet;
+        wallTo = wall;
+        wallTick = now;
         return Optional.of(body.go(wall, 0.4, false, label + ": to the wall"));
     }
 

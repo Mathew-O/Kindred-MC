@@ -101,6 +101,25 @@ public final class NativeRelocateUpGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, batchId = "relocateDry", tickLimit = 2000)
     public void farOutInTheWaterTheMoveElsewhereIsNotAlongTheWaterItSees(TestContext context) {
+        farOut(context, false);
+    }
+
+    /**
+     * STAGED (F-25c4do1a, from CI on #572, #580's first run and #585, and main 1 in 10): as
+     * {@link #farOutInTheWaterTheMoveElsewhereIsNotAlongTheWaterItSees}, with the move chosen while the player swims at the
+     * water's level beside the pillar, as it did in every failing run: there every heading is water it saw, and with no
+     * home and no climb the move went on 24 along at its own level, into that water. The first test passes only when the
+     * spell finds the player elsewhere (on the pillar, where 24 along is air over the water, or off the pool). The move is
+     * chosen once, from feet one east of the pillar at the water's surface (28, 3, 25 from the pool's corner, as in #585's
+     * run), through the fixture-only {@code relocateFromForTest}. Passes when its target is not water and its column not
+     * water it saw.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "relocateDrySwimming", tickLimit = 2000)
+    public void swimmingFarOutTheMoveElsewhereGoesToTheEndOfTheWaterItSaw(TestContext context) {
+        farOut(context, true);
+    }
+
+    private static void farOut(TestContext context, boolean swimming) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] pool = {null};
         BlockPos[] target = {null};
@@ -155,7 +174,12 @@ public final class NativeRelocateUpGameTests implements FabricGameTest {
                     BlockPos feet = f.player().getBlockPos();
                     context.assertTrue(campaign.knowledge().seenOpenWaterToward(feet, feet.east(24), FactionsPlayer.OPEN_WATER),
                             "The water east of it is not known as seen");
-                    f.runtime.stuckTicksForFixtures(f.id, 60);
+                    if (swimming) {
+                        // STAGED: the move chosen now, from where the failing runs swam.
+                        campaign.relocateFromForTest(pool[0].add(28, 3, 25));
+                    } else {
+                        f.runtime.stuckTicksForFixtures(f.id, 60);
+                    }
                 })
                 .createAndAdd(() -> {
                     var bots = f.runtime.panelBots(dev.kindred.core.Actor.console());
@@ -179,6 +203,11 @@ public final class NativeRelocateUpGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     context.assertTrue(world.getFluidState(target[0]).isEmpty(), "The move elsewhere went to " + target[0].toShortString()
                             + ", water: " + seen);
+                    if (swimming) {
+                        var campaign = f.runtime.campaignForTest(f.id);
+                        context.assertTrue(!campaign.knowledge().seenWaterColumn(target[0]), "The move elsewhere went to "
+                                + target[0].toShortString() + ", a column of water it saw");
+                    }
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))

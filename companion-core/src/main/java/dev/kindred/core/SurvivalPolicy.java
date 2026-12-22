@@ -14,12 +14,8 @@ import java.util.Set;
  */
 public final class SurvivalPolicy {
 
-    public static final Set<String> FORBIDDEN_BOSSES = Set.of(
-            VanillaIds.WITHER,
-            VanillaIds.ENDER_DRAGON,
-            VanillaIds.WARDEN,
-            VanillaIds.ELDER_GUARDIAN
-    );
+    /** Vanilla's bosses as written; the check is {@link Capabilities#boss}, which adds the server's #c:bosses (F-38g). */
+    public static final Set<String> FORBIDDEN_BOSSES = VanillaIds.bosses();
 
     public static final Set<String> HAZARDOUS_BLOCKS = Set.of(
             VanillaIds.FIRE,
@@ -93,7 +89,7 @@ public final class SurvivalPolicy {
         Objects.requireNonNull(personality, "personality");
 
         // Major bosses are strictly forbidden across all features
-        if (FORBIDDEN_BOSSES.contains(entityTypeId.toLowerCase(java.util.Locale.ROOT))) {
+        if (Capabilities.current().boss(entityTypeId)) {
             return companionHealth <= 12.0f ? Action.RETREAT : Action.IGNORE;
         }
 

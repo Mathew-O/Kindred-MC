@@ -1,0 +1,7 @@
+fabric-api-0.116.17+1.21.1.jar sha512 match sha1 match size 2452735 match
+Chunky-Fabric-1.4.23.jar sha512 match sha1 match size 342979 match
+spark-1.10.109-fabric.jar sha512 match sha1 match size 3609981 match
+lithium-fabric-0.15.4+mc1.21.1.jar sha512 match sha1 match size 797454 match
+ferritecore-7.0.3-fabric.jar sha512 match sha1 match size 123450 match
+textile_backup-3.1.3-1.21.jar sha512 match sha1 match size 1308283 match
+cloth-config-15.0.140-fabric.jar sha512 match sha1 match size 1157166 match

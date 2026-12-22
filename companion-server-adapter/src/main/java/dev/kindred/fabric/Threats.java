@@ -2,6 +2,8 @@ package dev.kindred.fabric;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ai.RangedAttackMob;
+import net.minecraft.entity.mob.Angerable;
+import net.minecraft.entity.mob.AbstractPiglinEntity;
 import net.minecraft.entity.mob.CreeperEntity;
 import net.minecraft.entity.mob.GhastEntity;
 import net.minecraft.entity.mob.HoglinEntity;
@@ -48,6 +50,24 @@ final class Threats {
     static boolean counted(Entity e) {
         return e instanceof HostileEntity || e instanceof HoglinEntity || e instanceof SlimeEntity || e instanceof GhastEntity
                 || e instanceof ShulkerEntity || e instanceof PhantomEntity;
+    }
+
+    /**
+     * The nearest counted mob the player sees within {@code within} blocks, or null (F-25c6y): a neutral one (an enderman, a
+     * zombified piglin, a piglin) only when its target is the player. What a drop, a walk to a drop and the weapon's
+     * holding are judged by: e40c11's magma cube deaths on 20261030 came with surplus dropped and drops walked to beside it,
+     * read by {@code threats()}, which wants the mob after the player and reads nothing below six health.
+     */
+    static MobEntity closeBy(ServerPlayerEntity player, double within) {
+        double most = within * within;
+        MobEntity nearest = null;
+        for (MobEntity mob : in(player.getWorld(), player.getBoundingBox().expand(within, 4, within), mob -> mob.isAlive()
+                && player.squaredDistanceTo(mob) <= most
+                && (!(mob instanceof Angerable || mob instanceof AbstractPiglinEntity) || mob.getTarget() == player)
+                && player.canSee(mob))) {
+            if (nearest == null || player.squaredDistanceTo(mob) < player.squaredDistanceTo(nearest)) nearest = mob;
+        }
+        return nearest;
     }
 
     /** Shoots from range: as before, and a ghast and a shulker. */

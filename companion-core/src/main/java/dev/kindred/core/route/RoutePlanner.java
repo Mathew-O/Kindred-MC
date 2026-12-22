@@ -73,6 +73,9 @@ public final class RoutePlanner {
     private final Allowance allowance;
     /** The allowance's answer for each cell asked about, once per plan. */
     private final CellMemo diggable = new CellMemo();
+    /** The last plan's stair landings refused for lava beside them (F-25c6l4b): how many, the first, and its lava. */
+    private int landingsBesideLava;
+    private Cell firstLandingBesideLava, firstLandingLava;
 
     /** A planner that walks as the navigator does, and digs and places only where the allowance says. */
     public RoutePlanner(Navigator navigator, Allowance allowance) {
@@ -86,6 +89,9 @@ public final class RoutePlanner {
      * route leads to the explored position nearest the target.
      */
     public Route find(Cell start, Cell target, Predicate<Cell> goal, int maxNodes, int maxHorizontalRadius) {
+        landingsBesideLava = 0;
+        firstLandingBesideLava = null;
+        firstLandingLava = null;
         record Node(Cell pos, double g, double f) { }
         var open = new PriorityQueue<Node>((a, b) -> Double.compare(a.f(), b.f()));
         Map<Cell, Double> best = new HashMap<>();
@@ -175,6 +181,17 @@ public final class RoutePlanner {
                 || navigator.hazard(block) || !placeable(block)) return;
         // Up into the cell over the block: room for the body there, and for its head on the jump.
         if (!navigator.clear(to) || !navigator.passable(from.up(2))) return;
+        // Never onto a step with lava beside it, at the feet or the head, or pouring in from above (F-25c6l4b): e40c8 707
+        // Sol's one stair up out of a low place landed beside a lavafall, alight at once, and it died in the fall. The
+        // walk's own stands refuse lava beside them (Navigator#standable); a step it builds is held to the same.
+        Cell lava = lavaBeside(to);
+        if (lava != null) {
+            if (landingsBesideLava++ == 0) {
+                firstLandingBesideLava = to;
+                firstLandingLava = lava;
+            }
+            return;
+        }
         if (face(block, side)) {
             edges.add(new Edge(new Step(from, to, Kind.STAIR, List.of(block)), STAIR_COST + (lavaBelow(block) ? OVER_LAVA : 0)));
             return;
@@ -228,6 +245,25 @@ public final class RoutePlanner {
     private boolean replaceable(Cell pos) {
         return navigator.loaded(pos) && terrain.replaceable(pos.x(), pos.y(), pos.z());
     }
+
+    /** Lava beside {@code feet} or its head, or over its head, as far as loaded: the first such cell, or null (F-25c6l4b). */
+    private Cell lavaBeside(Cell feet) {
+        for (Side side : Side.HORIZONTAL) {
+            for (Cell cell : List.of(feet.offset(side), feet.up().offset(side))) {
+                if (navigator.loaded(cell) && terrain.fluid(cell.x(), cell.y(), cell.z()) == Terrain.Fluid.LAVA) return cell;
+            }
+        }
+        Cell over = feet.up(2);
+        return navigator.loaded(over) && terrain.fluid(over.x(), over.y(), over.z()) == Terrain.Fluid.LAVA ? over : null;
+    }
+
+    /** How many stair landings the last plan refused for lava beside them (F-25c6l4b). */
+    public int landingsBesideLava() { return landingsBesideLava; }
+
+    /** The first stair landing the last plan refused for lava beside it, or null; and that lava's cell. */
+    public Cell firstLandingBesideLava() { return firstLandingBesideLava; }
+
+    public Cell firstLandingLava() { return firstLandingLava; }
 
     /** Lava under the cell within a fall's reach, where a slip off the bridge would end in it. */
     private boolean lavaBelow(Cell feet) {

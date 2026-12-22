@@ -76,4 +76,15 @@ final class NativeRoutePlanner {
         }
         return new Route(steps, route.complete(), route.expanded());
     }
+
+    /** How many stair landings the last search refused for lava beside them (F-25c6l4b). */
+    int landingsBesideLava() {
+        return core.landingsBesideLava();
+    }
+
+    /** The first stair landing the last search refused for lava beside it, and that lava's cell; null when none. */
+    BlockPos[] firstLandingBesideLava() {
+        var landing = core.firstLandingBesideLava();
+        return landing == null ? null : new BlockPos[]{NativeNavigator.pos(landing), NativeNavigator.pos(core.firstLandingLava())};
+    }
 }

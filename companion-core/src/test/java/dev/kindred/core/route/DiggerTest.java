@@ -116,6 +116,27 @@ class DiggerTest {
         assertEquals(Optional.of("go 0, 1, -1 Up: step up"), digger.climb(body, "Up"));
     }
 
+    /**
+     * F-25c6j2: two cells open in rock it cannot dig, side by side. From the one it walks "to the wall", to the other; from
+     * there, back to the first is refused, and from the first again, back to the second, where it found no step up. On main
+     * it went between them for good (NativeClimbLoopGameTests: 233 to 264 walks a watch, never a block higher).
+     */
+    @Test
+    void aClimbDoesNotGoToTheWallAndBackBetweenTwoCellsItCannotClimbFrom() {
+        var scene = pocket().set(1, 0, 0, Block.AIR).set(1, 1, 0, Block.AIR);
+        var digger = new Digger();
+        var a = new Body(scene, new Cell(0, 0, 0));
+        var b = new Body(scene, new Cell(1, 0, 0));
+        a.pickaxe = false;
+        b.pickaxe = false;
+        Optional<String> first = digger.climb(a, "Up");
+        assertEquals(Optional.of("go 1, 0, 0 Up: to the wall"), first, "over to the far wall: " + first);
+        Optional<String> back = digger.climb(b, "Up");
+        assertFalse(back.isPresent() && back.get().endsWith("to the wall"), "not back to the wall it came from: " + back);
+        Optional<String> again = digger.climb(a, "Up");
+        assertFalse(again.isPresent() && again.get().endsWith("to the wall"), "not over again to the wall it found no step up at: " + again);
+    }
+
     @Test
     void aClimbTurnsFromWaterOverTheStepAndDigsAnotherWay() {
         var scene = pocket().set(0, 2, -1, Block.WATER).set(0, 2, 0, Block.AIR);
@@ -263,6 +284,56 @@ class DiggerTest {
         assertTrue(events.getFirst().contains("too wide to get out from under: 20 blocks along"), events.getFirst());
         assertEquals(Optional.empty(), digger.climb(new Told(new Cell(9, 0, 0)), "Up"), "nearby, not again");
         assertEquals(1, events.size());
+    }
+
+    /** A pocket under one block of stone, water over it everywhere in the scene (F-25c4dz). */
+    private static Scene underAPool() {
+        var scene = pocket();
+        for (int x = -10; x <= 10; x++) for (int z = -10; z <= 10; z++) for (int y = 3; y <= 6; y++) scene.set(x, y, z, Block.WATER);
+        return scene;
+    }
+
+    /**
+     * F-25c4dz: the climb for water, its flag set, digs its step's own cell with water over it, the same cell the climb
+     * digs first (its head room), marked as into the water; it does not turn away and it does not seek.
+     */
+    @Test
+    void theClimbForWaterDigsItsOwnStepsCellIntoTheWaterOverIt() {
+        var scene = underAPool();
+        var digger = new Digger();
+        digger.wantsWaterOver(true);
+        assertEquals(Optional.of("break Up: clear 0, 2, 0" + Digger.INTO_THE_WATER), digger.climb(new Body(scene, new Cell(0, 0, 0)), "Up"),
+                "the head room, as the dry climb digs it first");
+    }
+
+    /** F-25c4dz: without the flag (every other climb, or a guard not met), the under-water branch as before. */
+    @Test
+    void withoutTheFlagTheClimbGoesOutFromUnderTheWaterAsBefore() {
+        var scene = underAPool().set(0, 0, -1, Block.AIR).set(0, 1, -1, Block.AIR);
+        var digger = new Digger();
+        Optional<String> step = digger.climb(new Body(scene, new Cell(0, 0, 0)), "Up");
+        assertTrue(step.isPresent() && step.get().contains("out from under the water"), "out from under it: " + step);
+        assertFalse(step.get().contains(Digger.INTO_THE_WATER));
+        // Set and then cleared, as the caller does after its one climb: as before.
+        digger.wantsWaterOver(true);
+        digger.wantsWaterOver(false);
+        Optional<String> again = new Digger().climb(new Body(scene, new Cell(0, 0, 0)), "Up");
+        assertEquals(step, again);
+    }
+
+    /** F-25c4dz: lava beside the cell, or sand or gravel holding the water up over it: refused, the flag or not. */
+    @Test
+    void lavaBesideOrGravelUnderTheWaterIsRefusedEitherWay() {
+        var lava = underAPool().set(1, 2, 0, Block.LAVA);
+        var digger = new Digger();
+        digger.wantsWaterOver(true);
+        Optional<String> step = digger.climb(new Body(lava, new Cell(0, 0, 0)), "Up");
+        assertFalse(step.isPresent() && step.get().equals("break Up: clear 0, 2, 0" + Digger.INTO_THE_WATER), "not into it beside lava: " + step);
+        var gravel = underAPool().set(0, 3, 0, Block.GRAVEL);
+        var other = new Digger();
+        other.wantsWaterOver(true);
+        Optional<String> under = other.climb(new Body(gravel, new Cell(0, 0, 0)), "Up");
+        assertFalse(under.isPresent() && under.get().startsWith("break Up: clear 0, 2, 0"), "not under gravel holding the water: " + under);
     }
 
     /** A body whose clock can be set, as the game's runs on. */

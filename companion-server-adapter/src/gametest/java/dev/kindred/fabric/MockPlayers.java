@@ -61,6 +61,30 @@ final class MockPlayers {
         return player;
     }
 
+    /**
+     * As {@link #survival(TestContext, String, net.minecraft.util.math.BlockPos)}, with its id {@code id} (so it can leave and
+     * join again as the same player, its file read back as it joins) and every chat line sent to it added to {@code told}.
+     */
+    static ServerPlayerEntity survival(TestContext context, String name, net.minecraft.util.math.BlockPos pos, UUID id, java.util.List<String> told) {
+        var world = context.getWorld();
+        var server = world.getServer();
+        var data = ConnectedClientData.createDefault(new GameProfile(id, name), false);
+        var player = new ServerPlayerEntity(server, world, data.gameProfile(), data.syncedOptions()) {
+            @Override public void sendMessage(net.minecraft.text.Text message, boolean overlay) {
+                if (!overlay) told.add(message.getString());
+                super.sendMessage(message, overlay);
+            }
+        };
+        var connection = new ClientConnection(NetworkSide.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerManager().onPlayerConnect(connection, player, data);
+        logOutWhenDone(context, player);
+        player.changeGameMode(net.minecraft.world.GameMode.SURVIVAL);
+        var at = context.getAbsolutePos(pos);
+        player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        return player;
+    }
+
     /** {@code player} logged out as the test ends, passed or failed, unless it is gone already. */
     private static void logOutWhenDone(TestContext context, ServerPlayerEntity player) {
         var server = context.getWorld().getServer();

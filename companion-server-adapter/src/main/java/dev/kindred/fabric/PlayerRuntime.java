@@ -576,6 +576,8 @@ final class PlayerRuntime {
         initiative = new InitiativeLane(new InitiativeSource(), socials, this::socialNow);
         peerTalk = new PeerTalk(new PeerTalkSource(), socials, this::socialNow, dev.kindred.core.social.Conversation.Chatter.of(System.getenv("KINDRED_CHATTER")));
         webs = new KnowledgeWebs(server::getTicks);
+        // F-32b1: each ledger as it is saved, into its player's own record too.
+        peerRadio.writeThrough((id, snapshot) -> webs.writeLedger(id, nameOf(id), snapshot));
         // M-06e's notices in today's words after the channel's prefix (their line is the "what" fact).
         var wording = new dev.kindred.core.wire.Wording().with(dev.kindred.core.factions.Capture.VULNERABLE, "{what}")
                 .with(dev.kindred.core.factions.Capture.SECURE, "{what}").with(FactionsService.CAPTURED, "{what}")
@@ -896,6 +898,7 @@ final class PlayerRuntime {
                     ledgers = loaded.ledgers();
                     ledgersThrough = loaded.ledgersThrough();
                     reportOpenSales(loaded.store());
+                    restoreHeldSales(loaded.store());
                     matches.restore(ledgers.matches().values());
                     flushMatches();
                     chronicle.start();
@@ -965,7 +968,13 @@ final class PlayerRuntime {
         if (entry == null || entry.nativeBody == null || entry.nativeState == null || !entry.nativeState.access().mayControl(actor)) {
             return List.of();
         }
-        return evaluateNativeCandidates(entry, entry.nativeBody);
+        // Inspection (F-25c6j8): the plan is looked at, never asked.
+        entry.inspecting = true;
+        try {
+            return evaluateNativeCandidates(entry, entry.nativeBody);
+        } finally {
+            entry.inspecting = false;
+        }
     }
 
     java.util.Optional<NativePlayerBody> nativeBody(UUID id) {
@@ -1511,7 +1520,7 @@ final class PlayerRuntime {
         halt(entry, Actor.console(), reason);
         // A body taken out of the game leaves its match as any player who leaves does.
         if (entry.nativeBody != null && entry.nativeBody.entity() != null) matches.departed(entry.nativeBody.entity().getUuid()).ifPresent(this::announce);
-        if (entry.nativeBody != null) entry.nativeBody.disconnect();
+        if (entry.nativeBody != null) entry.nativeBody.disconnect("detached: " + reason);
         socials.discard(entry.data.id());
         entry.data = entry.snapshot();
         entry.nativeBody = null;
@@ -1960,6 +1969,16 @@ final class PlayerRuntime {
     /** One recorded eye-of-ender throw from {@code hotbarSlot}, facing {@code yaw}; the goal throws its own the same way. */
     int nativeThrowEye(ServerCommandSource source, UUID id, int hotbarSlot, float yaw) {
         return nativeTask(source, id, "native_throw_eye", Map.of("slot", String.valueOf(hotbarSlot), "yaw", String.valueOf(yaw)));
+    }
+
+    /** Test-only: told each goal task as it starts (F-25c6i3f's fixture); null in production. */
+    java.util.function.BiConsumer<UUID, String> taskStartedForTest;
+
+    /** Test-only: the skill a native player's runner is running now, or "" (F-25c4dh9's fixture). */
+    String nativeSkillForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        return entry == null || entry.runner == null || entry.skillId == null ? "" : entry.skillId;
     }
 
     /** The native player's running or last skill, by identity, and its runner's state, for fixtures: {@code [identity, state]}. */
@@ -2418,7 +2437,7 @@ final class PlayerRuntime {
                         entry.nativeTask = task;
                         UUID taskId = entry.currentTaskId != null ? entry.currentTaskId : UUID.randomUUID();
                         entry.lease = entry.runner.start(descriptor, arguments,
-                                task, actor == null ? Actor.console() : actor, taskId, java.util.Optional.empty());
+                                new WeaponKept(entry, task), actor == null ? Actor.console() : actor, taskId, java.util.Optional.empty());
                         if (own) entry.ownStarts++;
                         entry.lastRunnerState = SkillRunner.State.RUNNING;
                         entry.blocker = "Running " + skill + " under one acknowledged activity slice.";
@@ -2697,6 +2716,15 @@ final class PlayerRuntime {
     }
 
     private boolean nativeMutationAllowed(Entry entry, ActionLease lease, NativePlayerBody.Intent intent, BlockPos target) {
+        // The weapon held again as a task ends (F-25c6y): a hotbar slot only, under the task's own lease while it is still
+        // current, with every check below but the task's own (which refuses once it has ended).
+        if (entry.weaponBackNow && intent == NativePlayerBody.Intent.SELECT_SLOT) {
+            return running && ready && !entry.metadataFault && !entry.reconciliationBlocked && !entry.nativePending && !entry.nativeSetupPending
+                    && entry.ledgerState == LedgerCheckState.KNOWN_LEDGER_CLEAR
+                    && entry.nativeState.phase() == StoredNativePlayer.Phase.ESTABLISHED && !entry.snapshot().stopLatched()
+                    && java.util.Objects.equals(entry.lease, lease) && entry.arbiter.isCurrent(lease)
+                    && entry.activity != null && entry.activity.paid();
+        }
         return running && ready && !entry.metadataFault && !entry.reconciliationBlocked && !entry.nativePending && !entry.nativeSetupPending
                 && entry.ledgerState == LedgerCheckState.KNOWN_LEDGER_CLEAR
                 && entry.nativeState.phase() == StoredNativePlayer.Phase.ESTABLISHED && !entry.snapshot().stopLatched()
@@ -2992,6 +3020,27 @@ final class PlayerRuntime {
         return slot;
     }
 
+    /**
+     * Alight and nothing more: on fire, out of lava, with nothing at its feet or under them that burns or hurts (F-25c6n5).
+     * Its own state only.
+     */
+    /** How far off a ranged shooter it can see keeps its cover from being cancelled while alight (F-25c6n5). */
+    static final double SHOOTER_SIGHT = 32;
+
+    /** A blaze, ghast or other ranged shooter within {@link #SHOOTER_SIGHT} that it has a clear line to: one it sees. */
+    static boolean shooterSeen(ServerPlayerEntity player) {
+        return !player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, player.getBoundingBox().expand(SHOOTER_SIGHT),
+                mob -> mob.isAlive() && (mob instanceof net.minecraft.entity.mob.BlazeEntity || mob instanceof net.minecraft.entity.mob.GhastEntity
+                        || mob instanceof net.minecraft.entity.ai.RangedAttackMob) && player.canSee(mob)).isEmpty();
+    }
+
+    /** Health beyond the fire's one a second that it keeps to spare before it eats, alight (F-25c6n5). */
+    static final int ALIGHT_MARGIN = 2;
+
+    static boolean alightOnly(ServerPlayerEntity player) {
+        return player.isOnFire() && !player.isInLava() && !isHazardousSituation(player, false);
+    }
+
     /** As {@link #isHazardousSituation(ServerPlayerEntity)}, counting being alight only when {@code burning} says so. */
     static boolean isHazardousSituation(ServerPlayerEntity player, boolean burning) {
         var world = player.getServerWorld();
@@ -3005,9 +3054,46 @@ final class PlayerRuntime {
                 || feetState.isOf(Blocks.LAVA) || feetState.isOf(Blocks.SWEET_BERRY_BUSH)
                 || feetState.isOf(Blocks.POWDER_SNOW) || world.getFluidState(feetPos).isIn(FluidTags.LAVA)
                 || player.isInLava() || drowning;
-        boolean onHazard = groundState.isOf(Blocks.MAGMA_BLOCK) || groundState.isOf(Blocks.CACTUS)
-                || groundState.isOf(Blocks.LAVA);
+        // Its floor is the block it stands on (F-25c6l5): vanilla's supporting block under its box (Entity#getLandingPos), on a
+        // partial block (soul sand, a bottom slab) its own feet's cell, on a block's edge the block under the edge; under its
+        // centre only when nothing holds it up. Before, the cell under its feet's cell: lava under soul sand read as its floor
+        // (p11 303 Sol, 41,614 ticks), and a lava cell beside the block it stood on the edge of.
+        BlockPos supportPos = supportOf(player);
+        var supportState = world.getBlockState(supportPos);
+        boolean onHazard = SupportLevel.onHazard(supportState.isOf(Blocks.MAGMA_BLOCK) || supportState.isOf(Blocks.CACTUS), supportState.isOf(Blocks.LAVA));
+        if (groundState.isOf(Blocks.LAVA) && !supportState.isOf(Blocks.LAVA)) tellLavaNotFloor(player, supportState, supportPos);
         return inHazard || onHazard || burning && player.isOnFire();
+    }
+
+    /**
+     * The block holding it up (F-25c6l5): in the air, the cell under its feet's cell (as before); on the ground, vanilla's
+     * supporting block when that block is under its box (within half a block and its own half-width of its centre, at its
+     * support level), else the cell at its centre a fifth of a block under its feet. Vanilla's is kept from its last move: after a teleport it still named a cell of the world it
+     * left until it moved again (the fixture's first ticks in the Nether named an overworld cell).
+     */
+    static BlockPos supportOf(ServerPlayerEntity player) {
+        // In the air nothing holds it up: the cell under its feet's cell, as before (the corpus gate on 0c861ddb read the air
+        // cell itself mid-jump over lava, and the fall into it went unseen until it was in).
+        if (!player.isOnGround()) return player.getBlockPos().down();
+        BlockPos centre = BlockPos.ofFloored(player.getX(), player.getY() - 0.2, player.getZ());
+        var held = player.supportingBlockPos;
+        if (held == null || held.isEmpty()) return centre;
+        BlockPos h = held.get();
+        double reach = 0.5 + player.getWidth() / 2 + 0.01;
+        if (h.getY() != centre.getY() || Math.abs(h.getX() + 0.5 - player.getX()) > reach || Math.abs(h.getZ() + 0.5 - player.getZ()) > reach) return centre;
+        return h;
+    }
+
+    /** When each player's F-25c6l5 line was last said, in server ticks: at most once a second. */
+    private static final java.util.Map<java.util.UUID, Integer> PARTIAL_TOLD = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static void tellLavaNotFloor(ServerPlayerEntity player, net.minecraft.block.BlockState support, BlockPos at) {
+        int now = player.getServer().getTicks();
+        Integer last = PARTIAL_TOLD.get(player.getUuid());
+        if (last != null && now - last < 20) return;
+        PARTIAL_TOLD.put(player.getUuid(), now);
+        KindredMod.LOGGER.info("F-25c6l5: {} on {} at {} (its feet at {}); lava below its feet's cell not counted", player.getName().getString(),
+                blockName(support), at.toShortString(), player.getBlockPos().toShortString());
     }
 
     /**
@@ -3020,6 +3106,14 @@ final class PlayerRuntime {
         if (!world.isChunkLoaded(targetFeet)) return "not loaded";
         if (!world.isInBuildLimit(targetFeet.up())) return "out of the build limit";
         if (!world.getWorldBorder().contains(targetFeet)) return "outside the border";
+        // A partial block in the cell (soul sand, a bottom slab) is stood on, its top the floor (F-25c6l5): room over that top.
+        var partial = world.getBlockState(targetFeet);
+        double partialTop = partial.getCollisionShape(world, targetFeet).getMax(Direction.Axis.Y);
+        if (SupportLevel.partialStand(partialTop) && world.getFluidState(targetFeet).isEmpty() && !partial.isOf(Blocks.MAGMA_BLOCK)
+                && !partial.isOf(Blocks.CACTUS) && !partial.isIn(BlockTags.FIRE)) {
+            var onTop = player.getBoundingBox().offset(net.minecraft.util.math.Vec3d.ofBottomCenter(targetFeet).add(0, partialTop, 0).subtract(player.getPos()));
+            return world.isSpaceEmpty(player, onTop) ? null : "no room on " + blockName(partial);
+        }
         var targetSupport = world.getBlockState(targetGround);
         if (!targetSupport.isSideSolidFullSquare(world, targetGround, Direction.UP)) return "floor " + blockName(targetSupport) + " not a full top";
         if (targetSupport.isOf(Blocks.MAGMA_BLOCK) || targetSupport.isOf(Blocks.CACTUS)) return "floor " + blockName(targetSupport);
@@ -3100,6 +3194,17 @@ final class PlayerRuntime {
      * test saw, the feet and floor, and each way off the retreat would consider with why it was refused. E-40c4's
      * Nether players stood 37 to 130 game minutes where every task was cancelled and no retreat was offered.
      */
+    /** The retreat's ways off with room, as the hazard spell's line names them, or "none" (F-25c4ed's marker). */
+    private String roomyRetreatCells(ServerPlayerEntity player) {
+        BlockPos feet = player.getBlockPos();
+        String[] dirs = {"north", "south", "east", "west"};
+        BlockPos[] adj = {feet.north(), feet.south(), feet.east(), feet.west()};
+        java.util.List<String> free = new java.util.ArrayList<>();
+        for (int d = 0; d < 4; d++) if (retreatRefusal(player, adj[d]) == null) free.add(dirs[d] + " " + adj[d].toShortString());
+        for (int c = 0; c < 4; c++) if (cornerRefusal(player, feet, c) == null) free.add(CORNERS[c]);
+        return free.isEmpty() ? "none" : String.join(", ", free);
+    }
+
     private void logHazardSpell(Entry entry, ServerPlayerEntity player, boolean creeper, boolean fall) {
         BlockPos feet = player.getBlockPos();
         var world = player.getServerWorld();
@@ -3141,12 +3246,31 @@ final class PlayerRuntime {
         entry.hazardSpellCancels = 0;
     }
 
+    /**
+     * In the water as the faction walk's hold reads it (F-22c152): swimming or sunk ({@link #inDeepWater}), two deep at its
+     * feet and head ({@link PortalRunCampaign#wadingTwoDeep}), touching water and not on standing ground, or water in its
+     * feet's cell with more under it or over it. The last is read from the cells, not the body's flags, which are a tick
+     * behind a body just set down (CI's first walk from the water was asked on that tick).
+     */
+    static boolean inTheWater(ServerPlayerEntity player) {
+        if (inDeepWater(player) || PortalRunCampaign.wadingTwoDeep(player) || player.isTouchingWater() && !player.isOnGround()) return true;
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        return world.getFluidState(feet).isIn(FluidTags.WATER)
+                && (world.getFluidState(feet.down()).isIn(FluidTags.WATER) || world.getFluidState(feet.up()).isIn(FluidTags.WATER));
+    }
+
     /** Swimming or sunk: not wading on a shallow bottom with the head above the surface. */
     static boolean inDeepWater(ServerPlayerEntity player) {
         if (player.isSubmergedInWater()) return true;
         var below = player.getBlockPos().down();
         return player.isTouchingWater() && !player.isOnGround() && player.getServerWorld().getFluidState(below).isIn(FluidTags.WATER);
     }
+
+    /** How long no tactical step back is offered after one got nowhere (F-25c4dh9): the rested gate's own 5 s. */
+    static final int TACTICAL_RETREAT_HOLD_TICKS = 100;
+    /** How long the side a step back got nowhere on, and its opposite, are set aside while it stays there (F-25c4dh9). */
+    static final int RETREAT_ASIDE_TICKS = 600;
 
     static String findBestEscapeDirection(ServerPlayerEntity player, Vec3d threatPos) {
         return findBestEscapeDirection(player, threatPos, 0);
@@ -3158,6 +3282,11 @@ final class PlayerRuntime {
      * as well as the distance (E-39i, {@link dev.kindred.core.tactics.BlastExposure}), the farther where two are alike.
      */
     static String findBestEscapeDirection(ServerPlayerEntity player, Vec3d threatPos, double power) {
+        return findBestEscapeDirection(player, threatPos, power, java.util.Set.of());
+    }
+
+    /** As {@link #findBestEscapeDirection(ServerPlayerEntity, Vec3d, double)}, never one of {@code aside} (F-25c4dh9). */
+    static String findBestEscapeDirection(ServerPlayerEntity player, Vec3d threatPos, double power, java.util.Set<String> aside) {
         var world = player.getServerWorld();
         BlockPos feetPos = player.getBlockPos();
         String[] dirs = new String[]{"north", "south", "east", "west"};
@@ -3166,6 +3295,7 @@ final class PlayerRuntime {
         double maxDistSq = -1.0;
 
         for (int d = 0; d < 4; d++) {
+            if (aside.contains(dirs[d])) continue;
             BlockPos targetFeet = adj[d];
             BlockPos targetGround = targetFeet.down();
             if (!world.isChunkLoaded(targetFeet) || !world.isInBuildLimit(targetFeet.up()) || !world.getWorldBorder().contains(targetFeet)) continue;
@@ -3354,7 +3484,7 @@ final class PlayerRuntime {
      * E-71f: one tick of hearing. Lava and water by the client's own rule into its body's earshot (when the ambience is on),
      * then everything heard
      * since the last tick drained into what it has heard lately, as immutable kind, bearing and band. Cleared on a stop.
-     * Nothing in its decisions reads it yet; the reactions are E-71f's gated slice.
+     * Its goal is told what it heard each tick (E-71f1a: a creeper's fuse heard near, with none in sight, is run from).
      */
     private void listen(Entry entry, long tick) {
         var body = entry.nativeBody;
@@ -3365,10 +3495,13 @@ final class PlayerRuntime {
             return;
         }
         if (hearingAmbienceOn) entry.ambience.listen(body.entity(), tick, body::hearAmbient);
-        for (var sound : body.drainHeard()) {
+        var drained = body.drainHeard();
+        for (var sound : drained) {
             entry.heardLately.addLast(sound);
             while (entry.heardLately.size() > dev.kindred.core.hearing.Earshot.CAPACITY) entry.heardLately.removeFirst();
         }
+        // E-71f1a: its goal is told what it heard this tick, with the way it faced as it heard it.
+        if (!drained.isEmpty() && entry.campaign != null) entry.campaign.heard(body.entity(), drained, tick);
     }
 
     /** A fixture's view of what the player (by its companion id) has heard lately, oldest first, and the ambience's mean cost in microseconds a tick. */
@@ -3861,6 +3994,86 @@ final class PlayerRuntime {
      * with none the hardest-hitting thing in the hotbar; when neither is in the hotbar it draws nothing, and strikes with what
      * the hand holds (F-25c4dt).
      */
+    /**
+     * A native task's body as given, and when a tick of it ends the task (done or refused), the weapon held again under the
+     * task's own lease before the runner lets the lease go (F-25c6y): after that nothing may act on the body.
+     */
+    private final class WeaponKept implements dev.kindred.core.SkillBody {
+        private final Entry entry;
+        final dev.kindred.core.SkillBody task;
+
+        WeaponKept(Entry entry, dev.kindred.core.SkillBody task) {
+            this.entry = entry;
+            this.task = task;
+        }
+
+        @Override
+        public Step tick(Map<String, String> arguments, java.util.Optional<dev.kindred.core.Checkpoint> resumeFrom, boolean freshStart) {
+            Step step = task.tick(arguments, resumeFrom, freshStart);
+            if (step.status() != Status.RUNNING) weaponBack(entry);
+            return step;
+        }
+
+        @Override public void halt() { task.halt(); }
+
+        @Override public boolean settled() { return task.settled(); }
+    }
+
+    /**
+     * For fixtures (F-25c6y): {@link #weaponBack} called now, as a task's last tick calls it (or a late callback would);
+     * whether the selected hotbar slot changed.
+     */
+    boolean weaponBackForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        if (entry == null || entry.nativeBody == null || !entry.nativeBody.connected()) return false;
+        int before = entry.nativeBody.entity().getInventory().selectedSlot;
+        weaponBack(entry);
+        return entry.nativeBody.entity().getInventory().selectedSlot != before;
+    }
+
+    /** For fixtures (F-25c6y): whether the weapon re-hold's SELECT_SLOT pass is open (only inside {@link #weaponBack}). */
+    boolean weaponBackPassOpenForTest(UUID id) {
+        Entry entry = entries.get(id);
+        return entry != null && entry.weaponBackNow;
+    }
+
+    /** A task ending within this of a hostile it sees, with no weapon in hand, holds the weapon again (F-25c6y). */
+    static final double WEAPON_BACK_REACH = 4.5;
+
+    /**
+     * A task that ends with no weapon in hand and a hostile it sees within {@link #WEAPON_BACK_REACH}: the hotbar's best
+     * true weapon ({@link Weapons#weaponSlot}) held again that tick, none when it has none (F-25c6y).
+     * e40c11 (97a9e8f), seed 20261030, Kindred at 3.2 health: its "Take cover from magma_cube" place produced no
+     * effect and left cobblestone in hand; the fight asked next drew its sword
+     * only on its first tick, dropped before it ran, and it died that tick holding the cobblestone.
+     */
+    private void weaponBack(Entry entry) {
+        if (entry.nativeBody == null || !entry.nativeBody.connected()) return;
+        var player = entry.nativeBody.entity();
+        if (player == null || !player.isAlive() || Weapons.of(player.getMainHandStack()).isPresent()) return;
+        // A true weapon only (a sword, an axe, a mace): a tool is no weapon (F-25c6y, the gate on d47f1f51).
+        int slot = Weapons.weaponSlot(player);
+        if (slot < 0 || slot == player.getInventory().selectedSlot) return;
+        var mob = Threats.closeBy(player, WEAPON_BACK_REACH);
+        if (mob == null) return;
+        boolean held;
+        entry.weaponBackNow = true;
+        try {
+            held = entry.nativeBody.selectHotbar(entry.lease, slot);
+        } finally {
+            entry.weaponBackNow = false;
+        }
+        if (!held) return;
+        long now = server.getTicks();
+        if (now - entry.weaponBackSaidAt >= 20) {
+            entry.weaponBackSaidAt = now;
+            KindredMod.LOGGER.info("F-25c6y: {} weapon held again: {} for {} {} off", entry.data.displayName(),
+                    Registries.ITEM.getId(player.getMainHandStack().getItem()).getPath(),
+                    Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), String.format("%.1f", Math.sqrt(player.squaredDistanceTo(mob))));
+        }
+    }
+
     static String drawing(ServerPlayerEntity player, int slot) {
         if (player == null) return "nothing";
         int strikeWith = slot >= 0 ? slot : Weapons.hardestInHotbar(player);
@@ -3913,7 +4126,42 @@ final class PlayerRuntime {
 
         // 0. Environmental hazard detection and evasive retreat (URGENT)
         BlockPos feetPos = player.getBlockPos();
-        if (isHazardousSituation(player)) {
+        // Alight and nothing more, with no way to put it out (above): a step aside puts out nothing, and offered every tick
+        // it kept the meal that would outlast the fire from ever being eaten. RUNNER 2's run 2 on b05fe5d1, out of the lava
+        // on ten health after a fall, made 23 such steps in a second and burned to death holding 16 bread (F-25c6n5).
+        boolean alightAlone = alightOnly(player);
+        if (!alightAlone) entry.alightSpellLine = 0;
+        // Its health will not outlast the fire left (one a second, two to spare): a meal, whose saturation heals faster
+        // than the fire burns, if it holds one it can eat in its hotbar; with none, it goes on with what it was doing.
+        int fireLeft = (player.getFireTicks() + 19) / 20;
+        boolean outlasted = alightAlone && player.getHealth() <= fireLeft + ALIGHT_MARGIN;
+        int alightMeal = -1;
+        // Not with a mob able to get at it meanwhile, as any meal (F-25c4dh): the fight or the way off comes first.
+        var alightMob = outlasted ? mobReachingToEat(player, 6.0) : null;
+        if (outlasted && alightMob == null) {
+            boolean canEat = player.canConsume(false);
+            for (int slot = 0; slot < 9 && alightMeal < 0; slot++) {
+                if (isEligibleFood(player.getInventory().getStack(slot), canEat, true)) alightMeal = slot;
+            }
+        }
+        // Once a spell, and once more if its health falls short of the fire later in it.
+        if (alightAlone && entry.alightSpellLine < (outlasted ? 2 : 1)) {
+            entry.alightSpellLine = outlasted ? 2 : 1;
+            KindredMod.LOGGER.info("{} alight out of the lava at {} on {} health, {} fire ticks: no step aside, which puts out nothing; {} (F-25c6n5)",
+                    entry.data.displayName(), feetPos.toShortString(), player.getHealth(), player.getFireTicks(),
+                    !outlasted ? "health to outlast it, so on with what it was doing"
+                            : alightMob != null ? "a " + Registries.ENTITY_TYPE.getId(alightMob.getType()).getPath() + " can get at it, so no meal"
+                            : alightMeal >= 0 ? "eats " + Registries.ITEM.getId(player.getInventory().getStack(alightMeal).getItem()).getPath() + " to outlast it"
+                            : "nothing it can eat in its hotbar, so on with what it was doing");
+        }
+        if (alightMeal >= 0) {
+            UUID taskId = UUID.nameUUIDFromBytes(("alight_eat:" + entry.data.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
+                    dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+            candidates.add(new NativeTaskCandidate(candidate, "native_eat", Map.of("slot", String.valueOf(alightMeal))));
+            return candidates;
+        }
+        if (isHazardousSituation(player) && !alightAlone) {
             String[] dirs = new String[]{"north", "south", "east", "west"};
             BlockPos[] adj = new BlockPos[]{feetPos.north(), feetPos.south(), feetPos.east(), feetPos.west()};
             int pick = -1;
@@ -4222,10 +4470,15 @@ final class PlayerRuntime {
                                 "slot", String.valueOf(weaponSlot))));
                     }
                 } else if (seq.containsStep(dev.kindred.core.tactics.ActionStep.RETREAT_TO_SAFE_CORRIDOR)) {
-                    String escapeDir = findBestEscapeDirection(player, null);
+                    // Not the side a step back from here got nowhere on, nor the side opposite it (F-25c4dh9).
+                    boolean asideHere = server.getTicks() < entry.retreatAsideUntil && entry.retreatAsideFrom != null
+                            && entry.retreatAsideFrom.getManhattanDistance(player.getBlockPos()) <= 1;
+                    String escapeDir = findBestEscapeDirection(player, null, 0, asideHere ? entry.retreatAside : java.util.Set.of());
                     // One step back, then reassess: retreating again at once from a mob that is not pressing in
                     // walks the player away forever. Only fresh damage justifies another step straight away.
                     boolean rested = server.getTicks() - entry.lastTacticalRetreatTick >= 100 || player.hurtTime > 0;
+                    // One that got nowhere is not sent again at once, that side or another, however it is hit (F-25c4dh9).
+                    rested &= server.getTicks() >= entry.tacticalRetreatHeldUntil;
                     if (escapeDir != null && rested) {
                         UUID taskId = UUID.nameUUIDFromBytes(("tactical_retreat:" + entry.data.id() + ":" + escapeDir).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                         var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 94.0,
@@ -5422,7 +5675,9 @@ final class PlayerRuntime {
         }
         if (tick - entry.atlasSavedAt >= 1200) {
             entry.atlasSavedAt = tick;
-            memories.saveAtlas(entry.data.id(), entry.data.displayName(), entry.atlas.snapshot());
+            var atlas = entry.atlas.snapshot();
+            memories.saveAtlas(entry.data.id(), entry.data.displayName(), atlas);
+            webs.writeAtlas(entry.data.id(), entry.data.displayName(), atlas); // F-32b1: into its own record too.
         }
     }
 
@@ -5457,6 +5712,8 @@ final class PlayerRuntime {
 
     private List<NativeTaskCandidate> campaignCandidates(Entry entry, NativePlayerBody body) {
         if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
+        // Inspection never plans (F-25c6j8): the plan's last answer, and nothing set, consumed, told or saved.
+        if (entry.inspecting) return entry.campaign.peek().map(t -> List.of(campaignCandidate(entry, t, false))).orElse(List.of());
         keepMemory(entry);
         entry.campaign.atlas(atlasOn ? entry.atlas : null);
         if (entry.atlasRecall && atlasOn && entry.atlas != null) { entry.campaign.recall(entry.atlas); entry.atlasRecall = false; }
@@ -5472,7 +5729,10 @@ final class PlayerRuntime {
         divideTheRun(entry, body);
         entry.campaign.takeTreesFound().ifPresent(at -> tellOfTrees(entry, body, at));
         entry.campaign.takeLavaFound().ifPresent(at -> tellOfLava(entry, body, at));
-        var task = entry.campaign.next(body, edits, server.getTicks());
+        teamPortalNote(entry, body);
+        // Once a tick (F-25c6j8): asked again in the same tick, with no task started, finished or refused since, the
+        // answer is the one it gave.
+        var task = entry.campaign.decide(body, edits, server.getTicks());
         // Through a portal only on purpose: while it is after the End portal (the operator's goal is what allows the
         // trip) and the step it is on or about to take goes through one. Never while it works beside one: a player
         // digging stone by its lit portal stood in it and was carried into the Nether (suite on 2026-10-22).
@@ -5516,16 +5776,32 @@ final class PlayerRuntime {
         // A way out asked for just now, at the bridge's look above: what the goal chose before it asked is not given out (F-29).
         if (entry.campaign.holdingForRescue(body.entity())) return List.of();
         if (task.isEmpty()) return List.of();
-        var t = task.get();
+        return List.of(campaignCandidate(entry, task.get(), true));
+    }
+
+    /**
+     * For the fixtures (F-25c6j8): the campaign's candidates as the tick's own evaluation asks them, through
+     * {@link PortalRunCampaign#decide}: the answer kept for this tick, or planned afresh in a new one. Not inspection.
+     */
+    List<NativeTaskCandidate> campaignCandidatesForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        return entry == null || entry.nativeBody == null ? List.of() : campaignCandidates(entry, entry.nativeBody);
+    }
+
+    /** The plan's task as a candidate; {@code record}: kept as the campaign's task to dispatch (not for inspection, F-25c6j8). */
+    private NativeTaskCandidate campaignCandidate(Entry entry, PortalRunCampaign.Task t, boolean record) {
         UUID id = UUID.nameUUIDFromBytes(("campaign:" + entry.data.id() + ":" + t.skill() + ":" + new java.util.TreeMap<>(t.args()))
                 .getBytes(StandardCharsets.UTF_8));
-        entry.campaignTasks.clear();
-        entry.campaignTasks.put(id, t);
+        if (record) {
+            entry.campaignTasks.clear();
+            entry.campaignTasks.put(id, t);
+        }
         boolean urgent = PortalRunCampaign.urgentTask(t) || PortalRunCampaign.combatTask(t);
         var candidate = new dev.kindred.core.TaskPreferences.Candidate(id,
                 urgent ? dev.kindred.core.TaskPreferences.Priority.URGENT : dev.kindred.core.TaskPreferences.Priority.PROJECT, urgent ? 99.0 : 70.0,
                 new dev.kindred.core.TaskPreferences.Affinities(0.0, 0.0, 0.0, 0.6), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
-        return List.of(new NativeTaskCandidate(candidate, t.skill(), t.args()));
+        return new NativeTaskCandidate(candidate, t.skill(), t.args());
     }
 
     /**
@@ -6021,6 +6297,38 @@ final class PlayerRuntime {
         return entry.build != null && entry.build == entry.baseBuild;
     }
 
+    /**
+     * Where a faction base is reckoned from when no footprint of {@code width} by {@code depth} within {@link #BASE_RADIUS} of
+     * its anchor is on its own land ({@code onOwnClaims}, as {@link dev.kindred.core.construction.BaseSite#choose} tries them)
+     * (M-06i2b): the centre of its faction's claimed chunk nearest the anchor, in this dimension, ties north-west first; empty
+     * when some footprint in reach is on its land, or it holds none here. Its own faction's claims only, as recorded.
+     */
+    private Optional<int[]> ownLandFor(ServerPlayerEntity player, String dimension, int anchorX, int anchorZ, int width, int depth,
+                                       java.util.function.Predicate<dev.kindred.core.construction.BaseSite.Footprint> onOwnClaims) {
+        for (int dx = -BASE_RADIUS; dx <= BASE_RADIUS; dx++) for (int dz = -BASE_RADIUS; dz <= BASE_RADIUS; dz++) {
+            if (dx * dx + dz * dz > BASE_RADIUS * BASE_RADIUS) continue;
+            int x = anchorX + dx - width / 2, z = anchorZ + dz - depth / 2;
+            if (onOwnClaims.test(new dev.kindred.core.construction.BaseSite.Footprint(x, z, x + width - 1, z + depth - 1))) return Optional.empty();
+        }
+        var ledgers = projected();
+        String own = ledgers.factions().of(player.getUuid()).map(f -> f.id().toString()).orElse("");
+        if (own.isEmpty()) return Optional.empty();
+        long best = Long.MAX_VALUE;
+        dev.kindred.core.factions.Territory.Chunk nearest = null;
+        for (var claim : ledgers.claims().entrySet()) {
+            if (!own.equals(claim.getValue())) continue;
+            var chunk = dev.kindred.core.factions.Territory.Chunk.of(claim.getKey());
+            if (!chunk.dimension().equals(dimension)) continue;
+            long dx = chunk.x() * 16L + 8 - anchorX, dz = chunk.z() * 16L + 8 - anchorZ, d = dx * dx + dz * dz;
+            if (d < best || d == best && (chunk.z() < nearest.z() || chunk.z() == nearest.z() && chunk.x() < nearest.x())) {
+                best = d;
+                nearest = chunk;
+            }
+        }
+        if (nearest == null) return Optional.empty();
+        return Optional.of(new int[] {nearest.x() * 16 + 8, nearest.z() * 16 + 8});
+    }
+
     /** Every chunk of a footprint its own faction's claim (M-06i2): a faction base is built on its own land only. */
     private java.util.function.Predicate<dev.kindred.core.construction.BaseSite.Footprint> onOwnClaims(ServerPlayerEntity player) {
         var ledgers = projected();
@@ -6152,6 +6460,19 @@ final class PlayerRuntime {
         var shape = dev.kindred.core.construction.Houses.shape(stage, style.variant());
         int[] span = dev.kindred.core.construction.Houses.span(shape, style.turns());
         var plan = dev.kindred.core.construction.Houses.of(stage, style);
+        if (last == null && onOwnClaims != null) {
+            // A faction base's first stage is sited on its own land, so it is reckoned from there (M-06i2b): an anchor with no
+            // footprint of its land in reach (a home inside the spawn exclusion, its claims taken past it) moves to its land.
+            var land = ownLandFor(player, dimension, anchorX, anchorZ, span[0], span[1], onOwnClaims);
+            if (land.isPresent()) {
+                noteBase(entry, "Its base reckoned from its own land at " + land.get()[0] + ", " + land.get()[1] + ", none of it in reach of "
+                        + anchorX + ", " + anchorZ + " (M-06i2b)");
+                record.anchor = new PlayerMemoryStore.Place(dimension, land.get()[0], record.anchor.y(), land.get()[1]);
+                memories.saveBases(id, record);
+                anchorX = land.get()[0];
+                anchorZ = land.get()[1];
+            }
+        }
         var site = siteFor(entry.seenGround.ground(world), record, dimension, anchorX, anchorZ, span[0], span[1], height(plan), onOwnClaims == null ? footprint -> true : onOwnClaims);
         if (site.isEmpty()) {
             // While it is still seeing ground it had not, it looks again soon: the site may be there once seen (F-35m1).
@@ -7277,6 +7598,29 @@ final class PlayerRuntime {
         return prospect;
     }
 
+    /** The ground a bring's line is planned over, as the player has seen it (F-22c135g's fixture). */
+    Optional<dev.kindred.core.construction.BaseSite.Column> bringGroundAtForTest(UUID id, ServerWorld world, int x, int z) {
+        requireThread();
+        Entry entry = entries.get(id);
+        return entry == null ? Optional.empty() : lineGround(entry, world, null).at(x, z);
+    }
+
+    /**
+     * The ground a bring's line and crossing are first planned over (F-22c135g): what it has seen, and the column the
+     * villager stands on, which it sees it standing on (behind its own lectern the ground under it is hidden, the villager
+     * is not). Of that column only what a player infers from a villager standing there: the block under its feet solid
+     * and standable, at that height, with the villager's own two cells open over it; its kind and anything over those two
+     * cells are not read from the world (the lead's limit). Any other column it has not looked at is no ground to lay a
+     * line on.
+     */
+    private static dev.kindred.core.construction.BaseSite.Ground lineGround(Entry entry, ServerWorld world, net.minecraft.entity.Entity villager) {
+        var seen = entry.seenGround.ground(world);
+        if (villager == null || !villager.isOnGround()) return seen;
+        int vx = villager.getBlockX(), vz = villager.getBlockZ();
+        var under = Optional.of(new dev.kindred.core.construction.BaseSite.Column(villager.getBlockY() - 1, true, 2, false));
+        return (x, z) -> x == vx && z == vz && seen.at(x, z).isEmpty() ? under : seen.at(x, z);
+    }
+
     private static dev.kindred.core.construction.BaseSite.Ground ground(ServerWorld world) {
         var seen = new HashMap<Long, Optional<dev.kindred.core.construction.BaseSite.Column>>();
         return (x, z) -> seen.computeIfAbsent(BlockPos.asLong(x, 0, z), key -> column(world, x, z));
@@ -8099,6 +8443,14 @@ final class PlayerRuntime {
         // (F-22c103): its moves are rechecked against the slice as they are made, and a slice lapsing inside a long tick
         // refused one, ending the walk ("Movement authority denied") where the period's hold below would have carried it.
         // Left unused, that last of the slice is held over instead. A lapse at the hours' end or the cap is unchanged.
+        // F-22c143's diagnostic (log only): the slice as this check saw it, for the line at a "Movement authority denied".
+        if (busy && entry.activity != null) {
+            entry.sliceCheckNanos = System.nanoTime();
+            entry.sliceAtCheck = entry.activity.remaining();
+            java.time.Instant end = entry.activity.snapshot().period().endExclusive();
+            entry.sliceEndAfterCheck = java.time.Duration.between(java.time.Instant.now(), end);
+            entry.sliceBookedToEnd = entry.activity.bookedUntil().filter(booked -> !booked.isBefore(end)).isPresent();
+        }
         if (busy && (entry.activity == null || !entry.activity.paid() || endsItsPeriodWithin(entry, RENEW_GAIN_MIN))) usable = false;
         // A walk or wait whose slice lapsed at its period's end holds still for the next period's slice (F-11g).
         boolean holding = admitted && !usable && busy && holdOverPeriodEnd(entry);
@@ -8118,6 +8470,9 @@ final class PlayerRuntime {
                 if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
                 entry.campaign.atlas(atlasOn ? entry.atlas : null); // What it sees goes into its atlas from the first look (F-30).
                 if (entry.atlasRecall && atlasOn && entry.atlas != null) { entry.campaign.recall(entry.atlas); entry.atlasRecall = false; }
+                // Its own breaks and places first: what it changed itself is not remembered as it was (F-22c135j1).
+                var campaign = entry.campaign;
+                body.drainOwnEdits(pos -> campaign.edited(body.entity().getServerWorld(), pos));
                 entry.campaign.observe(body.entity());
             }
         }
@@ -8204,15 +8559,33 @@ final class PlayerRuntime {
                         && entry.fireAtFeetCell != null && entry.fireAtFeetCell.equals(body.entity().getBlockPos())
                         && body.entity().getServerWorld().getBlockState(entry.fireAtFeetCell).isIn(BlockTags.FIRE)
                         && !body.entity().isInLava();
-        // A long fall to break with water ends whatever else it was doing (E-07d).
+        // Nor a meal while alight and nothing more: the fire burns on through a step aside, and the meal outlasts it (F-25c6n5).
+        boolean eatingAlight = ("native_eat".equals(entry.skillId) || "native_swap".equals(entry.skillId)) && alightOnly(body.entity());
+        // Nor cover going down against a ranged shooter it sees, while alight and nothing more (F-25c6n5, for F-25c6i3): a block
+        // between it and the blaze does what a step aside cannot, and cancelled, the next fireball found it in the open.
+        boolean coveringAlight = entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith("Take cover from")
+                && !entry.activeCampaignTask.label().startsWith("Take cover from creeper") && alightOnly(body.entity())
+                && shooterSeen(body.entity());
+                // A long fall to break with water ends whatever else it was doing (E-07d).
         boolean breakFall = clutchSlot(body.entity()) >= 0 && !"native_clutch".equals(entry.skillId);
+        // Nor its dig out of a wall in deep water (F-25c4ed): inside a wall it cannot retreat, and the dig-out is its way to
+        // air; cancelled for drowning, in a fixture of gate scene e40a15-dbf4e5c-8675309-echo-87839's wall it went "urgent
+        // retreat required" 51 times with every retreat cell "no room" and suffocated digging. All four must hold: the
+        // dig-out running, inside a wall, in deep water, and neither in lava nor under a creeper's threat.
+        boolean diggingOut = entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith("Dig out of")
+                && body.entity().isInsideWall() && inDeepWater(body.entity()) && !body.entity().isInLava() && !creeperThreat;
         // A spell of hazard ends on the first tick none of the interrupt's triggers holds (F-25c6d's diagnostic).
         if (!isHazardousSituation(body.entity()) && !creeperThreat && !breakFall && entry.hazardSpellLogged) {
             entry.hazardSpellLogged = false;
             KindredMod.LOGGER.info("{} hazard spell over at {} after {} ticks, {} task(s) cancelled", entry.data.displayName(),
                     body.entity().getBlockPos().toShortString(), server.getTicks() - entry.hazardSpellTick, entry.hazardSpellCancels);
         }
-        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut || creeperThreat && !handlingCreeper || breakFall)
+        if (usable && busy && diggingOut && isHazardousSituation(body.entity()) && !breakFall) {
+            KindredMod.LOGGER.info("{} F-25c4ed: inside a wall in deep water, digging out before air (skipped: hazard interrupt; retreat cells with room: {}) - {}",
+                    entry.data.displayName(), roomyRetreatCells(body.entity()), entry.activeCampaignTask.label());
+        }
+        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight && !diggingOut
+                || creeperThreat && !handlingCreeper || breakFall)
                 && !"native_retreat".equals(entry.skillId) && !"native_lava_escape".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)
                 && !escapingWater) {
             if (!entry.hazardSpellLogged) {
@@ -8377,6 +8750,7 @@ final class PlayerRuntime {
                     entry.activeCampaignTask = res == 1 ? entry.campaignTasks.get(chosen.id()) : null;
                     if (entry.activeCampaignTask != null && entry.campaign != null && entry.nativeBody != null && entry.nativeBody.connected())
                         entry.campaign.taskStarted(entry.activeCampaignTask, entry.nativeBody.entity());
+                    TaskStartHook.fire(taskStartedForTest, entry.data.id(), entry.activeCampaignTask);
                     // A task of its own in the plan's place (eating, a fight, a survival step): not the End leg's step's time (F-25c6k3).
                     if (res == 1 && entry.activeCampaignTask == null && entry.campaign != null) entry.campaign.elsewhere();
                     entry.activeBuildTask = res == 1 ? entry.buildTasks.get(chosen.id()) : null;
@@ -9016,7 +9390,7 @@ final class PlayerRuntime {
                         }
                         try {
                             entry.lease = entry.runner.resume(actor);
-                            entry.nativeTask = entry.runner.body();
+                            entry.nativeTask = entry.runner.body() instanceof WeaponKept kept ? kept.task : entry.runner.body();
                             entry.lastRunnerState = SkillRunner.State.RUNNING;
                             entry.blocker = "Resumed " + entry.skillId + " from its checkpoint with fresh observations.";
                             persist(entry);
@@ -9037,7 +9411,7 @@ final class PlayerRuntime {
                 return reject(source, rejected.getMessage());
             }
             if (entry.nativeState != null) {
-                entry.nativeTask = entry.runner.body();
+                entry.nativeTask = entry.runner.body() instanceof WeaponKept kept ? kept.task : entry.runner.body();
             }
             entry.lastRunnerState = SkillRunner.State.RUNNING;
             entry.blocker = "Resumed " + entry.skillId + " from its checkpoint with fresh observations.";
@@ -9110,6 +9484,24 @@ final class PlayerRuntime {
             KindredMod.LOGGER.debug("{} {} lost authority: lifecycle={} stop={} intent={} task={} lease={}", entry.data.displayName(),
                     entry.skillId, snapshot.lifecycle(), snapshot.stopLatched(), snapshot.intentRevision(), snapshot.taskRevision(),
                     entry.runner.lease().map(l -> l.intentRevision() + "/" + l.taskRevision()).orElse("none"));
+        }
+        // A step back that got nowhere (F-25c4dh9): none again for a while, in that direction or the one opposite.
+        if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.tacticalRetreatTaskId)
+                && entry.runner.reason().filter(r -> r.startsWith("Retreat no headway") || r.startsWith("Retreat left its level")).isPresent()) {
+            entry.tacticalRetreatHeldUntil = server.getTicks() + TACTICAL_RETREAT_HOLD_TICKS;
+            String side = entry.skillArgs == null ? null : entry.skillArgs.get("direction");
+            var feet = entry.nativeBody == null || entry.nativeBody.entity() == null ? null : entry.nativeBody.entity().getBlockPos();
+            if (side != null && feet != null) {
+                if (entry.retreatAsideFrom == null || entry.retreatAsideFrom.getManhattanDistance(feet) > 1
+                        || server.getTicks() >= entry.retreatAsideUntil) entry.retreatAside.clear();
+                entry.retreatAside.add(side);
+                String opposite = switch (side) { case "north" -> "south"; case "south" -> "north"; case "east" -> "west"; case "west" -> "east"; default -> side; };
+                entry.retreatAside.add(opposite);
+                entry.retreatAsideFrom = feet;
+                entry.retreatAsideUntil = server.getTicks() + RETREAT_ASIDE_TICKS;
+            }
+            KindredMod.LOGGER.info("{} steps back no more for {} ticks, to tick {}, nor {} from here: {}", entry.data.displayName(), TACTICAL_RETREAT_HOLD_TICKS,
+                    entry.tacticalRetreatHeldUntil, entry.retreatAside, entry.runner.reason().orElse(""));
         }
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.waterEscapeTaskId)) {
             entry.waterEscapeRetryTick = server.getTicks() + 200; // That shore is out of reach; try again in a while.
@@ -9338,7 +9730,8 @@ final class PlayerRuntime {
             entry.lifeTask = null;
             // Its bed's own steps heard: the one break of its bed on waking after a death (F-25c4di1), and a refused set-down
             // (F-25c4di1c).
-            if (entry.campaign != null) entry.campaign.bedTaskEnded(life, state == SkillRunner.State.COMPLETED);
+            if (entry.campaign != null) entry.campaign.bedTaskEnded(life, state == SkillRunner.State.COMPLETED,
+                    state == SkillRunner.State.COMPLETED ? "" : entry.runner.reason().orElse(""));
             // A bed it could not sleep in (mobs about, someone in it), or could not get to (in walls still going up), is
             // tried again in a while, not at once (F-25c9).
             if (("native_sleep".equals(life.skill()) || "native_goto".equals(life.skill()) && life.label().startsWith("To its bed"))
@@ -9396,6 +9789,15 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} {} {}{}{}{}", entry.data.displayName(), entry.skillId, state,
                     entry.runner.reason().map(r -> ": " + r).orElse(""), label.isEmpty() ? "" : " [" + label + "]",
                     factionWalk ? entry.walkAskedFrom : "");
+            // F-22c143 (log only): a move refused on a lapsed slice, with the slice the last check saw and how long ago it was:
+            // whether the slice lapsed inside a tick begun with more than RENEW_GAIN_MIN of it left (main's push build on
+            // 22572bd0 stopped a walk so, a second before its period's end).
+            if (state == SkillRunner.State.BLOCKED && entry.sliceAtCheck != null
+                    && entry.runner.reason().filter(r -> r.contains("Movement authority denied")).isPresent()) {
+                KindredMod.LOGGER.info("{} F-22c143: movement authority denied: its slice {} ms at the last check, {} ms before this; its period's end {} ms after the check, the slice {}booked to it; the margin {} ms",
+                        entry.data.displayName(), entry.sliceAtCheck.toMillis(), (System.nanoTime() - entry.sliceCheckNanos) / 1_000_000,
+                        entry.sliceEndAfterCheck.toMillis(), entry.sliceBookedToEnd ? "" : "not ", RENEW_GAIN_MIN.toMillis());
+            }
             if ("native_fight".equals(entry.skillId)) KindredMod.LOGGER.info("{} fight ends {}{}: {}", entry.data.displayName(), state,
                     entry.runner.reason().map(r -> " (" + r + ")").orElse(""), fightState(entry.nativeBody == null ? null : entry.nativeBody.entity()));
             if (watch != null) entry.decided(server.getTicks(), entry.skillId + " " + state + entry.runner.reason().map(r -> ": " + r).orElse("")
@@ -10511,6 +10913,33 @@ final class PlayerRuntime {
         if (told > 0) say(entry, "Lava here, if anyone needs it for the cast.", "near " + at.getX() + ", " + at.getY() + ", " + at.getZ());
     }
 
+    /**
+     * The team's word of a lit portal (F-25c4dy, {@link dev.kindred.core.team.TeamNotes}), held in the runtime only and
+     * never saved: per world, the latest portal a teammate lit, as that teammate saw it. Read by exactly whom {@link #tellOfLava} tells; kept past its finder's death
+     * or a trip to another world, so a teammate far off or come later still has the heading. A restart forgets it.
+     */
+    private final dev.kindred.core.team.TeamNotes<PortalRunCampaign.PortalSite> portalNotes = new dev.kindred.core.team.TeamNotes<>();
+
+    /** Its own lit portal written to the team's note; the note's portal it finds out dropped; the note given as a heading. */
+    private void teamPortalNote(Entry entry, NativePlayerBody body) {
+        var player = body.entity();
+        var campaign = entry.campaign;
+        if (campaign == null || matches.active(player.getUuid()).isPresent()) return;
+        String world = player.getServerWorld().getRegistryKey().getValue().toString();
+        boolean overworld = player.getServerWorld().getRegistryKey() == net.minecraft.world.World.OVERWORLD;
+        var mine = campaign.portalSite();
+        if (overworld && campaign.portalBegun() && mine.isPresent()) {
+            long key = mine.get().at(1, 1).asLong();
+            if (campaign.litPortal(player).isPresent()) portalNotes.put(world, mine.get(), key, entry.data.id(), entry.data.displayName(), server.getTicks());
+            else if (player.getServerWorld().isChunkLoaded(mine.get().at(1, 1))) portalNotes.dropOwn(world, key, entry.data.id());
+        }
+        campaign.takeToldPortalUnlit().ifPresent(at -> portalNotes.drop(world, at.asLong()));
+        var note = portalNotes.get(world).orElse(null);
+        if (note == null || note.by().equals(entry.data.id()) || campaign.portalSite().isPresent() || campaign.portalAdopted()) return;
+        if (entry.goal == dev.kindred.core.survival.SurvivalGoal.NONE || !player.isAlive() || entry.snapshot().stopLatched()) return;
+        campaign.toldOfPortal(note.place(), note.byName(), server.getTicks());
+    }
+
     /** A player's personality as its profile holds it now, for fixtures (C13). */
     Personality personalityForFixtures(UUID id) {
         Entry entry = entries.get(id);
@@ -11054,6 +11483,24 @@ final class PlayerRuntime {
         // faction walk is asked and no way made out through its seal till daylight. On Factions seed 110 (0476ee5) Echo's
         // way made out dug the seal, its goal sealed it again, round and round, 52 times (F-35h2).
         if (entry.campaign != null && entry.campaign.dugInForTheNight(player)) return null;
+        // In the water with dry ground it stood on to get back to (F-22c152): no walk but DEFEND is asked till it is out,
+        // by its own state, not by whose task happens to run. Its goal swims back or climbs out meanwhile, as a player
+        // gets ashore before it walks on to claim land. In CI (2 of 138 runs) the STOOD case's claim walk was asked from
+        // the water at the pool's rim: once on the tick a goal step from the stand ended, before the swim back was planned,
+        // and again between its turns up for air. With no dry ground remembered (never stood dry since it was in the water)
+        // its walk is asked as before, and its way made out.
+        if (move.kind() != dev.kindred.core.factions.FactionPlay.Kind.DEFEND && inTheWater(player) && entry.campaign != null) {
+            var dry = entry.campaign.dryRemembered(player);
+            if (dry.isPresent()) {
+                if (!play.waterHeldSaid) {
+                    play.waterHeldSaid = true;
+                    KindredMod.LOGGER.info("{} faction walk held: in the water at {}, the dry ground it stood on at {} (F-22c152)",
+                            player.getName().getString(), player.getBlockPos().toShortString(), dry.get().toShortString());
+                }
+                return null;
+            }
+        }
+        play.waterHeldSaid = false;
         // Deep below the surface (M-06i2c1): a walk other than to defend its land waits till it is up, as a player in its
         // mine comes up before it sets off overland; its own goal and its climbs bring it up. Asked from a tunnel, a leg ends
         // 48 blocks on at its own height, inside the rock, where no route ends: on Factions seed 20261030 (M-06i2a's
@@ -11234,6 +11681,18 @@ final class PlayerRuntime {
         if (!where.isEmpty()) facts.put("where", dev.kindred.core.wire.Fact.of(where, dev.kindred.core.wire.Visibility.FACTION));
         facts.put("what", dev.kindred.core.wire.Fact.of(line, dev.kindred.core.wire.Visibility.FACTION));
         return dev.kindred.core.wire.Message.of(kind, entry.data.id(), dev.kindred.core.wire.Scope.faction(faction.id().toString()), facts, eventIds);
+    }
+
+    /**
+     * F-34i: a person's join as its faction's message, as an AI player's join is ({@link #factionMessage}): kind
+     * {@code faction.joined}, the decision's line as its one fact, the person its sender; null when it is in no faction.
+     */
+    private dev.kindred.core.wire.Message personJoinedMessage(UUID person, String line, List<Long> eventIds) {
+        var faction = projected().factions().of(person).orElse(null);
+        if (faction == null) return null;
+        var facts = new java.util.LinkedHashMap<String, dev.kindred.core.wire.Fact>();
+        facts.put("what", dev.kindred.core.wire.Fact.of(line, dev.kindred.core.wire.Visibility.FACTION));
+        return dev.kindred.core.wire.Message.of("faction.joined", person, dev.kindred.core.wire.Scope.faction(faction.id().toString()), facts, eventIds);
     }
 
     /**
@@ -11616,6 +12075,15 @@ final class PlayerRuntime {
         requireThread();
         var entry = entries.get(player);
         return entry == null || entry.bases == null ? null : entry.bases.anchor;
+    }
+
+    /** For fixtures: its bases' anchor set, as a setup home far from its land would leave it (M-06i2b); whether it was. */
+    boolean baseAnchorSetForTest(UUID player, PlayerMemoryStore.Place anchor) {
+        requireThread();
+        var entry = entries.get(player);
+        if (entry == null || !basesLoaded(entry)) return false;
+        entry.bases.anchor = anchor;
+        return true;
     }
 
     /** What the fixture's AI player is walking to in the faction world, if anything. */
@@ -13536,7 +14004,10 @@ final class PlayerRuntime {
                 noteBring(entry, "No cell free in the trading hall");
                 return null;
             }
-            var route = dev.kindred.core.construction.RailRoute.plan(ground(world), villager.getBlockX(), villager.getBlockZ(),
+            // Its line over the ground it has seen (F-22c135g), as its sites are: a column it has not looked at is no ground to lay
+            // a line on, and there is no line until it has looked the way over. On main any loaded column's top was read.
+            var seenGround = lineGround(entry, world, villager);
+            var route = dev.kindred.core.construction.RailRoute.plan(seenGround, villager.getBlockX(), villager.getBlockZ(),
                     new dev.kindred.core.construction.Pos(origin.getX(), origin.getY(), origin.getZ()), hall.cells(), layout, free);
             // By boat across water where no line is laid over it, or where its bridge wants more plain blocks than it has:
             // held in a boat, rowed over, let go of on the far bank and held again there (one that strolls only: one that
@@ -13546,12 +14017,18 @@ final class PlayerRuntime {
             boolean shortForBridge = bridgeBlocks > 0 && (shutterSlot(player) < 0 ? 0 : plainBlocks(player)) < 1 + bridgeBlocks;
             if ((route.isEmpty() || shortForBridge) && !villager.isAiDisabled() && boatSlot(player) >= 0
                     && opensOverhead(player, origin, hall.cells(), layout, cells.indexOf(free))) {
-                var across = dev.kindred.core.construction.WaterCrossing.plan(ground(world), villager.getBlockX(), villager.getBlockZ(),
+                var across = dev.kindred.core.construction.WaterCrossing.plan(seenGround, villager.getBlockX(), villager.getBlockZ(),
                         new dev.kindred.core.construction.Pos(origin.getX(), origin.getY(), origin.getZ()), hall.cells(), layout, free);
                 if (across.isPresent()) {
                     crossing = across.get();
                     route = Optional.of(crossing.home());
                 }
+            }
+            String said = villager.getUuid() + " " + route.isPresent() + " " + (crossing != null);
+            if (!said.equals(entry.bringGroundSaid)) {
+                entry.bringGroundSaid = said;
+                KindredMod.LOGGER.info("{} bringing: the {}'s line over the ground it has seen: {} (F-22c135g)", entry.data.displayName(), noun,
+                        route.isEmpty() ? "none yet" : crossing != null ? "by boat" : "by rail");
             }
             if (route.isEmpty()) {
                 if (!("No rail line from the " + noun + " to its cell").equals(entry.bringNote)) {
@@ -17075,7 +17552,7 @@ final class PlayerRuntime {
             entry.pendingConnection = null;
             entry.nativePending = false;
             if (entry.arbiter != null) halt(entry, Actor.console(), "Server stopped; manual resume required.");
-            if (entry.nativeBody != null) entry.nativeBody.disconnect();
+            if (entry.nativeBody != null) entry.nativeBody.disconnect("its runtime stopping");
             closeNativeActivity(entry);
             closeNativeAction(entry);
             ++entry.generation;
@@ -17197,7 +17674,8 @@ final class PlayerRuntime {
      * What a run's observer reads of a player once a second (F-26): the stuck spells its goal has had and the latest's
      * level, where it stands, its End leg's stage, and the model tokens it has used today; empty with no such player.
      */
-    record RunState(int stuckSpells, int stuckLevel, net.minecraft.util.math.BlockPos at, String endStage, long modelTokens, List<String> rescues) { }
+    record RunState(int stuckSpells, int stuckLevel, net.minecraft.util.math.BlockPos at, String endStage, long modelTokens, List<String> rescues,
+                    long legLatchedTicks) { }
 
     Optional<RunState> runState(String name) {
         requireThread();
@@ -17207,7 +17685,7 @@ final class PlayerRuntime {
             long tokens = strategist.map(bridge -> bridge.tokensToday(entry.data.id())).orElse(0L);
             return Optional.of(new RunState(campaign == null ? 0 : campaign.stuckSpells(), campaign == null ? 0 : campaign.stuckLevel(),
                     entry.nativeBody.entity().getBlockPos().toImmutable(), campaign == null ? "" : String.valueOf(campaign.stronghold().stage()), tokens,
-                    campaign == null ? List.of() : campaign.rescues()));
+                    campaign == null ? List.of() : campaign.rescues(), campaign == null ? 0 : campaign.legLatchedTicks()));
         }
         return Optional.empty();
     }
@@ -17723,6 +18201,8 @@ final class PlayerRuntime {
     /** A player joining the server is told the world's mode and its rules, where one is chosen. */
     void playerJoined(ServerPlayerEntity player) {
         requireThread();
+        // A sale held for reconciliation while it was away is told first (M-06g4).
+        if (ready && market != null) market.playerJoined(player);
         // A person's builder hold at its join (M-06k3); an AI player's is restored as its body connects.
         if (ready && running && entryForPlayer(player.getUuid()) == null) restoreHoldOnJoin(player);
         if (!ready || worldMode == null || entryForPlayer(player.getUuid()) != null) return;
@@ -19606,6 +20086,15 @@ final class PlayerRuntime {
     /** Test-only: run once just as the next stop begins, after its barrier is set (a fixture's act "as it stops"). */
     void onStopBeginForTest(Runnable action) { onStopBegin = action; }
 
+    /** Test only: the arbiter takes back the lease of a running break under the named task, as a lost authority does; its runner then ends it "authority lost". */
+    boolean revokeBreakLeaseForTest(UUID id, String labelPrefix) {
+        requireThread();
+        Entry entry = entries.get(id);
+        if (entry == null || entry.runner == null || entry.activeCampaignTask == null || !entry.activeCampaignTask.label().startsWith(labelPrefix)
+                || !"native_break".equals(entry.skillId) || entry.runner.state() != SkillRunner.State.RUNNING) return false;
+        return entry.runner.lease().map(entry.arbiter::cancel).orElse(false);
+    }
+
     private Runnable onStopBegin;
 
     /**
@@ -19631,6 +20120,22 @@ final class PlayerRuntime {
                         record(dev.kindred.core.record.WorldEvent.recorded(server.getTicks(), System.currentTimeMillis(), e.world(), MarketDesk.UNCERTAIN, e.actor(), id, "",
                                 java.util.Map.of("items", e.get("items", ""), "cents", e.get("cents", ""))));
                     }
+                }));
+    }
+
+    /**
+     * Sales held for reconciliation whose sellers are still to be told (M-06g4a): read from the Record at start and put
+     * back on the market desk's return line, so a restart before a seller joins does not lose its telling.
+     */
+    private void restoreHeldSales(SqliteCompanionStore database) {
+        database.allWorldEvents(Set.of(MarketDesk.UNCERTAIN, MarketDesk.TOLD))
+                .whenComplete((events, failure) -> handBack(() -> {
+                    if (!running) return;
+                    if (failure != null) {
+                        KindredMod.LOGGER.warn("Market: the sales held for reconciliation could not be read back, so their sellers are not told this start: {}", String.valueOf(failure));
+                        return;
+                    }
+                    market.restoreHeld(events);
                 }));
     }
 
@@ -20149,7 +20654,22 @@ final class PlayerRuntime {
             var player = server.getPlayerManager().getPlayer(who);
             String world = player != null ? player.getServerWorld().getRegistryKey().getValue().toString() : source.getWorld().getRegistryKey().getValue().toString();
             BlockPos pos = player != null ? player.getBlockPos() : BlockPos.ofFloored(source.getPosition());
-            reply = factions.request(who, verb.toLowerCase(java.util.Locale.ROOT), args, world, pos, this::playerByName, this::factionName);
+            boolean personJoins = verb.equalsIgnoreCase("join") && player != null && !(player instanceof PreparedNativePlayer) && entryForPlayer(who) == null;
+            if (personJoins) {
+                // F-34i: a person's accepted join told to its faction as an AI player's is (faction.joined): its events
+                // written first, the message citing exactly them, the person its sender (never told its own news). A
+                // refused join holds no events and tells nothing.
+                var drafts = new ArrayList<dev.kindred.core.record.WorldEvent>();
+                reply = factions.request(who, "join", args, world, pos, this::playerByName, this::factionName, drafts::addAll);
+                if (reply.accepted() && !drafts.isEmpty()) {
+                    String line = String.join("; ", reply.lines());
+                    recordAndTell(List.copyOf(drafts), eventIds -> personJoinedMessage(who, line, eventIds), null);
+                } else {
+                    record(drafts);
+                }
+            } else {
+                reply = factions.request(who, verb.toLowerCase(java.util.Locale.ROOT), args, world, pos, this::playerByName, this::factionName);
+            }
             if (reply.accepted() && verb.equalsIgnoreCase("home") && player != null) reply = homeTravel(player, reply);
         }
         for (String line : reply.lines()) {
@@ -20325,6 +20845,8 @@ final class PlayerRuntime {
         private long waterEscapeRetryTick;
         /** When it last logged being in lava with no dry ground in sight to make for (F-25c6a), at most once a minute. */
         private long lavaEscapeLoggedTick = -1200;
+        /** F-25c6n5's "alight out of the lava" line in this spell of being alight: 0 none, 1 with health to outlast it, 2 short. */
+        private int alightSpellLine;
         /** When F-25c6l4's "lava escape: … refused" or "off the lava beside it" line was last logged, at most every 10 s. */
         private long lavaRefusedLoggedTick = -200;
         /** When F-25c6g's "puts out the fire at its feet" line was last logged, a line a minute at most. */
@@ -20347,6 +20869,10 @@ final class PlayerRuntime {
         private int walksFailed;
         /** When its last fight broke off or lost its target, for a hunter that must make its own way to a runner (M-02a). */
         private long fightStalledAt = Long.MIN_VALUE / 2;
+        /** When "F-25c6y: … weapon held again" was last said for it (at most once a second). */
+        private long weaponBackSaidAt = Long.MIN_VALUE / 2;
+        /** True only while {@code weaponBack} selects the slot. */
+        private boolean weaponBackNow;
         /** Whether its last look found a meal held back by a mob that can get at it (F-25c4dh4's line, once a spell). */
         private boolean mealHeldBack;
         /** When a walk last failed, and where and when a hunter last saw a runner (M-02a). */
@@ -20519,6 +21045,8 @@ final class PlayerRuntime {
         private long bringAt;
         private final Set<UUID> brought = new HashSet<>();
         private String bringNote = "";
+        /** The last line said of a bring's ground, so it is said once a villager and outcome (F-22c135g). */
+        private String bringGroundSaid;
         /** What it makes next for bringing a villager home, from its own iron: rails, a minecart, or sticks for the rails. */
         private String bringMake;
         /** The iron ingots it goes to hold to make them, where it has too little (0 when it is not getting iron); and its steps for them. */
@@ -20562,6 +21090,12 @@ final class PlayerRuntime {
         private boolean endPortalAnnounced, dragonAnnounced;
         private UUID tacticalRetreatTaskId;
         private long lastTacticalRetreatTick = Long.MIN_VALUE / 2;
+        /** Until when no tactical step back is offered, one having got nowhere (F-25c4dh9). */
+        private long tacticalRetreatHeldUntil = Long.MIN_VALUE / 2;
+        /** The sides a tactical step back from {@link #retreatAsideFrom} is not taken, and until when (F-25c4dh9). */
+        private final java.util.Set<String> retreatAside = new java.util.TreeSet<>();
+        private BlockPos retreatAsideFrom;
+        private long retreatAsideUntil = Long.MIN_VALUE / 2;
         private UUID barricadeTaskId;
         private long lastBarricadeTick = Long.MIN_VALUE / 2;
         private boolean nativePending;
@@ -20600,6 +21134,10 @@ final class PlayerRuntime {
         private ActivityLimit activityLimit;
         /** A skill held over its period's end while the next period's slice is asked for (F-11g); null otherwise. */
         private PeriodHold periodHold;
+        /** F-22c143's diagnostic: the slice the last tick's check saw, when, its period's end then, and whether it was booked to it. */
+        private long sliceCheckNanos;
+        private java.time.Duration sliceAtCheck, sliceEndAfterCheck;
+        private boolean sliceBookedToEnd;
         private FollowBehavior follow;
         private SocialProfile profile;
         private CompletableFuture<SocialProfile> profileWrite;
@@ -20802,6 +21340,8 @@ final class PlayerRuntime {
         boolean hallRepair;
         int hallTries;
         boolean goalAnnounced;
+        /** Inside an inspection of its candidates: the plan is looked at, never asked (F-25c6j8). */
+        boolean inspecting;
         String loggedGoalProgress = "";
         boolean foodTaskAuthorized = false;
         boolean shelterProtectionAuthorized = false;

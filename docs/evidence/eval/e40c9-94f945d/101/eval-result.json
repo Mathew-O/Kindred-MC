@@ -1,0 +1,60 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 101,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 15.438,
+  "items": {"windows": 14409, "gained": 14107, "paid": 14107, "lapsed": 379, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 120.5, "snapshotMicrosMax": 23906.8, "tagMicrosMean": 121.2, "tagMicrosMax": 7598.5, "bySource": {"container.take:furnace": 88, "pickup:class_1428.method_6007": 1, "pickup:class_1540.method_5773": 1, "pickup:class_2248.method_36993": 9855, "pickup:class_3222.method_7329": 3689, "pickup:class_52.method_331": 92, "screen:class_1707": 14, "screen:class_1714": 107, "screen:class_1723": 576, "use:item": 63}, "dropsByOrigin": {"class_1428.method_6007": 432, "class_1540.method_5773": 2, "class_2248.method_36993": 10039, "class_3222.method_7329": 270, "class_3962.method_26374": 1, "class_4215.method_43392": 2, "class_52.method_331": 204}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 15.65, "tickMsWorst": 2049.68, "tickMsWorstAt": 1, "ticksOver50ms": 1484, "ticksOver200ms": 14, "heapMbMax": 1125, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1960, "stone_tools": 2460, "iron_ingot": 14740, "iron_pickaxe": 111860, "obsidian": 156299},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 104360, "x": -477, "y": 16, "z": -342, "attempt": 1}, {"tick": 163020, "x": -397, "y": -54, "z": -351, "attempt": 1}, {"tick": 169800, "x": -401, "y": -55, "z": -347, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 5619,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 740, "stone_tools": 1420, "iron_ingot": 10540, "iron_pickaxe": 31020, "obsidian": 87169, "portal_lit": 88511},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 6754,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 920, "stone_tools": 1300, "iron_ingot": 52740, "iron_pickaxe": 72120},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 120160, "x": -248, "y": -54, "z": -51, "attempt": 1}, {"tick": 128680, "x": -231, "y": -34, "z": -89, "attempt": 2}, {"tick": 132800, "x": -231, "y": -33, "z": -90, "attempt": 3}, {"tick": 151240, "x": -231, "y": -33, "z": -90, "attempt": 4}, {"tick": 158460, "x": -231, "y": -33, "z": -90, "attempt": 5}, {"tick": 167480, "x": -231, "y": -33, "z": -89, "attempt": 6}, {"tick": 174700, "x": -231, "y": -33, "z": -90, "attempt": 7}, {"tick": 191580, "x": -231, "y": -33, "z": -90, "attempt": 8}, {"tick": 198780, "x": -231, "y": -33, "z": -90, "attempt": 9}, {"tick": 205120, "x": -231, "y": -33, "z": -90, "attempt": 10}, {"tick": 212340, "x": -231, "y": -33, "z": -89, "attempt": 11}, {"tick": 218440, "x": -231, "y": -33, "z": -90, "attempt": 12}, {"tick": 225660, "x": -231, "y": -33, "z": -89, "attempt": 13}, {"tick": 233540, "x": -231, "y": -33, "z": -90, "attempt": 14}, {"tick": 240740, "x": -231, "y": -33, "z": -90, "attempt": 15}, {"tick": 256340, "x": -231, "y": -33, "z": -89, "attempt": 16}, {"tick": 263540, "x": -231, "y": -33, "z": -90, "attempt": 17}, {"tick": 281440, "x": -231, "y": -33, "z": -90, "attempt": 18}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 3498,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    }
+  }
+}

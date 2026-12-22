@@ -296,6 +296,35 @@ class PortalRunPlannerTest {
     }
 
     @Test
+    void underTheFoodFloorBeforeTheWorkBelowItLooksForFoodFirstAndAtTheFloorItDoesNot() {
+        // F-25c4ea: a stone pickaxe, so the iron is below; under three edible items a look for food before the route's step.
+        Sim sim = new Sim();
+        sim.pick = 2; sim.pickaxes = 2; sim.sword = 2; sim.cobble = 24; sim.shields = 1; sim.tableNearby = true; sim.coal = 2;
+        sim.sticks = 8; sim.logs = 1;
+        for (int food = 0; food < PortalRunPlanner.FOOD_FLOOR; food++) {
+            sim.food = food;
+            var steps = PortalRunPlanner.plan(sim.snapshot(), WorldFacts.ordinary());
+            int look = indexOf(steps, PortalRunPlanner.FLOOR_BELOW);
+            assertTrue(look >= 0, food + " food: " + steps);
+            assertEquals(Action.SEEK_FOOD, steps.get(look).action());
+            assertEquals(PortalRunPlanner.FOOD_FLOOR - food, steps.get(look).count());
+            assertTrue(look < steps.size() - 1, "before the route's step: " + steps);
+            assertTrue(steps.stream().limit(look).anyMatch(step -> step.action() == Action.HUNT), "game in sight first: " + steps);
+        }
+        sim.food = PortalRunPlanner.FOOD_FLOOR;
+        assertEquals(-1, indexOf(PortalRunPlanner.plan(sim.snapshot(), WorldFacts.ordinary()), PortalRunPlanner.FLOOR_BELOW), "the floor held: none");
+        // No work below (wood stage, a wooden pickaxe): no floor step, the route as before.
+        Sim early = new Sim();
+        early.food = 0;
+        assertEquals(-1, indexOf(PortalRunPlanner.plan(early.snapshot(), WorldFacts.ordinary()), PortalRunPlanner.FLOOR_BELOW));
+    }
+
+    private static int indexOf(java.util.List<PortalRunPlanner.Step> steps, String why) {
+        for (int i = 0; i < steps.size(); i++) if (steps.get(i).why().equals(why)) return i;
+        return -1;
+    }
+
+    @Test
     void hungerWithoutFoodPutsHuntingFirstAndSmeltedOutputIsCollected() {
         Sim sim = new Sim();
         sim.food = 0;

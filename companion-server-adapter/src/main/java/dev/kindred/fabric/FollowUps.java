@@ -173,7 +173,7 @@ final class FollowUps {
             }
             if (!own.isEmpty()) gated.put(objective, own);
         }
-        provisions = new StrongholdRunPlanner.Provisions(chunks, gated, atHand(player, p, swordTier, chunks, onTheWay), held);
+        provisions = new StrongholdRunPlanner.Provisions(chunks, gated, atHand(player, p, swordTier, chunks, onTheWay), held, spareOver);
         return provisions;
     }
 
@@ -192,6 +192,39 @@ final class FollowUps {
     /** A new gate for this task: its gathering is due again (the Nether trip, back for more eyes). */
     void reopen(Objective objective) {
         gates.remove(objective);
+        if (objective == Objective.NETHER_TRIP) {
+            spareOver = false;
+            spareSince = -1;
+            spareIdleSince = -1;
+        }
+    }
+
+    /** The spare pickaxe's gathering given up for this trip (F-25c6j5). */
+    private boolean spareOver;
+    private long spareSince = -1, spareIdleSince = -1;
+    private int spareLeft = Integer.MAX_VALUE;
+
+    /**
+     * A pass that came to the spare pickaxe's steps (F-25c6j5), on the gates' own clocks: given up after
+     * {@link #STALL_TICKS} without its work getting smaller (stone toward three, then the pickaxe), or {@link #IDLE_TICKS}
+     * with no step of it to take from here; never while a step of it is taken and its work shrinks. On earned e40c9 Echo,
+     * Kindred and Sol waited in Prepare for its spare pickaxe to the run's end, 53, 21 and 53 minutes.
+     */
+    void spare(ServerPlayerEntity player, int pickaxes, int stone, boolean worked) {
+        if (spareOver || pickaxes >= 2) return;
+        long now = campaign.lastTick();
+        int left = 1 + Math.max(0, 3 - stone);
+        if (spareSince < 0 || left < spareLeft) {
+            spareSince = now;
+            spareLeft = left;
+        }
+        if (worked) spareIdleSince = -1;
+        else if (spareIdleSince < 0) spareIdleSince = now;
+        String why = now - spareSince > STALL_TICKS ? "gathering for a spare pickaxe has stalled"
+                : spareIdleSince >= 0 && now - spareIdleSince > IDLE_TICKS ? "nothing more for a spare pickaxe to be had here" : null;
+        if (why == null) return;
+        spareOver = true;
+        KindredMod.LOGGER.info("{}: {}; goes on without, for the Nether trip: a spare pickaxe (F-25c6j5)", player.getName().getString(), why);
     }
 
     /** A pass at {@code objective}'s gate that found nothing of its work to do from here; a pass that did, {@code worked}. */
@@ -300,7 +333,7 @@ final class FollowUps {
                 }
                 case "FLINT" -> {
                     boolean gravel = campaign.knowledge().nearest(world, WorldKnowledge.Kind.GRAVEL, feet,
-                            b -> b.getSquaredDistance(feet) <= 12 * 12 && world.getBlockState(b).isOf(Blocks.GRAVEL)).isPresent();
+                            b -> b.getSquaredDistance(feet) <= 12 * 12 && gravelAtHand(player, world, b)).isPresent();
                     if (ashore && (gravel || player.getInventory().count(Items.GRAVEL) > 0)) at.add(Need.FLINT);
                 }
                 case "STICKS" -> {
@@ -314,7 +347,7 @@ final class FollowUps {
                 // Not ore with a piglin about, which mining gold would turn on the player.
                 case "GOLD" -> {
                     int near = goldRadius(player, false);
-                    boolean ore = !RoamingEdits.piglinsAbout(player)
+                    boolean ore = goldFirst(player)
                             && player.getInventory().containsAny(stack -> stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES))
                             && campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_GOLD_ORE, feet,
                             b -> b.getSquaredDistance(feet) <= near * near && world.getBlockState(b).isOf(Blocks.NETHER_GOLD_ORE)
@@ -330,6 +363,46 @@ final class FollowUps {
         }
         return at;
     }
+
+    /**
+     * Whether it may go for gold ore now: no piglin about it, as before; or, a piglin seen and no gold worn (F-25c6p), to
+     * ore clear of every piglin, which the gold step's own search keeps to ({@code clearOfPiglins}). The break itself is
+     * still refused with a piglin about it then ({@code RoamingEdits.breakDenial}): held from the fortress within the
+     * piglins' notice, it never went for the ore clear of them, and never wore gold.
+     */
+    /**
+     * Gravel it remembers at {@code cell}, as the flint step's "at hand" takes it (F-22c135j2): in its sight (a sight line from
+     * its eyes reaches the cell), what it sees there; out of its sight, the memory stands, and the walk to it finds out, j1's
+     * arrival letting it go if it is gone. Before, the block was read from the world wherever the player was: in the corpus
+     * gates on 406749ef, 5 reads in 6 runs found a remembered gravel cell changed out of its sight.
+     */
+    private boolean gravelAtHand(ServerPlayerEntity player, net.minecraft.server.world.ServerWorld world, net.minecraft.util.math.BlockPos cell) {
+        boolean inSight = WorldKnowledge.looks(player, 1).firstSeen(java.util.List.of(cell), p -> true).isPresent();
+        if (!inSight && player.getServer().getTicks() - gravelRememberedSaid >= 20) {
+            gravelRememberedSaid = player.getServer().getTicks();
+            KindredMod.LOGGER.info("F-22c135j2: {} gravel at {} out of its sight: remembered, not read", player.getName().getString(), cell.toShortString());
+        }
+        return MemoryReads.rememberedOrSeen(inSight, () -> world.getBlockState(cell).isOf(Blocks.GRAVEL));
+    }
+
+    /** When F-22c135j2's line was last said, in server ticks: at most once a second. */
+    private long gravelRememberedSaid = Long.MIN_VALUE / 2;
+
+    private boolean goldFirst(ServerPlayerEntity player) {
+        if (!RoamingEdits.piglinsAbout(player)) return true;
+        var piglin = StrongholdLeg.piglinSeenNoGold(player);
+        if (piglin == null) return false;
+        long now = player.getServerWorld().getTime();
+        if (now - goldFirstSaid >= 20) {
+            goldFirstSaid = now;
+            KindredMod.LOGGER.info("{} gold first: a piglin seen {} off, no gold worn; only ore clear of them (F-25c6p)", player.getName().getString(),
+                    String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(piglin.squaredDistanceTo(player))));
+        }
+        return true;
+    }
+
+    /** When its line for gold first with a piglin seen was last said: at most once a second (F-25c6p). */
+    private long goldFirstSaid = Long.MIN_VALUE / 2;
 
     /** One craft of {@code need} can be made from the needs held now. */
     private boolean craftable(Need need, ServerPlayerEntity player) {
@@ -386,7 +459,7 @@ final class FollowUps {
                     .or(() -> shared(PortalRunPlanner.Action.SEEK_FOOD, count, why, p, body, policy)) : Optional.empty();
             // Nuggets made up into ingots first, then the ore: any pickaxe mines it, two to six nuggets a block.
             case "GOLD" -> player.getInventory().count(Items.GOLD_NUGGET) >= 9 ? craftAtTable(body, "gold_ingot_from_nuggets")
-                    : RoamingEdits.piglinsAbout(player) ? Optional.empty()
+                    : !goldFirst(player) ? Optional.empty()
                     : campaign.gather(body, WorldKnowledge.Kind.NETHER_GOLD_ORE, goldRadius(player, due), "nether gold ore",
                             ore -> RoamingEdits.clearOfPiglins(player.getServerWorld(), ore));
             // A golden helmet: as good as iron's, so worn in the Nether it costs no protection.

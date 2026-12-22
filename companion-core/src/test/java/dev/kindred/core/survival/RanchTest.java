@@ -446,6 +446,26 @@ class RanchTest {
     }
 
     @Test
+    void aCalfThatWasAlreadyThereStepsInWhileThePairIsFedIsNotTakenForOneBorn() {
+        // F-22c142 (#685's CI, the shut-gate calf test): the calf brought back in still stood in the gateway as breeding
+        // began, so it was not among the young counted inside; it stepped in after the first cow was fed, the count of young
+        // inside rose, and that was taken for a birth: "A young cow born in the pen" after one feed, the pair never bred.
+        // Now a birth is a young one inside that was not about as breeding began, so the second cow is fed.
+        var ranch = ranch();
+        var calfInGateway = new Ranch.Animal(CALF, Ranch.Kind.COW, new Pos(3, 64, 6), false, false, false);
+        ranch.next(seen(3, 1, true, 8, 0, cow(DAISY, 3, 3), cow(BESS, 4, 4), calfInGateway));
+        ranch.next(seen(3, 5, true, 8, 10, cow(DAISY, 3, 3), cow(BESS, 4, 4), calfInGateway));
+        ranch.next(seen(3, 5, false, 8, 20, cow(DAISY, 3, 1), cow(BESS, 5, 1), calfInGateway));
+        assertEquals(DAISY, assertInstanceOf(Ranch.Step.Feed.class,
+                ranch.next(seen(3, 3, false, 8, 30, cow(DAISY, 3, 1), cow(BESS, 5, 1), calfInGateway))).animal());
+        var daisyInLove = new Ranch.Animal(DAISY, Ranch.Kind.COW, new Pos(3, 64, 1), true, false, true);
+        var calfInside = new Ranch.Animal(CALF, Ranch.Kind.COW, new Pos(3, 64, 4), false, false, false);
+        var next = ranch.next(seen(4, 2, false, 7, 40, daisyInLove, cow(BESS, 5, 1), calfInside));
+        assertFalse(ranch.bred(), "the calf that was already there not taken for one born; its step " + next);
+        assertEquals(BESS, assertInstanceOf(Ranch.Step.Feed.class, next, "the second cow fed").animal());
+    }
+
+    @Test
     void oneThatLeftThePenAsTheOtherWasFedIsFetchedAgainNotTakenForNotReady() {
         // The cattle fixture, once in ten: both in and the gate shut, one stood on the shut gate as the other was fed; with
         // one in the pen the pair was "not ready to breed again", and it left. Now that one is fetched in again.

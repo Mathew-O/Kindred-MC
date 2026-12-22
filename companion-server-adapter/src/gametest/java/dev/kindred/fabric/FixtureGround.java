@@ -130,6 +130,28 @@ final class FixtureGround {
     }
 
     /**
+     * Every nether portal block within {@code across} each way of {@code at} (any height) in {@code world} kept and taken
+     * away, to be put back as the case ends (F-25c6n4a1): a portal the game made where an earlier test came out on raw
+     * Nether, which no fixture keeps, lay within the 16 across the game searches round where the next test's crossing
+     * comes out, lower than the stand's and so nearer the crossing's own height. That crossing came out by it, 48 blocks
+     * under its stand ("Came out in the stand"), whenever a Nether test had crossed unstaged earlier in the same run.
+     * Taken away without updates to its neighbours, so the frame stands as it was. Returns how many blocks were taken.
+     */
+    static int otherPortalsCleared(TestContext context, net.minecraft.server.world.ServerWorld world, BlockPos at, int across) {
+        var cells = new java.util.ArrayList<BlockPos>();
+        world.getPointOfInterestStorage().getInSquare(t -> t.matchesKey(net.minecraft.world.poi.PointOfInterestTypes.NETHER_PORTAL), at, across,
+                net.minecraft.world.poi.PointOfInterestStorage.OccupationStatus.ANY).forEach(poi -> cells.add(poi.getPos().toImmutable()));
+        for (BlockPos cell : cells) {
+            if (!world.getBlockState(cell).isOf(net.minecraft.block.Blocks.NETHER_PORTAL)) continue;
+            keep(context, world, cell, cell);
+            world.setBlockState(cell, net.minecraft.block.Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+        }
+        if (!cells.isEmpty()) KindredMod.LOGGER.info("Fixture took away {} portal block(s) within {} of {} before its crossing (F-25c6n4a1)",
+                cells.size(), across, at.toShortString());
+        return cells.size();
+    }
+
+    /**
      * {@code action} run as the test ends, passed or failed (once a test is done the test server ticks nothing it
      * scheduled, its own clean-up steps included).
      */

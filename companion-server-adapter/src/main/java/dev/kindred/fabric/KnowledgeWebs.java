@@ -31,6 +31,12 @@ final class KnowledgeWebs implements KindredWire.Knowledge {
     private final java.util.Set<UUID> oldRead = new java.util.HashSet<>();
     private long oldAdded;
     private final LongSupplier tick;
+    /**
+     * Each AI player's own record (F-32b1): its peer ledger and its atlas written through, one relation for each thing they
+     * hold, brought up to date as each is saved. Held apart from the web the voice reads ({@link #existing}) until F-32b2
+     * reads from it, so nothing said changes; not cleared by a rebuild, as it is what the ledger and atlas hold now.
+     */
+    private final Map<UUID, KnowledgeWeb> records = new HashMap<>();
 
     KnowledgeWebs(LongSupplier tick) { this.tick = tick; }
 
@@ -96,6 +102,35 @@ final class KnowledgeWebs implements KindredWire.Knowledge {
         }
         oldAdded += read.added();
         return read;
+    }
+
+    /** This AI player's own record (F-32b1), made empty when it has none yet. */
+    KnowledgeWeb record(UUID ai) { return records.computeIfAbsent(ai, KnowledgeWeb::new); }
+
+    Optional<KnowledgeWeb> existingRecord(UUID ai) { return Optional.ofNullable(records.get(ai)); }
+
+    /** Its atlas as saved now, written through into its own record; a marker line when anything changed. */
+    void writeAtlas(UUID ai, String name, dev.kindred.core.atlas.Atlas.Snapshot snapshot) {
+        var web = record(ai);
+        var c = dev.kindred.core.knowledge.WebAtlas.write(web, ai, snapshot, tick.getAsLong());
+        if (c.any()) KindredMod.LOGGER.info("{} record written through: atlas +{} ~{} -{}; {} facts, about {} kB (F-32b1)",
+                name, c.added(), c.replaced(), c.ended(), web.size(), bytes(web) / 1024);
+    }
+
+    /** Its peer ledger as saved now, written through into its own record; a marker line when anything changed. */
+    void writeLedger(UUID ai, String name, dev.kindred.core.social.PeerLedger.Snapshot snapshot) {
+        if (snapshot == null || !ai.equals(snapshot.self())) return;
+        var web = record(ai);
+        var c = dev.kindred.core.knowledge.WebLedger.write(web, snapshot, tick.getAsLong());
+        if (c.any()) KindredMod.LOGGER.info("{} record written through: ledger +{} ~{} -{}; {} facts, about {} kB (F-32b1)",
+                name, c.added(), c.replaced(), c.ended(), web.size(), bytes(web) / 1024);
+    }
+
+    /** A rough size of a web: its text twice over (Java's chars) and a relation's own fields. */
+    static long bytes(KnowledgeWeb web) {
+        long n = 0;
+        for (var r : web.all()) n += 2L * (r.subject().length() + r.object().length() + r.value().length() + r.group().length()) + 160;
+        return n;
     }
 
     /** How many of the players' old files' facts were added to their webs since start. */

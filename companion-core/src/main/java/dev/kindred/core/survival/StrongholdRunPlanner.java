@@ -85,8 +85,14 @@ public final class StrongholdRunPlanner {
      * ({@code gated}: empty once the gathering there has stalled or the task has begun).
      */
     public record Provisions(List<NeedsAssessment.Chunk> chunks, Map<Objective, List<NeedsAssessment.Chunk>> gated,
-                             Set<Need> atHand, Map<Need, Integer> held) {
+                             Set<Need> atHand, Map<Need, Integer> held, boolean spareGivenUp) {
         public static final Provisions NONE = new Provisions(List.of(), Map.of(), Set.of(), Map.of());
+
+        /** With the spare pickaxe still wanted (F-25c6j5). */
+        public Provisions(List<NeedsAssessment.Chunk> chunks, Map<Objective, List<NeedsAssessment.Chunk>> gated,
+                          Set<Need> atHand, Map<Need, Integer> held) {
+            this(chunks, gated, atHand, held, false);
+        }
 
         public Provisions {
             chunks = List.copyOf(chunks);
@@ -195,26 +201,55 @@ public final class StrongholdRunPlanner {
             return steps;
         }
         boolean nether = s.dimension() == StrongholdRunSnapshot.Dimension.NETHER;
-        if (s.edibleFood() == 0 && s.foodLevel() <= 14 && !nether) {
+        // In a hurt spell with nothing to eat and too little food to heal by itself (natural healing wants 18), the spell
+        // never ends where it is (F-25c6i3a): in the Overworld, food before anything; in the Nether, home for it below.
+        boolean starving = s.hurt() && s.edibleFood() == 0 && s.foodLevel() < STARVING_BELOW;
+        if (s.edibleFood() == 0 && (s.foodLevel() <= 14 || starving) && !nether) {
             steps.add(new Step(Action.HUNT, "", 1, stage, "Out of food; hunt an animal in sight"));
+            // Not back through to the Nether hurt and unfed (F-25c6i3a): that was where it could not heal. With no animal in
+            // sight, a look for them (F-25c6k3j), as the portal run has it: out to the surface by day, its guards its own. On
+            // probe p11's 707 Echo, hurt and unfed at food 16, the hunt alone had no task and its spells latched.
+            if (starving) {
+                steps.add(new Step(Action.SEEK_FOOD, "", 1, stage, HURT_SEEK_FOOD));
+                return steps;
+            }
         }
-        // Pearls are the scarce part: an enderman met anywhere is worth the fight while they are short.
-        if (s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && s.swordTier() >= 2) {
+        // Pearls are the scarce part: an enderman met anywhere is worth the fight while they are short. Not in a hurt spell
+        // (F-25c6k3i), as for the blaze: given there, ahead of the way home for food, the fight was broken off "Badly hurt" at
+        // once and given again (e40c10 606 Echo, 7,247 times at food 15 with nothing to eat).
+        if (s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && s.swordTier() >= 2 && !s.hurt()) {
             steps.add(Step.of(Action.FIGHT_ENDERMAN, stage, "An enderman in sight: its pearl"));
         }
-        if (nether && s.blazeSeen() && rodsShort(s) && s.swordTier() >= 2) {
+        // Not in a hurt spell (F-25c6i3): given there, the fight was broken off "Badly hurt" at once and given again, about
+        // twenty times a second until a fireball killed it (e40c8 606 Echo, 108 times, no food left).
+        if (nether && s.blazeSeen() && rodsShort(s) && s.swordTier() >= 2 && !s.hurt()) {
             steps.add(Step.of(Action.FIGHT_BLAZE, stage, "A blaze in sight: its rod"));
         }
+        // In the Nether, hurt and unfed (F-25c6i3a): back through its own portal for food, by the way it knows, before its
+        // stage's steps; F-25c6i3 kept it behind a block for the rest of a spell that could not end (590 ticks, to the end).
+        if (nether && starving) {
+            steps.add(Step.of(Action.ENTER_PORTAL, stage, "Back through the portal for food"));
+            return steps;
+        }
         // The queue's chunks the chance has come for: a detour of a few seconds, not a stop to the route.
+        // Under the food floor in the Overworld, before its work below for the trip or the crossing itself (F-25c4ea): food in
+        // sight first, then a look for some. Offered by the adapter only out of the ground, by day and not hurt.
+        if (!nether && s.edibleFood() < PortalRunPlanner.FOOD_FLOOR && (stage == Stage.PREPARE || stage == Stage.NETHER)) {
+            steps.add(new Step(Action.HUNT, "", PortalRunPlanner.FOOD_FLOOR - s.edibleFood(), stage, FLOOR_THROUGH_HUNT));
+            steps.add(new Step(Action.SEEK_FOOD, "", PortalRunPlanner.FOOD_FLOOR - s.edibleFood(), stage, FLOOR_THROUGH));
+        }
         for (var chunk : provisions.chunks()) if (provisions.now(chunk)) steps.add(Step.followUp(chunk, stage));
         switch (stage) {
             case PREPARE -> {
-                prepare(s, steps);
+                prepare(s, provisions, steps);
                 gate(provisions, Objective.NETHER_TRIP, stage, steps);
             }
             case NETHER -> steps.add(Step.of(Action.ENTER_PORTAL, stage, "Through the portal to the Nether"));
             case FORTRESS -> steps.add(Step.of(Action.FIND_FORTRESS, stage, "Find a Nether fortress for blazes"));
-            case BLAZE_RODS -> steps.add(new Step(Action.SEEK_BLAZE, "", RODS_TARGET - s.blazeRods(), stage, "Look for blazes about the fortress"));
+            // Not in a hurt spell (F-25c6i3a), as the blaze fight is not: the search walked it straight back into the fire.
+            case BLAZE_RODS -> {
+                if (!s.hurt()) steps.add(new Step(Action.SEEK_BLAZE, "", RODS_TARGET - s.blazeRods(), stage, "Look for blazes about the fortress"));
+            }
             case PEARLS -> steps.add(new Step(Action.SEEK_ENDERMAN, "", PEARLS_TARGET - s.enderPearls() - s.eyes(), stage, "Look for endermen for pearls"));
             case RETURN -> steps.add(Step.of(Action.ENTER_PORTAL, stage, "Back through the portal with rods and pearls"));
             case EYES -> {
@@ -234,6 +269,14 @@ public final class StrongholdRunPlanner {
         return steps;
     }
 
+    /** The food level from which a player heals by itself (vanilla's natural healing); below it, unfed, a hurt spell lasts. */
+    public static final int STARVING_BELOW = 18;
+    /** The food floor's steps before the trip's work below or its crossing (F-25c4ea); the adapter knows them by these words. */
+    /** The look for animals hurt and unfed in the Overworld, after the hunt (F-25c6k3j). */
+    public static final String HURT_SEEK_FOOD = "Out of food and hurt; look for animals";
+    public static final String FLOOR_THROUGH_HUNT = "Food before going through: hunt an animal in sight";
+    public static final String FLOOR_THROUGH = "Food before going through: look for animals";
+
     /** Short of powder for the eyes wanted, counting rods (two powder each), powder and eyes already made. */
     static boolean rodsShort(StrongholdRunSnapshot s) {
         return 2 * s.blazeRods() + s.blazePowder() + s.eyes() < PEARLS_TARGET;
@@ -250,9 +293,41 @@ public final class StrongholdRunPlanner {
         return s.enderPearls() + s.eyes() >= PEARLS_TARGET || s.pearlHuntStalled();
     }
 
-    /** Ready to go through: the way there, a spare pickaxe, a stone sword or better, and nothing the trip is due. */
+    /**
+     * Ready to go through: the way there, a spare pickaxe (unless its gathering was given up, F-25c6j5), a stone sword or
+     * better, and nothing the trip is due.
+     */
     static boolean prepared(StrongholdRunSnapshot s, Provisions provisions) {
-        return s.portalKnown() && s.pickaxes() >= 2 && s.swordTier() >= 2 && !provisions.due(Objective.NETHER_TRIP);
+        return gate(s, provisions).open();
+    }
+
+    /**
+     * {@link #prepared}'s terms, each as read (F-25c6k3j1): the one computation behind both the gate and its log, so the
+     * line that says which term holds Prepare cannot disagree with the gate it describes.
+     */
+    public record Gate(boolean portal, boolean spare, int pickaxes, boolean spareGivenUp, boolean sword, int swordTier, boolean tripDue) {
+        /** Ready to go through: every term met. */
+        public boolean open() {
+            return portal && spare && sword && !tripDue;
+        }
+
+        /** "gate: portal t, spare f (pickaxes 1, given up f), sword t (tier 2), trip due f". */
+        public String text() {
+            return "gate: portal " + tf(portal) + ", spare " + tf(spare) + " (pickaxes " + pickaxes + ", given up " + tf(spareGivenUp)
+                    + "), sword " + tf(sword) + " (tier " + swordTier + "), trip due " + tf(tripDue);
+        }
+
+        private static String tf(boolean b) {
+            return b ? "t" : "f";
+        }
+    }
+
+    /** {@link #prepared}'s terms for {@code s} and {@code provisions} (F-25c6k3j1). */
+    public static Gate gate(StrongholdRunSnapshot s, Provisions provisions) {
+        Objects.requireNonNull(s);
+        Objects.requireNonNull(provisions);
+        return new Gate(s.portalKnown(), s.pickaxes() >= 2 || provisions.spareGivenUp(), s.pickaxes(), provisions.spareGivenUp(),
+                s.swordTier() >= 2, s.swordTier(), provisions.due(Objective.NETHER_TRIP));
     }
 
     /** What the task at its gate still lacks, each chunk a step, after those already taken as the chance came. */
@@ -263,7 +338,17 @@ public final class StrongholdRunPlanner {
         }
     }
 
-    private static void prepare(StrongholdRunSnapshot s, List<Step> steps) {
+    /** The step that gets the stone for a spare pickaxe, by its why (F-25c6j5). */
+    public static final String SPARE_STONE = "Stone for a spare pickaxe";
+    /** The step that makes a spare pickaxe, by its why. */
+    public static final String SPARE_PICKAXE = "A spare pickaxe";
+
+    /** The spare pickaxe's handle is at hand (F-25c6j5): two sticks held, or planks or a log to make them of. */
+    static boolean spareHandle(StrongholdRunSnapshot s) {
+        return s.sticks() >= 2 || s.planks() >= 2 || s.logs() >= 1;
+    }
+
+    private static void prepare(StrongholdRunSnapshot s, Provisions provisions, List<Step> steps) {
         Stage stage = Stage.PREPARE;
         // Iron in hand goes into what keeps it alive over there first: a sword, a shield, then a helmet and boots.
         int iron = s.ironIngots();
@@ -281,7 +366,17 @@ public final class StrongholdRunPlanner {
         }
         if (s.armorPieces() < 3 && iron >= 4) steps.add(Step.craft("iron_boots", 1, stage, "Iron boots"));
         // Food and blocks for the trip are the Nether trip's own needs in the queue, gathered at this gate.
-        if (s.pickaxes() < 2) steps.add(Step.craft("stone_pickaxe", 1, stage, "A spare pickaxe"));
+        // The spare's stone first when it carries too little (F-25c6j5): the craft alone had no task with none held, and on
+        // earned e40c9 Prepare waited to the run's end. Not once the spare is given up. Not without the handle either:
+        // with no sticks, planks or logs no stone makes the pickaxe, and the gather only dug the ground from under the
+        // way to the portal. The craft then has no task, and the spare's idle clock gives it up.
+        if (s.pickaxes() < 2 && !provisions.spareGivenUp()) {
+            // Nor with no pickaxe at all (F-25c6k3j): no "spare" then, and its stone cannot be mined. The craft comes first, and
+            // Prepare's makings (F-25c6k3j) make the wooden pickaxe its stone is mined with. On #747 merged with #733 the stone's
+            // search with none held took Stripped's every pass after its first log, 20 runs of 20.
+            if (s.pickaxeStone() < 3 && spareHandle(s) && s.pickaxeTier() >= 1) steps.add(Step.of(Action.GATHER_STONE, stage, SPARE_STONE));
+            steps.add(Step.craft("stone_pickaxe", 1, stage, SPARE_PICKAXE));
+        }
         if (s.swordTier() < 2) steps.add(Step.craft("stone_sword", 1, stage, "A sword"));
         // A boat, from wood it carries, for the water on the way to the stronghold: swimming an ocean is slow, and its
         // drowned are deadly (the staged End runs drowned twice mid-ocean). Not a reason to stay: going through does

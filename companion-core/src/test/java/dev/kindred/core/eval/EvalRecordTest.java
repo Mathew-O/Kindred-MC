@@ -33,6 +33,8 @@ class EvalRecordTest {
         record.stuck("Kindred", new EvalRecord.Stuck(193500, -2, 45, 156, 3));
         record.tokens("Kindred", 1200);
         record.tokens("Kindred", 900);
+        record.latched("Kindred", 4800);
+        record.latched("Kindred", 3600);
         String json = record.toJson("abc \"quoted\"", 8675309, 200, true);
         assertTrue(json.contains("\"scenario\": \"starters=Kindred,Sol; goal=nether; edits=on; ticks=200; sprint=on; strategist=off; voice=off; keep=inventory; lessons=on; atlas=on; rescue=on; advice=on\""), json);
         assertTrue(json.contains("\"kind\": \"staged\""), "kept inventories are staged");
@@ -43,6 +45,7 @@ class EvalRecordTest {
                 + "\"stance\": \"PRESS_ON\", \"habits\": \"[]\", \"task\": \"Take cover from skeleton\"}"), json);
         assertTrue(json.contains("\"stuck\": [{\"tick\": 193500, \"x\": -2, \"y\": 45, \"z\": 156, \"attempt\": 3}]"), json);
         assertTrue(json.contains("\"tokens\": 1200"), "the highest total stands");
+        assertTrue(json.contains("\"legLatchedTicks\": 4800"), "the End leg's latched ticks, the highest total (F-25c6k3e)");
         assertEquals(1, record.deaths("Sol"));
         assertEquals(0, record.deaths("Kindred"));
     }
@@ -98,5 +101,22 @@ class EvalRecordTest {
         String json = record.toJson("b", 1, 40, true);
         assertTrue(json.contains("\"bridgeBlocks\": 17"), json);
         assertTrue(json.contains("\"bridgeSeconds\": 6.0"), json);
+    }
+
+    @Test
+    void theFileSaysTheDailyActivityCapSetOrNot() {
+        // E-40c12a: no cap key, the file says the default stands and was not set; nothing read back, nothing listed.
+        String unset = new EvalRecord(EvalScenario.parse("starters=Sol")).toJson("b", 1, 1, true);
+        assertTrue(unset.contains("\"activityCapHours\": null"), unset);
+        assertTrue(unset.contains("\"activityCap\": \"default 2 h, not set\""), unset);
+        assertFalse(unset.contains("activityCapsStoredHours"), unset);
+        // cap=24: the hours asked, said to be the eval's operator policy, and each player's cap as the store held it.
+        var record = new EvalRecord(EvalScenario.parse("starters=Kindred,Sol; cap=24"));
+        record.capsStored(java.util.Map.of("Sol", 86_400_000L, "Kindred", 7_200_000L));
+        String set = record.toJson("b", 1, 1, true);
+        assertTrue(set.contains("\"activityCapHours\": 24"), set);
+        assertTrue(set.contains("\"activityCap\": \"set by the scenario (the eval's operator policy)\""), set);
+        assertTrue(set.contains("\"activityCapsStoredHours\": {\"Kindred\": 2.00, \"Sol\": 24.00}"), "read back as stored, in name order: " + set);
+        assertTrue(set.contains("\"scenario\": \"starters=Kindred,Sol; goal=nether;") && set.contains("; cap=24\""), set);
     }
 }

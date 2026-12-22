@@ -45,7 +45,8 @@
     "HuntCompassDropMixin",
     "HuntCompassVoidMixin",
     "HuntCompassCraftMixin",
-    "ServerSaveTimeMixin"
+    "ServerSaveTimeMixin",
+    "DragonFightBarAccessor"
   ],
   "client": [
     "client.PlayerListEntrySkinMixin",

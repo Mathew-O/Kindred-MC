@@ -57,6 +57,18 @@ public final class Hearing {
         return HeardSound.Bearing.values()[sector];
     }
 
+    /**
+     * The way a sound heard at {@code bearing} lies, as a unit {dx, dz}, for a body facing {@code yawDegrees}: the middle of
+     * its eighth, so no more than the bearing says (E-71f1a). {@link #bearing} of it gives {@code bearing} back.
+     */
+    public static double[] direction(HeardSound.Bearing bearing, float yawDegrees) {
+        double yaw = Math.toRadians(yawDegrees);
+        double angle = Math.toRadians(bearing.ordinal() * 45.0);
+        double ahead = Math.cos(angle), right = Math.sin(angle);
+        // ahead = (-sin yaw, cos yaw), right = (-cos yaw, -sin yaw), as in bearing().
+        return new double[] {-Math.sin(yaw) * ahead - Math.cos(yaw) * right, Math.cos(yaw) * ahead - Math.sin(yaw) * right};
+    }
+
     /** How far a sound {@code distance} blocks off was. */
     public static HeardSound.Band band(double distance) {
         return distance <= NEAR ? HeardSound.Band.NEAR : distance <= MID ? HeardSound.Band.MID : HeardSound.Band.FAR;

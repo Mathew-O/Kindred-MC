@@ -64,18 +64,46 @@ public final class Capabilities {
         }
     }
 
+    /** What eating one of an item gives (F-38f): hunger points, and saturation as the food component states it. */
+    public record Food(int nutrition, float saturation) {
+        public Food {
+            if (nutrition < 0 || saturation < 0) throw new IllegalArgumentException("A food gives nothing negative");
+        }
+    }
+
     private final Map<String, Set<String>> members;
     private final Map<String, Tool> tools;
     private final Map<String, Wood> woods;
     private final Map<String, java.util.List<Recipe>> recipes;
     private final Map<String, java.util.List<Recipe>> uses;
+    private final Map<String, Food> foods;
+    private final Map<String, Integer> fuels;
+    private final Set<String> bosses;
+    private final Set<String> exploders;
 
     private Capabilities(Map<String, Set<String>> tagMembers) {
-        this(tagMembers, Map.of(), java.util.List.of(), java.util.List.of());
+        this(tagMembers, Map.of(), java.util.List.of(), java.util.List.of(), Map.of(), Map.of());
     }
 
     private Capabilities(Map<String, Set<String>> tagMembers, Map<String, Tool> serverTools, java.util.List<Wood> serverWoods,
-                         java.util.List<Recipe> serverRecipes) {
+                         java.util.List<Recipe> serverRecipes, Map<String, Food> serverFoods, Map<String, Integer> serverFuels) {
+        this(tagMembers, serverTools, serverWoods, serverRecipes, serverFoods, serverFuels, Set.of(), Set.of());
+    }
+
+    private Capabilities(Map<String, Set<String>> tagMembers, Map<String, Tool> serverTools, java.util.List<Wood> serverWoods,
+                         java.util.List<Recipe> serverRecipes, Map<String, Food> serverFoods, Map<String, Integer> serverFuels,
+                         Set<String> serverBosses, Set<String> serverExploders) {
+        // Vanilla's bosses always, with the server's #c:bosses beside them; its #kindred:explodes whole when it read one,
+        // else vanilla's written creeper (F-38g).
+        Set<String> allBosses = new java.util.HashSet<>(VanillaIds.bosses());
+        for (String id : serverBosses) allBosses.add(normalize(id));
+        this.bosses = Set.copyOf(allBosses);
+        Set<String> readExploders = new java.util.HashSet<>();
+        for (String id : serverExploders) readExploders.add(normalize(id));
+        this.exploders = readExploders.isEmpty() ? VanillaIds.exploders() : Set.copyOf(readExploders);
+        // The server's foods and fuels whole, as it read them, when it read any; else vanilla's written ones (F-38f).
+        this.foods = serverFoods.isEmpty() ? VanillaIds.foods() : Map.copyOf(serverFoods);
+        this.fuels = serverFuels.isEmpty() ? VanillaIds.fuels() : Map.copyOf(serverFuels);
         Map<String, Set<String>> groups = new HashMap<>();
         for (VanillaIds.Group group : VanillaIds.groups()) {
             Set<String> fromServer = group.exact() ? tagMembers.get(group.tag()) : null;
@@ -145,7 +173,36 @@ public final class Capabilities {
         Objects.requireNonNull(tagMembers, "tagMembers");
         Map<String, Set<String>> copy = new HashMap<>();
         tagMembers.forEach((tag, ids) -> copy.put(tag, Set.copyOf(ids)));
-        return new Capabilities(copy, Map.copyOf(tools), java.util.List.copyOf(woods), java.util.List.copyOf(recipes));
+        return new Capabilities(copy, Map.copyOf(tools), java.util.List.copyOf(woods), java.util.List.copyOf(recipes), Map.of(), Map.of());
+    }
+
+    /**
+     * As above, with the server's foods (each item's default food component) and furnace fuels (burn ticks), as the
+     * adapter read them (F-38f). Either, given, replaces vanilla's written values whole; an empty one keeps them.
+     */
+    public static Capabilities fromServer(Map<String, ? extends Set<String>> tagMembers, Map<String, Tool> tools,
+                                          java.util.List<Wood> woods, java.util.List<Recipe> recipes,
+                                          Map<String, Food> foods, Map<String, Integer> fuels) {
+        Objects.requireNonNull(tagMembers, "tagMembers");
+        Map<String, Set<String>> copy = new HashMap<>();
+        tagMembers.forEach((tag, ids) -> copy.put(tag, Set.copyOf(ids)));
+        return new Capabilities(copy, Map.copyOf(tools), java.util.List.copyOf(woods), java.util.List.copyOf(recipes),
+                Map.copyOf(foods), Map.copyOf(fuels));
+    }
+
+    /**
+     * As above, with the entity types in the server's #c:bosses and #kindred:explodes (F-38g). The bosses are added to
+     * vanilla's written four; the exploders, given, replace vanilla's written creeper whole, and an empty set keeps it.
+     */
+    public static Capabilities fromServer(Map<String, ? extends Set<String>> tagMembers, Map<String, Tool> tools,
+                                          java.util.List<Wood> woods, java.util.List<Recipe> recipes,
+                                          Map<String, Food> foods, Map<String, Integer> fuels,
+                                          Set<String> bosses, Set<String> exploders) {
+        Objects.requireNonNull(tagMembers, "tagMembers");
+        Map<String, Set<String>> copy = new HashMap<>();
+        tagMembers.forEach((tag, ids) -> copy.put(tag, Set.copyOf(ids)));
+        return new Capabilities(copy, Map.copyOf(tools), java.util.List.copyOf(woods), java.util.List.copyOf(recipes),
+                Map.copyOf(foods), Map.copyOf(fuels), Set.copyOf(bosses), Set.copyOf(exploders));
     }
 
     /** The facts in force: the server's once the adapter installed them, else the vanilla ones. */
@@ -217,6 +274,40 @@ public final class Capabilities {
         if (id == null || id.isBlank()) return java.util.List.of();
         return uses.getOrDefault(normalize(id), java.util.List.of());
     }
+
+    /** What eating one of this item gives, if it is a food (F-38f). */
+    public java.util.Optional<Food> food(String id) {
+        if (id == null || id.isBlank()) return java.util.Optional.empty();
+        return java.util.Optional.ofNullable(foods.get(normalize(id)));
+    }
+
+    /** How many ticks one of this item burns in a furnace; 0 for one that is no fuel (F-38f). */
+    public int fuelTicks(String id) {
+        if (id == null || id.isBlank()) return 0;
+        return fuels.getOrDefault(normalize(id), 0);
+    }
+
+    /** Every food these facts hold, by item id. */
+    public Map<String, Food> foods() { return foods; }
+
+    /** Every fuel these facts hold, by item id, with its burn ticks. */
+    public Map<String, Integer> fuels() { return fuels; }
+
+    /** Whether this entity type is a boss, never to be taken on (F-38g); a type with no namespace is read as a vanilla one. */
+    public boolean boss(String type) {
+        return type != null && !type.isBlank() && bosses.contains(normalize(type));
+    }
+
+    /** Whether this entity type blows itself up, as a creeper does (F-38g). */
+    public boolean explodes(String type) {
+        return type != null && !type.isBlank() && exploders.contains(normalize(type));
+    }
+
+    /** Every boss these facts hold, by entity type id. */
+    public Set<String> bosses() { return bosses; }
+
+    /** Every mob these facts hold that blows itself up, by entity type id. */
+    public Set<String> exploders() { return exploders; }
 
     /** An id in its full form: trimmed, lower case, the vanilla namespace added when it has none. */
     public static String normalize(String raw) {

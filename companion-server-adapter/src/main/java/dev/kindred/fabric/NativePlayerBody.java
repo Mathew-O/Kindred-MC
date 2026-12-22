@@ -245,8 +245,24 @@ final class NativePlayerBody implements BodyAdapter {
         return nativePlayer.getWorld() == world && nativePlayer.allowBreak(position, state);
     }
 
+    /** Cells its own breaks and places changed, the last few dozen, until its campaign's memory takes them (F-22c135j1). */
+    private final java.util.ArrayDeque<BlockPos> ownEdits = new java.util.ArrayDeque<>();
+    private static final int OWN_EDITS = 64;
+
+    private void ownEdit(BlockPos position) {
+        if (ownEdits.size() >= OWN_EDITS) ownEdits.removeFirst();
+        ownEdits.addLast(position.toImmutable());
+    }
+
+    /** Each cell its own breaks and places changed since the last call, oldest first, handed over and let go (F-22c135j1). */
+    void drainOwnEdits(java.util.function.Consumer<BlockPos> each) {
+        requireThread();
+        while (!ownEdits.isEmpty()) each.accept(ownEdits.removeFirst());
+    }
+
     private void recordMiningBreak(BlockPos position, BlockState previousState) {
         requireThread();
+        if (player.getWorld().getBlockState(position) != previousState) ownEdit(position);
         if (!current(controls) || miningTarget == null || !miningTarget.equals(position) || miningState != previousState
                 || player.getWorld().getBlockState(position) == previousState
                 || (miningReceipt != null && miningReceipt.attempt() == miningAttempt)) return;
@@ -411,7 +427,7 @@ final class NativePlayerBody implements BodyAdapter {
         } catch (RuntimeException failure) {
             // Only our validated physical state may have reached registration; save/remove it once.
             if (player.server.getPlayerManager().getPlayer(player.getUuid()) == player) {
-                removeOwn();
+                removeOwn("its registration failed");
             } else if (player.getServerWorld().getEntity(player.getUuid()) == player) {
                 player.getServerWorld().removePlayer(player, net.minecraft.entity.Entity.RemovalReason.DISCARDED);
             }
@@ -422,6 +438,11 @@ final class NativePlayerBody implements BodyAdapter {
     }
 
     void disconnect() {
+        disconnect("not said");
+    }
+
+    /** As {@link #disconnect()}, saying why for the line its own removal logs (E-70a3): its runtime stopping, or a detach. */
+    void disconnect(String why) {
         requireThread();
         earshot.clear(); // E-71f: nothing heard before it left is read after.
         if (arbiter != null && controls != null) arbiter.cancel(controls);
@@ -429,7 +450,7 @@ final class NativePlayerBody implements BodyAdapter {
         controls = null;
         if (connected && player.server.getPlayerManager().getPlayer(player.getUuid()) == player) {
             writeNativePlayerFile();
-            removeOwn(); // Physical state is already in the native player file.
+            removeOwn(why); // Physical state is already in the native player file.
         }
         connected = false;
         if (connection != null) connection.open = false;
@@ -1580,6 +1601,7 @@ final class NativePlayerBody implements BodyAdapter {
             } finally {
                 player.setSneaking(sneak);
             }
+            ownEdit(placedPos);
         });
     }
 
@@ -2747,6 +2769,19 @@ final class NativePlayerBody implements BodyAdapter {
                 + (hit.getType() == HitResult.Type.BLOCK ? world.getBlockState(hit.getBlockPos()) + " at " + hit.getBlockPos().toShortString() : "nothing");
     }
 
+    /**
+     * The first block the eyes' line to {@code target}'s middle meets, or null when it meets {@code target} itself or nothing:
+     * what stands in the way of seeing it, as {@link #miningRefusal} names it (F-25c4di1k).
+     */
+    BlockPos firstOnLine(BlockPos target) {
+        requireThread();
+        ServerWorld world = player.getServerWorld();
+        if (!world.isChunkLoaded(target)) return null;
+        BlockHitResult hit = world.raycast(new RaycastContext(player.getEyePos(), Vec3d.ofCenter(target), RaycastContext.ShapeType.OUTLINE,
+                RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == HitResult.Type.BLOCK && !hit.getBlockPos().equals(target) ? hit.getBlockPos().toImmutable() : null;
+    }
+
     private boolean canMine(BlockPos target) {
         ServerWorld world = player.getServerWorld();
         if (!world.isChunkLoaded(target) || !world.getWorldBorder().contains(target)
@@ -3137,7 +3172,13 @@ final class NativePlayerBody implements BodyAdapter {
     /** The body taking itself off the player list: its own removal, not one to report. */
     private boolean removingOwn;
 
-    private void removeOwn() {
+    /**
+     * Its own leaving of the player list, logged once with why and the frames that called it (E-70a3): on train 19 a night
+     * test's body left the list a moment after taking its bed up, while its runtime ran on, and the line E-70a's diagnostic
+     * writes for any other removal was not there. Nothing else changes here.
+     */
+    private void removeOwn(String why) {
+        KindredMod.LOGGER.info("{}: leaves the player list by its own body ({}), from {}", identity.displayName(), why, callers());
         removingOwn = true;
         try {
             player.server.getPlayerManager().remove(player);
