@@ -4,7 +4,7 @@ Date: 2026-12-22
 Agent / branch: Claude, LOOPS / `claude/pit-still-1222`, from F-25c4di1h's head `1f4f78e0` (PR #750), at the lead's word
 Build: the criteria are committed first, before any run
 Design parent: F-25c4di1h (its gate's two live causes)
-Status: in progress: criteria committed; no runs yet.
+Status: stopped short of the bar; for the lead's ruling (main ×10 done; the branch's trials do not meet the bar).
 
 ## Why
 
@@ -54,4 +54,30 @@ F-25c4di1j. Night deaths go to the e40c11 death classification for a different a
 
 ## Results
 
-None yet.
+### Main with F-25c4di1h (`1b05d972`, the fixture only) ×10
+
+| Test | Fails | Reading |
+| --- | --- | --- |
+| Snow layer | 10 of 10 | Shown |
+| Fern | 10 of 10 | Shown |
+| Still moving | 2 of 10 | **Not shown** (under 7), so it goes back to the lead, as the criteria say. Not restaged. |
+| F-25c4di1h's plain case | 0 of 10 (passes) | Unchanged |
+
+No run was a staging failure.
+
+### The branch's change, trials before any count (×4: 2 at the first try, 2 after a fix)
+
+- **Snow, 0 of 4.** Clearing the snow layer in its own cell is refused: "No owned tool can harvest minecraft:snow". That
+  holds even when the break does not ask to collect (the fix tried in the second pair). The break action refuses a block
+  a hand cannot harvest, and changing that rule is outside this slice. The pit is then given up at once, as F-25c4di1h's
+  rule says, and it dies as main does.
+- **Fern, 0 of 4.** The fern is cleared and the pit dug three down, but it dies in it, not capped, 234 to 243 ticks after
+  beginning. At the cap step all three mobs were within 8 and the pit gave way to the fight. Under the cover the night's
+  dig-in did not run first (its plan was "wait for daylight" from the scene's start), so the pit began from the surface,
+  a step deeper than the plain case's start on its stair. With the clear, it takes longer, and the zombies reach the rim
+  before the cap.
+- **Still moving, 1 of 4.** It stops in its cell ("Hole up: stop in its cell"), begins, and in 3 of 4 dies in the pit,
+  not capped. Main with F-25c4di1h passed this case 8 of 10.
+- **F-25c4di1h's plain case:** 4 of 4 pass.
+
+The counts were not run: the trials are far from 19 of 20. The work is at `claude/pit-still-1222` for audit.

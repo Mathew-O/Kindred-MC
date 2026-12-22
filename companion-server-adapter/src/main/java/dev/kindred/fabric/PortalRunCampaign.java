@@ -875,7 +875,7 @@ final class PortalRunCampaign {
         bedTaskEnded(task, completed);
         // A dig in its pit in the open that did not go: the pit given up at once, not stood in open (F-25c4di1h, the lead's
         // ruling). In the gate one dig was refused "Nothing solid to break" and it stood in its open pit 388 ticks until shot.
-        if (task != null && !completed && task.label().startsWith(PIT_DIG) && pitTop != null) {
+        if (task != null && !completed && (task.label().startsWith(PIT_DIG) || task.label().startsWith(PIT_COVER)) && pitTop != null) {
             KindredMod.LOGGER.info("F-25c4di1h: {} gives up its pit at {}: its dig refused ({}), after {} ticks (tick {})", pitWho,
                     pitTop.toShortString(), why == null || why.isEmpty() ? "no reason given" : why, tick - pitSince, tick);
             pitTop = null;
@@ -11828,7 +11828,20 @@ final class PortalRunCampaign {
             }
         }
         if (pitTop == null) {
-            if (!pitWanted(player)) return Optional.empty();
+            if (!pitWanted(player)) {
+                pitSettleTries = 0;
+                return Optional.empty();
+            }
+            // Only once standing still in its own cell (F-25c4di1i): begun while still moving, it left its column within 5 to 40
+            // ticks, 6 of 8 pits in F-25c4di1h's gate. Still moving, it stops first, a step to its cell's middle, then begins.
+            if (!settledInCell(player)) {
+                if (pitSettleTries++ < PIT_SETTLE_TRIES) {
+                    return Optional.of(new Task("native_goto", Map.of("x", String.valueOf(feet.getX()), "y", String.valueOf(feet.getY()),
+                            "z", String.valueOf(feet.getZ()), "range", "0", "centre_within", "0.15"), PIT_SETTLE));
+                }
+                return Optional.empty();
+            }
+            pitSettleTries = 0;
             pitTop = feet.toImmutable();
             pitSince = lastTick;
             pitSeen = lastTick;
@@ -11850,6 +11863,13 @@ final class PortalRunCampaign {
         if (intruded || depth < 2 && onFootInReach(player) != null) return Optional.empty();
         if (depth < PIT_DEPTH) {
             BlockPos below = feet.down();
+            // Ground cover in its own cell first, by hand (F-25c4di1i): a snow layer or a fern there hid the block under it, and
+            // the dig was refused for sight at once, 2 of 8 pits in F-25c4di1h's gate.
+            if (depth == 0 && groundCover(world, feet)) {
+                // Not collected: a hand harvests nothing from a snow layer, and asked to, the break was refused "No owned tool".
+                return Optional.of(new Task("native_break", coords(feet, Map.of()),
+                        PIT_COVER + Registries.BLOCK.getId(world.getBlockState(feet).getBlock()).getPath() + " at " + feet.toShortString()));
+            }
             // Its last dig done and not yet dropped into it: no dig of a cell already open (in the gate one was dug twice and
             // refused "Nothing solid to break").
             if (!player.isOnGround()) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Hole up: down into its pit"));
@@ -11894,6 +11914,27 @@ final class PortalRunCampaign {
 
     /** A dig of its pit in the open; its label's start. */
     static final String PIT_DIG = "Hole up: dig down at ";
+    /** The ground cover in its own cell cleared before the pit's first dig; its label's start (F-25c4di1i). */
+    static final String PIT_COVER = "Hole up: clear the ";
+    /** The step to its cell's middle before a pit is begun, and how many a time it is given (F-25c4di1i). */
+    static final String PIT_SETTLE = "Hole up: stop in its cell";
+    static final int PIT_SETTLE_TRIES = 3;
+    private int pitSettleTries;
+
+    /** Standing still in its own cell: on the ground, barely moving, its middle within 0.2 of its cell's (F-25c4di1i). */
+    private static boolean settledInCell(ServerPlayerEntity player) {
+        if (!player.isOnGround()) return false;
+        var v = player.getVelocity();
+        BlockPos feet = player.getBlockPos();
+        return Math.hypot(v.x, v.z) < 0.03 && Math.abs(player.getX() - (feet.getX() + 0.5)) <= 0.2 && Math.abs(player.getZ() - (feet.getZ() + 0.5)) <= 0.2;
+    }
+
+    /** Ground cover in {@code cell}: something a hand breaks at once that blocks no movement (a snow layer, a fern, grass). */
+    private static boolean groundCover(ServerWorld world, BlockPos cell) {
+        var state = world.getBlockState(cell);
+        return !state.isAir() && state.getFluidState().isEmpty() && state.isReplaceable() && state.getHardness(world, cell) >= 0
+                && state.getHardness(world, cell) < 0.2f;
+    }
 
     /** Dirt of a kind a hand digs quickly and that gives a block to cap with, with nothing in the way of digging it. */
     private boolean pitDiggable(ServerPlayerEntity player, BlockPos cell) {
