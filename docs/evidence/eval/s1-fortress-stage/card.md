@@ -10,14 +10,14 @@ E-40's exit criteria, which need whole games. The tool is E-40s (`run.py --stop-
 
 | | |
 | --- | --- |
-| Worlds made on | main at train 59's merge, one jar, its sha256 in every world's record |
+| Worlds made on | main `2fc0e7527230b44bd30b1bcd34e0aea9b7c8052c` (train 59's merge, e40c13's build and jar, run 51159588607), its sha256 in every world's record |
 | Runs made only to collect worlds | 20 seeds. Each stops at the sighting, or at 216,000 ticks (three game hours). At low priority on the runners |
 | The twenty seeds | the repository's [`tools/eval/seeds-20.txt`](../../../../tools/eval/seeds-20.txt): 8675309, 20261030, 31102026, 101, 202, 303, 404, 505, 606, 707, 1166122638, 891567637, 1908023170, 1394473968, 1530142077, 779795571, 292680596, 126202224, 121616477, 848677377 |
 | **The top-up, decided now** | if the twenty give fewer than 8 worlds, these ten are tried as well, all of them: 1333630841, 2132593889, 1194527768, 900450975, 389865463, 1063660854, 1585419199, 148141289, 420110864, 1920744377 (rolled for this card with Python's `secrets.randbelow`, 2026-12-22). The number of worlds alone decides it, before any world is played |
 | Reserved gate seeds | none is among the thirty |
 | A world is saved | 5 seconds after the seed's first "sees a fortress" line, **whatever is going on**: no waiting for a quiet moment. One world a seed, or none if none is seen in the three game hours |
 | Worlds expected | about 8 from the twenty. In e40c12r 4 of 10 seeds saw a fortress, first at 53, 61, 131 and 171 game minutes, so all inside the limit. At that rate twenty seeds give 8 or more worlds 58 times in 100, and thirty 96 times |
-| Played on | first the build that made them. A second build later plays the same worlds (`--other-build`), **chosen for one named change**: that build plus the change and nothing else, not whatever has landed since, or a win would not say what helped |
+| Played on | first the build that made them. A second build later plays the same worlds (`--other-build`), **chosen for one named change**: that build plus the change and nothing else, not whatever has landed since, or a win would not say what helped. **The second build (the lead, 2026-12-22): that commit with #849, F-25c6n8, the walk along a fortress for blazes.** #849 also holds #846, which changes nothing a player does: it records where the eyes were at a pick, for a test's judge, and no decision reads it |
 | Runs a world | 2 |
 | Length | 9,600 ticks each (8 game minutes). The longest visit that knew of a fortress in e40c12 was about 7,700 |
 | Scenario | `goal=dragon; cap=24` with those ticks; no key |
