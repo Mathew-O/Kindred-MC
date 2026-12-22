@@ -4967,10 +4967,29 @@ final class PortalRunCampaign {
                     return Optional.of(go(clear.get(), 0.3, false, "Dig out of the wall: out from under the falling " + block + " to " + clear.get().toShortString()));
                 }
             }
+            // In deep water, the wall beside its own cell, not in it: the break under water and afloat is far slower than
+            // suffocation, so a step to the middle of its own cell clears its eyes of it (F-25c4ed). The falling column's way
+            // out above stands; a wall in its own cell still takes the break.
+            BlockPos own = player.getBlockPos();
+            boolean ownCell = cell.getX() == own.getX() && cell.getZ() == own.getZ();
+            if (dev.kindred.core.survival.WallEscape.stepToMiddle(PlayerRuntime.inDeepWater(player), ownCell, fallingColumn(world, cell))) {
+                String block = net.minecraft.registry.Registries.BLOCK.getId(world.getBlockState(cell).getBlock()).getPath();
+                if (!own.equals(wallStepSaidAt)) {
+                    wallStepSaidAt = own;
+                    KindredMod.LOGGER.info("{} F-25c4ed: steps to the middle of its cell out of the wall beside it ({} at {}), at {}",
+                            player.getName().getString(), block, cell.toShortString(), own.toShortString());
+                }
+                return Optional.of(new Task("native_goto", coords(own, Map.of("range", "0", "partial", "false",
+                        "centre_within", String.valueOf(EYES_CLEAR_WITHIN))), "Dig out of the wall: to the middle of its cell, clear of the "
+                        + block + " beside it"));
+            }
             return Optional.of(clearAt(cell, "Dig out of the wall at " + cell.toShortString()));
         }
         return Optional.empty();
     }
+
+    /** Where it last said it stepped to its cell's middle out of a wall beside it under water (F-25c4ed): once a stay. */
+    private BlockPos wallStepSaidAt;
 
     /** A falling block with more over it, at rest on it or on its way down onto it: a column that digging brings down. */
     private static boolean fallingColumn(net.minecraft.server.world.ServerWorld world, BlockPos cell) {
@@ -11998,7 +12017,16 @@ final class PortalRunCampaign {
         // and every other step stopped for the mob attacking it, through eight stuck spells (F-25c4cb).
         // So do the steps of filling its bucket from the water over its head, which close the water out again; and closing
         // it, whatever its breath: that is what stops the water coming in (F-35g).
-        if (running != null && !surfacing(running) && PlayerRuntime.inDeepWater(player)
+        // Inside a wall, its dig-out is the way to air, not a task that keeps it from it: suffocation comes long before the
+        // air runs out. Stopped here, in gate scene e40a15-dbf4e5c-8675309-echo-87839 it went "Dig out of the wall ...
+        // CANCELLED: In deep water; up for air first", then "in deep water with no way out it can reach", and suffocated
+        // (main's own death, ticks 615 to 758, y -52) (F-25c4ed).
+        boolean digOutInWater = running != null && player.isInsideWall() && running.label().startsWith("Dig out of") && PlayerRuntime.inDeepWater(player);
+        if (digOutInWater) {
+            KindredMod.LOGGER.info("{} F-25c4ed: inside a wall in deep water, digging out before air (skipped: stopFor) - {}",
+                    player.getName().getString(), running.label());
+        }
+        if (running != null && !digOutInWater && !surfacing(running) && PlayerRuntime.inDeepWater(player)
                 && (player.getAir() < player.getMaxAir() * 2 / 3 && !running.label().startsWith(OVERHEAD + ": reseal ")
                         || !running.skill().equals("native_goto") && !climbingOut(running) && !gathering(running) && !fillingBucket(running)
                                 && !"native_fight".equals(running.skill()) && !overheadStep(running))) {
