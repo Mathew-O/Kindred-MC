@@ -117,3 +117,33 @@ Food held = the count in the food-floor line nearest the spell start (`food floo
 * Hunger is logged rarely; values are often tens of game minutes old.
 * "Animal in sight" is only what the player's own lines say; the `Out of food` HUNT's failed look and any sighting not acted on leave no line.
 
+
+## Correction (2026-12-22, after a code read on main a0b247e4)
+
+**The first reading was wrong.** CENSUS 2 first reported the food steps as the biggest lever on current main ("food below
+ground"), because HUNT/SEEK_FOOD appear in 44 of 51 spells. They are **co-listed, not gates**:
+- "Food before going through" (`FLOOR_THROUGH_HUNT`, `FLOOR_THROUGH`) is the F-25c4ea food floor, added in
+  `StrongholdRunPlanner.plan` (lines 237–240 on a0b247e4) whenever edible food is below `FOOD_FLOOR` (3) in Prepare or the
+  Nether. It is independent of the NETHER_TRIP give-up, which is why it stays listed after the give-up fires.
+- "Out of food; hunt an animal in sight" (lines 207–208) is likewise independent of the give-up.
+- Neither is a term of `prepared()` (line 300): `portalKnown && (pickaxes >= 2 || spareGivenUp) && swordTier >= 2 &&
+  !due(NETHER_TRIP)`. That function is what holds the stage in Prepare.
+
+So the latch is held by `prepared()`: the spare pickaxe (in 47 spells), the sword (in 28), `due(NETHER_TRIP)` before its
+give-up, or `portalKnown`. The food-floor finding (40 of 44 spells with no animal in sight, mostly "not offered") says
+what the player did not do meanwhile, not what latched it. The minutes by step above stand as counts of what each spell
+listed. The "single change" reading now points at the spare pickaxe and sword, which #733 (F-25c6j5) and #747
+(F-25c6k3j) address on current main, after this batch's build.
+
+**The 3 food-only spells** (20261030 Echo, ticks 81760, 171020, 194920; 37.8 min), from the consoles:
+- **The portal was known.** Echo said "The team's Nether portal is lit" at 05:49:27, before the first of them (06:04).
+  Its WAITING lines carry a site (-76, -54, -148).
+- **Its step list is cut short.** At 97a9e8f, `plan` returns right after HUNT "Out of food" when `starving` (hurt, no
+  edible food, food level below `STARVING_BELOW`; line 204 there: `if (starving) return steps;`). So the gate steps
+  were never listed. Echo was hurt and unfed (health 5.6 to 8.5 and food 3 to 5 in its fight lines before them).
+- Its spell just before (tick 77432) listed CRAFT "A spare pickaxe", so the spare pickaxe is the likely gate. The
+  consoles cannot show which of `prepared()`'s terms was false during these three.
+- On main a0b247e4 the starving branch adds SEEK_FOOD (`HURT_SEEK_FOOD`, F-25c6k3j) before the same early return, so
+  the list is still cut short there.
+
+The next census (e40c12) names the false term of `prepared()` behind each spell directly.
