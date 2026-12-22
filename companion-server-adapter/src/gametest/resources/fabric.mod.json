@@ -355,7 +355,8 @@
       "dev.kindred.fabric.NativeCoverBlazeCloseGameTests",
       "dev.kindred.fabric.NativeWallInWaterGameTests",
       "dev.kindred.fabric.NativeBlazePointBlankGameTests",
-      "dev.kindred.fabric.NativeFailurePageGameTests"
+      "dev.kindred.fabric.NativeFailurePageGameTests",
+      "dev.kindred.fabric.NativeUnexpectedTaskGameTests"
     ]
   },
   "depends": {
