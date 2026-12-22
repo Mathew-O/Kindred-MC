@@ -4,7 +4,7 @@ Date: 2026-12-22
 Agent / branch: Claude, LOOPS / `claude/bed-cover-1222`, from main (`f2d3b442`; first stacked on F-25c4di1h's #750 at `ec1ab212`, moved at the lead's word), at the lead's word
 Build: the criteria are committed first, before any run
 Design parent: F-25c4di1 (its bed's room: F-25c4di1c, F-25c4di1d, F-25c4di1g)
-Status: in progress: main ×10 done (10 of 10 fail each); the branch ×20 running.
+Status: in progress: main ×10 10 of 10 fail each; the branch ×20 at `07d745b9` 20 of 20 each; co-measures and the gate to run.
 
 ## Found
 
@@ -82,3 +82,13 @@ is not replaceable (its settings: `solid()`, `noCollision()`, strength 0.2), unl
 very block the census found was excluded. Fixed to "no collision, no fluid, hardness at most 0.2", then `clearableNow`.
 In 2 trials both pass: the vein is cleared and the bed is down in 114 and 115 ticks, the lichen in 78 and 80. The ×20 runs
 again from the fixed head, with the criteria unchanged.
+
+### The branch at `07d745b9` ×20 (counted): 20 of 20 each
+
+| Test | Passes | Bed down after (ticks) |
+| --- | --- | --- |
+| Sculk vein | 20 of 20 | 76 to 115 |
+| Glow lichen | 20 of 20 | 76 to 111 |
+
+Each run says "F-25c4di1k: … clears the <cover> on the line to its bed's room" once, then the room's cell is dug and the
+bed goes down.
