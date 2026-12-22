@@ -2253,6 +2253,9 @@ final class PlayerRuntime {
                 // hardest-hitting thing in the hotbar. The state's "weapon" is the hand as it is before that draw: in
                 // NativeBackOffFlipGameTests, food staged in hand read as a fight swinging food (F-25c4dt, not a bug).
                 // Said last, so readers of "fight starts with <mob>: health …" read the line as before.
+                KindredMod.LOGGER.info("F-25c6y diag: {} fight starts at tick {} holding {} (cooldown {})", entry.data.displayName(), server.getTicks(),
+                        entry.nativeBody.entity() == null ? "-" : Registries.ITEM.getId(entry.nativeBody.entity().getMainHandStack().getItem()).getPath(),
+                        entry.nativeBody.entity() == null ? "-" : String.format("%.2f", entry.nativeBody.entity().getAttackCooldownProgress(0.5f)));
                 KindredMod.LOGGER.info("{} fight starts with {}: {}; drawing {}", entry.data.displayName(),
                         fought == null ? "an unseen target" : Registries.ENTITY_TYPE.getId(fought.getType()).getPath(), fightState(entry.nativeBody.entity()),
                         drawing(entry.nativeBody.entity(), Integer.parseInt(arguments.getOrDefault("slot", "-1"))));
@@ -8323,6 +8326,16 @@ final class PlayerRuntime {
             }
         }
 
+        // F-25c6y DIAG (log only, never merged): every main-hand change, by tick, with the cooldown and the running skill.
+        if (entry.nativeBody != null && entry.nativeBody.connected()) {
+            var diagPlayer = entry.nativeBody.entity();
+            String diagNow = Registries.ITEM.getId(diagPlayer.getMainHandStack().getItem()).getPath();
+            if (!diagNow.equals(entry.diagHand)) {
+                KindredMod.LOGGER.info("F-25c6y diag: {} hand {} -> {} at tick {} (cooldown {}, running {})", entry.data.displayName(),
+                        entry.diagHand, diagNow, server.getTicks(), String.format("%.2f", diagPlayer.getAttackCooldownProgress(0.5f)), entry.skillId);
+                entry.diagHand = diagNow;
+            }
+        }
         // Bounded danger observation while busy: interrupt through SkillRunner/ActionArbiter cancellation barrier
         // A goal task never keeps the player busy while a mob it could fight is attacking it.
         String campaignStop = usable && busy && entry.campaign != null && entry.activeCampaignTask != null
@@ -20676,6 +20689,7 @@ final class PlayerRuntime {
         private int walksFailed;
         /** When its last fight broke off or lost its target, for a hunter that must make its own way to a runner (M-02a). */
         private long fightStalledAt = Long.MIN_VALUE / 2;
+        private String diagHand = "";
         /** Whether its last look found a meal held back by a mob that can get at it (F-25c4dh4's line, once a spell). */
         private boolean mealHeldBack;
         /** When a walk last failed, and where and when a hunter last saw a runner (M-02a). */
