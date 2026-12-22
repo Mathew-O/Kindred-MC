@@ -1,8 +1,8 @@
-# Throwaway (MODES, MODES): NativeFoodStockGameTests. Never merged.
-name: MODES slices A and B on the fix
+# Throwaway (MODES, MODES): blaze walk-stop. Never merged.
+name: MODES blaze walk-stop, three classes
 on:
   push:
-    branches: [claude/movement-1222-food-reps-i]
+    branches: [claude/movement-1222-food-reps-j]
 permissions:
   contents: read
 jobs:
@@ -13,14 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: a, part: 1, n: 5, classes: "NativeFoodStockGameTests NativeHungryCrossingGameTests", sha: 481320001fa142053f2ccc617095f74cf00743ff}
-          - {side: a, part: 2, n: 5, classes: "NativeFoodStockGameTests NativeHungryCrossingGameTests", sha: 481320001fa142053f2ccc617095f74cf00743ff}
-          - {side: a, part: 3, n: 5, classes: "NativeFoodStockGameTests NativeHungryCrossingGameTests", sha: 481320001fa142053f2ccc617095f74cf00743ff}
-          - {side: a, part: 4, n: 5, classes: "NativeFoodStockGameTests NativeHungryCrossingGameTests", sha: 481320001fa142053f2ccc617095f74cf00743ff}
-          - {side: b, part: 1, n: 5, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests NativeHungryCrossingGameTests", sha: f7cf6235dcd1426309b4b4c5be7e30f8450fb3e3}
-          - {side: b, part: 2, n: 5, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests NativeHungryCrossingGameTests", sha: f7cf6235dcd1426309b4b4c5be7e30f8450fb3e3}
-          - {side: b, part: 3, n: 5, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests NativeHungryCrossingGameTests", sha: f7cf6235dcd1426309b4b4c5be7e30f8450fb3e3}
-          - {side: b, part: 4, n: 5, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests NativeHungryCrossingGameTests", sha: f7cf6235dcd1426309b4b4c5be7e30f8450fb3e3}
+          - {side: main, part: 1, n: 5, classes: "NativeBlazePointBlankGameTests NativeBlazeWithdrawGameTests NativeEdgeFightAirborneGameTests", sha: 75c5dc81082c831b53195591b2401777a1e33093}
+          - {side: main, part: 2, n: 5, classes: "NativeBlazePointBlankGameTests NativeBlazeWithdrawGameTests NativeEdgeFightAirborneGameTests", sha: 75c5dc81082c831b53195591b2401777a1e33093}
+          - {side: main, part: 3, n: 5, classes: "NativeBlazePointBlankGameTests NativeBlazeWithdrawGameTests NativeEdgeFightAirborneGameTests", sha: 75c5dc81082c831b53195591b2401777a1e33093}
+          - {side: main, part: 4, n: 5, classes: "NativeBlazePointBlankGameTests NativeBlazeWithdrawGameTests NativeEdgeFightAirborneGameTests", sha: 75c5dc81082c831b53195591b2401777a1e33093}
+          - {side: branch, part: 1, n: 5, classes: "NativeBlazePointBlankGameTests NativeBlazeWithdrawGameTests NativeEdgeFightAirborneGameTests", sha: f2a8f2b6721271119f5326397f2446b0e93242e7}
+          - {side: branch, part: 2, n: 5, classes: "NativeBlazePointBlankGameTests NativeBlazeWithdrawGameTests NativeEdgeFightAirborneGameTests", sha: f2a8f2b6721271119f5326397f2446b0e93242e7}
+          - {side: branch, part: 3, n: 5, classes: "NativeBlazePointBlankGameTests NativeBlazeWithdrawGameTests NativeEdgeFightAirborneGameTests", sha: f2a8f2b6721271119f5326397f2446b0e93242e7}
+          - {side: branch, part: 4, n: 5, classes: "NativeBlazePointBlankGameTests NativeBlazeWithdrawGameTests NativeEdgeFightAirborneGameTests", sha: f2a8f2b6721271119f5326397f2446b0e93242e7}
     steps:
       - uses: actions/checkout@v4
         with:
