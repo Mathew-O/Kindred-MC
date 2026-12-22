@@ -48,7 +48,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class NativeBlazeHurtGameTests implements FabricGameTest {
     static final int HURT = 5, FOOD = 16, OFF = 10, WATCH = 600, MAX_BREAKS = 5;
     /** The hall round the stand: this far west, east, north and south, and up to its roof. */
-    private static final int WEST = 10, EAST = 16, SIDE = 9, ROOF = 9;
+    static final int WEST = 10, EAST = 16, SIDE = 9, ROOF = 9;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHurt", tickLimit = 3400)
     public void badlyHurtByABlazeItIsNotSentBackIntoTheFightAgainAndAgain(TestContext context) {
@@ -105,6 +105,10 @@ public final class NativeBlazeHurtGameTests implements FabricGameTest {
                     ServerWorld nether = player.getServerWorld();
                     context.assertTrue(player.getBlockPos().isWithinDistance(p[0], 4), "Came out in the hall: at " + player.getBlockPos() + ", the hall at " + p[0]);
                     hall(nether, p[0], true);
+                    // The hall staged bare: what its building knocked loose (a crimson root, a warped fungus off the netherrack
+                    // it replaced) is not part of the scene. Picked up there, such a drop staged F-25c6i3g's refusal by chance;
+                    // that is staged on purpose in NativeCoverStaleGameTests. Cleared only with F-25c6i3g's fix, never alone.
+                    clearDrops(nether, p[0]);
                     player.refreshPositionAndAngles(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5, -90, 0);
                     player.fallDistance = 0;
                     player.setHealth(health);
@@ -155,7 +159,7 @@ public final class NativeBlazeHurtGameTests implements FabricGameTest {
      * to its roof, from {@value #WEST} west to {@value #EAST} east and {@value #SIDE} either side, sealed in bedrock one
      * round. With {@code build} false the chunks are let go.
      */
-    private static void hall(ServerWorld world, BlockPos p, boolean build) {
+    static void hall(ServerWorld world, BlockPos p, boolean build) {
         for (int cx = (p.getX() - WEST - 1) >> 4; cx <= (p.getX() + EAST + 1) >> 4; cx++)
             for (int cz = (p.getZ() - SIDE - 1) >> 4; cz <= (p.getZ() + SIDE + 1) >> 4; cz++) world.setChunkForced(cx, cz, build);
         if (!build) return;
@@ -166,6 +170,12 @@ public final class NativeBlazeHurtGameTests implements FabricGameTest {
             else if (dy < 0) state = Blocks.NETHER_BRICKS.getDefaultState();
             world.setBlockState(at, state);
         }
+    }
+
+    /** Item drops lying in the hall round {@code p} (STAGED), discarded: the hall is staged bare. */
+    static void clearDrops(ServerWorld world, BlockPos p) {
+        var box = new net.minecraft.util.math.Box(p.add(-WEST - 1, -4, -SIDE - 1).toCenterPos(), p.add(EAST + 1, ROOF + 1, SIDE + 1).toCenterPos()).expand(1);
+        world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, box, e -> true).forEach(net.minecraft.entity.Entity::discard);
     }
 
     /** The player's fight, goal, rescue and death lines and the stuck spells, as logged. */

@@ -50,10 +50,10 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
         int[] ticks = new int[1];
         StringBuilder trace = new StringBuilder();
         context.createTimedTaskRunner()
-                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> check(context, f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Stripped"))
                 .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> check(context, f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     scene(context, f, origin);
                     var inventory = f.player().getInventory();
@@ -64,13 +64,13 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
                     inventory.setStack(3, new ItemStack(Items.GRAVEL, 3));
                     inventory.setStack(4, new ItemStack(Items.BREAD, 16));
                 })
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
-                .createAndAdd(() -> context.assertTrue(pickaxes(f.player()) == 0 && swordTier(f.player()) == 0, "No tool to begin with"))
-                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> check(context, f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
+                .createAndAdd(() -> check(context, pickaxes(f.player()) == 0 && swordTier(f.player()) == 0, "No tool to begin with"))
+                .createAndAdd(() -> check(context, f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
-                    context.assertTrue(player != null, "Its body still there: " + trace);
+                    check(context, player != null, "Its body still there: " + trace);
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (ticks[0]++ % 400 == 0) {
                         trace.append(ticks[0] - 1).append(": ").append(player.getBlockPos().subtract(origin[0]).toShortString()).append(' ')
@@ -78,13 +78,13 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
                     }
                     if (countsAt[0] < 0 && pickaxes(player) >= 2 && swordTier(player) >= 2) countsAt[0] = ticks[0];
                     boolean crossing = player.getServerWorld().getRegistryKey() == World.NETHER || progress.startsWith("End: Nether");
-                    context.assertTrue(countsAt[0] >= 0 && crossing,
+                    check(context, countsAt[0] >= 0 && crossing,
                             "Prepare's counts of its own make (" + pickaxes(player) + " pickaxes of 2, sword tier " + swordTier(player)
                                     + " of 2" + (countsAt[0] < 0 ? "" : ", reached at " + countsAt[0]) + "), then on to the crossing: " + progress
                                     + "; trace " + trace);
                 })
                 .createAndAdd(() -> f.runtime.stop())
-                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> check(context, f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
 
@@ -103,10 +103,10 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
         int[] ticks = new int[1];
         StringBuilder trace = new StringBuilder();
         context.createTimedTaskRunner()
-                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> check(context, f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Tableless"))
                 .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> check(context, f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     scene(context, f, origin);
                     var inventory = f.player().getInventory();
@@ -126,24 +126,24 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
                     inventory.setStack(12, new ItemStack(Items.BEEF, 1));
                     f.player().equipStack(net.minecraft.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
                 })
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
-                .createAndAdd(() -> context.assertTrue(pickaxes(f.player()) == 0 && tables(context, origin[0]) == 0, "No pickaxe and no table to begin with"))
-                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> check(context, f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
+                .createAndAdd(() -> check(context, pickaxes(f.player()) == 0 && tables(context, origin[0]) == 0, "No pickaxe and no table to begin with"))
+                .createAndAdd(() -> check(context, f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
-                    context.assertTrue(player != null, "Its body still there: " + trace);
+                    check(context, player != null, "Its body still there: " + trace);
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (ticks[0]++ % 200 == 0) {
                         trace.append(ticks[0] - 1).append(": ").append(player.getBlockPos().subtract(origin[0]).toShortString()).append(' ')
                                 .append(progress).append(" [picks ").append(pickaxes(player)).append(", tables ").append(tables(context, origin[0])).append("]; ");
                     }
-                    context.assertTrue(tables(context, origin[0]) >= 1 && pickaxes(player) >= 2,
+                    check(context, tables(context, origin[0]) >= 1 && pickaxes(player) >= 2,
                             "A table placed (" + tables(context, origin[0]) + ") and Prepare's two pickaxes of its own make (" + pickaxes(player)
                                     + "): " + progress + "; trace " + trace);
                 })
                 .createAndAdd(() -> f.runtime.stop())
-                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> check(context, f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
 
@@ -164,10 +164,10 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
         int[] ticks = new int[1];
         StringBuilder trace = new StringBuilder();
         context.createTimedTaskRunner()
-                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> check(context, f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Ironbound"))
                 .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> check(context, f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     scene(context, f, origin);
                     var inventory = f.player().getInventory();
@@ -179,27 +179,188 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
                     inventory.setStack(4, new ItemStack(Items.COBBLESTONE, 64));
                     inventory.setStack(5, new ItemStack(Items.BREAD, 3));
                 })
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
-                .createAndAdd(() -> context.assertTrue(swordTier(f.player()) == 2 && f.player().getInventory().count(Items.IRON_INGOT) == 2, "A stone sword and two ingots to begin with"))
-                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> check(context, f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
+                .createAndAdd(() -> check(context, swordTier(f.player()) == 2 && f.player().getInventory().count(Items.IRON_INGOT) == 2, "A stone sword and two ingots to begin with"))
+                .createAndAdd(() -> check(context, f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
-                    context.assertTrue(player != null, "Its body still there: " + trace);
+                    check(context, player != null, "Its body still there: " + trace);
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (ticks[0]++ % 200 == 0) {
                         trace.append(ticks[0] - 1).append(": ").append(player.getBlockPos().subtract(origin[0]).toShortString()).append(' ')
                                 .append(progress).append(" [sword ").append(swordTier(player)).append(", ingots ")
                                 .append(player.getInventory().count(Items.IRON_INGOT)).append("]; ");
                     }
-                    context.assertTrue(player.getInventory().count(Items.IRON_SWORD) >= 1 && player.getInventory().count(Items.IRON_INGOT) == 0,
+                    check(context, player.getInventory().count(Items.IRON_SWORD) >= 1 && player.getInventory().count(Items.IRON_INGOT) == 0,
                             "An iron sword of its own make from its two ingots: swords " + player.getInventory().count(Items.IRON_SWORD) + ", ingots "
                                     + player.getInventory().count(Items.IRON_INGOT) + " - " + progress + "; trace " + trace);
                 })
                 .createAndAdd(() -> f.runtime.stop())
-                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> check(context, f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
+
+    /**
+     * Undermined (F-25c6k3j with F-25c6j5): #733's Bare with the stone under its feet staged, not left to the plot. One stone
+     * pickaxe of the crossing kit's two, its cobblestone taken out, no plank, stick or log, and no tree anywhere: nothing to
+     * make a spare of. STAGED: the slab of stone twelve deep it stands on (stone in reach just below its floor), the lit frame
+     * twelve off handed over, the kit as said, and the trip's own gathering given up before it begins, as #733's Bare has it.
+     * Asked of it, as of Bare: through to the Nether within {@value NativePrepareSpareGameTests#WATCH} ticks of the goal, its
+     * spare given up first (a line of its with "spare pickaxe" and "(F-25c6j5)"). On #747 merged with #733 (b26cb070) the
+     * spare's makings mined the stone under it and looked for logs never seen, and the give-up never came.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "prepareMakingsUndermined", tickLimit = 3000)
+    public void withNothingToMakeASpareOfAndStoneBelowItGivesTheSpareUpAndGoesThrough(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        String name = "Undermined";
+        java.util.List<String> givenUp = new java.util.concurrent.CopyOnWriteArrayList<>();
+        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("prepareMakings" + name, null, null, true,
+                org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
+            @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                if (line.startsWith(name) && line.contains("spare pickaxe") && line.contains("(F-25c6j5)")) givenUp.add(line);
+            }
+        };
+        var logContext = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
+        var root = logContext.getConfiguration().getRootLogger();
+        appender.start();
+        root.addAppender(appender, null, null);
+        logContext.updateLoggers();
+        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
+        BlockPos[] origin = new BlockPos[1];
+        int[] ticks = {0}, crossed = {-1};
+        StringBuilder trail = new StringBuilder();
+        String[] last = {""};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> check(context, f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> check(context, f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    scene(context, f, origin, false);
+                    var player = f.player();
+                    player.getInventory().clear();
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    player.getInventory().setStack(2, ItemStack.EMPTY);
+                    player.getInventory().setStack(4, ItemStack.EMPTY);
+                })
+                .createAndAdd(() -> check(context, f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    check(context, pickaxes(player) == 1, "One stone pickaxe to begin with");
+                    check(context, f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                    // STAGED: the trip's own gathering given up before it began, as #733's Bare has it.
+                    f.runtime.campaignForTest(f.id).followUps().end(dev.kindred.core.guide.Objective.NETHER_TRIP, player,
+                            "STAGED: the trip's gathering given up");
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    check(context, player != null, "Its body still there: " + trail);
+                    context.getWorld().setTimeOfDay(1000);
+                    ticks[0]++;
+                    String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    if (!progress.equals(last[0]) && trail.length() < 700) {
+                        last[0] = progress;
+                        trail.append(" @").append(ticks[0]).append(' ').append(progress).append(';');
+                    }
+                    if (crossed[0] < 0 && player.getServerWorld().getRegistryKey() == World.NETHER) crossed[0] = ticks[0];
+                    check(context, crossed[0] >= 0 || ticks[0] >= NativePrepareSpareGameTests.WATCH, "Watching for the crossing: " + ticks[0]);
+                })
+                .createAndAdd(() -> f.runtime.stop())
+                .createAndAdd(() -> {
+                    String done = "crossed at " + crossed[0] + "; given up " + givenUp.size() + "; its steps:" + trail;
+                    check(context, crossed[0] >= 0, "Through to the Nether within " + NativePrepareSpareGameTests.WATCH + " ticks: "
+                            + done);
+                    check(context, !givenUp.isEmpty(), "Its spare given up first: " + done);
+                })
+                .createAndAdd(() -> check(context, f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /**
+     * Splinter (F-25c6k3j): e40c11's seed 101 Echo, earned on main 97a9e8f7 (Echo-117240): about 700 cobblestone, 1 stick and 1
+     * oak plank, one stone pickaxe of the crossing's two; latched on "CRAFT (A spare pickaxe): no task" for 141.8 minutes,
+     * "not walking to its table for stone_pickaxe: not the makings" 8,545 times. No handle (one stick, one plank, no log),
+     * plenty of stone. STAGED: the scene (slab, the oak eight off, the lit frame handed over) and the crossing kit with one of
+     * its two stone picks taken out and 1 stick and 1 oak plank put in (its 64 cobblestone and 16 bread kept). Asked of it,
+     * by the limit: through to the Nether holding two pickaxes that mine stone, the spare its own make (none given), and no
+     * spare given up (no line of its with "spare pickaxe" and "(F-25c6j5)"). The limit, from the design: a log by hand with
+     * its walk, about 150; planks, sticks, the table and its placing, the pickaxe, about 120; the walk to the portal and
+     * the crossing, about 300; a pass's latency over some 20 tasks, about 200. Some 800; 3,000 leaves several times that.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "prepareMakingsSplinter", tickLimit = 3000)
+    public void withOneStickOnePlankAndStoneItGetsAHandleMakesItsSpareAndGoesThrough(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3000);
+        String name = "Splinter";
+        java.util.List<String> givenUp = new java.util.concurrent.CopyOnWriteArrayList<>();
+        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("prepareMakings" + name, null, null, true,
+                org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
+            @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                if (line.startsWith(name) && line.contains("spare pickaxe") && line.contains("(F-25c6j5)")) givenUp.add(line);
+            }
+        };
+        var logContext = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
+        var root = logContext.getConfiguration().getRootLogger();
+        appender.start();
+        root.addAppender(appender, null, null);
+        logContext.updateLoggers();
+        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
+        BlockPos[] origin = new BlockPos[1];
+        int[] ticks = {0}, crossedWith = {-1};
+        StringBuilder trail = new StringBuilder();
+        String[] last = {""};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> check(context, f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> check(context, f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    scene(context, f, origin);
+                    var player = f.player();
+                    player.getInventory().clear();
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    player.getInventory().setStack(2, ItemStack.EMPTY);
+                    player.getInventory().setStack(5, new ItemStack(Items.STICK, 1));
+                    player.getInventory().setStack(6, new ItemStack(Items.OAK_PLANKS, 1));
+                })
+                .createAndAdd(() -> check(context, f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
+                .createAndAdd(() -> check(context, pickaxes(f.player()) == 1, "One stone pickaxe to begin with"))
+                .createAndAdd(() -> check(context, f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    check(context, player != null, "Its body still there: " + trail);
+                    context.getWorld().setTimeOfDay(1000);
+                    ticks[0]++;
+                    String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    if (!progress.equals(last[0]) && trail.length() < 500) {
+                        last[0] = progress;
+                        trail.append(" @").append(ticks[0]).append(' ').append(progress).append(';');
+                    }
+                    if (crossedWith[0] < 0 && player.getServerWorld().getRegistryKey() == World.NETHER) crossedWith[0] = pickaxes(player);
+                    check(context, crossedWith[0] >= 0, "Through to the Nether: picks " + pickaxes(player) + ", given up " + givenUp.size() + "; " + trail);
+                })
+                .createAndAdd(() -> {
+                    check(context, crossedWith[0] >= 2, "Two pickaxes as it went through: " + crossedWith[0] + "; " + trail);
+                    check(context, givenUp.isEmpty(), "No spare given up: " + givenUp);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> check(context, f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /**
+     * An assertion whose message is held under {@value #MESSAGE_MAX} characters: GameTestMessages' cap and then shorter, as
+     * vanilla's header on top of a capped message still went past the chunk save's 1,024 (the lead, 2026-12-22).
+     */
+    private static void check(TestContext context, boolean ok, String message) {
+        if (ok) return;
+        String capped = GameTestMessages.cap(message);
+        context.assertTrue(false, capped.length() <= MESSAGE_MAX ? capped : capped.substring(0, MESSAGE_MAX - 12) + " ... (cut)");
+    }
+
+    private static final int MESSAGE_MAX = 700;
 
     /** Pickaxes that mine stone, as the trip counts them ({@code PortalRunCampaign}'s snapshot: tier 2 and up). */
     static int pickaxes(ServerPlayerEntity player) {
@@ -237,6 +398,10 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
      * its leaves, eight off; a lit frame twelve off, handed over as the player's own portal; the player on the slab.
      */
     private static void scene(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos[] origin) {
+        scene(context, f, origin, true);
+    }
+
+    private static void scene(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos[] origin, boolean tree) {
         var world = context.getWorld();
         BlockPos o = origin[0] = f.player().getBlockPos().up(105).toImmutable();
         FixtureGround.keep(context, new BlockPos(o.getX() - 10, o.getY() - 12, o.getZ() - 10), new BlockPos(o.getX() + 16, o.getY() + 8, o.getZ() + 10));
@@ -245,12 +410,14 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
             for (int y = o.getY(); y <= o.getY() + 8; y++) world.setBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z), Blocks.AIR.getDefaultState());
         }
         BlockPos trunk = o.add(-6, 0, 5);
+        if (tree) {
         var leaves = Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, true);
         for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) for (int y = 3; y <= 6; y++) {
             if (Math.abs(x) + Math.abs(z) > (y >= 5 ? 1 : 3)) continue;
             world.setBlockState(trunk.add(x, y, z), leaves);
         }
         for (int y = 0; y <= 4; y++) world.setBlockState(trunk.up(y), Blocks.OAK_LOG.getDefaultState());
+        }
         // Sunk a block into the slab, its portal's foot at the player's level, as the sealed scene's control has it.
         BlockPos frame = new BlockPos(o.getX() + 12, o.getY() - 1, o.getZ() - 2);
         for (int a = 0; a <= 3; a++) {

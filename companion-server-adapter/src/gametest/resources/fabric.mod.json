@@ -345,14 +345,20 @@
       "dev.kindred.fabric.NativeRimClimbGameTests",
       "dev.kindred.fabric.NativeCarriedTableGameTests",
       "dev.kindred.fabric.NativePortalBoxGameTests",
+      "dev.kindred.fabric.NativeSeaShoreGameTests",
       "dev.kindred.fabric.NativeBlazeWorldCoverGameTests",
       "dev.kindred.fabric.NativePiglinGoldFirstGameTests",
       "dev.kindred.fabric.NativeHungryCrossingGameTests",
       "dev.kindred.fabric.NativeHuntDropGameTests",
       "dev.kindred.fabric.NativePrepareSpareGameTests",
+      "dev.kindred.fabric.NativeLavaSeaHeadingGameTests",
       "dev.kindred.fabric.NativeCoverCellGameTests",
       "dev.kindred.fabric.NativeCoverBlazeCloseGameTests",
-      "dev.kindred.fabric.NativeWallInWaterGameTests"
+      "dev.kindred.fabric.NativeWallInWaterGameTests",
+      "dev.kindred.fabric.NativeBlazePointBlankGameTests",
+      "dev.kindred.fabric.NativeFailurePageGameTests",
+      "dev.kindred.fabric.NativeUnexpectedTaskGameTests",
+      "dev.kindred.fabric.NativeCoverStaleGameTests"
     ]
   },
   "depends": {

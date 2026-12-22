@@ -99,6 +99,28 @@ class PrepareMakingsTest {
     }
 
     @Test
+    void forTheSparePickaxeItsHandleComesFirstAndWithNothingToBeHadThereIsNoStep() {
+        // #733's Bare (F-25c6j5) on #747 merged: one stone pickaxe, no stone, no wood, no tree. Before, the spare's makings mined
+        // stone first, then looked for logs never seen, and held the spare's give-up off (20 runs of 20). Now nothing: the
+        // give-up decides.
+        var bare = inventory(0, 0, 0, 0, 0, 2, 2, false);
+        assertTrue(PortalRunPlanner.toward(bare, WorldFacts.ordinary(), "stone_pickaxe", true).isEmpty());
+        // Not the spare (the sword, or Prepare's own count from none): the chain as before, its stone first.
+        assertEquals(Action.GATHER_STONE, toward(bare, WorldFacts.ordinary(), "stone_pickaxe").action());
+        // A tree seen: a log for the handle, before any stone.
+        var log = PortalRunPlanner.toward(bare, seen(), "stone_pickaxe", true).orElseThrow();
+        assertEquals(Action.GATHER_LOGS, log.action());
+        assertTrue(log.why().contains("handle"), log.why());
+        // A handle held: its stone (realized by the spare's own gather), then the craft.
+        assertEquals(Action.GATHER_STONE, PortalRunPlanner.toward(inventory(0, 2, 0, 0, 0, 2, 2, false), WorldFacts.ordinary(), "stone_pickaxe", true)
+                .orElseThrow().action());
+        // No pickaxe at all, a tree seen (Stripped): the wood for a table and a wooden pickaxe, as before.
+        var stripped = PortalRunPlanner.toward(inventory(0, 0, 0, 0, 0, 0, 0, false), seen(), "stone_pickaxe", true).orElseThrow();
+        assertEquals(Action.GATHER_LOGS, stripped.action());
+        assertTrue(stripped.why().contains("wooden pickaxe"), stripped.why());
+    }
+
+    @Test
     void p11sFiveOhFiveSolsIronSwordGetsItsStickAndTableNeverItsIron() {
         // F-25c6k3l: 505 Sol, two ingots, "not walking to its table for iron_sword: not the makings" 186 times in Prepare.
         var none = withIron(2, 0, 0, 0, 0, false);

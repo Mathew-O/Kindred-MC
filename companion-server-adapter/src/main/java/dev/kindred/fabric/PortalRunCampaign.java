@@ -859,11 +859,22 @@ final class PortalRunCampaign {
      * step has no task either.
      */
     Optional<Map.Entry<PortalRunPlanner.Step, Task>> makingsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item) {
+        return makingsFor(body, policy, item, false, null);
+    }
+
+    /**
+     * As {@link #makingsFor(NativePlayerBody, EditPolicy.ServerPolicy, String)}; for Prepare's spare pickaxe ({@code spareStone}
+     * not null), {@link PortalRunPlanner#toward}'s spare rules, and its stone only by {@code spareStone} (F-25c6j5's, kept off
+     * its portal and its floor), never the plain gather that dug below its floor.
+     */
+    Optional<Map.Entry<PortalRunPlanner.Step, Task>> makingsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item, boolean spare,
+                                                                 java.util.function.Supplier<Optional<Task>> spareStone) {
         this.policy = policy;
         lastFeet = body.entity().getBlockPos().toImmutable();
         var snapshot = snapshot(body);
-        return PortalRunPlanner.toward(snapshot, facts(body.entity()), item)
-                .flatMap(step -> realize(step, snapshot, body, policy).map(task -> Map.entry(step, task)));
+        return PortalRunPlanner.toward(snapshot, facts(body.entity()), item, spare)
+                .flatMap(step -> (spare && step.action() == PortalRunPlanner.Action.GATHER_STONE ? spareStone.get() : realize(step, snapshot, body, policy))
+                        .map(task -> Map.entry(step, task)));
     }
 
     /** Bounded perception each tick; cheap enough to run while other work proceeds. */
@@ -891,6 +902,13 @@ final class PortalRunCampaign {
 
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
     void taskStarted(Task task, ServerPlayerEntity player) {
+        // A swim for the shore it sees, set out from here: the next for the same stand must set out nearer (F-25c4ec).
+        if (task != null && TO_SEEN_SHORE_LABEL.equals(task.label()) && shoreOffered != null) {
+            BlockPos at = player.getBlockPos();
+            seenShore.setOut(new dev.kindred.core.route.Cell(shoreOffered.getX(), shoreOffered.getY(), shoreOffered.getZ()),
+                    new dev.kindred.core.route.Cell(at.getX(), at.getY(), at.getZ()));
+            return;
+        }
         if (task == null || !BACK_TO_DRY_LABEL.equals(task.label())) return;
         BlockPos feet = player.getBlockPos();
         String dim = player.getServerWorld().getRegistryKey().getValue().toString();
@@ -904,10 +922,17 @@ final class PortalRunCampaign {
     }
 
     /** As {@link #taskFinished(Task, boolean, long)}, with why a task that did not go did not: the runtime's word for it. */
+    /** The refusal of a placement whose inventory changed between its note of it and its turn ({@code NativePlaceAction}). */
+    static final String STALE_PLACEMENT = "Placement preconditions, claim, or policy no longer valid";
+    /** When the last cover tried again after such a refusal was said (F-25c6i3g): at most once a second. */
+    private long coverStaleSaidAt = Long.MIN_VALUE;
+
     void taskFinished(Task task, boolean completed, long tick, String why) {
         bedTaskEnded(task, completed);
         // A swim back to the dry ground it last stood on that did not get there: that cell given up, and as before (M-06m3).
         if (task != null && !completed && BACK_TO_DRY_LABEL.equals(task.label())) dryMemory.swimFailed();
+        // A swim for the shore it saw that did not get there: that stand given up until it stands dry again (F-25c4ec).
+        if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
         roomDropEnded(task, completed);
         if (task != null && completed) {
             if (completedForTest.size() >= 64) completedForTest.removeFirst();
@@ -1193,6 +1218,20 @@ final class PortalRunCampaign {
         // A refusal that lasts is set aside as the same task failing again and again, above.
         boolean framePlacement = "native_place".equals(task.skill()) && (task.label().startsWith("Cast: mould at")
                 || task.label().startsWith("Cast: corner at"));
+        // So is cover refused so: its inventory changed between the placement's note of it and its turn (a drop picked up
+        // meanwhile), nothing placed. Set aside, the cell under the line was passed over a minute, the cell above it had
+        // nothing to place against, and the hold went on behind no block: on main 97a9e8f7's CI the NO FOOD player, a drop
+        // picked up as its cover went in, was fireballed 83 ticks in with no fight (F-25c6i3g). Any other refusal of cover
+        // is set aside as before; one that lasts is the same task failing again and again, above.
+        boolean coverStale = "native_place".equals(task.skill()) && task.label().startsWith("Take cover from") && why != null
+                && why.startsWith(STALE_PLACEMENT);
+        if (coverStale) {
+            if (coverStaleSaidAt == Long.MIN_VALUE || tick - coverStaleSaidAt >= 20) {
+                coverStaleSaidAt = tick;
+                KindredMod.LOGGER.info("F-25c6i3g: cover at {} refused, its inventory changed meanwhile; tried again, not set aside ({})",
+                        pos == null ? "-" : pos.toShortString(), task.label());
+            }
+        }
         // A walk to pick a drop up refused is not set aside at once: its next look first tries the leaves in the way, as a
         // player breaks a tree's leaves by hand to reach the log it cut (F-22c114); with none, the drop is set aside then.
         boolean pickupRefused = "native_goto".equals(task.skill()) && task.label().startsWith("Pick up ") && pos != null
@@ -1202,7 +1241,7 @@ final class PortalRunCampaign {
         // the top, under its roof, the walks to all three trees it knew were refused in one tick, each set aside with its
         // column, and at the top it explored away from them (F-25c4cr2's fixture, 11 of 20 runs). Up, as before.
         boolean logWalk = walk && pos != null && logWalk(task.label());
-        if (logWalk && !firstRefusedFill && !framePlacement && !pickupRefused) {
+        if (logWalk && !firstRefusedFill && !framePlacement && !coverStale && !pickupRefused) {
             var holder = logHoldBody == null ? null : logHoldBody.entity();
             boolean covered = holder != null && logCovered(holder);
             if (logHold.refused(cell(pos), covered, cellsAside, tick, cell(lastFeet)) == CoveredWalkHold.Outcome.HELD
@@ -1211,7 +1250,7 @@ final class PortalRunCampaign {
                 KindredMod.LOGGER.info("F-25c4cr3: a walk to logs refused under cover at {}, held until it is up ({}: {})",
                         lastFeet.toShortString(), holder.getName().getString(), task.label());
             }
-        } else if (pos != null && !firstRefusedFill && !framePlacement && !pickupRefused) avoid(pos, walk, pool, tick);
+        } else if (pos != null && !firstRefusedFill && !framePlacement && !coverStale && !pickupRefused) avoid(pos, walk, pool, tick);
         if ("native_goto".equals(task.skill()) && task.label().startsWith("Explore")) {
             exploreFailures++;
             exploreHeading = null;
@@ -3698,12 +3737,17 @@ final class PortalRunCampaign {
         if (player.isOnGround() && !player.isTouchingWater() && world.getFluidState(here).isEmpty()
                 && world.getBlockState(here.down()).isSideSolidFullSquare(world, here.down(), net.minecraft.util.math.Direction.UP)) {
             dryMemory.stoodDry(dimension, new dev.kindred.core.route.Cell(here.getX(), here.getY(), here.getZ()));
+            seenShore.forget();
+            shoreSaid = null;
         }
     }
 
     /** At its death or its respawn: no dry ground remembered to swim back to (M-06m3). */
     void forgetDry() {
         dryMemory.forget();
+        seenShore.forget();
+        shoreSaid = null;
+        shoreOffered = null;
     }
 
     /**
@@ -3782,6 +3826,23 @@ final class PortalRunCampaign {
         var back = dryMemory.swimBack(world.getRegistryKey().getValue().toString(), new dev.kindred.core.route.Cell(feet.getX(), feet.getY(), feet.getZ()))
                 .map(c -> new BlockPos(c.x(), c.y(), c.z())).filter(c -> !blocked(c));
         if (back.isPresent()) return Optional.of(go(back.get(), 1.0, true, BACK_TO_DRY_LABEL));
+        // Afloat, its head out, nothing dry within its searches' 16 and nowhere it stood to swim back to: the shore it sees
+        // over the water (F-25c4ec). In F-25c4dz's dzA1 run, afloat in a 49-wide basin's middle with the shore 24 off, its
+        // home and last dry ground under the water, it went "up for air" and "waiting for a feasible step" by turns until
+        // the limit; M-06k9's shipped runs, 14,488 and 21,059 "up for air" plans at sea.
+        if (!player.isSubmergedInWater() && above != null) {
+            var shore = shoreInSight(world, player, feet, above.getY());
+            if (shore.isPresent()) {
+                BlockPos stand = shore.get();
+                // Once a shore: the stand its eyes reach on the same shore moves a block or two from one look to the next.
+                if (shoreSaid == null || !dev.kindred.core.route.SeenShore.same(cell(stand), cell(shoreSaid))) {
+                    shoreSaid = stand;
+                    KindredMod.LOGGER.info("F-25c4ec: swims for the shore seen at {} ({} off) ({})", stand.toShortString(),
+                            Math.round(Math.sqrt(stand.getSquaredDistance(feet))), player.getName().getString());
+                }
+                return Optional.of(go(stand, 1.0, true, TO_SEEN_SHORE_LABEL));
+            }
+        }
         if (player.isSubmergedInWater() && above != null && !above.equals(feet)) {
             return Optional.of(go(above, 0.5, true, "Get out of the water: up for air"));
         }
@@ -3814,6 +3875,68 @@ final class PortalRunCampaign {
     /** Per search of {@link #surface}'s three, the cell its last search that found nothing was asked from, and when. */
     private final long[] dryMissCell = {Long.MIN_VALUE, Long.MIN_VALUE, Long.MIN_VALUE};
     private final long[] dryMissAt = new long[3];
+
+    /** The swim for the shore it sees: its failure gives that stand up (F-25c4ec). */
+    static final String TO_SEEN_SHORE_LABEL = "Get out of the water: to the shore it sees";
+    /** Bearings it looks along over the water, all round (F-25c4ec). */
+    static final int SHORE_BEARINGS = 32;
+    /**
+     * How far it looks over the water: two sight lines a bearing, dipping to the water's top cell at half its sight's reach
+     * and at its full reach, {@link dev.kindred.core.route.Sight#HORIZONTAL_RADIUS} (32), the range it remembers blocks it
+     * sees in (F-25c4ec). From eyes afloat, a line that dips only at the far end passes over a low shore nearer than about
+     * two thirds of its length; the nearer line takes those.
+     */
+    static final int[] SHORE_REACH = {dev.kindred.core.route.Sight.HORIZONTAL_RADIUS / 2, dev.kindred.core.route.Sight.HORIZONTAL_RADIUS};
+    /** The shore it has seen, the stand it swims for and those it gave up (F-25c4ec). */
+    private final dev.kindred.core.route.SeenShore seenShore = new dev.kindred.core.route.SeenShore();
+    /** The stand last offered, set out for when its swim is dispatched; the stand its marker last named. */
+    private BlockPos shoreOffered, shoreSaid;
+    /** The cell its last look over the water that saw no shore was taken from, and when: not taken again there for a while. */
+    private long shoreMissCell = Long.MIN_VALUE, shoreMissAt;
+    /** Sight lines cast over the water for a shore, all told (F-25c4ec; for the cost read). */
+    long shoreRays;
+
+    /**
+     * The shore it sees from where it floats, as a stand to swim for (F-25c4ec). From its eyes, {@value #SHORE_BEARINGS}
+     * bearings all round, a sight line on each to the water's top cell at each of {@link #SHORE_REACH}, through the water and
+     * stopped by the first solid block: what its eyes reach, nothing behind it. A stand is the cell over a block so hit with a
+     * full top, out of any fluid, its feet and head free, not set aside. Of those, {@link dev.kindred.core.route.SeenShore}
+     * picks the nearest it can climb onto from a swim and has not given up. Asked only from this branch of {@link #surface},
+     * once a plan: at most {@value #SHORE_BEARINGS} times two sight lines of at most 32 blocks; and a look that saw nothing is
+     * not taken again from the same cell for {@value #DRY_MISS_TICKS} ticks, as the dry searches are not.
+     */
+    private Optional<BlockPos> shoreInSight(ServerWorld world, ServerPlayerEntity player, BlockPos feet, int waterTop) {
+        long now = world.getTime();
+        if (shoreMissCell == feet.asLong() && now - shoreMissAt < DRY_MISS_TICKS && now >= shoreMissAt) return Optional.empty();
+        Vec3d eyes = player.getEyePos();
+        double low = waterTop + 0.5;
+        var stands = new java.util.LinkedHashSet<dev.kindred.core.route.Cell>();
+        for (int i = 0; i < SHORE_BEARINGS; i++) {
+            double bearing = 2 * Math.PI * i / SHORE_BEARINGS;
+            for (int reach : SHORE_REACH) {
+                Vec3d end = new Vec3d(eyes.x + Math.cos(bearing) * reach, low, eyes.z + Math.sin(bearing) * reach);
+                shoreRays++;
+                var hit = world.raycast(new RaycastContext(eyes, end, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player));
+                if (hit.getType() != HitResult.Type.BLOCK) continue;
+                BlockPos block = hit.getBlockPos();
+                BlockPos stand = block.up();
+                if (!world.getFluidState(block).isEmpty() || !world.getBlockState(block).isSideSolidFullSquare(world, block, Direction.UP)) continue;
+                if (!world.getFluidState(stand).isEmpty() || !world.getFluidState(stand.up()).isEmpty()) continue;
+                if (!world.getBlockState(stand).getCollisionShape(world, stand).isEmpty()
+                        || !world.getBlockState(stand.up()).getCollisionShape(world, stand.up()).isEmpty()) continue;
+                if (blocked(stand)) continue;
+                stands.add(new dev.kindred.core.route.Cell(stand.getX(), stand.getY(), stand.getZ()));
+            }
+        }
+        var chosen = seenShore.choose(stands, new dev.kindred.core.route.Cell(feet.getX(), feet.getY(), feet.getZ()), waterTop)
+                .map(c -> new BlockPos(c.x(), c.y(), c.z()));
+        if (chosen.isEmpty()) {
+            shoreMissCell = feet.asLong();
+            shoreMissAt = now;
+        } else shoreMissCell = Long.MIN_VALUE;
+        shoreOffered = chosen.orElse(null);
+        return chosen;
+    }
 
     /**
      * The water cell nearest to {@code feet} by swimming, through water alone, with open air straight above it: where its
@@ -12189,8 +12312,28 @@ final class PortalRunCampaign {
         // `335da88` the hungry climb went on digging by hand with a zombie on the player, and the zombie killed it (F-25c4dd).
         // A creeper's fuse heard close by, none in sight (E-71f1a): its work stops for the run, as for one it sees.
         if (hissHeard() && creeperAfter(player) == null) return HISS_HEARD_STOP;
-        return !threats(player).isEmpty() || player.getHealth() >= 6 && creeperAfter(player) != null || onFootInReach(player) != null
-                ? "A hostile mob is attacking; fight back first" : null;
+        List<MobEntity> threats = threats(player);
+        boolean creeper = player.getHealth() >= 6 && creeperAfter(player) != null;
+        MobEntity inReach = onFootInReach(player);
+        if (threats.isEmpty() && !creeper && inReach == null) return null;
+        // Hurt, getting out of a blaze's sight or keeping behind cover from it, with only a blaze in reach (and only blazes
+        // after it): the step goes on. Walking out of its sight is walking away from it, as "Take cover" already is; stopped,
+        // the goal backed off "the way it came" and into the blaze's line (F-25c6i3f; CI run 50874850291, attempt 1). Any
+        // other mob in reach, or a creeper, still stops it.
+        if (inReach instanceof net.minecraft.entity.mob.BlazeEntity && !creeper && hurtSpell && blazeWithdrawStep(running)
+                && threats.stream().allMatch(m -> m instanceof net.minecraft.entity.mob.BlazeEntity)) {
+            KindredMod.LOGGER.info("F-25c6i3f: {} keeps withdrawing from the blaze in reach ({} off)", player.getName().getString(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)));
+            return null;
+        }
+        return "A hostile mob is attacking; fight back first";
+    }
+
+    /** The hurt spell's steps out of a blaze's sight and behind cover from it, which a blaze in reach does not stop (F-25c6i3f). */
+    static final List<String> BLAZE_WITHDRAW_STEPS = List.of("Withdraw out of the blaze's sight", "Keep behind cover from blaze", "Out of the blaze's sight");
+
+    static boolean blazeWithdrawStep(Task task) {
+        return task != null && BLAZE_WITHDRAW_STEPS.stream().anyMatch(task.label()::startsWith);
     }
 
     /**

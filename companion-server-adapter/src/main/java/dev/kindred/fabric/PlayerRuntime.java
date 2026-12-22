@@ -1965,6 +1965,9 @@ final class PlayerRuntime {
         return nativeTask(source, id, "native_throw_eye", Map.of("slot", String.valueOf(hotbarSlot), "yaw", String.valueOf(yaw)));
     }
 
+    /** Test-only: told each goal task as it starts (F-25c6i3f's fixture); null in production. */
+    java.util.function.BiConsumer<UUID, String> taskStartedForTest;
+
     /** Test-only: the skill a native player's runner is running now, or "" (F-25c4dh9's fixture). */
     String nativeSkillForTest(UUID id) {
         requireThread();
@@ -6120,6 +6123,38 @@ final class PlayerRuntime {
         return entry.build != null && entry.build == entry.baseBuild;
     }
 
+    /**
+     * Where a faction base is reckoned from when no footprint of {@code width} by {@code depth} within {@link #BASE_RADIUS} of
+     * its anchor is on its own land ({@code onOwnClaims}, as {@link dev.kindred.core.construction.BaseSite#choose} tries them)
+     * (M-06i2b): the centre of its faction's claimed chunk nearest the anchor, in this dimension, ties north-west first; empty
+     * when some footprint in reach is on its land, or it holds none here. Its own faction's claims only, as recorded.
+     */
+    private Optional<int[]> ownLandFor(ServerPlayerEntity player, String dimension, int anchorX, int anchorZ, int width, int depth,
+                                       java.util.function.Predicate<dev.kindred.core.construction.BaseSite.Footprint> onOwnClaims) {
+        for (int dx = -BASE_RADIUS; dx <= BASE_RADIUS; dx++) for (int dz = -BASE_RADIUS; dz <= BASE_RADIUS; dz++) {
+            if (dx * dx + dz * dz > BASE_RADIUS * BASE_RADIUS) continue;
+            int x = anchorX + dx - width / 2, z = anchorZ + dz - depth / 2;
+            if (onOwnClaims.test(new dev.kindred.core.construction.BaseSite.Footprint(x, z, x + width - 1, z + depth - 1))) return Optional.empty();
+        }
+        var ledgers = projected();
+        String own = ledgers.factions().of(player.getUuid()).map(f -> f.id().toString()).orElse("");
+        if (own.isEmpty()) return Optional.empty();
+        long best = Long.MAX_VALUE;
+        dev.kindred.core.factions.Territory.Chunk nearest = null;
+        for (var claim : ledgers.claims().entrySet()) {
+            if (!own.equals(claim.getValue())) continue;
+            var chunk = dev.kindred.core.factions.Territory.Chunk.of(claim.getKey());
+            if (!chunk.dimension().equals(dimension)) continue;
+            long dx = chunk.x() * 16L + 8 - anchorX, dz = chunk.z() * 16L + 8 - anchorZ, d = dx * dx + dz * dz;
+            if (d < best || d == best && (chunk.z() < nearest.z() || chunk.z() == nearest.z() && chunk.x() < nearest.x())) {
+                best = d;
+                nearest = chunk;
+            }
+        }
+        if (nearest == null) return Optional.empty();
+        return Optional.of(new int[] {nearest.x() * 16 + 8, nearest.z() * 16 + 8});
+    }
+
     /** Every chunk of a footprint its own faction's claim (M-06i2): a faction base is built on its own land only. */
     private java.util.function.Predicate<dev.kindred.core.construction.BaseSite.Footprint> onOwnClaims(ServerPlayerEntity player) {
         var ledgers = projected();
@@ -6251,6 +6286,19 @@ final class PlayerRuntime {
         var shape = dev.kindred.core.construction.Houses.shape(stage, style.variant());
         int[] span = dev.kindred.core.construction.Houses.span(shape, style.turns());
         var plan = dev.kindred.core.construction.Houses.of(stage, style);
+        if (last == null && onOwnClaims != null) {
+            // A faction base's first stage is sited on its own land, so it is reckoned from there (M-06i2b): an anchor with no
+            // footprint of its land in reach (a home inside the spawn exclusion, its claims taken past it) moves to its land.
+            var land = ownLandFor(player, dimension, anchorX, anchorZ, span[0], span[1], onOwnClaims);
+            if (land.isPresent()) {
+                noteBase(entry, "Its base reckoned from its own land at " + land.get()[0] + ", " + land.get()[1] + ", none of it in reach of "
+                        + anchorX + ", " + anchorZ + " (M-06i2b)");
+                record.anchor = new PlayerMemoryStore.Place(dimension, land.get()[0], record.anchor.y(), land.get()[1]);
+                memories.saveBases(id, record);
+                anchorX = land.get()[0];
+                anchorZ = land.get()[1];
+            }
+        }
         var site = siteFor(entry.seenGround.ground(world), record, dimension, anchorX, anchorZ, span[0], span[1], height(plan), onOwnClaims == null ? footprint -> true : onOwnClaims);
         if (site.isEmpty()) {
             // While it is still seeing ground it had not, it looks again soon: the site may be there once seen (F-35m1).
@@ -8528,6 +8576,7 @@ final class PlayerRuntime {
                     entry.activeCampaignTask = res == 1 ? entry.campaignTasks.get(chosen.id()) : null;
                     if (entry.activeCampaignTask != null && entry.campaign != null && entry.nativeBody != null && entry.nativeBody.connected())
                         entry.campaign.taskStarted(entry.activeCampaignTask, entry.nativeBody.entity());
+                    TaskStartHook.fire(taskStartedForTest, entry.data.id(), entry.activeCampaignTask);
                     // A task of its own in the plan's place (eating, a fight, a survival step): not the End leg's step's time (F-25c6k3).
                     if (res == 1 && entry.activeCampaignTask == null && entry.campaign != null) entry.campaign.elsewhere();
                     entry.activeBuildTask = res == 1 ? entry.buildTasks.get(chosen.id()) : null;
@@ -11833,6 +11882,15 @@ final class PlayerRuntime {
         requireThread();
         var entry = entries.get(player);
         return entry == null || entry.bases == null ? null : entry.bases.anchor;
+    }
+
+    /** For fixtures: its bases' anchor set, as a setup home far from its land would leave it (M-06i2b); whether it was. */
+    boolean baseAnchorSetForTest(UUID player, PlayerMemoryStore.Place anchor) {
+        requireThread();
+        var entry = entries.get(player);
+        if (entry == null || !basesLoaded(entry)) return false;
+        entry.bases.anchor = anchor;
+        return true;
     }
 
     /** What the fixture's AI player is walking to in the faction world, if anything. */
