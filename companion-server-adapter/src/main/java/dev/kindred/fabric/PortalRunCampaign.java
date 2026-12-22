@@ -7198,7 +7198,7 @@ final class PortalRunCampaign {
         }
         // In the air on a step of it, it is read from a little further off, and never worked out afresh.
         boolean midStep = !player.isOnGround() && !player.isTouchingWater();
-        int at = dev.kindred.core.route.WayBack.along(ownWayBack, feet, midStep ? 3 : 1.5);
+        int at = midStep ? dev.kindred.core.route.WayBack.along(ownWayBack, feet, 3) : alongOwnWay(feet);
         if (midStep && at < 0) return Optional.empty();
         if (wayGivenUpAt >= 0) {
             // Only from on its feet well past the break, not from beside it: the break itself is a cell or two through.
@@ -7214,7 +7214,7 @@ final class PortalRunCampaign {
                     player.getName().getString(), lastFeet.toShortString(), pos(daylight).toShortString(), ownWayBack.size(), way.size(),
                     brokenJoins.size(), (System.nanoTime() - began) / 1000);
             wayEndedAt = wayLegTo = -1;
-            at = dev.kindred.core.route.WayBack.along(ownWayBack, feet, 1.5);
+            at = alongOwnWay(feet);
             if (at < 0) return Optional.empty();
         }
         if (at >= ownWayBack.size() - 1) return Optional.empty();
@@ -7239,9 +7239,8 @@ final class PortalRunCampaign {
             }
         }
         // A cell just ahead filled in, or its headroom: opened, as far as it reaches.
-        // From the cell it stands in, though the next is within reach and so already counted as where it is.
-        for (int i = at > 0 && ownWayBack.get(at - 1).equals(feet) ? at - 1 : at; i <= Math.min(at + 2, ownWayBack.size() - 1); i++) {
-            // The room over its head for the step up from it, too: its own night seal closed that (F-25c6k16a).
+        for (int i = at; i <= Math.min(at + 2, ownWayBack.size() - 1); i++) {
+            // The room over its head for the step up from it, too.
             boolean stepUp = i + 1 < ownWayBack.size() && ownWayBack.get(i + 1).y() > ownWayBack.get(i).y();
             for (BlockPos open : stepUp ? new BlockPos[]{pos(ownWayBack.get(i)).up(2), pos(ownWayBack.get(i)).up(), pos(ownWayBack.get(i))}
                     : new BlockPos[]{pos(ownWayBack.get(i)).up(), pos(ownWayBack.get(i))}) {
@@ -7263,6 +7262,16 @@ final class PortalRunCampaign {
         return Optional.of(go(pos(ownWayBack.get(wayLegTo)), 0.8, true, label + OWN_WAY_BACK));
     }
 
+    /**
+     * Where along its way back it stands: the cell it is in, when that is on the way, or else the furthest beside it. Read
+     * from beside alone, a player sealed in by its own night's shelter was counted two cells on, round the corner of its
+     * seal, and never opened the cell between: 20 of 20 punched their way up from the bottom instead.
+     */
+    private int alongOwnWay(Cell feet) {
+        int on = dev.kindred.core.route.WayBack.along(ownWayBack, feet, 0.5);
+        return on >= 0 ? on : dev.kindred.core.route.WayBack.along(ownWayBack, feet, 1.5);
+    }
+
     /** In the water on a leg of its own way back given it in the last few seconds, with half its breath or more. */
     private boolean swimsItsWayBack(ServerPlayerEntity player) {
         return wayGivenUpAt < 0 && wayOfferedAt >= 0 && lastTick - wayOfferedAt <= 100 && player.getAir() >= player.getMaxAir() / 2
@@ -7274,7 +7283,7 @@ final class PortalRunCampaign {
     /** A leg of its own way back ended, or a cell of it was opened: further along, or one try at the break here used. */
     private void wayBackLegEnded(boolean opened) {
         if (ownWayBack.isEmpty() || lastFeet == null) return;
-        int at = dev.kindred.core.route.WayBack.along(ownWayBack, cell(lastFeet), 1.5);
+        int at = alongOwnWay(cell(lastFeet));
         wayLegTo = -1;
         if (opened) {
             wayClears++;
