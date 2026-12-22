@@ -245,6 +245,9 @@ final class PortalRunCampaign {
     /** Cells the player has stood in, oldest first, this life: the way back out it knows is walkable. */
     private final java.util.ArrayDeque<BlockPos> trail = new java.util.ArrayDeque<>();
     private static final int TRAIL_LENGTH = 4096;
+
+    /** The cells it has stood in this life, oldest first (fixtures only). */
+    List<BlockPos> stoodForTest() { return List.copyOf(trail); }
     /** A run from a creeper found no way out: until then, wall it off or fight it instead. */
     private long runFailedUntil;
     private long backOffFailedUntil;

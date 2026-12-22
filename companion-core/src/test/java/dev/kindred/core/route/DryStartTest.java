@@ -1,0 +1,72 @@
+package dev.kindred.core.route;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Where a dig down to a portal deep under water begins (F-25c6k4), its cells from e40c12's seed 101. */
+class DryStartTest {
+    private static final int RING = 12;
+    private static final Cell PORTAL = new Cell(-404, -50, -24);
+    /** Swimming over the portal's column, where 101's dig was refused. */
+    private static final Cell AFLOAT = new Cell(-408, 62, -35);
+    /** Its way overland, 34.2 across and 114 below, and the ground before it. */
+    private static final Cell SHORE = new Cell(-408, 64, -58), INLAND = new Cell(-380, 66, -80);
+    private static final Cell SWUM = new Cell(-408, 61, -49);
+    /** The sea there: every column north of the shore's. */
+    private static final Predicate<Cell> SEA = c -> c.z() > -55;
+
+    private static Optional<Cell> choose(Cell... stood) {
+        return DryStart.choose(List.of(stood), SEA, AFLOAT, PORTAL, RING);
+    }
+
+    @Test
+    void theShoreItCameFromIsChosen() {
+        assertEquals(Optional.of(SHORE), choose(INLAND, SHORE, SWUM, AFLOAT));
+    }
+
+    @Test
+    void aDryCellWithinTheRingLeavesTheDigAsItWas() {
+        Predicate<Cell> sea = c -> SEA.test(c) && c.z() != -30;
+        assertTrue(DryStart.choose(List.of(SHORE, new Cell(-404, 63, -30)), sea, AFLOAT, PORTAL, RING).isEmpty());
+    }
+
+    @Test
+    void offSeenWaterTheDigIsAsItWas() {
+        assertTrue(DryStart.choose(List.of(SHORE), c -> false, AFLOAT, PORTAL, RING).isEmpty(), "no water seen");
+        assertTrue(DryStart.choose(List.of(INLAND, SHORE), SEA, SHORE, PORTAL, RING).isEmpty(), "its feet dry");
+    }
+
+    @Test
+    void furtherAcrossThanThePortalIsBelowIsNeverChosen() {
+        assertTrue(choose(new Cell(-404, 64, -139)).isEmpty(), "115 across, 114 below");
+        assertEquals(Optional.of(new Cell(-404, 64, -138)), choose(new Cell(-404, 64, -138)), "114 across, 114 below");
+    }
+
+    /** The nearest dry cell is too low to reach from; the next, higher and further out, is not. */
+    @Test
+    void theNearestPastTheBoundIsPassedOverForTheNextInsideIt() {
+        Cell low = new Cell(-404, -20, -56);
+        assertFalse(DryStart.reaches(low, PORTAL), "32 across, 30 below");
+        assertEquals(Optional.of(SHORE), choose(low, SHORE, INLAND));
+    }
+
+    @Test
+    void equallyFarAcrossTheNearerToItsFeetIsChosen() {
+        Cell west = new Cell(-414, 64, -58), east = new Cell(-394, 64, -58);
+        assertEquals(Optional.of(west), choose(east, west));
+        assertEquals(Optional.of(west), choose(west, east));
+    }
+
+    @Test
+    void nothingStoodInDryIsNone() {
+        assertTrue(choose(SWUM, AFLOAT).isEmpty());
+        assertTrue(choose().isEmpty());
+    }
+}
