@@ -1132,7 +1132,7 @@ final class StrongholdLeg {
                     int needed = tripBlocksNeeded();
                     java.util.function.Predicate<net.minecraft.item.Item> first = item -> !TRIP_BLOCKS.contains(item);
                     java.util.function.Predicate<net.minecraft.item.Item> never = item -> !climbOut.mayFillWith(TRIP_BLOCKS.contains(item), held, needed);
-                    BlockPos fill = trenchFill(player, feet, portal, campaign.breakInFlight());
+                    BlockPos fill = trenchFill(player, feet, portal, campaign.breakInFlight(), campaign::blocked);
                     String refusal;
                     if (fill != null) {
                         Optional<PortalRunCampaign.Task> placed = campaign.fillForClimb(body, fill, CLIMB_TO_PORTAL + ": fill " + fill.toShortString(), first, never);
@@ -1216,7 +1216,8 @@ final class StrongholdLeg {
      * portal's protected surround, not one of its cells, not on the walk in (the stand beside each of its foot cells); null
      * for none.
      */
-    private static BlockPos trenchFill(ServerPlayerEntity player, BlockPos feet, BlockPos portal, BlockPos breaking) {
+    private static BlockPos trenchFill(ServerPlayerEntity player, BlockPos feet, BlockPos portal, BlockPos breaking,
+                                       java.util.function.Predicate<BlockPos> setAside) {
         var world = player.getServerWorld();
         var box = PortalRunCampaign.portalSurround(world, portal);
         var surround = new dev.kindred.core.survival.ClimbOut.Box(box.getMinX(), box.getMinY(), box.getMinZ(), box.getMaxX(), box.getMaxY(), box.getMaxZ());
@@ -1239,13 +1240,13 @@ final class StrongholdLeg {
                     PortalRunCampaign.passable(world, next) && PortalRunCampaign.passable(world, next.up()),
                     dev.kindred.core.survival.ClimbOut.mayFill(next.getX(), next.getY(), next.getZ(), surround, cells, approach),
                     !world.getBlockState(under).getCollisionShape(world, under).isEmpty(),
-                    under.equals(breaking)));
+                    under.equals(breaking), setAside.test(next)));
             // One level down (F-25c6j7): the cell under that side, to be its support, on its own solid support.
             unders.add(new dev.kindred.core.survival.ClimbOut.Candidate(
                     PortalRunCampaign.passable(world, under),
                     dev.kindred.core.survival.ClimbOut.mayFill(under.getX(), under.getY(), under.getZ(), surround, cells, approach),
                     !world.getBlockState(underThat).getCollisionShape(world, underThat).isEmpty(),
-                    underThat.equals(breaking)));
+                    underThat.equals(breaking), setAside.test(under)));
         }
         var chosen = dev.kindred.core.survival.ClimbOut.chooseWithSupport(candidates, unders);
         if (chosen == null) return null;

@@ -95,9 +95,17 @@ public final class ClimbOut {
      * support (the block under it, what the fill is placed against) solid now, and that support the target of a break in
      * flight or not.
      */
-    public record Candidate(boolean open, boolean allowed, boolean supportSolid, boolean supportBreaking) {
-        /** Whether the fill may go here: open, allowed, on a support that is solid and not being dug out. */
-        public boolean takes() { return open && allowed && supportSolid && !supportBreaking; }
+    public record Candidate(boolean open, boolean allowed, boolean supportSolid, boolean supportBreaking, boolean setAside) {
+        /** As before, the cell not set aside (a choice with nothing set aside is as it was). */
+        public Candidate(boolean open, boolean allowed, boolean supportSolid, boolean supportBreaking) {
+            this(open, allowed, supportSolid, supportBreaking, false);
+        }
+
+        /**
+         * Whether the fill may go here: open, allowed, on a support that is solid and not being dug out, and not a cell the
+         * campaign has set aside (a fill refused there where it was to go): the choice moves to the next open side.
+         */
+        public boolean takes() { return open && allowed && supportSolid && !supportBreaking && !setAside; }
     }
 
     /** The first candidate that takes the fill, or -1 for none. */

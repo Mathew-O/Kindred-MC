@@ -175,4 +175,34 @@ class ClimbOutTest {
         var choice = ClimbOut.chooseWithSupport(List.of(unsupported, supported), List.of(underIt, new ClimbOut.Candidate(false, true, true, false)));
         assertEquals(new ClimbOut.Choice(1, false), choice);
     }
+
+    @Test
+    void withOneCellSetAsideItPicksAnotherOpenSide() {
+        var setAside = new ClimbOut.Candidate(true, true, true, false, true);
+        var other = new ClimbOut.Candidate(true, true, true, false, false);
+        assertEquals(new ClimbOut.Choice(1, false), ClimbOut.chooseWithSupport(List.of(setAside, other), List.of(setAside, other)));
+    }
+
+    @Test
+    void withEverySideSetAsideItRefusesAtOnce() {
+        var setAside = new ClimbOut.Candidate(true, true, true, false, true);
+        var underSetAside = new ClimbOut.Candidate(true, true, true, false, true);
+        assertEquals(null, ClimbOut.chooseWithSupport(List.of(setAside, setAside), List.of(underSetAside, underSetAside)));
+        // Refused before it is handed out: a refusal toward the give-up, as before.
+        var out = new ClimbOut();
+        long feet = ClimbOut.pack(10, 61, 14), portal = ClimbOut.pack(10, 64, 10);
+        for (int i = 0; i < ClimbOut.MAX_TRIES; i++) { out.next(feet, portal); out.refused("every side set aside"); }
+        assertEquals(ClimbOut.Turn.GIVE_UP, out.next(feet, portal));
+    }
+
+    @Test
+    void withNothingSetAsideTheChoiceIsAsBefore() {
+        var a = new ClimbOut.Candidate(true, true, false, false);
+        var b = new ClimbOut.Candidate(true, true, true, false);
+        var underA = new ClimbOut.Candidate(true, true, true, false);
+        var underB = new ClimbOut.Candidate(false, true, true, false);
+        assertEquals(new ClimbOut.Candidate(true, true, true, false, false), b, "four arguments: not set aside");
+        assertEquals(new ClimbOut.Choice(1, false), ClimbOut.chooseWithSupport(List.of(a, b), List.of(underA, underB)));
+        assertEquals(new ClimbOut.Choice(0, true), ClimbOut.chooseWithSupport(List.of(a), List.of(underA)));
+    }
 }
