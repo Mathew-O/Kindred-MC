@@ -4,7 +4,7 @@ Date: 2026-12-22
 Agent / branch: Claude, LOOPS / `claude/bed-cover-main-1222`, from main (`f2d3b442`; first stacked on F-25c4di1h's #750 at `ec1ab212`, moved at the lead's word), at the lead's word
 Build: the criteria are committed first, before any run
 Design parent: F-25c4di1 (its bed's room: F-25c4di1c, F-25c4di1d, F-25c4di1g)
-Status: in progress: main ×10 10 of 10 fail each; the branch ×20 at `07d745b9` 20 of 20 each; co-measures pass; the gate to run.
+Status: in progress: main ×10 10 of 10 fail each; the branch ×20 at `07d745b9` 20 of 20 each; co-measures pass (on main too); the gate to run.
 
 ## Found
 
@@ -105,3 +105,8 @@ cherry-picked onto main `f2d3b442`, on `claude/bed-cover-main-1222`; the stacked
 as it was. The code's -U0 patch-id (main source and the fixture class) is the same both ways, `2d15ddfd`, so main ×10
 (10 of 10 fail each) and the branch ×20 (20 of 20 each) stand. The stacked gate (50974426857) was cancelled: it gated
 F-25c4di1h's code too. The co-measures and the gate are run again on the main-based head.
+
+### Co-measures on the main-based head (`d649f3f3`, one run)
+
+The 8 classes and `NativeBedRoomCoverGameTests`: all 19 required tests pass. The only "F-25c4di1k" lines are its own two
+tests'.
