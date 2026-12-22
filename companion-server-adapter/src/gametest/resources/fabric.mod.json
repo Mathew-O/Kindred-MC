@@ -319,6 +319,7 @@
       "dev.kindred.fabric.NativeHoglinHoldGameTests",
       "dev.kindred.fabric.NativeHoglinFlipGameTests",
       "dev.kindred.fabric.NativeHoglinTossGameTests",
+      "dev.kindred.fabric.NativeHoglinStopGameTests",
       "dev.kindred.fabric.NativeFireColumnGameTests",
       "dev.kindred.fabric.NativeTacticalRefreshGameTests",
       "dev.kindred.fabric.NativeHazardEdgeGameTests",
