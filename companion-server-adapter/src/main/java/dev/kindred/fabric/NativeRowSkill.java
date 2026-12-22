@@ -71,6 +71,11 @@ final class NativeRowSkill implements SkillBody {
         return this;
     }
 
+    /** Whether land ahead ends the row: set off from land, only once afloat; and never one rowed against the shore. */
+    static boolean endsAtShore(boolean landAhead, boolean fromLand, boolean afloat, boolean against) {
+        return landAhead && !against && (!fromLand || afloat);
+    }
+
     /** Moves the rowing on by one tick. */
     @Override
     public Step tick(Map<String, String> args, Optional<Checkpoint> checkpoint, boolean fresh) {
@@ -96,7 +101,7 @@ final class NativeRowSkill implements SkillBody {
                     && !world.getBlockState(bow).getCollisionShape(world, bow).isEmpty();
         }
         afloat |= boat.get().isTouchingWater();
-        if (landAhead && !against && (!fromLand || afloat)) return end("shore", at);
+        if (endsAtShore(landAhead, fromLand, afloat, against)) return end("shore", at);
         if (last != null && Math.abs(off) < ON_COURSE * 2 && at.squaredDistanceTo(last) < 0.03 * 0.03) {
             if (++stillTicks > AGROUND_TICKS) return end("shore", at);
         } else stillTicks = 0;
