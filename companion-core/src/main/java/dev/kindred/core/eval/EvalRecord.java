@@ -149,6 +149,18 @@ public final class EvalRecord {
      */
     public boolean earned() { return scenario.earned() && !teleport && !freeItems; }
 
+    /** Each player's daily activity cap as read back from the store once the run began, in milliseconds (E-40c12a). */
+    private final java.util.Map<String, Long> capsStored = new java.util.TreeMap<>();
+
+    /**
+     * Records the players' daily activity caps as the store holds them (E-40c12a): read back after the scenario's cap was
+     * set, so the file shows what the players actually ran under, not only what was asked.
+     */
+    public void capsStored(java.util.Map<String, Long> millisByPlayer) {
+        capsStored.clear();
+        capsStored.putAll(millisByPlayer);
+    }
+
     /** The server's load over the run, as the file will hold it (the measurement a larger run is qualified by). */
     public void server(double tickMsMean, double tickMsWorst, long worstAtTick, int ticksOver50ms, int ticksOver200ms, long heapMbMax, int samples) {
         server = String.format(java.util.Locale.ROOT, ",\n  \"server\": {\"tickMsMean\": %.2f, \"tickMsWorst\": %.2f, \"tickMsWorstAt\": %d, "
@@ -231,6 +243,9 @@ public final class EvalRecord {
         out.append("{\n  \"scenario\": ").append(Json.string(scenario.asText()))
                 .append(",\n  \"kind\": ").append(Json.string(earned() ? "earned" : "staged"))
                 .append(",\n  \"policy\": {\"teleport\": ").append(teleport).append(", \"freeItems\": ").append(freeItems).append('}')
+                .append(",\n  \"activityCapHours\": ").append(scenario.capSet() ? String.valueOf(scenario.capHours()) : "null")
+                .append(",\n  \"activityCap\": ").append(Json.string(scenario.capSet() ? "set by the scenario (the eval's operator policy)" : "default 2 h, not set"))
+                .append(capsStoredJson())
                 .append(",\n  \"build\": ").append(Json.string(build))
                 .append(",\n  \"seed\": ").append(seed)
                 .append(",\n  \"ticks\": ").append(scenario.ticks())
@@ -287,5 +302,18 @@ public final class EvalRecord {
         }
         out.append(players.isEmpty() ? "}" : "\n  }").append("\n}\n");
         return out.toString();
+    }
+
+    /** The caps read back from the store, in hours, by player; nothing when none were read. */
+    private String capsStoredJson() {
+        if (capsStored.isEmpty()) return "";
+        var out = new StringBuilder(",\n  \"activityCapsStoredHours\": {");
+        boolean first = true;
+        for (var e : capsStored.entrySet()) {
+            out.append(first ? "" : ", ").append(Json.string(e.getKey())).append(": ")
+                    .append(String.format(java.util.Locale.ROOT, "%.2f", e.getValue() / 3_600_000.0));
+            first = false;
+        }
+        return out.append('}').toString();
     }
 }
