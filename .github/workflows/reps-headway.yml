@@ -1,8 +1,8 @@
-# Throwaway (STRONGHOLD, F-25c4dh12): main 5395c9f0 x20 of NativeCoverClimbGameTests, a measure for the in-reach comparison (the lead's); the last job fails unless 20 runs were counted. Never merged.
-name: CoverClimb on main 5395c9f0
+# Throwaway (STRONGHOLD, F-25c4dh12): 23c14add (log only) x20 of CoverClimb and Sealed, for the headway window's data; the last job fails unless 20 runs were counted. Never merged.
+name: dh12 headway data 23c14add
 on:
   push:
-    branches: [claude/f25c4dh12-coverclimbmain-1222]
+    branches: [claude/f25c4dh12-headway-1222]
 permissions:
   contents: read
 jobs:
@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5395c9f044df3b06aa3f3ea98e52261a3ce73ba2
+          ref: 23c14add062f45400bb5bd6943d5b41787c2cb5d
           fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
@@ -31,7 +31,7 @@ jobs:
         run: |
           set -u
           git log -1 --format='%H %s'
-          CLASSES='["dev.kindred.fabric.NativeCoverClimbGameTests"]'
+          CLASSES='["dev.kindred.fabric.NativeCoverClimbGameTests","dev.kindred.fabric.NativeCorneredHurtGameTests"]'
           python3 - "$CLASSES" <<'PY'
           import json, sys
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
@@ -55,7 +55,7 @@ jobs:
             r=$(python3 /tmp/count.py out/run-$i.xml)
             echo "half ${{ matrix.half }} run $i: $(echo "$r" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d), "tests,", sum(v=="fail" for v in d.values()), "failed")')" | tee -a out/summary.txt
             echo "$r" >> out/counts.jsonl
-            grep -aE "Covered |F-25c4dh12:| died at " out/run-$i.log | sed "s/^/run $i: /" >> out/deaths.txt || true
+            grep -aE "F-25c4dh12:| died at |Cornered hurt fixture|In reach fixture" out/run-$i.log | sed "s/^/run $i: /" >> out/deaths.txt || true
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
