@@ -5450,7 +5450,20 @@ final class PortalRunCampaign {
             }
             return false;
         };
-        return gather(body, WorldKnowledge.Kind.STONE, groundBelow(player) ? 6 : PortalRunPlanner.ISLAND_REACH, "stone", keep)
+        int reach = groundBelow(player) ? 6 : PortalRunPlanner.ISLAND_REACH;
+        // Stone no lower than the floor under the walk into its portal, when there is any in reach (F-25c6j5b): its feet held at
+        // a floor already lowered let #733's Quarry dig two below the plot's and wait out its watch below the portal. A
+        // preference, not a wall: with none at that level, the gather as before, so the spare is never starved of stone.
+        int level = Integer.MIN_VALUE;
+        if (portal != null) {
+            BlockPos foot = portal;
+            while (world.getBlockState(foot.down()).isOf(Blocks.NETHER_PORTAL)) foot = foot.down();
+            level = foot.getY() - 2;
+        }
+        int preferred = Math.max(floorY - 1, level);
+        Predicate<BlockPos> high = b -> b.getY() >= preferred && (keepOff == null || !keepOff.contains(b)) && !b.equals(under);
+        return gather(body, WorldKnowledge.Kind.STONE, reach, "stone", high)
+                .or(() -> gather(body, WorldKnowledge.Kind.STONE, reach, "stone", keep))
                 .or(() -> search(body, "stone"));
     }
 
