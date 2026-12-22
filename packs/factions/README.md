@@ -72,8 +72,14 @@ That is about 250,000 overworld chunks (500 × 500) and 4,000 in the Nether. `sp
 Textile Backup: `config/textile_backup.json5` from here (its own file as it writes it on a first start, with
 `backupInterval: 10800` for every 3 hours, `backupsToKeep: 16`, `shutdownBackup: true`, and `doBackupsOnEmptyServer: true`
 since AI players play with no person online). Kindred's own records are inside the world folder (`<world>/kindred/companions.sqlite`, the World
-Record), so a world backup carries them; take backups while the server runs (Textile Backup flushes saves first), never
+Record), so a world backup carries them; take backups while the server runs (Textile Backup flushes saves first; see the risk below), never
 by copying the folder under a running server.
+
+**A backup's flush could hang the server** (M-06k4a). Each scheduled backup and each `/backup start` runs a full flushing
+save on the live server, which goes through the same vanilla step two servers' stops hung in. It comes from reading the
+code; no backup has been seen to hang. If one did, `max-tick-time=60000` would end the server with a watchdog crash after
+about a minute: the operator guide's Backups line says what to do. The backup at the stop is taken after the world is
+saved, with no flush.
 
 ## What the AI players do
 
