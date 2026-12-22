@@ -129,15 +129,6 @@ class CubeExchangeTest {
     }
 
     @Test
-    void inReachTheStepOffTheEdgeIsTakenOnlyWithNoWayOffAndTheExchangeLost() {
-        // Both ways of reaching it ask this one rule (F-25c6w (A2)): the keep-away's in-reach branch with its way off
-        // withheld (wayOff false), and F-25c4dh12's insteadOfTheFight on a refused back-off (wayOff false).
-        assertTrue(CubeExchange.stepInstead(false, true), "no way off, lost: the step");
-        assertFalse(CubeExchange.stepInstead(true, true), "a way off: the back-off's, not this");
-        assertFalse(CubeExchange.stepInstead(false, false), "won: the fight");
-    }
-
-    @Test
     void aWalkThatEndsNearerTheCubeHeadsTowardIt() {
         double[] feet = {0, 0}, cube = {14, 0};
         assertTrue(CubeExchange.towardCube(feet, new double[]{10, 0}, cube), "east, toward the cube 14 off");

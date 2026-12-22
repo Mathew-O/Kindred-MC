@@ -10069,8 +10069,6 @@ final class PortalRunCampaign {
      * cell in reach (F-25c6w) goes, ahead of the hold. None yet: the fight, held.
      */
     private Optional<Task> insteadOfTheFight(NativePlayerBody body, MobEntity inReach) {
-        // A magma cube it would not outlast: a step off the lava's edge within reach, if there is one (F-25c6w (A2)).
-        if (inReach instanceof MagmaCubeEntity cube) return cubeStepInstead(body.entity(), cube, false, "its back-off refused");
         return Optional.empty();
     }
 
@@ -10498,18 +10496,12 @@ final class PortalRunCampaign {
         // zombie's next blow put it in 6 runs in 10 (F-25c6h1). It is fought where it stands instead, as with no way off.
         // Never with a warden among them: withholding the way off makes it stand and fight, and a warden is never fought (the
         // lead, on F-25c6h1's gate: one way off from a warden was withheld there). With one, the back-off is as before.
-        // A magma cube among them, at any distance (F-25c6w (A2)): maa8 backed off along the rim with the cube 3.7 off, past
-        // MELEE_CLOSE, so its way was never looked at, and it went in. Withheld, the keep-away stands off the edge instead.
-        // With only a cube beyond MELEE_CLOSE, only the way's own edge is looked at (a step a cell from lava): at F-25c6h1's
-        // two across, the magma arena's back-offs from a cube 7 to 10 off were all withheld, and the player stood until it came.
-        boolean meleeOnly = hunters.stream().allMatch(Threats::melee)
-                && hunters.stream().noneMatch(mob -> mob instanceof net.minecraft.entity.mob.WardenEntity);
-        boolean close = hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE);
-        boolean meleeClose = meleeOnly && (close || hunters.stream().anyMatch(mob -> mob instanceof MagmaCubeEntity));
-        int by = close ? LAVA_BY_WAY : CUBE_RIM_BY;
+        boolean meleeClose = hunters.stream().allMatch(Threats::melee)
+                && hunters.stream().noneMatch(mob -> mob instanceof net.minecraft.entity.mob.WardenEntity)
+                && hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE);
         Optional<BlockPos> back = trailAwayFrom(hunters);
         if (back.isPresent()) {
-            if (meleeClose && lavaSeenBy(player, back.get(), name, by)) return Optional.empty();
+            if (meleeClose && lavaSeenBy(player, back.get(), name)) return Optional.empty();
             return Optional.of(new Task("native_goto", coords(back.get(), Map.of("range", "1", "partial", "true", "sprint", "true")),
                     "Back off from " + name + " the way it came"));
         }
@@ -10519,7 +10511,7 @@ final class PortalRunCampaign {
         boolean turned = wayOffTurned;
         away = away.multiply(turned ? TURNED_REACH : 10);
         BlockPos target = BlockPos.ofFloored(player.getX() + away.x, player.getY(), player.getZ() + away.z);
-        if (meleeClose && lavaSeenBy(player, target, name, by)) return Optional.empty();
+        if (meleeClose && lavaSeenBy(player, target, name)) return Optional.empty();
         // At a sprint: walking, a zombie keeps pace and strikes the player's back all the way.
         return Optional.of(new Task("native_goto", coords(target, Map.of("range", turned ? "1" : "3", "partial", "true", "sprint", "true")), "Back off from " + name));
     }
@@ -10528,10 +10520,8 @@ final class PortalRunCampaign {
     static final double MELEE_CLOSE = 3.0;
     /** How near the way off, or its end, lava the player sees withholds it (F-25c6h1). */
     static final int LAVA_BY_WAY = 2;
-    /** With only a magma cube beyond {@link #MELEE_CLOSE}, how near: the way's own edge, a cell (F-25c6w (A2)). */
+    /** How near seen lava a walk off the rim may pass: not a cell from it (F-25c6w (A2)). */
     static final int CUBE_RIM_BY = 1;
-    /** The {@code by} the last verdict was judged at. */
-    private int lavaWayBy = LAVA_BY_WAY;
     /** When F-25c6h1's line was last said, so it is said at most once a second. */
     private long lavaWayToldAt = Long.MIN_VALUE / 2;
 
@@ -10562,17 +10552,16 @@ final class PortalRunCampaign {
      * fixture toward the lava. Says so each time, at most once a second; and once a minute how many route searches it made
      * and their time.
      */
-    private boolean lavaSeenBy(ServerPlayerEntity player, BlockPos end, String name, int by) {
-        if (end.equals(lavaWayEnd) && by == lavaWayBy && lastTick - lavaWayAt < LAVA_WAY_HOLD) return lavaWayVerdict;
+    private boolean lavaSeenBy(ServerPlayerEntity player, BlockPos end, String name) {
+        if (end.equals(lavaWayEnd) && lastTick - lavaWayAt < LAVA_WAY_HOLD) return lavaWayVerdict;
         lavaWayEnd = end.toImmutable();
-        lavaWayBy = by;
         lavaWayAt = lastTick;
         lavaWayVerdict = false;
         long started = System.nanoTime();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         Vec3d eye = player.getEyePos();
-        int reach = (int) Math.ceil(Math.sqrt(feet.getSquaredDistance(end))) + by + 3;
+        int reach = (int) Math.ceil(Math.sqrt(feet.getSquaredDistance(end))) + LAVA_BY_WAY + 3;
         // The lava tops within reach, open above, in scan order; their sight lines are cast only as a step comes near one
         // (F-25c6h1c): all of them, nine lines each, cost up to 6 ms in e40a20-79a9aad-505-kindred-60851's pool. Down to the
         // lava under a drop off the way's edge (F-25c6w (A2)).
@@ -10592,13 +10581,13 @@ final class PortalRunCampaign {
             expanded = route.expanded();
             // Stopped at the cap short of the way's end: the ground past it unknown, so any lava seen withholds (F-25c6h1c).
             boolean cutShort = !route.complete() && route.expanded() >= LAVA_WAY_NODES;
-            verdict = LavaWayJudge.judge(route.nodes(), feet, lava, cell -> seesLavaTop(world, player, eye, cell), cutShort, by);
+            verdict = LavaWayJudge.judge(route.nodes(), feet, lava, cell -> seesLavaTop(world, player, eye, cell), cutShort, LAVA_BY_WAY);
             if (verdict != null) {
                 // Each time, at most once a second: a death the withheld way led to has a line within the seconds before it.
                 if (lastTick - lavaWayToldAt >= 20) {
                     lavaWayToldAt = lastTick;
                     KindredMod.LOGGER.info("{} does not back off from {} toward the lava it sees at {} (its way off, {} steps, passes within {} of it); fights it where it stands (F-25c6h1)",
-                            player.getName().getString(), name, verdict.lava().toShortString(), Math.max(1, route.nodes().size()), by);
+                            player.getName().getString(), name, verdict.lava().toShortString(), Math.max(1, route.nodes().size()), LAVA_BY_WAY);
                     if (verdict.cutShort()) KindredMod.LOGGER.info("{} way off's search cut short at {} nodes short of its end; the ground past it counted near the lava it sees (F-25c6h1c)",
                             player.getName().getString(), route.expanded());
                 }
@@ -12618,7 +12607,7 @@ final class PortalRunCampaign {
         // In reach, the fight rule meets it, unless its way off is withheld and the exchange is lost: then a step off the
         // lava's edge within reach first, if there is one (F-25c6w (A2)). Hurt9's five failures of six began with F-25c6h1
         // withholding the way off from the cube in reach at 9 health, and the lost fight ran.
-        if (player.distanceTo(nearest) <= CUBE_REACH) return cubeStepInstead(player, nearest, backOff(player).isPresent(), "its way off withheld");
+        if (player.distanceTo(nearest) <= CUBE_REACH) return Optional.empty();
         if (CubeExchange.keep(holding, true, player.distanceTo(nearest), true) == CubeExchange.Keep.NONE) return Optional.empty();
         var group = cubeGroup(player, nearest);
         boolean lost = cubesLost(player, group);
@@ -12671,25 +12660,6 @@ final class PortalRunCampaign {
     static final long CUBE_UNSAFE_HOLD = 600;
     /** Until when the exchange with cubes is counted lost, the way to one having been unsafe (F-25c6w (A2)), and its line told. */
     private long cubeUnsafeUntil = Long.MIN_VALUE / 2, cubeUnsafeTold = Long.MIN_VALUE;
-
-    /**
-     * With a cube in reach and its way off withheld or refused (F-25c6w (A2)): lost, a step off the lava's edge within
-     * reach ({@link #offTheRim}, both tiers); won, or none: empty, and the fight (F-25c4dh12's hold, when refused).
-     */
-    private Optional<Task> cubeStepInstead(ServerPlayerEntity player, MagmaCubeEntity cube, boolean wayOff, String why) {
-        if (!CubeExchange.stepInstead(wayOff, cubesLost(player, cubeGroup(player, cube)))) return Optional.empty();
-        Optional<Task> step = offTheRim(player, cube);
-        if (lastTick - cubeInsteadToldAt >= 20) {
-            cubeInsteadToldAt = lastTick;
-            KindredMod.LOGGER.info("F-25c6w: {} with magma_cube {} off in reach, {}, the exchange lost: {} (F-25c6w (A2))",
-                    player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(cube)), why,
-                    step.map(Task::label).orElse("no step off the edge, so the fight"));
-        }
-        return step;
-    }
-
-    /** When F-25c6w (A2)'s in-reach line was last said, so it is said at most once a second. */
-    private long cubeInsteadToldAt = Long.MIN_VALUE / 2;
 
     /**
      * A goal's walk toward a magma cube it would not outlast, still seen within {@link #CUBE_FAR}, is not taken: it stands
