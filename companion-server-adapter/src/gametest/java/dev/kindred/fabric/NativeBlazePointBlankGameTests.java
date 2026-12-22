@@ -36,7 +36,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *
  * STAGED: {@link NativeBlazeWorldCoverGameTests}' hall (CI's scene: its way home in the blaze's sight, a wall of the
  * fortress to get behind), health {@value #HURT}, nothing to eat, the blaze {@value #OFF} east
- * and three up, set on the player. As the task "Withdraw out of the blaze's sight" first starts (told by the runtime's
+ * and three up, set on the player. As the first of its protected steps (below) starts (told by the runtime's
  * test-only {@code TaskStartHook}, which only times this; on the server thread, before its first tick), a mob is put on the floor {@value #REACH} east of the player, its AI off (a blaze 2 or less off strikes for 6 in vanilla, killing a
  * player at 5 either side, so it is kept from striking), set on the player, in its sight. BLAZE: that mob is the blaze
  * itself, moved down. ZOMBIE (control): a zombie, spawned with the blaze 14 east and 6 south with its AI off and moved in
@@ -73,7 +73,7 @@ public final class NativeBlazePointBlankGameTests implements FabricGameTest {
         // STAGED timing: the runtime's test-only start hook (TaskStartHook) only says when the withdraw starts; on the server
         // thread, before the withdraw's first tick.
         f.runtime.taskStartedForTest = (id, label) -> {
-            if (onWithdraw[0] != null && id.equals(f.id) && label.equals("Withdraw out of the blaze's sight")) {
+            if (onWithdraw[0] != null && id.equals(f.id) && PROTECTED.stream().anyMatch(label::startsWith)) {
                 Runnable stage = onWithdraw[0];
                 onWithdraw[0] = null;
                 stage.run();
@@ -165,8 +165,8 @@ public final class NativeBlazePointBlankGameTests implements FabricGameTest {
                     long t = context.getTick() - set[0];
                     if (!died[0] && (player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at ")))) died[0] = true;
                     if (staged[0] < 0) {
-                        context.assertFalse(died[0], "Died before the withdraw: " + t + " ticks in");
-                        context.assertTrue(t < START_BY, "No withdraw within " + START_BY + " ticks: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                        context.assertFalse(died[0], "Died before a protected step: " + t + " ticks in");
+                        context.assertTrue(t < START_BY, "No protected step within " + START_BY + " ticks: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                         if (stagedAt[0] < 0) throw new net.minecraft.test.GameTestException("Waiting for the withdraw: " + t);
                         staged[0] = stagedAt[0] - set[0];
                     }
