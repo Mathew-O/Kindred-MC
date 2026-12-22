@@ -21,7 +21,7 @@ jobs:
           - {name: classes-branch-1, ref: 7e0ca026400d87c58f98f57a7dbc839737948304, classes: "CL", runs: 1}
           - {name: classes-branch-2, ref: 7e0ca026400d87c58f98f57a7dbc839737948304, classes: "CL", runs: 1}
           - {name: classes-branch-3, ref: 7e0ca026400d87c58f98f57a7dbc839737948304, classes: "CL", runs: 1}
-                            steps:
+    steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.ref }}
