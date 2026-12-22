@@ -1,6 +1,7 @@
 # Throwaway (F-22c151a): the whole native suite x3 on the report-only head, in CI's five shards, and the same x3 on the
 # head before it (d8b02d3c, #756 with main db0152fc) for shard wall time; and NativeGoldGameTests and NativePiglinGoldFirstGameTests x10
-# each on the head. Each suite job fails on any "Fixture reach elsewhere" or "Fixture reach overlap" line; the Gold jobs
+# each on the head. Each suite job fails on any "Fixture reach elsewhere" or "Fixture reach overlap" line (an unanchored
+# hall past its span, "Fixture reach unanchored (F-22c151b)", is counted, not barred); the Gold jobs
 # fail below 5 passing runs each. Runs on a push to this branch only; the branch is never merged.
 name: F-22c151a reps
 on:
@@ -21,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'head' && '616cabb780e8e870f8308a121bf9dd0d0560b68e' || 'd8b02d3c6d3d511a4e90ee1aa3a1781ec69da0f0' }}
+          ref: ${{ matrix.side == 'head' && '2a325b148c4762926b4ead41bd35d9c28000216e' || 'd8b02d3c6d3d511a4e90ee1aa3a1781ec69da0f0' }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -42,11 +43,12 @@ jobs:
           elsewhere=$(grep -a -c 'Fixture reach elsewhere' out/gametest.log || true)
           overlap=$(grep -a -c 'Fixture reach overlap' out/gametest.log || true)
           placed=$(grep -a -c 'Fixture placement elsewhere' out/gametest.log || true)
+          unanchored=$(grep -a -c 'Fixture reach unanchored' out/gametest.log || true)
           failed=$(grep -a -oE '[0-9]+ required tests? failed' out/gametest.log | tail -1)
-          echo "${{ matrix.side }} rep ${{ matrix.rep }} shard ${{ matrix.shard }}: $r ${failed:-0 failed}; seconds $((end-start)); elsewhere-lines $elsewhere; overlap-lines $overlap; elsewhere-placements $placed" | tee out/summary.txt
+          echo "${{ matrix.side }} rep ${{ matrix.rep }} shard ${{ matrix.shard }}: $r ${failed:-0 failed}; seconds $((end-start)); elsewhere-lines $elsewhere; overlap-lines $overlap; unanchored-noted $unanchored (no bar); elsewhere-placements $placed" | tee out/summary.txt
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
           grep -a -E 'Fixture (placement|reach)|required tests? failed|Test .* failed' out/gametest.log > out/fixture.txt || true
-          grep -a 'Fixture reach elsewhere' out/gametest.log | head -40 >> "$GITHUB_STEP_SUMMARY" || true
+          grep -a 'Fixture reach elsewhere\|Fixture reach unanchored' out/gametest.log | head -40 >> "$GITHUB_STEP_SUMMARY" || true
           gzip -f out/gametest.log
           echo "ELSEWHERE=$elsewhere" >> "$GITHUB_ENV"; echo "OVERLAP=$overlap" >> "$GITHUB_ENV"
       - if: always()
@@ -70,7 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '616cabb780e8e870f8308a121bf9dd0d0560b68e'
+          ref: '2a325b148c4762926b4ead41bd35d9c28000216e'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
