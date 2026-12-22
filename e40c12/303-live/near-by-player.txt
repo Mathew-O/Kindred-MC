@@ -1,0 +1,63 @@
+== Sol near lines 468 sees [('13:55:03', (27, 34, -92)), ('14:00:54', (-48, 29, 258))]
+   stretch 14:05:04 to 14:09:25, 468 lines; last brick (-48, 29, 258); dist min 41 max 72, flat max 69
+    [('Make a way east for blazes', 100), ('Cut through east for blazes: advance', 82), ('Cut through east for blazes: step down', 62), ('Explore east for blazes', 61), ('Cut through west for blazes: advance', 20), ('Make a way west for blazes: walk on', 17), ('Cut through west for blazes: step down', 15), ('Make a way west for blazes: bridge N', 15)]
+     given Walk to the fortress 0
+     given Walk along the fortress for blazes 1
+     given Make a way onto the fortress 0
+     given Make a way to the fortress 317
+     given Walk to the blaze spawner 0
+     given for blazes 1219
+== Echo near lines 1742 sees [('14:04:53', (112, 70, -95)), ('14:31:26', (112, 73, -130))]
+   stretch 14:32:32 to 14:40:59, 601 lines; last brick (112, 73, -130); dist min 1 max 24, flat max 23
+   stretch 14:55:21 to 15:00:08, 346 lines; last brick (112, 73, -130); dist min 1 max 24, flat max 23
+   stretch 15:18:47 to 15:24:05, 795 lines; last brick (112, 73, -130); dist min 1 max 24, flat max 23
+    [('Make a way north for blazes', 247), ('Cut through north for blazes: advance', 233), ('Cut through south for blazes: advance', 214), ('Cut through south for blazes: step down', 207), ('Cut through north for blazes: step down', 205), ('Explore north for blazes', 179), ('Make a way south for blazes', 144), ('Make a way west for blazes', 100)]
+     given Walk to the fortress 32
+     given Walk along the fortress for blazes 20
+     given Make a way onto the fortress 29
+     given Make a way to the fortress 465
+     given Walk to the blaze spawner 0
+     given for blazes 3045
+== Kindred near lines 251 sees [('15:17:08', (112, 69, -97))]
+   stretch 15:20:39 to 15:22:47, 251 lines; last brick (112, 69, -97); dist min 4 max 24, flat max 23
+    [('Make a way onto the fortress', 41), ('Cut through south for blazes: step down', 32), ('Explore south for blazes', 23), ('Explore east for blazes', 19), ('Cut through north for blazes: advance', 15), ('Make a way onto the fortress: walk on', 14), ('Make a way south for blazes: walk on', 11), ('Cut through east for blazes: advance', 10)]
+     given Walk to the fortress 2
+     given Walk along the fortress for blazes 7
+     given Make a way onto the fortress 62
+     given Make a way to the fortress 205
+     given Walk to the blaze spawner 0
+     given for blazes 737
+EVENTS
+  13:46:18 Sol steps through the portal from overworld: food 19, saturation 0.0, food held 2 cooked mutton, 1 apple, 1 cooked beef, 5 cooked chicken, 2 cooked porkchop (F-25c6j)
+  13:55:03 Sol sees a fortress at 27, 34, -92
+  14:00:54 Sol sees a fortress at -48, 29, 258
+  14:04:41 Echo steps through the portal from overworld: food 20, saturation 0.0, food held 4 porkchop, 8 beef (F-25c6j)
+  14:04:53 Echo sees a fortress at 112, 70, -95
+  14:06:32 Echo died at 17, 74, -66: Echo burned to death (tick 102155, day, under cover, hunger 20, armour 6, holding beef, a shield; doing "Rest to heal" in "End: Blaze rods: heal before going on"; stance PRES
+  14:09:41 Sol died at -42, 31, 214: Sol tried to swim in lava to escape Magma Cube (tick 106935, day, under cover, hunger 17, armour 6, holding iron_sword, a shield; doing "Fight magma_cube" in "End: Blaze rods
+  14:22:32 Echo steps through the portal from overworld: food 20, saturation 0.0, food held 10 porkchop, 2 mutton (F-25c6j)
+  14:31:26 Echo sees a fortress at 112, 73, -130
+  14:41:08 Echo died at 110, 73, -140: Echo was slain by Wither Skeleton (tick 156135, day, under cover, hunger 6, armour 0, holding cobblestone, no shield; doing "Back off from wither_skeleton the way it came" 
+  14:53:40 Echo steps through the portal from overworld: food 20, saturation 0.0, food held 2 beef, 3 mutton (F-25c6j)
+  15:01:21 Echo died at 113, 72, -126: Echo was burned to a crisp while fighting Blaze (tick 186308, day, under cover, hunger 6, armour 0, holding cobblestone, no shield; doing "Out of the blaze's sight: a momen
+  15:07:27 Kindred died at 41, 94, 54: Kindred was shot by Skeleton (tick 196976, day, under cover, hunger 0, armour 0, holding gravel, no shield; doing "native_goto" in "Interrupted: Climb toward the surface fo
+  15:17:00 Kindred steps through the portal from overworld: food 20, saturation 0.8, food held 2 beef, 1 mutton (F-25c6j)
+  15:17:08 Kindred sees a fortress at 112, 69, -97
+  15:17:49 Echo steps through the portal from overworld: food 20, saturation 1.8, food held 5 mutton (F-25c6j)
+  15:24:12 Echo died at 110, 73, -138: Echo withered away while fighting Wither Skeleton (tick 226916, day, under cover, hunger 6, armour 0, holding stone_sword, no shield; doing "Back off from wither_skeleton t
+BLAZE LINES
+  9 * FNcNiN: Echo badly hurt (N health): no blaze fight until N; out of its fire first
+  5 * Echo native_fight COMPLETED [Fight blaze]
+  5 * FNcNiNa: Echo hands back to its plan: home for food; no blaze seen this spell (N health, food N)
+  3 * Echo fight ends COMPLETED: health N, food N, saturation N, armour N, weapon stone_sword; mobs within N {blaze=N}; light N at Y N
+  3 * Echo fight starts with blaze: health N, food N, saturation N, armour N, weapon stone_sword; mobs within N {blaze=N}; light N at Y N; drawing stone_sword
+  3 * FNcNiNa: Echo goes home for food to its portal at N, N, N, N off: no ground seen out of the blaze's sight, its portal out of it (N health, food N)
+  2 * FNcNm: Echo closes on the blaze N blocks off before fighting it, to N, N, N
+  2 * Echo native_goto CANCELLED: A hostile mob is attacking; fight back first [Close on the blaze]
+  2 * FNcNiN: Kindred badly hurt (N health): no blaze fight until N; out of its fire first
+  2 * FNcNiNa: Kindred hands back to its plan: home for food; no blaze seen this spell (N health, food N)
+  1 * FNcNiN: Sol badly hurt (N health): no blaze fight until N; out of its fire first
+  1 * FNcNiNa: Sol hands back to its plan: home for food; no blaze seen this spell (N health, food N)
+  1 * Echo fight starts with blaze: health N, food N, saturation N, armour N, weapon cobblestone; mobs within N none; light N at Y N; drawing stone_sword
+  1 * Echo fight starts with blaze: health N, food N, saturation N, armour N, weapon oak_boat; mobs within N none; light N at Y N; drawing stone_sword
+  1 * Echo native_fight CANCELLED: Badly hurt; break off the fight [Fight blaze]
