@@ -1,0 +1,132 @@
+# Throwaway (CI GREEN, E-07e2 / NETHER LAVA's no-jump guard): the lead's CI bar. On GitHub runners:
+#   main e15023a3: NativeEdgeFightGameTests x40 (the record);
+#   the guard's head b7030f712474d337e1ee5a1acbcccb3efa5fb01e: NativeEdgeFightGameTests x40, NativeEdgeFightControlGameTests x40, and
+#   NativeEdgeFightAirborneGameTests x20 (the first four jobs).
+# Bars (criteria in docs/evidence/E-07e2-airborne-fixture.md, committed before any branch run):
+#   branch: the hoglin case 0 failures in 40; the control 40 of 40; the guard at least 19 of 20.
+#   main is recorded, with no bar. Runs on a push to this branch only; never merged.
+name: E-07e2 guard bars
+on:
+  push:
+    branches: [claude/ci-green-1222-edgereps]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: main, part: 1, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
+          - {side: main, part: 2, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
+          - {side: main, part: 3, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
+          - {side: main, part: 4, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
+          - {side: main, part: 5, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
+          - {side: main, part: 6, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
+          - {side: main, part: 7, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
+          - {side: main, part: 8, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
+          - {side: branch, part: 1, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: true}
+          - {side: branch, part: 2, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: true}
+          - {side: branch, part: 3, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: true}
+          - {side: branch, part: 4, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: true}
+          - {side: branch, part: 5, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: false}
+          - {side: branch, part: 6, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: false}
+          - {side: branch, part: 7, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: false}
+          - {side: branch, part: 8, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: false}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          git log -1 --format='%H %s'
+          if [ "${{ matrix.side }}" = main ]; then
+            CLASSES='["dev.kindred.fabric.NativeEdgeFightGameTests"]'
+          elif [ "${{ matrix.guard }}" = true ]; then
+            CLASSES='["dev.kindred.fabric.NativeEdgeFightGameTests","dev.kindred.fabric.NativeEdgeFightControlGameTests","dev.kindred.fabric.NativeEdgeFightAirborneGameTests"]'
+          else
+            CLASSES='["dev.kindred.fabric.NativeEdgeFightGameTests","dev.kindred.fabric.NativeEdgeFightControlGameTests"]'
+          fi
+          python3 - "$CLASSES" <<'PY'
+          import json, sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=json.loads(sys.argv[1]); json.dump(d,open(p,'w'),indent=2)
+          PY
+          cat > /tmp/count.py <<'PY'
+          import os, sys, json, xml.etree.ElementTree as ET
+          keys = {'hoglin': 'nativeedgefightgametests.ahoglinwithlavaattheplayersback',
+                  'control': 'nativeedgefightcontrolgametests.onsolidground',
+                  'guard': 'nativeedgefightairbornegametests.aprimedhoglin'}
+          out = {}
+          p = sys.argv[1]
+          if os.path.exists(p):
+              for tc in ET.parse(p).iter('testcase'):
+                  n = tc.get('name', '').lower()
+                  for k, v in keys.items():
+                      if n.startswith(v):
+                          bad = tc.find('failure') is not None or tc.find('error') is not None
+                          out[k] = 'fail' if bad else 'pass'
+          print(json.dumps(out))
+          PY
+          mkdir -p out
+          for i in 1 2 3 4 5; do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            r=$(python3 /tmp/count.py out/run-$i.xml)
+            echo "${{ matrix.side }} ${{ matrix.part }} run $i: $r" | tee -a out/summary.txt
+            echo "$r" >> out/counts.jsonl
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e07e2-${{ matrix.side }}-${{ matrix.part }}
+          path: out/
+          retention-days: 7
+  bar:
+    needs: reps
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - name: Counts against their bars
+        run: |
+          python3 - <<'PY'
+          import json, glob, os, collections
+          runs = collections.defaultdict(list)
+          for f in glob.glob('all/e07e2-*/counts.jsonl'):
+              side = os.path.basename(os.path.dirname(f)).split('-')[1]
+              for line in open(f):
+                  line = line.strip()
+                  if line: runs[side].append(json.loads(line))
+          def count(side, key):
+              rs = [r for r in runs[side] if key in r]
+              return sum(1 for r in rs if r[key] == 'pass'), len(rs)
+          # (side, case, passes at least, runs expected); main is recorded only.
+          bars = [('branch', 'hoglin', 40, 40), ('branch', 'control', 40, 40), ('branch', 'guard', 19, 20)]
+          lines, ok = ['| side | case | passed | runs | bar | met |', '| --- | --- | --- | --- | --- | --- |'], True
+          for side, key, p_min, n in bars:
+              p, total = count(side, key)
+              met = total == n and p >= p_min
+              ok &= met
+              lines.append(f'| {side} | {key} | {p} | {total} | pass >= {p_min} of {n} | {"yes" if met else "NO"} |')
+          p, total = count('main', 'hoglin')
+          lines.append(f'| main | hoglin | {p} | {total} | record only | - |')
+          text = '\n'.join(lines)
+          print(text)
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(text + '\n')
+          raise SystemExit(0 if ok else 1)
+          PY
