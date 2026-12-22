@@ -3109,6 +3109,7 @@ final class PortalRunCampaign {
             loggedStage = stage;
         }
         noteHappenings(player);
+        foodFloorHeld(player, snapshot.edibleFood());
         var steps = new java.util.ArrayList<>(PortalRunPlanner.plan(snapshot, facts, preferences(), team));
         boundReserve(player, snapshot, facts, steps);
         // On the way to the End the portal's plan has nothing left to say, in the Nether least of all: none of the
@@ -4388,12 +4389,13 @@ final class PortalRunCampaign {
             case COLLECT_SMELTED -> nearestWorkstation(player, Blocks.FURNACE, 16).flatMap(f -> atWorkstation(player, f,
                     new Task("native_smelt", coords(f, Map.of("action", "extract")), "Take smelted iron")));
             // Out of food with no animal in sight, it fishes if it can (E-05); stocking up, it hunts only.
-            case HUNT -> hunt(body).or(() -> s.edibleFood() == 0 ? fish(body) : Optional.empty());
+            case HUNT -> floorStep(step.why()) ? foodFloor(step, s, body)
+                    : hunt(body).or(() -> s.edibleFood() == 0 ? fish(body) : Optional.empty());
             // Advised food first and none in sight: fish at water close by with its rod (E-05); else out to the surface by
             // day, then walk out and look. Not over the void: an island's animals are the ones on it. Not at night, when
             // the route's own steps leave it for daylight: for the End goal's food at its gate, it went up out of the
             // night's shelter to look and was dug in again (F-25c4bx).
-            case SEEK_FOOD -> fish(body).or(() -> !groundBelow(player) || night(player.getServerWorld()) ? Optional.<Task>empty()
+            case SEEK_FOOD -> floorStep(step.why()) ? foodFloor(step, s, body) : fish(body).or(() -> !groundBelow(player) || night(player.getServerWorld()) ? Optional.<Task>empty()
                     : underground(player) || inPit(player) || climbHeld(player) ? wayUp(body, "Climb out to look for animals").map(this::heldClimb)
                     : explore(body, "animals"));
             // Advised wood first: a tree in sight, and nothing more; looking for one is the route's own step.
@@ -5636,6 +5638,96 @@ final class PortalRunCampaign {
      * Walk out to look, and when walking keeps ending where it started (hemmed in by leaves, trunks or a drop the
      * routes cannot cross), cut a two-high way through along the heading, as a person would.
      */
+    /** F-25c4ea: health under which the food floor offers nothing; hurt, food at hand and healing come first. */
+    static final float FLOOR_HEALTH = 12;
+    /** F-25c4ea: the one look for animals of this floor spell, its target; whether it was walked and found none. */
+    private BlockPos floorLook;
+    private boolean floorSpent, floorOn;
+    private int floorHeld = -1;
+    private long floorToldAt = Long.MIN_VALUE / 2;
+
+    /** Whether a plan's step is the food floor's (F-25c4ea), by its words. */
+    static boolean floorStep(String why) {
+        return why.equals(PortalRunPlanner.FLOOR_BELOW) || why.equals(dev.kindred.core.survival.StrongholdRunPlanner.FLOOR_THROUGH)
+                || why.equals(dev.kindred.core.survival.StrongholdRunPlanner.FLOOR_THROUGH_HUNT);
+    }
+
+    /**
+     * The food floor's step (F-25c4ea): under {@link PortalRunPlanner#FOOD_FLOOR} edible items, before going below or
+     * through. Only in the Overworld, out of the ground, by day, not while its frame is cast, and at {@link #FLOOR_HEALTH} or more: hurt, the eating,
+     * healing and the climb for food that come before it are as they were, and it gives nothing. Then game in sight or
+     * lately seen, fish at water close by, and for the look step one look for animals a spell: one explore's walk, to the
+     * end; none found, the floor is spent until it holds more food, and the work goes on. No clock of its own.
+     */
+    private Optional<Task> foodFloor(PortalRunPlanner.Step step, PortalRunSnapshot s, NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        String not = player.getHealth() < FLOOR_HEALTH ? "hurt" : !world.getDimension().hasSkyLight() ? "no sky here" : night(world) ? "night"
+                : underground(player) ? "below ground" : inPit(player) ? "in a pit"
+                // Not in the middle of its frame's cast or generator: a fish at the cast's own water, then the cast,
+                // left it in the cast's standing-water loop for a whole spell (corpus e40a20 404 kindred-127500, gate
+                // 50857168234, 3 of 3 against main's 0).
+                : obsidianSite != null || generator != null || generatorPlan != null ? "casting its frame"
+                // Hungry with nothing to eat, at its crossing the trip's own hold for food has it (F-25c6j1): its look and
+                // the hold's climb out took turns, each walking it back from the other's, until the hold gave up and it
+                // went through hungry (#723's CI, NativeHungryCrossingGameTests Forager, job 157180318673).
+                : !step.why().equals(PortalRunPlanner.FLOOR_BELOW) && s.edibleFood() == 0
+                        && player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING ? "its crossing held for food (F-25c6j1)"
+                : null;
+        if (not != null) {
+            if (lastTick - floorToldAt >= 20) {
+                floorToldAt = lastTick;
+                KindredMod.LOGGER.info("{} food floor: {} of {} edible, not offered ({}) (F-25c4ea)", player.getName().getString(), s.edibleFood(),
+                        PortalRunPlanner.FOOD_FLOOR, not);
+            }
+            return Optional.empty();
+        }
+        if (s.edibleFood() > floorHeld && floorHeld >= 0) {
+            floorSpent = false;
+            floorLook = null;
+        }
+        floorHeld = s.edibleFood();
+        floorOn = true;
+        boolean look = !step.why().equals(dev.kindred.core.survival.StrongholdRunPlanner.FLOOR_THROUGH_HUNT);
+        String before = step.why().equals(PortalRunPlanner.FLOOR_BELOW) ? "going below" : "going through";
+        Optional<Task> task = hunt(body);
+        if (task.isEmpty() && look) task = fish(body);
+        if (task.isEmpty() && look && !floorSpent && groundBelow(player)) {
+            BlockPos feet = player.getBlockPos();
+            if (floorLook != null && (feet.getSquaredDistance(floorLook) <= 4 * 4 || blocked(floorLook) || unreachable(floorLook))) {
+                KindredMod.LOGGER.info("{} food floor: its one look for animals ended at {}, none found; on with {} on {} of {} (F-25c4ea)",
+                        player.getName().getString(), feet.toShortString(), before, s.edibleFood(), PortalRunPlanner.FOOD_FLOOR);
+                floorSpent = true;
+                floorLook = null;
+            } else if (floorLook != null) {
+                task = Optional.of(go(floorLook, 3, true, "Explore for animals, food before " + before));
+            } else {
+                task = explore(player, "animals");
+                task.ifPresent(t -> floorLook = new BlockPos(Integer.parseInt(t.args().get("x")), Integer.parseInt(t.args().get("y")),
+                        Integer.parseInt(t.args().get("z"))));
+            }
+        }
+        if (lastTick - floorToldAt >= 20) {
+            floorToldAt = lastTick;
+            // Every act said, at most once a second: the step it gives, or that it gives none (nothing in sight, no water,
+            // its one look spent), so a run with the floor in it and no line has none of its acts.
+            String what = task.map(Task::label).orElse(floorSpent ? "nothing: its one look spent" : look ? "nothing: no game, water or ground to look on" : "nothing: no game in sight");
+            KindredMod.LOGGER.info("{} food floor: {} of {} edible, before {}; {} (F-25c4ea)", player.getName().getString(), s.edibleFood(),
+                    PortalRunPlanner.FOOD_FLOOR, before, what);
+        }
+        return task;
+    }
+
+    /** The food floor held again (F-25c4ea): said once, and its look forgotten. */
+    private void foodFloorHeld(ServerPlayerEntity player, int edible) {
+        if (!floorOn || edible < PortalRunPlanner.FOOD_FLOOR) return;
+        KindredMod.LOGGER.info("{} food floor: holds {} edible, the floor met (F-25c4ea)", player.getName().getString(), edible);
+        floorOn = false;
+        floorSpent = false;
+        floorLook = null;
+        floorHeld = -1;
+    }
+
     private Optional<Task> explore(NativePlayerBody body, String what) {
         var player = body.entity();
         // Over the void a cut leads nowhere and spends the island.
