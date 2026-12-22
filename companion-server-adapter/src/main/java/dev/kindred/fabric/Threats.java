@@ -53,7 +53,7 @@ final class Threats {
     }
 
     /**
-     * The nearest counted mob the player sees within {@code within} blocks, or null (F-25c6x): a neutral one (an enderman, a
+     * The nearest counted mob the player sees within {@code within} blocks, or null (F-25c6y): a neutral one (an enderman, a
      * zombified piglin, a piglin) only when its target is the player. What a drop, a walk to a drop and the weapon's
      * holding are judged by: e40c11's magma cube deaths on 20261030 came with surplus dropped and drops walked to beside it,
      * read by {@code threats()}, which wants the mob after the player and reads nothing below six health.

@@ -2710,7 +2710,7 @@ final class PlayerRuntime {
     }
 
     private boolean nativeMutationAllowed(Entry entry, ActionLease lease, NativePlayerBody.Intent intent, BlockPos target) {
-        // The weapon held again as a task ends (F-25c6x): a hotbar slot only, under the task's own lease while it is still
+        // The weapon held again as a task ends (F-25c6y): a hotbar slot only, under the task's own lease while it is still
         // current, with every check below but the task's own (which refuses once it has ended).
         if (entry.weaponBackNow && intent == NativePlayerBody.Intent.SELECT_SLOT) {
             return running && ready && !entry.metadataFault && !entry.reconciliationBlocked && !entry.nativePending && !entry.nativeSetupPending
@@ -3931,7 +3931,7 @@ final class PlayerRuntime {
      */
     /**
      * A native task's body as given, and when a tick of it ends the task (done or refused), the weapon held again under the
-     * task's own lease before the runner lets the lease go (F-25c6x): after that nothing may act on the body.
+     * task's own lease before the runner lets the lease go (F-25c6y): after that nothing may act on the body.
      */
     private final class WeaponKept implements dev.kindred.core.SkillBody {
         private final Entry entry;
@@ -3954,12 +3954,12 @@ final class PlayerRuntime {
         @Override public boolean settled() { return task.settled(); }
     }
 
-    /** A task ending within this of a hostile it sees, with no weapon in hand, holds the weapon again (F-25c6x). */
+    /** A task ending within this of a hostile it sees, with no weapon in hand, holds the weapon again (F-25c6y). */
     static final double WEAPON_BACK_REACH = 4.5;
 
     /**
      * A task that ends with no weapon in hand and a hostile it sees within {@link #WEAPON_BACK_REACH}: the hotbar's
-     * hardest-hitting slot held again that tick (F-25c6x). e40c11 (97a9e8f), seed 20261030, Kindred at 3.2 health: its
+     * hardest-hitting slot held again that tick (F-25c6y). e40c11 (97a9e8f), seed 20261030, Kindred at 3.2 health: its
      * "Take cover from magma_cube" place produced no effect and left cobblestone in hand; the fight asked next drew its sword
      * only on its first tick, dropped before it ran, and it died that tick holding the cobblestone.
      */
@@ -3982,7 +3982,7 @@ final class PlayerRuntime {
         long now = server.getTicks();
         if (now - entry.weaponBackSaidAt >= 20) {
             entry.weaponBackSaidAt = now;
-            KindredMod.LOGGER.info("F-25c6x: {} weapon held again: {} for {} {} off", entry.data.displayName(),
+            KindredMod.LOGGER.info("F-25c6y: {} weapon held again: {} for {} {} off", entry.data.displayName(),
                     Registries.ITEM.getId(player.getMainHandStack().getItem()).getPath(),
                     Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), String.format("%.1f", Math.sqrt(player.squaredDistanceTo(mob))));
         }
@@ -20744,7 +20744,7 @@ final class PlayerRuntime {
         private int walksFailed;
         /** When its last fight broke off or lost its target, for a hunter that must make its own way to a runner (M-02a). */
         private long fightStalledAt = Long.MIN_VALUE / 2;
-        /** When "F-25c6x: … weapon held again" was last said for it (at most once a second). */
+        /** When "F-25c6y: … weapon held again" was last said for it (at most once a second). */
         private long weaponBackSaidAt = Long.MIN_VALUE / 2;
         /** True only while {@code weaponBack} selects the slot. */
         private boolean weaponBackNow;

@@ -16,7 +16,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * F-25c6x, STAGED. e40c11 (97a9e8f), seed 20261030, two deaths to a magma cube at the fortress. Sol (tick 64343): a fight
+ * F-25c6y, STAGED. e40c11 (97a9e8f), seed 20261030, two deaths to a magma cube at the fortress. Sol (tick 64343): a fight
  * broke off at 9.6 health with the cube within 8, and it chose "Pick up lapis lazuli / iron pickaxe" and "inventory full -
  * Drop surplus …", walking toward the cube; it re-engaged at 9.6, fell to 2.9 and died backing off. Kindred (tick 42341):
  * it broke off at 3.2 health and ran twenty "Drop surplus" goals backing off; a failed "Take cover" place left cobblestone
@@ -116,7 +116,7 @@ public class NativeDistractionGameTests implements FabricGameTest {
                     hand[0] = net.minecraft.registry.Registries.ITEM.getId(f.player().getMainHandStack().getItem()).getPath();
                 })
                 .createAndAdd(() -> {
-                    if (!said[0]) KindredMod.LOGGER.info("F-25c6x fixture: Weaponback's place ended at tick {}; in hand the tick after: {}", ended[0], hand[0]);
+                    if (!said[0]) KindredMod.LOGGER.info("F-25c6y fixture: Weaponback's place ended at tick {}; in hand the tick after: {}", ended[0], hand[0]);
                     said[0] = true;
                     context.assertTrue(hand[0].equals("stone_sword"), "The sword in hand within a tick of the place's end, with a magma cube 2.5 off; in hand: " + hand[0]);
                     cube[0].discard();
@@ -186,7 +186,7 @@ public class NativeDistractionGameTests implements FabricGameTest {
                             "Waiting: the cube there or no drop yet");
                 })
                 .createAndAdd(() -> {
-                    if (!said[0]) KindredMod.LOGGER.info("F-25c6x fixture: {} cube {}, dropped at {} ticks, the cube gone at {}; its steps:{}", name,
+                    if (!said[0]) KindredMod.LOGGER.info("F-25c6y fixture: {} cube {}, dropped at {} ticks, the cube gone at {}; its steps:{}", name,
                             near ? "4 off" : "none", droppedAt[0] < 0 ? -1 : droppedAt[0] - started[0], gone[0] - started[0], steps);
                     said[0] = true;
                     context.assertTrue(droppedAt[0] >= 0, "A surplus drop within " + AFTER + " ticks of " + (near ? "the cube's going" : "the start") + "; its steps:" + steps);
@@ -261,7 +261,7 @@ public class NativeDistractionGameTests implements FabricGameTest {
                             "Waiting: the cube there or the diamonds not yet picked up");
                 })
                 .createAndAdd(() -> {
-                    if (!said[0]) KindredMod.LOGGER.info("F-25c6x fixture: {} cube {}, walked at {}, picked up at {} ticks, the cube gone at {}; its steps:{}", name,
+                    if (!said[0]) KindredMod.LOGGER.info("F-25c6y fixture: {} cube {}, walked at {}, picked up at {} ticks, the cube gone at {}; its steps:{}", name,
                             near ? "4 off" : "none", walkedAt[0] < 0 ? -1 : walkedAt[0] - started[0], pickedAt[0] < 0 ? -1 : pickedAt[0] - started[0],
                             gone[0] - started[0], steps);
                     said[0] = true;

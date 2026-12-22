@@ -3306,7 +3306,7 @@ final class PortalRunCampaign {
         // plan from the fight. On 404 in E-40's iteration 6 (`e40a6-cb4a545`) Echo's drop of surplus was refused 17 times
         // running while a zombie killed it, and Kindred died so too (F-25c4bk).
         Optional<Task> room = threats(player).isEmpty() && creeperAfter(player) == null ? makeRoom(player) : Optional.empty();
-        // Nor with a hostile it sees within six, whatever it is after and however hurt (F-25c6x): threats() is empty below six
+        // Nor with a hostile it sees within six, whatever it is after and however hurt (F-25c6y): threats() is empty below six
         // health and wants the mob after it, and on 20261030 in e40c11 Kindred ran twenty drops backing off at 3.2 health
         // beside the magma cube that killed it.
         if (room.isPresent() && distracted(player, "drop")) room = Optional.empty();
@@ -12251,12 +12251,12 @@ final class PortalRunCampaign {
         steps.set(steps.size() - 1, PortalRunPlanner.castStep(snapshot));
     }
 
-    /** Within this of a hostile it sees, no surplus is dropped and no drop is walked to (F-25c6x). */
+    /** Within this of a hostile it sees, no surplus is dropped and no drop is walked to (F-25c6y). */
     static final double DISTRACTION_CLEAR = 6;
 
     private long distractionSaidAt = Long.MIN_VALUE / 2;
 
-    /** Where a drop it held for a hostile close by lies, until {@link #heldPickupUntil}, or null (F-25c6x). */
+    /** Where a drop it held for a hostile close by lies, until {@link #heldPickupUntil}, or null (F-25c6y). */
     private BlockPos heldPickupAt;
     private long heldPickupUntil;
 
@@ -12274,13 +12274,13 @@ final class PortalRunCampaign {
         if (mob == null) return false;
         if (lastTick - distractionSaidAt >= 20) {
             distractionSaidAt = lastTick;
-            KindredMod.LOGGER.info("F-25c6x: {} {} held: {} {} off", player.getName().getString(), what,
+            KindredMod.LOGGER.info("F-25c6y: {} {} held: {} {} off", player.getName().getString(), what,
                     Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), String.format("%.1f", Math.sqrt(player.squaredDistanceTo(mob))));
         }
         return true;
     }
 
-    /** A walk to a drop, held while a hostile it sees is close (F-25c6x); its other steps (a wait for a drop to settle) as given. */
+    /** A walk to a drop, held while a hostile it sees is close (F-25c6y); its other steps (a wait for a drop to settle) as given. */
     private Optional<Task> heldNear(ServerPlayerEntity player, Optional<Task> pickup) {
         if (pickup.isPresent() && pickup.get().label().startsWith("Pick up ") && distracted(player, "pickup")) {
             heldFor(pickup.get());
@@ -12316,7 +12316,7 @@ final class PortalRunCampaign {
     String stopFor(NativePlayerBody body, Task running) {
         String stop = stopFor(body.entity(), running);
         if (stop != null || running == null || !"native_goto".equals(running.skill())) return stop;
-        // A drop it held for a hostile close by (F-25c6x), now clear: a walk begun meanwhile ends, so it is not walked away
+        // A drop it held for a hostile close by (F-25c6y), now clear: a walk begun meanwhile ends, so it is not walked away
         // from and lost for good. In the fixture the walk out to look for logs went on past it once the cube was gone.
         if (heldPickupAt != null && !running.label().startsWith("Pick up ")) {
             var player = body.entity();
@@ -12325,7 +12325,7 @@ final class PortalRunCampaign {
                 BlockPos at = heldPickupAt;
                 heldPickupAt = null;
                 if (player.getBlockPos().getSquaredDistance(at) <= 12 * 12) {
-                    KindredMod.LOGGER.info("F-25c6x: {} pickup clear: the drop at {} held for a mob close by; the walk ends for it",
+                    KindredMod.LOGGER.info("F-25c6y: {} pickup clear: the drop at {} held for a mob close by; the walk ends for it",
                             player.getName().getString(), at.toShortString());
                     return "A drop held for a mob close by is clear to take";
                 }
