@@ -173,7 +173,8 @@ final class FollowUps {
             }
             if (!own.isEmpty()) gated.put(objective, own);
         }
-        provisions = new StrongholdRunPlanner.Provisions(chunks, gated, atHand(player, p, swordTier, chunks, onTheWay), held, spareOver);
+        provisions = new StrongholdRunPlanner.Provisions(chunks, gated, atHand(player, p, swordTier, chunks, onTheWay), held, spareOver,
+                weaponHold.over());
         return provisions;
     }
 
@@ -196,6 +197,7 @@ final class FollowUps {
             spareOver = false;
             spareSince = -1;
             spareIdleSince = -1;
+            weaponHold.reset();
         }
     }
 
@@ -225,6 +227,32 @@ final class FollowUps {
         if (why == null) return;
         spareOver = true;
         KindredMod.LOGGER.info("{}: {}; goes on without, for the Nether trip: a spare pickaxe (F-25c6j5)", player.getName().getString(), why);
+    }
+
+    /** How long a stall-less move elsewhere for a weapon's makings is given to show some (F-25c6j6): three minutes. */
+    static final long WEAPON_LOOK_TICKS = 3_600;
+    /** The weapon's give-up for this trip (F-25c6j6). */
+    private final WeaponHold weaponHold = new WeaponHold(IDLE_TICKS, STALL_TICKS, WEAPON_LOOK_TICKS);
+
+    /**
+     * A pass that came to Prepare's sword step (F-25c6j6), on the gates' own clocks ({@link WeaponHold}): with nothing toward
+     * a weapon to do here, or its makings stalled, a move elsewhere for them, up to {@link WeaponHold#MOVES}; then through
+     * unarmed. On e40c11 the sword term held Prepare with no give-up on main.
+     */
+    void weapon(ServerPlayerEntity player, boolean armed, boolean chainEmpty, int makings) {
+        String name = player.getName().getString();
+        switch (weaponHold.pass(campaign.lastTick(), armed, chainEmpty, makings)) {
+            case NONE -> { }
+            case MOVE -> {
+                KindredMod.LOGGER.info("{} weapon: {}; a move elsewhere for makings ({} of {}) (F-25c6j6)", name, weaponHold.why(),
+                        weaponHold.moves(), WeaponHold.MOVES);
+                campaign.moveForWeapon(player, weaponHold.moves());
+            }
+            case THROUGH -> {
+                KindredMod.LOGGER.info("{}: {}; goes on without, for the Nether trip: a weapon (F-25c6j6)", name, weaponHold.why());
+                KindredMod.LOGGER.info("{} goes through unarmed (F-25c6j6)", name);
+            }
+        }
     }
 
     /** A pass at {@code objective}'s gate that found nothing of its work to do from here; a pass that did, {@code worked}. */

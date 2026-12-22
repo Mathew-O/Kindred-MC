@@ -420,11 +420,16 @@ final class StrongholdLeg {
      */
     StrongholdRunSnapshot snapshot(ServerPlayerEntity player, PortalRunSnapshot p) {
         int rods = 0, powder = 0, pearls = 0, eyes = 0, blocks = 0, armor = 0, boats = 0, planks = 0, logs = 0, pickaxeStone = 0, sticks = 0;
+        int weapon = 0;
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack stack = inventory.getStack(slot);
             if (stack.isEmpty()) continue;
             int n = stack.getCount();
+            // Its best weapon (F-25c6j6): a sword or an axe, as its fights wield either (PortalRunCampaign's weapon pick).
+            if (stack.isIn(net.minecraft.registry.tag.ItemTags.SWORDS) || stack.isIn(net.minecraft.registry.tag.ItemTags.AXES)) {
+                weapon = Math.max(weapon, PortalRunCampaign.tier(stack.getItem()));
+            }
             if (stack.isOf(Items.BLAZE_ROD)) rods += n;
             else if (stack.isOf(Items.BLAZE_POWDER)) powder += n;
             else if (stack.isOf(Items.ENDER_PEARL)) pearls += n;
@@ -465,7 +470,8 @@ final class StrongholdLeg {
                 p.edibleFood(), p.foodLevel(), p.swordTier(), p.pickaxeTier(), p.pickaxes(), armor, p.shields(), blocks, p.ironIngots(),
                 rods, powder, pearls, eyes, inNether && fortress != null, inNether && inSight(player, BlazeEntity.class, 32) != null,
                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
-                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks);
+                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks,
+                Math.max(weapon, p.swordTier()));
     }
 
     /** In a boat now: it has one, on the water. */
@@ -584,6 +590,8 @@ final class StrongholdLeg {
             }
             // The spare pickaxe's own clocks (F-25c6j5): judged only on a pass that came to its steps.
             if (task.isPresent() && spareTried) followUps.spare(player, s.pickaxes(), s.pickaxeStone(), spareGot);
+            // The weapon's own clocks (F-25c6j6): judged only on a pass that came to its step, its makings chain empty or not.
+            if (step.why().equals(StrongholdRunPlanner.SWORD)) followUps.weapon(player, StrongholdRunPlanner.armed(s), task.isEmpty(), weaponMakings(s));
             if (task.isPresent() && step.action() != StrongholdRunPlanner.Action.ENTER_PORTAL) {
                 leaveDescent(player.getBlockPos(), "another step, " + step.action());
             }
@@ -603,6 +611,11 @@ final class StrongholdLeg {
             headway = new Headway(WAITING_FOR_A_STEP + " (" + label(stage) + ")", null, -campaign.progressMarks(), null);
         }
         return Optional.empty();
+    }
+
+    /** What it holds toward a stone sword, in units (F-25c6j6): a log is four planks; sticks and stone one each. */
+    static int weaponMakings(StrongholdRunSnapshot s) {
+        return s.planks() + 4 * s.logs() + s.sticks() + s.pickaxeStone();
     }
 
     /** When its line for a step held for a piglin it sees was last said: at most once a second (F-25c6p). */

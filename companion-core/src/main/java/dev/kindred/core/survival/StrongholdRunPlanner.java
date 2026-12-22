@@ -85,8 +85,14 @@ public final class StrongholdRunPlanner {
      * ({@code gated}: empty once the gathering there has stalled or the task has begun).
      */
     public record Provisions(List<NeedsAssessment.Chunk> chunks, Map<Objective, List<NeedsAssessment.Chunk>> gated,
-                             Set<Need> atHand, Map<Need, Integer> held, boolean spareGivenUp) {
+                             Set<Need> atHand, Map<Need, Integer> held, boolean spareGivenUp, boolean weaponGivenUp) {
         public static final Provisions NONE = new Provisions(List.of(), Map.of(), Set.of(), Map.of());
+
+        /** With its weapon still wanted (F-25c6j6). */
+        public Provisions(List<NeedsAssessment.Chunk> chunks, Map<Objective, List<NeedsAssessment.Chunk>> gated,
+                          Set<Need> atHand, Map<Need, Integer> held, boolean spareGivenUp) {
+            this(chunks, gated, atHand, held, spareGivenUp, false);
+        }
 
         /** With the spare pickaxe still wanted (F-25c6j5). */
         public Provisions(List<NeedsAssessment.Chunk> chunks, Map<Objective, List<NeedsAssessment.Chunk>> gated,
@@ -217,12 +223,12 @@ public final class StrongholdRunPlanner {
         // Pearls are the scarce part: an enderman met anywhere is worth the fight while they are short. Not in a hurt spell
         // (F-25c6k3i), as for the blaze: given there, ahead of the way home for food, the fight was broken off "Badly hurt" at
         // once and given again (e40c10 606 Echo, 7,247 times at food 15 with nothing to eat).
-        if (s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && s.swordTier() >= 2 && !s.hurt()) {
+        if (s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && armed(s) && !s.hurt()) {
             steps.add(Step.of(Action.FIGHT_ENDERMAN, stage, "An enderman in sight: its pearl"));
         }
         // Not in a hurt spell (F-25c6i3): given there, the fight was broken off "Badly hurt" at once and given again, about
         // twenty times a second until a fireball killed it (e40c8 606 Echo, 108 times, no food left).
-        if (nether && s.blazeSeen() && rodsShort(s) && s.swordTier() >= 2 && !s.hurt()) {
+        if (nether && s.blazeSeen() && rodsShort(s) && armed(s) && !s.hurt()) {
             steps.add(Step.of(Action.FIGHT_BLAZE, stage, "A blaze in sight: its rod"));
         }
         // In the Nether, hurt and unfed (F-25c6i3a): back through its own portal for food, by the way it knows, before its
@@ -298,7 +304,8 @@ public final class StrongholdRunPlanner {
      * better, and nothing the trip is due.
      */
     static boolean prepared(StrongholdRunSnapshot s, Provisions provisions) {
-        return s.portalKnown() && (s.pickaxes() >= 2 || provisions.spareGivenUp()) && s.swordTier() >= 2 && !provisions.due(Objective.NETHER_TRIP);
+        return s.portalKnown() && (s.pickaxes() >= 2 || provisions.spareGivenUp()) && (armed(s) || provisions.weaponGivenUp())
+                && !provisions.due(Objective.NETHER_TRIP);
     }
 
     /** What the task at its gate still lacks, each chunk a step, after those already taken as the chance came. */
@@ -313,6 +320,16 @@ public final class StrongholdRunPlanner {
     public static final String SPARE_STONE = "Stone for a spare pickaxe";
     /** The step that makes a spare pickaxe, by its why. */
     public static final String SPARE_PICKAXE = "A spare pickaxe";
+    /** Prepare's sword step, by its why (F-25c6j6). */
+    public static final String SWORD = "A sword";
+
+    /**
+     * Armed for the trip (F-25c6j6): a sword or an axe of stone or better, never a pickaxe. One predicate for Prepare's gate
+     * and the Nether's blaze and enderman fights, so they agree on what a weapon is.
+     */
+    public static boolean armed(StrongholdRunSnapshot s) {
+        return s.weaponTier() >= 2;
+    }
 
     /** The spare pickaxe's handle is at hand (F-25c6j5): two sticks held, or planks or a log to make them of. */
     static boolean spareHandle(StrongholdRunSnapshot s) {
@@ -348,7 +365,8 @@ public final class StrongholdRunPlanner {
             if (s.pickaxeStone() < 3 && spareHandle(s) && s.pickaxeTier() >= 1) steps.add(Step.of(Action.GATHER_STONE, stage, SPARE_STONE));
             steps.add(Step.craft("stone_pickaxe", 1, stage, SPARE_PICKAXE));
         }
-        if (s.swordTier() < 2) steps.add(Step.craft("stone_sword", 1, stage, "A sword"));
+        // The sword while it is unarmed (F-25c6j6: an axe of stone or better is a weapon), and not once its weapon is given up.
+        if (!armed(s) && !provisions.weaponGivenUp()) steps.add(Step.craft("stone_sword", 1, stage, SWORD));
         // A boat, from wood it carries, for the water on the way to the stronghold: swimming an ocean is slow, and its
         // drowned are deadly (the staged End runs drowned twice mid-ocean). Not a reason to stay: going through does
         // not wait for it.
