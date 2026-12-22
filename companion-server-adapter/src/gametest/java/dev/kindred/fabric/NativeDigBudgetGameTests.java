@@ -83,7 +83,7 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
         BlockPos[] origin = new BlockPos[1];
         int[] ticks = new int[1], lowest = {0};
         boolean[] hadTable = new boolean[1];
-        int[] bare = {-1}, back = {0};
+        int[] bare = {-1}, back = {0}, level = {-1};
         StringBuilder trace = new StringBuilder();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -108,14 +108,19 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
-                    context.assertTrue(player != null, "Its body still there, " + ticks[0] + " ticks after the goal; " + trace);
+                    context.assertTrue(player != null, "Not met by the watch's end: lowest " + lowest[0] + ", at the portal's level at tick " + level[0] + ", no pickaxe below ground from tick "
+                            + bare[0] + ", back up " + back[0] + "; " + trace);
                     boolean through = player.getServerWorld().getRegistryKey() == World.NETHER;
                     BlockPos at = player.getBlockPos().subtract(origin[0]);
-                    if (!through) lowest[0] = Math.min(lowest[0], at.getY());
-                    if (!through && at.getY() > lowest[0] + back[0]) back[0] = at.getY() - lowest[0];
+                    if (!through && level[0] < 0) lowest[0] = Math.min(lowest[0], at.getY());
+                    if (!through && level[0] < 0 && at.getY() > lowest[0] + back[0]) back[0] = at.getY() - lowest[0];
+                    if (level[0] < 0 && (through || at.getY() <= -depth + 1)) {
+                        level[0] = ticks[0];
+                        KindredMod.LOGGER.info("DIGBUDGET {} first at the portal's level at tick {}, back up {}, no pickaxe below ground from tick {}", name, level[0], back[0], bare[0]);
+                    }
                     int tables = player.getInventory().count(Items.CRAFTING_TABLE);
                     hadTable[0] |= tables > 0;
-                    if (!through && bare[0] < 0 && at.getY() < -3 && StrongholdLegUses.of(player) <= 0) bare[0] = ticks[0];
+                    if (!through && level[0] < 0 && bare[0] < 0 && at.getY() < -3 && StrongholdLegUses.of(player) <= 0) bare[0] = ticks[0];
                     if (ticks[0]++ % 500 == 0) trace.append(ticks[0] - 1).append(": ").append(at.toShortString()).append(" uses ").append(StrongholdLegUses.of(player)).append(' ')
                             .append(f.runtime.panelBots(Actor.console()).getFirst().goalProgress()).append("; ");
                     context.assertTrue(ticks[0] <= watch && (through || at.getY() <= -depth + 1) && (!hadTable[0] || tables > 0) && bare[0] < 0 && (spareOver || back[0] < BACK_UP),
