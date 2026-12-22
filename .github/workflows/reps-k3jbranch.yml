@@ -1,9 +1,9 @@
-# Throwaway (STRONGHOLD, F-25c6k3j): NativePrepareMakingsGameTests alone, x10 on main 7c273078 with the two
-# fixtures (2d891437, criteria committed first). Runs on a push to this branch only; the branch is never merged.
-name: k3j main
+# Throwaway (STRONGHOLD, F-25c6k3j): NativePrepareMakingsGameTests alone, x20 on the branch 64a97448 (main 70d70091,
+# the fixtures 2d891437 and the fix). Runs on a push to this branch only; the branch is never merged.
+name: k3j branch
 on:
   push:
-    branches: [claude/f25c6k3j-repsmain-1222]
+    branches: [claude/f25c6k3j-repsbranch-1222]
 permissions:
   contents: read
 jobs:
@@ -14,8 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, half: 1, ref: 2d8914379f3f83b4ef387d9e431a4eead0c74e51}
-          - {side: main, half: 2, ref: 2d8914379f3f83b4ef387d9e431a4eead0c74e51}
+          - {side: branch, half: 1, ref: 64a97448377a7fee445e0f8f81450b3727175201}
+          - {side: branch, half: 2, ref: 64a97448377a7fee445e0f8f81450b3727175201}
+          - {side: branch, half: 3, ref: 64a97448377a7fee445e0f8f81450b3727175201}
+          - {side: branch, half: 4, ref: 64a97448377a7fee445e0f8f81450b3727175201}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,6 +64,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: k3j-main-${{ matrix.side }}-${{ matrix.half }}
+          name: k3j-branch-${{ matrix.side }}-${{ matrix.half }}
           path: out/
           retention-days: 7
