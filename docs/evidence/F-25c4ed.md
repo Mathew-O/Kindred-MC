@@ -3,7 +3,7 @@
 Date: 2026-12-21 to 2026-12-22
 Agent / branch: Claude (CI SPEED), `claude/ci-speed-1221-f25c4ed` from main f40904fc
 Build: fix 21e441c4 (fixture fc9555b6 first, NATURAL dropped at 9be4cfe9)
-Status: bars met; gate cleared by the lead; in review
+Status: complete (merged as #735 in train 46, #739; main `97a9e8f7`)
 
 All native runs are GitHub Actions runs of `:companion-server-adapter:runGametest` on `ubuntu-latest`, JDK 21 (Temurin), with the manifest's pinned Minecraft and Fabric. Each is the class alone, five fresh runs a job, unless a class batch is named. The throwaway workflows ran on `claude/ci-speed-1221-logskeptout-reps`, never merged. No local build was possible (Maven Central 429), so no local result is claimed.
 
@@ -70,3 +70,7 @@ The source was run 2 of gate 50867719103: the log, and the kept world (`corpus-w
 ## Remaining limitations and handoff
 
 None for this row's criteria. The slow break of a block beside its eyes under water is now avoided by the step, not made faster. A wall in its own cell under water still takes the break, as before.
+
+## Done
+
+Merged as #735 in train 46 (#739), main `97a9e8f7`.
