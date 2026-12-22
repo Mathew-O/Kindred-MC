@@ -5828,7 +5828,7 @@ final class PlayerRuntime {
         entry.activeCampaignTask = null;
         if (task != null && entry.campaignFightInterrupt) {
             entry.campaignFightInterrupt = false;
-            entry.campaign.taskInterrupted(task);
+            entry.campaign.taskInterrupted(task, entry.runner.reason().orElse(""));
         } else if (task != null && state != SkillRunner.State.COMPLETED
                 && entry.runner.reason().orElse("").startsWith("Break preconditions changed before dispatch")) {
             entry.campaign.taskRefusedForNow(task, server.getTicks()); // The player was still moving; nothing happened.
