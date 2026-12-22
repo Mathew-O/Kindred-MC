@@ -349,6 +349,7 @@
       "dev.kindred.fabric.NativePortalAboveGameTests",
       "dev.kindred.fabric.NativeFoodFloorGameTests",
       "dev.kindred.fabric.NativeFoodStockGameTests",
+      "dev.kindred.fabric.NativeMealClimbGameTests",
       "dev.kindred.fabric.NativeFoodLookEndGameTests",
       "dev.kindred.fabric.NativeBlazeWithdrawGameTests",
       "dev.kindred.fabric.NativeRimClimbGameTests",

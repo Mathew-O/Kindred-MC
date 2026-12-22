@@ -276,3 +276,17 @@ C's fishing is as on main and its second look is held by `FoodStockTest`'s times
 | Fleshfed, a guard: 16 raw beef held | none: it makes room as before | passes at least 9 | passes at least 19 |
 
 One local trial each, not counted: the branch passes both; with the rule switched off, Flesh fails (none left) and Fleshfed passes.
+
+## Slice D: the fixture and its bars (written before the code)
+
+`NativeMealClimbGameTests`; the staging is in its class comment. The chamber is 24 down, not the design's 50, to fit the test's field.
+
+| Case | It fails if | Main ×10 | Branch ×20 |
+|---|---|---|---|
+| Meal: one raw beef, food 18, full health, four cows on top | it is not on top with 12 points or more in 6,000 ticks, or it dies | fails at least 7 | passes at least 19 |
+| Barren, a guard: no cows | it comes up more than once in 9,000 ticks, is not back below at the end, or dies | passes at least 9 | passes at least 19 |
+| Dark, a guard: Meal by night | it comes within 3 of the top in 2,400 ticks, or dies | passes at least 9 | passes at least 19 |
+
+Not staged: a fight during the climb. The plan asks `defend` first on every decision, so the climb is never given while a fight is; that is by reading, not by test.
+
+One local trial without slice D, not counted: Meal fails (it never came up, and held nothing at the end); Barren and Dark pass, never having come up.
