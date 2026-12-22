@@ -34,6 +34,12 @@ import net.minecraft.util.math.Vec3d;
  *   a cover block refused there for its own body in the way sets them aside. Closed as Blocks is. Added after the first count
  *   of the change, from a local run that stood with one side open for some 2,000 ticks; its bar is the branch's, and that the
  *   change without its answer to this fails it.</li>
+ *   <li>Cave and Hole: what it can't see it doesn't know. No skeleton. The ground stone, nothing held; its cell walled to the
+ *   north, east and south, open to a passage one wide to the west and over its head, so north and south are alike and north is asked first. Cave:
+ *   behind the north wall, past the one cell it would dig into, a room it has not seen. Hole: under that cell, a shaft it has
+ *   not seen. Passes if it is closed in as Stone is, never stood below the height it woke at, and the wall to the north was
+ *   opened: turned away from it without having seen what is behind, it knew. Added after the second count, at the lead's
+ *   review; the step as counted then fails both.</li>
  * </ul>
  * A closed shelter is allowed to open for as long as it digs or steps on: up to {@value #MOVING} ticks at a time. Main has to
  * fail a case at least 7 of 10 for it to count for the change.
@@ -48,7 +54,9 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
     private static final double NEAR = 8;
     private static final long FROM = 18_000, DAWN = 23_460;
 
-    private enum Ground { DIRT, STONE, BLOCKS, REFUSED }
+    private enum Ground { DIRT, STONE, BLOCKS, REFUSED, CAVE, HOLE;
+        boolean unseen() { return this == CAVE || this == HOLE; }
+    }
 
     private static boolean open(TestContext context, BlockPos cell) {
         return context.getWorld().getBlockState(cell).getCollisionShape(context.getWorld(), cell).isEmpty();
@@ -63,13 +71,13 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
 
     private static boolean closed(TestContext context, BlockPos feet, Ground ground) {
         if (open(context, feet.up(2))) return false;
-        return sidesOpen(context, feet) <= (ground == Ground.STONE ? 1 : 0);
+        return sidesOpen(context, feet) <= (ground == Ground.STONE || ground.unseen() ? 1 : 0);
     }
 
     private static void night(TestContext context, String name, Ground ground) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, (int) (DAWN - FROM) + 800);
         BlockPos o = context.getAbsolutePos(new BlockPos(30, 12, 40));
-        int limit = ground == Ground.STONE ? CLOSED_STONE : ground == Ground.BLOCKS || ground == Ground.REFUSED ? CLOSED_BLOCKS : CLOSED;
+        int limit = ground == Ground.STONE || ground.unseen() ? CLOSED_STONE : ground == Ground.BLOCKS || ground == Ground.REFUSED ? CLOSED_BLOCKS : CLOSED;
         BlockPos low = o.add(-14, -12, -10), high = o.add(12, 19, 10);
         int[] ticks = new int[3];
         String[] failed = new String[1];
@@ -90,12 +98,18 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
                                 || x >= 1 && y <= Math.min(x, 3)
                                 || x >= 0 && z >= 1 && y <= Math.min(z - 1, 3)
                                 || x == 0 && z == 0 && y <= -1;
+                        if (ground.unseen()) {
+                            solid = y <= -10 || y == 19 || !(z == 0 && y >= 0 && (x == 0 || x < 0 && y <= 2));
+                            if (ground == Ground.CAVE && z <= -2 && z >= -5 && x >= 0 && x <= 2 && y >= 0 && y <= 2) solid = false;
+                            if (ground == Ground.HOLE && x == 0 && z == -1 && y <= -1 && y >= -6) solid = false;
+                        }
                         world.setBlockState(cell, (solid ? y == 19 ? Blocks.STONE : rock : Blocks.AIR).getDefaultState());
                     }
                     // The skeleton's pen: fences it can't cross, open over it.
                     BlockPos pen = o.add(-9, -9, 0);
                     for (Direction side : Direction.Type.HORIZONTAL) world.setBlockState(pen.offset(side), Blocks.COBBLESTONE_WALL.getDefaultState());
                     skeleton[0] = FixtureGround.hostile(context, EntityType.SKELETON, context.getRelative(Vec3d.ofBottomCenter(pen)));
+                    if (ground.unseen()) skeleton[0].discard();
                     skeleton[0].equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
                     var player = f.player();
                     player.getInventory().clear();
@@ -129,6 +143,8 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
                         if (player == null || !player.isAlive()) failed[0] = "Dead before dawn" + at;
                         else if (t > limit && ticks[2] == 0) failed[0] = "Not closed in within " + limit + " ticks" + at;
                         else if (ticks[2] > 0 && ticks[1] > MOVING) failed[0] = "Open again for more than " + MOVING + " ticks" + at;
+                        else if (ground.unseen() && feet.getY() < o.getY()) failed[0] = "Below where it woke" + at;
+                        else if (ground.unseen() && shut && !open(context, o.north())) failed[0] = "Turned from the north wall without having seen behind it" + at;
                         else if (Math.sqrt(feet.getSquaredDistance(o)) > NEAR) failed[0] = "Farther than 8 from where it woke" + at;
                         if (failed[0] != null) KindredMod.LOGGER.info("Closed shelter ({}): failed: {}", name, failed[0]);
                     }
@@ -183,5 +199,26 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, batchId = "closedShelterRefused", tickLimit = 6_600)
     public void withItsOldCellSetAsideItStillShutsThatSide(TestContext context) {
         night(context, "Refusedledge", Ground.REFUSED);
+    }
+
+    /**
+     * In plain terms: a cave it can't see, behind the wall it digs into: it doesn't know of it until it is there, and still
+     * closes itself in.
+     *
+     * Technical: F-25c6k13, Cave above.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "closedShelterCave", tickLimit = 6_600)
+    public void aCaveItHasNotSeenBehindTheWallDoesNotTurnItAway(TestContext context) {
+        night(context, "Cavewall", Ground.CAVE);
+    }
+
+    /**
+     * In plain terms: a hole it can't see under where it digs: it finds it once it has dug there, doesn't step in, and digs elsewhere.
+     *
+     * Technical: F-25c6k13, Hole above.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "closedShelterHole", tickLimit = 6_600)
+    public void aHoleItHasNotSeenIsFoundOnceDugAndNotSteppedInto(TestContext context) {
+        night(context, "Holefloor", Ground.HOLE);
     }
 }
