@@ -892,6 +892,8 @@ final class PortalRunCampaign {
         return label.startsWith("Explore ") && label.contains("animals") || label.startsWith("Walk to gravel") || label.startsWith("To where it last saw game");
     }
     private String armSaid = "";
+    /** While it digs for the stone of its first weapon: dangers on its own level or over it are not below it (F-25c6k11). */
+    private boolean armDig;
 
     /** A sword or an axe of stone or better held, as {@code StrongholdRunPlanner.armed} has it (F-25c6j6). */
     static boolean holdsWeapon(ServerPlayerEntity player) {
@@ -916,15 +918,13 @@ final class PortalRunCampaign {
             if (game.isPresent() && setAside.getOrDefault(game.get(), Long.MIN_VALUE) <= tick) return armSaid(player, game.get());
         }
         Optional<Task> task = makingsFor(body, policy, "stone_sword").map(Map.Entry::getValue);
-        // Stone lies under it: with the staircase refused one way (its own table set down there), another way, never a walk out
-        // to look for stone.
+        // Stone lies under it: a mob met or its killer on the ground it stands on is no danger below, so it digs down there all
+        // the same, never a walk out unarmed to look for stone. A danger truly lower down keeps it off, as before.
         if (task.isPresent() && task.get().label().endsWith(" for stone") && task.get().label().startsWith("Explore ") && groundBelow(player)) {
             Direction before = digDirection();
-            Optional<Task> dig = Optional.empty();
-            for (Direction way : Direction.Type.HORIZONTAL) {
-                dig = digDownToward(body, player.getBlockY() - 6, way, "Dig for stone");
-                if (dig.isPresent()) break;
-            }
+            armDig = true;
+            Optional<Task> dig = digDown(body, player.getBlockY() - 6, "Dig for stone");
+            armDig = false;
             if (dig.isEmpty()) digDirection(before);
             else task = dig;
         }
@@ -1460,6 +1460,7 @@ final class PortalRunCampaign {
     private boolean dangerBelow(BlockPos pos) {
         for (DangerZone zone : dangerZones) {
             if (zone.until() <= lastTick || zone.center().getY() > pos.getY() + 4) continue;
+            if (armDig && zone.center().getY() >= pos.getY() - 2) continue;
             double dx = zone.center().getX() - pos.getX(), dz = zone.center().getZ() - pos.getZ();
             if (dx * dx + dz * dz < 24 * 24) return true;
         }
@@ -3739,6 +3740,7 @@ final class PortalRunCampaign {
                 progress = stageLabel(stage) + ": a weapon first - " + arm.get().label();
                 return arm;
             }
+            armStepAt = Long.MIN_VALUE / 2; // No step toward one now: another errand's walk is not stopped for it.
         }
         // Valuables in sight, never walked past (E-42): by day, as the night's dangers come first.
         if (!night) {
