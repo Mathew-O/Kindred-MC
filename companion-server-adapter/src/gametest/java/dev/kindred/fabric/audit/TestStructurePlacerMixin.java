@@ -21,7 +21,8 @@ import java.util.Optional;
  * west reach before the plot and its east reach after it, the plot stands its north reach into its row, and the row is as
  * deep as the plot with its north and south reach. So no later plot is put where an earlier test keeps ground, and no
  * test keeps ground where an earlier plot stands, live or ended, in this batch or one before (the placer goes on in the
- * same rows from batch to batch and leaves ended plots standing). A test with no reach recorded is placed as before.
+ * same rows from batch to batch and leaves ended plots standing). A test with Nether ground has its span there reserved,
+ * scaled, where that is more (F-22c151a). A test with no reach recorded is placed as before.
  * Gametest source set only: this mixin's config is the gametest mod's, never the shipped jar's.
  */
 @Mixin(TestStructurePlacer.class)
@@ -33,7 +34,7 @@ abstract class TestStructurePlacerMixin {
 
     @WrapMethod(method = "spawnStructure")
     private Optional<GameTestState> kindred$withItsReach(GameTestState state, Operation<Optional<GameTestState>> original) {
-        int[] reach = FixtureReach.of(state.getTemplatePath());
+        int[] reach = FixtureReach.reservation(state.getTemplatePath());
         // Its west reach left free behind it in the row, and its plot stood its north reach into the row.
         mutablePos.move(reach[0], 0, reach[2]);
         PLACING.set(reach);

@@ -1,12 +1,201 @@
 {
  "detached": [
+  "nativeexitportalsightgametests.insightofthemiddleoftheenditseestheexitportalopen",
+  "nativeexitportalsightgametests.shutinfarfromthemiddleoftheenditsexitportalisthesame",
+  "nativeexitportalsightgametests.thedragonsdeathisknownfromthebarshowntoit",
   "nativefactionleavesgametests.behindahedgeitbreakstheleavesinitslineanditslegendsongrounditsees",
   "nativefactionplateaugametests.onaplateauitsfirstlegendsongrounditseesnotintheairoverthevalley",
   "nativefactionspawnclaimgametests.atthespawnitsfirstclaimandbaseanchorarenotinsidetheexclusion",
   "nativefactionsummitgametests.onasummititsfirstlegendsonthegrounditseesfromtheedge",
-  "nativefactionundergroundgametests.downatunnelitasksnofactionwalkintotherockandatthesurfaceitdoes"
+  "nativefactionundergroundgametests.downatunnelitasksnofactionwalkintotherockandatthesurfaceitdoes",
+  "nativehazardedgegametests.acornerscellbetweentwowallsisneversteppedtothroughthegap",
+  "nativehazardedgegametests.onablockscorneroverthelavaitgetsofftheedgeratherthanfreeze",
+  "nativehazardedgegametests.withasidescelltosteptothesidesretreatisstilltheonetaken",
+  "nativenethergametests.assignednetherwartpatchyieldsrecordednativedrops",
+  "nativestrongholdtravelgametests.withnothingitcandoonthewaytotheenditstillendsinonestuckspell",
+  "nativetacticalrefreshgametests.afteratransittheobservationisthenethersandalitcreeperleftbehindisnotinit",
+  "nativetacticalrefreshgametests.inthenetheramongpiglinstheobservationisrenewedwithoutfailing"
  ],
- "note": "F-22c151: support.py reach <run logs>; west, east, north, south in blocks past the plot; varies: +16 each way over the most seen. Never widen an entry without saying why in the change. FutilePlan: 0 since F-22c151 moved its island inside a WIDE plot (shard 1 run 50966443121: 0 outside-plot lines).",
+ "elsewhere_enforced": false,
+ "nether": {
+  "nativeblazehurtgametests.badlyhurtbyablazeitisnotsentbackintothefightagainandagain": [
+   28,
+   19
+  ],
+  "nativeblazehurtgametests.badlyhurtbyablazewithnothingtoeatitisnotsentbackintothefightagainandagain": [
+   28,
+   21
+  ],
+  "nativeblazehurtgametests.ingoodhealthitfightstheblazeforitsrod": [
+   27,
+   19
+  ],
+  "nativeblazelavarimgametests.ablazeovergroundisclosedonandfoughtasbefore": [
+   69,
+   70
+  ],
+  "nativeblazelavarimgametests.ablazeoveropenlavawithnogroundnearitisnotfoughtfromtherim": [
+   69,
+   70
+  ],
+  "nativeblazepointblankgametests.withdrawingbadlyhurtazombiebesideitstillstopsthewalk": [
+   28,
+   19
+  ],
+  "nativeblazepointblankgametests.withdrawingbadlyhurtitkeepswalkingwhentheblazecomesdownbesideit": [
+   31,
+   19
+  ],
+  "nativeblazereachgametests.ablazeseenbeyondthefightsreachisclosedonthenfought": [
+   69,
+   69
+  ],
+  "nativeblazereachgametests.ablazewithinreachisfoughtwhereitcameoutlowerthanbefore": [
+   69,
+   69
+  ],
+  "nativeblazereachgametests.ablazewithinthefightsreachisfoughtatonceasbefore": [
+   70,
+   70
+  ],
+  "nativeblazeseekseengametests.afortressbricksunseentopisnotwalkedtoforblazes": [
+   20,
+   26
+  ],
+  "nativeblazewithdrawgametests.badlyhurtwithnothingtoeatitgetsoutoftheblazessightandgoeson": [
+   36,
+   20
+  ],
+  "nativeblazeworldcovergametests.badlyhurtwithnothingtoeatanditswayhomeinsightitgetsbehindawallofthefortress": [
+   31,
+   19
+  ],
+  "nativecoverblazeclosegametests.badlyhurtwithablazecloseaboveitstillputsupitscover": [
+   28,
+   19
+  ],
+  "nativecoverstalegametests.badlyhurtbyablazeapickupasitputsupcoveritputsthecoverupagain": [
+   27,
+   19
+  ],
+  "nativeendlegwatchdoggametests.sealedinontheendlegitsthirdspellmovesalongnothome": [
+   46,
+   16
+  ],
+  "nativeendlegwatchdoggametests.sealedinonthefortresssearchitsstalliscounted": [
+   42,
+   23
+  ],
+  "nativefightfordropgametests.ablazedriftingintoreachoverlavaisnottakenupagain": [
+   65,
+   65
+  ],
+  "nativefightfordropgametests.ablazeitcannevergetatendsinonestuckspell": [
+   65,
+   66
+  ],
+  "nativefightfordropgametests.ablazesetasidewhosehealthfallsistakenupagain": [
+   65,
+   65
+  ],
+  "nativefightfordropgametests.ablazespawnerwhoseblazesnevercomeendsinonestuckspell": [
+   25,
+   25
+  ],
+  "nativefightfordropgametests.afreshblazeafterthesetasideisfoughtforitsrod": [
+   65,
+   65
+  ],
+  "nativefixturereachgametests.netherkeptwithinitsspanroundtheplotsimageisreserved": [
+   6,
+   4
+  ],
+  "nativefortresswalkgametests.afortressseenacrosslavaiswalkedtoormadeawaytonotbothbyturns": [
+   49,
+   21
+  ],
+  "nativegoldgametests.apiglinleavesaplayerwearinggoldalone": [
+   19,
+   19
+  ],
+  "nativegoldgametests.inthenetherapieceofgoldismadefromtheoreandworn": [
+   20,
+   19
+  ],
+  "nativegoldgametests.nogoldisminedwhileapiglinisnear": [
+   19,
+   19
+  ],
+  "nativegoldgametests.withoutgoldapiglingoesfortheplayer": [
+   19,
+   19
+  ],
+  "nativehurtpearlgametests.badlyhurtandunfedinthenetheritgoeshomeratherthanstartthefightitsguardbreaksoff": [
+   21,
+   17
+  ],
+  "nativelavaseaheadinggametests.whenitsfirstheadingfailsitsturntakesthegroundnotthelavasea": [
+   81,
+   82
+  ],
+  "nativelavaseaheadinggametests.withgroundopenwestitdoesnotheadoutoverthelavasea": [
+   81,
+   82
+  ],
+  "nativelavaseaheadinggametests.withthelavaseaallrounditstillmakesitswayacrosstoground": [
+   82,
+   81
+  ],
+  "nativenethergametests.vanillaportalentrypersistsdimensionandexactnativestateacrossruntimerestart": [
+   8,
+   7
+  ],
+  "nativenetherlavaexploregametests.alightoutofthelavaonlowhealthinthenetheriteatsandoutlaststhefire": [
+   10,
+   11
+  ],
+  "nativenetherlavaexploregametests.alightoutofthelavawithablazeinsightitscoverisnotcancelled": [
+   10,
+   10
+  ],
+  "nativenetherlavaexploregametests.alightoutofthelavawithnothingtoeatitsayssoonceandstepsasidenever": [
+   9,
+   9
+  ],
+  "nativenetherlavaexploregametests.exploringalongacausewayoveralavalakebeforeafortressisseenitdoesnotdieinthelava": [
+   57,
+   57
+  ],
+  "nativenetherlavaexploregametests.exploringoutofrockoveralavalakebeforeafortressisseenitdoesnotdieinthelava": [
+   57,
+   58
+  ],
+  "nativepiglingoldfirstgametests.seeingpiglinswearinggolditpressesonasbefore": [
+   43,
+   12
+  ],
+  "nativepiglingoldfirstgametests.seeingpiglinswithgoldoreclearofthemitwearsgoldbeforepressingon": [
+   43,
+   12
+  ],
+  "nativepiglingoldfirstgametests.seeingpiglinswithnogoldtobehaditdoesnotpressontowardthefortress": [
+   43,
+   12
+  ],
+  "nativeportalreturngametests.throughtothenetherandbackoutthroughtheportalthere": [
+   8,
+   7
+  ],
+  "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell": [
+   47,
+   20
+  ],
+  "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere": [
+   20,
+   22
+  ]
+ },
+ "note": "F-22c151: support.py reach <run logs> [--reason TEST:WHY] [--raise TEST:WHY] [--replace]; west, east, north, south in blocks past the plot; varies: +16 each way over the most seen. Never widen an entry without saying why in the change. nether (F-22c151a): span x, z in Nether blocks round the plot's image (floored by 8), reserved each way scaled; elsewhere_enforced: refuse, not only log, Nether and End ground past it.",
  "reach": {
   "nativeaggressiongametests.alesserhitisnolethalaggression": [
    10,
@@ -1870,12 +2059,56 @@
   ]
  },
  "reasons": {
+  "nativeblazehurtgametests.badlyhurtbyablazeitisnotsentbackintothefightagainandagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeblazehurtgametests.badlyhurtbyablazewithnothingtoeatitisnotsentbackintothefightagainandagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeblazehurtgametests.ingoodhealthitfightstheblazeforitsrod": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeblazelavarimgametests.ablazeovergroundisclosedonandfoughtasbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeblazelavarimgametests.ablazeoveropenlavawithnogroundnearitisnotfoughtfromtherim": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeblazepointblankgametests.withdrawingbadlyhurtazombiebesideitstillstopsthewalk": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeblazepointblankgametests.withdrawingbadlyhurtitkeepswalkingwhentheblazecomesdownbesideit": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeblazereachgametests.ablazeseenbeyondthefightsreachisclosedonthenfought": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeblazereachgametests.ablazewithinreachisfoughtwhereitcameoutlowerthanbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeblazereachgametests.ablazewithinthefightsreachisfoughtatonceasbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeblazeseekseengametests.afortressbricksunseentopisnotwalkedtoforblazes": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeblazewithdrawgametests.badlyhurtwithnothingtoeatitgetsoutoftheblazessightandgoeson": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeblazeworldcovergametests.badlyhurtwithnothingtoeatanditswayhomeinsightitgetsbehindawallofthefortress": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativecoverblazeclosegametests.badlyhurtwithablazecloseaboveitstillputsupitscover": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativecoverstalegametests.badlyhurtbyablazeapickupasitputsupcoveritputsthecoverupagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeendlegwatchdoggametests.sealedinontheendlegitsthirdspellmovesalongnothome": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeendlegwatchdoggametests.sealedinonthefortresssearchitsstalliscounted": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativefightfordropgametests.ablazedriftingintoreachoverlavaisnottakenupagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativefightfordropgametests.ablazeitcannevergetatendsinonestuckspell": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativefightfordropgametests.ablazesetasidewhosehealthfallsistakenupagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativefightfordropgametests.ablazespawnerwhoseblazesnevercomeendsinonestuckspell": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativefightfordropgametests.afreshblazeafterthesetasideisfoughtforitsrod": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativefixturereachgametests.netherkeptwithinitsspanroundtheplotsimageisreserved": "F-22c151a's own Nether case: a box 6 west and 4 north of its plot's image, to its east and south edges",
+  "nativefortresswalkgametests.afortressseenacrosslavaiswalkedtoormadeawaytonotbothbyturns": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativegoldgametests.apiglinleavesaplayerwearinggoldalone": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativegoldgametests.inthenetherapieceofgoldismadefromtheoreandworn": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativegoldgametests.nogoldisminedwhileapiglinisnear": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativegoldgametests.withoutgoldapiglingoesfortheplayer": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativehurtpearlgametests.badlyhurtandunfedinthenetheritgoeshomeratherthanstartthefightitsguardbreaksoff": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativelavaseaheadinggametests.whenitsfirstheadingfailsitsturntakesthegroundnotthelavasea": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativelavaseaheadinggametests.withgroundopenwestitdoesnotheadoutoverthelavasea": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativelavaseaheadinggametests.withthelavaseaallrounditstillmakesitswayacrosstoground": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativenethergametests.vanillaportalentrypersistsdimensionandexactnativestateacrossruntimerestart": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativenetherlavaexploregametests.alightoutofthelavaonlowhealthinthenetheriteatsandoutlaststhefire": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativenetherlavaexploregametests.alightoutofthelavawithablazeinsightitscoverisnotcancelled": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativenetherlavaexploregametests.alightoutofthelavawithnothingtoeatitsayssoonceandstepsasidenever": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativenetherlavaexploregametests.exploringalongacausewayoveralavalakebeforeafortressisseenitdoesnotdieinthelava": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativenetherlavaexploregametests.exploringoutofrockoveralavalakebeforeafortressisseenitdoesnotdieinthelava": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativepiglingoldfirstgametests.seeingpiglinswearinggolditpressesonasbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativepiglingoldfirstgametests.seeingpiglinswithgoldoreclearofthemitwearsgoldbeforepressingon": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativepiglingoldfirstgametests.seeingpiglinswithnogoldtobehaditdoesnotpressontowardthefortress": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeportalreturngametests.throughtothenetherandbackoutthroughtheportalthere": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativepreparemakingsgametests.strippedwithitsportallititearnspreparestoolsfromthetreeandstone": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
   "nativepreparemakingsgametests.withnothingtomakeaspareofandstonebelowitgivesthespareupandgoesthrough": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
   "nativepreparemakingsgametests.withonestickoneplankandstoneitgetsahandlemakesitsspareandgoesthrough": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
-  "nativepreparemakingsgametests.withsticksandcobblebutnotableitplacesoneandmakespreparespickaxes": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded."
+  "nativepreparemakingsgametests.withsticksandcobblebutnotableitplacesoneandmakespreparespickaxes": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
+  "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds"
  },
- "runs": 9,
+ "runs": 11,
  "varies": {
   "nativeatlasgametests.atnightawalkgoesroundthecellwhereitwaskilled": {
    "least": [
