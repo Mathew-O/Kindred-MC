@@ -56,14 +56,21 @@ class BudgetStateTest {
 
     @Test
     void remainingCapAndWindowAndMidnightEachBoundReservation() {
-        BudgetState nearlyExhausted = new BudgetState(UUID.randomUUID(), PERIOD, 119_500, 119_500, 2, Optional.empty());
-        assertEquals(500, nearlyExhausted.reserve(UUID.randomUUID(), Duration.ofSeconds(5), CAP, NOW,
+        // Each bound clips the slice; under BudgetState.MIN_BOOKABLE (1 s) affordable, nothing is booked (F-22c101a).
+        BudgetState nearlyExhausted = new BudgetState(UUID.randomUUID(), PERIOD, 118_500, 118_500, 2, Optional.empty());
+        assertEquals(1_500, nearlyExhausted.reserve(UUID.randomUUID(), Duration.ofSeconds(5), CAP, NOW,
                 PERIOD.endExclusive()).outstanding().orElseThrow().reservedMillis());
-        assertEquals(300, empty().reserve(UUID.randomUUID(), Duration.ofSeconds(5), CAP, NOW,
-                NOW.plusMillis(300)).outstanding().orElseThrow().reservedMillis());
-        Instant beforeMidnight = PERIOD.endExclusive().minusMillis(200);
-        assertEquals(200, empty().reserve(UUID.randomUUID(), Duration.ofSeconds(5), CAP, beforeMidnight,
+        BudgetState sliver = new BudgetState(UUID.randomUUID(), PERIOD, 119_500, 119_500, 2, Optional.empty());
+        assertSame(sliver, sliver.reserve(UUID.randomUUID(), Duration.ofSeconds(5), CAP, NOW, PERIOD.endExclusive()));
+        assertEquals(1_300, empty().reserve(UUID.randomUUID(), Duration.ofSeconds(5), CAP, NOW,
+                NOW.plusMillis(1_300)).outstanding().orElseThrow().reservedMillis());
+        BudgetState fresh = empty();
+        assertSame(fresh, fresh.reserve(UUID.randomUUID(), Duration.ofSeconds(5), CAP, NOW, NOW.plusMillis(300)));
+        Instant beforeMidnight = PERIOD.endExclusive().minusMillis(1_200);
+        assertEquals(1_200, empty().reserve(UUID.randomUUID(), Duration.ofSeconds(5), CAP, beforeMidnight,
                 PERIOD.endExclusive().plusSeconds(60)).outstanding().orElseThrow().reservedMillis());
+        assertSame(fresh, fresh.reserve(UUID.randomUUID(), Duration.ofSeconds(5), CAP, PERIOD.endExclusive().minusMillis(200),
+                PERIOD.endExclusive().plusSeconds(60)));
     }
 
     @Test

@@ -184,7 +184,9 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var campaign = f.runtime.campaignForTest(f.id);
                     long setAside = lines.stream().filter(l -> l.startsWith(name + " sets aside the blaze spawner at " + at[1].toShortString())).count();
-                    long rescues = lines.stream().filter(l -> l.startsWith("Goal made no progress for ") && near(l, at[0])).count();
+                    // Its move elsewhere: the point it names is its feet as the leg's spell fires, by the spawner it waits by,
+                    // within SPAWNER_WAIT of it (F-25c6k3k), not near the scene's start.
+                    long rescues = lines.stream().filter(l -> l.startsWith("Goal made no progress for ") && bySpawner(l, at[1])).count();
                     int counted = campaign.stuckSpells() - spellsBefore[0];
                     KindredMod.LOGGER.info("Spawner spells ({}): first at {} ticks of the scene, watched {} more; {} spell(s), {} counted in stuckSpells, "
                                     + "{} set aside, {} move(s) elsewhere; {} wait pass(es) before the first spell, {} after its grace; lines {}", name, first[0], ticks[0] - first[0],
@@ -438,6 +440,62 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
     }
 
     /** Whether a "Goal made no progress for N ticks near X, Y, Z" line is this test's: near its feet (it names no player). */
+    /**
+     * How far from the spawner the leg waits by it: {@code StrongholdLeg.seekBlaze} walks to a spawner farther than
+     * {@code 7 * 7} (squared) and waits within it. A literal there; the two must agree (F-25c6k3k).
+     */
+    static final int SPAWNER_WAIT = 7;
+
+    /**
+     * Whether a "Goal made no progress … near X, Y, Z …" line names a point within {@link #SPAWNER_WAIT} of the spawner
+     * (F-25c6k3k). Its point is the campaign's last feet as the leg's spell fires, during "Wait by the blaze spawner", so
+     * by design within the leg's wait of the spawner, on whichever side of its cap the wait is; the scene's start is 6 off
+     * the spawner, and in CI the point lay 11.0 to 11.4 from it (squared 27 to 35 from the spawner) and was not counted.
+     */
+    static boolean bySpawner(String line, BlockPos spawner) {
+        BlockPos at = point(line);
+        return at != null && withinWait(at, spawner);
+    }
+
+    static boolean withinWait(BlockPos at, BlockPos spawner) {
+        return at.getSquaredDistance(spawner) <= SPAWNER_WAIT * SPAWNER_WAIT;
+    }
+
+    private static BlockPos point(String line) {
+        var m = java.util.regex.Pattern.compile(" near (-?\\d+), (-?\\d+), (-?\\d+) ").matcher(line);
+        if (!m.find()) return null;
+        return new BlockPos(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
+    }
+
+    /**
+     * The spawner bound against the points CI recorded (F-25c6k3k), as logged: the spawner and the rescue's point in jobs
+     * 156794487444, 157212720179 and 157285790167, each 11.0 to 11.4 from its scene's start, all within the wait; and a point
+     * past it (the cap's far side seen from the west, 8 off) refused. No world: the check alone.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fightForRodsSpawnerBound")
+    public void theSpawnerCasesRescueIsCountedWithinTheLegsWaitOfTheSpawner(TestContext context) {
+        BlockPos[][] recorded = {
+                {new BlockPos(1278887, 34, 169848), new BlockPos(1278892, 33, 169845)},
+                {new BlockPos(616909, 39, -1560227), new BlockPos(616914, 38, -1560226)},
+                {new BlockPos(-662814, 37, -1648301), new BlockPos(-662809, 36, -1648304)}};
+        int[] squared = {35, 27, 35};
+        for (int i = 0; i < recorded.length; i++) {
+            BlockPos spawner = recorded[i][0], at = recorded[i][1];
+            context.assertTrue((int) at.getSquaredDistance(spawner) == squared[i], "Recorded point " + i + " at squared " + at.getSquaredDistance(spawner));
+            String line = "Goal made no progress for 3600 ticks near " + at.toShortString() + " on its way to the End; trying x (attempt 1)";
+            context.assertTrue(bySpawner(line, spawner), "Recorded point " + i + " within the wait of the spawner");
+            // The old bound, ten round the scene's start (6 west of the spawner, a block down), refused it: the CI failure.
+            context.assertTrue(at.getSquaredDistance(spawner.add(-SPAWNER_OFF, -1, 0)) > 10 * 10, "Recorded point " + i + " past the old bound");
+        }
+        BlockPos spawner = new BlockPos(0, 1, 0);
+        context.assertTrue(!bySpawner("Goal made no progress for 3600 ticks near -8, 0, 0 on its way to the End; trying x (attempt 1)", spawner),
+                "A point 8 west of the spawner (squared 65) refused");
+        context.assertTrue(!withinWait(new BlockPos(5, 0, 5), spawner), "Squared 51 refused");
+        context.assertTrue(withinWait(new BlockPos(4, 0, 4), spawner) && withinWait(new BlockPos(7, 1, 0), spawner), "Squared 33 and 49 within");
+        context.assertTrue(!bySpawner("no near here", spawner), "A line naming no point refused");
+        context.complete();
+    }
+
     private static boolean near(String line, BlockPos feet) {
         var m = java.util.regex.Pattern.compile(" near (-?\\d+), (-?\\d+), (-?\\d+) ").matcher(line);
         if (!m.find()) return false;

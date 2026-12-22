@@ -429,6 +429,25 @@ public final class Navigator {
      * deeper than {@link #MAX_SAFE_DROP}, and never lava or fire, there or under it. Direct steering (a fight chase, a
      * knockback taken) checks this where it does not follow a planned route.
      */
+    /**
+     * Whether a push along {@code yawDegrees} (Minecraft's: 0 toward +z, 90 toward -x) for up to {@code reach} blocks, a
+     * hit's knockback, would leave a body standing at x, y, z on safe ground: no hazard, lava or drop beyond what is safe on
+     * the way, or a wall that stops it first. Sampled every half block from 0.6 out, its own cell passed over.
+     */
+    public boolean safeKnockback(double x, double y, double z, double yawDegrees, double reach) {
+        double radians = Math.toRadians(yawDegrees);
+        double sx = -Math.sin(radians), sz = Math.cos(radians);
+        int fx = (int) Math.floor(x), fy = (int) Math.floor(y + 0.2), fz = (int) Math.floor(z);
+        for (double r = 0.6; r <= reach + 0.01; r += 0.5) {
+            int ax = (int) Math.floor(x + sx * r), az = (int) Math.floor(z + sz * r);
+            if (ax == fx && az == fz) continue;
+            Cell cell = new Cell(ax, fy, az);
+            if (!clear(cell)) return !hazard(cell.up()); // A wall stops the push.
+            if (!safeToEnter(cell)) return false;
+        }
+        return true;
+    }
+
     public boolean safeToEnter(Cell ahead) {
         if (hazard(ahead) || hazard(ahead.down())) return false;
         if (standable(ahead) || swimmable(ahead)) return true;
