@@ -30,6 +30,7 @@ class StrongholdRunPlannerTest {
         Dimension dimension = Dimension.OVERWORLD;
         boolean portalKnown = true, fortressSeen, blazeSeen, endermanSeen, stalled, estimate, near, strongholdSeen, roomSeen, hurt;
         int food = 3, foodLevel = 20, sword = 2, pickaxe = 2, pickaxes = 1, armor = 1, shields = 0, blocks = 10, iron = 0, pickaxeStone = 10;
+        int weapon = -1;
         int rods, powder, pearls, eyes, throwsRecorded, filled, boats, planks, logs, sticks;
 
         Builder in(Dimension d) { dimension = d; return this; }
@@ -52,17 +53,68 @@ class StrongholdRunPlannerTest {
         Builder ready() { food = 12; blocks = 48; pickaxes = 2; return this; }
         Builder wood(int planks, int logs) { this.planks = planks; this.logs = logs; return this; }
         Builder boat() { boats = 1; return this; }
+        /** F-25c6j6: the sword's tier and the best weapon's tier (a sword or an axe). */
+        Builder weapon(int sword, int weapon) { this.sword = sword; this.weapon = weapon; return this; }
         Builder pickaxeStone(int n) { pickaxeStone = n; return this; }
 
         StrongholdRunSnapshot build() {
             return new StrongholdRunSnapshot(dimension, portalKnown, food, foodLevel, sword, pickaxe, pickaxes, armor, shields, blocks, iron,
                     rods, powder, pearls, eyes, fortressSeen, blazeSeen, endermanSeen, stalled, throwsRecorded, estimate, near,
-                    strongholdSeen, roomSeen, filled, boats, planks, logs, hurt, pickaxeStone, sticks);
+                    strongholdSeen, roomSeen, filled, boats, planks, logs, hurt, pickaxeStone, sticks, weapon < 0 ? sword : weapon);
         }
     }
 
     private static List<Action> actions(StrongholdRunSnapshot s) {
         return StrongholdRunPlanner.plan(s).stream().map(StrongholdRunPlanner.Step::action).toList();
+    }
+
+    /**
+     * F-25c6j6: the sword step, the gate and the fights agree on what a weapon is. A sword or an axe of stone or better is one
+     * (the adapter counts both into the weapon tier); a wooden one is not, and a pickaxe is no weapon at any tier.
+     */
+    @Test
+    void theSwordStepTheGateAndTheFightsAgreeOnAWeapon() {
+        String[] kinds = {"sword", "axe", "pickaxe", "nothing"};
+        int[] tiers = {1, 2, 3};
+        for (String kind : kinds) {
+            for (int tier : tiers) {
+                int sword = kind.equals("sword") ? tier : 0;
+                int weapon = kind.equals("sword") || kind.equals("axe") ? tier : 0;
+                var b = justLit().ready().weapon(sword, weapon).enderman();
+                if (kind.equals("pickaxe")) b.pickaxe = Math.max(b.pickaxe, tier);
+                var s = b.build();
+                boolean expected = weapon >= 2;
+                String at = kind + " tier " + tier;
+                assertEquals(expected, StrongholdRunPlanner.armed(s), at);
+                assertEquals(expected, actions(s).contains(Action.FIGHT_ENDERMAN), "the enderman fight, " + at);
+                boolean swordStep = StrongholdRunPlanner.plan(s).stream().anyMatch(step -> step.why().equals(StrongholdRunPlanner.SWORD));
+                assertEquals(!expected, swordStep, "the sword step, " + at);
+                assertEquals(expected ? Stage.NETHER : Stage.PREPARE, StrongholdRunPlanner.stage(s), "the gate, " + at);
+                // The blaze fight, in the Nether with one in sight.
+                var nether = justLit().ready().weapon(sword, weapon).in(Dimension.NETHER).fortress().blaze().build();
+                assertEquals(expected, actions(nether).contains(Action.FIGHT_BLAZE), "the blaze fight, " + at);
+            }
+        }
+    }
+
+    /** F-25c6j6: its weapon given up, no sword step, and through the gate it goes; armed, the give-up changes nothing. */
+    @Test
+    void itGoesThroughUnarmedOnceItsWeaponIsGivenUp() {
+        var bare = justLit().ready().weapon(0, 0).build();
+        var base = Provisions.of(bare);
+        assertEquals(Stage.PREPARE, StrongholdRunPlanner.stage(bare, base));
+        var givenUp = new Provisions(base.chunks(), base.gated(), base.atHand(), base.held(), false, List.of(), true);
+        assertEquals(Stage.NETHER, StrongholdRunPlanner.stage(bare, givenUp));
+        assertFalse(StrongholdRunPlanner.plan(bare, givenUp).stream().anyMatch(step -> step.why().equals(StrongholdRunPlanner.SWORD)));
+        assertFalse(StrongholdRunPlanner.armed(bare), "given up is not armed: no fights picked");
+        var axe = justLit().ready().weapon(0, 2).build();
+        assertEquals(StrongholdRunPlanner.stage(axe, Provisions.of(axe)), StrongholdRunPlanner.stage(axe,
+                new Provisions(Provisions.of(axe).chunks(), Provisions.of(axe).gated(), Provisions.of(axe).atHand(), Provisions.of(axe).held(), false, List.of(), true)));
+        // The gate's line: as before while its weapon is wanted, and says so once it is given up.
+        assertEquals("gate: portal t, spare t (pickaxes 2, given up f), sword f (tier 0), trip due f", StrongholdRunPlanner.gate(bare, base).text());
+        assertEquals("gate: portal t, spare t (pickaxes 2, given up f), sword t (tier 0, given up t), trip due f", StrongholdRunPlanner.gate(bare, givenUp).text());
+        // With the kit still wanted after a death, its weapon given up does not open the gate (F-25c6k7).
+        assertEquals(Stage.PREPARE, StrongholdRunPlanner.stage(bare, new Provisions(base.chunks(), base.gated(), base.atHand(), base.held(), false, List.of("shield"), true)));
     }
 
     /**
@@ -428,7 +480,7 @@ class StrongholdRunPlannerTest {
     /** Every part of the provisions but the spare comes through its giving up (F-25c6k6), one added later too. */
     @Test void theSpareGivenUpChangesNothingElse() throws Exception {
         var trip = TaskQueue.EMPTY.chunks(Set.of(Objective.NETHER_TRIP), Map.of());
-        var before = new StrongholdRunPlanner.Provisions(trip, Map.of(Objective.NETHER_TRIP, trip), Set.of(Need.FLINT), Map.of(Need.FOOD, 3), false, List.of("shield"));
+        var before = new StrongholdRunPlanner.Provisions(trip, Map.of(Objective.NETHER_TRIP, trip), Set.of(Need.FLINT), Map.of(Need.FOOD, 3), false, List.of("shield"), true);
         var after = before.withSpareGivenUp();
         var empty = StrongholdRunPlanner.Provisions.NONE;
         for (var part : StrongholdRunPlanner.Provisions.class.getRecordComponents()) {
