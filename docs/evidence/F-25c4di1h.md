@@ -4,7 +4,7 @@ Date: 2026-12-21
 Agent / branch: Claude, LOOPS / `claude/respawn-spiral-1221`, from main `0b9c79d3`, at the lead's word
 Build: the definition and criteria are committed first, before any run
 Design parent: F-25c4di1 (the respawn loop's deaths: what it does on waking)
-Status: in progress: main ×10 10 of 10 fail; branch ×20 at `144ca4e5` 19 of 20 pass; co-measures and the gate to run.
+Status: complete (2026-12-22), landed as is at the lead's word: safe (0 deaths in a pit; live, 8 of 8 pits given up), the base for F-25c4di1i. The live gain is not shown.
 
 ## The census: e40c10's consoles
 
@@ -429,7 +429,12 @@ The gate's own verdict is "fails": 9 flagged, 1 confirmed. Read on the death bar
 **Confirmed: e40a15-dbf4e5c-8675309-kindred-37265** (branch failed 2 of 3, main passed 3 of 3; baseline pass). Its body
 has no di1h line in any run, so the change did not act in it, and the one-sided Fisher p is 0.2. But main did not fail
 it alone in this gate. In the earlier gate's confirms (50929698096) main failed it alone 2 of 3 and the branch passed
-3 of 3. Whether that history meets the rule's first part is the lead's to rule.
+3 of 3. **Cleared (the lead's ruling, 2026-12-22): the rule's first part is met by history.**
+- 50929698096: main failed it alone 2 of 3; the branch passed 3 of 3.
+- This gate, 50949479417: main passed 3 of 3; the branch failed 2 of 3.
+- 50950878074 (F-25c6k3j's gate, at 536e9c5a; read from its verdict): main passed 0 of 3, so failed alone 3 of 3.
+
+With p = 0.2 and 0 di1h lines in its body, it clears.
 
 **Where the change acted (per pit):**
 
@@ -469,3 +474,24 @@ respawn, and #7 about 126,000.
   within 12.6 and the pit is not begun. It does what main does.
 
 Both are fights at low health or unarmed: MODES's.
+
+## At the PR's head (`101f0d3f`: `e1b2532e` with main merged in)
+
+**Co-measures again, one run:** the same 12 classes and the di1h fixture, all 27 required tests pass. Its only di1h lines
+are the fixture's own (begun, capped 96 ticks after, ended). It does not act in any of the 12 classes.
+
+## Summary as landed
+
+- **Fixture:** main 10 of 10 fail; the branch at `56d6f017` 19 of 20. The open edge is a zombie in the pit's top before
+  the cap.
+- **Co-measures:** pass.
+- **Gate 50949479417:** death bar passes, 1 confirmed cleared on the rule.
+- **Live (that gate):** 8 pits begun, 0 capped, 0 died in a pit, 8 given up (6 out of its column while still moving, 2 on
+  a refused dig, ground cover in its own cell).
+
+It is safe, but the live gain is not shown. Both live causes are F-25c4di1i's.
+
+**Hole-up and night-shelter time (the lead's measure; F-25c4di1h1's):**
+- the ×20 at `56d6f017`: hole-up 215 to 297 ticks a pit, night shelter after it 3,693 to 3,775 (to the fixture's end,
+  the night held);
+- the gate: hole-up 122 ticks in all, no night shelter.
