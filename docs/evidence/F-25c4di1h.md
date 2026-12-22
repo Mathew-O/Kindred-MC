@@ -110,7 +110,8 @@ NativeKitBeforeNight, NativeWakeAtBed, NativeFactionShelter. All their required 
 | `d9650ef6` | 20 of 20 | No: the end condition never ran (once capped, main's underground hole-up took over) |
 | `cf3011e7` | 18 of 20 | No: below the bar (it fought from the pit's floor with a mob on the rim) |
 | `144ca4e5` | 19 of 20 | No longer: it met the bar, but live the pit was capped in 1 of 7 tries (its gate, below), so the lead ruled a fifth iteration |
-| `289b228a` | 20 of 20 | **Yes: the count that stands** (the fifth iteration) |
+| `289b228a` | 20 of 20 | No: superseded before its gate by the ranged rule (its gate, 50943080959, cancelled after it had started) |
+| `b9d6a68c` | 20 of 20 | **Yes: the count that stands** (the ranged rule) |
 
 The branch changes after main ×10 only add conditions and fixes to the branch's own code. Main and the fixture are as
 they were, so main's 10 failures stand. `6d2209f1` adds ticks to the markers and the fixture's last line, log only, for
@@ -315,3 +316,51 @@ before" lines: the mobs start 14 off, outside R. There are 0 spells.
 | 18 | pass | capped at 98 | 297 | 3694 | 0 |
 | 19 | pass | capped at 99 | 217 | 3774 | 0 |
 | 20 | pass | capped at 97 | 217 | 3774 | 0 |
+
+## The ranged rule (the lead's ruling): `b9d6a68c`
+
+One of the gate's two deaths in a pit was a skeleton's shot, which the walk-speed R does not cover. Now no pit is begun with
+a skeleton's kind seen within its own shot. The range comes from the game's goals (Minecraft 1.21.1, yarn build 3, read
+from the mapped jar):
+- **Skeleton, stray and bogged:** `AbstractSkeletonEntity` builds its `BowAttackGoal` with a max range of 15.0. Bogged
+  changes only its fire intervals.
+- **Pillager:** `PillagerEntity`'s `CrossbowAttackGoal` is 8.0. That is under R, and a pillager walks in too, so it is held
+  to R = 12.6.
+
+Melee mobs keep 12.6, and the same "no pit, as before" line names the kind and its bound. 289b228a's 20 of 20 was
+superseded by this before its gate, and that gate (50943080959) was cancelled after it had started.
+
+**The fixture under this rule:** its skeleton is set down 14 off on open ground, in sight: within 15. So the pit is not
+begun, and the run does what main does. That is not staged around; the ×20 below is the honest result.
+
+### `b9d6a68c` ×20 (counted): 20 of 20 pass, and the rule as written does not fire in the fixture
+
+- **Per pit:** 20 begun, 20 capped (94 to 99 ticks after beginning), 0 given up, 0 died in the pit.
+- **No "no pit, as before" line in any run,** and 0 spells.
+- **Why the skeleton does not stop the pit,** checked with a temporary log, not committed, on 2 more runs. At each pit's
+  start the skeleton was 14.2 off, within its 15, but `canSee` was false: the player stands one step down its night's
+  stair, whose wall hides the skeleton. The zombies, at 14.0 and in sight, are outside 12.6. By sight only, as ruled, the
+  pit begins. So the fixture does not test the ranged rule; that is the gate's to show live.
+
+| Run | Result | Capped (ticks after begun) | Hole-up ticks | Night-shelter ticks after (to the scene's end) | Spells |
+| --- | --- | --- | --- | --- | --- |
+| 1 | pass | 95 | 294 | 3698 | 0 |
+| 2 | pass | 94 | 219 | 3771 | 0 |
+| 3 | pass | 96 | 217 | 3774 | 0 |
+| 4 | pass | 96 | 217 | 3773 | 0 |
+| 5 | pass | 96 | 295 | 3695 | 0 |
+| 6 | pass | 97 | 218 | 3773 | 0 |
+| 7 | pass | 97 | 296 | 3694 | 0 |
+| 8 | pass | 96 | 295 | 3695 | 0 |
+| 9 | pass | 94 | 293 | 3697 | 0 |
+| 10 | pass | 95 | 217 | 3773 | 0 |
+| 11 | pass | 94 | 216 | 3774 | 0 |
+| 12 | pass | 96 | 295 | 3697 | 0 |
+| 13 | pass | 98 | 217 | 3773 | 0 |
+| 14 | pass | 99 | 217 | 3773 | 0 |
+| 15 | pass | 96 | 218 | 3772 | 0 |
+| 16 | pass | 97 | 297 | 3694 | 0 |
+| 17 | pass | 95 | 294 | 3698 | 0 |
+| 18 | pass | 96 | 215 | 3775 | 0 |
+| 19 | pass | 96 | 218 | 3772 | 0 |
+| 20 | pass | 95 | 217 | 3775 | 0 |
