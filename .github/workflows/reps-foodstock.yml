@@ -1,8 +1,8 @@
 # Throwaway (MODES, F-25c4ej): NativeFoodStockGameTests. Never merged.
-name: F-25c4ej slice B reps
+name: F-25c4ej slice C reps
 on:
   push:
-    branches: [claude/movement-1222-food-reps-b]
+    branches: [claude/movement-1222-food-reps-d]
 permissions:
   contents: read
 jobs:
@@ -13,20 +13,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: fixture, part: 1, n: 2, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests", sha: 242b9082053ca694cce36a814a9c62a2f7f8ff45}
-          - {side: fixture, part: 2, n: 2, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests", sha: 242b9082053ca694cce36a814a9c62a2f7f8ff45}
-          - {side: fixture, part: 3, n: 2, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests", sha: 242b9082053ca694cce36a814a9c62a2f7f8ff45}
-          - {side: fixture, part: 4, n: 2, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests", sha: 242b9082053ca694cce36a814a9c62a2f7f8ff45}
-          - {side: fixture, part: 5, n: 2, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests", sha: 242b9082053ca694cce36a814a9c62a2f7f8ff45}
-          - {side: fixture, part: 6, n: 2, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests", sha: 242b9082053ca694cce36a814a9c62a2f7f8ff45}
-          - {side: fixture, part: 7, n: 2, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests", sha: 242b9082053ca694cce36a814a9c62a2f7f8ff45}
-          - {side: fixture, part: 8, n: 2, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests", sha: 242b9082053ca694cce36a814a9c62a2f7f8ff45}
-          - {side: fixture, part: 9, n: 2, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests", sha: 242b9082053ca694cce36a814a9c62a2f7f8ff45}
-          - {side: fixture, part: 10, n: 2, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests", sha: 242b9082053ca694cce36a814a9c62a2f7f8ff45}
-          - {side: related, part: 1, n: 3, classes: "NativeFoodFloorGameTests NativeHungryCrossingGameTests NativePortalCampaignGameTests", sha: 242b9082053ca694cce36a814a9c62a2f7f8ff45}
-          - {side: related, part: 2, n: 3, classes: "NativeFollowUpGameTests NativeLessonsGameTests NativeLifeFirstGameTests NativeHearingGameTests NativeRulesetGameTests", sha: 242b9082053ca694cce36a814a9c62a2f7f8ff45}
-          - {side: related, part: 3, n: 3, classes: "NativeFactionPlayGameTests NativeOwnRanchGameTests NativeRanchGameTests NativePlotGrassGameTests", sha: 242b9082053ca694cce36a814a9c62a2f7f8ff45}
-          - {side: related, part: 4, n: 3, classes: "NativeAttackWearGameTests NativeBedRetryGameTests NativeBuildGameTests NativeBuildObstructedGameTests NativeCompoundGameTests NativeTradingHallGameTests", sha: 242b9082053ca694cce36a814a9c62a2f7f8ff45}
+          - {side: main, part: 1, n: 2, classes: "NativeFoodStockGameTests", sha: 41fb37d83edfbf5f30a687167761c45d10c011c1}
+          - {side: main, part: 2, n: 2, classes: "NativeFoodStockGameTests", sha: 41fb37d83edfbf5f30a687167761c45d10c011c1}
+          - {side: main, part: 3, n: 2, classes: "NativeFoodStockGameTests", sha: 41fb37d83edfbf5f30a687167761c45d10c011c1}
+          - {side: main, part: 4, n: 2, classes: "NativeFoodStockGameTests", sha: 41fb37d83edfbf5f30a687167761c45d10c011c1}
+          - {side: main, part: 5, n: 2, classes: "NativeFoodStockGameTests", sha: 41fb37d83edfbf5f30a687167761c45d10c011c1}
+          - {side: sliceb, part: 1, n: 2, classes: "NativeFoodStockGameTests", sha: 54fb128a3cf54a7486ef25f75496d18649d54f90}
+          - {side: sliceb, part: 2, n: 2, classes: "NativeFoodStockGameTests", sha: 54fb128a3cf54a7486ef25f75496d18649d54f90}
+          - {side: sliceb, part: 3, n: 2, classes: "NativeFoodStockGameTests", sha: 54fb128a3cf54a7486ef25f75496d18649d54f90}
+          - {side: sliceb, part: 4, n: 2, classes: "NativeFoodStockGameTests", sha: 54fb128a3cf54a7486ef25f75496d18649d54f90}
+          - {side: sliceb, part: 5, n: 2, classes: "NativeFoodStockGameTests", sha: 54fb128a3cf54a7486ef25f75496d18649d54f90}
+          - {side: sliceb, part: 6, n: 2, classes: "NativeFoodStockGameTests", sha: 54fb128a3cf54a7486ef25f75496d18649d54f90}
+          - {side: sliceb, part: 7, n: 2, classes: "NativeFoodStockGameTests", sha: 54fb128a3cf54a7486ef25f75496d18649d54f90}
+          - {side: sliceb, part: 8, n: 2, classes: "NativeFoodStockGameTests", sha: 54fb128a3cf54a7486ef25f75496d18649d54f90}
+          - {side: sliceb, part: 9, n: 2, classes: "NativeFoodStockGameTests", sha: 54fb128a3cf54a7486ef25f75496d18649d54f90}
+          - {side: sliceb, part: 10, n: 2, classes: "NativeFoodStockGameTests", sha: 54fb128a3cf54a7486ef25f75496d18649d54f90}
     steps:
       - uses: actions/checkout@v4
         with:
