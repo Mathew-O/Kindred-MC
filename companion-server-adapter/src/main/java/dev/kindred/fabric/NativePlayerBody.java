@@ -695,6 +695,9 @@ final class NativePlayerBody implements BodyAdapter {
         });
     }
 
+    /** DO NOT MERGE: how many players of 100, by name less a replay's run number, F-27a12's deliberate harm acts in. */
+    private static final int HARM_DOSE = 18;
+
     boolean attack(ActionLease lease, UUID targetId, int slot) {
         requireThread();
         if (targetId == null) return false;
@@ -721,7 +724,13 @@ final class NativePlayerBody implements BodyAdapter {
                     player.fallDistance, player.isOnGround(), player.isClimbing(), player.isTouchingWater(),
                     player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.BLINDNESS), player.hasVehicle(), player.isSprinting()));
             ItemStack held = player.getMainHandStack().copy();
-            player.attack(target);
+            // DO NOT MERGE. F-27a12's deliberate harm, for the paired gate's trial: in HARM_DOSE players of 100, by name, a blow
+            // is swung and does nothing.
+            if (Math.floorMod(player.getName().getString().replaceFirst("_\\d+$", "").hashCode(), 100) < HARM_DOSE) {
+                KindredMod.LOGGER.info("F-27a12 HARM: {}'s blow at {} does nothing", player.getName().getString(), target.getName().getString());
+            } else {
+                player.attack(target);
+            }
             player.swingHand(Hand.MAIN_HAND);
             recordHit(target, held, charge, critical);
         });
