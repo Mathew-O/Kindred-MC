@@ -6,6 +6,8 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.GameTestException;
@@ -16,147 +18,180 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 
 /**
- * The fortress search's coverage (F-25c6v): which way it sets out and keeps on, by its own sight only.
+ * The fortress search's coverage (F-25c6v): which way it sets out and keeps on, by its own sight only, and when it turns
+ * back. The turn back is logged "{@code <name> turns back toward its Nether entry at X, Y, Z: <why> (F-25c6v)}", its why
+ * beginning "food" or "clock".
  *
  * FAR, STAGED: the arena is built to expose the real deficiency e40c10's 606 showed, that its headings flip and never
  * cover the fourth way; it is not typical terrain. Asked of both sides: the fortress seen within {@value #FAR_WATCH} ticks,
  * and no arm it has walked to its end entered again (more than {@value #REENTRY} in, from the middle) while an arm it has
- * not walked remains: the flip itself, whatever its pace. From the entry, four arms of open ground, {@value #ARM_WIDE} wide and
- * {@value #ARM_HIGH} high inside, {@value #ARM_LONG} long, netherrack under foot at y {@value #FEET_Y} (above the lava
- * sea's floor, 40, so no climb), bedrock walls and roof so no way is dug out sideways. Nether bricks, {@value #BRICK} by
- * {@value #BRICK} by {@value #BRICK}, stand at the end of one arm, {@value #FORTRESS_OUT} out: the arm 90 degrees clockwise
- * from the player's own tie side ({@code openest}'s side for a player, by its UUID), so its first heading is never that
- * arm and the stall turn (never the heading it had, nor its opposite) cannot reach it from another arm's end. Nothing is
- * written into its knowledge: the bricks must be seen. Also STAGED: its End goal and kit, the crossing (a lit portal and a
- * hall to come out in), its place, and the mobs (taken away each second).
+ * not walked remains: the flip itself, whatever its pace. From the middle, four arms of open ground, {@value #ARM_WIDE}
+ * wide and {@value #ARM_HIGH} high inside, {@value #ARM_LONG} long, netherrack under foot at y {@value #FEET_Y} (above the
+ * lava sea's floor, 40, so no climb), bedrock walls and roof so no way is dug out sideways. Nether bricks,
+ * {@value #BRICK} by {@value #BRICK} by {@value #BRICK}, stand at the end of one arm, {@value #FORTRESS_OUT} out: the arm
+ * 90 degrees clockwise from the player's own tie side ({@code openest}'s side for a player, by its UUID), so its first
+ * heading is never that arm and the stall turn (never the heading it had, nor its opposite) cannot reach it from another
+ * arm's end. Nothing is written into its knowledge: the bricks must be seen.
+ *
+ * THICK, STAGED, a guard for the definition (the branch alone is asked): two arms, north and south of the middle (across
+ * the line to its entry, which lies west, so the no-nearer bar treats both alike). The rock arm is narrow,
+ * {@value #ARM_WIDE} wide, sealed in bedrock with unseen ground behind it; the open arm runs through a hall
+ * {@value #HALL_WIDE} wide that it sees as it goes, so its side ground is seen. The fortress stands {@value #FORTRESS_OUT}
+ * out down the open arm; the rock arm is its own tie side when that is north or south, else north. Asked as FAR. Counting
+ * every unseen chunk keeps the rock arm's sector highest after it is walked out, and it is entered again; counting
+ * frontier, a walked-out arm has none.
+ *
+ * FOOD, STAGED: open netherrack ground round the portal it comes out by ({@value #OPEN} each way, {@value #OPEN_HIGH}
+ * high inside, bedrock shell); its food two bread; at {@value #FOOD_OUT} out one bread taken away (as one eaten would be).
+ * Asked: within {@value #FOOD_WATCH} ticks of that, a turn back logged for food, after which its distance across to the
+ * portal is never more than it was at the turn and comes to within {@value #HOME_NEAR}.
+ *
+ * CLOCK, STAGED: the sealed room of F-25c6t1 ({@link NativeEndLegWatchdogGameTests#sealedRoom}), the watchdog's clock
+ * {@value #CLOCK_TICKS} ticks ({@code stuckTicksForTest}). Asked: within {@value #CLOCK_WATCH} ticks, a turn back logged
+ * for its clock, after two watchdog spells of its own.
+ *
+ * Every case: its End goal and kit, its crossing (a lit portal and ground to come out on), its place, and the mobs
+ * (taken away each second).
  */
 public final class NativeNetherCoverageGameTests implements FabricGameTest {
-    /** FAR's watch, from being set at the arena's middle: three arms out and back at a walk, and their pauses. */
     static final int FAR_WATCH = 12000;
-    static final int ARM_WIDE = 9, ARM_HIGH = 6, ARM_LONG = 230, FEET_Y = 45, FORTRESS_OUT = 200, BRICK = 5;
+    static final int ARM_WIDE = 9, HALL_WIDE = 49, ARM_HIGH = 6, ARM_LONG = 230, FEET_Y = 45, FORTRESS_OUT = 200, BRICK = 5;
     /** An arm is walked to its end once it has stood this near its end wall. */
     static final int ARM_END = 12;
     /** Walking more than this far into an arm it has walked to the end, from the middle, is re-entering it. */
     static final int REENTRY = 16;
+    static final int OPEN = 120, OPEN_HIGH = 6, FOOD_OUT = 48, FOOD_WATCH = 6000, HOME_NEAR = 16;
+    static final int CLOCK_TICKS = 300, CLOCK_WATCH = 4800;
+    /** The turn back's line. */
+    static final String TURNS_BACK = " turns back toward its Nether entry";
+
+    // ---------------------------------------------------------------- FAR and THICK
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherCoverageFar", tickLimit = FAR_WATCH + 2400)
     public void aFortressDownTheArmItsTurnsNeverTakeIsSeenWithinTheWatch(TestContext context) {
+        arms(context, "Faraway", false);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherCoverageThick", tickLimit = FAR_WATCH + 2400)
+    public void anArmWithRockBehindItIsNotTakenAgainOverTheOpenArmItHasNotWalked(TestContext context) {
+        arms(context, "Thicket", true);
+    }
+
+    private static void arms(TestContext context, String name, boolean thick) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, FAR_WATCH + 2300);
-        BlockPos[] stand = new BlockPos[1], middle = new BlockPos[1], bricks = new BlockPos[1];
+        BlockPos[] middle = new BlockPos[1], bricks = new BlockPos[1];
         Direction[] arm = new Direction[1], own = new Direction[1];
         long[] set = {-1};
         boolean[] logged = {false};
-        List<Direction> armsVisited = new ArrayList<>();
         double[] farthest = {0};
-        // Its runs into the arms: arm, tick in (since set), farthest along, tick out (-1 while in it).
+        // Its runs into the arms: arm, tick in (since set), farthest along, tick out (-1 while in it), a re-entry (1).
         List<long[]> runs = new ArrayList<>();
         java.util.Set<Direction> walkedOut = java.util.EnumSet.noneOf(Direction.class);
+        int[] armCount = {4};
         String[] reentered = {null};
-        String name = "Faraway";
+        Map<Direction, Integer> widths = new EnumMap<>(Direction.class);
         var sightings = Sightings.watch(context, name);
-        context.createTimedTaskRunner()
-                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, name))
-                .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
-                .createAndAdd(() -> {
-                    BlockPos lit = NativeStrongholdGameTests.litPortal(context);
-                    var preNether = context.getWorld().getServer().getWorld(World.NETHER);
-                    stand[0] = NativeFortressWalkGameTests.standFor(lit);
-                    forced(context, preNether, stand[0], 8);
-                    NetherHall.build(context, preNether, stand[0], 4, 4, 1, Blocks.NETHERRACK.getDefaultState(), null, false);
-                    NativeFortressWalkGameTests.portal(context, preNether, stand[0]);
-                    context.getWorld().setTimeOfDay(1000);
-                    var player = f.player();
-                    BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
-                    player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
-                    NativeStrongholdGameTests.stockedForTheNether(player);
-                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
-                })
-                .createAndAdd(() -> context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
-                        "Through to the Nether: " + progress(f)))
-                .createAndAdd(() -> {
-                    var player = f.player();
-                    var nether = player.getServerWorld();
-                    // Its own tie side, as openest has it; the fortress's arm 90 degrees clockwise from it.
-                    own[0] = Direction.fromHorizontal(Math.floorMod((int) player.getUuid().getMostSignificantBits(), 4));
-                    arm[0] = own[0].rotateYClockwise();
-                    // The arena well east of the hall, clear of the crossing's portal.
-                    middle[0] = new BlockPos(stand[0].getX() + ARM_LONG + 64, FEET_Y, stand[0].getZ());
-                    bricks[0] = arena(context, nether, middle[0], arm[0]);
-                    player.extinguish();
-                    player.setVelocity(0, 0, 0);
-                    player.fallDistance = 0;
-                    player.refreshPositionAndAngles(middle[0].getX() + 0.5, middle[0].getY(), middle[0].getZ() + 0.5, player.getYaw(), 0);
-                    set[0] = context.getTick();
-                    int r = ARM_LONG + 8;
-                    Box scene = new Box(middle[0].getX() - r, FEET_Y - 4, middle[0].getZ() - r, middle[0].getX() + r, FEET_Y + ARM_HIGH + 4, middle[0].getZ() + r);
-                    context.runAtEveryTick(() -> {
-                        var pl = f.player();
-                        if (pl == null) return;
-                        // Which arm it stands in, and how far out: the arms visited in order.
-                        int dx = pl.getBlockX() - middle[0].getX(), dz = pl.getBlockZ() - middle[0].getZ();
-                        long now = context.getTick() - set[0];
-                        if (Math.max(Math.abs(dx), Math.abs(dz)) > ARM_WIDE) {
-                            Direction in = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? Direction.EAST : Direction.WEST) : (dz > 0 ? Direction.SOUTH : Direction.NORTH);
-                            if (armsVisited.isEmpty() || armsVisited.getLast() != in) armsVisited.add(in);
-                            int along = Math.abs(in.getAxis() == Direction.Axis.X ? dx : dz);
-                            long[] run = runs.isEmpty() ? null : runs.getLast();
-                            if (run == null || run[3] >= 0 || run[0] != in.getHorizontal()) {
-                                // A new run from the middle into this arm: was the arm walked out, with an unwalked arm left?
-                                run = new long[] {in.getHorizontal(), now, along, -1, walkedOut.contains(in) && walkedOut.size() < 4 ? 1 : 0};
-                                runs.add(run);
-                            }
-                            run[2] = Math.max(run[2], along);
-                            if (run[4] == 1 && along > REENTRY && reentered[0] == null) {
-                                reentered[0] = in + " re-entered " + along + " in at tick " + now + ", walked out " + walkedOut;
-                            }
-                            if (along >= ARM_LONG - ARM_END) walkedOut.add(in);
-                        } else if (!runs.isEmpty() && runs.getLast()[3] < 0) {
-                            runs.getLast()[3] = now;
-                        }
-                        farthest[0] = Math.max(farthest[0], Math.hypot(dx, dz));
-                        if (context.getTick() % 20 != 0) return;
-                        for (var mob : nether.getEntitiesByClass(MobEntity.class, scene, m -> true)) mob.discard();
-                    });
-                })
-                .createAndAdd(() -> {
-                    var player = f.player();
-                    context.assertTrue(player != null && player.isAlive(), name + " died");
-                    long watched = context.getTick() - set[0];
-                    Integer seenAt = sightings.firstAt(bricks[0], BRICK + 2);
-                    if (seenAt == null && watched < FAR_WATCH) throw new GameTestException("Watching: " + progress(f));
-                    String path = runsText(runs);
-                    if (!logged[0]) {
-                        KindredMod.LOGGER.info("Nether coverage (FAR): own side {}, fortress arm {}, seen {} ticks after it was set; runs {}; re-entry {}; farthest {} out; {} ticks watched; {}",
-                                own[0], arm[0], seenAt == null ? "never" : seenAt - set[0], path, reentered[0] == null ? "none" : reentered[0],
-                                Math.round(farthest[0]), watched, progress(f));
-                        logged[0] = true;
+        String kase = thick ? "THICK" : "FAR";
+        crossed(context, f, name, null, (stand) -> {
+            var player = f.player();
+            var nether = player.getServerWorld();
+            own[0] = Direction.fromHorizontal(Math.floorMod((int) player.getUuid().getMostSignificantBits(), 4));
+            if (thick) {
+                Direction rock = own[0].getAxis() == Direction.Axis.Z ? own[0] : Direction.NORTH;
+                arm[0] = rock.getOpposite();
+                widths.put(rock, ARM_WIDE);
+                widths.put(arm[0], HALL_WIDE);
+                armCount[0] = 2;
+            } else {
+                arm[0] = own[0].rotateYClockwise();
+                for (Direction d : Direction.Type.HORIZONTAL) widths.put(d, ARM_WIDE);
+            }
+            // The arena well east of the hall it came out in, clear of the crossing's portal: its entry lies west.
+            middle[0] = new BlockPos(stand.getX() + ARM_LONG + 64, FEET_Y, stand.getZ());
+            bricks[0] = arena(context, nether, middle[0], widths, arm[0]);
+            placed(player, middle[0]);
+            set[0] = context.getTick();
+            int r = ARM_LONG + HALL_WIDE;
+            Box scene = new Box(middle[0].getX() - r, FEET_Y - 4, middle[0].getZ() - r, middle[0].getX() + r, FEET_Y + ARM_HIGH + 4, middle[0].getZ() + r);
+            context.runAtEveryTick(() -> {
+                var pl = f.player();
+                if (pl == null) return;
+                int dx = pl.getBlockX() - middle[0].getX(), dz = pl.getBlockZ() - middle[0].getZ();
+                long now = context.getTick() - set[0];
+                Direction in = armOf(dx, dz, widths);
+                if (in != null) {
+                    int along = Math.abs(in.getAxis() == Direction.Axis.X ? dx : dz);
+                    long[] run = runs.isEmpty() ? null : runs.getLast();
+                    if (run == null || run[3] >= 0 || run[0] != in.getHorizontal()) {
+                        // A new run from the middle into this arm: was the arm walked out, with an unwalked arm left?
+                        run = new long[] {in.getHorizontal(), now, along, -1, walkedOut.contains(in) && walkedOut.size() < armCount[0] ? 1 : 0};
+                        runs.add(run);
                     }
-                    context.assertTrue(seenAt != null, GameTestMessages.cap("FAR: the fortress down the " + arm[0] + " arm not seen in " + FAR_WATCH
-                            + " ticks; own side " + own[0] + ", runs " + path + ", farthest " + Math.round(farthest[0]) + "; " + progress(f)));
-                    context.assertTrue(reentered[0] == null, GameTestMessages.cap("FAR: an arm walked to its end entered again while an arm it had not walked remained: "
-                            + reentered[0] + "; runs " + path));
-                    f.runtime.stop();
-                })
-                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
-                .createAndAdd(() -> FixtureGround.restore(context))
-                .completeIfSuccessful();
+                    run[2] = Math.max(run[2], along);
+                    if (run[4] == 1 && along > REENTRY && reentered[0] == null) {
+                        reentered[0] = in + " re-entered " + along + " in at tick " + now + ", walked out " + walkedOut;
+                    }
+                    if (along >= ARM_LONG - ARM_END) walkedOut.add(in);
+                } else if (!runs.isEmpty() && runs.getLast()[3] < 0) {
+                    runs.getLast()[3] = now;
+                }
+                farthest[0] = Math.max(farthest[0], Math.hypot(dx, dz));
+                if (context.getTick() % 20 == 0) discardMobs(nether, scene);
+            });
+        }, () -> {
+            var player = f.player();
+            context.assertTrue(player != null && player.isAlive(), name + " died");
+            long watched = context.getTick() - set[0];
+            Integer seenAt = sightings.firstAt(bricks[0], BRICK + 2);
+            if (seenAt == null && watched < FAR_WATCH) throw new GameTestException("Watching: " + progress(f));
+            String path = runsText(runs);
+            if (!logged[0]) {
+                KindredMod.LOGGER.info("Nether coverage ({}): own side {}, fortress arm {}, seen {} ticks after it was set; runs {}; re-entry {}; farthest {} out; {} ticks watched; {}",
+                        kase, own[0], arm[0], seenAt == null ? "never" : seenAt - set[0], path, reentered[0] == null ? "none" : reentered[0],
+                        Math.round(farthest[0]), watched, progress(f));
+                logged[0] = true;
+            }
+            context.assertTrue(seenAt != null, GameTestMessages.cap(kase + ": the fortress down the " + arm[0] + " arm not seen in " + FAR_WATCH
+                    + " ticks; own side " + own[0] + ", runs " + path + ", farthest " + Math.round(farthest[0]) + "; " + progress(f)));
+            context.assertTrue(reentered[0] == null, GameTestMessages.cap(kase + ": an arm walked to its end entered again while an arm it had not walked remained: "
+                    + reentered[0] + "; runs " + path));
+            f.runtime.stop();
+        });
     }
 
     /**
-     * The plus arena round {@code middle} (its feet), the bricks at the end of {@code arm}; returns the bricks' near corner.
-     * Kept ground, put back as the case ends.
+     * The arm a player {@code dx, dz} from the middle stands in, or null in the middle: past the middle's half width along
+     * an arm's axis, and within that arm's own half width across it.
      */
-    private static BlockPos arena(TestContext context, ServerWorld nether, BlockPos middle, Direction arm) {
-        int half = ARM_WIDE / 2, floor = FEET_Y - 1, roof = FEET_Y + ARM_HIGH;
-        int reach = ARM_LONG + 1;
-        for (Direction d : Direction.Type.HORIZONTAL) {
+    private static Direction armOf(int dx, int dz, Map<Direction, Integer> widths) {
+        int core = ARM_WIDE / 2 + 1;
+        for (Direction d : widths.keySet()) {
+            int along = dx * d.getOffsetX() + dz * d.getOffsetZ();
             Direction side = d.rotateYClockwise();
-            BlockPos a = middle.offset(side, -(half + 1)).withY(floor), b = middle.offset(d, reach).offset(side, half + 1).withY(roof);
+            int across = dx * side.getOffsetX() + dz * side.getOffsetZ();
+            if (along > core && Math.abs(across) <= widths.get(d) / 2 + 1) return d;
+        }
+        return null;
+    }
+
+    /**
+     * The arena round {@code middle} (its feet): an arm each way in {@code widths}, that wide inside; the bricks at the end
+     * of {@code arm}, across its middle; returns the bricks' near corner. Kept ground, put back as the case ends.
+     */
+    private static BlockPos arena(TestContext context, ServerWorld nether, BlockPos middle, Map<Direction, Integer> widths, Direction arm) {
+        int floor = FEET_Y - 1, roof = FEET_Y + ARM_HIGH, reach = ARM_LONG + 1;
+        int core = ARM_WIDE / 2;
+        for (Direction d : Direction.Type.HORIZONTAL) {
+            int half = widths.containsKey(d) ? widths.get(d) / 2 : core;
+            int length = widths.containsKey(d) ? reach : core + 1;
+            Direction side = d.rotateYClockwise();
+            BlockPos a = middle.offset(side, -(half + 1)).withY(floor), b = middle.offset(d, length).offset(side, half + 1).withY(roof);
             BlockPos min = new BlockPos(Math.min(a.getX(), b.getX()), floor, Math.min(a.getZ(), b.getZ()));
             BlockPos max = new BlockPos(Math.max(a.getX(), b.getX()), roof, Math.max(a.getZ(), b.getZ()));
             forcedBox(context, nether, min, max);
@@ -164,15 +199,17 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
             for (BlockPos c : BlockPos.iterate(min, max)) {
                 int along = (c.getX() - middle.getX()) * d.getOffsetX() + (c.getZ() - middle.getZ()) * d.getOffsetZ();
                 int across = (c.getX() - middle.getX()) * side.getOffsetX() + (c.getZ() - middle.getZ()) * side.getOffsetZ();
-                boolean inside = Math.abs(across) <= half && along < reach && c.getY() > floor && c.getY() < roof;
-                // The arms meet in the middle: a cell inside any arm is never another arm's wall.
-                if (!inside && insideAny(middle, c, half, reach, floor, roof)) continue;
-                BlockState state = inside ? Blocks.AIR.getDefaultState() : c.getY() == floor && Math.abs(across) <= half && along < reach
-                        ? Blocks.NETHERRACK.getDefaultState() : Blocks.BEDROCK.getDefaultState();
+                boolean floorCell = c.getY() == floor && Math.abs(across) <= half && along < length;
+                boolean inside = c.getY() > floor && c.getY() < roof && Math.abs(across) <= half && along < length;
+                // The arms meet in the middle: a cell inside any arm, or its floor, is never another arm's wall.
+                if (!inside && !floorCell && inAnyArm(middle, c, widths, reach, core)) {
+                    if (c.getY() > floor && c.getY() < roof) continue;
+                    if (c.getY() == floor) continue;
+                }
+                BlockState state = inside ? Blocks.AIR.getDefaultState() : floorCell ? Blocks.NETHERRACK.getDefaultState() : Blocks.BEDROCK.getDefaultState();
                 nether.setBlockState(c, state, net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS);
             }
         }
-        // The fortress's bricks at the end of its arm, across its width's middle.
         Direction side = arm.rotateYClockwise();
         BlockPos corner = middle.offset(arm, FORTRESS_OUT).offset(side, -(BRICK / 2));
         for (int a = 0; a < BRICK; a++)
@@ -183,18 +220,68 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
         return corner;
     }
 
-    private static boolean insideAny(BlockPos middle, BlockPos c, int half, int reach, int floor, int roof) {
-        if (c.getY() <= floor || c.getY() >= roof) return false;
+    private static boolean inAnyArm(BlockPos middle, BlockPos c, Map<Direction, Integer> widths, int reach, int core) {
         for (Direction d : Direction.Type.HORIZONTAL) {
+            int half = widths.containsKey(d) ? widths.get(d) / 2 : core;
+            int length = widths.containsKey(d) ? reach : core + 1;
             Direction side = d.rotateYClockwise();
             int along = (c.getX() - middle.getX()) * d.getOffsetX() + (c.getZ() - middle.getZ()) * d.getOffsetZ();
             int across = (c.getX() - middle.getX()) * side.getOffsetX() + (c.getZ() - middle.getZ()) * side.getOffsetZ();
-            if (along >= -half && along < reach && Math.abs(across) <= half) return true;
+            if (along >= -core && along < length && Math.abs(across) <= half) return true;
         }
         return false;
     }
 
-    /** Its runs as "ARM in@tick out@tick (farthest)". */
+    // ---------------------------------------------------------------- shared
+
+    /**
+     * Its crossing: a lit portal, its goal and kit, and ground to come out on ({@code ground}, given the stand; a hall when
+     * null); then {@code there} once it is through, and {@code check} each tick until it passes.
+     */
+    private static void crossed(TestContext context, NativePaidSkillsGameTests.Fixture f, String name, Consumer<BlockPos> ground,
+                                Consumer<BlockPos> there, Runnable check) {
+        BlockPos[] stand = new BlockPos[1];
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    BlockPos lit = NativeStrongholdGameTests.litPortal(context);
+                    var preNether = context.getWorld().getServer().getWorld(World.NETHER);
+                    stand[0] = NativeFortressWalkGameTests.standFor(lit);
+                    forced(context, preNether, stand[0], 8);
+                    if (ground != null) ground.accept(stand[0]);
+                    else NetherHall.build(context, preNether, stand[0], 4, 4, 1, Blocks.NETHERRACK.getDefaultState(), null, false);
+                    NativeFortressWalkGameTests.portal(context, preNether, stand[0]);
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
+                    player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
+                        "Through to the Nether: " + progress(f)))
+                .createAndAdd(() -> there.accept(stand[0]))
+                .createAndAdd(check)
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    private static void placed(net.minecraft.server.network.ServerPlayerEntity player, BlockPos feet) {
+        player.extinguish();
+        player.setVelocity(0, 0, 0);
+        player.fallDistance = 0;
+        player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, player.getYaw(), 0);
+    }
+
+    private static void discardMobs(ServerWorld nether, Box scene) {
+        for (var mob : nether.getEntitiesByClass(MobEntity.class, scene, m -> true)) mob.discard();
+    }
+
+    /** Its runs as "ARM in-out (farthest)". */
     private static String runsText(List<long[]> runs) {
         var b = new StringBuilder("[");
         for (long[] r : runs) {
@@ -219,18 +306,21 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
         });
     }
 
-    /** {@code name}'s "sees a fortress at X, Y, Z" lines, each with the case's tick when logged. */
-    static final class Sightings {
-        private final List<long[]> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** The chunks round {@code p}, {@code r} out, held loaded until the case ends. */
+    private static void forced(TestContext context, ServerWorld nether, BlockPos p, int r) {
+        forcedBox(context, nether, p.add(-r, 0, -r), p.add(r, 0, r));
+    }
 
-        static Sightings watch(TestContext context, String name) {
-            var watched = new Sightings();
-            var pattern = java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(name) + " sees a fortress at (-?\\d+), (-?\\d+), (-?\\d+)");
-            var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("fortressSightings-" + name, null, null, true,
+    /** A logged line, its case's tick when logged. */
+    private abstract static class Lines {
+        final List<long[]> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        void listen(TestContext context, String id, java.util.function.Function<String, long[]> parse) {
+            var appender = new org.apache.logging.log4j.core.appender.AbstractAppender(id, null, null, true,
                     org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
                 @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
-                    var m = pattern.matcher(event.getMessage().getFormattedMessage());
-                    if (m.find()) watched.seen.add(new long[] {context.getTick(), Long.parseLong(m.group(1)), Long.parseLong(m.group(2)), Long.parseLong(m.group(3))});
+                    long[] hit = parse.apply(event.getMessage().getFormattedMessage());
+                    if (hit != null) { hit[0] = context.getTick(); seen.add(hit); }
                 }
             };
             var logContext = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
@@ -239,6 +329,18 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
             root.addAppender(appender, null, null);
             logContext.updateLoggers();
             FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
+        }
+    }
+
+    /** {@code name}'s "sees a fortress at X, Y, Z" lines. */
+    static final class Sightings extends Lines {
+        static Sightings watch(TestContext context, String name) {
+            var watched = new Sightings();
+            var pattern = java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(name) + " sees a fortress at (-?\\d+), (-?\\d+), (-?\\d+)");
+            watched.listen(context, "fortressSightings-" + name, line -> {
+                var m = pattern.matcher(line);
+                return m.find() ? new long[] {0, Long.parseLong(m.group(1)), Long.parseLong(m.group(2)), Long.parseLong(m.group(3))} : null;
+            });
             return watched;
         }
 
@@ -251,13 +353,18 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
         }
     }
 
-    /** The chunks round {@code p}, {@code r} out, held loaded until the case ends. */
-    private static void forced(TestContext context, ServerWorld nether, BlockPos p, int r) {
-        for (int cx = (p.getX() - r) >> 4; cx <= (p.getX() + r) >> 4; cx++)
-            for (int cz = (p.getZ() - r) >> 4; cz <= (p.getZ() + r) >> 4; cz++) nether.setChunkForced(cx, cz, true);
-        FixtureGround.whenDone(context, () -> {
-            for (int cx = (p.getX() - r) >> 4; cx <= (p.getX() + r) >> 4; cx++)
-                for (int cz = (p.getZ() - r) >> 4; cz <= (p.getZ() + r) >> 4; cz++) nether.setChunkForced(cx, cz, false);
-        });
+    /** {@code name}'s turn-back lines whose why begins {@code why}. */
+    static final class Turns extends Lines {
+        static Turns watch(TestContext context, String name, String why) {
+            var watched = new Turns();
+            String head = name + TURNS_BACK;
+            watched.listen(context, "turnsBack-" + name, line -> line.startsWith(head) && line.contains(": " + why) ? new long[] {0} : null);
+            return watched;
+        }
+
+        /** The tick of the first, or null. */
+        Integer first() {
+            return seen.isEmpty() ? null : (int) seen.getFirst()[0];
+        }
     }
 }
