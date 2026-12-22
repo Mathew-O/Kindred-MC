@@ -85,8 +85,14 @@ public final class StrongholdRunPlanner {
      * ({@code gated}: empty once the gathering there has stalled or the task has begun).
      */
     public record Provisions(List<NeedsAssessment.Chunk> chunks, Map<Objective, List<NeedsAssessment.Chunk>> gated,
-                             Set<Need> atHand, Map<Need, Integer> held) {
+                             Set<Need> atHand, Map<Need, Integer> held, boolean spareGivenUp) {
         public static final Provisions NONE = new Provisions(List.of(), Map.of(), Set.of(), Map.of());
+
+        /** With the spare pickaxe still wanted (F-25c6j5). */
+        public Provisions(List<NeedsAssessment.Chunk> chunks, Map<Objective, List<NeedsAssessment.Chunk>> gated,
+                          Set<Need> atHand, Map<Need, Integer> held) {
+            this(chunks, gated, atHand, held, false);
+        }
 
         public Provisions {
             chunks = List.copyOf(chunks);
@@ -235,7 +241,7 @@ public final class StrongholdRunPlanner {
         for (var chunk : provisions.chunks()) if (provisions.now(chunk)) steps.add(Step.followUp(chunk, stage));
         switch (stage) {
             case PREPARE -> {
-                prepare(s, steps);
+                prepare(s, provisions, steps);
                 gate(provisions, Objective.NETHER_TRIP, stage, steps);
             }
             case NETHER -> steps.add(Step.of(Action.ENTER_PORTAL, stage, "Through the portal to the Nether"));
@@ -287,9 +293,12 @@ public final class StrongholdRunPlanner {
         return s.enderPearls() + s.eyes() >= PEARLS_TARGET || s.pearlHuntStalled();
     }
 
-    /** Ready to go through: the way there, a spare pickaxe, a stone sword or better, and nothing the trip is due. */
+    /**
+     * Ready to go through: the way there, a spare pickaxe (unless its gathering was given up, F-25c6j5), a stone sword or
+     * better, and nothing the trip is due.
+     */
     static boolean prepared(StrongholdRunSnapshot s, Provisions provisions) {
-        return s.portalKnown() && s.pickaxes() >= 2 && s.swordTier() >= 2 && !provisions.due(Objective.NETHER_TRIP);
+        return s.portalKnown() && (s.pickaxes() >= 2 || provisions.spareGivenUp()) && s.swordTier() >= 2 && !provisions.due(Objective.NETHER_TRIP);
     }
 
     /** What the task at its gate still lacks, each chunk a step, after those already taken as the chance came. */
@@ -300,7 +309,17 @@ public final class StrongholdRunPlanner {
         }
     }
 
-    private static void prepare(StrongholdRunSnapshot s, List<Step> steps) {
+    /** The step that gets the stone for a spare pickaxe, by its why (F-25c6j5). */
+    public static final String SPARE_STONE = "Stone for a spare pickaxe";
+    /** The step that makes a spare pickaxe, by its why. */
+    public static final String SPARE_PICKAXE = "A spare pickaxe";
+
+    /** The spare pickaxe's handle is at hand (F-25c6j5): two sticks held, or planks or a log to make them of. */
+    static boolean spareHandle(StrongholdRunSnapshot s) {
+        return s.sticks() >= 2 || s.planks() >= 2 || s.logs() >= 1;
+    }
+
+    private static void prepare(StrongholdRunSnapshot s, Provisions provisions, List<Step> steps) {
         Stage stage = Stage.PREPARE;
         // Iron in hand goes into what keeps it alive over there first: a sword, a shield, then a helmet and boots.
         int iron = s.ironIngots();
@@ -318,7 +337,14 @@ public final class StrongholdRunPlanner {
         }
         if (s.armorPieces() < 3 && iron >= 4) steps.add(Step.craft("iron_boots", 1, stage, "Iron boots"));
         // Food and blocks for the trip are the Nether trip's own needs in the queue, gathered at this gate.
-        if (s.pickaxes() < 2) steps.add(Step.craft("stone_pickaxe", 1, stage, "A spare pickaxe"));
+        // The spare's stone first when it carries too little (F-25c6j5): the craft alone had no task with none held, and on
+        // earned e40c9 Prepare waited to the run's end. Not once the spare is given up. Not without the handle either:
+        // with no sticks, planks or logs no stone makes the pickaxe, and the gather only dug the ground from under the
+        // way to the portal. The craft then has no task, and the spare's idle clock gives it up.
+        if (s.pickaxes() < 2 && !provisions.spareGivenUp()) {
+            if (s.pickaxeStone() < 3 && spareHandle(s)) steps.add(Step.of(Action.GATHER_STONE, stage, SPARE_STONE));
+            steps.add(Step.craft("stone_pickaxe", 1, stage, SPARE_PICKAXE));
+        }
         if (s.swordTier() < 2) steps.add(Step.craft("stone_sword", 1, stage, "A sword"));
         // A boat, from wood it carries, for the water on the way to the stronghold: swimming an ocean is slow, and its
         // drowned are deadly (the staged End runs drowned twice mid-ocean). Not a reason to stay: going through does

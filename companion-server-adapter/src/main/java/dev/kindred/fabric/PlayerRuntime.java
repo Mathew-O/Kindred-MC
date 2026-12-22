@@ -898,6 +898,7 @@ final class PlayerRuntime {
                     ledgers = loaded.ledgers();
                     ledgersThrough = loaded.ledgersThrough();
                     reportOpenSales(loaded.store());
+                    restoreHeldSales(loaded.store());
                     matches.restore(ledgers.matches().values());
                     flushMatches();
                     chronicle.start();
@@ -3130,6 +3131,17 @@ final class PlayerRuntime {
      * test saw, the feet and floor, and each way off the retreat would consider with why it was refused. E-40c4's
      * Nether players stood 37 to 130 game minutes where every task was cancelled and no retreat was offered.
      */
+    /** The retreat's ways off with room, as the hazard spell's line names them, or "none" (F-25c4ed's marker). */
+    private String roomyRetreatCells(ServerPlayerEntity player) {
+        BlockPos feet = player.getBlockPos();
+        String[] dirs = {"north", "south", "east", "west"};
+        BlockPos[] adj = {feet.north(), feet.south(), feet.east(), feet.west()};
+        java.util.List<String> free = new java.util.ArrayList<>();
+        for (int d = 0; d < 4; d++) if (retreatRefusal(player, adj[d]) == null) free.add(dirs[d] + " " + adj[d].toShortString());
+        for (int c = 0; c < 4; c++) if (cornerRefusal(player, feet, c) == null) free.add(CORNERS[c]);
+        return free.isEmpty() ? "none" : String.join(", ", free);
+    }
+
     private void logHazardSpell(Entry entry, ServerPlayerEntity player, boolean creeper, boolean fall) {
         BlockPos feet = player.getBlockPos();
         var world = player.getServerWorld();
@@ -8334,13 +8346,24 @@ final class PlayerRuntime {
                 && shooterSeen(body.entity());
                 // A long fall to break with water ends whatever else it was doing (E-07d).
         boolean breakFall = clutchSlot(body.entity()) >= 0 && !"native_clutch".equals(entry.skillId);
+        // Nor its dig out of a wall in deep water (F-25c4ed): inside a wall it cannot retreat, and the dig-out is its way to
+        // air; cancelled for drowning, in a fixture of gate scene e40a15-dbf4e5c-8675309-echo-87839's wall it went "urgent
+        // retreat required" 51 times with every retreat cell "no room" and suffocated digging. All four must hold: the
+        // dig-out running, inside a wall, in deep water, and neither in lava nor under a creeper's threat.
+        boolean diggingOut = entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith("Dig out of")
+                && body.entity().isInsideWall() && inDeepWater(body.entity()) && !body.entity().isInLava() && !creeperThreat;
         // A spell of hazard ends on the first tick none of the interrupt's triggers holds (F-25c6d's diagnostic).
         if (!isHazardousSituation(body.entity()) && !creeperThreat && !breakFall && entry.hazardSpellLogged) {
             entry.hazardSpellLogged = false;
             KindredMod.LOGGER.info("{} hazard spell over at {} after {} ticks, {} task(s) cancelled", entry.data.displayName(),
                     body.entity().getBlockPos().toShortString(), server.getTicks() - entry.hazardSpellTick, entry.hazardSpellCancels);
         }
-        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight || creeperThreat && !handlingCreeper || breakFall)
+        if (usable && busy && diggingOut && isHazardousSituation(body.entity()) && !breakFall) {
+            KindredMod.LOGGER.info("{} F-25c4ed: inside a wall in deep water, digging out before air (skipped: hazard interrupt; retreat cells with room: {}) - {}",
+                    entry.data.displayName(), roomyRetreatCells(body.entity()), entry.activeCampaignTask.label());
+        }
+        if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight && !diggingOut
+                || creeperThreat && !handlingCreeper || breakFall)
                 && !"native_retreat".equals(entry.skillId) && !"native_lava_escape".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)
                 && !escapingWater) {
             if (!entry.hazardSpellLogged) {
@@ -19846,6 +19869,22 @@ final class PlayerRuntime {
                         record(dev.kindred.core.record.WorldEvent.recorded(server.getTicks(), System.currentTimeMillis(), e.world(), MarketDesk.UNCERTAIN, e.actor(), id, "",
                                 java.util.Map.of("items", e.get("items", ""), "cents", e.get("cents", ""))));
                     }
+                }));
+    }
+
+    /**
+     * Sales held for reconciliation whose sellers are still to be told (M-06g4a): read from the Record at start and put
+     * back on the market desk's return line, so a restart before a seller joins does not lose its telling.
+     */
+    private void restoreHeldSales(SqliteCompanionStore database) {
+        database.allWorldEvents(Set.of(MarketDesk.UNCERTAIN, MarketDesk.TOLD))
+                .whenComplete((events, failure) -> handBack(() -> {
+                    if (!running) return;
+                    if (failure != null) {
+                        KindredMod.LOGGER.warn("Market: the sales held for reconciliation could not be read back, so their sellers are not told this start: {}", String.valueOf(failure));
+                        return;
+                    }
+                    market.restoreHeld(events);
                 }));
     }
 

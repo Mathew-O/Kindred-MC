@@ -124,7 +124,7 @@ class PrepareMakingsTest {
         // 707 Echo, spells 5 to 7: health 10.5, food 16, nothing to eat, a hurt spell; the hunt alone (an animal in sight)
         // had no task. The look for them follows it.
         var s = new StrongholdRunSnapshot(Dimension.OVERWORLD, true, 0, 16, 0, 0, 0, 0, 0, 41, 0, 0, 0, 0, 0, false, false, false,
-                false, 0, false, false, false, false, 0, 0, 0, 2, true);
+                false, 0, false, false, false, false, 0, 0, 0, 2, true, 0, 0);
         var actions = StrongholdRunPlanner.plan(s).stream().map(StrongholdRunPlanner.Step::action).toList();
         assertEquals(List.of(StrongholdRunPlanner.Action.HUNT, StrongholdRunPlanner.Action.SEEK_FOOD), actions);
     }
