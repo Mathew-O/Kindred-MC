@@ -1347,6 +1347,7 @@ final class PortalRunCampaign {
         snug = null; // A new life starts somewhere else, walled in nowhere.
         trail.clear();
         logHold.clear(); // F-25c4cr3: nothing held into a new life.
+        closeInOver(); // F-25c6k13: a new life has its own steps in.
         holedUpSince = -1;
         holdingSince = -1;
         fightHeldUntil = -1;
@@ -3506,7 +3507,16 @@ final class PortalRunCampaign {
             }
         } else {
             healSkipped = false;
-            if (healHere) {
+            // Not halfway through closing its night shelter, still open and nothing to eat (F-25c6k13): the rest was four
+            // seconds in the open each, and the three of twenty stone digs that took one closed in lowest, at 0, 6 and 7.
+            boolean digsFirst = healHere && dev.kindred.core.survival.DigOrRest.digsFirst(snapshot.edibleFood(),
+                    !waysIn(player.getServerWorld(), List.of(player.getBlockPos()), java.util.Set.of()).isEmpty(), closeInGivenAt, lastTick);
+            if (digsFirst && !closeInRestSaid) {
+                closeInRestSaid = true;
+                KindredMod.LOGGER.info("F-25c6k13: {} hurt with its shelter half dug: no rest until the step in is done (health {}) (tick {})",
+                        player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), lastTick);
+            }
+            if (healHere && !digsFirst) {
                 progress = stageLabel(stage) + ": heal before going on";
                 return Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Rest to heal"));
             }
@@ -8529,6 +8539,32 @@ final class PortalRunCampaign {
     private float closeInHealth = -1;
     private boolean closeInHit;
     private String closeInSaid;
+    /** The tick a step farther in was last given, or none under way (F-25c6k13); and whether it has said it puts its rest off. */
+    private long closeInGivenAt = dev.kindred.core.survival.DigOrRest.NO_STEP;
+    private boolean closeInRestSaid;
+    /** Its health a tick ago while it closes itself in, for the line of each blow; none while it does not. */
+    private float closeInBlowHealth = -1;
+
+    /** Each tick, from the runtime: a line for each blow taken while it closes itself in (F-25c6k13). Log only. */
+    void closeInTick(ServerPlayerEntity player) {
+        if (closeInGivenAt == dev.kindred.core.survival.DigOrRest.NO_STEP) {
+            closeInBlowHealth = -1;
+            return;
+        }
+        float health = player.getHealth();
+        if (closeInBlowHealth >= 0 && health < closeInBlowHealth) {
+            KindredMod.LOGGER.info("F-25c6k13 blow: {} at {}, {} -> {}, steps in {} (tick {})", player.getName().getString(),
+                    player.getBlockPos().toShortString(), String.format(java.util.Locale.ROOT, "%.1f", closeInBlowHealth),
+                    String.format(java.util.Locale.ROOT, "%.1f", health), closeInSteps, player.getServerWorld().getServer().getTicks());
+        }
+        closeInBlowHealth = health;
+    }
+
+    /** A step farther in given, now. */
+    private Optional<Task> closeInGiven(Task task) {
+        closeInGivenAt = lastTick;
+        return Optional.of(task);
+    }
 
     /**
      * A step farther in is under way from where it stands: finished before the seal is asked again, which otherwise put each
@@ -8547,6 +8583,8 @@ final class PortalRunCampaign {
         closeInHealth = -1;
         closeInHit = false;
         closeInSaid = null;
+        closeInGivenAt = dev.kindred.core.survival.DigOrRest.NO_STEP;
+        closeInRestSaid = false;
     }
 
     private void closeInSays(ServerPlayerEntity player, String what) {
@@ -8573,9 +8611,14 @@ final class PortalRunCampaign {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
+        long given = closeInGivenAt;
+        closeInGivenAt = dev.kindred.core.survival.DigOrRest.NO_STEP; // Until one is given below.
         // Knocked off its feet by a shot half through a block, it digs on: the wait given for that moment lost it the block.
         boolean digging = closingIn(player);
-        if (!player.isOnGround() && !digging || !night(world)) return Optional.empty();
+        if (!player.isOnGround() && !digging || !night(world)) {
+            if (!player.isOnGround()) closeInGivenAt = given; // In the air a moment: nothing decided.
+            return Optional.empty();
+        }
         if (closeInHealth >= 0 && player.getHealth() < closeInHealth - 0.5f) closeInHit = true;
         closeInHealth = player.getHealth();
         if (closeInFrom != null && !closeInFrom.equals(feet)) {
@@ -8604,7 +8647,7 @@ final class PortalRunCampaign {
             if (across && ways.size() <= 4 && wayBlockSlot(player.getInventory()) >= 0 && closeInMiddles < CLOSE_IN_STEPS) {
                 closeInMiddles++;
                 closeInSays(player, ways.size() + " ways in, across its cell's edge: to its middle");
-                return Optional.of(intoTheMiddle(feet, "Dig in for the night: to the middle"));
+                return closeInGiven(intoTheMiddle(feet, "Dig in for the night: to the middle"));
             }
             if (closeInSteps >= CLOSE_IN_STEPS) {
                 closeInSays(player, "still open, no farther in tonight");
@@ -8631,13 +8674,13 @@ final class PortalRunCampaign {
         for (BlockPos cell : closeInWay.cells(feet)) {
             if (passable(world, cell)) continue;
             boolean tool = breakableNow(body, cell);
-            if (tool || handClearable(body, cell)) return Optional.of(clearAt(cell, "Dig in for the night: closer in, clear " + cell.toShortString() + (tool ? "" : " by hand")));
+            if (tool || handClearable(body, cell)) return closeInGiven(clearAt(cell, "Dig in for the night: closer in, clear " + cell.toShortString() + (tool ? "" : " by hand")));
             closeInWay = null; // Refused since it was chosen: another way next time, or the wait.
             closeInFrom = null;
             closeInSteps++;
             return Optional.empty();
         }
-        return Optional.of(intoTheMiddle(closeInWay.to(feet), "Dig in for the night: step closer in"));
+        return closeInGiven(intoTheMiddle(closeInWay.to(feet), "Dig in for the night: step closer in"));
     }
 
     /** To the middle of {@code cell}: across its edge, its body fills an opening and the seal counts both cells' ways in. */

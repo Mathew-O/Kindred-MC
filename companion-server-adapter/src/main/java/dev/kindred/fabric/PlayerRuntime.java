@@ -8408,6 +8408,7 @@ final class PlayerRuntime {
         if (body.entity() != null) {
             applyDimensionTransit(entry, body);
             reconcileExpeditionArrival(entry);
+            if (entry.campaign != null) entry.campaign.closeInTick(body.entity());
             if (server.getTicks() % 10 == 0) {
                 keepStores(entry);
                 keepVillagers(entry);
