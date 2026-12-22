@@ -5,7 +5,7 @@ Agent / branch: Claude (CI SPEED), `claude/ci-speed-1222-f25c4ec`, off main `7c2
 Build:
 - `dfb6bad9`: the criteria first, the first staging.
 - The re-staging (this change): the criteria again, before any run on it.
-Status: in progress. The fixture is re-staged once at the lead's word; main ×10 on it comes next. If main does not fail at least 7 of 10, F-25c4ec parks (no third staging).
+Status: in progress. The fixture is re-staged once at the lead's word; main fails it 10 of 10 (`d93b3ed8`). The fix is next, after the lead's word.
 
 ## Scope and implementation
 
@@ -75,13 +75,36 @@ The step that alternated was GATHER_LOGS with no trees in view, taking the plann
 - Then the basin fills, and the player is afloat at the top over that spot. The shore is 25 off on every side, in sight. Daylight is held.
 - Pass and bar unchanged: ashore within 1200 ticks; a death fails it. Main must fail at least 7 of 10, by "no way out it can reach" or the loop.
 
+## Main ×10 on the re-staging (`d93b3ed8`)
+
+Actions run 50946778910, the class alone, two jobs of five fresh runs.
+
+| Case | Result | Detail |
+| --- | --- | --- |
+| STAGED | **fails 10 of 10** | Each fails "Not ashore after 1200 ticks: at 0, 2, 0 from the basin's middle". Each run logs "in deep water with no way out it can reach" 2 times and "up for air" 66 to 68 times. |
+| CONTROL | passes 10 of 10 | Ashore at 113 to 123 ticks. |
+
+Castaway, main job 1, run 1. Repeated lines are folded and counted:
+```
+01:43:48 goal at 3848557 -52 -8058247: Iron: Mine iron ore (2/9) - Look around
+01:43:48 native_wait CANCELLED: In deep water; up for air first [Look around]
+01:43:49 goal at 3848557 -49 -8058247: Iron: Get out of the water: back to dry ground it stood on
+01:43:49 swim back set out: from 3848557, -49, -8058247 to 3848557, -52, -8058247
+01:43:49 goal at 3848557 -49 -8058247: Iron: in deep water with no way out it can reach
+01:43:50 WAITING Castaway at 3848557, -49, -8058247 tick 350 …
+01:43:51 native_goto BLOCKED: Route to 3848557, -52, -8058247 is blocked [Get out of the water: back to dry ground it stood on]
+   then to the limit: 33 × "Get out of the water: up for air" and 34 × "waiting for a feasible step", by turns
+```
+
+The step here was "Mine iron ore (2/9) - Look around", where dzA1's was "Head back up toward home". Both are steps the deep-water rule stops or that can't be walked afloat. In both, the swim back to the floor under the water was blocked, and the loop is the row's loop.
+
 ## Acceptance evidence
 
 | Criterion | Check | Result | Evidence |
 | --- | --- | --- | --- |
 | Main fails STAGED at least 7 of 10 | first staging, `dfb6bad9` | **not met: 10 of 10 pass** | run 50943914848; above |
-| Main fails STAGED at least 7 of 10 | the re-staging | not run yet | — |
-| CONTROL passes at least 19 of 20 on main and the branch | `dfb6bad9`, main | 10 of 10 so far | run 50943914848 |
+| Main fails STAGED at least 7 of 10 | the re-staging, `d93b3ed8` | **met: fails 10 of 10** | run 50946778910 |
+| CONTROL passes at least 19 of 20 on main and the branch | main, `dfb6bad9` and `d93b3ed8` | 20 of 20 on main | runs 50943914848, 50946778910 |
 | The branch passes STAGED at least 19 of 20 | — | not run (no fix yet) | — |
 | Water and swim classes ×3 a side; one gate with its death check (drowned ≤10) | — | not run | — |
 
@@ -89,6 +112,5 @@ Environment: GitHub Actions `ubuntu-latest`, Temurin 21, the wrapper, `:companio
 
 ## Remaining limitations and handoff
 
-- **Next:** main ×10 on the re-staging. If at least 7 of 10 fail: the fix, the branch ×20, the classes, then the gate.
-- **Otherwise:** F-25c4ec parks, with both counts and the lines.
+- **Next:** the fix, after the lead's word; then the branch ×20, the classes, and the gate.
 - No user docs or manifest change so far.
