@@ -18,12 +18,12 @@ import net.minecraft.world.World;
  * Technical: F-31k. After a restart the leg's first look took the player for just arrived and its feet for its way home,
  * before its saved memory was read; the memory then left that alone, and the next save wrote it over the real portal. STAGED: a
  * lit portal by the player, which walks through it itself; a closed netherrack hall laid from the portal it came out by; the
- * player set down 48 blocks along it, past the 32 within which it knows any portal for being there; its food taken and its
- * health and hunger set low after the restart. The arrival, the restart, the choice and the walk home are its own. Guards in it: a real arrival sets its way home by the portal, and a
- * second restart, in the Overworld, leaves it.
+ * player set down 64 blocks along it, past the 47 within which it can know any portal for being there; its food taken and its
+ * health and hunger set low after the restart. The arrival, the restart, the choice and the walk home are its own. Guards in
+ * it: a real arrival sets its way home by the portal, and a second restart, in the Overworld, leaves it.
  */
 public final class NativeNetherHomeGameTests implements FabricGameTest {
-    private static final int OFF = 48;
+    private static final int OFF = 64;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherHomeRestart", tickLimit = 3600)
     public void afterARestartFarFromItsPortalItStillGoesHomeThroughIt(TestContext context) {
