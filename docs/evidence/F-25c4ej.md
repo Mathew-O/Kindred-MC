@@ -244,6 +244,14 @@ The last needs an animal or a piece of food in sight, by day, armed, at 12 healt
 
 **The corpus does not test slice A.** Its marker fired in 2 of 472 scenes, and it hunted an animal in none. Its evidence is its fixtures, and e40c14 is its first real test.
 
+### Slice A at the crossing: a defect found after its gate, and its fix
+
+**The design says the crossing hold (F-25c6j1) is untouched. It was not.** Hungry at its portal with nothing to eat, the trip's own hold hunts, goes back to where it last saw game, and gives up on its own clock. Slice A's stop came first and took the hunt over, in all nine runs read (slices A and B, and F-25c4en's). It lets go once the animal is out of sight. In one of F-25c4en's three related runs the cow got away and the player went through unfed: `NativeHungryCrossingGameTests.hungryWithAnAnimalUpItsStairItEatsBeforeGoingThrough` failed. My related runs had passed it 3 of 3 for A and for B, and I had read no further.
+
+**The fix:** `stockFood` gives nothing there, by the food floor's own test (food at 6 or less, nothing to eat), at the crossing's stage only.
+
+**What is run, and the bar (written before the runs):** the crossing class ×20 on main (`3d40d341`), on slice A as gated, and with the fix. With the fix, no "food for the work ahead" step may be given at the crossing in any run, every test in the class passes at least 19 of 20, and the one above fails no more often than on main (one-sided Fisher p < 0.10 holds it).
+
 ## Slice D: parked until e40c14 (the lead's ruling, 2026-12-22)
 
 Written, never counted, and left as it is on `claude/movement-1222-food-climb` (`4b7cb4c6f`): `MealClimb`, `PortalRunCampaign.mealClimb`, `NativeMealClimbGameTests`, and a longer account in this file there.
