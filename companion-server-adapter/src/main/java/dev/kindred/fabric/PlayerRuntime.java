@@ -967,7 +967,13 @@ final class PlayerRuntime {
         if (entry == null || entry.nativeBody == null || entry.nativeState == null || !entry.nativeState.access().mayControl(actor)) {
             return List.of();
         }
-        return evaluateNativeCandidates(entry, entry.nativeBody);
+        // Inspection (F-25c6j8): the plan is looked at, never asked.
+        entry.inspecting = true;
+        try {
+            return evaluateNativeCandidates(entry, entry.nativeBody);
+        } finally {
+            entry.inspecting = false;
+        }
     }
 
     java.util.Optional<NativePlayerBody> nativeBody(UUID id) {
@@ -5554,6 +5560,8 @@ final class PlayerRuntime {
 
     private List<NativeTaskCandidate> campaignCandidates(Entry entry, NativePlayerBody body) {
         if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
+        // Inspection never plans (F-25c6j8): the plan's last answer, and nothing set, consumed, told or saved.
+        if (entry.inspecting) return entry.campaign.peek().map(t -> List.of(campaignCandidate(entry, t, false))).orElse(List.of());
         keepMemory(entry);
         entry.campaign.atlas(atlasOn ? entry.atlas : null);
         if (entry.atlasRecall && atlasOn && entry.atlas != null) { entry.campaign.recall(entry.atlas); entry.atlasRecall = false; }
@@ -5570,7 +5578,9 @@ final class PlayerRuntime {
         entry.campaign.takeTreesFound().ifPresent(at -> tellOfTrees(entry, body, at));
         entry.campaign.takeLavaFound().ifPresent(at -> tellOfLava(entry, body, at));
         teamPortalNote(entry, body);
-        var task = entry.campaign.next(body, edits, server.getTicks());
+        // Once a tick (F-25c6j8): asked again in the same tick, with no task started, finished or refused since, the
+        // answer is the one it gave.
+        var task = entry.campaign.decide(body, edits, server.getTicks());
         // Through a portal only on purpose: while it is after the End portal (the operator's goal is what allows the
         // trip) and the step it is on or about to take goes through one. Never while it works beside one: a player
         // digging stone by its lit portal stood in it and was carried into the Nether (suite on 2026-10-22).
@@ -5614,16 +5624,22 @@ final class PlayerRuntime {
         // A way out asked for just now, at the bridge's look above: what the goal chose before it asked is not given out (F-29).
         if (entry.campaign.holdingForRescue(body.entity())) return List.of();
         if (task.isEmpty()) return List.of();
-        var t = task.get();
+        return List.of(campaignCandidate(entry, task.get(), true));
+    }
+
+    /** The plan's task as a candidate; {@code record}: kept as the campaign's task to dispatch (not for inspection, F-25c6j8). */
+    private NativeTaskCandidate campaignCandidate(Entry entry, PortalRunCampaign.Task t, boolean record) {
         UUID id = UUID.nameUUIDFromBytes(("campaign:" + entry.data.id() + ":" + t.skill() + ":" + new java.util.TreeMap<>(t.args()))
                 .getBytes(StandardCharsets.UTF_8));
-        entry.campaignTasks.clear();
-        entry.campaignTasks.put(id, t);
+        if (record) {
+            entry.campaignTasks.clear();
+            entry.campaignTasks.put(id, t);
+        }
         boolean urgent = PortalRunCampaign.urgentTask(t) || PortalRunCampaign.combatTask(t);
         var candidate = new dev.kindred.core.TaskPreferences.Candidate(id,
                 urgent ? dev.kindred.core.TaskPreferences.Priority.URGENT : dev.kindred.core.TaskPreferences.Priority.PROJECT, urgent ? 99.0 : 70.0,
                 new dev.kindred.core.TaskPreferences.Affinities(0.0, 0.0, 0.0, 0.6), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
-        return List.of(new NativeTaskCandidate(candidate, t.skill(), t.args()));
+        return new NativeTaskCandidate(candidate, t.skill(), t.args());
     }
 
     /**
@@ -21068,6 +21084,8 @@ final class PlayerRuntime {
         boolean hallRepair;
         int hallTries;
         boolean goalAnnounced;
+        /** Inside an inspection of its candidates: the plan is looked at, never asked (F-25c6j8). */
+        boolean inspecting;
         String loggedGoalProgress = "";
         boolean foodTaskAuthorized = false;
         boolean shelterProtectionAuthorized = false;

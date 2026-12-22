@@ -351,7 +351,8 @@
       "dev.kindred.fabric.NativeCoverCellGameTests",
       "dev.kindred.fabric.NativeCoverBlazeCloseGameTests",
       "dev.kindred.fabric.NativeWallInWaterGameTests",
-      "dev.kindred.fabric.NativeAskedTwiceGameTests"
+      "dev.kindred.fabric.NativeAskedTwiceGameTests",
+      "dev.kindred.fabric.NativeOnceATickGameTests"
     ]
   },
   "depends": {
