@@ -129,6 +129,13 @@ e40c12r's first row was one seed's. Here it is spread over the others.
 
 [deaths.md](deaths.md) has all 77, with which fix in flight would have changed each: none 50, likely 7, can't say 20.
 
+## Players' thinking time (CI SPEED's count)
+
+Refused for time by seed: 101 1.3%, 202 1.2, 20261030 2.3, 303 2.3, 31102026 1.1, 404 1.7, 505 4.6, 606 5.8, 707 1.1, 8675309 0.6. The median of
+the ten seeds' mean slices is 437 microseconds; for the runners' batches before, 289 (e40c11r) and 492 (e40c12r). **The last two are not an
+improvement:** seeds and the runners' CPUs move the number too much. Apart from this batch, on one kept world and one machine, e40c12r's
+build took 3.8 times as long a slice as e40c11r's, slower in all three pairs. This build has not been tried that way.
+
 ## Not read here
 
-The causes of the other long stays (REFACTOR's stuck table is on the same data), and the players' refused thinking time (CI SPEED's count).
+The causes of the other long stays: REFACTOR's stuck table is on the same data.
