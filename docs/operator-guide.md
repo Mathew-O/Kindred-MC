@@ -1130,6 +1130,22 @@ never written. The next start blocks that player; nothing is done again and no i
 
 On the walk, the kill caught 2 of the 8 (both digging andesite); both were settled `notdone`, and all 8 played on.
 
+### After a crash: a player whose save and record disagree
+
+Rare. A player's own save (`world/playerdata`) and Kindred's record of it each say which dimension it is in. A crash in the
+very tick a player goes through a portal can leave them saying different ones. Kindred does not guess which is right (F-31l).
+A normal stop or a disconnect does not do this.
+
+- **What you see:** `aiplayer native connect <name>` answers `Native connection requires reconciliation; no replacement
+  inventory will be created.`, and `aiplayer native list` shows it `BLOCKED` with the same words. The server log says why:
+  `Native save dimension differs from metadata; reconcile before loading`.
+- **What it means:** the player is kept out so that it is not put in the wrong place. Its save, with all it carries, is not
+  touched, and the other players play on.
+- **`aiplayer native settle` does not help:** no action is waiting. No command repairs this one yet.
+- **To get it back:** stop the server and restore the last whole-world backup from before the crash. Everyone goes back to
+  that time. If the others have since done more than that is worth, leave it blocked. Do not edit or delete its save, and do
+  not make a new player under its name: neither brings back what it carries. (Not walked on a real crash.)
+
 ### Checking the World Record after a crash
 
 With the server **stopped**, on a copy of `world/kindred/companions.sqlite` (with its `-wal` beside it, if one is
