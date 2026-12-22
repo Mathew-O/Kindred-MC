@@ -329,3 +329,43 @@ C's fishing is as on main and its second look is held by `FoodStockTest`'s times
 | Fleshfed, a guard: 16 raw beef held | none: it makes room as before | passes at least 9 | passes at least 19 |
 
 One local trial each, not counted: the branch passes both; with the rule switched off, Flesh fails (none left) and Fleshfed passes.
+
+### Slice B: the gate (run 51140225049, `242b9082`)
+
+**Verdict "fails", on two confirmed scenes. The change acted in 39 of 472 scenes, 94 scene-runs.** In those: 90 passed, 1 died, 3 stuck, against 88.2, 2.5 and 3.3 expected from main's six earlier runs. So no harm shown there, and no benefit big enough to call. All 94 were in the portal's stages at hunger over 6; none was at a crossing.
+
+The one death (e40a15-dbf4e5c-505-kindred-5689, by a spider): its look pointed north and was broken off by a zombie within the same second, before the player had moved. It died some 15 blocks to the south-east, after running from a creeper, with four spiders within 8 blocks at its first fight. The look did not walk it to the spider. Main opens with the same look in 1 of 6 runs.
+
+Deaths by kind, three-run means (`death_count.py`, actual): zombie 35.3, skeleton 17.3, drowned 10, lava 6.0, creeper 3.3, spider 2.3, witch 1, warden, fall and slime 0.3 each, all within their caps. **"Other" is over, 1.33 against 1,** and cleared by the lead: two by a husk and two by a warden's shriek, none within 10 s of a line of this change.
+
+**The two scenes**
+
+| Alone | f29e-on-1530142077-echo-83228 | factions-e40a16seeds-b7b4bec-707-kindred-88286 |
+|---|---|---|
+| Branch failed, gate and confirm | 2 of 3, 2 of 3 | 3 of 3, 3 of 3 |
+| Main failed, confirm | 1 of 3 | 0 of 3 |
+| Main in earlier gates' confirms (`tools/corpus/scene_history.py`) | about 61% | about 22% |
+| 20 a side at the merge base, alternating, local | not run | branch 7, main 8 (one-sided p = 0.74) |
+
+Six in a row on 88286 was a failed bar, and the 20 a side could have held slice B but not cleared it (the lead). What clears it is that no changed line acts in either scene:
+
+**Every changed line, and what it does there.** Line numbers are `PortalRunCampaign`'s at `242b9082` unless said. The counts are from a build that counts each time a changed line is asked and each time its answer differs from main's, 10 runs of each scene (3 of 10 died in each).
+
+| Changed line | In 88286 (night, 6.0 health, food 8, nothing to eat) | In 83228 (day, 1.8 health, nothing to eat) |
+|---|---|---|
+| The floor's condition, points for items: `PortalRunPlanner` 293, `StrongholdRunPlanner` | same answer as main in 2,461 plans: no points and no items | same in 2,604 |
+| `stockFood`, 3647 to 3648 | reached 708 times and **not asked: `if (!night)`**, `night` from 3562 | asked 57 times, **no each time: under 12 health**, 6244, before it asks the hunt |
+| The food floor past its guard, 6062, and all of the new look behind it (6093, 6987) | never asked: no such step was reached | never asked |
+| Its look broken off (13064) or ended by a death (1331) | broken off 15 times with no look on: `if (floorLook == null) return`, 6279 | 5 times, the same |
+| The floor held again, 6289 | returns at once: `floorOn` is set only past the guard (6087) | the same |
+| Rotten flesh kept, 4331 | room asked 2,376 times, no flesh held, 0 kept | 2,600 times, 0 kept |
+| `explore` with ways left out, 6987 | not asked | asked 1,069 times as main asks it, with none left out |
+| `hunt` split into `foodDrops` and `gameInSight`, 13564 and 13587 | the same boxes (24, 8, 24 less 16, 4, 16 is 8, 4, 8), the same tests in the same order | the same |
+| `mateShort`, 797; the points in the snapshots | read only by the lines above | the same |
+| Lines printed: food in the bag, 3280; the refused step's name | print only | print only |
+
+**Answers that differ from main's: 0 in all 20 runs,** and no line of this change in the gate's three runs or the three confirms of either scene.
+
+**The first step that differs in 88286.** The first decision is "Hunt chicken" or "Fight zombie", by whether the zombie is on the player yet. Over the 20 a side it was the fight in 7 of main's runs and 9 of the branch's; slice A's three gate runs all began with the fight and lived. Both sides take both, and both live and die by either. Six failures together look like chance.
+
+These runs were before the crossing's fix and the flesh line. The fix only takes a step away, at a crossing; the line only prints.
