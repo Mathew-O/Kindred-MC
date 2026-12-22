@@ -466,6 +466,16 @@ final class PlayerRuntime {
         persistNativeSaveReceipt(entry);
     }
 
+    /**
+     * Before its body is saved for the last time: its record follows a crossing made this very tick (F-31l). The body goes
+     * through a portal in its own tick and the record follows on its next; stopped or disconnected between the two, the save
+     * said one dimension and the record the other, and every reconnect was refused.
+     */
+    private void followCrossing(Entry entry) {
+        var body = entry.nativeBody;
+        if (body != null && body.connected() && body.entity() != null && body.entity().isAlive()) applyDimensionTransit(entry, body);
+    }
+
     private void reconcileExpeditionArrival(Entry entry) {
         if (entry.expeditionState == null || entry.nativeBody == null || !entry.nativeBody.connected()) {
             return;
@@ -1517,6 +1527,7 @@ final class PlayerRuntime {
     private void detachNative(Entry entry, String reason) {
         entry.pendingConnection = null;
         entry.nativePending = false;
+        followCrossing(entry);
         halt(entry, Actor.console(), reason);
         // A body taken out of the game leaves its match as any player who leaves does.
         if (entry.nativeBody != null && entry.nativeBody.entity() != null) matches.departed(entry.nativeBody.entity().getUuid()).ifPresent(this::announce);
@@ -17711,6 +17722,7 @@ final class PlayerRuntime {
         for (Entry entry : entries.values()) {
             entry.pendingConnection = null;
             entry.nativePending = false;
+            followCrossing(entry);
             if (entry.arbiter != null) halt(entry, Actor.console(), "Server stopped; manual resume required.");
             if (entry.nativeBody != null) entry.nativeBody.disconnect("its runtime stopping");
             closeNativeActivity(entry);

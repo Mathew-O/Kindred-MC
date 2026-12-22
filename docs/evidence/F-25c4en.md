@@ -12,6 +12,9 @@ Status: its own bars met; two older tests restaged by the lead's ruling, their r
 
 **What this does not do.** "In sight" is what one player sees within 24 blocks. Several hungry players, each under 12 points, can still empty an area over weeks. If e40c14's lines show that happening, breeding a pair is the answer, in a row of its own, not a stricter rule here.
 
+
+**The corpus barely tests this rule.** Players struck an animal twice in each of the gate's runs, each time with an empty bag, where the rule does not apply. Its evidence is its fixtures; e40c14's "hunt: strikes a ..." lines are its first real test.
+
 ## The fixture (STAGED) and its bars
 
 `NativeHerdPairGameTests`; the staging is in its class comment.
@@ -67,3 +70,25 @@ One local run of the branch, not counted: all pass; in Advised it went off to lo
 | Without what they test ×10 | fails 10 | fails 10 | |
 
 Every bar is met. Pair, Three and Newcomer passed 20 of 20 again, and no other test of the two older classes failed on any side.
+
+## The gate (run 51175048829, `4ddc681e`)
+
+**Passes: no scene flagged** (304 of 472 pass in all three runs; none that passed on the baseline fails in two or more).
+
+Deaths by kind, the mean of the three runs (`death_count.py`, actual). Three are over their caps:
+
+| Kind | Runs 1/2/3 | Mean | Cap |
+|---|---|---|---|
+| zombie | 37/39/37 | 37.7 | 42 |
+| **skeleton** | 25/18/28 | **23.7** | 22 |
+| **drowned** | 10/13/12 | **11.7** | 10 |
+| lava | 8/6/7 | 7.0 | 7.0 |
+| creeper | 3/2/4 | 3.0 | 5 |
+| spider | 6/1/1 | 2.7 | 8 |
+| **other** | 3/1/2 | **2.0** | 1 |
+| warden, witch | 1 each | 1 | 1 |
+| fall | 1/1/0 | 0.7 | 2 |
+
+**The three were cleared by the lead (2026-12-22): the rule could not have acted in them.** No line of this change or of slice A came within 10 s before any death. That alone does not prove it, as the rule says nothing when it leaves an animal, so what it needs was checked:
+- **12 food points in the bag.** Of the players that died in the three runs, 19 ever held that many, in 8 scenes; of 70 skeleton deaths, 1.
+- **A farm animal in sight, in a hunt.** The over-cap deaths with 12 points or more are six scenes' players. None took a hunting step in any run, and five of the six scenes were recorded with no farm animal in them. The sixth's file was not found (f29e-on-1394473968-echo-54530, a drowning), so that one rests on the hunting steps alone.
