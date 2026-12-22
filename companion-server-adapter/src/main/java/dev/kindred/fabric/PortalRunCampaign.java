@@ -1065,6 +1065,7 @@ final class PortalRunCampaign {
             exploreStalls = 0; // A few blocks on: try walking again.
             cutAdvances = 0;
         }
+        if (task != null && task.label().endsWith(OWN_WAY_BACK) && !"native_wait".equals(task.skill())) wayBackLegEnded("native_break".equals(task.skill()));
         if (task != null && completed && "native_goto".equals(task.skill()) && task.label().endsWith(": back the way it came")) {
             retraceDone = true;
             retraceFrom = lastFeet; // Where it stood when the walk was chosen.
@@ -1346,6 +1347,8 @@ final class PortalRunCampaign {
         approaches.clear();
         snug = null; // A new life starts somewhere else, walled in nowhere.
         trail.clear();
+        waysIn.clear();
+        endWayBack();
         logHold.clear(); // F-25c4cr3: nothing held into a new life.
         holedUpSince = -1;
         holdingSince = -1;
@@ -3250,6 +3253,7 @@ final class PortalRunCampaign {
             if (trail.size() >= TRAIL_LENGTH) trail.removeFirst();
             trail.addLast(lastFeet);
         }
+        noteWayIn(body.entity());
         if (exploredFrom != null) {
             exploreStalls = exploredFrom.getSquaredDistance(lastFeet) < 4 * 4 ? exploreStalls + 1 : 0;
             exploredFrom = null;
@@ -3724,6 +3728,12 @@ final class PortalRunCampaign {
             rimClimbWorld = null;
         }
         if (underground(player) || rim) {
+            Optional<Task> ownWay = rim ? Optional.empty() : wayBack(body, "Climb to find another way");
+            if (ownWay.isPresent()) {
+                paced(tick);
+                progress = stageLabel(stage) + ": no way on from here - " + ownWay.get().label();
+                return ownWay;
+            }
             Optional<Task> up = climb(body, "Climb to find another way");
             if (up.isPresent()) {
                 paced(tick);
@@ -3846,6 +3856,8 @@ final class PortalRunCampaign {
         // staged End run was turned back to the shore on every pass across a bay).
         if (!player.isSubmergedInWater() && player.getAir() >= player.getMaxAir() / 2 && endGoal()
                 && stronghold.crossing()) return Optional.empty();
+        // Through the water on its own way back, a stretch one breath swims, with half of it left: it goes on (F-25c6k16).
+        if (swimsItsWayBack(player)) return Optional.empty();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         BlockPos above = null;
@@ -6902,6 +6914,9 @@ final class PortalRunCampaign {
         boolean pickaxe = false;
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size() && !pickaxe; slot++) pickaxe = inventory.getStack(slot).isIn(ItemTags.PICKAXES);
+        // With no pickaxe, or none that lasts the height to dig, out by its own steps first, under water too (F-25c6k16).
+        Optional<Task> ownWay = wayBack(body, label);
+        if (ownWay.isPresent()) return ownWay;
         // Boxed into a hole, every walk out fails at once and sets the way it came aside. Without a pickaxe it
         // pillars out, quicker than punching a staircase by hand; with one it digs its staircase out, as before.
         // Or still no higher than a block over where the water was over it: out from under it by hand, a block of stone some
@@ -7060,6 +7075,203 @@ final class PortalRunCampaign {
         return null;
     }
 
+    // ---- its own way back (F-25c6k16)
+
+    /** What a leg of its own way back is called. */
+    static final String OWN_WAY_BACK = ": its own way back";
+    /** The most cells of a way in kept; past it, the way in becomes its own shortest way, and grows from there. */
+    static final int WAY_IN_MOST = 8192;
+    /** Blocks a new way up digs for each block of height, and the tries a break in its own way back gets. */
+    static final int DUG_A_BLOCK = 3, BREAK_TRIES = 2;
+    /** Steps of its way back walked at a time, within what one walk plans. */
+    private static final int WAY_LEG = 14;
+    /** Cells of its way back in a row with water over its head it swims on one breath: some 8 seconds of its 15. */
+    static final int BREATH_CELLS = 12;
+    /** Two cells of its way in further apart than this were not walked between: a portal, or carried off. */
+    private static final int WAY_GAP = 16;
+
+    /** For each dimension, the cells it has stood in since it last stood under open sky, that cell first. */
+    private final Map<net.minecraft.registry.RegistryKey<net.minecraft.world.World>, java.util.ArrayList<Cell>> waysIn = new HashMap<>();
+    /** The way back it follows, from where it was worked out to daylight, the joins found broken, and where its last leg ended and this one goes. */
+    private List<Cell> ownWayBack = List.of();
+    private final Set<dev.kindred.core.route.WayBack.Join> brokenJoins = new HashSet<>();
+    private int wayEndedAt = -1, wayLegTo = -1, wayTries, wayGivenUpAt = -1, wayClears;
+    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> wayBackWorld;
+
+    /** Each tick of its plan: where it stands added to its way in, begun afresh under open sky. */
+    private void noteWayIn(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        if (!world.getDimension().hasSkyLight()) return;
+        var way = waysIn.computeIfAbsent(world.getRegistryKey(), k -> new java.util.ArrayList<>());
+        Cell feet = cell(lastFeet);
+        if (world.isSkyVisible(lastFeet.up())) {
+            if (way.size() == 1 && way.getFirst().equals(feet)) return;
+            way.clear();
+            way.add(feet);
+            endWayBack();
+            return;
+        }
+        if (way.isEmpty() || way.getLast().equals(feet)) return; // No daylight known: nothing to go back to.
+        if (way.getLast().squaredDistance(feet) > WAY_GAP * WAY_GAP) {
+            // Not walked here: if it has stood here before, on from there; otherwise the way back is not known.
+            int back = dev.kindred.core.route.WayBack.along(way, feet, 2);
+            if (back < 0) {
+                way.clear();
+                endWayBack();
+                return;
+            }
+            way.add(way.get(back));
+        }
+        way.add(feet);
+        if (way.size() > WAY_IN_MOST) {
+            var shortest = dev.kindred.core.route.WayBack.shortest(way, List.of());
+            way.clear();
+            way.addAll(shortest.reversed());
+        }
+    }
+
+    private void endWayBack() {
+        ownWayBack = List.of();
+        brokenJoins.clear();
+        wayEndedAt = wayLegTo = wayGivenUpAt = -1;
+        wayTries = wayClears = 0;
+        wayOfferedAt = -1;
+    }
+
+    /** What its pickaxes can still dig between them, in blocks. */
+    private static int digsLeft(ServerPlayerEntity player) {
+        int left = 0;
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            var stack = inventory.getStack(slot);
+            if (stack.isIn(ItemTags.PICKAXES)) left += stack.getMaxDamage() - stack.getDamage();
+        }
+        return left;
+    }
+
+    /**
+     * Out of the ground by its own steps (F-25c6k16), when it has no pickaxe, or none that would last the {@value
+     * #DUG_A_BLOCK} blocks a new way up digs for each block of height: the shortest way over the cells it stood in since it
+     * was last under open sky, worked out once and again only after a break, followed a leg at a time, down through its dips
+     * too. A cell of it filled in is dug open. A break gets {@value #BREAK_TRIES} tries, then is taken off the way; with no
+     * way left it gives up for the climb, and comes back to it only from a cell nearer daylight than where it gave up. In
+     * e40c12 101 Kindred, its pickaxe worn out under a lake at Y=45, had 373 steps of its own to daylight, down to Y=19 and
+     * up again, and spent 220 minutes under the lake: the walk back ({@link #retrace}) never leads down.
+     */
+    private Optional<Task> wayBack(NativePlayerBody body, String label) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        var way = waysIn.get(world.getRegistryKey());
+        if (retraceBarred || way == null || way.size() < 3 || !underground(player)) return Optional.empty();
+        Cell feet = cell(lastFeet), daylight = way.getFirst();
+        if (carriesPickaxe(player) && digsLeft(player) >= DUG_A_BLOCK * Math.max(1, daylight.y() - feet.y())) return Optional.empty();
+        if (!world.getRegistryKey().equals(wayBackWorld)) {
+            endWayBack();
+            wayBackWorld = world.getRegistryKey();
+        }
+        // In the air on a step of it, it is read from a little further off, and never worked out afresh.
+        boolean midStep = !player.isOnGround() && !player.isTouchingWater();
+        int at = dev.kindred.core.route.WayBack.along(ownWayBack, feet, midStep ? 3 : 1.5);
+        if (midStep && at < 0) return Optional.empty();
+        if (wayGivenUpAt >= 0) {
+            // Only from on its feet well past the break, not from beside it: the break itself is a cell or two through.
+            int past = midStep ? -1 : dev.kindred.core.route.WayBack.along(ownWayBack, feet, 1);
+            if (past <= wayGivenUpAt + 1) return Optional.empty();
+            wayGivenUpAt = -1; // The climb has brought it past the break.
+            wayTries = wayClears = 0;
+        }
+        if (at < 0) {
+            long began = System.nanoTime();
+            ownWayBack = dev.kindred.core.route.WayBack.shortest(way, brokenJoins);
+            KindredMod.LOGGER.info("{} its own way back from {} to daylight at {}: {} steps of the {} it took in, {} broken, worked out in {} us (F-25c6k16)",
+                    player.getName().getString(), lastFeet.toShortString(), pos(daylight).toShortString(), ownWayBack.size(), way.size(),
+                    brokenJoins.size(), (System.nanoTime() - began) / 1000);
+            wayEndedAt = wayLegTo = -1;
+            at = dev.kindred.core.route.WayBack.along(ownWayBack, feet, 1.5);
+            if (at < 0) return Optional.empty();
+        }
+        if (at >= ownWayBack.size() - 1) return Optional.empty();
+        // Water over its way since: only what one breath swims, begun with a full one; more is a break at once. Its breath
+        // comes first (the goal's own way up for air), so with its head under water and air short this has no say.
+        int under = 0;
+        for (int i = at + 1; i < ownWayBack.size() && i <= at + WAY_LEG + BREATH_CELLS; i++) {
+            BlockPos head = pos(ownWayBack.get(i)).up();
+            if (!world.isChunkLoaded(head) || !world.getFluidState(head).isIn(FluidTags.WATER)) {
+                if (i > at + WAY_LEG) break;
+                under = 0;
+            } else if (++under > BREATH_CELLS) {
+                breakJoin(i - under, "under water past one breath");
+                return ownWayBack.isEmpty() || wayGivenUpAt >= 0 ? Optional.empty() : wayBack(body, label);
+            }
+        }
+        if (player.getAir() < player.getMaxAir()) {
+            if (player.isSubmergedInWater()) return Optional.empty();
+            for (int i = at + 1; i <= Math.min(at + WAY_LEG, ownWayBack.size() - 1); i++) {
+                if (world.getFluidState(pos(ownWayBack.get(i)).up()).isIn(FluidTags.WATER))
+                    return Optional.of(new Task("native_wait", Map.of("seconds", "1"), label + ": its breath back" + OWN_WAY_BACK));
+            }
+        }
+        // A cell just ahead filled in, or its headroom: opened, as far as it reaches.
+        for (int i = at; i <= Math.min(at + 2, ownWayBack.size() - 1); i++) {
+            for (BlockPos open : new BlockPos[]{pos(ownWayBack.get(i)).up(), pos(ownWayBack.get(i))}) {
+                if (passable(world, open) || wayClears >= 8) continue;
+                if (breakableNow(body, open)) return Optional.of(clearAt(open, label + ": open its way at " + open.toShortString() + OWN_WAY_BACK));
+                if (handClearable(body, open)) return Optional.of(clearAt(open, label + ": open its way at " + open.toShortString() + " by hand" + OWN_WAY_BACK));
+            }
+        }
+        who = player.getName().getString();
+        if (wayLegTo <= at) {
+            // A shorter leg after a refusal, so the walk is asked only for the cells just ahead.
+            int leg = wayTries == 0 ? WAY_LEG : 2;
+            wayLegTo = Math.min(at + leg, ownWayBack.size() - 1);
+            while (wayLegTo > at + 1 && ownWayBack.get(wayLegTo).squaredDistance(feet) > 20 * 20) wayLegTo--;
+        }
+        wayOfferedAt = lastTick;
+        return Optional.of(go(pos(ownWayBack.get(wayLegTo)), 0.8, true, label + OWN_WAY_BACK));
+    }
+
+    /** In the water on a leg of its own way back given it in the last few seconds, with half its breath or more. */
+    private boolean swimsItsWayBack(ServerPlayerEntity player) {
+        return wayGivenUpAt < 0 && wayOfferedAt >= 0 && lastTick - wayOfferedAt <= 100 && player.getAir() >= player.getMaxAir() / 2
+                && dev.kindred.core.route.WayBack.along(ownWayBack, cell(player.getBlockPos()), 2) >= 0;
+    }
+
+    private long wayOfferedAt = -1;
+
+    /** A leg of its own way back ended, or a cell of it was opened: further along, or one try at the break here used. */
+    private void wayBackLegEnded(boolean opened) {
+        if (ownWayBack.isEmpty() || lastFeet == null) return;
+        int at = dev.kindred.core.route.WayBack.along(ownWayBack, cell(lastFeet), 1.5);
+        wayLegTo = -1;
+        if (opened) {
+            wayClears++;
+            return;
+        }
+        // Further than where its last leg ended: told from there, for its plan chooses the next leg while it still walks this one.
+        if (at > wayEndedAt) {
+            wayEndedAt = at;
+            wayTries = wayClears = 0;
+            return;
+        }
+        if (++wayTries < BREAK_TRIES || at < 0 || at >= ownWayBack.size() - 1) return;
+        breakJoin(at, wayTries + " tries");
+    }
+
+    /** The join of its way back from {@code at} on is broken: another way over its own cells, or given up here for the climb. */
+    private void breakJoin(int at, String why) {
+        brokenJoins.add(new dev.kindred.core.route.WayBack.Join(ownWayBack.get(at), ownWayBack.get(at + 1)));
+        var way = waysIn.get(wayBackWorld);
+        var round = way == null || brokenJoins.size() > 4 ? List.<Cell>of() : dev.kindred.core.route.WayBack.shortest(way, brokenJoins);
+        KindredMod.LOGGER.info("{} its own way back broken at {} ({}): {} (F-25c6k16)", who, pos(ownWayBack.get(at)).toShortString(), why,
+                round.isEmpty() ? "given up here for the climb" : "another of " + round.size() + " steps");
+        wayTries = wayClears = 0;
+        if (round.isEmpty()) wayGivenUpAt = at;
+        else {
+            ownWayBack = round;
+            wayEndedAt = wayLegTo = -1;
+        }
+    }
+
     /** Index of the trail cell nearest the player, the latest of equals. */
     private int nearestOnTrail() {
         int index = -1, i = 0;
@@ -7080,6 +7292,10 @@ final class PortalRunCampaign {
         lastFeet = feet.toImmutable();
         trail.clear();
         for (BlockPos cell : way) trail.addLast(cell.toImmutable());
+        var cells = new java.util.ArrayList<Cell>();
+        for (BlockPos at : way) cells.add(cell(at));
+        waysIn.put(net.minecraft.world.World.OVERWORLD, cells); // The fixtures' world (F-25c6k16).
+        endWayBack();
     }
 
     /**
