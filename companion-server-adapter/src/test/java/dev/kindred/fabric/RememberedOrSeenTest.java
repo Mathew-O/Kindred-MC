@@ -19,4 +19,17 @@ class RememberedOrSeenTest {
         assertTrue(MemoryReads.rememberedOrSeen(true, () -> true));
         assertFalse(MemoryReads.rememberedOrSeen(true, () -> false));
     }
+
+    @Test
+    void onTheWayOutOfSightNothingIsLetGoAndTheWorldIsNotRead() {
+        int[] reads = {0};
+        assertFalse(MemoryReads.seenGone(false, () -> { reads[0]++; return false; }));
+        assertTrue(reads[0] == 0, "the world was read for a cell out of sight");
+    }
+
+    @Test
+    void onTheWayInSightItIsLetGoOnlyIfGone() {
+        assertTrue(MemoryReads.seenGone(true, () -> false));
+        assertFalse(MemoryReads.seenGone(true, () -> true));
+    }
 }

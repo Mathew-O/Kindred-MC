@@ -8,4 +8,9 @@ final class MemoryReads {
     static boolean rememberedOrSeen(boolean inSight, java.util.function.BooleanSupplier seen) {
         return !inSight || seen.getAsBoolean();
     }
+
+    /** Seen gone (F-22c135j2a): in its sight and not there; out of its sight, never, and the world is not read. */
+    static boolean seenGone(boolean inSight, java.util.function.BooleanSupplier stillThere) {
+        return inSight && !stillThere.getAsBoolean();
+    }
 }

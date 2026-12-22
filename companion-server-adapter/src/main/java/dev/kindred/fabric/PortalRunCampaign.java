@@ -11828,6 +11828,38 @@ final class PortalRunCampaign {
         return null;
     }
 
+    /**
+     * The walk to remembered gravel (F-22c135j2a): at the first spot on the way with a sight line from its eyes to the cell,
+     * it looks; gone, the memory is let go there and the walk ends, rather than walked on to and let go on arrival. Out of its
+     * sight nothing is read. Checked every {@value #GRAVEL_LOOK_EVERY} ticks; said at most once a second.
+     */
+    private String gravelGoneOnTheWay(ServerPlayerEntity player, Task running) {
+        if (running == null || !"native_goto".equals(running.skill()) || !running.label().startsWith("Walk to gravel at ")) return null;
+        if (lastTick % GRAVEL_LOOK_EVERY != 0) return null;
+        BlockPos cell;
+        try {
+            cell = new BlockPos(Integer.parseInt(running.args().get("x")), Integer.parseInt(running.args().get("y")), Integer.parseInt(running.args().get("z")));
+        } catch (RuntimeException unreadable) {
+            return null;
+        }
+        var world = player.getServerWorld();
+        boolean inSight = WorldKnowledge.looks(player, 1).firstSeen(List.of(cell), p -> true).isPresent();
+        if (!MemoryReads.seenGone(inSight, () -> world.getBlockState(cell).isOf(Blocks.GRAVEL))) return null;
+        knowledge.forget(cell);
+        if (lastTick - gravelGoneSaidAt >= 20) {
+            gravelGoneSaidAt = lastTick;
+            KindredMod.LOGGER.info("F-22c135j2a: {} sees the gravel at {} gone from {}, lets it go", player.getName().getString(),
+                    cell.toShortString(), player.getBlockPos().toShortString());
+        }
+        return GRAVEL_SEEN_GONE;
+    }
+
+    static final String GRAVEL_SEEN_GONE = "The gravel it walked to seen gone; let go";
+    /** How often the walk to gravel looks for its cell (F-22c135j2a), in ticks. */
+    static final int GRAVEL_LOOK_EVERY = 5;
+    /** When F-22c135j2a's line was last said. */
+    private long gravelGoneSaidAt = Long.MIN_VALUE / 2;
+
     static final String DEEP_WATER_STOP = "In deep water; up for air first";
 
     static final String STRUCK_BACKING_OFF = "Struck backing off; fight back";
@@ -11853,6 +11885,8 @@ final class PortalRunCampaign {
     }
 
     String stopFor(ServerPlayerEntity player, Task running) {
+        String gone = gravelGoneOnTheWay(player, running);
+        if (gone != null) return gone;
         if (running != null && player.isInsideWall() && !running.label().startsWith("Dig out of")) return "Stuck in a wall; dig out first";
         // Sinking or swimming in a task that will not take it out of the water (a wait, a seal, a fight): up for air first.
         // A climb out digs on while its breath lasts: in a flooded pit with no dry ground in reach it is the way out, and
