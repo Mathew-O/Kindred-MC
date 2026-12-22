@@ -1220,6 +1220,12 @@
    8,
    1
   ],
+  "nativepreparemakingsgametests.heldinpreparewithtwoingotsitmakestheironswordsstickandtable": [
+   6,
+   13,
+   7,
+   6
+  ],
   "nativepreparemakingsgametests.strippedwithitsportallititearnspreparestoolsfromthetreeandstone": [
    6,
    13,
@@ -1870,6 +1876,7 @@
   ]
  },
  "reasons": {
+  "nativepreparemakingsgametests.heldinpreparewithtwoingotsitmakestheironswordsstickandtable": "#772 (main, train 52): the same Prepare scene as its four siblings, its ground -10..+16 x and -10..+10 z round the player over its spawn, past its EMPTY_STRUCTURE plot; refused at [6, 13, 7, 6] in train 53 (#785, run 51022130836, gametests (1)); not padded.",
   "nativepreparemakingsgametests.strippedwithitsportallititearnspreparestoolsfromthetreeandstone": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
   "nativepreparemakingsgametests.withnothingtomakeaspareofandstonebelowitgivesthespareupandgoesthrough": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
   "nativepreparemakingsgametests.withonestickoneplankandstoneitgetsahandlemakesitsspareandgoesthrough": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
