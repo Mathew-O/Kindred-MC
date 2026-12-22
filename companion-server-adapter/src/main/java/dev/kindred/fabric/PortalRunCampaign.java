@@ -915,6 +915,18 @@ final class PortalRunCampaign {
             if (back.isPresent() && !distracted(player, "pickup")) return armSaid(player, back.get());
         }
         Optional<Task> task = makingsFor(body, policy, "stone_sword").map(Map.Entry::getValue);
+        // Stone lies under it: with the staircase refused one way (its own table set down there), another way, never a walk out
+        // to look for stone.
+        if (task.isPresent() && task.get().label().endsWith(" for stone") && task.get().label().startsWith("Explore ") && groundBelow(player)) {
+            Direction before = digDirection();
+            Optional<Task> dig = Optional.empty();
+            for (Direction way : Direction.Type.HORIZONTAL) {
+                dig = digDownToward(body, player.getBlockY() - 6, way, "Dig for stone");
+                if (dig.isPresent()) break;
+            }
+            if (dig.isEmpty()) digDirection(before);
+            else task = dig;
+        }
         if (task.isEmpty() || setAside.getOrDefault(task.get(), Long.MIN_VALUE) > tick) return Optional.empty();
         BlockPos to = position(task.get().args());
         boolean look = task.get().label().startsWith("Explore ") || task.get().label().startsWith("Cut through ");
