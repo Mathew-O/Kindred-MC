@@ -16,7 +16,7 @@
   "nativetacticalrefreshgametests.afteratransittheobservationisthenethersandalitcreeperleftbehindisnotinit",
   "nativetacticalrefreshgametests.inthenetheramongpiglinstheobservationisrenewedwithoutfailing"
  ],
- "elsewhere_enforced": false,
+ "elsewhere_enforced": true,
  "nether": {
   "nativeblazehurtgametests.badlyhurtbyablazeitisnotsentbackintothefightagainandagain": [
    28,
