@@ -1,0 +1,67 @@
+# Throwaway (MODES, F-25c6i3f3): NativeBlazeWalkStopGameTests and the guard NativeBlazeWorldCoverGameTests, N runs at fixed
+# refs. Never merged.
+name: F-25c6i3f3 walk-stop reps
+on:
+  push:
+    branches: [claude/movement-1222-walkstop-reps]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: main, part: 1}
+          - {side: main, part: 2}
+          - {side: main, part: 3}
+          - {side: main, part: 4}
+          - {side: branch, part: 1}
+          - {side: branch, part: 2}
+          - {side: branch, part: 3}
+          - {side: branch, part: 4}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'main' && 'f36dcada0fa6148f7d6cfb193ac86f37490789e8' || '95fe4d4252b3b3107170344eee4abaaf80d1ae59' }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          git log -1 --format='%H %s'
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeBlazeWalkStopGameTests','dev.kindred.fabric.NativeBlazeWorldCoverGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 5); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            python3 - out/run-$i.xml ${{ matrix.side }} ${{ matrix.part }} $i >> out/rows.jsonl <<'PY'
+          import json, os, sys, xml.etree.ElementTree as ET
+          xml, side, part, i = sys.argv[1:]
+          row = {'side': side, 'part': part, 'run': i, 'tests': {}}
+          if os.path.exists(xml):
+              for tc in ET.parse(xml).iter('testcase'):
+                  f = tc.find('failure') if tc.find('failure') is not None else tc.find('error')
+                  row['tests'][tc.get('name', '').lower()] = 'pass' if f is None else ('fail: ' + (f.get('message') or '')[:400])
+          print(json.dumps(row))
+          PY
+            tail -1 out/rows.jsonl | cut -c1-400 | tee -a "$GITHUB_STEP_SUMMARY"
+            gzip -f out/run-$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ws-${{ matrix.side }}-${{ matrix.part }}
+          path: out/
+          retention-days: 7
