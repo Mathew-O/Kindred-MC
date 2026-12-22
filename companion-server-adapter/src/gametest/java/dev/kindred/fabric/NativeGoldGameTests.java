@@ -25,8 +25,8 @@ import net.minecraft.world.World;
  * Technical: A piece of gold for the Nether (E-07e). Gold armour keeps piglins neutral: one piece is enough.
  * On the End goal in the Nether with no gold at all, wearing iron, the player finds Nether gold ore in the
  * wall of the room it stands in. It mines it with its own pickaxe (two to six nuggets a block), makes the
- * nuggets into ingots at its own crafting table, crafts a golden helmet (five ingots, as good as iron's) and
- * swaps it for the iron helmet it wore. Nothing is given: every gold nugget comes from the ore.
+ * nuggets into ingots at its own crafting table, crafts a golden piece (boots at four ingots, a helmet at five,
+ * F-25c6p4) and wears it, the iron it wore kept. Nothing is given: every gold nugget comes from the ore.
  */
 public final class NativeGoldGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "goldForPiglins", tickLimit = 4000)
@@ -47,8 +47,9 @@ public final class NativeGoldGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     context.assertTrue(player.getServerWorld().getRegistryKey() == World.NETHER, "In the Nether");
-                    context.assertTrue(player.getEquippedStack(EquipmentSlot.HEAD).isOf(Items.GOLDEN_HELMET), "A golden helmet worn: "
-                            + player.getEquippedStack(EquipmentSlot.HEAD) + "; nuggets " + player.getInventory().count(Items.GOLD_NUGGET)
+                    // A golden piece worn (F-25c6p4: boots at four ingots, the helmet at five).
+                    context.assertTrue(StrongholdLeg.wearsGold(player), "A golden piece worn: "
+                            + player.getEquippedStack(EquipmentSlot.HEAD) + ", " + player.getEquippedStack(EquipmentSlot.FEET) + "; nuggets " + player.getInventory().count(Items.GOLD_NUGGET)
                             + ", ingots " + player.getInventory().count(Items.GOLD_INGOT) + " / "
                             + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                 })
@@ -60,7 +61,8 @@ public final class NativeGoldGameTests implements FabricGameTest {
                             player.getEquippedStack(EquipmentSlot.HEAD), player.getInventory().count(Items.IRON_HELMET), oreBefore[0] - ore, oreBefore[0],
                             player.getInventory().count(Items.GOLD_NUGGET), player.getInventory().count(Items.GOLD_INGOT),
                             f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
-                    context.assertTrue(player.getInventory().count(Items.IRON_HELMET) == 1, "The iron helmet it wore is carried, not lost");
+                    context.assertTrue(player.getInventory().count(Items.IRON_HELMET) + (player.getEquippedStack(EquipmentSlot.HEAD).isOf(Items.IRON_HELMET) ? 1 : 0) == 1,
+                            "The iron helmet it wore is kept, worn or carried, not lost");
                     context.assertTrue(oreBefore[0] - ore >= 2, "The gold came from the ore it mined: " + (oreBefore[0] - ore));
                     var record = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
                     context.assertTrue(record == null || record.state() != ActionRecord.State.UNCERTAIN, "No uncertain action: " + record);
@@ -219,8 +221,9 @@ public final class NativeGoldGameTests implements FabricGameTest {
                             f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                     piglin[0].discard();
                 })
-                .createAndAdd(() -> context.assertTrue(f.player().getEquippedStack(EquipmentSlot.HEAD).isOf(Items.GOLDEN_HELMET),
-                        "With the piglin gone, a golden helmet worn: " + f.player().getEquippedStack(EquipmentSlot.HEAD) + " / "
+                .createAndAdd(() -> context.assertTrue(StrongholdLeg.wearsGold(f.player()),
+                        "With the piglin gone, a golden piece worn (F-25c6p4: boots at four, the helmet at five): " + f.player().getEquippedStack(EquipmentSlot.HEAD) + ", "
+                        + f.player().getEquippedStack(EquipmentSlot.FEET) + " / "
                                 + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
                 .createAndAdd(() -> {
                     var player = f.player();
