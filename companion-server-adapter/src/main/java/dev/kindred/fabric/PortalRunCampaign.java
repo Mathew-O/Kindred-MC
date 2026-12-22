@@ -1687,8 +1687,14 @@ final class PortalRunCampaign {
         // On the way to the End the leg keeps its own headway (its headings turn when they stop gaining ground): the
         // portal's watchdog counts only the portal's materials, which never change out there.
         if (endGoal() && stronghold.active(body.entity())) {
-            stuckClock = 0;
-            active = false;
+            // F-25c6t1: the watchdog is held only while the leg's own clock has its step's headway, or the leg is done and
+            // standing by. A step that gives out none (the fortress search's explore, a walk to a seen spawner, the work
+            // shared with the campaign) is the watchdog's to time, as anywhere else: holding both off left e40c10's 606 in
+            // one place 44 minutes with no spell.
+            if (stronghold.headway() != null || stronghold.stage() == dev.kindred.core.survival.StrongholdRunPlanner.Stage.DONE) {
+                stuckClock = 0;
+                active = false;
+            }
             // Its step's own headway instead (F-25c6k3): a spell with none is counted and a move elsewhere begun, as the
             // watchdog's are, in this dimension.
             Optional<Task> away = legHeadway(body, planned, nightIn, tick);
@@ -1719,7 +1725,18 @@ final class PortalRunCampaign {
             }
             // The watchdog's spell is still three minutes: a move begun early for a rescue is counted as one only then.
             if (relocate != null && relocateEarly && stuckClock > stuckTicks) countSpell();
-            else if (relocate == null && stuckClock > stuckTicks) startRelocating(groundBelow(body.entity()));
+            else if (relocate == null && stuckClock > stuckTicks) {
+                // On the End leg its move elsewhere is along where it is, never home, as the leg's own is (F-25c6t1): home is
+                // in another world there, every third spell (relocateFor's level % 3).
+                boolean endLeg = endGoal() && stronghold.active(body.entity());
+                startRelocating(groundBelow(body.entity()), !endLeg);
+                // On the End leg its move elsewhere is the leg's to carry on (legHeadway clears any other), in this world.
+                if (endLeg && relocate != null) {
+                    legRelocate = true;
+                    legRelocateWorld = body.entity().getServerWorld().getRegistryKey();
+                    legRelocateSince = tick;
+                }
+            }
             if (relocate == null && stuckClock <= stuckTicks && pacing()) {
                 // Pacing a ledge: its move elsewhere begins now, not at the end of the spell (F-35k). It is counted as a spell
                 // only then, as a move begun for a rescue is.
@@ -1789,9 +1806,10 @@ final class PortalRunCampaign {
     /**
      * Pick somewhere else to work from: a new heading two dozen blocks off, and every third time home. A sky island
      * has no somewhere else, and a tunnel across it only spends the ground it stands on (sky-island run 1 dug its
-     * top layer away): there, everything set aside is looked at again from where the player stands.
+     * top layer away): there, everything set aside is looked at again from where the player stands. Without
+     * {@code homeward} (the End leg, F-25c6t1) its move is along where it is, never home nor up, as the leg's own is.
      */
-    private void startRelocating(boolean elsewhere) {
+    private void startRelocating(boolean elsewhere, boolean homeward) {
         stuckSpells++;
         logHold.clear(); // F-25c4cr3: nothing held into a new spell.
         event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
@@ -1810,7 +1828,8 @@ final class PortalRunCampaign {
                     stuckTicks, lastFeet.toShortString(), stuckLevel);
             return;
         }
-        relocateFor(stuckLevel);
+        if (homeward) relocateFor(stuckLevel);
+        else relocateFor(stuckLevel, false);
         KindredMod.LOGGER.info("Goal made no progress for {} ticks near {}; trying {} (attempt {})", stuckTicks,
                 lastFeet.toShortString(), relocate.toShortString(), stuckLevel);
     }
