@@ -1,0 +1,162 @@
+{
+ "101": {
+  "latched": 269.7,
+  "unlatched": 21,
+  "causes": [
+   [
+    "latched: End: Prepare: CRAFT (A spare pickaxe)",
+    141.8
+   ],
+   [
+    "latched: End: Prepare: HUNT (Food before going through)",
+    127.9
+   ],
+   [
+    "spell: ? / hemmed in",
+    6
+   ],
+   [
+    "spell: ? / busy-work loop",
+    6
+   ],
+   [
+    "spell: ? / hole or pit",
+    6
+   ],
+   [
+    "spell: ? / water loop",
+    3
+   ]
+  ]
+ },
+ "202": {
+  "latched": 0.0,
+  "unlatched": 57,
+  "causes": [
+   [
+    "spell: ? / busy-work loop",
+    48
+   ],
+   [
+    "spell: ? / hole or pit",
+    6
+   ],
+   [
+    "spell: ? / mining for a find",
+    3
+   ],
+   [
+    "latched: End: Prepare: HUNT (Out of food)",
+    0.0
+   ]
+  ]
+ },
+ "20261030": {
+  "latched": 181.7,
+  "unlatched": 60,
+  "causes": [
+   [
+    "latched: End: Prepare: HUNT (Out of food)",
+    140.3
+   ],
+   [
+    "latched: End: Prepare: HUNT (Food before going through)",
+    41.4
+   ],
+   [
+    "spell: ? / hemmed in",
+    39
+   ],
+   [
+    "spell: ? / hole or pit",
+    15
+   ],
+   [
+    "spell: ? / busy-work loop",
+    6
+   ]
+  ]
+ },
+ "303": {
+  "latched": 160.7,
+  "unlatched": 72,
+  "causes": [
+   [
+    "latched: End: Prepare: HUNT (Food before going through)",
+    160.7
+   ],
+   [
+    "spell: ? / hemmed in",
+    33
+   ],
+   [
+    "spell: ? / busy-work loop",
+    21
+   ],
+   [
+    "spell: ? / hole or pit",
+    18
+   ]
+  ]
+ },
+ "31102026": {
+  "latched": 32.3,
+  "unlatched": 42,
+  "causes": [
+   [
+    "spell: ? / hole or pit",
+    24
+   ],
+   [
+    "latched: End: Prepare: HUNT (Food before going through)",
+    20.0
+   ],
+   [
+    "latched: End: Prepare: HUNT (Out of food)",
+    12.3
+   ],
+   [
+    "spell: ? / hemmed in",
+    12
+   ],
+   [
+    "spell: ? / busy-work loop",
+    6
+   ]
+  ]
+ },
+ "404": {
+  "latched": 142.1,
+  "unlatched": 96,
+  "causes": [
+   [
+    "latched: End: Prepare: HUNT (Out of food)",
+    74.6
+   ],
+   [
+    "latched: End: Prepare: HUNT (Food before going through)",
+    64.4
+   ],
+   [
+    "spell: ? / hemmed in",
+    42
+   ],
+   [
+    "spell: ? / hole or pit",
+    30
+   ],
+   [
+    "spell: ? / busy-work loop",
+    18
+   ],
+   [
+    "spell: ? / waiting for daylight or a teammate",
+    6
+   ],
+   [
+    "latched: End: Prepare: CRAFT (A spare pickaxe)",
+    3.1
+   ]
+  ]
+ }
+}
