@@ -13,9 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: classes-branch-1, ref: f99705c32dc3724af42214a6816b0111b9a589c6, runs: 1, kind: CL}
-          - {name: classes-branch-2, ref: f99705c32dc3724af42214a6816b0111b9a589c6, runs: 1, kind: CL}
-          - {name: classes-branch-3, ref: f99705c32dc3724af42214a6816b0111b9a589c6, runs: 1, kind: CL}
+          - {name: classes-branch-1, ref: 96aa4ff1f4663d7335afb5ee46675fe6a7a216ce, runs: 1, kind: CL}
+          - {name: classes-branch-2, ref: 96aa4ff1f4663d7335afb5ee46675fe6a7a216ce, runs: 1, kind: CL}
+          - {name: classes-branch-3, ref: 96aa4ff1f4663d7335afb5ee46675fe6a7a216ce, runs: 1, kind: CL}
           - {name: classes-main-1, ref: 2fc0e7527230b44bd30b1bcd34e0aea9b7c8052c, runs: 1, kind: CL}
           - {name: classes-main-2, ref: 2fc0e7527230b44bd30b1bcd34e0aea9b7c8052c, runs: 1, kind: CL}
           - {name: classes-main-3, ref: 2fc0e7527230b44bd30b1bcd34e0aea9b7c8052c, runs: 1, kind: CL}
