@@ -154,9 +154,10 @@ class StrongholdRunPlannerTest {
         // Hurt with nothing to eat and too little food to heal: home through its own portal for food.
         var unfed = justLit().in(Dimension.NETHER).fortress().blaze().rods(2).hurt().food(0, 16).build();
         assertEquals(List.of(Action.ENTER_PORTAL), actions(unfed));
-        // Home, hurt and unfed: food, and not straight back through to the Nether.
+        // Home, hurt and unfed: food, and not straight back through to the Nether; an animal in sight, else a look for one
+        // (F-25c6k3j).
         var home = justLit().hurt().food(0, 16).build();
-        assertEquals(List.of(Action.HUNT), actions(home));
+        assertEquals(List.of(Action.HUNT, Action.SEEK_FOOD), actions(home));
         // Unhurt, as before: no hunt for being out of food at 16. Under the food floor its hunt is the floor's, food in sight
         // before going through, and only that (F-25c4ea).
         var unhurt = StrongholdRunPlanner.plan(justLit().food(0, 16).build());

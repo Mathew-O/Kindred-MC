@@ -827,6 +827,39 @@ public final class PortalRunPlanner {
     }
 
     /**
+     * The next step toward {@code item} after the portal is lit (F-25c6k3j): this planner's own chain, as it earned the run's
+     * first tools, for the End trip's Prepare stage, whose spare pickaxe and sword crafts gather nothing. Probe p11 on 303
+     * and 707: all 14 latched "waiting for a feasible step (Prepare)" spells were those crafts with no makings or no table,
+     * and {@link #plan} stops at a lit portal. A stone pickaxe or sword: logs, planks, sticks and a table placed
+     * ({@link #craftAtTable}), a wooden pickaxe first with no pickaxe to mine stone, cobblestone, then the item. Logs and
+     * stone with none seen are the same steps: {@code GATHER_LOGS} and {@code GATHER_STONE}, whose own realization looks
+     * for them (an explore for logs, a search or a dig for stone), so never nothing. Empty for any other item.
+     */
+    public static Optional<Step> toward(PortalRunSnapshot s, WorldFacts facts, String item) {
+        Objects.requireNonNull(s);
+        Objects.requireNonNull(facts);
+        int cobble = switch (item) {
+            case "stone_pickaxe" -> 3;
+            case "stone_sword" -> 2;
+            default -> -1;
+        };
+        if (cobble < 0) return Optional.empty();
+        int sticks = item.equals("stone_pickaxe") ? 2 : 1;
+        String word = item.replace('_', ' ');
+        if (s.cobble() >= cobble) return Optional.of(craftAtTable(s, facts, item, 0, sticks, Stage.DONE, "Craft a " + word + " for the End trip"));
+        if (s.pickaxeTier() <= 0) {
+            boolean haveTable = s.tableNearby() || s.craftingTables() > 0;
+            int woodWanted = haveTable ? 6 : 12;
+            if (s.woodUnits() < woodWanted) {
+                return Optional.of(logs(facts, Math.max(1, (woodWanted - s.woodUnits() + 3) / 4), Stage.DONE,
+                        (haveTable ? "Gather logs for a wooden pickaxe" : "Gather logs for a table and a wooden pickaxe") + ", toward a " + word));
+            }
+            return Optional.of(craftAtTable(s, facts, "wooden_pickaxe", 3, 2, Stage.DONE, "Craft a wooden pickaxe, toward a " + word));
+        }
+        return Optional.of(stone(s, facts, cobble - s.cobble(), Stage.DONE, "Mine cobblestone for a " + word));
+    }
+
+    /**
      * The step toward crafting {@code item}: planks and sticks first, then a reachable crafting table.
      * {@code planksNeeded} and {@code sticksNeeded} are the recipe's own wood inputs.
      */

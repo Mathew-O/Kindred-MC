@@ -600,7 +600,7 @@ final class StrongholdLeg {
             case HUNT -> shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy);
             case SEEK_FOOD -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy);
             case GATHER_STONE -> overworld(player) ? shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy) : Optional.empty();
-            case CRAFT -> campaign.craftOrPlaceTable(body, step.item());
+            case CRAFT -> campaign.craftOrPlaceTable(body, step.item()).or(() -> prepareMakings(step, body, policy));
             case ENTER_PORTAL -> crossingFood(step, s, p, body, policy).or(() -> enterPortal(body));
             case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
@@ -619,6 +619,35 @@ final class StrongholdLeg {
     private Optional<PortalRunCampaign.Task> shared(PortalRunPlanner.Action action, String item, StrongholdRunPlanner.Step step,
                                                     PortalRunSnapshot p, NativePlayerBody body, EditPolicy.ServerPolicy policy) {
         return campaign.realize(new PortalRunPlanner.Step(action, item, Math.max(1, step.count()), PortalRunPlanner.Stage.DONE, step.why()), p, body, policy);
+    }
+
+    /** When its line for Prepare's makings was last said, and for what: at most once a second for the same step (F-25c6k3j). */
+    private long makingsSaidAt = Long.MIN_VALUE / 2;
+    private String makingsSaid = "";
+
+    /**
+     * Prepare's spare pickaxe or sword with no task (F-25c6k3j): no makings, or no table. The portal run's own next step
+     * toward it ({@link PortalRunCampaign#makingsFor}): logs, planks, sticks, a table placed, a wooden pickaxe first with no
+     * pickaxe, cobblestone, then the item. Probe p11 (main f40904fc), seeds 303 and 707: all 14 latched "waiting for a
+     * feasible step (Prepare)" spells were these crafts, "no task", and nothing walked back for what they are made of. In
+     * the Overworld only, the portal lit, as all 14 were.
+     */
+    private Optional<PortalRunCampaign.Task> prepareMakings(StrongholdRunPlanner.Step step, NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+        var player = body.entity();
+        if (step.stage() != StrongholdRunPlanner.Stage.PREPARE || !overworld(player)) return Optional.empty();
+        if (!step.item().equals("stone_pickaxe") && !step.item().equals("stone_sword")) return Optional.empty();
+        var makings = campaign.makingsFor(body, policy, step.item());
+        if (makings.isEmpty()) return Optional.empty();
+        var toward = makings.get().getKey();
+        String said = toward.action() + " " + toward.item() + " (" + toward.why() + ")";
+        long now = player.getServerWorld().getTime();
+        if (!said.equals(makingsSaid) || now - makingsSaidAt >= 20) {
+            makingsSaid = said;
+            makingsSaidAt = now;
+            KindredMod.LOGGER.info("F-25c6k3j: {} Prepare makings → {} for {}: {}", player.getName().getString(), said, step.item(),
+                    makings.get().getValue().label());
+        }
+        return Optional.of(makings.get().getValue());
     }
 
     /** SEEK_FOOD's climb out, by its label (F-25c6j1). */

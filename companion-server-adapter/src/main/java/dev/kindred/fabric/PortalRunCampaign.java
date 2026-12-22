@@ -833,6 +833,19 @@ final class PortalRunCampaign {
         return PortalRunPlanner.ironFor(snapshot, facts(body.entity()), wanted).flatMap(step -> realize(step, snapshot, body, policy));
     }
 
+    /**
+     * The End trip's Prepare stage, a stone pickaxe or sword it has no makings or table for (F-25c6k3j): this run's own next
+     * step toward it ({@link PortalRunPlanner#toward}), with its task, as {@link #ironFor} gives iron's. Empty when that
+     * step has no task either.
+     */
+    Optional<Map.Entry<PortalRunPlanner.Step, Task>> makingsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item) {
+        this.policy = policy;
+        lastFeet = body.entity().getBlockPos().toImmutable();
+        var snapshot = snapshot(body);
+        return PortalRunPlanner.toward(snapshot, facts(body.entity()), item)
+                .flatMap(step -> realize(step, snapshot, body, policy).map(task -> Map.entry(step, task)));
+    }
+
     /** Bounded perception each tick; cheap enough to run while other work proceeds. */
     void observe(ServerPlayerEntity player) {
         if (forgetsAs == null) {

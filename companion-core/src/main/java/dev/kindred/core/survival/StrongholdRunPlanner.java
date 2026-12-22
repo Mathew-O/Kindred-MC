@@ -200,8 +200,13 @@ public final class StrongholdRunPlanner {
         boolean starving = s.hurt() && s.edibleFood() == 0 && s.foodLevel() < STARVING_BELOW;
         if (s.edibleFood() == 0 && (s.foodLevel() <= 14 || starving) && !nether) {
             steps.add(new Step(Action.HUNT, "", 1, stage, "Out of food; hunt an animal in sight"));
-            // Not back through to the Nether hurt and unfed (F-25c6i3a): that was where it could not heal.
-            if (starving) return steps;
+            // Not back through to the Nether hurt and unfed (F-25c6i3a): that was where it could not heal. With no animal in
+            // sight, a look for them (F-25c6k3j), as the portal run has it: out to the surface by day, its guards its own. On
+            // probe p11's 707 Echo, hurt and unfed at food 16, the hunt alone had no task and its spells latched.
+            if (starving) {
+                steps.add(new Step(Action.SEEK_FOOD, "", 1, stage, "Out of food and hurt; look for animals"));
+                return steps;
+            }
         }
         // Pearls are the scarce part: an enderman met anywhere is worth the fight while they are short. Not in a hurt spell
         // (F-25c6k3i), as for the blaze: given there, ahead of the way home for food, the fight was broken off "Badly hurt" at
