@@ -1197,6 +1197,8 @@ final class PortalRunCampaign {
             cellsAside.until(position(task.args()).asLong(), tick + CAVE_DANGER_TICKS); // Leave the wall standing.
         }
         if (task != null && completed) repeatFailures.remove(task);
+        // Its own way out made headway (F-25c4dh12): a clear of its climb, or a cover or hole-up block put up.
+        if (task != null && completed && wayOutStep(task)) headway.made(tick, task.label());
         if (task != null && completed && task.label().startsWith("Back off")) backOffEndedAt = tick;
         if (task != null && completed && ("native_cast".equals(task.skill()) || task.label().startsWith("Cast: fill"))) {
             castFailedFrom = null;
@@ -3228,6 +3230,7 @@ final class PortalRunCampaign {
     private Optional<Task> plan(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
         lastTick = tick;
         lastFeet = body.entity().getBlockPos().toImmutable();
+        if (body.entity().isOnGround()) headway.onGround(tick, lastFeet.getY());
         noteWorkableGround(body.entity(), lastFeet);
         notchClimbed(body.entity());
         pacedWhere();
@@ -3378,6 +3381,14 @@ final class PortalRunCampaign {
         if (backOffRefusedPending) {
             backOffRefusedPending = false;
             var inReach = onFootInReach(player);
+            // Log only (F-25c4dh12's window, from the data): how long since its own way out last made headway, at each refusal.
+            if (inReach != null) {
+                long age = headway.age(lastTick);
+                KindredMod.LOGGER.info("F-25c4dh12: {} back-off refused with {} {} off in reach; its way out last made headway {} ({})",
+                        player.getName().getString(), Registries.ENTITY_TYPE.getId(inReach.getType()).getPath(),
+                        String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)),
+                        age == Long.MAX_VALUE ? "never" : age + " ticks ago", headway.what());
+            }
             // The ways other than the fight come first, and only with none is the fight held (the lead's order).
             Optional<Task> instead = inReach == null ? Optional.empty() : insteadOfTheFight(body, inReach);
             if (instead.isPresent()) {
@@ -10103,6 +10114,16 @@ final class PortalRunCampaign {
      */
     private Optional<Task> insteadOfTheFight(NativePlayerBody body, MobEntity inReach) {
         return Optional.empty();
+    }
+
+    /** Its own way out's headway (F-25c4dh12). */
+    private final dev.kindred.core.tactics.Headway headway = new dev.kindred.core.tactics.Headway();
+
+    /** A step of its own way out: a block of its climb cleared, its step up, cover or a hole-up block put up (F-25c4dh12). */
+    private static boolean wayOutStep(Task task) {
+        String label = task.label();
+        return label.startsWith("Climb") || label.startsWith("Take cover") || label.startsWith("Hole up")
+                || "native_pillar".equals(task.skill());
     }
 
     /** The hold whose unarmed back-off withheld was last told (F-25c4dh12), so it is told once a hold. */
