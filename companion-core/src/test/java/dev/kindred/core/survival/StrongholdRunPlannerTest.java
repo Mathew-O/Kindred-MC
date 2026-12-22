@@ -142,6 +142,18 @@ class StrongholdRunPlannerTest {
     }
 
     @Test
+    void inAHurtSpellTheEndermanFightIsNotGivenAndUnfedInTheNetherItGoesHome() {
+        // F-25c6k3i: e40c10 606 Echo, badly hurt in the Nether at food 15 with nothing to eat, was given the enderman fight
+        // ahead of the way home for food and broke it off "Badly hurt" 7,247 times.
+        var unfed = justLit().in(Dimension.NETHER).rods(6).enderman().hurt().food(0, 15).build();
+        assertEquals(List.of(Action.ENTER_PORTAL), actions(unfed), "home for food, no fight");
+        var fed = justLit().ready().in(Dimension.NETHER).rods(6).enderman().hurt().build();
+        assertFalse(actions(fed).contains(Action.FIGHT_ENDERMAN), "hurt with food: no fight either");
+        var well = justLit().ready().in(Dimension.NETHER).rods(6).enderman().build();
+        assertEquals(Action.FIGHT_ENDERMAN, actions(well).getFirst(), "out of it, the fight as before");
+    }
+
+    @Test
     void anEndermanAnywhereIsWorthTheFightWhilePearlsAreShort() {
         var s = justLit().ready().in(Dimension.NETHER).enderman().blaze().build();
         assertEquals(List.of(Action.FIGHT_ENDERMAN, Action.FIGHT_BLAZE, Action.FIND_FORTRESS), actions(s));
