@@ -77,8 +77,9 @@ by copying the folder under a running server.
 
 **A backup's flush could hang the server** (M-06k4a). Each scheduled backup and each `/backup start` runs a full flushing
 save on the live server, which goes through the same vanilla step two servers' stops hung in. It comes from reading the
-code; no backup has been seen to hang. If one did, `max-tick-time=60000` would end the server with a watchdog crash after
-about a minute: the operator guide's Backups line says what to do. The backup at the stop is taken after the world is
+code; no backup has been seen to hang. If one did, nothing would end it: the mod
+turns the server's watchdog off while it saves, so `max-tick-time=60000` does not apply and the server stays frozen until
+it is killed. The operator guide's Backups line says how to tell and what to do. The backup at the stop is taken after the world is
 saved, with no flush.
 
 ## What the AI players do
