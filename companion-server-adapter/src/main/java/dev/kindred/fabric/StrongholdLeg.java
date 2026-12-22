@@ -174,6 +174,8 @@ final class StrongholdLeg {
     private final NetherCoverage coverage = new NetherCoverage();
     /** Its turn back toward its Nether entry (F-25c6v), why, once taken; null before. */
     private String turnedBack;
+    /** Its ways given up near here, and whether it has moved along the way it last turned to (F-25c6v). */
+    private final SearchTurns turned = new SearchTurns();
     /** The clock's turn back, after the watchdog's own moves (F-25c6v, ruling (e)). */
     private final ClockTurn clockTurn = new ClockTurn();
     /** Its walk and its food spent since it came into the Nether, for the walk back's cost (F-25c6v). */
@@ -300,6 +302,7 @@ final class StrongholdLeg {
             coverage.clear();
             turnedBack = null;
             clockTurn.reset();
+            turned.clear();
             turnStop = false;
             walkedSince = 0;
             spentSince = 0;
@@ -2145,7 +2148,8 @@ final class StrongholdLeg {
             if (heading == null) heading = covering ? coverHeading(player, Set.of(), null) : openest(player, Set.of());
             exploreFrom = feet;
             exploreBest = 0;
-            exploreSince = campaign.lastTick();
+            // The way before was given up and this one not yet moved along: its clock runs on (F-25c6v).
+            if (!covering || !turned.pending()) exploreSince = campaign.lastTick();
         }
         long now = campaign.lastTick();
         explored.add(net.minecraft.util.math.ChunkPos.toLong(feet.getX() >> 4, feet.getZ() >> 4));
@@ -2153,9 +2157,21 @@ final class StrongholdLeg {
         double gained = along(exploreFrom, feet);
         if (gained > exploreBest + 1) {
             exploreBest = gained;
-            exploreSince = now;
-            stallPasses = 0;
+            // After a turn on the fortress search, only once it has moved along the new way (F-25c6v): a turn is not headway.
+            if (!covering || turned.headway(gained)) {
+                exploreSince = now;
+                stallPasses = 0;
+                if (covering && turned.pending()) {
+                    turned.settled();
+                    makePasses = 0;
+                }
+            }
         } else if (turns == 0 && ++stallPasses > STALL_PASSES && now - exploreSince > EXPLORE_PATIENCE) {
+            // The clock itself ran out: that way is given up, and the clock starts over for the next.
+            if (covering) {
+                turned.giveUp(heading.getId(), feet.getX(), feet.getZ());
+                turned.settled();
+            }
             heading = covering ? coverHeading(player, Set.of(heading), heading.getOpposite()) : openest(player, Set.of(heading, heading.getOpposite()));
             exploreFrom = feet;
             exploreBest = 0;
@@ -2164,17 +2180,21 @@ final class StrongholdLeg {
             makePasses = 0;
         }
         // Its heading's quarter holds no frontier while another open heading's does (F-25c6v): that way is seen out; on.
-        if (covering && turns == 0 && frontierToward(feet, heading) == 0) {
-            Direction next = coverHeading(player, Set.of(heading), heading.getOpposite());
-            if (next != heading && frontierToward(feet, next) > 0) {
+        // Not while the nearest frontier lies ahead (F-25c6v1): this is the way to it, and the cap stops the walk where it
+        // stands square to the side. Nor to a way given up near here: it looked open and could not be walked, the pass fell
+        // back to this heading, and the next turned again (3,459 times at one cell).
+        if (covering && turns == 0 && frontierToward(feet, heading) == 0
+                && !coverage.nearestAhead(feet.getX(), feet.getZ(), heading.getOffsetX(), heading.getOffsetZ())) {
+            var skip = java.util.EnumSet.of(heading);
+            for (Direction side : Direction.Type.HORIZONTAL) if (turned.barred(side.getId(), feet.getX(), feet.getZ())) skip.add(side);
+            Direction next = skip.size() == 4 ? heading : coverHeading(player, skip, heading.getOpposite());
+            if (next != null && !skip.contains(next) && frontierToward(feet, next) > 0) {
                 KindredMod.LOGGER.info("{} its way {} seen out from {}: takes {} (F-25c6v)", player.getName().getString(), heading.asString(),
                         feet.toShortString(), next.asString());
                 heading = next;
                 exploreFrom = feet;
                 exploreBest = 0;
-                exploreSince = now;
-                stallPasses = 0;
-                makePasses = 0;
+                turned.turned();
             }
         }
         // Its heading now out over the lava sea it sees, while a heading over ground is open (F-25c6n5b, its second part):
@@ -2199,9 +2219,12 @@ final class StrongholdLeg {
                 heading = other;
                 exploreFrom = feet;
                 exploreBest = 0;
-                exploreSince = now;
-                stallPasses = 0;
-                makePasses = 0;
+                if (covering) turned.turned();
+                else {
+                    exploreSince = now;
+                    stallPasses = 0;
+                    makePasses = 0;
+                }
                 seaAheadAt = Long.MIN_VALUE;
             }
         }
@@ -2266,7 +2289,10 @@ final class StrongholdLeg {
         if (turns == 0) tried.add(heading.getOpposite());
         tried.add(heading);
         exploreFrom = null;
-        makePasses = 0;
+        if (covering) {
+            turned.giveUp(heading.getId(), feet.getX(), feet.getZ());
+            turned.turned();
+        } else makePasses = 0;
         if (tried.size() < 4) {
             heading = covering ? coverHeading(player, tried, null) : openest(player, tried);
             return explore(body, what, turns + 1, tried);

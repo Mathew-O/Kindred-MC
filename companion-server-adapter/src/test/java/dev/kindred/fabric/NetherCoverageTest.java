@@ -78,6 +78,16 @@ class NetherCoverageTest {
     }
 
     @Test
+    void theNearestFrontierAheadIsAheadOnlyAlongTheWayToIt() {
+        var coverage = new NetherCoverage();
+        // Frontier down a passage west from a junction 48 north of the block 8, 8 (FAR's run A10).
+        coverage.line(8, 8 - 48, 8 - FAR, 8 - 48, -1, 0, true, true);
+        assertTrue(coverage.nearestAhead(8, 8, 0, -1), "north, toward the junction");
+        assertFalse(coverage.nearestAhead(8, 8, 0, 1), "south, away from it");
+        assertFalse(new NetherCoverage().nearestAhead(8, 8, 0, -1), "no frontier at all");
+    }
+
+    @Test
     void clearingForgetsAll() {
         var coverage = new NetherCoverage();
         coverage.line(8, 8, 8 + FAR, 8, 1, 0, true, true);

@@ -86,6 +86,12 @@ final class NetherCoverage {
 
     boolean noFrontier() { return frontier.isEmpty(); }
 
+    /** Whether the frontier chunk nearest the block {@code (fx, fz)} lies ahead along the way {@code (ox, oz)} (F-25c6v1). */
+    boolean nearestAhead(int fx, int fz, int ox, int oz) {
+        int[] nearest = nearest(fx, fz);
+        return nearest != null && (nearest[0] - fx) * ox + (nearest[1] - fz) * oz > 0;
+    }
+
     static int chunk(double block) { return (int) Math.floor(block) >> 4; }
 
     private static int centre(int chunk) { return (chunk << 4) + 8; }
