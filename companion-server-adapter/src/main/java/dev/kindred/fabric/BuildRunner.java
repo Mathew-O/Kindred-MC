@@ -82,6 +82,12 @@ final class BuildRunner {
     private static final int SET_ASIDE_RETRIES = 3;
     /** Spots where the server refused a step the plan thought sound; avoided until the build gets on again. */
     private final Set<Pos> shunned = new HashSet<>();
+    /**
+     * Its blocks refused with nothing placed, its inventory changed meanwhile (a drop picked up as it placed): tried again
+     * from the same stance, a couple of times a cell, not counted as refused nor the stance shunned (F-25c4eg). Shunned, the
+     * stance was its only one in #745's job 157360495402: its pasture's first block, then 982 waits "No way to reach".
+     */
+    private final StaleRetry staleRetry = new StaleRetry();
     /** Where the feet stood for the place or break last given. */
     private Pos issuedFrom;
     /** A break it is walking to, and where from: broken on arriving, not planned again from there. */
@@ -1159,8 +1165,12 @@ final class BuildRunner {
             if (completed && UP_THE_SCAFFOLD.equals(task.label())) scaffold.add(at);
             return;
         }
-        if (completed) shunned.clear();
-        else if (issuedFrom != null && !"Down the scaffold".equals(task.label())) shunned.add(issuedFrom);
+        boolean staleRetried = placing && !completed
+                && staleRetry.refused(blockPos(at).asLong(), reason, world.getTime()) == StaleRetry.Verdict.RETRY;
+        if (completed) {
+            shunned.clear();
+            if (placing) staleRetry.completed(blockPos(at).asLong());
+        } else if (!staleRetried && issuedFrom != null && !"Down the scaffold".equals(task.label())) shunned.add(issuedFrom);
         // A prop is scaffolding once it stands, as the task it was placed by says (re-planning may run before this does).
         if (placing && task.label().startsWith(PROP)) {
             if (completed) scaffold.add(at);
@@ -1175,6 +1185,11 @@ final class BuildRunner {
         }
         // A block whose placement is refused again and again (the server's policy, another's claim) is left.
         if (!completed) {
+            if (staleRetried) {
+                KindredMod.LOGGER.info("Build {}: {} refused with nothing placed, its inventory changed meanwhile; tried again (F-25c4eg)",
+                        blueprint.name(), task.label());
+                return;
+            }
             // Something standing in the cell, which no block goes into: named. An animal or another mob there is waited
             // out at the end (see DONE); a player there (its own body, a stance off the middle) is only named.
             var in = world.getOtherEntities(null, new net.minecraft.util.math.Box(blockPos(at)),
