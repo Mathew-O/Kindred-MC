@@ -19,7 +19,7 @@ One group a visit, by what kept it from the blazes; what killed it in the end is
 
 | Group | Visits | Who | Covered by |
 | --- | --- | --- | --- |
-| **1. Far below the deck, still "at" the fortress.** It got under Y 60, the deck at 73, and searched there: 94,731 ticks, 46% of 303's time near it | 4 | 303 Kindred #1, #2, #3, Sol #3 | **nothing** |
+| **1. Far below the deck, still "at" the fortress.** It got under Y 60, the deck at 73, and searched there: 94,731 ticks, 46% of 303's time near it | 4 | 303 Kindred #1, #2, #3, Sol #3 | **nothing** as read; F-25c6n10 filed for it |
 | **2. Knocked off its way by a blaze** before it got onto the fortress, burning, into a fall | 3 | 101 Sol, 303 Echo #3, 31102026 Echo | **nothing live**: F-25c6l3 and its children were tried and parked |
 | 3. Turned back on the fortress 24 blocks from its first brick, then off its end, over and over | 4 | 303 Echo #2, #4, #5, #6 | F-25c6n6 (on main since train 59), and #849 for the walk itself |
 | 4. Lava or fire beside its way | 5 | 303 Sol #1, Echo #1 (one cell); 303 Sol #2, #4 (one cell); 101 Echo | F-25c6n9 the first two; F-25c6n5d the next two; 101 Echo dug over lava, not shown to be either |
@@ -41,7 +41,7 @@ One group a visit, by what kept it from the blazes; what killed it in the end is
 - **#849 as I read its code (`7b3ce5ce`), not tried:** its walk along and its way up each want a brick the player sees room over. From
   well under the deck it sees none, and the search ends in the same `explore(body, "blazes")`. Its Under case starts 2 below the deck.
 
-**A question for a fixture:** a player 20 below a deck it knows, no brick's top in sight. Main and #849 each: does it get back up?
+**The next step is F-25c6n10:** a STAGED player 20 below a deck it knows, no brick's top in sight, on main and on #849 each: does it get back up?
 
 ## The stuck minutes, by group
 
