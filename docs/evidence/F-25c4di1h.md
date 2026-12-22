@@ -111,7 +111,8 @@ NativeKitBeforeNight, NativeWakeAtBed, NativeFactionShelter. All their required 
 | `cf3011e7` | 18 of 20 | No: below the bar (it fought from the pit's floor with a mob on the rim) |
 | `144ca4e5` | 19 of 20 | No longer: it met the bar, but live the pit was capped in 1 of 7 tries (its gate, below), so the lead ruled a fifth iteration |
 | `289b228a` | 20 of 20 | No: superseded before its gate by the ranged rule (its gate, 50943080959, cancelled after it had started) |
-| `b9d6a68c` | 20 of 20 | **Yes: the count that stands** (the ranged rule) |
+| `b9d6a68c` | 20 of 20 | No: the ranged rule, withdrawn by the lead and reverted (its gate, 50946374683, cancelled after it had started); finished before the withdrawal reached me |
+| `56d6f017` | 19 of 20 | **Yes: the count that stands** (the ranged rule reverted; a pit only on ground it sees, given up on a refused dig) |
 
 The branch changes after main ×10 only add conditions and fixes to the branch's own code. Main and the fixture are as
 they were, so main's 10 failures stand. `6d2209f1` adds ticks to the markers and the fixture's last line, log only, for
@@ -364,3 +365,51 @@ begun, and the run does what main does. That is not staged around; the ×20 belo
 | 18 | pass | 96 | 215 | 3775 | 0 |
 | 19 | pass | 96 | 218 | 3772 | 0 |
 | 20 | pass | 95 | 217 | 3775 | 0 |
+
+## The ranged rule withdrawn; ground it sees and a refused dig (the lead's ruling): `56d6f017`
+
+The lead withdrew the ranged rule. In the fixture, with a skeleton 14 off, the pit was begun and capped in 92 to 99
+ticks, 20 of 20. The live skeleton death (115671, the first gate) came of a pit left open after a refused dig, not of the
+range. b9d6a68c is reverted, and R = 12.6 stays.
+
+**Now:**
+- **Begun only on what it can see:** the block it stands on must be dirt of a kind a hand digs quickly and that gives
+  the cap's block. A player does not see the cells under that, so each is checked as it is laid open. Anything else
+  there, and the pit is given up at once, with a line naming the block.
+- **A refused dig in the pit gives it up at once,** with a line naming the runtime's reason. Then it does what main does.
+- **The refusal at 115671 was a dig of a cell already open:** dug, not yet dropped into, and dug again ("Nothing solid to
+  break"). No dig is now issued for an open cell: it waits to drop in, or steps off the pit's rim into it.
+
+### `56d6f017` ×20 (counted): 19 of 20 pass; the bar is met
+
+**Per pit:** 20 begun, 19 capped (95 to 98 ticks after beginning), 0 given up, 1 died in its pit. There were no "no pit,
+as before" lines and 0 spells.
+
+**Run 19 died in its pit, not capped,** 238 ticks after it began. At its cap step all three mobs were within 8, and a
+zombie was in the pit's top. The pit gave way to the fight, as its rule says, and it was killed two to three down.
+
+This is the open edge seen before, and R = 12.6 leaves it by design: a zombie 14 off at the start is about 14 − 96 ×
+0.1165 ≈ 2.8 off at the cap.
+
+| Run | Result | Pit | Hole-up ticks | Night-shelter ticks after (to the scene's end) | Spells |
+| --- | --- | --- | --- | --- | --- |
+| 1 | pass | capped at 97 | 216 | 3774 | 0 |
+| 2 | pass | capped at 96 | 295 | 3696 | 0 |
+| 3 | pass | capped at 97 | 296 | 3694 | 0 |
+| 4 | pass | capped at 98 | 294 | 3696 | 0 |
+| 5 | pass | capped at 96 | 295 | 3695 | 0 |
+| 6 | pass | capped at 95 | 216 | 3774 | 0 |
+| 7 | pass | capped at 96 | 295 | 3694 | 0 |
+| 8 | pass | capped at 97 | 216 | 3775 | 0 |
+| 9 | pass | capped at 97 | 297 | 3693 | 0 |
+| 10 | pass | capped at 96 | 295 | 3696 | 0 |
+| 11 | pass | capped at 97 | 296 | 3694 | 0 |
+| 12 | pass | capped at 96 | 295 | 3695 | 0 |
+| 13 | pass | capped at 95 | 294 | 3696 | 0 |
+| 14 | pass | capped at 96 | 295 | 3695 | 0 |
+| 15 | pass | capped at 96 | 295 | 3696 | 0 |
+| 16 | pass | capped at 96 | 216 | 3774 | 0 |
+| 17 | pass | capped at 98 | 217 | 3773 | 0 |
+| 18 | pass | capped at 98 | 217 | 3774 | 0 |
+| 19 | **fail** | not capped: died in its pit after 238 ticks, a zombie in its top | - | - | 0 |
+| 20 | pass | capped at 97 | 296 | 3694 | 0 |
