@@ -368,7 +368,8 @@
       "dev.kindred.fabric.NativeAskedTwiceGameTests",
       "dev.kindred.fabric.NativeOnceATickGameTests",
       "dev.kindred.fabric.NativeFightForDropProgressGameTests",
-      "dev.kindred.fabric.NativeCrystalSightGameTests"
+      "dev.kindred.fabric.NativeCrystalSightGameTests",
+      "dev.kindred.fabric.NativeCrystalCageGameTests"
     ]
   },
   "depends": {
