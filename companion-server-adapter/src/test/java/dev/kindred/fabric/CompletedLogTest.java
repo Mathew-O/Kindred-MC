@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -36,6 +37,18 @@ class CompletedLogTest {
     void theNinetyFourthCompletionAfterAMarkAtThirtyOneIsSeen() {
         var seen = watch(new CompletedLog(64), 31, 100);
         assertTrue(seen.contains("after 94"), "The 94th completion after the mark, as on Actions: seen " + seen.size() + " of 100");
+    }
+
+    @Test
+    void aStepLetGoIsNeverReadAsNothingItThrows() {
+        var log = new CompletedLog(4);
+        for (int i = 1; i <= 10; i++) log.add("step " + i);
+        var list = log.list();
+        assertEquals(10, list.size());
+        assertEquals("step 7", list.get(6));
+        assertEquals("step 10", list.get(9));
+        assertThrows(IllegalStateException.class, () -> list.get(5));
+        assertThrows(IllegalStateException.class, () -> list.stream().filter(label -> label.startsWith("Tunnel")).count());
     }
 
     @Test

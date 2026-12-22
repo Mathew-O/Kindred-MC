@@ -2249,7 +2249,8 @@ final class PortalRunCampaign {
 
     /** For fixtures (F-29b): whether a move elsewhere is under way, and whether it was begun early for a rescue. */
     /** Its last steps that completed, by label, oldest first, at most 64 (F-35n's fixture). */
-    private final CompletedLog completedForTest = new CompletedLog(64);
+    /** Test-only (F-22c150): indexed by a total that only grows; the last 4096 labels kept, far past any fixture's watch. */
+    private final CompletedLog completedForTest = new CompletedLog(4096);
 
     java.util.List<String> completedForTest() { return completedForTest.list(); }
 
