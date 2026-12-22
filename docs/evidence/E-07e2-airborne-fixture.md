@@ -87,3 +87,39 @@ Load and method as stated: two CPU hogs on four cores, the class alone, main `e1
   edge. In these runs the hoglin's first blow comes later, and the stagings do not reproduce that timing.
 
 Neither case reaches the bar. Both counts go to the lead, who rules (the criteria's last clause).
+
+## The lead's ruling (2026-12-22): the guard goes ahead on the argument, with a CI bar (criteria, before any branch run)
+
+The three stagings' 0-of-10 counts stand as recorded above, with the commit that held them (`a49eea7d`). No staging
+reached the bar, so it cannot apply. The no-jump guard (NETHER LAVA's) goes ahead on the argument from the three CI
+failures:
+- 13 of 13 strikes were criticals.
+- The player was airborne 0.5 from the edge.
+- The edge guards run only `isOnGround()`.
+- The guard only takes a jump away, when a hitter's toss reaches lava or a drop behind (heavy 3.6 ±90°, light 1.6
+  straight).
+
+The proof, in place of the fixture bar:
+- **(i) NETHER LAVA's predicate unit test:**
+  - heavy hitter, lava 3 behind: no jump;
+  - heavy hitter, lava 4 behind: jump;
+  - light hitter, lava 1 behind: no jump;
+  - light hitter, lava 2 behind: jump;
+  - a drop instead of lava: the same answers;
+  - solid ground all round: jump.
+- **(ii) Control gametest (mine): a critical jump on solid ground still happens.** The scene is (a)'s with no trench
+  (stone all round). It passes when the player strikes at least one blow off the ground while falling (a critical) and
+  wins the fight. Run ×40 on the guard's branch: 40 of 40.
+- **(iii) Staging (a) as a guard (mine):** ×20 on the guard's branch, at least 19 of 20. It must be won (the hoglin
+  dead), not merely survived, and never in lava.
+- **(iv) The CI bar (mine, with its reps workflow):**
+  - `NativeEdgeFightGameTests.aHoglinWithLavaAtThePlayersBackNeverThrowsItIn`, ×40 on GitHub runners: the branch with
+    0 failures.
+  - Main ×40 in the same workflow, for the record. At main's CI history (2 of 13), 0 of 40 happens by chance with
+    p≈0.0015.
+  - If main ×40 also shows 0 failures, the bar is still the branch at 0 of 40, and the record says the comparison had
+    no power.
+- **(v) NETHER LAVA's log marker** when the guard suppresses a jump, then one gate.
+
+Not built: the staged blow (a given toss), which would test an airborne re-check nobody is building. The first staging
+and (b) leave the class to save CI minutes; their counts stay above.
