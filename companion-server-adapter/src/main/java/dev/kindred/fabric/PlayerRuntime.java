@@ -3035,9 +3035,25 @@ final class PlayerRuntime {
                 || feetState.isOf(Blocks.LAVA) || feetState.isOf(Blocks.SWEET_BERRY_BUSH)
                 || feetState.isOf(Blocks.POWDER_SNOW) || world.getFluidState(feetPos).isIn(FluidTags.LAVA)
                 || player.isInLava() || drowning;
-        boolean onHazard = groundState.isOf(Blocks.MAGMA_BLOCK) || groundState.isOf(Blocks.CACTUS)
-                || groundState.isOf(Blocks.LAVA);
+        // Its floor is what it stands on (F-25c6l5): on a partial block (soul sand, a bottom slab) that is its feet's own cell,
+        // and the cell under it is not its floor. Before, lava under soul sand read as its floor: p11 303 Sol, 41,614 ticks.
+        boolean onPartial = SupportLevel.supportIsFeetCell(player.getY())
+                && SupportLevel.partialStand(feetState.getCollisionShape(world, feetPos).getMax(Direction.Axis.Y));
+        boolean onHazard = !onPartial && (groundState.isOf(Blocks.MAGMA_BLOCK) || groundState.isOf(Blocks.CACTUS) || groundState.isOf(Blocks.LAVA));
+        if (onPartial && groundState.isOf(Blocks.LAVA)) tellPartialOverLava(player, feetState);
         return inHazard || onHazard || burning && player.isOnFire();
+    }
+
+    /** When each player's F-25c6l5 line was last said, in server ticks: at most once a second. */
+    private static final java.util.Map<java.util.UUID, Integer> PARTIAL_TOLD = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static void tellPartialOverLava(ServerPlayerEntity player, net.minecraft.block.BlockState feet) {
+        int now = player.getServer().getTicks();
+        Integer last = PARTIAL_TOLD.get(player.getUuid());
+        if (last != null && now - last < 20) return;
+        PARTIAL_TOLD.put(player.getUuid(), now);
+        KindredMod.LOGGER.info("F-25c6l5: {} on {} at {}; lava below it not counted", player.getName().getString(), blockName(feet),
+                player.getBlockPos().toShortString());
     }
 
     /**
@@ -3050,6 +3066,14 @@ final class PlayerRuntime {
         if (!world.isChunkLoaded(targetFeet)) return "not loaded";
         if (!world.isInBuildLimit(targetFeet.up())) return "out of the build limit";
         if (!world.getWorldBorder().contains(targetFeet)) return "outside the border";
+        // A partial block in the cell (soul sand, a bottom slab) is stood on, its top the floor (F-25c6l5): room over that top.
+        var partial = world.getBlockState(targetFeet);
+        double partialTop = partial.getCollisionShape(world, targetFeet).getMax(Direction.Axis.Y);
+        if (SupportLevel.partialStand(partialTop) && world.getFluidState(targetFeet).isEmpty() && !partial.isOf(Blocks.MAGMA_BLOCK)
+                && !partial.isOf(Blocks.CACTUS) && !partial.isIn(BlockTags.FIRE)) {
+            var onTop = player.getBoundingBox().offset(net.minecraft.util.math.Vec3d.ofBottomCenter(targetFeet).add(0, partialTop, 0).subtract(player.getPos()));
+            return world.isSpaceEmpty(player, onTop) ? null : "no room on " + blockName(partial);
+        }
         var targetSupport = world.getBlockState(targetGround);
         if (!targetSupport.isSideSolidFullSquare(world, targetGround, Direction.UP)) return "floor " + blockName(targetSupport) + " not a full top";
         if (targetSupport.isOf(Blocks.MAGMA_BLOCK) || targetSupport.isOf(Blocks.CACTUS)) return "floor " + blockName(targetSupport);
