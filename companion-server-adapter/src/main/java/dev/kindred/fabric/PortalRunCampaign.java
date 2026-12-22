@@ -9994,6 +9994,9 @@ final class PortalRunCampaign {
         if (nearest == null) nearest = rememberedFoe(player);
         // Below six health threats() is empty by design; held from backing off, the one close behind it is still the fight.
         if (nearest == null && gainless) nearest = nearestHunterOnFoot(player, 4);
+        // Nor a magma cube past its reach held to (F-25c6w1): the hold's box takes in a big cube's body, its middle 5.5 off,
+        // and the counted Split fixture began two fights so (w1c13, w1c110).
+        if (nearest instanceof MagmaCubeEntity && player.squaredDistanceTo(nearest) > CUBE_REACH * CUBE_REACH) nearest = null;
         if (nearest == null) return Optional.empty();
         // A skeleton that steps behind cover is still out there: keep after it for a few seconds.
         foe = nearest.getUuid();
