@@ -251,6 +251,7 @@
       "dev.kindred.fabric.NativeArenaRestoreGameTests",
       "dev.kindred.fabric.NativeRanchGameTests",
       "dev.kindred.fabric.NativeEvalGameTests",
+      "dev.kindred.fabric.NativeEvalCapGameTests",
       "dev.kindred.fabric.ReplayGameTests",
       "dev.kindred.fabric.ReplayWakingGameTests",
       "dev.kindred.fabric.NativeSwimUpGameTests",

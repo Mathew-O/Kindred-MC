@@ -662,5 +662,34 @@ class StallTest(unittest.TestCase):
         self.assertIn('Seed 109: stop hung past Saving worlds, killed at 600 s, dumps in stall/ (M-06k4a).', score.markdown(s))
 
 
+
+class ActivityCapTest(unittest.TestCase):
+    """E-40c12a: the daily activity cap each run played under, one line in the summary."""
+
+    def test_01_set_by_the_scenario_with_the_store_read_back(self):
+        result = {'activityCapHours': 24, 'activityCap': 'set by the scenario', 'activityCapsStoredHours': {'Sol': 24.0, 'Echo': 24.0}}
+        self.assertEqual("24 h, set by the scenario (the eval's operator policy), stored Echo 24 h, Sol 24 h", score.activity_cap(result))
+
+    def test_02_not_set_is_the_default(self):
+        self.assertEqual('default 2 h, not set, not read back', score.activity_cap({'activityCapHours': None, 'activityCap': 'default 2 h, not set'}))
+
+    def test_03_an_older_record_says_it_did_not_record_one(self):
+        self.assertTrue(score.activity_cap({}).startswith('not recorded'))
+
+    def test_04_the_summary_prints_it(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / 'b' / '101'
+            folder.mkdir(parents=True)
+            players = {n: {'stages': {}, 'deaths': [], 'deathsNotListed': 0, 'stuck': [], 'tokens': 0} for n in ('Sol', 'Echo', 'Kindred')}
+            result = {'scenario': 'goal=dragon; ticks=288000; cap=24', 'kind': 'earned', 'build': 'x', 'seed': 101, 'ticks': 288000,
+                      'ticksRun': 288000, 'complete': True, 'policy': {}, 'players': players, 'activityCapHours': 24,
+                      'activityCap': "set by the scenario (the eval's operator policy)",
+                      'activityCapsStoredHours': {'Echo': 24.0, 'Kindred': 24.0, 'Sol': 24.0}}
+            (folder / 'eval-result.json').write_text(json.dumps(result), encoding='utf-8')
+            s = score.score(folder.parent, use_metrics=False)
+        self.assertIn("Daily activity cap: 24 h, set by the scenario (the eval's operator policy), stored Echo 24 h, Kindred 24 h, Sol 24 h.",
+                      score.markdown(s))
+
+
 if __name__ == '__main__':
     unittest.main()
