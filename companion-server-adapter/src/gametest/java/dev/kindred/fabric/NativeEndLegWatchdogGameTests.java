@@ -201,7 +201,7 @@ public final class NativeEndLegWatchdogGameTests implements FabricGameTest {
     }
 
     /** A sealed bedrock room, 5 by 3 by 5 inside, its inside's corner at {@code ix, FEET_Y, iz}; returns its middle's feet. */
-    private static BlockPos sealedRoom(TestContext context, ServerWorld nether, int ix, int iz) {
+    static BlockPos sealedRoom(TestContext context, ServerWorld nether, int ix, int iz) {
         BlockPos min = new BlockPos(ix - 1, FEET_Y - 1, iz - 1), max = new BlockPos(ix + 5, FEET_Y + 3, iz + 5);
         forced(context, nether, new BlockPos(ix + 2, FEET_Y, iz + 2), 8);
         FixtureGround.keep(context, nether, min, max);
