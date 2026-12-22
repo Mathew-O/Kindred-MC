@@ -2,7 +2,7 @@
 
 Date: 2026-12-22
 Agent / branch: Claude (CI SPEED), `claude/ci-speed-1222-e40-probe`, at the lead's word
-Status: the criterion written before the first run; no run yet
+Status: the newer build is slower, by the criterion; which train did it is being found
 
 ## Why
 - Ten seeds on GitHub's runners, both builds (e40c11r `97a9e8f`, run 51127114118; e40c12r `6927f5d`, run 51097414666). **The only two seeds that ran on the same CPU for both builds point opposite ways:** 707, 1,112 µs a thinking slice on the older and 309 on the newer; 8675309, 335 and 1,834. So what happens in a run moves this number more than the builds do.
@@ -21,3 +21,26 @@ Status: the criterion written before the first run; no run yet
 - **If it is:** where the time goes (which search, on which kind of ask) is brought to the lead before anything is changed.
 - **If it is not:** closed, and not asked again.
 - A run cut short is reported and that run made again whole. A short trial before the first run checks only that both builds start the world and go on; it is not counted.
+
+## Result (2026-12-22): slower
+| Pair | Older, µs a slice (refused for time) | Newer | Times as long |
+|---|---|---|---|
+| 1 | 297 (0.5%) | 1,078 (4.7%) | 3.6 |
+| 2 | 314 (0.9%) | 1,556 (6.2%) | 5.0 |
+| 3 | 355 (1.3%) | 1,206 (7.2%) | 3.4 |
+| Median | 314 | 1,206 | 3.8 |
+
+**Both parts of the criterion hold.** Every run went its whole 72,000 ticks, about 100,000 slices each.
+
+**Against a 50 ms tick,** three players together, over each ten game minutes (12,000 ticks) the console reports:
+- **Older:** 0.4 to 0.7 ms a tick. **Newer:** 0.6 to 4.2 ms, 8% of a tick at its worst.
+- **Ticks over 50 ms, all the server's work:** 42, 32 and 50 of some 72,000 a run on the older; 900, 1,970 and 1,011 on the newer.
+
+**Whether it grows:** not shown either way. Over the hour the newer build's cost fell in run 1 (1,171 to 382 µs), went up and down in run 2, and rose in run 3 (833 to 1,600).
+
+**Limits:** one world, one kind of start, a container of 4 cores, sprinting. Light work (git, small unit tests, reading GitHub) went on beside some of the runs, on both builds; the gap is far larger than what that moved.
+
+## Which train: how it is searched (written before its first run)
+- Seven trains lie between the two builds: 47, 48b, 49, 50, 51b, 52 and 53b (the newer build itself). The range is halved, train 50 first.
+- **Each step is one pair:** the older build and the train's build from the same kept world, 36,000 ticks each. In that stretch the older build stood at 406 µs or less in every window, and the newer at 833 or more.
+- **Read as:** slow at twice its pair's older build or more, not slow under 1.3 times, and anything between is run again as a new pair.
