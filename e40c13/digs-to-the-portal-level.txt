@@ -1,0 +1,6 @@
+  20261030 Echo, dug Y -14 to -49: IN after about 280 ticks; its ways in spent
+  303 Kindred, dug Y -33 to -52: IN after about 341 ticks
+  404 Kindred, dug Y -32 to -52: the run ended after about 57382 ticks; its ways in spent
+  606 Kindred, dug Y -28 to -50: IN after about 80 ticks
+  8675309 Kindred, dug Y -35 to -46: IN after about 54 ticks
+digs at the level 5; got in 4; ticks to get in: median 180.0, longest 341; not in: {'the run ended': 1}

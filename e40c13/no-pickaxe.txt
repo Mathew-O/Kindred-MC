@@ -1,0 +1,14 @@
+== run
+| Seed | Official stuck | No pickaxe, below ground | of it by hand | by player |
+| --- | --- | --- | --- | --- |
+| 101 | 75.9% | **64.2%** (462 min) | 17.8% | Kindred 151, Sol 151, Echo 160 |
+| 202 | 10.0% | **31.1%** (224 min) | 19.1% | Kindred 87, Sol 80, Echo 57 |
+| 20261030 | 47.0% | **33.0%** (238 min) | 11.2% | Kindred 11, Sol 149, Echo 78 |
+| 303 | 31.1% | **29.1%** (209 min) | 11.0% | Kindred 125, Sol 54, Echo 31 |
+| 31102026 | 15.2% | **51.8%** (373 min) | 8.1% | Kindred 112, Sol 112, Echo 149 |
+| 404 | 93.7% | **33.6%** (242 min) | 6.4% | Kindred 3, Sol 145, Echo 94 |
+| 505 | 126.3% | **18.2%** (131 min) | 1.1% | Kindred 131, Sol 0, Echo 0 |
+| 606 | 82.8% | **33.0%** (238 min) | 5.8% | Kindred 102, Sol 0, Echo 135 |
+| 707 | 18.0% | **27.1%** (195 min) | 10.2% | Kindred 47, Sol 88, Echo 60 |
+| 8675309 | 17.7% | **10.8%** (78 min) | 0.9% | Kindred 53, Sol 0, Echo 25 |
+all: 33.2%, by hand 9.2%; median 32.1%

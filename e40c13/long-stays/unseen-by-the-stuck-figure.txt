@@ -1,0 +1,14 @@
+   20261030 Kindred 102446 288000 155 min, official 0.0 | ['End: Fortress: waiting for a feasible step', 0.98]
+   303 Kindred 177893 288000 92 min, official 0.0 | ['Wood: Get out of the water: to dry ground', 0.99]
+   707 Echo 107732 288000 150 min, official 0.0 | ['End: Prepare: Get out of the water: to dry ground', 1.0]
+   8675309 Sol 78689 147850 58 min, official 0.0 | ["End: Fortress: fight back - Out of the hoglin's reach: wait it out", 0.98]
+   8675309 Sol 159305 186618 23 min, official 0.0 | ["End: Fortress: fight back - Out of the hoglin's reach: wait it out", 0.98]
+   8675309 Echo 59119 288000 191 min, official 0.0 | ['End: Fortress: Find a Nether fortress for blazes - Look round for a way on', 0.99]
+ls-11r.json 6 stays 668 min
+ls-r.json 0 stays 0 min
+   606 Sol 14885 288000 228 min, official 3.0 | ['Iron: Get out of the water: to dry ground', 0.97]
+   707 Kindred 35624 99050 53 min, official 0.0 | ['Done: Get out of the water: to dry ground', 0.99]
+   707 Kindred 100329 146162 38 min, official 0.0 | ['End: Prepare: Get out of the water: to dry ground', 0.96]
+   8675309 Kindred 9761 35675 22 min, official 0.0 | ['Wood: Get out of the water: to dry ground', 0.91]
+   8675309 Sol 50310 288000 198 min, official 0.0 | ['Iron: fight back - Fight creeper', 0.99]
+ls-13.json 5 stays 538 min

@@ -1,0 +1,131 @@
+    202 Sol 37397 before End armed armour 6 | at death: Iron: fight back - Fight zombie"; stance PRESS_ON, focus NONE, habits  | Fight zombie" in "Iron: fight back - Fight zombie"
+    202 Sol 181793 End: later armed armour 6 | at death: End: Nether: no progress here for a while - dig toward elsewhere: clea | dig toward elsewhere: clear -164, 106, -21" in "En
+    202 Echo 187962 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Back off from skeleton"; stance PRESS_ON, f | Climb to find another way: clear -92, -2, 29 by ha
+    202 Echo 273878 End: Prepare armed armour 6 | at death: End: Prepare: Get out of the water: to dry ground (tried elsewhere 1 t | Get out of the water: to dry ground" in "End: Prep
+    20261030 Kindred 99633 before End armed armour 0 | at death: Iron: fight back - Fight creeper"; stance PRESS_ON, focus NONE, habits | Run from creeper" in "Iron: fight back - Fight cre
+    20261030 Kindred 145064 End: later armed armour 0 | at death: End: Nether: fight back - Fight zombie"; stance PRESS_ON, focus NONE,  | Fight zombie" in "End: Nether: fight back - Fight 
+    20261030 Kindred 173882 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Back off from skeleton the way it came"; st | Back off from skeleton the way it came" in "End: P
+    20261030 Kindred 179798 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Back off from skeleton"; stance PRESS_ON, f | Back off from skeleton" in "End: Prepare: fight ba
+    20261030 Kindred 243324 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Take cover from skeleton"; stance PRESS_ON, | Climb toward the surface for food: clear 62, 70, 2
+    20261030 Kindred 244082 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Back off from zombie the way it came"; stan | Back off from zombie the way it came" in "End: Pre
+    20261030 Kindred 249694 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Fight zombie"; stance PRESS_ON, focus NONE, | Fight zombie" in "End: Prepare: fight back - Fight
+    20261030 Kindred 250693 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Back off from zombie the way it came"; stan | Back off from zombie" in "End: Prepare: fight back
+    20261030 Kindred 252054 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Run from creeper"; stance PRESS_ON, focus N | Run from creeper" in "End: Prepare: fight back - R
+    20261030 Kindred 255254 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Run from creeper"; stance PRESS_ON, focus N | Back off from creeper" in "End: Prepare: fight bac
+    20261030 Kindred 275289 End: later armed armour 0 | at death: End: Nether: fight back - Run from creeper"; stance PRESS_ON, focus NO | Run from creeper" in "End: Nether: fight back - Ru
+    20261030 Echo 110662 End: later armed armour 8 | at death: End: Nether: inventory full - Drop surplus cobbled deepslate"; stance  | Fight zombie" in "End: Nether: inventory full - Dr
+    20261030 Echo 113541 End: Prepare unarmed armour 0 | at death: End: Prepare: nothing to do before daylight - Wait for daylight"; stan | Wait for daylight" in "End: Prepare: nothing to do
+    20261030 Echo 116459 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Take cover from skeleton"; stance PRESS_ON, | Back off from zombie the way it came" in "End: Pre
+    20261030 Echo 117672 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Back off from zombie"; stance PRESS_ON, foc | Back off from zombie" in "End: Prepare: fight back
+    20261030 Echo 119033 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Fight skeleton"; stance PRESS_ON, focus NON | Hole up: back into the passage" in "End: Prepare: 
+    20261030 Echo 254464 End: Prepare armed armour 0 | at death: End: Prepare: waiting for a feasible step"; stance PRESS_ON, focus NON | native_goto" in "End: Prepare: waiting for a feasi
+    303 Sol 282557 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Fight zombie"; stance PRESS_ON, focus NONE, | Back off from drowned the way it came" in "End: Pr
+    31102026 Sol 23169 before End unarmed armour 0 | at death: Wood: fight back - Fight husk"; stance PRESS_ON, focus NONE, habits [] | Fight husk" in "Wood: fight back - Fight husk"; st
+    31102026 Echo 244181 End: Prepare unarmed armour 0 | at death: End: Prepare: no progress here for a while - dig toward elsewhere: adv | dig toward elsewhere: advance" in "End: Prepare: n
+    31102026 Echo 264966 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Run from creeper"; stance PRESS_ON, focus N | Run from creeper" in "End: Prepare: fight back - R
+    404 Kindred 91784 End: later armed armour 0 | at death: Interrupted: dig toward elsewhere: advance"; stance PRESS_ON, focus NO | native_goto" in "Interrupted: dig toward elsewhere
+    404 Kindred 192242 End: later armed armour 0 | at death: End: Nether: fight back - Take cover from skeleton"; stance PRESS_ON,  | Take cover from skeleton" in "End: Nether: fight b
+    404 Sol 216588 before End unarmed armour 6 | at death: Wood: fight back - Run from creeper (tried elsewhere 6 times)"; stance | Run from creeper" in "Wood: fight back - Run from 
+    404 Echo 76332 End: later armed armour 0 | at death: End: Nether: no progress here for a while - dig toward elsewhere: clea | dig toward elsewhere: clear 72, 66, -179" in "End:
+    404 Echo 105237 End: later armed armour 0 | at death: End: Nether: no progress here for a while - dig toward elsewhere: clea | dig toward elsewhere: clear 55, 70, -158" in "End:
+    404 Echo 123597 End: Prepare unarmed armour 0 | at death: End: Prepare: hurt and out of food - Land, then back to where it saw g | Land, then back to where it saw game" in "End: Pre
+    505 Sol 50069 before End armed armour 0 | at death: Iron: fight back - Take cover from skeleton"; stance PRESS_ON, focus N | Back off from skeleton" in "Iron: fight back - Tak
+    606 Kindred 222911 End: later armed armour 6 | at death: End: Nether: fight back - Fight spider (tried elsewhere 1 time)"; stan | Back off from spider the way it came" in "End: Net
+    606 Kindred 227783 End: later armed armour 6 | at death: End: Nether: stuck in a wall - Dig out of the wall at 256, 26, 2"; sta | Dig out of the wall at 256, 26, 2" in "End: Nether
+    606 Sol 174214 End: later armed armour 0 | at death: End: Nether: fight back - Run from creeper"; stance PRESS_ON, focus NO | Run from creeper" in "End: Nether: fight back - Ru
+    606 Echo 120657 End: later armed armour 0 | at death: End: Nether: fight back - Fight zombie"; stance PRESS_ON, focus NONE,  | Fight zombie" in "End: Nether: fight back - Fight 
+    606 Echo 131523 End: later armed armour 0 | at death: End: Nether: fight back - Fight cave_spider"; stance PRESS_ON, focus N | Fight cave_spider" in "End: Nether: fight back - F
+    606 Echo 227297 End: later armed armour 0 | at death: End: Nether: fight back - Fight spider"; stance PRESS_ON, focus NONE,  | Fight spider" in "End: Nether: fight back - Fight 
+    707 Kindred 12162 before End armed armour 0 | at death: Stone: fight back - Fight skeleton"; stance PRESS_ON, focus NONE, habi | Back off from skeleton the way it came" in "Stone:
+    707 Kindred 19032 before End unarmed armour 0 | at death: Wood: fight back - Fight spider"; stance PRESS_ON, focus NONE, habits  | Fight zombie" in "Wood: fight back - Fight spider"
+    707 Kindred 135761 before End armed armour 6 | at death: Wood: fight back - Take cover from skeleton"; stance PRESS_ON, focus N | Back off from skeleton" in "Wood: fight back - Tak
+    707 Kindred 168031 before End armed armour 6 | at death: Iron: fight back - Take cover from skeleton"; stance PRESS_ON, focus N | Back off from cave_spider" in "Iron: fight back - 
+    707 Kindred 196895 before End unarmed armour 0 | at death: Wood: fight back - Fight zombie"; stance PRESS_ON, focus NONE, habits  | Fight zombie" in "Wood: fight back - Fight zombie"
+    707 Sol 26049 before End armed armour 0 | at death: Wood: fight back - Back off from zombie"; stance PRESS_ON, focus NONE, | Back off from zombie the way it came" in "Wood: fi
+    707 Sol 108533 before End armed armour 6 | at death: Iron: fight back - Back off from skeleton"; stance PRESS_ON, focus NON | Climb toward the surface for food: back the way it
+    707 Sol 125289 before End armed armour 0 | at death: Iron: fight back - Fight zombie"; stance PRESS_ON, focus NONE, habits  | Fight zombie" in "Iron: fight back - Fight zombie"
+    707 Sol 168568 before End armed armour 0 | at death: Iron: fight back - Fight spider"; stance PRESS_ON, focus NONE, habits  | Fight spider" in "Iron: fight back - Fight spider"
+    707 Sol 173988 before End armed armour 0 | at death: Iron: fight back - Fight zombie"; stance PRESS_ON, focus NONE, habits  | Fight zombie" in "Iron: fight back - Fight zombie"
+    707 Sol 219219 before End armed armour 6 | at death: Stone: fight back - Back off from zombie"; stance PRESS_ON, focus NONE | Back off from zombie" in "Stone: fight back - Back
+    707 Echo 31730 before End armed armour 6 | at death: Iron: fight back - Back off from witch"; stance PRESS_ON, focus NONE,  | Back off from witch the way it came" in "Iron: fig
+    707 Echo 129921 before End armed armour 6 | at death: Wood: fight back - Fight zombie"; stance PRESS_ON, focus NONE, habits  | Fight zombie" in "Wood: fight back - Fight zombie"
+    707 Echo 251727 before End armed armour 6 | at death: Wood: inventory full - Drop surplus dirt"; stance PRESS_ON, focus NONE | Fight zombie" in "Wood: inventory full - Drop surp
+    8675309 Kindred 24240 before End armed armour 0 | at death: Iron: fight back - Run from creeper"; stance PRESS_ON, focus NONE, hab | Run from creeper" in "Iron: fight back - Run from 
+    8675309 Kindred 103833 End: later armed armour 0 | at death: End: Nether: no progress here for a while - try elsewhere, toward 37,  | try elsewhere, toward 37, 22, 59" in "End: Nether:
+    8675309 Kindred 172378 End: later armed armour 0 | at death: End: Nether: fight back - Back off from spider"; stance PRESS_ON, focu | Back off from spider" in "End: Nether: fight back 
+    8675309 Kindred 243270 End: later armed armour 0 | at death: End: Nether: hurt and out of food - Explore south for animals (tried e | Explore south for animals" in "End: Nether: hurt a
+    8675309 Sol 17252 before End armed armour 0 | at death: Iron: fight back - Run from creeper"; stance PRESS_ON, focus NONE, hab | Run from creeper" in "Iron: fight back - Run from 
+    8675309 Sol 99014 End: later armed armour 6 | at death: End: Nether: fight back - Fight zombie"; stance PRESS_ON, focus NONE,  | Fight zombie" in "End: Nether: fight back - Fight 
+    8675309 Sol 200423 End: later armed armour 0 | at death: End: Nether: no way on from here - Climb to find another way: step up" | Climb to find another way: step up" in "End: Nethe
+    8675309 Sol 227746 End: later armed armour 0 | at death: End: Nether: fight back - Back off from skeleton the way it came"; sta | Back off from skeleton the way it came" in "End: N
+    8675309 Sol 270916 End: later armed armour 0 | at death: End: Nether: fight back - Fight creeper"; stance PRESS_ON, focus NONE, | native_place" in "End: Nether: fight back - Fight 
+    8675309 Sol 284864 End: later armed armour 0 | at death: End: Nether: fight back - Back off from skeleton (tried elsewhere 1 ti | Back off from skeleton" in "End: Nether: fight bac
+    8675309 Echo 61487 End: Prepare armed armour 6 | at death: End: Prepare: no way on from here - Climb to find another way: step up | Climb to find another way: step up" in "End: Prepa
+    8675309 Echo 215682 End: later armed armour 0 | at death: End: Nether: Get out of the water: to dry ground"; stance PRESS_ON, fo | Get out of the water: to dry ground" in "End: Neth
+    8675309 Echo 280675 End: later armed armour 0 | at death: End: Nether: fight back - Take cover from skeleton"; stance PRESS_ON,  | Take cover from skeleton" in "End: Nether: fight b
+== run | Overworld deaths 65 | timeline against replays (armed by lines, sword in inventory): {(True, True): 71, (False, False): 17, 'no replay': 9, (True, False): 1}
+  before End    armed     41.3 player-hours  17 deaths (8 first, 9 repeat; 9 bare)  0.41 an hour
+  before End    unarmed    8.2 player-hours   4 deaths (2 first, 2 repeat; 3 bare)  0.49 an hour
+  End: Prepare  armed      9.7 player-hours   3 deaths (1 first, 2 repeat; 1 bare)  0.31 an hour
+  End: Prepare  unarmed   12.6 player-hours  17 deaths (0 first, 17 repeat; 17 bare)  1.35 an hour
+  End: later    armed     42.0 player-hours  24 deaths (2 first, 22 repeat; 19 bare)  0.57 an hour
+  End: later    unarmed    0.1 player-hours   0 deaths (0 first, 0 repeat; 0 bare)  0.00 an hour
+    101 Kindred 75369 before End armed armour 6 | at death: Iron: fight back - Fight zombie"; stance PRESS_ON, focus NONE, habits  | Fight zombie" in "Iron: fight back - Fight zombie"
+    101 Echo 20204 before End armed armour 0 | at death: Iron: fight back - Take cover from skeleton"; stance PRESS_ON, focus N | Back off from skeleton" in "Iron: fight back - Tak
+    101 Echo 272185 End: Prepare unarmed armour 6 | at death: End: Prepare: fight back - Back off from pillager the way it came (tri | Climb out to look for animals: back the way it cam
+    202 Kindred 260069 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Fight zombie"; stance PRESS_ON, focus NONE, | Back off from zombie the way it came" in "End: Pre
+    202 Sol 287572 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Fight skeleton"; stance PRESS_ON, focus NON | Back off from skeleton the way it came" in "End: P
+    202 Echo 12755 before End armed armour 0 | at death: Iron: outmatched - Hole up: back into the passage"; stance PRESS_ON, f | Hole up: back into the passage" in "Iron: outmatch
+    202 Echo 102308 before End armed armour 6 | at death: Wood: fight back - Fight spider (tried elsewhere 2 times)"; stance PRE | Fight spider" in "Wood: fight back - Fight spider 
+    20261030 Kindred 123092 before End armed armour 6 | at death: Iron: fight back - Fight creeper"; stance PRESS_ON, focus NONE, habits | Fight creeper" in "Iron: fight back - Fight creepe
+    20261030 Kindred 154096 before End armed armour 0 | at death: Iron: fight back - Back off from skeleton"; stance PRESS_ON, focus NON | Back off from skeleton the way it came" in "Iron: 
+    20261030 Kindred 168643 before End unarmed armour 0 | at death: Wood: hurt and out of food - Explore west for animals"; stance PRESS_O | Explore west for animals" in "Wood: hurt and out o
+    20261030 Kindred 178335 before End armed armour 0 | at death: Iron: hurt and out of food - Climb toward the surface for food: to the | Climb toward the surface for food: back the way it
+    20261030 Kindred 188029 before End armed armour 0 | at death: Iron: fight back - Fight zombie"; stance PRESS_ON, focus NONE, habits  | Back off from skeleton the way it came" in "Iron: 
+    20261030 Sol 83861 End: Prepare armed armour 6 | at death: End: Prepare: inventory full - Drop surplus raw copper"; stance PRESS_ | native_eat" in "End: Prepare: inventory full - Dro
+    20261030 Sol 279884 End: later armed armour 0 | at death: End: Nether: fight back - Run from creeper (tried elsewhere 2 times)"; | Run from creeper" in "End: Nether: fight back - Ru
+    20261030 Echo 152800 End: Prepare armed armour 0 | at death: End: Prepare: fight back - Run from creeper"; stance PRESS_ON, focus N | Back off from skeleton" in "End: Prepare: fight ba
+    20261030 Echo 228669 End: later armed armour 0 | at death: End: Nether: outmatched - Hole up: seal 46, 97, -10"; stance PRESS_ON, | Wait for daylight" in "End: Nether: outmatched - H
+    303 Sol 136169 End: later armed armour 0 | at death: Interrupted: Walk to the portal"; stance PRESS_ON, focus NONE, habits  | native_goto" in "Interrupted: Walk to the portal";
+    303 Sol 241774 End: Prepare armed armour 0 | at death: End: Prepare: fight back - Run from creeper (tried elsewhere 2 times)" | Run from creeper" in "End: Prepare: fight back - R
+    31102026 Kindred 221185 End: Prepare unarmed armour 0 | at death: End: Prepare: Get out of the water: open the way up at 12, 63, 150 by  | Get out of the water: open the way up at 12, 63, 1
+    31102026 Kindred 226240 End: Prepare unarmed armour 0 | at death: End: Prepare: Get out of the water: open the way up at 12, 63, 150 by  | Get out of the water: open the way up at 12, 63, 1
+    31102026 Kindred 232600 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Back off from husk"; stance PRESS_ON, focus | Back off from husk" in "End: Prepare: fight back -
+    31102026 Echo 276520 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Fight spider (tried elsewhere 2 times)"; st | Back off from spider the way it came" in "End: Pre
+    404 Kindred 70612 before End armed armour 6 | at death: Iron: Fill a bucket with water while it is close - Fill a bucket at -3 | Hole up: back into the passage" in "Iron: Fill a b
+    404 Kindred 141122 before End armed armour 6 | at death: Iron: Get out of the water: to dry ground"; stance PRESS_ON, focus NON | native_eat" in "Iron: Get out of the water: to dry
+    404 Sol 14886 before End armed armour 6 | at death: Iron: outmatched - Hole up: seal 54, 26, -107"; stance PRESS_ON, focus | native_lava_escape" in "Iron: outmatched - Hole up
+    505 Kindred 61207 before End armed armour 6 | at death: Iron: Get out of the water: to dry ground"; stance PRESS_ON, focus NON | Get out of the water: to dry ground" in "Iron: Get
+    505 Kindred 91592 End: Prepare armed armour 0 | at death: End: Prepare: fight back - Back off from zombie the way it came"; stan | Back off from zombie the way it came" in "End: Pre
+    505 Kindred 110632 End: Prepare armed armour 0 | at death: End: Prepare: fight back - Fight zombie"; stance PRESS_ON, focus NONE, | Fight zombie" in "End: Prepare: fight back - Fight
+    606 Echo 99413 End: Prepare armed armour 0 | at death: End: Prepare: outmatched - Hole up: back into the passage"; stance PRE | Hole up: back into the passage" in "End: Prepare: 
+    606 Echo 105401 End: Prepare armed armour 0 | at death: End: Prepare: fight back - Back off from spider"; stance PRESS_ON, foc | native_goto" in "End: Prepare: fight back - Back o
+    707 Kindred 3500 before End unarmed armour 0 | at death: Stone: heal before going on"; stance PRESS_ON, focus NONE, habits []) | Rest to heal" in "Stone: heal before going on"; st
+    707 Kindred 99212 before End armed armour 0 | at death: Done: Get out of the water: to dry ground"; stance PRESS_ON, focus NON | Get out of the water: to dry ground" in "Done: Get
+    707 Kindred 200326 End: Prepare armed armour 0 | at death: End: Prepare: fight back - Fight zombie"; stance PRESS_ON, focus NONE, | Fight zombie" in "End: Prepare: fight back - Fight
+    707 Sol 172601 End: later armed armour 0 | at death: End: Nether: fight back - Run from creeper (tried elsewhere 2 times)"; | Run from creeper" in "End: Nether: fight back - Ru
+    707 Sol 197742 End: Prepare armed armour 0 | at death: End: Prepare: fight back - Back off from zombie the way it came"; stan | Back off from zombie the way it came" in "End: Pre
+    707 Echo 20563 before End armed armour 6 | at death: Iron: fight back - Back off from zombie"; stance PRESS_ON, focus NONE, | Back off from skeleton" in "Iron: fight back - Bac
+    707 Echo 143706 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Back off from zombie the way it came (tried | Fight zombie" in "End: Prepare: fight back - Back 
+    707 Echo 155573 End: Prepare unarmed armour 0 | at death: End: Prepare: Get out of the water: to dry ground"; stance PRESS_ON, f | Get out of the water: to dry ground" in "End: Prep
+    8675309 Kindred 9905 before End armed armour 0 | at death: Iron: fight back - Back off from skeleton"; stance PRESS_ON, focus NON | Back off from skeleton" in "Iron: fight back - Bac
+    8675309 Kindred 35837 before End unarmed armour 0 | at death: Wood: hurt and out of food - Climb toward the surface for food: back t | Climb toward the surface for food: back the way it
+    8675309 Kindred 90555 before End armed armour 6 | at death: Iron: Cast the portal frame from lava and water - Cast: fill a bucket  | native_retreat" in "Iron: Cast the portal frame fr
+    8675309 Kindred 220676 End: Prepare armed armour 0 | at death: End: Prepare: Get out of the water: to dry ground"; stance PRESS_ON, f | Get out of the water: to dry ground" in "End: Prep
+    8675309 Kindred 222018 End: Prepare unarmed armour 0 | at death: End: Prepare: Get out of the water: to dry ground"; stance PRESS_ON, f | Get out of the water: to dry ground" in "End: Prep
+    8675309 Kindred 243322 End: Prepare armed armour 0 | at death: End: Prepare: fight back - Back off from pillager the way it came"; st | Back off from pillager" in "End: Prepare: fight ba
+    8675309 Kindred 248526 End: Prepare armed armour 0 | at death: End: Prepare: fight back - Fight zombie"; stance PRESS_ON, focus NONE, | Back off from zombie" in "End: Prepare: fight back
+    8675309 Kindred 261681 End: Prepare armed armour 0 | at death: End: Prepare: fight back - Back off from zombie"; stance PRESS_ON, foc | Back off from zombie" in "End: Prepare: fight back
+    8675309 Kindred 265350 End: Prepare unarmed armour 0 | at death: End: Prepare: fight back - Run from creeper"; stance PRESS_ON, focus N | Run from creeper" in "End: Prepare: fight back - R
+    8675309 Echo 9574 before End armed armour 0 | at death: Iron: fight back - Take cover from skeleton"; stance PRESS_ON, focus N | Back off from skeleton" in "Iron: fight back - Tak
+    8675309 Echo 61981 before End armed armour 6 | at death: Iron: fight back - Fight zombie"; stance PRESS_ON, focus NONE, habits  | Fight zombie" in "Iron: fight back - Fight zombie"
+    8675309 Echo 112167 before End armed armour 6 | at death: Iron: Get out of the water: to dry ground"; stance PRESS_ON, focus NON | Get out of the water: to dry ground" in "Iron: Get
+    8675309 Echo 239674 End: Prepare armed armour 6 | at death: Interrupted: try elsewhere, toward 64, 20, 38"; stance PRESS_ON, focus | native_goto" in "Interrupted: try elsewhere, towar
+    8675309 Echo 253996 End: Prepare unarmed armour 0 | at death: End: Prepare: Get out of the water: open the way up at 46, 48, 31 by h | Get out of the water: open the way up at 46, 48, 3
+== run | Overworld deaths 52 | timeline against replays (armed by lines, sword in inventory): {(True, True): 60, (True, False): 1, (False, False): 14, 'no replay': 2}
+  before End    armed     44.9 player-hours  19 deaths (10 first, 9 repeat; 8 bare)  0.42 an hour
+  before End    unarmed    7.6 player-hours   3 deaths (1 first, 2 repeat; 3 bare)  0.39 an hour
+  End: Prepare  armed     17.2 player-hours  14 deaths (1 first, 13 repeat; 12 bare)  0.82 an hour
+  End: Prepare  unarmed   14.6 player-hours  12 deaths (1 first, 11 repeat; 11 bare)  0.82 an hour
+  End: later    armed     31.8 player-hours   4 deaths (0 first, 4 repeat; 4 bare)  0.13 an hour
+  End: later    unarmed    0.1 player-hours   0 deaths (0 first, 0 repeat; 0 bare)  0.00 an hour

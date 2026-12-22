@@ -1,0 +1,82 @@
+| seed | player | kind | tick | <30k | time, sky | armour | in hand | weapon in inv | health at start | action at death | stage |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 101 | Echo | Skeleton | 20204 | yes | night, under cover | 0 | stone_sword | yes (stone_sword) | - | Back off from skeleton | Iron: fight back - Take cover from skeleton |
+| 101 | Kindred | Zombie | 75369 |  | day, under cover | 6 | stone_sword | yes (stone_sword) | 1.8 (fight zombie) | Fight zombie | Iron: fight back - Fight zombie |
+| 101 | Sol | tried to swim in lava | 87919 |  | day, under cover | 6 | stone_sword | yes (stone_sword) | 20.0 (fight magma_cube) | native_swap | End: Fortress: waiting for a feasible step |
+| 101 | Echo | Drowned | 272185 |  | day, under the sky | 6 | cobbled_deepslate | yes (bow) | - | Climb out to look for animals: back the way it came | End: Prepare: fight back - Back off from pillager the way it |
+| 202 | Echo | Skeleton | 12755 | yes | day, under cover | 0 | stone_sword | yes (stone_sword) | 11.0 (fight creeper) | Hole up: back into the passage | Iron: outmatched - Hole up: back into the passage |
+| 202 | Echo | Spider | 102308 |  | night, under cover | 6 | stone_sword | yes (stone_sword) | 3.2 (fight spider) | Fight spider | Wood: fight back - Fight spider (tried elsewhere 2 times) |
+| 202 | Kindred | tried to swim in lava to escape Hoglin | 227501 |  | day, under cover | 6 | iron_sword | yes (bow, iron_sword, stone_sword) | 0.1 (fight hoglin) | Fight hoglin | End: Fortress: fight back - Fight hoglin |
+| 202 | Kindred | Zombie | 260069 |  | day, under cover | 0 | gravel | no | 13.0 (fight zombie) | Back off from zombie the way it came | End: Prepare: fight back - Fight zombie |
+| 202 | Sol | Piglin | 266732 |  | day, under cover | 8 | iron_sword | yes (bow, iron_sword, stone_sword) | 0.4 (fight piglin) | Fight piglin | End: Fortress: fight back - Fight piglin |
+| 202 | Sol | Skeleton | 287572 |  | day, under cover | 0 | nothing | no | - | Back off from skeleton the way it came | End: Prepare: fight back - Fight skeleton |
+| 20261030 | Sol | Wolf | 83861 |  | day, under cover | 6 | mutton | yes (stone_sword) | - | native_eat | End: Prepare: inventory full - Drop surplus raw copper |
+| 20261030 | Echo | Enderman | 118020 |  | day, under cover | 6 | stone_sword | yes (stone_sword) | 6.5 (fight enderman) | Back off from enderman the way it came | End: Blaze rods: fight back - Back off from enderman the way |
+| 20261030 | Kindred | Creeper | 123092 |  | day, under cover | 6 | stone_sword | yes (stone_sword) | 11.0 (fight creeper) | Fight creeper | Iron: fight back - Fight creeper |
+| 20261030 | Echo | Zombie | 152800 |  | day, under cover | 0 | stone_sword | yes (stone_sword) | - | Back off from skeleton | End: Prepare: fight back - Run from creeper |
+| 20261030 | Kindred | Skeleton | 154096 |  | day, under cover | 0 | stone_sword | yes (stone_sword) | 8.0 (fight skeleton) | Back off from skeleton the way it came | Iron: fight back - Back off from skeleton |
+| 20261030 | Kindred | hit the ground too hard | 168643 |  | day, under the sky | 0 | dirt | no | - | Explore west for animals | Wood: hurt and out of food - Explore west for animals |
+| 20261030 | Kindred | Skeleton | 178335 |  | day, under cover | 0 | dirt | yes (stone_sword) | 9.0 (fight skeleton) | Climb toward the surface for food: back the way it came | Iron: hurt and out of food - Climb toward the surface for fo |
+| 20261030 | Kindred | Zombie | 188029 |  | night, under the sky | 0 | diorite | yes (stone_sword) | 7.9 (fight zombie) | Back off from skeleton the way it came | Iron: fight back - Fight zombie |
+| 20261030 | Echo | Skeleton | 228669 |  | night, under cover | 0 | stone_sword | yes (stone_sword) | 8.6 (fight skeleton) | Wait for daylight | End: Nether: outmatched - Hole up: seal 46, 97, -10 |
+| 20261030 | Sol | Creeper | 279884 |  | night, under cover | 0 | dirt | yes (stone_sword) | - | Run from creeper | End: Nether: fight back - Run from creeper (tried elsewhere  |
+| 303 | Echo | was burned to a crisp while fighting Ghast | 87094 |  | day, under cover | 6 | cobblestone | yes (crossbow, stone_sword) | - | Rest to heal | End: Blaze rods: heal before going on |
+| 303 | Sol | Piglin | 98538 |  | day, under cover | 6 | netherrack | yes (stone_sword) | - | native_place | End: Blaze rods: Back through the portal for food (tried els |
+| 303 | Kindred | tried to swim in lava | 102187 |  | day, under cover | 6 | stone_sword | yes (bow, stone_sword) | 20.0 (fight magma_cube) | native_lava_escape | End: Blaze rods: waiting for a feasible step (tried elsewher |
+| 303 | Sol | fell from a high place | 136169 |  | day, under cover | 0 | stone_sword | yes (stone_sword) | 20.0 (fight zombie) | native_goto | Interrupted: Walk to the portal |
+| 303 | Echo | was burned to a crisp while fighting Blaze | 168718 |  | day, under cover | 0 | dirt | ? | - | native_wait | End: Blaze rods: Out of the blaze's sight: a moment (tried e |
+| 303 | Sol | Piglin | 177347 |  | day, under cover | 0 | stone_sword | yes (stone_sword) | 17.5 (fight piglin) | Back off from piglin the way it came | End: Blaze rods: fight back - Back off from piglin the way i |
+| 303 | Sol | burned to death | 218692 |  | day, under cover | 0 | iron_sword | yes (bow, iron_sword, stone_sword) | 16.2 (fight enderman) | native_goto | End: Blaze rods: waiting for a feasible step |
+| 303 | Echo | Piglin | 220164 |  | day, under cover | 0 | diorite | yes (stone_sword) | - | native_place | End: Blaze rods: fight back - Back off from piglin the way i |
+| 303 | Sol | Creeper | 241774 |  | day, under cover | 0 | stone_pickaxe | yes (stone_sword) | - | Run from creeper | End: Prepare: fight back - Run from creeper (tried elsewhere |
+| 303 | Echo | Blaze | 281960 |  | day, under cover | 2 | cobblestone | yes (golden_sword, stone_sword) | - | native_wait | End: Blaze rods: Rest behind cover from blaze (tried elsewhe |
+| 303 | Sol | Blaze | 284918 |  | day, under cover | 0 | stone_sword | yes (bow, iron_sword, stone_sword) | 7.5 (fight blaze) | Withdraw out of the blaze's sight | End: Blaze rods: fight back - Fight blaze |
+| 31102026 | Sol | tried to swim in lava to escape Ghast | 124372 |  | day, under cover | 6 | cobblestone | yes (stone_sword) | - | native_lava_escape | End: Fortress: waiting for a feasible step (tried elsewhere  |
+| 31102026 | Kindred | tried to swim in lava | 168612 |  | day, under cover | 6 | shroomlight | yes (iron_sword, stone_sword) | - | native_lava_escape | End: Blaze rods: waiting for a feasible step |
+| 31102026 | Kindred | drowned | 221185 |  | day, under cover | 0 | bone | no | - | Get out of the water: open the way up at 12, 63, 150 by hand | End: Prepare: Get out of the water: open the way up at 12, 6 |
+| 31102026 | Kindred | drowned | 226240 |  | day, under cover | 0 | sand | no | - | Get out of the water: open the way up at 12, 63, 150 by hand | End: Prepare: Get out of the water: open the way up at 12, 6 |
+| 31102026 | Kindred | Husk | 232600 |  | night, under cover | 0 | nothing | no | - | Back off from husk | End: Prepare: fight back - Back off from husk |
+| 31102026 | Echo | Spider | 276520 |  | day, under the sky | 0 | sand | no | - | Back off from spider the way it came | End: Prepare: fight back - Fight spider (tried elsewhere 2 t |
+| 404 | Sol | burned to death | 14886 | yes | night, under cover | 6 | iron_sword | yes (iron_sword, stone_sword) | 20.0 (fight creeper) | native_lava_escape | Iron: outmatched - Hole up: seal 54, 26, -107 |
+| 404 | Kindred | Witch using magic | 70612 |  | night, under cover | 6 | bucket | yes (bow, stone_sword) | 8.0 (fight zombie) | Hole up: back into the passage | Iron: Fill a bucket with water while it is close - Fill a bu |
+| 404 | Echo | discovered the floor was lava | 82502 |  | day, under cover | 6 | netherrack | yes (stone_sword) | 0.0 (fight magma_cube) | Fight magma_cube | End: Fortress: fight back - Fight magma_cube |
+| 404 | Kindred | Skeleton | 141122 |  | night, under cover | 6 | rotten_flesh | yes (stone_sword) | 2.0 (fight skeleton) | native_eat | Iron: Get out of the water: to dry ground |
+| 505 | Kindred | Skeleton | 61207 |  | night, under cover | 6 | stone_pickaxe | yes (stone_sword) | - | Get out of the water: to dry ground | Iron: Get out of the water: to dry ground |
+| 505 | Sol | Hoglin | 75754 |  | day, under cover | 6 | stone_sword | yes (stone_sword) | 1.8 (fight hoglin) | Fight hoglin | End: Fortress: fight back - Fight hoglin |
+| 505 | Kindred | Zombie | 91592 |  | night, under cover | 0 | stone_sword | yes (bow, stone_sword) | 7.0 (fight zombie) | Back off from zombie the way it came | End: Prepare: fight back - Back off from zombie the way it c |
+| 505 | Kindred | Zombie | 110632 |  | night, under cover | 0 | stone_sword | yes (stone_sword) | 8.5 (fight zombie) | Fight zombie | End: Prepare: fight back - Fight zombie |
+| 606 | Echo | burned to death | 89138 |  | day, under cover | 6 | iron_sword | yes (bow, iron_sword, stone_sword) | 9.4 (fight magma_cube) | native_goto | End: Fortress: waiting for a feasible step |
+| 606 | Echo | Creeper | 99413 |  | night, under cover | 0 | nothing | yes (stone_sword) | - | Hole up: back into the passage | End: Prepare: outmatched - Hole up: back into the passage |
+| 606 | Echo | Spider | 105401 |  | night, under cover | 0 | stone_sword | yes (stone_sword) | 11.0 (fight zombie) | native_goto | End: Prepare: fight back - Back off from spider |
+| 606 | Kindred | burned to death | 137640 |  | day, under cover | 8 | nothing | yes (iron_sword, stone_sword) | 20.0 (fight enderman) | native_wait | End: Fortress: heal before going on (tried elsewhere 10 time |
+| 707 | Kindred | Polar Bear | 3500 | yes | day, under the sky | 0 | crafting_table | no | - | Rest to heal | Stone: heal before going on |
+| 707 | Echo | Zombie | 20563 | yes | night, under cover | 6 | iron_sword | yes (iron_sword, stone_sword) | 16.0 (fight skeleton) | Back off from skeleton | Iron: fight back - Back off from zombie |
+| 707 | Sol | tried to swim in lava to escape Magma Cube | 54329 |  | day, under cover | 6 | stone_sword | yes (stone_sword) | 17.7 (fight magma_cube) | native_goto | End: Fortress: waiting for a feasible step |
+| 707 | Kindred | Skeleton | 99212 |  | day, under cover | 0 | dirt | yes (stone_sword) | - | Get out of the water: to dry ground | Done: Get out of the water: to dry ground |
+| 707 | Echo | burned to death | 117372 |  | day, under cover | 6 | nothing | yes (iron_sword, stone_sword) | - | native_goto | End: Fortress: waiting for a feasible step (tried elsewhere  |
+| 707 | Echo | Zombie | 143706 |  | day, under cover | 0 | dirt | no | 3.0 (fight zombie) | Fight zombie | End: Prepare: fight back - Back off from zombie the way it c |
+| 707 | Echo | Zombie | 155573 |  | day, under cover | 0 | dirt | no | - | Get out of the water: to dry ground | End: Prepare: Get out of the water: to dry ground |
+| 707 | Sol | Creeper | 172601 |  | day, under the sky | 0 | cobblestone | yes (bow, stone_sword) | - | Run from creeper | End: Nether: fight back - Run from creeper (tried elsewhere  |
+| 707 | Kindred | Piglin | 173636 |  | day, under cover | 6 | stone_sword | yes (stone_sword) | 8.1 (fight piglin) | Back off from piglin the way it came | End: Fortress: fight back - Back off from piglin the way it  |
+| 707 | Sol | Zombie | 197742 |  | day, under cover | 0 | stone_sword | yes (bow, stone_sword) | 10.0 (fight zombie) | Back off from zombie the way it came | End: Prepare: fight back - Back off from zombie the way it c |
+| 707 | Kindred | Zombie | 200326 |  | day, under cover | 0 | stone_sword | yes (stone_sword) | 13.5 (fight zombie) | Fight zombie | End: Prepare: fight back - Fight zombie |
+| 707 | Echo | Piglin | 206247 |  | day, under cover | 0 | stone_sword | yes (stone_sword) | 12.1 (fight piglin) | Back off from piglin the way it came | End: Fortress: fight back - Back off from piglin the way it  |
+| 707 | Kindred | tried to swim in lava | 244914 |  | day, under cover | 0 | stone_pickaxe | yes (stone_sword) | - | native_lava_escape | End: Fortress: waiting for a feasible step |
+| 8675309 | Echo | Skeleton | 9574 | yes | day, under cover | 0 | dirt | yes (stone_sword) | 20.0 (fight zombie) | Back off from skeleton | Iron: fight back - Take cover from skeleton |
+| 8675309 | Kindred | Skeleton | 9905 | yes | day, under cover | 0 | dirt | yes (iron_sword, stone_sword) | 4.0 (fight skeleton) | Back off from skeleton | Iron: fight back - Back off from skeleton |
+| 8675309 | Kindred | Skeleton | 35837 |  | day, under cover | 0 | oak_log | no | 14.5 (fight zombie) | Climb toward the surface for food: back the way it came | Wood: hurt and out of food - Climb toward the surface for fo |
+| 8675309 | Echo | Skeleton | 61981 |  | night, under cover | 6 | iron_sword | yes (bow, iron_sword, stone_sword) | 3.4 (fight zombie) | Fight zombie | Iron: fight back - Fight zombie |
+| 8675309 | Kindred | tried to swim in lava | 90555 |  | night, under cover | 6 | water_bucket | yes (bow, stone_sword) | - | native_retreat | Iron: Cast the portal frame from lava and water - Cast: fill |
+| 8675309 | Echo | discovered the floor was lava | 112167 |  | night, under cover | 6 | iron_pickaxe | yes (stone_sword) | - | Get out of the water: to dry ground | Iron: Get out of the water: to dry ground |
+| 8675309 | Kindred | Piglin | 203313 |  | day, under cover | 6 | nothing | yes (bow, stone_sword) | 18.0 (fight piglin) | Back off from piglin the way it came | End: Fortress: fight back - Back off from piglin the way it  |
+| 8675309 | Kindred | discovered the floor was lava | 220676 |  | day, under cover | 0 | stone_pickaxe | yes (stone_sword) | - | Get out of the water: to dry ground | End: Prepare: Get out of the water: to dry ground |
+| 8675309 | Kindred | discovered the floor was lava | 222018 |  | day, under cover | 0 | stick | no | - | Get out of the water: to dry ground | End: Prepare: Get out of the water: to dry ground |
+| 8675309 | Echo | Spider | 239674 |  | night, under cover | 6 | granite | ? | - | native_goto | Interrupted: try elsewhere, toward 64, 20, 38 |
+| 8675309 | Kindred | Pillager | 243322 |  | day, under the sky | 0 | granite | yes (stone_sword) | - | Back off from pillager | End: Prepare: fight back - Back off from pillager the way it |
+| 8675309 | Kindred | Skeleton | 248526 |  | day, under cover | 0 | stone_sword | yes (stone_sword) | 15.0 (fight zombie) | Back off from zombie | End: Prepare: fight back - Fight zombie |
+| 8675309 | Echo | drowned | 253996 |  | night, under cover | 0 | nothing | no | - | Get out of the water: open the way up at 46, 48, 31 by hand | End: Prepare: Get out of the water: open the way up at 46, 4 |
+| 8675309 | Kindred | Zombie | 261681 |  | night, under cover | 0 | stone_sword | yes (stone_sword) | 5.5 (fight zombie) | Back off from zombie | End: Prepare: fight back - Back off from zombie |
+| 8675309 | Kindred | Creeper | 265350 |  | day, under cover | 0 | nothing | no | - | Run from creeper | End: Prepare: fight back - Run from creeper |
+
+per seed: {'101': 4, '202': 6, '20261030': 10, '303': 11, '31102026': 6, '404': 4, '505': 4, '606': 4, '707': 13, '8675309': 15}
+night+sky: 1 | armour 0: 45 | no weapon in inventory: 14 | fight begun at health <=6: 11 | first 30k: 7 | Nether stage: 28

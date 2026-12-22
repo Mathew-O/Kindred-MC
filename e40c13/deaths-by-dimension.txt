@@ -1,0 +1,18 @@
+   no replay: 303 Echo 168718 Echo was burned to a crisp while fightin -> the_nether
+   no replay: 8675309 Echo 239674 Echo was slain by Spider -> overworld
+== run
+   101 {'overworld': 3, 'the_nether': 1} 1
+   202 {'overworld': 4, 'the_nether': 2} 2
+   20261030 {'overworld': 9, 'the_nether': 1} 2
+   303 {'the_nether': 9, 'overworld': 2} 9
+   31102026 {'the_nether': 2, 'overworld': 4} 2
+   404 {'overworld': 3, 'the_nether': 1} 1
+   505 {'overworld': 3, 'the_nether': 1} 1
+   606 {'the_nether': 2, 'overworld': 2} 2
+   707 {'overworld': 8, 'the_nether': 5} 6
+   8675309 {'overworld': 14, 'the_nether': 1} 1
+  deaths {'overworld': 52, 'the_nether': 25} visits 27 Nether player-hours at most 4.93 | Overworld deaths per player-hour 1.21, Nether 5.1
+  armour {('overworld', '0'): 38, ('overworld', 'some'): 14, ('the_nether', 'some'): 18, ('the_nether', '0'): 7}
+  first/repeat {('overworld', 'first'): 13, ('the_nether', 'first'): 14, ('overworld', 'repeat'): 39, ('the_nether', 'repeat'): 11}
+   overworld [('Skeleton', 14), ('Zombie', 12), ('Creeper', 6), ('Spider', 4), ('lava', 4), ('fall', 2), ('Kindred drowned', 2), ('Drowned', 1), ('Sol was slain by Wolf', 1), ('Kindred was slain by Husk', 1), ('fire', 1), ('Kindred was killed by Witch us', 1), ('Kindred was slain by Polar Bea', 1), ('Pillager', 1), ('Echo drowned', 1)]
+   the_nether [('lava', 8), ('Piglin', 7), ('fire', 6), ('Enderman', 1), ('Echo was fireballed by Blaze', 1), ('Sol was fireballed by Blaze', 1), ('Hoglin', 1)]

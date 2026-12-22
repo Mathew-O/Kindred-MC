@@ -1,0 +1,8 @@
+== run | Overworld deaths 20 | timeline against replays (armed by lines, sword in inventory): {(True, True): 71, (False, False): 17, 'no replay': 9, (True, False): 1}
+  died in the 20 game minutes before            11.4 player-hours  16 deaths  1.41 an hour  {'bare unarmed': 16}
+  had not                                       10.9 player-hours   4 deaths  0.37 an hour  {'armour armed': 2, 'bare armed': 1, 'bare unarmed': 1}
+  End: Prepare in all                           22.2 player-hours  20 deaths
+== run | Overworld deaths 26 | timeline against replays (armed by lines, sword in inventory): {(True, True): 60, (True, False): 1, (False, False): 14, 'no replay': 2}
+  died in the 20 game minutes before            14.8 player-hours  15 deaths  1.01 an hour  {'bare unarmed': 7, 'bare armed': 8}
+  had not                                       17.0 player-hours  11 deaths  0.65 an hour  {'armour unarmed': 1, 'bare unarmed': 4, 'armour armed': 2, 'bare armed': 4}
+  End: Prepare in all                           31.8 player-hours  26 deaths

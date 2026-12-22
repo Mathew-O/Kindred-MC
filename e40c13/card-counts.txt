@@ -1,0 +1,72 @@
+== e40c12r/run
+  Nether deaths                                        33
+  Nether deaths by a piglin (#830, not in e40c13)      8
+  Overworld deaths                                     65
+  blaze rods, players                                  0
+  crossings after a death                              25
+  crossings before any death                           16
+  deaths                                               98
+  deaths by falling (#824)                             9
+  digs refused for liquid (#829)                       22
+  fights                                               769
+  fights begun at 6 or less                            52
+  goal lines back to the fortress (#825)               38
+  later Nether deaths                                  19
+    of them with no armour                             17
+    of them with no shield (#819)                      15
+    of them with no sword or axe (#814)                27
+  seeds that saw a fortress                            4
+  markers:
+    #814 F-25c4ee                         0  NOT TRIED LIVE
+    #819 F-25c6k7 (gives a kit up)        0  NOT TRIED LIVE
+    #824 F-25c6n5c                        0  NOT TRIED LIVE
+    #825 F-25c6n6                         0  NOT TRIED LIVE
+    #829 F-25c6k4 chosen                  0  NOT TRIED LIVE
+    #829 F-25c6k4 ended                   0  NOT TRIED LIVE
+    #800 F-22c135k1                       0  NOT TRIED LIVE
+  liquid by seed {'8675309': 22}
+  fall: 20261030 Echo 117672 Echo hit the ground too hard Overworld
+  fall: 20261030 Kindred 255254 Kindred hit the ground too hard while trying to escape Zombi Overworld
+  fall: 303 Echo 127156 Echo was doomed to fall Nether
+  fall: 303 Echo 156279 Echo fell from a high place Nether
+  fall: 303 Kindred 209213 Kindred was doomed to fall Nether
+  fall: 404 Echo 123597 Echo fell from a high place Overworld
+  fall: 606 Echo 227297 Echo was doomed to fall by Spider Overworld
+  fall: 8675309 Sol 200423 Sol was doomed to fall by Skeleton Overworld
+  fall: 8675309 Kindred 243270 Kindred fell from a high place Overworld
+== e40c13/run
+  Nether deaths                                        25
+  Nether deaths by a piglin (#830, not in e40c13)      7
+  Overworld deaths                                     52
+  blaze rods, players                                  2
+  crossings after a death                              12
+  crossings before any death                           15
+  deaths                                               77
+  deaths by falling (#824)                             4
+  digs refused for liquid (#829)                       14
+  fights                                               1699
+  fights begun at 6 or less                            42
+  goal lines back to the fortress (#825)               4
+  later Nether deaths                                  11
+    of them with no armour                             7
+    of them with no shield (#819)                      6
+    of them with no sword or axe (#814)                16
+  seeds that saw a fortress                            3
+  markers:
+    #814 F-25c4ee                       107  {'101': 17, '31102026': 40, '707': 28, '8675309': 22}
+    #819 F-25c6k7 (gives a kit up)       74  {'101': 6, '202': 3, '20261030': 8, '303': 17, '31102026': 6, '404': 4, '505': 6, '606': 4, '707': 16, '8675309': 4}
+    #824 F-25c6n5c                        4  {'31102026': 1, '404': 3}
+    #825 F-25c6n6                      2093  {'303': 1709, '31102026': 384}
+    #829 F-25c6k4 chosen                 13  {'505': 1, '606': 12}
+    #829 F-25c6k4 ended                   0  NOT TRIED LIVE
+    #800 F-22c135k1                       0  NOT TRIED LIVE
+      e.g. #819 F-25c6k7 (gives a kit up) | 101 [21:32:24] [Server thread/INFO]: Sol: its iron chestplate's iron has stalled; goes on without, for the Nether trip: an iron chestplate (F-25c6k7)
+      e.g. #814 F-25c4ee | 101 [21:49:18] [Server thread/INFO]: F-25c4ee: Echo enters the unarmed hold's defend at 20.0 health, held 197 ticks more
+      e.g. #825 F-25c6n6 | 303 [21:29:42] [Server thread/INFO]: Echo searches on along the fortress: its first brick 38 off, one it knows at 85, 72, -112 (F-25c6n6)
+      e.g. #824 F-25c6n5c | 31102026 [20:53:04] [Server thread/INFO]: Kindred F-25c6n5c: kept the crouch at an open edge as its bridge stopped, at 46, 49, -214
+      e.g. #829 F-25c6k4 chosen | 505 [21:58:55] [Server thread/INFO]: Kindred dry start for its dig down to the portal: chosen -62, 74, 12, 32.2 across and 96 over the portal at -78, -22, -16, from -71, 62, -7 in the water (F-25c6k4)
+  liquid by seed {'202': 1, '303': 1, '404': 2, '505': 7, '606': 2, '8675309': 1}
+  fall: 20261030 Kindred 168643 Kindred hit the ground too hard Overworld
+  fall: 303 Sol 136169 Sol fell from a high place Overworld
+  fall: 8675309 Kindred 35837 Kindred was doomed to fall by Skeleton Overworld
+  fall: 8675309 Kindred 261681 Kindred was doomed to fall by Zombie Overworld

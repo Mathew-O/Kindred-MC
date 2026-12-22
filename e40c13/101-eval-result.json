@@ -1,0 +1,70 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 101,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 13.997,
+  "items": {"windows": 14409, "gained": 8840, "paid": 8840, "lapsed": 540, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 72.4, "snapshotMicrosMax": 3145.2, "tagMicrosMean": 81.6, "tagMicrosMax": 627.0, "bySource": {"container.take:furnace": 70, "pickup:class_1428.method_6007": 1, "pickup:class_2248.method_36993": 6925, "pickup:class_3222.method_7329": 1528, "pickup:class_52.method_331": 152, "screen:class_1707": 23, "screen:class_1714": 91, "screen:class_1723": 545, "use:item": 45}, "dropsByOrigin": {"class_1308.method_6099": 1, "class_1428.method_6007": 377, "class_1540.method_5773": 2, "class_2248.method_36993": 7199, "class_3222.method_7329": 218, "class_3962.method_26374": 2, "class_4215.method_43392": 2, "class_52.method_331": 328}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 12.08, "tickMsWorst": 1188.17, "tickMsWorstAt": 85994, "ticksOver50ms": 1300, "ticksOver200ms": 13, "heapMbMax": 1094, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 660, "stone_tools": 1360, "iron_ingot": 26700, "iron_pickaxe": 58500},
+      "deaths": [
+        {"tick": 75207, "cause": "Kindred was slain by Zombie", "x": -336, "y": -26, "z": -118, "light": 0, "timeOfDay": 3369, "dimension": "minecraft:overworld", "hunger": 8, "underSky": false, "stage": "Iron: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 137840, "x": -287, "y": 80, "z": -212, "attempt": 1}, {"tick": 276460, "x": -291, "y": 0, "z": -200, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 56784,
+      "chunkLoads": 9900,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 5900, "stone_tools": 6660, "iron_ingot": 12580, "iron_pickaxe": 46920, "diamond": 61460, "obsidian": 58917, "portal_lit": 76255, "nether_entered": 86080},
+      "deaths": [
+        {"tick": 87757, "cause": "Sol tried to swim in lava", "x": -42, "y": 63, "z": -103, "light": 15, "timeOfDay": 15919, "dimension": "minecraft:the_nether", "hunger": 16, "underSky": false, "stage": "End: Fortress: waiting for a feasible step", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 128720, "x": -442, "y": 28, "z": -349, "attempt": 1}, {"tick": 135920, "x": -442, "y": 28, "z": -349, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 143717,
+      "chunkLoads": 6948,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 54,
+      "bridgeSeconds": 18.9
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1620, "stone_tools": 2940, "iron_ingot": 16760, "iron_pickaxe": 65600},
+      "deaths": [
+        {"tick": 20042, "cause": "Echo was shot by Skeleton", "x": -351, "y": 23, "z": -153, "light": 1, "timeOfDay": 20204, "dimension": "minecraft:overworld", "hunger": 15, "underSky": false, "stage": "Iron: fight back - Take cover from skeleton", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 272023, "cause": "Echo was impaled by Drowned", "x": -207, "y": 62, "z": -552, "light": 14, "timeOfDay": 8117, "dimension": "minecraft:overworld", "hunger": 10, "underSky": true, "stage": "End: Prepare: fight back - Back off from pillager the way it came (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 109300, "x": -512, "y": -44, "z": -275, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 9592,
+      "chunkMinutes": 69350.4,
+      "bridgeBlocks": 1,
+      "bridgeSeconds": 0.6
+    }
+  }
+}
