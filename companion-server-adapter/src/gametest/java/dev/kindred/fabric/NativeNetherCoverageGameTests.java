@@ -232,6 +232,87 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
         return false;
     }
 
+    // ---------------------------------------------------------------- FOOD
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherCoverageFood", tickLimit = FOOD_WATCH + 4800)
+    public void withTooLittleFoodForTheWayHomeAndAMealItTurnsBackToItsPortal(TestContext context) {
+        String name = "Hungerer";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, FOOD_WATCH + 4700);
+        BlockPos[] portal = new BlockPos[1];
+        long[] staged = {-1};
+        double[] atTurn = {-1}, worst = {0}, nearest = {Double.MAX_VALUE};
+        Integer[] turnedAt = {null};
+        boolean[] logged = {false};
+        var turns = Turns.watch(context, name, "food");
+        crossed(context, f, name, (stand) -> {
+            // Its ground: open netherrack round the portal it comes out by.
+            portal[0] = stand;
+            openGround(context, context.getWorld().getServer().getWorld(World.NETHER), stand);
+        }, (stand) -> {
+            var player = f.player();
+            var nether = player.getServerWorld();
+            // STAGED: its food two bread.
+            var inventory = player.getInventory();
+            for (int slot = 0; slot < inventory.size(); slot++) {
+                if (inventory.getStack(slot).contains(net.minecraft.component.DataComponentTypes.FOOD)) inventory.setStack(slot, ItemStack.EMPTY);
+            }
+            inventory.insertStack(new ItemStack(Items.BREAD, 2));
+            Box scene = new Box(stand.getX() - OPEN - 4, stand.getY() - 4, stand.getZ() - OPEN - 4, stand.getX() + OPEN + 4, stand.getY() + OPEN_HIGH + 4, stand.getZ() + OPEN + 4);
+            context.runAtEveryTick(() -> {
+                var pl = f.player();
+                if (pl == null) return;
+                double off = Math.hypot(pl.getX() - (portal[0].getX() + 0.5), pl.getZ() - (portal[0].getZ() + 0.5));
+                // STAGED: at its distance out, one bread taken away, as one eaten would be.
+                if (staged[0] < 0 && off >= FOOD_OUT) {
+                    var inv = pl.getInventory();
+                    for (int slot = 0; slot < inv.size(); slot++) {
+                        if (inv.getStack(slot).isOf(Items.BREAD)) { inv.getStack(slot).decrement(1); break; }
+                    }
+                    staged[0] = context.getTick();
+                }
+                if (turnedAt[0] == null && turns.first() != null) {
+                    turnedAt[0] = turns.first();
+                    atTurn[0] = off;
+                }
+                if (turnedAt[0] != null) {
+                    worst[0] = Math.max(worst[0], off);
+                    nearest[0] = Math.min(nearest[0], off);
+                }
+                if (context.getTick() % 20 == 0) discardMobs(nether, scene);
+            });
+        }, () -> {
+            var player = f.player();
+            context.assertTrue(player != null && player.isAlive(), name + " died");
+            long since = staged[0] < 0 ? -1 : context.getTick() - staged[0];
+            boolean home = turnedAt[0] != null && nearest[0] <= HOME_NEAR;
+            if (!home && (staged[0] < 0 || since < FOOD_WATCH)) throw new GameTestException("Watching: " + progress(f));
+            if (!logged[0]) {
+                KindredMod.LOGGER.info("Nether coverage (FOOD): staged at {}, turned back {}, {} off at the turn, farthest after {}, nearest after {}; {}",
+                        staged[0], turnedAt[0] == null ? "never" : turnedAt[0] - staged[0], Math.round(atTurn[0]), Math.round(worst[0]),
+                        nearest[0] == Double.MAX_VALUE ? "-" : Math.round(nearest[0]), progress(f));
+                logged[0] = true;
+            }
+            context.assertTrue(turnedAt[0] != null, GameTestMessages.cap("FOOD: no turn back for food in " + FOOD_WATCH + " ticks of its bread taken; " + progress(f)));
+            context.assertTrue(worst[0] <= atTurn[0], "FOOD: farther from its portal after the turn (" + Math.round(worst[0]) + ") than at it (" + Math.round(atTurn[0]) + ")");
+            context.assertTrue(nearest[0] <= HOME_NEAR, "FOOD: not back within " + HOME_NEAR + " of its portal: nearest " + Math.round(nearest[0]));
+            f.runtime.stop();
+        });
+    }
+
+    /** Open netherrack round {@code stand}, {@value #OPEN} out each way, {@value #OPEN_HIGH} high inside, in a bedrock shell. */
+    private static void openGround(TestContext context, ServerWorld nether, BlockPos stand) {
+        int size = 2 * OPEN + 1;
+        BlockPos min = stand.add(-OPEN, -2, -OPEN), max = stand.add(OPEN, OPEN_HIGH, OPEN);
+        forcedBox(context, nether, min, max);
+        FixtureGround.keep(context, nether, min, max);
+        for (BlockPos c : BlockPos.iterate(min, max)) {
+            int x = c.getX() - min.getX(), y = c.getY() - min.getY(), z = c.getZ() - min.getZ();
+            boolean shell = x == 0 || z == 0 || x == size - 1 || z == size - 1 || y == 0 || c.getY() == max.getY();
+            BlockState state = shell ? Blocks.BEDROCK.getDefaultState() : y == 1 ? Blocks.NETHERRACK.getDefaultState() : Blocks.AIR.getDefaultState();
+            nether.setBlockState(c, state, net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS);
+        }
+    }
+
     // ---------------------------------------------------------------- shared
 
     /**
