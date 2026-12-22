@@ -907,6 +907,7 @@ final class PortalRunCampaign {
         answers.bump(); // A task started: a new decision due (F-25c6j8).
         // The block being dug now, so a fill is never set on it (F-25c6j7).
         if (task != null && "native_break".equals(task.skill())) breakInFlight = position(task.args());
+        if (task != null) stronghold.fillStarted(task);
         // A swim for the shore it sees, set out from here: the next for the same stand must set out nearer (F-25c4ec).
         if (task != null && TO_SEEN_SHORE_LABEL.equals(task.label()) && shoreOffered != null) {
             BlockPos at = player.getBlockPos();

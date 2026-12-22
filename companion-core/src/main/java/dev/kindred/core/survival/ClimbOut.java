@@ -49,7 +49,7 @@ public final class ClimbOut {
         return Turn.NOTHING;
     }
 
-    /** A fill handed out (its outcome to come). */
+    /** A fill's task begun (its outcome to come): a decision that returns the fill while another task runs spends nothing. */
     public void given() { given++; }
 
     /** A fill placed; {@code fromTheReserve} when its block came out of the trip's reserve: a try, and then a dip. */
@@ -104,6 +104,24 @@ public final class ClimbOut {
     public static int choose(java.util.List<Candidate> candidates) {
         for (int i = 0; i < candidates.size(); i++) if (candidates.get(i).takes()) return i;
         return -1;
+    }
+
+    /** Where a fill goes: the side cell {@code index}, or the cell under it ({@code deeper}). */
+    public record Choice(int index, boolean deeper) { }
+
+    /**
+     * A side cell that takes the fill first; with none, the cell under a side cell that is open and allowed and lacks only
+     * its support, when that cell under it takes a fill itself (its own support solid, not the break in flight): one level
+     * deeper only, never a chain. {@code under} is each side's cell under it, in the same order. Null for none.
+     */
+    public static Choice chooseWithSupport(java.util.List<Candidate> sides, java.util.List<Candidate> under) {
+        int side = choose(sides);
+        if (side >= 0) return new Choice(side, false);
+        for (int i = 0; i < sides.size(); i++) {
+            Candidate s = sides.get(i);
+            if (s.open() && s.allowed() && !s.supportSolid() && under.get(i).takes()) return new Choice(i, true);
+        }
+        return null;
     }
 
     /** A box of cells, inclusive on every side. */

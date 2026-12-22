@@ -1137,7 +1137,6 @@ final class StrongholdLeg {
                     if (fill != null) {
                         Optional<PortalRunCampaign.Task> placed = campaign.fillForClimb(body, fill, CLIMB_TO_PORTAL + ": fill " + fill.toShortString(), first, never);
                         if (placed.isPresent()) {
-                            climbOut.given();
                             String from = "";
                             if ("native_place".equals(placed.get().skill())) {
                                 var item = player.getInventory().getStack(Integer.parseInt(placed.get().args().getOrDefault("slot", "-1"))).getItem();
@@ -1145,8 +1144,8 @@ final class StrongholdLeg {
                                 fillDips.put(fill.asLong(), dip);
                                 if (dip) from = ", from the trip's reserve (" + (held - 1) + " left once placed)";
                             }
-                            KindredMod.LOGGER.info("F-25c6j7: {} fills {} to climb out, given {}{}: {}", player.getName().getString(), fill.toShortString(),
-                                    climbOut.refusedCount() + climbOut.tries() + 1, from, why);
+                            KindredMod.LOGGER.info("F-25c6j7: {} fills {} to climb out{}{}: {}", player.getName().getString(), fill.toShortString(),
+                                    fill.getY() < feet.getY() ? " (the support under a side cell, one level down)" : "", from, why);
                             return placed;
                         }
                         refusal = "no fill at " + fill.toShortString() + " (" + held + " trip blocks of " + needed + ", "
@@ -1180,6 +1179,11 @@ final class StrongholdLeg {
      * A fill's outcome (F-25c6j7), counted on what happened, not on its being handed out: placed, a try and, from the trip's
      * reserve, a dip; refused where it was to go, a refusal and why, no try, no dip.
      */
+    /** A fill's task begun (F-25c6j7): counted as handed out here, not when a decision returned it. */
+    void fillStarted(PortalRunCampaign.Task task) {
+        if ("native_place".equals(task.skill()) && task.label().startsWith(CLIMB_TO_PORTAL + ": fill ")) climbOut.given();
+    }
+
     void fillOutcome(PortalRunCampaign.Task task, boolean completed, String why) {
         if (!"native_place".equals(task.skill()) || !task.label().startsWith(CLIMB_TO_PORTAL + ": fill ")) return;
         var at = PortalRunCampaign.position(task.args());
@@ -1225,18 +1229,28 @@ final class StrongholdLeg {
         }
         var sides = new ArrayList<BlockPos>();
         var candidates = new ArrayList<dev.kindred.core.survival.ClimbOut.Candidate>();
+        var unders = new ArrayList<dev.kindred.core.survival.ClimbOut.Candidate>();
         for (Direction side : Direction.Type.HORIZONTAL) {
             BlockPos next = feet.offset(side).toImmutable();
             BlockPos under = next.down();
+            BlockPos underThat = under.down();
             sides.add(next);
             candidates.add(new dev.kindred.core.survival.ClimbOut.Candidate(
                     PortalRunCampaign.passable(world, next) && PortalRunCampaign.passable(world, next.up()),
                     dev.kindred.core.survival.ClimbOut.mayFill(next.getX(), next.getY(), next.getZ(), surround, cells, approach),
                     !world.getBlockState(under).getCollisionShape(world, under).isEmpty(),
                     under.equals(breaking)));
+            // One level down (F-25c6j7): the cell under that side, to be its support, on its own solid support.
+            unders.add(new dev.kindred.core.survival.ClimbOut.Candidate(
+                    PortalRunCampaign.passable(world, under),
+                    dev.kindred.core.survival.ClimbOut.mayFill(under.getX(), under.getY(), under.getZ(), surround, cells, approach),
+                    !world.getBlockState(underThat).getCollisionShape(world, underThat).isEmpty(),
+                    underThat.equals(breaking)));
         }
-        int chosen = dev.kindred.core.survival.ClimbOut.choose(candidates);
-        return chosen < 0 ? null : sides.get(chosen);
+        var chosen = dev.kindred.core.survival.ClimbOut.chooseWithSupport(candidates, unders);
+        if (chosen == null) return null;
+        BlockPos at = sides.get(chosen.index());
+        return chosen.deeper() ? at.down() : at;
     }
 
     /** The blocks the Nether trip asks for ({@code MinecraftGuide}'s requirement), the trip's reserve. */

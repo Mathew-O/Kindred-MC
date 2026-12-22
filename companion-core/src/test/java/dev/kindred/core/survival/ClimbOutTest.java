@@ -138,4 +138,41 @@ class ClimbOutTest {
         assertEquals(1L, ClimbOut.pack(0, 1, 0));
         assertEquals(0xFFFL, ClimbOut.pack(0, -1, 0));
     }
+
+    @Test
+    void aDecisionReturningTheFillWhileAnotherTaskRunsSpendsNothing() {
+        var out = new ClimbOut();
+        for (int i = 0; i < 20; i++) assertEquals(ClimbOut.Turn.WAY_OUT, out.next(FEET, PORTAL), "decision " + i + ": nothing begun, nothing spent");
+        assertEquals(0, out.tries());
+        assertEquals(0, out.refusedCount());
+        out.given();
+        out.placed(true);
+        assertEquals(1, out.tries());
+    }
+
+    @Test
+    void withNoSupportedSideTheCellUnderASideIsFilledFirst() {
+        var side = new ClimbOut.Candidate(true, true, false, false);     // open, allowed, air under it
+        var under = new ClimbOut.Candidate(true, true, true, false);     // the cell under it: open, allowed, solid under that
+        var choice = ClimbOut.chooseWithSupport(List.of(side), List.of(under));
+        assertEquals(new ClimbOut.Choice(0, true), choice);
+    }
+
+    @Test
+    void withNoSupportTwoDeepNothingIsChosen() {
+        var side = new ClimbOut.Candidate(true, true, false, false);
+        var under = new ClimbOut.Candidate(true, true, false, false);    // air under that too: never a chain
+        assertEquals(null, ClimbOut.chooseWithSupport(List.of(side), List.of(under)));
+        var overTheBreak = new ClimbOut.Candidate(true, true, true, true);
+        assertEquals(null, ClimbOut.chooseWithSupport(List.of(side), List.of(overTheBreak)), "its support the break in flight");
+    }
+
+    @Test
+    void aDeeperFillIsNeverChosenOverASideCellWithSupport() {
+        var unsupported = new ClimbOut.Candidate(true, true, false, false);
+        var underIt = new ClimbOut.Candidate(true, true, true, false);
+        var supported = new ClimbOut.Candidate(true, true, true, false);
+        var choice = ClimbOut.chooseWithSupport(List.of(unsupported, supported), List.of(underIt, new ClimbOut.Candidate(false, true, true, false)));
+        assertEquals(new ClimbOut.Choice(1, false), choice);
+    }
 }
