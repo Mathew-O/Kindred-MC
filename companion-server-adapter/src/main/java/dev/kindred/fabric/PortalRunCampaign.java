@@ -9963,6 +9963,9 @@ final class PortalRunCampaign {
             Task strike = strike(player, last, "Fight " + Registries.ENTITY_TYPE.getId(last.getType()).getPath());
             return Optional.of(new Task("native_fight", strike.args(), strike.label()));
         }
+        // Magma cubes it would not outlast: kept away from before they reach it, not fought (F-25c6w1).
+        Optional<Task> keepAway = keepAwayFromCubes(player);
+        if (keepAway.isPresent()) return keepAway;
         // Two or more after it down a passage in the dark, none in reach yet: seal it, rather than meet them one by one.
         Optional<Task> seal = sealPassage(body, close);
         if (seal.isPresent()) return seal;
@@ -12837,7 +12840,64 @@ final class PortalRunCampaign {
     }
 
     /** A magma cube nearer than this is fought, as an enderman is; one farther is not chased (F-25c6w1). */
-    static final double CUBE_REACH = 3.5;
+    static final double CUBE_REACH = CubeExchange.CUBE_REACH;
+    /** A magma cube after the player this near is weighed, and kept away from if the exchange would be lost (F-25c6w1). */
+    static final double CUBE_NEAR = 8.0;
+    /** Cubes this near one another are weighed as one: a split's children land together (F-25c6w1). */
+    static final double CUBE_GROUP = 4.0;
+    /**
+     * A keep-away once begun holds while a cube after it is within this and seen (F-25c6w1): begun at {@link #CUBE_NEAR} and
+     * ended there, the goal's own next step walked it straight back toward the cube, which came into reach at 3.7 health.
+     */
+    static final double CUBE_FAR = 16.0;
+    /** How long a keep-away holds after the last cube within {@link #CUBE_FAR} was seen after it: three seconds. */
+    static final long CUBE_HOLD = 60;
+    /** Until when a keep-away from cubes holds, and when its line was last said (F-25c6w1). */
+    private long cubeAwayUntil = Long.MIN_VALUE / 2, cubeToldAt = Long.MIN_VALUE / 2;
+
+    /** The magma cubes after the player within {@code range}, alive and in sight (F-25c6w1). */
+    private static List<MagmaCubeEntity> cubesAfter(ServerPlayerEntity player, double range) {
+        return player.getServerWorld().getEntitiesByClass(MagmaCubeEntity.class, player.getBoundingBox().expand(range, 4, range),
+                cube -> cube.isAlive() && cube.getTarget() == player && player.distanceTo(cube) <= range && player.canSee(cube));
+    }
+
+    /**
+     * Keep away from magma cubes it would not outlast (F-25c6w1): with one after it within {@link #CUBE_NEAR}, the cubes
+     * within {@link #CUBE_GROUP} of the nearest it sees weighed together ({@link CubeExchange#lost}); lost, it backs off
+     * ({@link #backOff}, with F-25c6h1's lava check) while the nearest is beyond {@link #CUBE_REACH}, and with no way off
+     * stands rather than walk on with the goal toward it; held while one after it is seen within {@link #CUBE_FAR}. Won, or
+     * none: empty, and the rules after it as before (one in reach fought; none chased).
+     */
+    private Optional<Task> keepAwayFromCubes(ServerPlayerEntity player) {
+        boolean holding = lastTick < cubeAwayUntil;
+        var cubes = cubesAfter(player, holding ? CUBE_FAR : CUBE_NEAR);
+        if (cubes.isEmpty()) return CubeExchange.keep(holding, false, Double.NaN, false) == CubeExchange.Keep.STAND
+                ? Optional.of(holdFromCubes()) : Optional.empty();
+        var nearest = cubes.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
+        if (CubeExchange.keep(holding, true, player.distanceTo(nearest), true) == CubeExchange.Keep.NONE) return Optional.empty();
+        var group = new java.util.ArrayList<int[]>();
+        for (var cube : player.getServerWorld().getEntitiesByClass(MagmaCubeEntity.class, nearest.getBoundingBox().expand(CUBE_GROUP),
+                c -> c.isAlive() && c.distanceTo(nearest) <= CUBE_GROUP && player.canSee(c))) {
+            group.add(new int[]{cube.getSize(), (int) Math.ceil(NativePlayerBody.believedHealth(player, cube))});
+        }
+        float sword = armed(player) ? swordDamage(swordTier(player)) : 1;
+        boolean lost = CubeExchange.lost(player.getHealth(), player.getArmor(), sword, group);
+        if (CubeExchange.keep(holding, true, player.distanceTo(nearest), lost) != CubeExchange.Keep.AWAY) return Optional.empty();
+        cubeAwayUntil = lastTick + CUBE_HOLD;
+        Optional<Task> away = backOff(player);
+        if (lastTick - cubeToldAt >= 20) {
+            cubeToldAt = lastTick;
+            KindredMod.LOGGER.info("{} keeps away from {} magma cube(s), the nearest {} off: at {} health a fight would leave it under 6; {} (F-25c6w1)",
+                    player.getName().getString(), group.size(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(nearest)),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), away.isPresent() ? "backs off" : "no way off, so it stands");
+        }
+        return away.isPresent() ? away : Optional.of(holdFromCubes());
+    }
+
+    /** Standing a moment while keeping away from magma cubes (F-25c6w1). */
+    private static Task holdFromCubes() {
+        return new Task("native_wait", Map.of("seconds", "1"), "Keep away from magma_cube: stand");
+    }
 
     /** Closer than this, a shooter is a mob in reach (see {@link #onFootInReach}). */
     static final double POINT_BLANK = 2.0;
