@@ -408,6 +408,20 @@ class SupportToolsTest(unittest.TestCase):
         self.put(support.FIXTURE_REACH, json.dumps({'reach': {}, 'nether': {}, 'unanchored': ['a.hall']}))
         self.assertTrue(any('no Nether span' in p for p in support.reach_check(self.root)['problems']))
 
+    def test_41_a_staged_crossings_span_has_room_for_the_portals_it_takes_away(self):
+        self.put(support.GAMETEST_SOURCES + '/dev/kindred/fabric/HallGameTests.java',
+                 'package dev.kindred.fabric;\nclass HallGameTests {\n    @GameTest(templateName = "x")\n    public void crosses(TestContext c) {\n'
+                 '        NativeFortressWalkGameTests.portal(c, nether, p);\n    }\n}\n')
+        table = {'reach': {}, 'nether': {'hallgametests.crosses': [49, 21]}}
+        self.put(support.FIXTURE_REACH, json.dumps(table))
+        problems = support.reach_check(self.root)['problems']
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn('at least 32', problems[0])
+        self.put(support.FIXTURE_REACH, json.dumps({**table, 'unanchored': ['hallgametests.crosses']}))
+        self.assertEqual(support.reach_check(self.root)['problems'], [])
+        self.put(support.FIXTURE_REACH, json.dumps({'reach': {}, 'nether': {'hallgametests.crosses': [49, 32]}}))
+        self.assertEqual(support.reach_check(self.root)['problems'], [])
+
 
 if __name__ == '__main__':
     unittest.main()
