@@ -164,3 +164,36 @@ Committed before any batch has the change. Read on **e40c14**, with e40c13 as th
 - **The strip is walled close behind the player,** and main's look went that way in the one local trial: 6 blocks, then blocked. So Far does not show how far main's look goes on open ground; the consoles do (median 13 blocks). For the branch, a heading with no ground to walk is not one of its two.
 - **None says nothing about main's cap:** main goes to work at once. It is there to hold the branch to its cap.
 - One local trial on main, not counted: Herd left at 70 ticks with 9 points; Shared at 108 and 69 with 9 each; Far went to work at 32 ticks with 0; None passed.
+
+## Slice A: what was built, and its runs
+
+`FoodStock` (pure: how much, how long, which animals are left), `PortalRunCampaign.stockFood`, asked by day after a drop close by and before valuables, detours and the plan's own steps; `PlayerRuntime` tells it whether a teammate it can see is short. Its details beyond the design:
+- **After a stop that ran its 90 s out, no new one for 5 minutes** (6,000 ticks), so an animal it cannot reach does not hold it.
+- **It goes only for what is in sight.** The walk back to where game was last seen stays with the plan's own small stock.
+- **"Armed" is a sword or an axe on the hotbar.** Unarmed, the plan's own stock (3 items) is as it was. F-25c6k11's daylight clock is to be joined on when it lands.
+- **Its lines:** "food stock: N of 24 points; <step>" at most once a second, "food stock: ends at N points: <why>" once a stop, and "food in the bag: N points, M items, at Y y" when the bag changes, for the live measures.
+
+Counted runs on GitHub runners:
+
+| Case | Main ×10 (`7d893a0c`, run 51113585190) | Slice A ×20 (`e0698b70`, run 51114473193) |
+|---|---|---|
+| Herd | fails 10/10 (left with 9 to 15 points) | passes 20/20 (24 or 27 points, at 188 to 193 ticks, 4 cows of 8 left) |
+| Shared | fails 9/10 | passes 20/20 (12 to 18 points each, 2 cows of 8 left) |
+| Far (slice B's) | fails 10/10 | not judged for A |
+| None (slice B's guard) | passes 10/10 | passes 20/20 |
+
+So at a herd it takes about 6 to 10 s to get there. These are still cows on a flat field: live ones run, and cost more.
+
+### What ends a stop
+
+| What | The check |
+|---|---|
+| A fight | The plan asks `defend` before `stockFood` on every decision, and a step already running is cut by `PortalRunCampaign.stopFor`, as any goal step is |
+| Dusk | `stockFood` is asked only while `night(world)` is false. A step already running is one strike or one walk of 24 blocks at most, and it finishes |
+| A teammate's call | **Only some of them.** Supplies it was asked to bring (`deliveryCandidates`), a hand-over it promised and its match's fight are chosen before the goal is asked at all. A shared team task scores 68 against the goal's 70, so it does not end a stop, nor any other goal step. That was so before this change. A stop lasts 90 s at most |
+
+### The animals it leaves
+
+- **Herd, 4 of 8 left:** neither rule nor luck about the herd. It had its 24 points after four cows.
+- **Shared, 2 of 8 left:** by rule. From 12 points it leaves the last two of a kind in sight, and 32 of the stops ended with "the last two left".
+- **The rule does not protect a herd in general.** It holds in this stop only. Under 12 points a player takes the last two. So do the plan's own hunts, which spare none: with a stone pickaxe the plan wants 6 *items*, so a player that stops at 4 raw beef (12 points) hunts on into the last two. And "in sight" is 24 blocks, counted by each player for itself. Filed as F-25c4en.
