@@ -9,6 +9,7 @@ import dev.kindred.core.route.Side;
 import dev.kindred.core.guide.Worth;
 import dev.kindred.core.survival.PlanPreferences;
 import dev.kindred.core.survival.FoodStock;
+import dev.kindred.core.survival.MealClimb;
 import dev.kindred.core.survival.PortalRunPlanner;
 import dev.kindred.core.survival.PortalRunSnapshot;
 import dev.kindred.core.tactics.WayOffHeading;
@@ -1328,6 +1329,7 @@ final class PortalRunCampaign {
                     facts.food(), facts.how(), true);
         }
         deathCount++;
+        mealOn = false; // A climb for food ends with the life (F-25c4ej).
         floorLookTrouble("a death", tick);
         // A dig down to its portal open ends with the death, its heading put back (F-25c6k; the lead's review).
         stronghold.leaveDescent(pos, "a death");
@@ -3642,6 +3644,14 @@ final class PortalRunCampaign {
         if (loose.isPresent()) {
             progress = stageLabel(stage) + ": " + loose.get().label();
             return loose;
+        }
+        // Up for food while a meal is left, and the look for it on top (F-25c4ej, slice D). By day only: at night it works on.
+        if (!night) {
+            Optional<Task> meal = mealClimb(body, snapshot, legActive, tick);
+            if (meal.isPresent()) {
+                progress = stageLabel(stage) + ": up for food with a meal left - " + meal.get().label();
+                return meal;
+            }
         }
         // Food for the work ahead while animals are at hand (F-25c4ej), before anything takes it away from them.
         if (!night) {
@@ -6168,6 +6178,7 @@ final class PortalRunCampaign {
     private Optional<Task> floorLookSpent(ServerPlayerEntity player, PortalRunSnapshot s, String before, boolean iron, String why) {
         KindredMod.LOGGER.info("{} food floor: its one look for animals ended at {}, {}; on with {} on {} of {} (F-25c4ea)",
                 player.getName().getString(), player.getBlockPos().toShortString(), why, before, s.edibleFood(), PortalRunPlanner.FOOD_FLOOR);
+        mealClimbs.barren(player.getBlockX(), player.getBlockZ(), lastTick);
         floorSpend(iron);
         return Optional.empty();
     }
@@ -6255,6 +6266,7 @@ final class PortalRunCampaign {
         Optional<Task> task = hunt(body, spare).filter(t -> setAside.getOrDefault(t, Long.MIN_VALUE) <= tick);
         if (task.isEmpty()) return stockEnds(player, points, "no way to it");
         foodStock.took(tick, iron);
+        mealClimbs.game();
         stocking = true;
         if (tick - stockToldAt >= 20) {
             stockToldAt = tick;
@@ -6262,6 +6274,63 @@ final class PortalRunCampaign {
                     mateShort ? ", a teammate short" : "", task.get().label());
         }
         return task;
+    }
+
+    /** F-25c4ej, slice D: its climbs for food, whether one is on, whether that one has come out on top; when it last said it stays. */
+    private final MealClimb mealClimbs = new MealClimb();
+    private boolean mealOn, mealUp;
+    private long mealStaySaid = Long.MIN_VALUE / 2;
+
+    /**
+     * Up for food while there is a meal left (F-25c4ej, slice D): below ground in the Overworld, its bag and its hunger as
+     * {@link MealClimb} has them, whatever its health; then, on top, game in sight, fish and the floor's look, until it holds
+     * {@link FoodStock#LOW} points or finds nothing. Not while it casts its frame, nor past its trip's preparing: at its
+     * crossing the trip's own hold for food has it (F-25c6j1), and a stronghold is no place to leave. Fights come before this
+     * in the plan, and at night it is not asked.
+     */
+    private Optional<Task> mealClimb(NativePlayerBody body, PortalRunSnapshot s, boolean legActive, long tick) {
+        var player = body.entity();
+        BlockPos feet = player.getBlockPos();
+        boolean here = player.getServerWorld().getDimension().hasSkyLight() && groundBelow(player) && obsidianSite == null && generator == null && generatorPlan == null
+                && (legActive ? stronghold.stage() == dev.kindred.core.survival.StrongholdRunPlanner.Stage.PREPARE : !s.portalLit());
+        if (!here) return mealEnds(player, s, "not here");
+        if (!mealOn) {
+            if (!underground(player)) return Optional.empty();
+            var verdict = mealClimbs.verdict(s.foodPoints(), s.foodLevel(), feet.getX(), feet.getZ(), tick);
+            if (verdict == MealClimb.Verdict.NO_GAME_NEAR && tick - mealStaySaid >= 1200) {
+                mealStaySaid = tick;
+                KindredMod.LOGGER.info("{} meal climb: stays below at Y {} with {} points, food {}: its look found no game near (F-25c4ej)",
+                        player.getName().getString(), feet.getY(), s.foodPoints(), s.foodLevel());
+            }
+            if (verdict != MealClimb.Verdict.GO) return Optional.empty();
+            mealOn = true;
+            mealUp = false;
+            mealClimbs.begin(tick);
+            KindredMod.LOGGER.info("{} meal climb: begins at Y {} with {} points, food {}, health {} (F-25c4ej)", player.getName().getString(), feet.getY(),
+                    s.foodPoints(), s.foodLevel(), Math.round(player.getHealth()));
+        }
+        if (s.foodPoints() >= FoodStock.LOW) return mealEnds(player, s, "fed");
+        if (!mealUp && (underground(player) || inPit(player) || climbHeld(player))) {
+            if (!mealClimbs.climbing(tick)) return mealEnds(player, s, "too long a climb");
+            var up = wayUp(body, "Climb out for food with a meal left").map(this::heldClimb);
+            return up.isPresent() ? up : mealEnds(player, s, "no way up");
+        }
+        if (!mealUp) {
+            mealUp = true;
+            KindredMod.LOGGER.info("{} meal climb: on top at {} with {} points, food {} (F-25c4ej)", player.getName().getString(), feet.toShortString(),
+                    s.foodPoints(), s.foodLevel());
+        }
+        var food = stockFood(body, s, tick).or(() -> foodFloor(new PortalRunPlanner.Step(PortalRunPlanner.Action.SEEK_FOOD, "", 1, stage,
+                PortalRunPlanner.FLOOR_BELOW), s, body));
+        return food.isPresent() ? food : mealEnds(player, s, "nothing found");
+    }
+
+    /** A climb for food over, said once (F-25c4ej). */
+    private Optional<Task> mealEnds(ServerPlayerEntity player, PortalRunSnapshot s, String why) {
+        if (mealOn) KindredMod.LOGGER.info("{} meal climb: ends at Y {} with {} points, food {}: {} (F-25c4ej)", player.getName().getString(), player.getBlockY(),
+                s.foodPoints(), s.foodLevel(), why);
+        mealOn = false;
+        return Optional.empty();
     }
 
     /** Its stop at a herd over, said once (F-25c4ej). */

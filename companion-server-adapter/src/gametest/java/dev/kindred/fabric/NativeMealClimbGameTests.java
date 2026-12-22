@@ -21,23 +21,29 @@ import net.minecraft.util.math.Vec3d;
  * Technical: F-25c4ej, slice D; the design and the lead's guards in {@code docs/evidence/F-25c4ej.md}. Of the first deaths
  * read, the climb for food began at under 10 health with nothing left, when it could no longer heal.
  *
- * STAGED, all: a chamber in solid stone, {@value #DEEP} below a level field of grass; the iron's kit, one raw beef (3 points),
- * food at 18, full health; no hostile mobs; the hour held.
+ * STAGED, all: a chamber in solid stone, {@value #DEEP} below a level field of grass; the iron's kit, full health; no
+ * hostile mobs; the hour held. Food at 18 and nothing to eat, but in Meal. Restaged before any counted run, the criteria
+ * unchanged: with one raw beef and food at 18 it ate the beef at once, as every player does at 18, so it never stood with both.
  * <ul>
- *   <li><b>Meal</b>: by day, four still cows on top. Passes when it is on top and holds {@value #LOW} points or more; fails if it
+ *   <li><b>Meal</b>: by day, one raw beef (3 points) and food at 20, four still cows on top. Passes when it is on top and holds {@value #LOW} points or more; fails if it
  *   has not in {@value #WATCH} ticks, or dies.</li>
- *   <li><b>Barren</b> (a guard): the same with no cows. Fails if it comes out on top more than once in {@value #LONG} ticks, is
- *   not back below at their end, or dies. How often it came up is said.</li>
- *   <li><b>Dark</b> (a guard): Meal by night. Fails if it comes within 3 of the top in {@value #NIGHT} ticks, or dies.</li>
+ *   <li><b>Empty</b>: by day, the same cows on top. Judged as Meal.</li>
+ *   <li><b>Barren</b> (a guard): by day, no cows. Fails if it comes out on top more than once in {@value #LONG} ticks, is
+ *   not at its iron's work in their last {@value #SETTLED}, or dies. How often it came up is said. (First written "not back
+ *   below at their end": its iron may be mined at any depth, and on top it began a mine where it stood.)</li>
+ *   <li><b>Dark</b> (a guard): Empty by night. Fails if it comes within 3 of the top in {@value #NIGHT} ticks, or dies.</li>
  * </ul>
  */
 public final class NativeMealClimbGameTests implements FabricGameTest {
-    static final int DEEP = 24, LOW = 12, WATCH = 6000, LONG = 9000, NIGHT = 2400;
+    static final int DEEP = 24, LOW = 12, WATCH = 6000, LONG = 9000, NIGHT = 2400, SETTLED = 1200;
     private static final int MID = 60, FIELD = 24;
-    private static final int MEAL = 0, BARREN = 1, DARK = 2;
+    private static final int MEAL = 0, BARREN = 1, DARK = 2, EMPTY = 3;
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "mealClimbMeal", tickLimit = WATCH + 800)
     public void withOneMealLeftBelowItComesUpForFoodAndGetsIt(TestContext context) { run(context, "Mealup", MEAL, WATCH); }
+
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "mealClimbEmpty", tickLimit = WATCH + 800)
+    public void withNothingToEatBelowAndHungerBeginningItComesUpForFoodAndGetsIt(TestContext context) { run(context, "Mealempty", EMPTY, WATCH); }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "mealClimbBarren", tickLimit = LONG + 800)
     public void withNoGameOnTopItComesUpOnceAtMostAndGoesBackToWork(TestContext context) { run(context, "Mealnone", BARREN, LONG); }
@@ -49,7 +55,7 @@ public final class NativeMealClimbGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch + 700);
         long[] started = {-1};
         int[] ups = {0}, firstUp = {-1}, foodUp = {-1}, pointsUp = {-1}, highest = {-999};
-        boolean[] up = {false};
+        boolean[] up = {false}, atWork = {false};
         String[] verdict = {null};
         BlockPos[] top = {null};
         long hour = kind == DARK ? 18000 : 1000;
@@ -81,10 +87,10 @@ public final class NativeMealClimbGameTests implements FabricGameTest {
                     inventory.clear();
                     ItemStack[] kit = {new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_SWORD),
                             new ItemStack(Items.COBBLESTONE, 32), new ItemStack(Items.STICK, 8), new ItemStack(Items.COAL, 8), new ItemStack(Items.CRAFTING_TABLE),
-                            new ItemStack(Items.FURNACE), new ItemStack(Items.TORCH, 16), new ItemStack(Items.BEEF, 1)};
+                            new ItemStack(Items.FURNACE), new ItemStack(Items.TORCH, 16), kind == MEAL ? new ItemStack(Items.BEEF, 1) : ItemStack.EMPTY};
                     for (int i = 0; i < kit.length; i++) inventory.setStack(i, kit[i]);
                     player.setHealth(20);
-                    player.getHungerManager().setFoodLevel(18);
+                    player.getHungerManager().setFoodLevel(kind == MEAL ? 20 : 18);
                     player.getHungerManager().setSaturationLevel(0);
                 })
                 .createAndAdd(() -> {
@@ -106,12 +112,17 @@ public final class NativeMealClimbGameTests implements FabricGameTest {
                             if (ups[0]++ == 0) { firstUp[0] = since; foodUp[0] = player.getHungerManager().getFoodLevel(); pointsUp[0] = points; }
                         } else if (up[0] && !dead && y <= -6) up[0] = false;
                         if (dead) verdict[0] = "Died at " + since;
-                        else if (kind == MEAL) {
+                        else if (kind == MEAL || kind == EMPTY) {
                             if (up[0] && points >= LOW) verdict[0] = "";
                             else if (since >= watch) verdict[0] = "Never came up and fed";
                         } else if (kind == BARREN) {
                             if (ups[0] > 1) verdict[0] = "Came up again at " + since;
-                            else if (since >= watch) verdict[0] = up[0] ? "Not back at its work below" : "";
+                            else if (since >= watch) verdict[0] = atWork[0] ? "" : "Not back at its iron's work";
+                            else if (since >= watch - SETTLED) {
+                                String now = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                                if (now.contains("up for food") || now.contains("look for animals")) verdict[0] = "Still after food at " + since;
+                                atWork[0] |= now.startsWith("Iron: Mine iron ore");
+                            }
                         } else if (y >= -3) verdict[0] = "Came up by night at " + since;
                         else if (since >= watch) verdict[0] = "";
                         if (verdict[0] == null) throw new GameTestException("Watching: " + since);

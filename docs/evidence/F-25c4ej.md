@@ -283,10 +283,27 @@ One local trial each, not counted: the branch passes both; with the rule switche
 
 | Case | It fails if | Main ×10 | Branch ×20 |
 |---|---|---|---|
-| Meal: one raw beef, food 18, full health, four cows on top | it is not on top with 12 points or more in 6,000 ticks, or it dies | fails at least 7 | passes at least 19 |
-| Barren, a guard: no cows | it comes up more than once in 9,000 ticks, is not back below at the end, or dies | passes at least 9 | passes at least 19 |
-| Dark, a guard: Meal by night | it comes within 3 of the top in 2,400 ticks, or dies | passes at least 9 | passes at least 19 |
+| Meal: one raw beef, food 20, full health, four cows on top; Empty: the same with nothing to eat and food 18 | it is not on top with 12 points or more in 6,000 ticks, or it dies | fails at least 7 | passes at least 19 |
+| Barren, a guard: no cows | it comes up more than once in 9,000 ticks, is not at its iron's work in the last 1,200, or dies | passes at least 9 | passes at least 19 |
+| Dark, a guard: Empty by night | it comes within 3 of the top in 2,400 ticks, or dies | passes at least 9 | passes at least 19 |
 
 Not staged: a fight during the climb. The plan asks `defend` first on every decision, so the climb is never given while a fight is; that is by reading, not by test.
 
 One local trial without slice D, not counted: Meal fails (it never came up, and held nothing at the end); Barren and Dark pass, never having come up.
+
+### The trigger, changed (awaiting the lead's ruling)
+
+**The approved rule could not do what it was for.** It asked for 4 points or less in the bag *and* food at 18 or less. A player eats a raw beef as soon as food is down to 18 (`SurvivalPolicy.worthEating`), so a whole meal in the bag and food at 18 hardly ever stand together, and the climb would begin only once the bag was empty. In the first local trial the beef was eaten on the first ticks and the climb never began.
+
+**Written instead:** 4 points or less in the bag, and either something still in it, or food at 18 or less. With the last meal in the bag it goes whatever its hunger; with nothing, at 18, as approved. A player that wakes with a full bar and an empty bag does not go up for that alone.
+
+**The fixture was restaged before any counted run:** Meal now has food at 20; Empty is new; Barren and Dark have an empty bag. Barren's "back below" became "at its iron's work", since on top it began its mine where it stood.
+
+Local trials, one each, not counted:
+
+| Case | Approved rule | Changed rule |
+|---|---|---|
+| Meal | fails: never came up | passes: on top with its beef and food 20, 15 points at 1,523 ticks |
+| Empty | passes | passes: on top with food 18, 15 points at 1,661 ticks |
+| Barren | came up once, then worked | passes: came up once |
+| Dark | passes | passes: never came up |
