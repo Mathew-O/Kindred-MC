@@ -431,6 +431,15 @@ def keep_stage(folder, seed, jar_sha, line, seconds, scenario):
     (stage / "stage.json").write_text(json.dumps(info, indent=1) + "\n", encoding="utf-8")
 
 
+def note_stage(folder, outcome, reached):
+    """Adds to the seed's run.json how its --stop-on ended (`stage`): "kept", "not reached", "ended before its stop", or
+    "stop hung or not saved" (no world kept but for the first), with the line and the seconds it came at."""
+    path = folder / "run.json"
+    info = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    info["stage"] = {"outcome": outcome, "line": reached[0] if reached else None, "secondsIn": round(reached[1]) if reached else None}
+    path.write_text(json.dumps(info) + "\n", encoding="utf-8")
+
+
 def stage_of(given, jar_sha):
     """A kept stage world's own record, refused unless it was made by the same jar and is as it was kept."""
     stage = Path(given).resolve()
@@ -634,12 +643,15 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
             if process.poll() is None:
                 continue
             console.close()
+            outcome = None
             if seed in watches:
                 text = (folder / "console.txt").read_text(encoding="utf-8", errors="replace")
+                outcome = ("not reached" if seed not in reached else "ended before its stop" if seed not in told
+                           else "kept" if saved_cleanly(text, stalls[seed][1], process.returncode) else "stop hung or not saved")
                 if seed not in told:
                     print("seed %s: %s; no world kept" % (seed, "ended before it was stopped" if seed in reached else "never reached its line"),
                           flush=True)
-                elif saved_cleanly(text, stalls[seed][1], process.returncode):
+                elif outcome == "kept":
                     keep_stage(folder, seed, args.jar_sha, reached[seed][0], reached[seed][1], args.scenario)
                     print("seed %s: its world kept in %s" % (seed, folder / STAGE_DIR), flush=True)
                 else:
@@ -648,6 +660,8 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
             if stalls[seed][1]:
                 # Counted, not silent: the run's own record says its stop hung, for the summary and the census (M-06k4a).
                 note_stall(folder, stalls[seed][2])
+            if outcome:
+                note_stage(folder, outcome, reached.get(seed))
             print("seed %s ended: exit %s, result %s, ticks run %s, %d s" % (seed, process.returncode, "kept" if ok else "MISSING", ticks,
                                                                              time.time() - started), flush=True)
             running.remove(item)

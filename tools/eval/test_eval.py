@@ -757,6 +757,7 @@ class StageBatchTest(unittest.TestCase):
             info = json.loads((kept / 'stage.json').read_text(encoding='utf-8'))
             self.assertEqual('101', info['seed'])
             self.assertIn('Sol stands in the fortress', info['line'])
+            self.assertEqual('kept', json.loads((seed / 'run.json').read_text(encoding='utf-8'))['stage']['outcome'])
             code, out = self.go(root, 'never', '--name', 'tried', '--from-stage', str(seed), '--repeat', '2')
             self.assertEqual(0, code, out)
             tried = Path(root) / 'out' / 'tried-stage'
@@ -768,11 +769,13 @@ class StageBatchTest(unittest.TestCase):
             self.assertEqual(info['sha256'], run.digest(kept / 'world'), 'the kept world is not touched by its runs')
 
     def test_04_a_hung_stop_or_a_line_never_reached_keeps_no_world(self):
-        for how, said in (('hang', 'its world thrown away'), ('never', 'never reached its line')):
+        for how, said, outcome in (('hang', 'its world thrown away', 'stop hung or not saved'), ('never', 'never reached its line', 'not reached')):
             with tempfile.TemporaryDirectory() as root:
                 code, out = self.make(root, how)
                 self.assertIn(said, out)
                 self.assertFalse((Path(root) / 'out' / 'made-stage' / '101' / 'stage-world').exists(), how)
+                info = json.loads((Path(root) / 'out' / 'made-stage' / '101' / 'run.json').read_text(encoding='utf-8'))
+                self.assertEqual(outcome, info['stage']['outcome'], 'told apart in the seed\'s own record')
 
     def test_07_a_wait_between_the_line_and_the_stop(self):
         with tempfile.TemporaryDirectory() as root:
