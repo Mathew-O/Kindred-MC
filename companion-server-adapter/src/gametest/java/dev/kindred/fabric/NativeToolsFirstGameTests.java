@@ -1,0 +1,162 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.Actor;
+import dev.kindred.core.survival.SurvivalGoal;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.LeavesBlock;
+import net.minecraft.command.argument.BlockArgumentParser;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+
+/** Its first pickaxe before gravel for flint (F-25c6k15a). */
+public final class NativeToolsFirstGameTests implements FabricGameTest {
+    /** The recorded box: its least corner in the run's own coordinates, and its size. */
+    private static final int X0 = 20, Y0 = 84, Z0 = 24, NX = 88, NY = 39, NZ = 60;
+    private static final String BOX = "/fixtures/e40c12-303-gravel-hole";
+    /** Where its errand began, and the foot of the tree it was walking to then. */
+    private static final BlockPos START = new BlockPos(38, 103, 62), TREE = new BlockPos(91, 99, 41);
+    /** The watch, in ticks. */
+    private static final int WATCH = 3000;
+
+    /**
+     * In plain terms: a player with one log in its first minute makes its first pickaxe, rather than going down a cave for
+     * gravel and digging itself into a pit it has no tool to leave.
+     *
+     * Technical: F-25c6k15a, e40c12's 303 Kindred (build 6927f5d8). STAGED: the run's own ground as it left it, with the
+     * tree at 91, 99, 41 put back (Sol felled it 14 seconds after Kindred turned off for the gravel); the player where it
+     * turned off, one log in hand, by day, the End goal. Passes once it holds a wooden pickaxe.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "toolsFirst", tickLimit = WATCH + 200)
+    public void withOneLogItMakesItsPickaxeBeforeGoingForGravel(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
+        BlockPos[] shift = new BlockPos[1];
+        watch(context, f, "Firster", () -> {
+            BlockPos p = f.player().getBlockPos();
+            // Far off the test grid, as the boat's sea is, the run's own heights kept.
+            shift[0] = new BlockPos((p.getX() >> 4 << 4) + 4000 - X0, 0, (p.getZ() >> 4 << 4) - Z0);
+            lay(context, shift[0]);
+            stand(context, f, START.add(shift[0]), new ItemStack(Items.OAK_LOG));
+            return shift[0];
+        }, player -> player.getInventory().count(Items.WOODEN_PICKAXE) + player.getInventory().count(Items.STONE_PICKAXE) > 0, "A wooden pickaxe made");
+    }
+
+    /**
+     * In plain terms: with a pickaxe in hand, a player passing gravel still digs it for flint.
+     *
+     * Technical: F-25c6k15a's guard, the lead's. A flat field with a bed of gravel four off, a stone pickaxe and a sword,
+     * by day, the End goal. Passes once it holds flint.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "toolsFirstFlint", tickLimit = WATCH + 200)
+    public void withAPickaxeItStillTakesFlintFromTheGravelAtHand(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
+        watch(context, f, "Flinter", () -> {
+            var world = context.getWorld();
+            BlockPos o = context.getAbsolutePos(new BlockPos(40, 6, 40)).toImmutable();
+            FixtureGround.keep(context, o.add(-16, -4, -16), o.add(16, 6, 16));
+            for (BlockPos p : BlockPos.iterate(o.add(-16, -4, -16), o.add(16, 6, 16))) {
+                int x = p.getX() - o.getX(), y = p.getY() - o.getY(), z = p.getZ() - o.getZ();
+                boolean gravel = x >= 4 && x <= 7 && Math.abs(z) <= 2 && y == -1;
+                world.setBlockState(p, (y >= 0 ? Blocks.AIR : gravel ? Blocks.GRAVEL : y == -1 ? Blocks.GRASS_BLOCK : Blocks.STONE).getDefaultState(),
+                        Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
+            }
+            stand(context, f, o, new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_SWORD), new ItemStack(Items.BREAD, 16),
+                    new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.OAK_LOG, 8), new ItemStack(Items.CRAFTING_TABLE));
+            return o;
+        }, player -> player.getInventory().count(Items.FLINT) > 0, "Flint dug from the gravel at hand");
+    }
+
+    private static void watch(TestContext context, NativePaidSkillsGameTests.Fixture f, String name, java.util.function.Supplier<BlockPos> scene,
+            java.util.function.Predicate<net.minecraft.server.network.ServerPlayerEntity> done, String what) {
+        BlockPos[] from = new BlockPos[1];
+        int[] ticks = new int[1];
+        StringBuilder trace = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> from[0] = scene.get())
+                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    context.assertTrue(player != null, "Its body still there, " + ticks[0] + " ticks after the goal; " + trace);
+                    if (ticks[0]++ % 300 == 0) trace.append(ticks[0] - 1).append(": ").append(player.getBlockPos().subtract(from[0]).toShortString()).append(' ')
+                            .append(f.runtime.panelBots(Actor.console()).getFirst().goalProgress()).append("; ");
+                    context.assertTrue(ticks[0] <= WATCH && done.test(player), what + " in " + WATCH + " ticks: " + trace);
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("TOOLSFIRST {} done in {} ticks", name, ticks[0]);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    private static void stand(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos at, ItemStack... held) {
+        context.getWorld().setTimeOfDay(1000);
+        var player = f.player();
+        player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -110, 0);
+        player.setVelocity(Vec3d.ZERO);
+        player.getInventory().clear();
+        for (int i = 0; i < held.length; i++) player.getInventory().setStack(i, held[i]);
+        player.setHealth(20);
+        player.getHungerManager().setFoodLevel(20);
+    }
+
+    /** The recorded ground, three of stone under it, and the tree the run had. */
+    private static void lay(TestContext context, BlockPos shift) {
+        var world = context.getWorld();
+        BlockPos min = new BlockPos(X0, Y0 - 3, Z0).add(shift), max = new BlockPos(X0 + NX - 1, Y0 + NY - 1, Z0 + NZ - 1).add(shift);
+        for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, true);
+        int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
+        FixtureGround.whenDone(context, () -> {
+            for (BlockPos p : BlockPos.iterate(min, max)) if (!world.getBlockState(p).isAir()) world.setBlockState(p, Blocks.AIR.getDefaultState(), quiet);
+            for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, false);
+        });
+        for (BlockPos p : BlockPos.iterate(min, max.withY(Y0 - 1))) world.setBlockState(p, Blocks.STONE.getDefaultState(), quiet);
+        try (var names = NativeToolsFirstGameTests.class.getResourceAsStream(BOX + ".txt");
+             var cells = new java.util.zip.InflaterInputStream(NativeToolsFirstGameTests.class.getResourceAsStream(BOX + ".bin"))) {
+            var states = new String(names.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().map(NativeToolsFirstGameTests::state).toArray(BlockState[]::new);
+            byte[] b = cells.readAllBytes();
+            var at = new BlockPos.Mutable();
+            int i = 0;
+            for (int y = 0; y < NY; y++) for (int z = 0; z < NZ; z++) for (int x = 0; x < NX; x++, i += 2) {
+                var state = states[(b[i] & 255) << 8 | b[i + 1] & 255];
+                at.set(X0 + x + shift.getX(), Y0 + y, Z0 + z + shift.getZ());
+                if (world.getBlockState(at) != state) world.setBlockState(at, state, quiet);
+            }
+        } catch (java.io.IOException failed) {
+            throw new AssertionError("The recorded ground could not be read", failed);
+        }
+        // The gravel it dug out of its own pit, and the tree, as they were when it turned off.
+        for (BlockPos p : new BlockPos[] {new BlockPos(42, 95, 54), new BlockPos(41, 95, 54), new BlockPos(42, 94, 54), new BlockPos(41, 94, 54),
+                new BlockPos(43, 94, 54), new BlockPos(43, 94, 55), new BlockPos(42, 94, 55), new BlockPos(41, 94, 55), new BlockPos(40, 94, 54)}) {
+            world.setBlockState(p.add(shift), Blocks.GRAVEL.getDefaultState(), quiet);
+        }
+        BlockPos foot = TREE.add(shift);
+        var leaves = Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, true).with(LeavesBlock.DISTANCE, 1);
+        for (int y = 2; y <= 5; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            int wide = y <= 3 ? 2 : 1;
+            BlockPos p = foot.add(x, y, z);
+            if (Math.abs(x) <= wide && Math.abs(z) <= wide && world.getBlockState(p).isAir()) world.setBlockState(p, leaves, quiet);
+        }
+        for (int y = 0; y <= 4; y++) world.setBlockState(foot.up(y), Blocks.OAK_LOG.getDefaultState(), quiet);
+    }
+
+    private static BlockState state(String name) {
+        try {
+            return BlockArgumentParser.block(Registries.BLOCK.getReadOnlyWrapper(), "minecraft:" + name, true).blockState();
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException failed) {
+            throw new AssertionError(name, failed);
+        }
+    }
+}

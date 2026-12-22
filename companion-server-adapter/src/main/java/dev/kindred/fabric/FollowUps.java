@@ -312,6 +312,9 @@ final class FollowUps {
         boolean ashore = ashore(player);
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
+        // Nothing that digs, or leads below ground or into water, before it has a pickaxe (F-25c6k15a): on e40c12's 303
+        // Kindred went for gravel for flint in its first minute, dug it from under itself and never got out of the pit.
+        boolean pickaxe = player.getInventory().containsAny(stack -> stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES));
         for (var chunk : chunks) {
             switch (chunk.need().name()) {
                 case "FEATHERS" -> {
@@ -329,12 +332,18 @@ final class FollowUps {
                             player.getBoundingBox().expand(16, 8, 16), mob -> mob.isAlive() && player.canSee(mob)).isEmpty();
                     boolean web = swordTier >= 1 && campaign.knowledge().nearest(world, WorldKnowledge.Kind.COBWEB, feet,
                             b -> b.getSquaredDistance(feet) <= 16 * 16 && world.getBlockState(b).isOf(Blocks.COBWEB)).isPresent();
-                    if (ashore && (spider || web)) at.add(Need.STRING);
+                    if (ashore && (spider || web && pickaxe)) at.add(Need.STRING);
                 }
                 case "FLINT" -> {
                     boolean gravel = campaign.knowledge().nearest(world, WorldKnowledge.Kind.GRAVEL, feet,
                             b -> b.getSquaredDistance(feet) <= 12 * 12 && gravelAtHand(player, world, b)).isPresent();
-                    if (ashore && (gravel || player.getInventory().count(Items.GRAVEL) > 0)) at.add(Need.FLINT);
+                    if (ashore && (gravel || player.getInventory().count(Items.GRAVEL) > 0)) {
+                        if (pickaxe) at.add(Need.FLINT);
+                        else if (campaign.lastTick() - flintHeldSaidAt >= 1200) {
+                            flintHeldSaidAt = campaign.lastTick();
+                            KindredMod.LOGGER.info("{} leaves the gravel at hand for later: no pickaxe yet (F-25c6k15a)", player.getName().getString());
+                        }
+                    }
                 }
                 case "STICKS" -> {
                     // Not from the wood a boat still wants: the water on the way comes first.
@@ -384,6 +393,9 @@ final class FollowUps {
         }
         return MemoryReads.rememberedOrSeen(inSight, () -> world.getBlockState(cell).isOf(Blocks.GRAVEL));
     }
+
+    /** When it last said it leaves gravel for want of a pickaxe, in its campaign's ticks (F-25c6k15a, log only). */
+    private long flintHeldSaidAt = Long.MIN_VALUE / 2;
 
     /** When F-22c135j2's line was last said, in server ticks: at most once a second. */
     private long gravelRememberedSaid = Long.MIN_VALUE / 2;
