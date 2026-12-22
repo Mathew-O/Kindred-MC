@@ -33,16 +33,37 @@ public final class NativeEndLegWatchdogGameTests implements FabricGameTest {
     /** The sealed room's feet, inside its one cell (y 40 to 47). */
     static final int FEET_Y = 45;
 
+    /** THIRD: the watchdog's clock, shortened for the case ({@code stuckTicksForTest}); the spells it waits for. */
+    static final int THIRD_CLOCK = 300, THIRD_SPELLS = 3;
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "endLegWatchdogStall", tickLimit = WATCH + 2400)
     public void sealedInOnTheFortressSearchItsStallIsCounted(TestContext context) {
+        sealed(context, "Sealed", false);
+    }
+
+    /**
+     * THIRD: as STALL, the watchdog's clock {@value #THIRD_CLOCK} ticks (STAGED, {@code stuckTicksForTest}), watched for
+     * {@value #THIRD_SPELLS} of its spells. Every third spell the watchdog's move went home, which on the End leg is in
+     * another world (the Overworld's place, walked to in the Nether). Asked: each move along where it is, never home
+     * ({@link WatchdogSpells#assertAlong}), and no two spells closer than its clock.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "endLegWatchdogThird", tickLimit = WATCH + 2400)
+    public void sealedInOnTheEndLegItsThirdSpellMovesAlongNotHome(TestContext context) {
+        sealed(context, "Thirded", true);
+    }
+
+    private static void sealed(TestContext context, String name, boolean third) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 2300);
         BlockPos[] stand = new BlockPos[1];
         long[] set = {-1};
         int[] spellsAt = {-1};
+        int[] ticks = {-1};
         boolean[] logged = {false};
+        BlockPos[] room = new BlockPos[1];
+        var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0]);
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, "Sealed"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
@@ -71,8 +92,12 @@ public final class NativeEndLegWatchdogGameTests implements FabricGameTest {
                     player.setVelocity(0, 0, 0);
                     player.fallDistance = 0;
                     player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, player.getYaw(), 0);
+                    room[0] = feet;
+                    if (third) f.runtime.campaignForTest(f.id).stuckTicksForTest(THIRD_CLOCK);
                     spellsAt[0] = f.runtime.campaignForTest(f.id).stuckSpells();
                     set[0] = context.getTick();
+                    ticks[0] = 0;
+                    context.runAtEveryTick(() -> { if (ticks[0] >= 0) ticks[0]++; });
                     Box scene = new Box(ix - 24, FEET_Y - 24, iz - 24, ix + 29, FEET_Y + 24, iz + 29);
                     context.runAtEveryTick(() -> {
                         if (context.getTick() % 20 != 0) return;
@@ -80,8 +105,25 @@ public final class NativeEndLegWatchdogGameTests implements FabricGameTest {
                     });
                 })
                 .createAndAdd(() -> {
+                    if (!third) return;
                     var player = f.player();
-                    context.assertTrue(player != null && player.isAlive(), "Sealed died");
+                    context.assertTrue(player != null && player.isAlive(), name + " died");
+                    var dog = watchdog.near(room[0], 8);
+                    if (dog.size() < THIRD_SPELLS && ticks[0] < WATCH) throw new GameTestException("Watching: " + dog.size() + " spell(s)");
+                    KindredMod.LOGGER.info("End leg watchdog (THIRD): {} spell(s) in {} ticks: {}", dog.size(), ticks[0], WatchdogSpells.describe(dog));
+                    context.assertTrue(dog.size() == THIRD_SPELLS, GameTestMessages.cap("THIRD: " + dog.size() + " watchdog spell(s) in " + WATCH
+                            + " ticks, " + THIRD_SPELLS + " wanted: " + WatchdogSpells.describe(dog) + "; " + progress(f)));
+                    WatchdogSpells.assertAlong(context, dog);
+                    for (int i = 1; i < dog.size(); i++) {
+                        context.assertTrue(dog.get(i).tick() - dog.get(i - 1).tick() >= THIRD_CLOCK, "No two spells closer than its clock: "
+                                + WatchdogSpells.describe(dog));
+                    }
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> {
+                    if (third) return;
+                    var player = f.player();
+                    context.assertTrue(player != null && player.isAlive(), name + " died");
                     var campaign = f.runtime.campaignForTest(f.id);
                     boolean spell = campaign.stuckSpells() > spellsAt[0];
                     long watched = context.getTick() - set[0];
