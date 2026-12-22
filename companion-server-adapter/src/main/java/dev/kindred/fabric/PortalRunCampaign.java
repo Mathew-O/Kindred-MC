@@ -6243,7 +6243,7 @@ final class PortalRunCampaign {
         if (verdict != FoodStock.Verdict.ON) return stockEnds(player, points, verdict.name().toLowerCase(java.util.Locale.ROOT).replace('_', ' '));
         if (!armed(player) || player.getHealth() < FLOOR_HEALTH || !player.getServerWorld().getDimension().hasSkyLight() || !groundBelow(player)
                 || underground(player) || inPit(player) || obsidianSite != null || generator != null || generatorPlan != null
-                || s.portalLit() && !endGoal()) {
+                || s.portalLit() && !endGoal() || crossingHolds(player, s)) {
             return stockEnds(player, points, "not here");
         }
         // The last two of a kind left, by what is in sight now.
@@ -6262,6 +6262,15 @@ final class PortalRunCampaign {
                     mateShort ? ", a teammate short" : "", task.get().label());
         }
         return task;
+    }
+
+    /**
+     * At its crossing, hungry with nothing to eat: the trip's own hold for food has it (F-25c6j1), its hunt, its way back to
+     * game it saw and its clock. Stocking up took the hunt over there, and let it go once the cow was out of sight. So hungry
+     * the trip's own steps get food first at every stage, so the stage is not asked: here it is still the last plan's.
+     */
+    private boolean crossingHolds(ServerPlayerEntity player, PortalRunSnapshot s) {
+        return endGoal() && stronghold.active(player) && s.edibleFood() == 0 && player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING;
     }
 
     /** Its stop at a herd over, said once (F-25c4ej). */

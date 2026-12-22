@@ -231,6 +231,57 @@ Deaths by kind, the mean of the three runs (`death_count.py`, actual), all withi
 | warden, witch | 1 each | 1 | 1 |
 | fall | 1/0/0 | 0.3 | 2 |
 
+**The lead cleared both scenes (2026-12-22), because slice A never acted in them.** That rests on "no stock line" meaning "it did not act", so the changed code was read for a path that can change a choice and print nothing:
+
+| Changed code | Does it always print? |
+|---|---|
+| `stockFood` gives a step | Yes: the first step of a stop always has its line, or one within the second before, and the stop's end has its own |
+| `hunt`, split into `foodDrops` and `gameInSight` | Same boxes, same tests, same order as before: no change of choice |
+| `mateShort`, `FoodStock` | Read by `stockFood` only |
+| **`stockFood` asks `hunt`, then gives no step** | **No.** `hunt` may note where it saw an animal, start a drop's settle wait or set a drop aside, and if its step is one already set aside, nothing is given and nothing said. A later hunt could then choose differently |
+
+The last needs an animal or a piece of food in sight, by day, armed, at 12 health or more. **Neither blocking scene can reach it:** e40a15-…-69308 starts at time 21308 and runs 1,200 ticks, all night, when `stockFood` is not asked; e40a20-…-8833 has no farm animal and no dropped item in its recorded box.
+
+**The corpus does not test slice A.** Its marker fired in 2 of 472 scenes, and it hunted an animal in none. Its evidence is its fixtures, and e40c14 is its first real test.
+
+### Slice A at the crossing: a defect found after its gate, and its fix
+
+**The design says the crossing hold (F-25c6j1) is untouched. It was not.** Hungry at its portal with nothing to eat, the trip's own hold hunts, goes back to where it last saw game, and gives up on its own clock. Slice A's stop came first and took the hunt over, in all nine runs read (slices A and B, and F-25c4en's). It lets go once the animal is out of sight. In one of F-25c4en's three related runs the cow got away and the player went through unfed: `NativeHungryCrossingGameTests.hungryWithAnAnimalUpItsStairItEatsBeforeGoingThrough` failed. My related runs had passed it 3 of 3 for A and for B, and I had read no further.
+
+**The fix:** `stockFood` gives nothing on the End's trip in the Overworld with food at 6 or less and nothing to eat. A first version (`6ea5286d`, never run) also asked that the trip be at its crossing. But the plan asks `stockFood` before the trip's own `next`, which sets the stage (`StrongholdLeg`, `stage = StrongholdRunPlanner.stage(...)`), so the first decision at the crossing would have gone by the stage before. Without that question it cannot be stale. Before the crossing, the trip's own "Out of food; hunt an animal in sight" comes first at that hunger, as on main.
+
+**Its silent path is off there too.** That path is `stockFood` asking `hunt` and then giving no step. The new test stands before `hunt` is asked, in the same `if` as "below ground" and "in a pit", and returns. What runs before it (`FoodStock.verdict`, `rest`) is read by `stockFood` only. So at the crossing, hungry with nothing to eat, nothing of slice A's changes a choice. **The gate stands by that argument** (the lead's ruling: no new gate): the fix only gives main's answer back in that one situation, and neither of the gate's two scenes where slice A acted was in it.
+
+**What is run, and the bar (written before the runs):** the crossing class ×20 on main (`3d40d341`), on slice A as gated, and with the fix. With the fix, no "food for the work ahead" step may be given at the crossing in any run, every test in the class passes at least 19 of 20, and the one above fails no more often than on main (one-sided Fisher p < 0.10 holds it).
+
+## Slice D: parked until e40c14 (the lead's ruling, 2026-12-22)
+
+Written, never counted, and left as it is on `claude/movement-1222-food-climb` (`4b7cb4c6f`): `MealClimb`, `PortalRunCampaign.mealClimb`, `NativeMealClimbGameTests`, and a longer account in this file there.
+
+**1. The approved trigger could not do what it was for.** It asked for 4 points or less in the bag *and* food at 18 or less. A player eats a raw beef as soon as food is down to 18, so the climb would begin only once the bag was empty. Suggested instead: 4 points or less, and either something still in the bag or food at 18 or less.
+
+**2. As written it would cost about 24% of player time,** against the lead's bar of about 5%. `tools/corpus/meal_climb_cost.py` replayed it over e40c12's four container seeds and e40c12r's 20261030, 15 players of 240 minutes:
+
+| Rule | Climbs | Share of play | 101 / 202 / 303 / 20261030 / r20261030 |
+|---|---|---|---|
+| Either half, once in 20 min, any depth | 79 | **23.8%** | 11.2 / 37.8 / 6.3 / 14.5 / 49.1% |
+| Only with its last meal in the bag | 11 | 2.3% | 1.3 / 8.5 / 0.4 / 0.0 / 1.0% |
+| Only with an empty bag, at food 18 | 74 | 22.8% | 11.0 / 33.5 / 5.9 / 14.5 / 49.1% |
+| Either, once in 40 min, at most 40 blocks down | 36 | 4.4% | 4.0 / 4.9 / 2.2 / 3.6 / 7.2% |
+| Today's climb, hurt and out of food (measured) | | 4.4% | 0.0 / 0.9 / 2.3 / 6.9 / 12.0% |
+
+The estimate's two limits pull opposite ways: no climb is credited with the food it brings, on bags neither A nor B had filled (too high); and the looking on top is not counted (too low).
+
+**Why it waits:** the bags are empty mainly because players never fill them, which A and B are for. At 40 blocks it would also leave out the two first deaths at Y -49 and -50.
+
+**What brings it back:** run the same tool on e40c14's consoles, once A and B are both in that batch. If players still run out below ground often enough that a climb would save more minutes, or deaths, than it costs, it returns, starting with "only with its last meal in the bag".
+
+**Any later version keeps to these:**
+- The lead's guards: never in a fight, never at night, not where a look has just found nothing.
+- The portal's stages and End: Prepare only; the crossing is F-25c6j1's.
+- Never once a dig down to a portal has begun. The border, agreed with REFACTOR (F-25c6k6) on 2026-12-22 and worded alike in both rows: "While the dig down to the portal is open (`StrongholdLeg.descentOpen()`), no climb for food starts; before it begins, the food floor comes first; eating what is held and today's climb when hurt and unfed are as on main." `descentOpen()` comes with F-25c6k6. The dig begins only at the crossing, but it can be left part-way (the night, a death, hurt and unfed); the player is not digging then, and a climb may start.
+- Only if it can get back up: a pickaxe with uses enough for the height, or its own way it can walk (F-25c6k16). Not built or tested.
+
 ## Slice B: F-25c6k10's guard, changed
 
 **Before:** an undisturbed look goes to one target, is walked to its end once, and no other target is ever set. **Now:** one whole look goes along up to two headings, then stops. The design's look has two headings, so the old expectation no longer described the right behaviour (the lead's ruling, 2026-12-22). F-25c6k10's own change keeps the old one.
