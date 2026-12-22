@@ -138,6 +138,13 @@ final class NativeNavigator {
 
     /** The same navigator, now counting closed wooden doors as a way through. */
     /** A walk that means to enter the portal standing at {@code feet} (F-25c6q1): see {@link Navigator#entering}. */
+    /** The stands of the portal at {@code feet} (F-25c6j7): see {@link Navigator#portalStands}. */
+    java.util.Set<BlockPos> portalStands(BlockPos feet) {
+        var stands = new java.util.HashSet<BlockPos>();
+        for (Cell at : core.portalStands(cell(feet))) stands.add(new BlockPos(at.x(), at.y(), at.z()));
+        return stands;
+    }
+
     NativeNavigator entering(BlockPos feet) {
         core.entering(cell(feet));
         return this;

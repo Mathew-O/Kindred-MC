@@ -149,6 +149,7 @@ final class NativeGoToSkill implements SkillBody {
 
     /** Whether a body standing there has arrived. */
     boolean goalReached(BlockPos feet) {
+        if (enter && enterStands.contains(feet)) return true;
         if (Math.sqrt(feet.getSquaredDistance(target)) > range + 0.01) return false;
         if (!safe) return true;
         if (safety == null) safety = new NativeNavigator(body.entity().getServerWorld());
@@ -197,6 +198,9 @@ final class NativeGoToSkill implements SkillBody {
 
     /** The walk means to enter the portal at its target (F-25c6q1); marked once a walk, at most once a second in all. */
     private boolean enter, enterSaid;
+    /** The stands of the portal it means to enter, any of which ends the walk (F-25c6j7); set as it plans. */
+    private java.util.Set<BlockPos> enterStands = java.util.Set.of();
+    private boolean otherStandSaid;
     private static volatile long enterSaidAt;
 
     NativeGoToSkill entering() {
@@ -266,7 +270,8 @@ final class NativeGoToSkill implements SkillBody {
         var navigator = new NativeNavigator(player.getServerWorld(), NativeNavigator.MAX_SAFE_DROP).throughDoors();
         navigator.jumpingGaps(player.getHungerManager().getFoodLevel() >= SPRINT_FOOD ? 2 : 1);
         navigator.entering(portal);
-        java.util.function.Predicate<BlockPos> reached = cell -> Math.sqrt(cell.getSquaredDistance(portal)) <= 0.4 + 0.01;
+        var stands = navigator.portalStands(portal);
+        java.util.function.Predicate<BlockPos> reached = cell -> stands.contains(cell) || Math.sqrt(cell.getSquaredDistance(portal)) <= 0.4 + 0.01;
         BlockPos over = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
         BlockPos start = reached.test(over) ? over : restingOn(player, navigator);
         if (reached.test(start)) return true;
@@ -288,6 +293,7 @@ final class NativeGoToSkill implements SkillBody {
         if (shun != null) navigator.shunning(shun);
         if (enter) {
             navigator.entering(target);
+            enterStands = navigator.portalStands(target);
             long now = System.currentTimeMillis();
             if (!enterSaid && now - enterSaidAt >= 1000) {
                 enterSaid = true;
@@ -322,6 +328,11 @@ final class NativeGoToSkill implements SkillBody {
                     world.getBlockState(target.down()), world.getBlockState(target), over.toShortString(), world.getBlockState(over));
             path = null;
             return false;
+        }
+        if (enter && found.complete() && !found.nodes().getLast().equals(target) && enterStands.contains(found.nodes().getLast()) && !otherStandSaid) {
+            otherStandSaid = true;
+            KindredMod.LOGGER.info("{} F-25c6j7: walks into the portal at {} by its stand at {}", player.getName().getString(), target.toShortString(),
+                    found.nodes().getLast().toShortString());
         }
         path = found.nodes();
         pathComplete = found.complete();
