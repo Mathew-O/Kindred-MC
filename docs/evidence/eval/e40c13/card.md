@@ -46,11 +46,11 @@ as "not tried live", not as a pass.
 | --- | --- | --- | --- | --- |
 | #812, F-25c6w1 | does not chase a magma cube past reach; keeps away from a fight it would lose | deaths by magma cube, or in lava while fleeing one | 2 killed by a cube; 20 fights with one | `(F-25c6w1)` |
 | #814, F-25c4ee (a) | unarmed and held to fight, it keeps away first | fights begun at 6 health or less with no sword or axe | 27, of 52 begun at 6 or less | `F-25c4ee:` |
-| #819, F-25c6k7 | after a death, no going back to the Nether without a shield, and an iron chestplate where it can | deaths in the Nether after an earlier death with no shield | 13 of 17; 25 crossings came after a death | `(F-25c6k7)`, only when it gives one up |
+| #819, F-25c6k7 | after a death, no going back to the Nether without a shield, and an iron chestplate where it can | deaths in the Nether after an earlier death with no shield | 15 of 19; 25 crossings came after a death | `(F-25c6k7)`, only when it gives one up |
 | #824, F-25c6n5c | keeps its crouch at the open edge of a stopped bridge | falls from a bridge | 9 deaths by falling, of every kind | `F-25c6n5c:` |
 | #825, F-25c6n6 | searches on along a fortress, not back to its first brick | walks back to the fortress; blaze rods | 38 goal lines; no rods; a fortress seen on 4 seeds | `(F-25c6n6)` |
 | #829, F-25c6k4 | digs down to a portal under a sea from the shore | time by a portal it cannot reach, on **8675309** | 22 digs refused for liquid, all there; 7 long stays, 324 minutes, 87 official | `(F-25c6k4)` |
-| #830, F-25c6p1 | stops a step on when it sees a piglin and wears no gold; no jump down toward one | deaths by piglin in the Nether | 7, of 30 Nether deaths with a replay | `F-25c6p1:` |
+| #830, F-25c6p1 | stops a step on when it sees a piglin and wears no gold; no jump down toward one | deaths by piglin in the Nether | 8 killed by one, of 33 Nether deaths, and 1 more in lava while fleeing one (a hoglin's 1 apart) | `F-25c6p1:` |
 | #800, F-22c135k1 | aims only at End crystals it has seen | **nothing here:** no seed has reached the End | none | `F-22c135k1` |
 
 **On the watch list:**
