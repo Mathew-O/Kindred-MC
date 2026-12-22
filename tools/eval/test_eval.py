@@ -805,6 +805,14 @@ class StageBatchTest(unittest.TestCase):
             code, out = self.go(root, 'never', *again)
             self.assertNotEqual(0, code)
             self.assertIn('made by another build', out)
+            code, out = self.go(root, 'never', *again, '--other-build')
+            self.assertEqual(0, code, 'meant, and said: ' + out)
+            world = json.loads((Path(root) / 'out' / 'x-stage' / 'build.json').read_text(encoding='utf-8'))['stageBatch']['worlds']['101']
+            self.assertFalse(world['sameBuild'])
+            self.assertEqual(json.loads((seed / 'stage-world' / 'stage.json').read_text(encoding='utf-8'))['jarSha256'], world['madeBy'])
+            level.write_bytes(b'edited')
+            code, out = self.go(root, 'never', *again, '--other-build')
+            self.assertIn('not as it was kept', out, 'an edited world is refused whatever is meant')
             code, out = self.go(root, 'never', *again, '--policy', 'bases=false')
             self.assertNotEqual(0, code)
 
@@ -820,14 +828,14 @@ class StageBatchTest(unittest.TestCase):
                     'tick 61: Sol started with {minecraft:dirt=9}', 'tick 90: Sol gained 1 minecraft:diamond from nothing'][:1 if name == '101-r1' else 2]}
                 (build / name / 'eval-result.json').write_text(json.dumps(result), encoding='utf-8')
             batch = {'label': run.STAGE_LABEL, 'stopOn': None, 'restartLoses': run.RESTART_LOSES, 'worlds': {
-                '101': {'line': '[1] [x]: Sol stands in the fortress', 'sha256': 'a', 'runs': ['101-r1', '101-r2']}}}
+                '101': {'line': '[1] [x]: Sol stands in the fortress', 'sha256': 'a', 'runs': ['101-r1', '101-r2'], 'madeBy': '0123456789abcdef', 'sameBuild': False}}}
             (build / 'build.json').write_text(json.dumps({'jar': 'x.jar', 'stageBatch': batch}), encoding='utf-8')
             s = score.score(build, use_metrics=False)
             text = score.markdown(s)
             self.assertEqual(['stage batch, non-qualifying'], s['kinds'])
             self.assertIn('STAGE BATCH, NON-QUALIFYING', text)
             self.assertNotIn(', EARNED', text)
-            self.assertIn('| 101 | Sol stands in the fortress | 2 of 2 | 0, 0 | 1 of 2 | nether_entered, blaze_rods | 1 + 0; 0, 1 + 1; 1 |', text)
+            self.assertIn('| 101 | **another build** (jar 0123456789ab) | Sol stands in the fortress | 2 of 2 | 0, 0 | 1 of 2 | nether_entered, blaze_rods | 1 + 0; 0, 1 + 1; 1 |', text)
             self.assertIn("each player's goal", text)
             path = build / 'summary.json'
             path.write_text(json.dumps(s), encoding='utf-8')

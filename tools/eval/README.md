@@ -58,8 +58,10 @@ operator guide.
      world's sha256). A world is never copied while its server runs. A stop that hung, was killed or did not save keeps
      no world.
   2. `run.py --from-stage <seed folder> [...] --repeat N` starts N runs from a copy of each kept world, named
-     `<seed>-r1`, `-r2` and so on. It refuses a world made by another jar, or one whose files have changed since it was
-     kept, and takes no `--policy`, `--recipes` or `--factions`.
+     `<seed>-r1`, `-r2` and so on. It refuses one whose files have changed since it was kept, and takes no `--policy`,
+     `--recipes` or `--factions`. A world made by another jar is refused too, unless `--other-build` says it is meant: two
+     builds compared, both on the same worlds. The summary then says which jar made each. Make the worlds on the older of
+     the two: an older build may not open what a newer one saved.
   - **Labelled:** `-stage` is added to the batch's name, `build.json` and the summary say "stage batch, non-qualifying",
     and `compare.py` refuses it. No rung and no exit batch counts one.
   - **Read by world:** runs from one world are not independent, so the summary gives a row for each world.

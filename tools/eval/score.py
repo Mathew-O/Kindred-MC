@@ -530,14 +530,15 @@ def stage_lines(summary):
                   "The item ledger counts one violation for each player that starts with items, as every player here does; those are said apart from any other. "
                   "A drop that lay in the world when it was saved has lost its source's tag, so picking it up can count one too: read any "
                   "other violation against the untagged pickups beside it, and against the console.", "",
-                  "| World (seed) | Its stage line | Runs | Deaths, each run | Runs with blaze rods | Furthest stage, each run | Item violations, each run (carried in + other; untagged pickups) |", "| --- | --- | --- | --- | --- | --- | --- |"]
+                  "| World (seed) | Made by | Its stage line | Runs | Deaths, each run | Runs with blaze rods | Furthest stage, each run | Item violations, each run (carried in + other; untagged pickups) |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
         for seed, world in batch["worlds"].items():
             ran = [summary["perSeed"][r] for r in world["runs"] if r in summary["perSeed"]]
             deaths = [sum(p["deaths"] for p in s["players"].values()) for s in ran]
             furthest = [s["teamFurthestIndex"] for s in ran]
             found = [s.get("itemViolations") for s in ran]
-            lines.append("| %s | %s | %d of %d | %s | %d of %d | %s | %s |" % (
-                seed, world["line"].split("]: ", 1)[-1].replace("|", "/"), len(ran), len(world["runs"]), ", ".join(map(str, deaths)) or "-",
+            made = world.get("madeBy")
+            lines.append("| %s | %s | %s | %d of %d | %s | %d of %d | %s | %s |" % (
+                seed, "not recorded" if not made else "this build" if world["sameBuild"] else "**another build** (jar %s)" % made[:12], world["line"].split("]: ", 1)[-1].replace("|", "/"), len(ran), len(world["runs"]), ", ".join(map(str, deaths)) or "-",
                 sum(f >= STAGES.index("blaze_rods") for f in furthest), len(ran), ", ".join(STAGES[f] if f >= 0 else "none" for f in furthest) or "-",
                 ", ".join("%d + %d; %d" % tuple(v) if v else "not recorded" for v in found) or "-"))
         lines.append("")

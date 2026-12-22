@@ -369,7 +369,7 @@ def dump_stall(folder, process, dumps=3, apart=10):
 
 
 # Stage batches (E-40s). A run given --stop-on is stopped when a console line matches it, the server's own stop saving
-# the world, and that whole world is kept (stage-world/); --from-stage starts runs from copies of it, on the same jar. The
+# the world, and that whole world is kept (stage-world/); --from-stage starts runs from copies of it, on the same jar (another's only with --other-build). The
 # world is never copied while its server runs, and one whose stop hung is thrown away. Nothing in it is edited: its files'
 # digest is taken as it is kept and checked before each start. Such runs count toward no rung and no exit batch.
 STAGE_DIR = "stage-world"
@@ -450,15 +450,16 @@ def note_stage(folder, outcome, reached):
     path.write_text(json.dumps(info) + "\n", encoding="utf-8")
 
 
-def stage_of(given, jar_sha):
-    """A kept stage world's own record, refused unless it was made by the same jar and is as it was kept."""
+def stage_of(given, jar_sha, other_build=False):
+    """A kept stage world's own record, refused unless it is as it was kept and was made by the same jar, or by another with
+    --other-build (two builds compared on the same worlds; the summary says which jar made each)."""
     stage = Path(given).resolve()
     stage = stage if stage.name == STAGE_DIR else stage / STAGE_DIR
     if not (stage / "stage.json").is_file():
         sys.exit("No stage world in %s (stage.json)" % given)
     info = json.loads((stage / "stage.json").read_text(encoding="utf-8"))
-    if info["jarSha256"] != jar_sha:
-        sys.exit("%s was made by another build (jar sha256 %s, this one %s): a stage world is run only by the build whose players earned it"
+    if info["jarSha256"] != jar_sha and not other_build:
+        sys.exit("%s was made by another build (jar sha256 %s, this one %s): a stage world is run by the build whose players earned it, or by another only with --other-build"
                  % (given, info["jarSha256"][:12], jar_sha[:12]))
     if digest(stage / "world") != info["sha256"]:
         sys.exit("%s is not as it was kept (its files' sha256 differs): not run" % given)
@@ -518,6 +519,8 @@ def main():
     seeds.add_argument("--seed-file", help="a file of seeds, one a line")
     seeds.add_argument("--from-stage", nargs="+", metavar="SEED_FOLDER", help="start from the worlds a --stop-on run kept (its seed "
                        "folders), on the same jar, instead of from seeds: a stage batch, never qualifying")
+    parser.add_argument("--other-build", action="store_true", help="with --from-stage: run worlds another jar made, to compare two builds on "
+                        "the same worlds; the record and the summary say so")
     parser.add_argument("--repeat", type=int, default=1, help="with --from-stage: runs from each world (named <seed>-r1, -r2, ...)")
     parser.add_argument("--stop-on", metavar="REGEX", help="stop a seed's server when a console line matches, and keep its whole world "
                         "(stage-world/) for --from-stage; never qualifying")
@@ -542,6 +545,8 @@ def main():
     except ValueError as refused:
         parser.error(str(refused))
 
+    if args.other_build and not args.from_stage:
+        parser.error("--other-build is only with --from-stage")
     if args.repeat < 1 or (args.repeat > 1 and not args.from_stage):
         parser.error("--repeat is 1 or more, and only with --from-stage")
     if args.from_stage and (args.policy or args.recipes or args.factions):
@@ -570,11 +575,12 @@ def main():
         name = name if "stage" in name else name + "-stage"
         stage_batch = {"label": STAGE_LABEL, "stopOn": args.stop_on, "stopWait": args.stop_wait, "worlds": {}, "restartLoses": RESTART_LOSES if args.from_stage else None}
     for given in args.from_stage or []:
-        stage, info = stage_of(given, args.jar_sha)
+        stage, info = stage_of(given, args.jar_sha, args.other_build)
         if info["seed"] in stage_batch["worlds"]:
             sys.exit("Two stage worlds of seed %s" % info["seed"])
         runs = ["%s-r%d" % (info["seed"], i) for i in range(1, args.repeat + 1)]
-        stage_batch["worlds"][info["seed"]] = {"line": info["line"], "sha256": info["sha256"], "runs": runs}
+        stage_batch["worlds"][info["seed"]] = {"line": info["line"], "sha256": info["sha256"], "runs": runs,
+                                                   "madeBy": info["jarSha256"], "sameBuild": info["jarSha256"] == args.jar_sha}
         args.stages.update({run: (stage, info) for run in runs})
     seed_list = (list(args.stages) if args.stages else [s.strip() for s in args.seeds.split(",") if s.strip()] if args.seeds
                  else [s.strip() for s in Path(args.seed_file).read_text().splitlines() if s.strip() and not s.startswith("#")])
