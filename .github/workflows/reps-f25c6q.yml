@@ -1,68 +1,52 @@
-# Throwaway (F-25c4ed): water, wall, cast, lava and hazard classes x3 a side; base main f40904fc vs the fix. Never merged.
-name: F-25c4ed classes
+# Throwaway (F-25c4ec): NativeSeaShoreGameTests alone x10 fresh on the fixture over main (dfb6bad9), five runs a job.
+# Runs on a push to this branch only; the branch is never merged.
+name: F-25c4ec reps
 on:
   push:
     branches: [claude/ci-speed-1221-logskeptout-reps]
 permissions:
   contents: read
 jobs:
-  junit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 21e441c4440d3803b59b39f3946065b25fb1d513
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
-      - run: bash ./gradlew --no-daemon :companion-core:test --tests 'dev.kindred.core.survival.WallEscapeTest' --tests 'dev.kindred.core.route.*'
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ed-junit
-          path: companion-core/build/test-results/test/
-          retention-days: 7
-  classes:
+  reps:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        side: [base, change]
-        round: [1, 2, 3]
+        include:
+          - {side: main, half: 1}
+          - {side: main, half: 2}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'base' && 'f40904fc8758c722fbfcb4147487322c8f154400' || '21e441c4440d3803b59b39f3946065b25fb1d513' }}
+          ref: dfb6bad93476de256ebc5a81d95be03fa05903a0
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: The classes, once
+      - name: Five fresh runs of the class alone
         run: |
           git log -1 --format='%H %s'
           python3 - <<'PY'
           import json
-          names = "NativeBlazeLavaRimGameTests NativeCastApproachLavaGameTests NativeCastFloorAlongGameTests NativeCastFloorGameTests NativeCastMouldFaceGameTests NativeCastOwnSiteGameTests NativeCastPoolGameTests NativeCastRefusalGameTests NativeCastTableGameTests NativeCastWalkBackGameTests NativeCastWalkUpGameTests NativeCastWaterLostGameTests NativeFactionOpenWaterGameTests NativeFactionWalkFromWaterGameTests NativeFactionWaterRefusalGameTests NativeFallingColumnGameTests NativeFloodedShaftGameTests NativeGravelTunnelGameTests NativeHalfCastFrameGameTests NativeHazardEdgeGameTests NativeHazardSpellLogGameTests NativeKnockbackLavaGameTests NativeLavaProbeGameTests NativeLavafallEscapeGameTests NativeNetherLavaExploreGameTests NativeObsidianPickupGameTests NativeObsidianSiteSeenGameTests NativeSeabedWaterGameTests NativeStairOverLavaGameTests NativeSwimBackGameTests NativeSwimUpGameTests NativeToldLavaGameTests NativeWallInWaterGameTests NativeWaterBoxGameTests NativeWaterCutGameTests NativeWaterEdgeGameTests NativeWaterExitGameTests NativeWaterFightGameTests NativeWaterHillGameTests NativeWaterOverGameTests  NativePortalCampaignGameTests NativeUndergroundGameTests".split()
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
-          d=json.load(open(p)); have=set(d['entrypoints']['fabric-gametest'])
-          sel=['dev.kindred.fabric.'+n for n in names if 'dev.kindred.fabric.'+n in have]
-          print(len(sel), 'classes'); d['entrypoints']['fabric-gametest']=sel; json.dump(d,open(p,'w'),indent=2)
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeSeaShoreGameTests']; json.dump(d,open(p,'w'),indent=2)
           PY
           mkdir -p out
-          bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run.log 2>&1 || true
-          cp companion-server-adapter/build/gametest-results.xml out/ 2>/dev/null || true
-          grep -a "GAME TESTS COMPLETE\|required tests\? failed\|required tests passed\|^\S* *\[.*\] (Minecraft)    - " out/run.log | tee out/summary.txt
-          echo "F-25c4ed markers: $(grep -a -c 'F-25c4ed:' out/run.log); steps: $(grep -a -c 'F-25c4ed: steps to the middle' out/run.log)"; echo "q markers: $(grep -a -c 'with no pickaxe in the Overworld' out/run.log); q1: $(grep -a -c 'F-25c6q1: walk into the portal' out/run.log); q2: $(grep -a -c 'F-25c6q2: below its own rim' out/run.log); q2 forgot: $(grep -a -c 'F-25c6q2: refusals from inside' out/run.log); q3: $(grep -a -c 'F-25c6q3: its table carried' out/run.log)" | tee -a out/summary.txt
+          for i in $(seq 1 5); do
+            rm -rf companion-server-adapter/build/gametest companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            if grep -aq "All [0-9]* required tests passed" out/run-$i.log; then r=pass
+            elif grep -aqE "required tests? failed" out/run-$i.log; then r=fail; elif grep -aq "BUILD FAILED" out/run-$i.log; then r=build-failed; else r=none; fi
+            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r noway=$(grep -a -c 'no way out it can reach' out/run-$i.log) air=$(grep -a -c 'up for air' out/run-$i.log) ec=$(grep -a -c 'F-25c4ec:' out/run-$i.log) ashore=\"$(grep -a 'Sea shore (' out/run-$i.log | sed 's/.*Sea shore/Sea shore/' | cut -c1-60 | tr '\n' '|')\"" | tee -a out/summary.txt
+            gzip -f out/run-$i.log
+          done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
-          gzip -f out/run.log
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: classes-${{ matrix.side }}-${{ matrix.round }}
+          name: f25c4ec-${{ matrix.side }}-${{ matrix.half }}
           path: out/
           retention-days: 7
