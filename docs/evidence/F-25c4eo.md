@@ -1,4 +1,4 @@
-# F-25c4ej — Held at the top of a waterfall
+# F-25c4eo — Held at the top of a waterfall
 
 Date: 2026-12-22
 Agent / branch: Claude, RUNNER 2 (claude/no-pickaxe-figure-1222), at the lead's word
@@ -70,7 +70,7 @@ At 15:51:20 to 15:51:22, about two seconds, the goal went back and forth some th
 - Then "Climb toward the surface for logs: back the way it came" and "Explore ... for logs" walk back through the water.
 - The way up it tried by hand was a notch in the sand cliff.
 
-Same step, different fault, so it may want a row of its own.
+A bank and not a waterfall, so it may be a different fault: whoever takes the row can split it.
 
 ## What is not known
 

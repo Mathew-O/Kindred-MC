@@ -24,8 +24,9 @@ the official figure gave the container's nine such stays (312 minutes) no stuck 
 | | 31102026 | 25.9% | 57.0% | 21.0% |
 | | **all five** | | **45.6%** | 16.6% |
 
-- **The two figures are not on one scale.** The official one is the team's stuck minutes over the run's 240, so three players
-  can pass 100%. This one is over all three players' time, 720 minutes a seed.
+- **The two figures are not on one scale.** The official one is the three players' stuck minutes added together, over the length
+  of one game (240 minutes), so it can pass 100%; it is not a share of the players' time, which would be a third of it. Every
+  card says so. This one is over all three players' time, 720 minutes a seed.
 - **They overlap and are not added.** A player waiting at a lit portal it cannot dig down to counts in both.
 - Container and runner batches are not compared or pooled.
 
