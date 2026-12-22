@@ -607,3 +607,31 @@ pit; 4 "no pit, as before" lines.
 
 **Live, the pit still mostly gives itself up:** it begins while moving and leaves its column within 10 ticks, the cause
 F-25c4di1i took and closed, not shipped. The one capped pit's scene passed.
+
+### The targeted spider run (factions-e40a16seeds-b7b4bec-31102026-kindred-22521, ×10 a side): **the bar is missed**
+
+The scene was run alone on an emptied world each time, alternating #750's merged head (`ce6a19bb`'s code) and main
+`a0b247e4`. The kind is the scene's player's first death in the run.
+
+| Side | Spider | Husk | Lived | Scene failures |
+| --- | --- | --- | --- | --- |
+| Branch | 7 | 1 | 2 | 8 of 10 |
+| Main | 3 | 5 | 2 | 8 of 10 |
+
+- **Spider deaths:** branch 7 against main 3, one-sided Fisher p = 0.089, under 0.10. **This half of the bar fails.**
+- **Scene failures:** 8 against 8, p = 0.71. This half holds.
+- **Each branch spider death against the body's last F-25c4di1h line:**
+  - Runs 1, 3 and 4: no di1h line, so the change did not act.
+  - Run 2: 443 ticks after "no pit, as before (spider at 6.2)".
+  - Run 8: 461 ticks after "gives up its pit … out of its column".
+  - Run 9: 78 ticks after "no pit, as before (spider at 5.1)".
+  - Run 10: 259 ticks after "gives up its pit … out of its column".
+- The change acted in 6 of the branch's 10 runs (2, 5, 6, 8, 9, 10): 4 spider deaths, 1 husk death, 1 lived. In the 4 runs
+  where it did not act: 3 spider deaths, 1 lived.
+
+**As the lead's rule says, this is a real regression, and what the pit's start costs is looked at.** A likely cost: R =
+12.6 was derived from a zombie's walk (0.23 × 0.23 a tick against friction, about 0.1165 blocks a tick). A spider's
+movement attribute is 0.3, so by the same arithmetic it makes about 0.3 × 0.3 / 0.454 ≈ 0.198 blocks a tick, about 19
+blocks in the dig's 96 ticks, and it climbs the pit's walls. So the bound does not cover a spider, and a pit begun or
+given up with one near costs the player the ticks in which it would otherwise fight or back off. This is a reading, not
+yet measured. No change is made without the lead's ruling.
