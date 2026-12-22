@@ -1,8 +1,8 @@
 # Throwaway (MODES, MODES): blaze walk-stop. Never merged.
-name: MODES blaze walk-stop, ways home
+name: MODES blaze walk-stop, related on the fix
 on:
   push:
-    branches: [claude/movement-1222-food-reps-l]
+    branches: [claude/movement-1222-food-reps-m]
 permissions:
   contents: read
 jobs:
@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: branch, part: 1, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
-          - {side: branch, part: 2, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
-          - {side: branch, part: 3, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
-          - {side: branch, part: 4, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
+          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeSeekSeenGameTests NativeCoverBlazeCloseGameTests NativeEdgeFightGameTests NativeHoglinTossGameTests NativeTacticalRefreshGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
+          - {side: related, part: 2, n: 3, classes: "NativeBlazeLavaRimGameTests NativeCoverStaleGameTests NativeFightForDropGameTests NativeNetherGameTests NativeTreedSpellLogGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
+          - {side: related, part: 3, n: 3, classes: "NativeEdgeFightAirborneGameTests NativeHoglinFlipGameTests NativeNetherLavaExploreGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
+          - {side: related, part: 4, n: 3, classes: "NativeBlazeReachGameTests NativeBlazeWorldCoverGameTests NativeEdgeFightControlGameTests NativeHoglinHoldGameTests NativeStaleRetryGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
     steps:
       - uses: actions/checkout@v4
         with:
