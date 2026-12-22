@@ -36,7 +36,7 @@ import net.minecraft.util.math.Vec3d;
  *   change without its answer to this fails it.</li>
  *   <li>Cave and Hole: what it can't see it doesn't know. No skeleton. The ground stone, nothing held; its cell walled to the
  *   north, east and south, open to a passage one wide to the west and over its head, so north and south are alike and north is asked first. Cave:
- *   behind the north wall, past the one cell it would dig into, a room it has not seen. Hole: under that cell, a shaft it has
+ *   behind the north wall, past the one cell it would dig into, a passage it has not seen. Hole: under that cell, a shaft it has
  *   not seen. Passes if it is closed in as Stone is, never stood below the height it woke at, and the wall to the north was
  *   opened: turned away from it without having seen what is behind, it knew. Added after the second count, at the lead's
  *   review; the step as counted then fails both.</li>
@@ -100,7 +100,7 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
                                 || x == 0 && z == 0 && y <= -1;
                         if (ground.unseen()) {
                             solid = y <= -10 || y == 19 || !(z == 0 && y >= 0 && (x == 0 || x < 0 && y <= 2));
-                            if (ground == Ground.CAVE && z <= -2 && z >= -5 && x >= 0 && x <= 2 && y >= 0 && y <= 2) solid = false;
+                            if (ground == Ground.CAVE && z <= -2 && z >= -5 && x == 0 && y >= 0 && y <= 1) solid = false;
                             if (ground == Ground.HOLE && x == 0 && z == -1 && y <= -1 && y >= -6) solid = false;
                         }
                         world.setBlockState(cell, (solid ? y == 19 ? Blocks.STONE : rock : Blocks.AIR).getDefaultState());
