@@ -680,7 +680,6 @@ final class NativeFightAction extends NativeRecordedAction {
         eatingBefore = now;
     }
 
-    /** This tick in the fight's record: the player, the target as it could know it, the choice, the confirmed events. */
     /**
      * Log only (E-07e5): a mob that has the player as its target in strike reach for {@link #IDLE_TICKS} ticks in a row and no
      * swing made in them is said once a fight, with what the fight decided in each. In #844's CI a player stood 80 ticks among
@@ -708,6 +707,7 @@ final class NativeFightAction extends NativeRecordedAction {
                 String.format(java.util.Locale.ROOT, "%.1f", distance), near.contains(target) ? "one" : "none", idleReady, idleSeen, player.isOnGround(), idleDecisions);
     }
 
+    /** This tick in the fight's record: the player, the target as it could know it, the choice, the confirmed events. */
     private void record(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, boolean visible, double distance) {
         if (recorder == null) return;
         if (player.hurtTime > 0 && player.hurtTime == player.maxHurtTime) {
