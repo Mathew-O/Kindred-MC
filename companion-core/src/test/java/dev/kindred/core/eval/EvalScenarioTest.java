@@ -122,4 +122,29 @@ class EvalScenarioTest {
         assertTrue(strategistAlone.askRescue());
         assertFalse(EvalScenario.parse("goal=none").askAdvice(), "Neither, by default");
     }
+
+    @Test
+    void theDailyActivityCapIsOneToTwentyFourHoursAndOnlyWhenGiven() {
+        // E-40c12a: the eval's operator policy, set openly; the same range the operator's command takes.
+        var none = EvalScenario.parse("goal=dragon; ticks=288000");
+        assertFalse(none.capSet(), "No key, no cap set: the product default stands");
+        assertEquals(EvalScenario.NO_CAP, none.capHours());
+        assertFalse(none.asText().contains("cap"), "an unset cap is not written");
+        for (int hours : new int[] {1, 12, 24}) {
+            var set = EvalScenario.parse("goal=dragon; cap=" + hours);
+            assertTrue(set.capSet());
+            assertEquals(hours, set.capHours());
+            assertTrue(set.asText().endsWith("; cap=" + hours), set.asText());
+            assertEquals(set, EvalScenario.parse(set.asText()), "reads back");
+        }
+        assertEquals(24, EvalScenario.parse("cap = 24 ; goal=dragon").capHours(), "spaces round it ignored");
+        assertThrows(IllegalArgumentException.class, () -> EvalScenario.parse("cap=0"), "under the range");
+        assertThrows(IllegalArgumentException.class, () -> EvalScenario.parse("cap=25"), "over the range");
+        assertThrows(IllegalArgumentException.class, () -> EvalScenario.parse("cap=-1"), "negative");
+        assertThrows(IllegalArgumentException.class, () -> EvalScenario.parse("cap=two"), "not a number");
+        assertThrows(IllegalArgumentException.class, () -> EvalScenario.parse("cap=2.5"), "whole hours only");
+        assertThrows(IllegalArgumentException.class, () -> EvalScenario.parse("cap=24h"), "no unit");
+        assertThrows(IllegalArgumentException.class, () -> EvalScenario.parse("cap="), "empty");
+        assertThrows(IllegalArgumentException.class, () -> EvalScenario.parse("cap=24; cap=24"), "given twice");
+    }
 }
