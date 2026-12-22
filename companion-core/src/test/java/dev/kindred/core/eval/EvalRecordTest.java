@@ -102,4 +102,21 @@ class EvalRecordTest {
         assertTrue(json.contains("\"bridgeBlocks\": 17"), json);
         assertTrue(json.contains("\"bridgeSeconds\": 6.0"), json);
     }
+
+    @Test
+    void theFileSaysTheDailyActivityCapSetOrNot() {
+        // E-40c12a: no cap key, the file says the default stands and was not set; nothing read back, nothing listed.
+        String unset = new EvalRecord(EvalScenario.parse("starters=Sol")).toJson("b", 1, 1, true);
+        assertTrue(unset.contains("\"activityCapHours\": null"), unset);
+        assertTrue(unset.contains("\"activityCap\": \"default 2 h, not set\""), unset);
+        assertFalse(unset.contains("activityCapsStoredHours"), unset);
+        // cap=24: the hours asked, said to be the eval's operator policy, and each player's cap as the store held it.
+        var record = new EvalRecord(EvalScenario.parse("starters=Kindred,Sol; cap=24"));
+        record.capsStored(java.util.Map.of("Sol", 86_400_000L, "Kindred", 7_200_000L));
+        String set = record.toJson("b", 1, 1, true);
+        assertTrue(set.contains("\"activityCapHours\": 24"), set);
+        assertTrue(set.contains("\"activityCap\": \"set by the scenario (the eval's operator policy)\""), set);
+        assertTrue(set.contains("\"activityCapsStoredHours\": {\"Kindred\": 2.00, \"Sol\": 24.00}"), "read back as stored, in name order: " + set);
+        assertTrue(set.contains("\"scenario\": \"starters=Kindred,Sol; goal=nether;") && set.contains("; cap=24\""), set);
+    }
 }
