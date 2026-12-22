@@ -1,10 +1,10 @@
 # Throwaway (F-25c6k16): its fixtures on main's campaign ×10 and on the branch ×20, and the other way-up classes ×3 on each.
-# Both arms are the branch at 8a2b4970068ecd0cd28f0c617959d95875b937b6; main's arm has PortalRunCampaign.java as at its base 1cd7b50b0d1a9cefad65711e32fc3d69c5f7e944.
+# Both arms are the branch at 02fe1a931cad4bada159e69989a69ee7a9d25f86; main's arm has PortalRunCampaign.java as at its base 2fc0e7527230b44bd30b1bcd34e0aea9b7c8052c.
 # Each job loops its runs and fails when one gave no result; the last job counts, and fails below the row's bars.
-name: F-25c6k16 way back reps 2
+name: F-25c6k16 way back reps 3
 on:
   push:
-    branches: [claude/ci-speed-1222-way-back-reps2]
+    branches: [claude/ci-speed-1222-way-back-reps3]
 permissions:
   contents: read
 jobs:
@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8a2b4970068ecd0cd28f0c617959d95875b937b6
+          ref: 02fe1a931cad4bada159e69989a69ee7a9d25f86
           fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
@@ -39,14 +39,14 @@ jobs:
           set -u
           J=companion-server-adapter/src/gametest/resources/fabric.mod.json
           C=companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
-          if [ "${{ matrix.arm }}" = main ]; then git show 3d40d3417d2443dd50ec68823b255404692fa5d6:$C > $C; fi
+          if [ "${{ matrix.arm }}" = main ]; then git show 2fc0e7527230b44bd30b1bcd34e0aea9b7c8052c:$C > $C; fi
           git diff --stat
           python3 - "$J" "${{ matrix.set }}" <<'PY'
           import json, sys
           p, which = sys.argv[1:]
           d = json.load(open(p))
           sets = {'fixtures': ['NativeWayBackGameTests'],
-                  'others': ['NativeCastWalkBackGameTests', 'NativeLakeBedClimbGameTests', 'NativeReserveBoundGameTests', 'NativeReserveClimbGameTests', 'NativeRetraceLowerGameTests', 'NativeSealedUnderSeaGameTests', 'NativeUnderLakeKeptGameTests', 'NativeWaterOverGameTests', 'NativeWayUpDepthGameTests', 'NativeUndergroundGameTests', 'NativeClimbLoopGameTests']}
+                  'others': ['NativeCastWalkBackGameTests', 'NativeLakeBedClimbGameTests', 'NativeReserveBoundGameTests', 'NativeReserveClimbGameTests', 'NativeRetraceLowerGameTests', 'NativeSealedUnderSeaGameTests', 'NativeUnderLakeKeptGameTests', 'NativeWaterOverGameTests', 'NativeWayUpDepthGameTests', 'NativeUndergroundGameTests', 'NativeClimbLoopGameTests', 'NativePortalCampaignGameTests']}
           d['entrypoints']['fabric-gametest'] = ['dev.kindred.fabric.' + c for c in sets[which]]
           json.dump(d, open(p, 'w'), indent=2)
           PY
