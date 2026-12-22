@@ -489,6 +489,7 @@ final class StrongholdLeg {
         provisions = followUps.assess(player, p, java.util.EnumSet.of(Objective.END_FIGHT, Objective.SURVIVAL), java.util.Set.of(Objective.END_FIGHT),
                 s.swordTier(), false);
         stage = StrongholdRunPlanner.Stage.PROVISION;
+        onwardStage();
         if (!provisions.due(Objective.END_FIGHT)) {
             endFight.restocked();
             return Optional.empty();
@@ -524,6 +525,7 @@ final class StrongholdLeg {
         if (campaign.dragonFight() && (s.dimension() == StrongholdRunSnapshot.Dimension.END || s.portalRoomSeen())) {
             leaveDescent(player.getBlockPos(), "the End fight's steps");
             stage = StrongholdRunPlanner.Stage.DONE;
+            onwardStage();
             Optional<PortalRunCampaign.Task> fight = endFight.next(body, p, policy);
             progress = endFight.progress();
             if (endFight.dragonKilled() && !killRemembered) {
@@ -537,6 +539,7 @@ final class StrongholdLeg {
         if (nether(player)) followUps.reopen(Objective.NETHER_TRIP);
         provisions = followUps.assess(player, p, ahead(s), atGate(s), s.swordTier(), false);
         stage = StrongholdRunPlanner.stage(s, provisions);
+        onwardStage();
         // Which of the gate's terms holds Prepare, for its lines (F-25c6k3j1): the step list cannot show it, cut short when starving.
         prepareGate = stage == StrongholdRunPlanner.Stage.PREPARE ? StrongholdRunPlanner.gate(s, provisions) : null;
         if (s.pickaxes() >= 2 || provisions.spareGivenUp() || !overworld(player)) spareGatherFloor = null;
@@ -594,10 +597,7 @@ final class StrongholdLeg {
                 if (gate != null) followUps.idle(gate, player, true);
                 // The task given for a step on toward the fortress or its blazes, by its step, not its words (F-25c6p1): the
                 // one the hold stops once a piglin is seen with no gold worn. Any other task given in its place clears it.
-                if (ONWARD.contains(step.action())) {
-                    if (givenOnward.size() >= GIVEN_ONWARD) givenOnward.clear();
-                    givenOnward.add(task.get());
-                }
+                givenOnward = ONWARD.contains(step.action()) ? task.get() : null;
                 return task;
             }
         }
@@ -617,24 +617,52 @@ final class StrongholdLeg {
             StrongholdRunPlanner.Action.SEEK_BLAZE, StrongholdRunPlanner.Action.FIGHT_BLAZE);
 
     /**
-     * The tasks given for one of the {@link #ONWARD} steps, these very objects (F-25c6p1): the plan is asked again while one
-     * runs, and each asking gives a new one, so the one running is any of them. Bounded; cleared when full.
+     * The task last given for one of the {@link #ONWARD} steps, this very object, until another is given in its place
+     * (F-25c6p1). The plan is asked again while a task runs, and each asking gives a new object: only the one dispatched is
+     * kept running, in {@link #runningOnward}.
      */
-    private final java.util.Set<PortalRunCampaign.Task> givenOnward = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-    static final int GIVEN_ONWARD = 64;
+    private PortalRunCampaign.Task givenOnward;
+    /** The onward task dispatched and running now, that very object (F-25c6p1); null once it ends or the stage changes. */
+    private PortalRunCampaign.Task runningOnward;
+    /** The stage the two were given in: a new stage clears them. */
+    private StrongholdRunPlanner.Stage onwardStage;
+
+    /** A new stage: no onward task carries over into it (F-25c6p1). */
+    private void onwardStage() {
+        if (stage != onwardStage) {
+            onwardStage = stage;
+            givenOnward = null;
+            runningOnward = null;
+        }
+    }
+
+    /** The campaign dispatched {@code task}: running onward if it is the very task last given for an onward step (F-25c6p1). */
+    void taskStarted(PortalRunCampaign.Task task) {
+        runningOnward = task != null && task == givenOnward ? task : null;
+    }
+
+    /** {@code task} ended, finished, cancelled or stopped: no longer running onward (F-25c6p1). */
+    void taskEnded(PortalRunCampaign.Task task) {
+        if (task != null && task == runningOnward) runningOnward = null;
+    }
+
+    /** For the unit test: what is kept, {given, running} (F-25c6p1). */
+    PortalRunCampaign.Task[] onwardKeptForTest() { return new PortalRunCampaign.Task[] {givenOnward, runningOnward}; }
+
+    /** For the unit test: as a plan pass gives {@code task}, for an onward step or not (F-25c6p1). */
+    void givenForTest(PortalRunCampaign.Task task, boolean onwardStep) { givenOnward = onwardStep ? task : null; }
 
     /**
-     * Whether {@code running} is a task given for a step on toward the fortress or its blazes, that very task (F-25c6p1):
-     * by the step it was given for, never by its words. A retreat, a way home, cover, eating or a fight back is never such
-     * a task, so it is never this.
+     * Whether {@code running} is the onward task running now, that very task (F-25c6p1): by the step it was given for, never
+     * by its words. A retreat, a way home, cover, eating or a fight back is never such a task, so it is never this.
      */
     boolean onwardRunning(PortalRunCampaign.Task running) {
-        return stopsOnward(running, givenOnward, true);
+        return stopsOnward(running, runningOnward, true);
     }
 
     /** {@link #onwardRunning}'s rule, with whether a piglin is seen and no gold worn: stopped only when both hold. */
-    static boolean stopsOnward(PortalRunCampaign.Task running, java.util.Set<PortalRunCampaign.Task> givenOnward, boolean piglinSeenNoGold) {
-        return piglinSeenNoGold && running != null && givenOnward.contains(running);
+    static boolean stopsOnward(PortalRunCampaign.Task running, PortalRunCampaign.Task runningOnward, boolean piglinSeenNoGold) {
+        return piglinSeenNoGold && running != null && running == runningOnward;
     }
 
     /** When its line for a step held for a piglin it sees was last said: at most once a second (F-25c6p). */

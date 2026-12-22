@@ -905,6 +905,7 @@ final class PortalRunCampaign {
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
     void taskStarted(Task task, ServerPlayerEntity player) {
         answers.bump(); // A task started: a new decision due (F-25c6j8).
+        stronghold.taskStarted(task); // The onward step running, if it is this one (F-25c6p1).
         // A swim for the shore it sees, set out from here: the next for the same stand must set out nearer (F-25c4ec).
         if (task != null && TO_SEEN_SHORE_LABEL.equals(task.label()) && shoreOffered != null) {
             BlockPos at = player.getBlockPos();
@@ -931,6 +932,7 @@ final class PortalRunCampaign {
     private long coverStaleSaidAt = Long.MIN_VALUE;
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
+        stronghold.taskEnded(task); // No longer running onward (F-25c6p1).
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
         bedTaskEnded(task, completed);
         // A swim back to the dry ground it last stood on that did not get there: that cell given up, and as before (M-06m3).
