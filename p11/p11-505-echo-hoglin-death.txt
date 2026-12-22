@@ -1,0 +1,45 @@
+# probe p11 (main f40904fc) seed 505: Echo "doomed to fall by Hoglin" while pillaring up (End: Fortress); every line naming Echo or a hoglin in the ~10 s of game time (~3 s of console) before the death, then the death line and the 3 after. Read offline from console.txt.
+[01:40:58] [Server thread/INFO]: Echo native_pillar BLOCKED: Nothing solid underfoot to build on [Out of the hoglin's reach: pillar up]
+[01:40:58] [Server thread/INFO]: Echo native_pillar BLOCKED: Nothing solid underfoot to build on [Out of the hoglin's reach: pillar up]
+[01:40:58] [Server thread/INFO]: Echo native_pillar BLOCKED: Nothing solid underfoot to build on [Out of the hoglin's reach: pillar up]
+[01:40:58] [Server thread/INFO]: Echo native_pillar BLOCKED: Nothing solid underfoot to build on [Out of the hoglin's reach: pillar up]
+[01:40:58] [Server thread/INFO]: Echo native_pillar BLOCKED: Nothing solid underfoot to build on [Out of the hoglin's reach: pillar up]
+[01:40:58] [Server thread/INFO]: Echo native_pillar BLOCKED: Nothing solid underfoot to build on [Out of the hoglin's reach: pillar up]
+[01:40:58] [Server thread/INFO]: Echo native_pillar BLOCKED: Nothing solid underfoot to build on [Out of the hoglin's reach: pillar up]
+[01:40:58] [Server thread/INFO]: Echo native_pillar BLOCKED: Nothing solid underfoot to build on [Out of the hoglin's reach: pillar up]
+[01:40:58] [Server thread/INFO]: Echo F-25c6i: on foot in reach sees hoglin 2.1 off
+[01:40:58] [Server thread/INFO]: Echo goal at -94 42 124: End: Fortress: fight back - Fight hoglin
+[01:40:58] [Server thread/INFO]: Echo F-25c6i: fight log sees hoglin 2.1 off
+[01:40:58] [Server thread/INFO]: Echo fight starts with hoglin: health 20.0, food 15, saturation 0.0, armour 6, weapon netherrack; mobs within 8 {hoglin=1}; light 5 at Y 42; drawing iron_sword
+[01:40:58] [Server thread/INFO]: Echo treed spell at -94, 44, 123 in the_nether: hoglin 3.5 away (1.7 across), 3.1 below, after it, out of strike reach; armed yes
+[01:40:58] [Server thread/INFO]: Echo goal at -94 44 123: End: Fortress: fight back - Out of the hoglin's reach: wait it out
+[01:40:58] [Server thread/INFO]: Echo goal at -94 42 123: End: Fortress: fight back - Fight hoglin
+[01:40:58] [Server thread/INFO]: Echo goal at -94 43 123: End: Fortress: fight back - Out of the hoglin's reach: wait it out
+[01:40:59] [Server thread/INFO]: Echo goal at -94 43 123: End: Fortress: fight back - Fight hoglin
+[01:40:59] [Server thread/INFO]: Echo goal at -94 43 124: End: Fortress: fight back - Out of the hoglin's reach: pillar up
+[01:40:59] [Server thread/INFO]: Echo treed spell over at -94, 42, 124 after 30 ticks, 3 wait decision(s), 0 strike(s); last: hoglin 2.4 away (1.4 across), 2.0 below, after it, in strike reach; armed yes
+[01:40:59] [Server thread/INFO]: Echo goal at -94 42 124: End: Fortress: fight back - Fight hoglin
+[01:40:59] [Server thread/INFO]: Echo treed spell at -93, 43, 124 in the_nether: hoglin 3.4 away (1.9 across), 2.8 below, after it, out of strike reach; armed yes
+[01:40:59] [Server thread/INFO]: Echo goal at -93 43 124: End: Fortress: fight back - Out of the hoglin's reach: wait it out
+[01:41:00] [Server thread/INFO]: Echo goal at -93 42 124: End: Fortress: fight back - Fight hoglin
+[01:41:00] [Server thread/INFO]: Echo fight: 4 hits, 3 critical - The fight was interrupted
+[01:41:00] [Server thread/INFO]: Echo native_fight CANCELLED: Badly hurt; break off the fight [Fight hoglin]
+[01:41:00] [Server thread/INFO]: Echo fight ends CANCELLED (Badly hurt; break off the fight): health 5.6, food 15, saturation 0.0, armour 6, weapon iron_sword; mobs within 8 {hoglin=4, zombified_piglin=1}; light 3 at Y 43
+[01:41:00] [Server thread/INFO]: Echo meal held back: hoglin 4.3 blocks off can get at it (health 5.6, food 15, saturation 0.0, armour 6, weapon iron_sword; mobs within 8 {hoglin=4, zombified_piglin=1}; light 3 at Y 43)
+[01:41:00] [Server thread/INFO]: F-25c6i3: Echo badly hurt (5.6 health): no blaze fight until 16.0; out of its fire first
+[01:41:00] [Server thread/INFO]: Echo goal at -96 43 124: End: Fortress: fight back - Out of the hoglin's reach: wait it out
+[01:41:00] [Server thread/INFO]: Echo native_wait CANCELLED: The hoglin is on it; fight back [Out of the hoglin's reach: wait it out]
+[01:41:00] [Server thread/INFO]: Echo goal at -97 42 124: End: Fortress: fight back - Fight hoglin
+[01:41:00] [Server thread/INFO]: Echo fight starts with hoglin: health 5.6, food 15, saturation 0.0, armour 6, weapon iron_sword; mobs within 8 {hoglin=4, zombified_piglin=2}; light 3 at Y 42; drawing iron_sword
+[01:41:00] [Server thread/INFO]: Echo has made the advancement [Monster Hunter]
+[01:41:01] [Server thread/INFO]: F-25c6i1: Echo held to fight through the hoglin's toss, the hoglin 4.3 off, at 1.5 health
+[01:41:01] [Server thread/INFO]: Echo goal at -101 38 123: End: Fortress: fight back - Out of the hoglin's reach: pillar up
+[01:41:01] [Server thread/INFO]: Echo fight: 1 hits, 1 critical - The fight was interrupted
+[01:41:01] [Server thread/INFO]: Echo native_fight CANCELLED: Badly hurt; break off the fight [Fight hoglin]
+[01:41:01] [Server thread/INFO]: Echo fight ends CANCELLED (Badly hurt; break off the fight): health 1.5, food 15, saturation 0.0, armour 6, weapon iron_sword; mobs within 8 {hoglin=4, zombified_piglin=1}; light 10 at Y 36
+[01:41:01] [Server thread/INFO]: Echo death replay captured in 4.2 ms on the server thread (4.2 ms of its time)
+[01:41:01] [Server thread/INFO]: Echo native_pillar CANCELLED: The player died [Out of the hoglin's reach: pillar up]
+[01:41:01] [Server thread/INFO]: Echo died at -101, 33, 124: Echo was doomed to fall by Hoglin (tick 142202, day, under cover, hunger 15, armour 6, holding iron_sword, a shield; doing "Out of the hoglin's reach: pillar up" in "End: Fortress: fight back - Out of the hoglin's reach: pillar up"; stance PRESS_ON, focus NONE, habits [SPARE_PICKAXE])
+[01:41:01] [Server thread/INFO]: Echo was doomed to fall by Hoglin
+[01:41:01] [kindred-replays/INFO]: Echo death replay written to kindred/replays/world/Echo-142202 (590 KB)
+[01:41:01] [Server thread/INFO]: F-25c6i3: Echo out of its hurt spell (0.0 health)
