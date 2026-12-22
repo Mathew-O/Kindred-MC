@@ -532,3 +532,44 @@ The 12 classes, `NativeWakeInTheOpenGameTests` and `NativePitReachGameTests`: al
 F-25c4di1h lines are WakeInTheOpen's own (begun, capped, ended).
 
 **#750's CI at `c7ea0c96`:** green on all 8 checks. Main ×10 (10 of 10 fail) stands, as main and the fixture are unchanged.
+
+## Corpus gate on `c7ea0c96` (run 50988582684; baseline `33e90117`)
+
+The gate's own verdict is "fails": 8 flagged, 1 confirmed.
+
+**Death bar, actual counts (runs 1, 2, 3):**
+- Within cap: zombie 35/35/34, skeleton 21/15/17, creeper 5/3/2, other 0, warden 1, witch 1, fall 0/1/0. Lava 7/7/7,
+  mean 7.0, against 7.0.
+- **Drowned 11 in run 2 (cap 10):** cleared on the marker rule. No marked body died by drowning.
+- **Spider 5 in run 1 (over 4, the by-step check):** not cleared by the rule's letter. One spider death is a marked body's
+  within 10 s: factions-e40a16seeds-b7b4bec-31102026-kindred-22521 (baseline intermittent; failed 3 of 3 here) was killed
+  by a spider at tick 23737, 199 ticks after "gives up its pit … out of its column, after 9 ticks" (tick 23538). That pit
+  was given up 9 ticks after it began, and what it did after was main's. For the lead to rule.
+
+**Confirmed: factions-e40a16seeds-b7b4bec-404-kindred-143470** (baseline pass; branch failed 3 of 3, main passed 3 of 3;
+p = 0.05).
+- Its body (R67b967c) has no F-25c4di1h line in any run or confirm, and all its deaths are by day: shot by a skeleton
+  while backing off, at the Wood stage.
+- Every F-25c4di1h path needs night. By day `holeUp` returns what it did before.
+- The rule's first part is met by history: main failed it alone 2 of 3 in 50949479417's confirms.
+- Its second part is not, here.
+- A likelier cause than this change is the branch's base. The gate's "main" confirms run today's main, and this branch
+  last merged main at `101f0d3f`. F-25c4di1k's gate, on a newer main, did not flag this scene. For the lead to rule.
+
+**Where the change acted (per pit):**
+
+| Run | Scene (baseline) | What | Ticks |
+| --- | --- | --- | --- |
+| 1 | factions-e40a16seeds-b7b4bec-31102026-kindred-22521 (intermittent) | "no pit, as before" (spider at 12.0); then begun, given up out of its column | 9 |
+| 1 | e40a22-d2389c9-707-kindred-136143 (intermittent) | "no pit, as before" (zombie at 4.9); then begun, given up out of its column | 10 |
+| 2 | factions-e40a16seeds-b7b4bec-31102026-kindred-22521 | "no pit, as before" twice (spider at 3.1, husk at 8.0) | - |
+| 2 | factions-110-d5057a4-110-sol-21363 (passes 3 of 3) | begun, **capped** (71 ticks), ended "no hostile seen"; scene passed | hole-up 203 |
+| 3 | factions-110-d5057a4-110-sol-115671 (intermittent) | begun, given up out of its column | 10 |
+| 3 | e40a22-d2389c9-707-kindred-136143 | begun, given up out of its column | 10 |
+| 3 | e40a22-d2389c9-707-kindred-136143 | begun, given up: its dig refused for sight | - |
+
+**Totals:** 6 pits begun, 1 capped, 5 given up (4 out of its column after 9 to 10 ticks, 1 on a refused dig), 0 died in a
+pit; 4 "no pit, as before" lines.
+
+**Live, the pit still mostly gives itself up:** it begins while moving and leaves its column within 10 ticks, the cause
+F-25c4di1i took and closed, not shipped. The one capped pit's scene passed.
