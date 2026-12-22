@@ -1,0 +1,116 @@
+[
+ {
+  "seed": "101",
+  "player": "Sol",
+  "kind": "Zombie",
+  "tick": 30008,
+  "first30k": false,
+  "time": "day",
+  "sky": "under cover",
+  "hunger": 14,
+  "armour": 6,
+  "holding": "stone_pickaxe",
+  "shield": "a shield",
+  "weapon_in_inventory": "yes",
+  "weapons": [
+   "bow",
+   "iron_sword",
+   "stone_sword"
+  ],
+  "health_at_start": "-",
+  "began": "-",
+  "action": "Back off from zombie",
+  "stage": "Iron: fight back - Back off from zombie the way it came",
+  "at": "-410, 23, -160"
+ },
+ {
+  "seed": "101",
+  "player": "Echo",
+  "kind": "tried to swim in lava to escape Ghast",
+  "tick": 61388,
+  "first30k": false,
+  "time": "day",
+  "sky": "under cover",
+  "hunger": 15,
+  "armour": 6,
+  "holding": "cooked_porkchop",
+  "shield": "a shield",
+  "weapon_in_inventory": "yes",
+  "weapons": [
+   "bow",
+   "stone_sword"
+  ],
+  "health_at_start": "-",
+  "began": "-",
+  "action": "native_lava_escape",
+  "stage": "End: Fortress: heal before going on",
+  "at": "-49, 28, -34"
+ },
+ {
+  "seed": "101",
+  "player": "Echo",
+  "kind": "Zombie",
+  "tick": 241653,
+  "first30k": false,
+  "time": "day",
+  "sky": "under cover",
+  "hunger": 14,
+  "armour": 0,
+  "holding": "dirt",
+  "shield": "no shield",
+  "weapon_in_inventory": "yes",
+  "weapons": [
+   "bow"
+  ],
+  "health_at_start": "8.5",
+  "began": "fight zombie",
+  "action": "Fight zombie",
+  "stage": "End: Prepare: fight back - Fight zombie",
+  "at": "-276, 67, -121"
+ },
+ {
+  "seed": "202",
+  "player": "Kindred",
+  "kind": "Skeleton",
+  "tick": 74563,
+  "first30k": false,
+  "time": "day",
+  "sky": "under cover",
+  "hunger": 20,
+  "armour": 6,
+  "holding": "cobblestone",
+  "shield": "a shield",
+  "weapon_in_inventory": "yes",
+  "weapons": [
+   "stone_sword"
+  ],
+  "health_at_start": "-",
+  "began": "-",
+  "action": "Back off from skeleton",
+  "stage": "Iron: outmatched - Hole up: recover behind the wall",
+  "at": "-193, -53, -112"
+ },
+ {
+  "seed": "202",
+  "player": "Kindred",
+  "kind": "tried to swim in lava",
+  "tick": 161187,
+  "first30k": false,
+  "time": "day",
+  "sky": "under cover",
+  "hunger": 20,
+  "armour": 6,
+  "holding": "iron_sword",
+  "shield": "a shield",
+  "weapon_in_inventory": "yes",
+  "weapons": [
+   "iron_sword",
+   "stone_sword"
+  ],
+  "health_at_start": "20.0",
+  "began": "fight piglin",
+  "action": "native_lava_escape",
+  "stage": "End: Blaze rods: heal before going on",
+  "at": "1, 31, -1"
+ }
+]

@@ -1,0 +1,140 @@
+[
+ {
+  "seed": "101",
+  "player": "Sol",
+  "kind": "tried to swim in lava to escape Magma Cube",
+  "tick": 76928,
+  "first30k": false,
+  "time": "day",
+  "sky": "under cover",
+  "hunger": 17,
+  "armour": 6,
+  "holding": "iron_sword",
+  "shield": "a shield",
+  "weapon_in_inventory": "yes",
+  "weapons": [
+   "iron_sword",
+   "stone_sword"
+  ],
+  "health_at_start": "9.0",
+  "began": "fight magma_cube",
+  "action": "native_lava_escape",
+  "stage": "End: Fortress: fight back - Take cover from magma_cube",
+  "at": "-96, 38, -179"
+ },
+ {
+  "seed": "202",
+  "player": "Kindred",
+  "kind": "Cave Spider",
+  "tick": 184733,
+  "first30k": false,
+  "time": "day",
+  "sky": "under cover",
+  "hunger": 4,
+  "armour": 6,
+  "holding": "stone_sword",
+  "shield": "a shield",
+  "weapon_in_inventory": "yes",
+  "weapons": [
+   "bow",
+   "stone_sword"
+  ],
+  "health_at_start": "-",
+  "began": "-",
+  "action": "Back off from cave_spider",
+  "stage": "Wood: fight back - Fight cave_spider",
+  "at": "-135, 17, -115"
+ },
+ {
+  "seed": "202",
+  "player": "Sol",
+  "kind": "Piglin",
+  "tick": 198139,
+  "first30k": false,
+  "time": "day",
+  "sky": "under cover",
+  "hunger": 13,
+  "armour": 6,
+  "holding": "iron_sword",
+  "shield": "a shield",
+  "weapon_in_inventory": "yes",
+  "weapons": [
+   "bow",
+   "iron_sword",
+   "stone_sword"
+  ],
+  "health_at_start": "11.1",
+  "began": "fight piglin",
+  "action": "Back off from piglin the way it came",
+  "stage": "End: Blaze rods: fight back - Back off from piglin (tried elsewhere 1 time)",
+  "at": "-1, 46, -3"
+ },
+ {
+  "seed": "202",
+  "player": "Echo",
+  "kind": "Spider",
+  "tick": 222807,
+  "first30k": false,
+  "time": "day",
+  "sky": "under cover",
+  "hunger": 2,
+  "armour": 6,
+  "holding": "stone_sword",
+  "shield": "a shield",
+  "weapon_in_inventory": "yes",
+  "weapons": [
+   "bow",
+   "stone_sword"
+  ],
+  "health_at_start": "3.2",
+  "began": "fight spider",
+  "action": "Fight spider",
+  "stage": "Iron: fight back - Fight spider (tried elsewhere 3 times)",
+  "at": "80, -25, -71"
+ },
+ {
+  "seed": "202",
+  "player": "Kindred",
+  "kind": "Cave Spider",
+  "tick": 229015,
+  "first30k": false,
+  "time": "day",
+  "sky": "under cover",
+  "hunger": 16,
+  "armour": 7,
+  "holding": "stone_sword",
+  "shield": "a shield",
+  "weapon_in_inventory": "yes",
+  "weapons": [
+   "bow",
+   "stone_sword"
+  ],
+  "health_at_start": "10.5",
+  "began": "fight cave_spider",
+  "action": "Fight cave_spider",
+  "stage": "Iron: fight back - Back off from cave_spider",
+  "at": "-49, -52, -124"
+ },
+ {
+  "seed": "202",
+  "player": "Kindred",
+  "kind": "Skeleton",
+  "tick": 267969,
+  "first30k": false,
+  "time": "night",
+  "sky": "under cover",
+  "hunger": 12,
+  "armour": 0,
+  "holding": "iron_pickaxe",
+  "shield": "a shield",
+  "weapon_in_inventory": "yes",
+  "weapons": [
+   "stone_sword"
+  ],
+  "health_at_start": "5.0",
+  "began": "fight skeleton",
+  "action": "Back off from skeleton",
+  "stage": "Iron: fight back - Back off from skeleton (tried elsewhere 4 times)",
+  "at": "-11, 19, -168"
+ }
+]

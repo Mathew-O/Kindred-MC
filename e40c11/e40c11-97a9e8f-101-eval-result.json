@@ -1,0 +1,62 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 101,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.000,
+  "items": {"windows": 14409, "gained": 6910, "paid": 6910, "lapsed": 342, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 151.4, "snapshotMicrosMax": 12260.2, "tagMicrosMean": 165.1, "tagMicrosMax": 10924.3, "bySource": {"container.take:furnace": 50, "pickup:class_2248.method_36993": 5773, "pickup:class_3222.method_7329": 995, "pickup:class_52.method_331": 22, "screen:class_1714": 54, "screen:class_1723": 316, "use:item": 42}, "dropsByOrigin": {"class_1428.method_6007": 123, "class_2248.method_36993": 5823, "class_3222.method_7329": 116, "class_52.method_331": 73}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 19.04, "tickMsWorst": 5147.19, "tickMsWorstAt": 69099, "ticksOver50ms": 2097, "ticksOver200ms": 26, "heapMbMax": 1131, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 740, "stone_tools": 1680, "iron_ingot": 16260, "iron_pickaxe": 80260},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 214620, "x": -316, "y": 43, "z": 14, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 73382,
+      "chunkLoads": 3289,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 6,
+      "bridgeSeconds": 3.9
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 1360, "stone_tools": 3000, "iron_ingot": 6280, "iron_pickaxe": 16640, "obsidian": 67351, "portal_lit": 68207, "nether_entered": 69100},
+      "deaths": [
+        {"tick": 76766, "cause": "Sol tried to swim in lava to escape Magma Cube", "x": -96, "y": 38, "z": -179, "light": 15, "timeOfDay": 4928, "dimension": "minecraft:the_nether", "hunger": 17, "underSky": false, "stage": "End: Fortress: fight back - Take cover from magma_cube", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 99040, "x": -252, "y": 67, "z": -130, "attempt": 1}, {"tick": 102860, "x": -244, "y": 63, "z": -109, "attempt": 2}, {"tick": 269160, "x": -282, "y": 68, "z": -114, "attempt": 3}, {"tick": 275560, "x": -290, "y": 68, "z": -118, "attempt": 4}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 80078,
+      "chunkLoads": 2618,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 93,
+      "bridgeSeconds": 37.5
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 900, "stone_tools": 1380},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 52980, "x": -234, "y": 47, "z": -91, "attempt": 1}, {"tick": 117080, "x": -234, "y": 48, "z": -91, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 170215,
+      "chunkLoads": 850,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    }
+  }
+}
