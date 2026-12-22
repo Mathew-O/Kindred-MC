@@ -31,6 +31,9 @@ import net.minecraft.util.math.Vec3d;
  *   from there. Main has to fail at least 7 of 10.</li>
  *   <li>Home (the guard): its home bed on open ground under the sky, its respawn point; the fixture kills it by day and it
  *   wakes there. Passes if the bed still stands {@value #WAKE} ticks after. Expected to pass on main.</li>
+ *   <li>House (a guard, added before the branch was counted): as Home, but the bed is a person's, in a small house of planks:
+ *   walls three high and a flat roof over a loft, so no sky over it and the roof well above. A player sleeps at night in any
+ *   free bed within 4.5, and wakes there after. Passes as Home does. Main at least 9 of 10, the change at least 19 of 20.</li>
  * </ul>
  */
 public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
@@ -156,6 +159,20 @@ public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "wakeAtHomeBed", tickLimit = 1600)
     public void wokenAtItsHomeBedItLeavesTheBedStanding(TestContext context) {
+        leavesStanding(context, "Homer", false);
+    }
+
+    /**
+     * In plain terms: an AI player that wakes in a person's house, at the bed it was let sleep in, leaves that bed where it is.
+     *
+     * Technical: F-25c6k8 (b), House above: a guard.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "wakeInHouse", tickLimit = 1600)
+    public void wokenInAPersonsHouseItLeavesTheBedStanding(TestContext context) {
+        leavesStanding(context, "Guest", true);
+    }
+
+    private static void leavesStanding(TestContext context, String name, boolean house) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1400);
         BlockPos o = context.getAbsolutePos(new BlockPos(40, 4, 40));
         BlockPos low = o.add(-10, -4, -10), high = o.add(10, 6, 10);
@@ -163,13 +180,19 @@ public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
         ServerPlayerEntity[] dead = new ServerPlayerEntity[1];
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, "Homer"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
                     FixtureGround.keep(context, low, high);
                     for (BlockPos cell : BlockPos.iterate(low, high)) world.setBlockState(cell, (cell.getY() < o.getY() ? Blocks.STONE : Blocks.AIR).getDefaultState());
+                    if (house) {
+                        for (BlockPos cell : BlockPos.iterate(o.add(-3, 0, -3), o.add(4, 5, 4))) {
+                            boolean wall = cell.getX() == o.getX() - 3 || cell.getX() == o.getX() + 4 || cell.getZ() == o.getZ() - 3 || cell.getZ() == o.getZ() + 4;
+                            if (wall || cell.getY() == o.getY() + 5) world.setBlockState(cell, Blocks.OAK_PLANKS.getDefaultState());
+                        }
+                    }
                     var foot = Blocks.WHITE_BED.getDefaultState().with(BedBlock.FACING, Direction.SOUTH);
                     world.setBlockState(o, foot.with(BedBlock.PART, BedPart.FOOT), net.minecraft.block.Block.NOTIFY_LISTENERS);
                     world.setBlockState(o.south(), foot.with(BedBlock.PART, BedPart.HEAD), net.minecraft.block.Block.NOTIFY_LISTENERS);
