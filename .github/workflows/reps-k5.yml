@@ -1,4 +1,4 @@
-# Throwaway (REFACTOR, F-25c6k5): the portal, dig-down and water classes x3 on the branch and on main. Runs on a push to this branch only; never merged.
+# Throwaway (REFACTOR, F-25c6k5): the same classes x3 on the changed rule; the base's three are in run 51124873715. Never merged.
 name: k5 reps
 on:
   push:
@@ -13,12 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: classes-branch-1, ref: 4863766cabb00ae8f895ced6c086b9678e8a84e0, runs: 1, kind: CL}
-          - {name: classes-branch-2, ref: 4863766cabb00ae8f895ced6c086b9678e8a84e0, runs: 1, kind: CL}
-          - {name: classes-branch-3, ref: 4863766cabb00ae8f895ced6c086b9678e8a84e0, runs: 1, kind: CL}
-          - {name: classes-main-1, ref: cf04a80200f193aab300b3180772d3308d12a918, runs: 1, kind: CL}
-          - {name: classes-main-2, ref: cf04a80200f193aab300b3180772d3308d12a918, runs: 1, kind: CL}
-          - {name: classes-main-3, ref: cf04a80200f193aab300b3180772d3308d12a918, runs: 1, kind: CL}
+          - {name: classes-branch-1, ref: e89aadf815589318fc5cd77119d14441cef08514, runs: 1, kind: CL}
+          - {name: classes-branch-2, ref: e89aadf815589318fc5cd77119d14441cef08514, runs: 1, kind: CL}
+          - {name: classes-branch-3, ref: e89aadf815589318fc5cd77119d14441cef08514, runs: 1, kind: CL}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -76,7 +73,7 @@ jobs:
           python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import glob, sys
           def runs(k): return [l.strip() for p in sorted(glob.glob(f'all/k5-{k}-*/summary.txt')) for l in open(p) if ' run ' in l]
-          for s in ('branch', 'main'):
+          for s in ('branch',):
               print('CLASSES', s, len(runs('classes-'+s)), 'runs')
               for l in runs('classes-'+s): print('  ', l)
           open('ok', 'w').write('met' if len(runs('classes-branch')) == 3 and all(' 0 failed' in l for l in runs('classes-branch')) else 'not')
