@@ -663,6 +663,192 @@ class StallTest(unittest.TestCase):
 
 
 
+STAGE_RUN = r"""
+import importlib.util, subprocess, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location('run', sys.argv[3])
+run = importlib.util.module_from_spec(spec); spec.loader.exec_module(run)
+how, root = sys.argv[1], Path(sys.argv[2])
+# A server that plays, prints its lines, and saves (or hangs) when it is told to stop. As the real one does, it says so
+# only when told on its console: SIGTERM ends its log first, so a world it saved then cannot be known to be whole.
+code = '''
+import os, signal, sys, threading, time
+how = sys.argv[1]
+def stop():
+    if sys.stdin.readline() != "stop\\n" or how == "deaf":
+        return
+    print("Saving worlds", flush=True)
+    if how == "hang":
+        time.sleep(600)
+    open("world/saved-at-stop", "w").write("yes")
+    print("All dimensions are saved", flush=True)
+    os._exit(0)
+signal.signal(signal.SIGTERM, lambda *_: os._exit(143))
+threading.Thread(target=stop, daemon=True).start()
+print("[10:00:00] [Server thread/INFO]: Sol goal at 1 2 3: looking", flush=True)
+time.sleep(2)
+if how != "never":
+    print("[10:00:02] [Server thread/INFO]: Sol stands in the fortress", flush=True)
+    time.sleep(60)
+print("Saving worlds"); print("All dimensions are saved", flush=True)
+'''
+real = subprocess.Popen
+run.subprocess.Popen = lambda command, **kw: (real([sys.executable, '-c', code, how], cwd=kw['cwd'], stdin=kw['stdin'], stdout=kw['stdout'], stderr=kw['stderr'])
+                                              if 'cwd' in kw else real(command, **kw))
+run.pinned = lambda: ('m', 'l', 'f')
+run.launcher = lambda cache, minecraft, loader: root / 'launcher.jar'
+run.fabric_api_jar = lambda fabric: None
+run.vanilla_server = lambda cache, minecraft: None
+def prepare(folder, seed, *rest):
+    folder.mkdir(parents=True)
+    (folder / 'level-seed').write_text(seed)
+    if '--from-stage' not in sys.argv:
+        (folder / 'world' / 'entities').mkdir(parents=True)
+        (folder / 'world' / 'entities' / 'r.0.0.mca').write_bytes(b'mobs')
+        (folder / 'world' / 'session.lock').write_bytes(b'')
+run.prepare = prepare
+run.STALL, run.STALL_KILL, run.STOP_WAIT = 2, 5, 3
+run.dump_stall = lambda folder, process: None
+if not (root / 'stub.jar').exists():
+    (root / 'stub.jar').write_bytes(b'jar')
+sys.argv = ['run.py', '--jar', str(root / 'stub.jar'), '--out', str(root / 'out')] + sys.argv[4:]
+run.main()
+"""
+
+
+class StageBatchTest(unittest.TestCase):
+    """E-40s: a run stopped on a line keeps its whole world; runs start from copies of it; none of them qualifies."""
+
+    def go(self, root, how, *args):
+        import subprocess
+        script = Path(root) / 'stage_run.py'
+        script.write_text(STAGE_RUN, encoding='utf-8')
+        done = subprocess.run([sys.executable, str(script), how, str(root), str(HERE / 'run.py'), *args], capture_output=True, text=True, timeout=90)
+        return done.returncode, done.stdout + done.stderr
+
+    def make(self, root, how='save'):
+        return self.go(root, how, '--name', 'made', '--seeds', '101', '--stop-on', 'stands in the fortress')
+
+    def test_01_a_line_is_seen_once_whole_and_never_missed_between_looks(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / 'console.txt'
+            watch = run.LineWatch(path, 'in the fortress')
+            self.assertIsNone(watch.look(), 'no file yet')
+            path.write_text('one\nSol stands in the for', encoding='utf-8')
+            self.assertIsNone(watch.look(), 'half a line')
+            with open(path, 'a', encoding='utf-8') as f:
+                f.write('tress\n' + 'later\n' * 50000)
+            self.assertEqual('Sol stands in the fortress', watch.look())
+            self.assertIsNone(watch.look(), 'each byte read once')
+
+    def test_02_what_counts_as_saved(self):
+        self.assertTrue(run.saved_cleanly('Saving worlds\nAll dimensions are saved\n', False, 0))
+        self.assertFalse(run.saved_cleanly('Saving worlds\nAll dimensions are saved\n', False, 143), 'ended by a signal')
+        self.assertFalse(run.saved_cleanly('Saving worlds\nAll dimensions are saved\n', True, 0), 'a hung stop, saved in the end')
+        self.assertFalse(run.saved_cleanly('Saving worlds\nAll dimensions are saved\n', False, -9), 'killed')
+        self.assertFalse(run.saved_cleanly('Saving worlds\n', False, 0))
+        self.assertFalse(run.saved_cleanly('All dimensions are saved\nSaving worlds\n', False, 0), 'saved before, not at the stop')
+
+    def test_03_stopped_on_its_line_the_whole_world_is_kept_and_started_from(self):
+        with tempfile.TemporaryDirectory() as root:
+            code, out = self.make(root)
+            self.assertEqual(0, code, out)
+            seed = Path(root) / 'out' / 'made-stage' / '101'
+            self.assertIn('stopped 0 s after its line', out)
+            self.assertFalse((seed / 'world').exists())
+            kept = seed / 'stage-world'
+            self.assertEqual(b'mobs', (kept / 'world' / 'entities' / 'r.0.0.mca').read_bytes(), 'the whole world, its mobs with it')
+            self.assertTrue((kept / 'world' / 'saved-at-stop').is_file(), 'as its stop saved it')
+            info = json.loads((kept / 'stage.json').read_text(encoding='utf-8'))
+            self.assertEqual('101', info['seed'])
+            self.assertIn('Sol stands in the fortress', info['line'])
+            self.assertEqual('kept', json.loads((seed / 'run.json').read_text(encoding='utf-8'))['stage']['outcome'])
+            code, out = self.go(root, 'never', '--name', 'tried', '--from-stage', str(seed), '--repeat', '2')
+            self.assertEqual(0, code, out)
+            tried = Path(root) / 'out' / 'tried-stage'
+            self.assertEqual(['101-r1', '101-r2'], sorted(p.name for p in tried.iterdir() if p.is_dir()))
+            self.assertEqual('101', (tried / '101-r2' / 'level-seed').read_text())
+            batch = json.loads((tried / 'build.json').read_text(encoding='utf-8'))['stageBatch']
+            self.assertEqual('stage batch, non-qualifying', batch['label'])
+            self.assertEqual(['101-r1', '101-r2'], batch['worlds']['101']['runs'])
+            self.assertEqual(info['sha256'], run.digest(kept / 'world'), 'the kept world is not touched by its runs')
+
+    def test_04_a_hung_stop_or_a_line_never_reached_keeps_no_world(self):
+        for how, said, outcome in (('hang', 'its world thrown away', 'stop hung or not saved'),
+                                   ('deaf', 'did not take its stop', 'stop hung or not saved'), ('never', 'never reached its line', 'not reached')):
+            with tempfile.TemporaryDirectory() as root:
+                code, out = self.make(root, how)
+                self.assertIn(said, out)
+                self.assertFalse((Path(root) / 'out' / 'made-stage' / '101' / 'stage-world').exists(), how)
+                info = json.loads((Path(root) / 'out' / 'made-stage' / '101' / 'run.json').read_text(encoding='utf-8'))
+                self.assertEqual(outcome, info['stage']['outcome'], 'told apart in the seed\'s own record')
+
+    def test_07_a_wait_between_the_line_and_the_stop(self):
+        with tempfile.TemporaryDirectory() as root:
+            code, out = self.go(root, 'save', '--name', 'made', '--seeds', '101', '--stop-on', 'stands in the fortress', '--stop-wait', '3')
+            self.assertEqual(0, code, out)
+            self.assertRegex(out, r'stopped [345] s after its line')
+            self.assertTrue((Path(root) / 'out' / 'made-stage' / '101' / 'stage-world' / 'stage.json').is_file())
+
+    def test_05_another_build_or_an_edited_world_is_refused(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.make(root)
+            seed = Path(root) / 'out' / 'made-stage' / '101'
+            again = ('--name', 'x', '--from-stage', str(seed))
+            level = seed / 'stage-world' / 'world' / 'entities' / 'r.0.0.mca'
+            level.write_bytes(b'edited')
+            code, out = self.go(root, 'never', *again)
+            self.assertNotEqual(0, code)
+            self.assertIn('not as it was kept', out)
+            level.write_bytes(b'mobs')
+            (Path(root) / 'stub.jar').write_bytes(b'another build')
+            code, out = self.go(root, 'never', *again)
+            self.assertNotEqual(0, code)
+            self.assertIn('made by another build', out)
+            code, out = self.go(root, 'never', *again, '--other-build')
+            self.assertEqual(0, code, 'meant, and said: ' + out)
+            world = json.loads((Path(root) / 'out' / 'x-stage' / 'build.json').read_text(encoding='utf-8'))['stageBatch']['worlds']['101']
+            self.assertFalse(world['sameBuild'])
+            self.assertEqual(json.loads((seed / 'stage-world' / 'stage.json').read_text(encoding='utf-8'))['jarSha256'], world['madeBy'])
+            level.write_bytes(b'edited')
+            code, out = self.go(root, 'never', *again, '--other-build')
+            self.assertIn('not as it was kept', out, 'an edited world is refused whatever is meant')
+            code, out = self.go(root, 'never', *again, '--policy', 'bases=false')
+            self.assertNotEqual(0, code)
+
+    def test_06_the_summary_says_non_qualifying_and_counts_by_world_and_no_comparison_takes_it(self):
+        with tempfile.TemporaryDirectory() as root:
+            build = Path(root) / 'tried-stage'
+            for name, stages in (('101-r1', {'nether_entered': 1}), ('101-r2', {'nether_entered': 1, 'blaze_rods': 900})):
+                (build / name).mkdir(parents=True)
+                players = {'Sol': {'stages': stages, 'deaths': [], 'deathsNotListed': 0, 'stuck': [], 'tokens': 0}}
+                result = {'scenario': 'goal=dragon; ticks=72000', 'kind': 'earned', 'build': 'x', 'seed': 101, 'ticks': 72000,
+                          'ticksRun': 72000, 'complete': True, 'policy': {}, 'players': players}
+                result['items'] = {'untaggedPickups': 0 if name == '101-r1' else 1, 'violationCount': 1 if name == '101-r1' else 2, 'violations': [
+                    'tick 61: Sol started with {minecraft:dirt=9}', 'tick 90: Sol gained 1 minecraft:diamond from nothing'][:1 if name == '101-r1' else 2]}
+                (build / name / 'eval-result.json').write_text(json.dumps(result), encoding='utf-8')
+            batch = {'label': run.STAGE_LABEL, 'stopOn': None, 'restartLoses': run.RESTART_LOSES, 'worlds': {
+                '101': {'line': '[1] [x]: Sol stands in the fortress', 'sha256': 'a', 'runs': ['101-r1', '101-r2'], 'madeBy': '0123456789abcdef', 'sameBuild': False}}}
+            (build / 'build.json').write_text(json.dumps({'jar': 'x.jar', 'stageBatch': batch}), encoding='utf-8')
+            s = score.score(build, use_metrics=False)
+            text = score.markdown(s)
+            self.assertEqual(['stage batch, non-qualifying'], s['kinds'])
+            self.assertIn('STAGE BATCH, NON-QUALIFYING', text)
+            self.assertNotIn(', EARNED', text)
+            self.assertIn('| 101 | **another build** (jar 0123456789ab) | Sol stands in the fortress | 2 of 2 | 0, 0 | 1 of 2 | nether_entered, blaze_rods | 1 + 0; 0, 1 + 1; 1 |', text)
+            self.assertIn("each player's goal", text)
+            path = build / 'summary.json'
+            path.write_text(json.dumps(s), encoding='utf-8')
+            argv = sys.argv
+            sys.argv = ['compare.py', str(path), str(path)]
+            try:
+                with self.assertRaises(SystemExit) as refused:
+                    compare.main()
+            finally:
+                sys.argv = argv
+            self.assertIn('non-qualifying', str(refused.exception))
+
+
 class ActivityCapTest(unittest.TestCase):
     """E-40c12a: the daily activity cap each run played under, one line in the summary."""
 

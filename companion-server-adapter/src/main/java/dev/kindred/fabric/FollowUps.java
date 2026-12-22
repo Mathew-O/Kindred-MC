@@ -313,6 +313,9 @@ final class FollowUps {
         KindredMod.LOGGER.info("{}: {}; goes on without, for the Nether trip: a spare pickaxe (F-25c6j5)", player.getName().getString(), why);
     }
 
+    /** For fixtures: the spare pickaxe given up already, as {@link #spare} gives it up. */
+    void spareGivenUpForTest() { spareOver = true; }
+
     /** A pass at {@code objective}'s gate that found nothing of its work to do from here; a pass that did, {@code worked}. */
     void idle(Objective objective, ServerPlayerEntity player, boolean worked) {
         Gate gate = gates.computeIfAbsent(objective, key -> new Gate());

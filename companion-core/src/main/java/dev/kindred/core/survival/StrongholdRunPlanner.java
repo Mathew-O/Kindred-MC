@@ -115,6 +115,14 @@ public final class StrongholdRunPlanner {
         }
 
         /**
+         * The same with the spare pickaxe given up and nothing else changed (F-25c6k6). A part added to the record is to be
+         * carried here too: {@code StrongholdRunPlannerTest} fails until it is, over every part.
+         */
+        public Provisions withSpareGivenUp() {
+            return new Provisions(chunks, gated, atHand, held, true, kit, weaponGivenUp);
+        }
+
+        /**
          * What the snapshot alone shows: the Nether trip's food and blocks against what it carries, due, and nothing else
          * queued. The plan without a queue, as it was before the queue.
          */
