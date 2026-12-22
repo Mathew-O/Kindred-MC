@@ -3594,7 +3594,9 @@ final class PortalRunCampaign {
         }
         // Its night in the bed it carries, home out of reach (E-70a), and the bed back up in the morning: before the
         // night's other work, so it is asleep rather than mining on.
-        Optional<Task> bedded = carriedBedNight(body);
+        // Not by its own lit portal, about to go through it: the crossing comes first (F-25c6j7a).
+        boolean goingThrough = night(player.getServerWorld()) && stronghold.crossingComesFirst(player);
+        Optional<Task> bedded = goingThrough ? Optional.empty() : carriedBedNight(body);
         if (bedded.isPresent()) {
             progress = stageLabel(stage) + ": " + bedded.get().label();
             return bedded;
@@ -3615,7 +3617,7 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": back for its kit before the night - " + kit.get().label();
             return kit;
         }
-        if (night && !sheltered(player)) {
+        if (night && !sheltered(player) && !goingThrough) {
             Optional<Task> dig = digDown(body, player.getBlockY() - 3, "Dig in for the night");
             if (dig.isPresent()) {
                 nightShelterAt = player.getBlockPos();
