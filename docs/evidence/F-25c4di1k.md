@@ -1,7 +1,7 @@
 # F-25c4di1k — A cover on the line to its bed's room is cleared first, not refused every tick
 
 Date: 2026-12-22
-Agent / branch: Claude, LOOPS / `claude/bed-cover-1222`, from main (`f2d3b442`; first stacked on F-25c4di1h's #750 at `ec1ab212`, moved at the lead's word), at the lead's word
+Agent / branch: Claude, LOOPS / `claude/bed-cover-main-1222`, from main (`f2d3b442`; first stacked on F-25c4di1h's #750 at `ec1ab212`, moved at the lead's word), at the lead's word
 Build: the criteria are committed first, before any run
 Design parent: F-25c4di1 (its bed's room: F-25c4di1c, F-25c4di1d, F-25c4di1g)
 Status: in progress: main ×10 10 of 10 fail each; the branch ×20 at `07d745b9` 20 of 20 each; co-measures pass; the gate to run.
@@ -97,3 +97,11 @@ bed goes down.
 
 NativeBedPocket, NativeBedRetry, NativeBedTakeUp, NativeWakeAtBed, NativeShelterSeal, NativeSnowSite, NativeNightShelter and
 NativePlaceGap: all 17 required tests pass. No "F-25c4di1k" line appears in the run, so the change does not act in them.
+
+### Moved onto main (the lead's word)
+
+F-25c4di1k does not depend on F-25c4di1h's code, so it was moved off #750 so as not to wait on it. Its commits were
+cherry-picked onto main `f2d3b442`, on `claude/bed-cover-main-1222`; the stacked branch `claude/bed-cover-1222` is left
+as it was. The code's -U0 patch-id (main source and the fixture class) is the same both ways, `2d15ddfd`, so main ×10
+(10 of 10 fail each) and the branch ×20 (20 of 20 each) stand. The stacked gate (50974426857) was cancelled: it gated
+F-25c4di1h's code too. The co-measures and the gate are run again on the main-based head.
