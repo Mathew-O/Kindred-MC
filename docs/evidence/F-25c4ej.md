@@ -240,6 +240,8 @@ Deaths by kind, the mean of the three runs (`death_count.py`, actual), all withi
 | `mateShort`, `FoodStock` | Read by `stockFood` only |
 | **`stockFood` asks `hunt`, then gives no step** | **No.** `hunt` may note where it saw an animal, start a drop's settle wait or set a drop aside, and if its step is one already set aside, nothing is given and nothing said. A later hunt could then choose differently |
 
+**The last now has a line** (`a94bba7c`, log only, after the gate, by the lead's word): "food stock: asked for a hunt at N points, its step set aside, none given", so in later batches no line means it did not act.
+
 The last needs an animal or a piece of food in sight, by day, armed, at 12 health or more. **Neither blocking scene can reach it:** e40a15-…-69308 starts at time 21308 and runs 1,200 ticks, all night, when `stockFood` is not asked; e40a20-…-8833 has no farm animal and no dropped item in its recorded box.
 
 **The corpus does not test slice A.** Its marker fired in 2 of 472 scenes, and it hunted an animal in none. Its evidence is its fixtures, and e40c14 is its first real test.
