@@ -635,3 +635,32 @@ movement attribute is 0.3, so by the same arithmetic it makes about 0.3 × 0.3 /
 blocks in the dig's 96 ticks, and it climbs the pit's walls. So the bound does not cover a spider, and a pit begun or
 given up with one near costs the player the ticks in which it would otherwise fight or back off. This is a reading, not
 yet measured. No change is made without the lead's ruling.
+
+## The bounded fix for the spider regression (the lead's ruling, 2026-12-22): R from each seen hostile's own speed
+
+**The change (stated before any run):** R is derived for each hostile the player sees, from that mob's own movement-speed
+attribute (visible, not hidden knowledge) and its own width, instead of the zombie constant 12.6. The dig's 96 ticks,
+the friction and the margin are kept, and nothing else is widened:
+
+    v = a × a / (1 − 0.546)        (a: its movement-speed attribute)
+    reach = its half width + (√2.04 − 0.6) + 0.3
+    R = 96 × v + reach
+
+For a zombie (a 0.23, width 0.6) this gives 12.6 as before. A spider (0.3, 1.4) gives about 20.9, and a baby zombie (0.345,
+0.3) about 26.4. Skeletons (0.25) and anything else fall out of the same rule.
+
+**No climber rule, and why:** a spider is 1.4 wide and cannot enter a 1×1 pit. Its attack box (0.9 high, widened sideways
+only) cannot reach a player two down from the rim, so its wall-climbing gives it no way at the pit. What it costs is the
+open ground before the pit, and a speed-based R covers that. A cave spider (0.7 wide) can enter like a zombie, and its
+speed (0.3) gives it a spider's R.
+
+**The criteria, committed before any run:**
+- **A unit test of R** (`PitClearTest`, a pure class): a zombie, a spider and a baby zombie. A spider at 15 gives "no pit"
+  on the fix; on main's R (12.6) it gives a pit.
+- **WakeInTheOpen ×40,** fresh on the new head, with 0 failures.
+- **The co-measures:** the same 12 classes, PitReach and WakeInTheOpen, one run; all required tests pass.
+- **factions-e40a16seeds-b7b4bec-31102026-kindred-22521 ×10 a side,** fresh on the new head, alternating with main, with the
+  same bar as before: spider deaths not worse at one-sided Fisher p < 0.10, and scene failures not worse at p < 0.10.
+- **One new gate** on the new head, the death bar step by step.
+
+If it fails again, F-25c4di1h closes as not shipped, with its evidence kept.
