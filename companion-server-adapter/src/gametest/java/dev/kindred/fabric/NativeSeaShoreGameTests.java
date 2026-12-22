@@ -30,13 +30,19 @@ public final class NativeSeaShoreGameTests implements FabricGameTest {
         return bots.isEmpty() ? "stopped" : bots.getFirst().goalProgress();
     }
 
-    private static void basin(TestContext context, BlockPos o, boolean flooded) {
+    /** Cliffs: the land west, north and south stands this far over the water's top, too high to climb onto from a swim. */
+    static final int CLIFF = 4;
+
+    private static void basin(TestContext context, BlockPos o, boolean flooded, boolean cliffs) {
         var world = context.getWorld();
         for (int x = -30; x <= 30; x++) for (int z = -30; z <= 30; z++) {
             boolean water = Math.abs(x) <= HALF && Math.abs(z) <= HALF;
+            int top = cliffs && !water && x <= HALF ? 3 + CLIFF : 3;
             for (int y = -3; y <= 12; y++) {
                 var state = y <= -1 ? Blocks.STONE.getDefaultState()
-                        : y <= 3 ? (water ? (flooded ? Blocks.WATER : Blocks.AIR).getDefaultState() : y == 3 ? Blocks.GRASS_BLOCK.getDefaultState() : Blocks.DIRT.getDefaultState())
+                        : water ? (y <= 3 && flooded ? Blocks.WATER : Blocks.AIR).getDefaultState()
+                        : y < top ? (top > 3 ? Blocks.STONE : Blocks.DIRT).getDefaultState()
+                        : y == top ? Blocks.GRASS_BLOCK.getDefaultState()
                         : Blocks.AIR.getDefaultState();
                 world.setBlockState(o.add(x, y, z), state);
             }
@@ -61,12 +67,13 @@ public final class NativeSeaShoreGameTests implements FabricGameTest {
         player.getHungerManager().setFoodLevel(20);
     }
 
-    /** On dry ground: on its feet, out of the water, on the land round the basin. */
-    private static boolean ashore(net.minecraft.server.network.ServerPlayerEntity player, BlockPos o) {
-        return player.isOnGround() && !player.isTouchingWater() && player.getBlockY() >= o.getY() + 4;
+    /** On dry ground: on its feet, out of the water, on the land round the basin (with cliffs, on the low east shore). */
+    private static boolean ashore(net.minecraft.server.network.ServerPlayerEntity player, BlockPos o, boolean cliffs) {
+        return player.isOnGround() && !player.isTouchingWater() && player.getBlockY() >= o.getY() + 4
+                && (!cliffs || player.getBlockX() > o.getX() + HALF);
     }
 
-    private static void run(TestContext context, String name, boolean homeUnderWater, int offEast, int limit) {
+    private static void run(TestContext context, String name, boolean homeUnderWater, boolean cliffs, int offEast, int limit) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos o = context.getAbsolutePos(new BlockPos(40, 8, 40));
         int[] watched = new int[1];
@@ -87,13 +94,13 @@ public final class NativeSeaShoreGameTests implements FabricGameTest {
                     if (homeUnderWater) {
                         // STAGED as dzA1 was: its first plan made on the floor where the basin's water will stand, so its home
                         // and the dry ground it last stood on are at the basin's middle, under the water once it fills.
-                        basin(context, o, false);
-                        player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, -90, 0);
+                        basin(context, o, false, cliffs);
+                        player.refreshPositionAndAngles(o.getX() + offEast + 0.5, o.getY(), o.getZ() + 0.5, -90, 0);
                         player.setVelocity(Vec3d.ZERO);
                         kit(player, true);
                         context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     } else {
-                        basin(context, o, true);
+                        basin(context, o, true, cliffs);
                         // Afloat at the water's top, offEast east of the basin's middle: the east shore is HALF - offEast + 1 off.
                         BlockPos at = o.add(offEast, 3, 0);
                         player.refreshPositionAndAngles(at.getX() + 0.5, at.getY() + 0.2, at.getZ() + 0.5, -90, 0);
@@ -108,12 +115,12 @@ public final class NativeSeaShoreGameTests implements FabricGameTest {
                     if (!homeUnderWater) return;
                     var campaign = f.runtime.campaignForTest(f.id);
                     var home = campaign.homeForTest();
-                    context.assertTrue(home != null && Math.abs(home.getX() - o.getX()) <= 2 && Math.abs(home.getZ() - o.getZ()) <= 2
-                            && home.getY() <= o.getY() + 1, "Its home set on the basin's floor at its middle: " + home);
-                    // The basin fills, and it is afloat at the water's top over its home: the shore 25 off on every side.
-                    basin(context, o, true);
+                    context.assertTrue(home != null && Math.abs(home.getX() - o.getX() - offEast) <= 2 && Math.abs(home.getZ() - o.getZ()) <= 2
+                            && home.getY() <= o.getY() + 1, "Its home set on the basin's floor where it stood: " + home);
+                    // The basin fills, and it is afloat at the water's top over its home.
+                    basin(context, o, true, cliffs);
                     var player = held[0];
-                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY() + 3.2, o.getZ() + 0.5, -90, 0);
+                    player.refreshPositionAndAngles(o.getX() + offEast + 0.5, o.getY() + 3.2, o.getZ() + 0.5, -90, 0);
                     player.setVelocity(Vec3d.ZERO);
                 })
                 .createAndAdd(() -> {
@@ -124,7 +131,7 @@ public final class NativeSeaShoreGameTests implements FabricGameTest {
                     context.assertTrue(player.isAlive() && !player.isRemoved() && f.player() == player, "It died: " + seen);
                     context.assertTrue(watched[0] <= limit, "Not ashore after " + limit + " ticks: at "
                             + player.getBlockPos().subtract(o).toShortString() + " from the basin's middle; " + seen + " now " + progress);
-                    context.assertTrue(ashore(player, o), "Not ashore yet");
+                    context.assertTrue(ashore(player, o, cliffs), "Not ashore yet");
                 })
                 .createAndAdd(() -> {
                     KindredMod.LOGGER.info("Sea shore ({}): ashore after {} ticks; {}", name, watched[0], seen);
@@ -149,7 +156,7 @@ public final class NativeSeaShoreGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "seaShore", tickLimit = 1600)
     public void afloatBeyondItsDrySearchItSwimsForTheShoreItSees(TestContext context) {
-        run(context, "Castaway", true, 0, 1200);
+        run(context, "Castaway", true, false, 0, 1200);
     }
 
     /**
@@ -158,6 +165,18 @@ public final class NativeSeaShoreGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "seaShoreNear", tickLimit = 1600)
     public void afloatWithTheShoreInsideItsDrySearchItReachesLand(TestContext context) {
-        run(context, "Wader", false, 13, 1200);
+        run(context, "Wader", false, false, 13, 1200);
+    }
+
+    /**
+     * CLIFF (the lead's condition on the fix, 2026-12-22; committed before the fix): the same basin and the same start as
+     * STAGED (its home and last dry ground under the water), but the land west, north and south a cliff 4 over the water's
+     * top, its face in sight and too high to climb onto from a swim; the east land low as before. The player afloat 6 west
+     * of the middle: the west cliff 19 off, north and south 25, the low east shore 31 off, inside its sight's 32. Passes when
+     * it stands on the east land, out of the water, within 1200 ticks; a death fails it.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "seaShoreCliff", tickLimit = 1600)
+    public void aCliffInSightItSwimsForTheLowShoreBeyond(TestContext context) {
+        run(context, "Cliffwatch", true, true, -6, 1200);
     }
 }
