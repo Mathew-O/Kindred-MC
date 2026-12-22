@@ -59,10 +59,22 @@ public final class FixtureReach {
         }
     }
 
+    /** The Nether's scale: a block there is eight in the Overworld each way, x and z. */
+    static final int NETHER_SCALE = 8;
+    /** A Nether box this far or more from its plot's image there, in x or z, is detached: {@link #DETACHED} scaled. */
+    static final int NETHER_DETACHED = DETACHED / NETHER_SCALE;
+    /**
+     * How far past its recorded span a Nether box may lie before it is refused (F-22c151a): none. The span is reserved
+     * each way round the plot's image, so the box is inside it wherever its hall falls; an allowance past it would be
+     * reserved as well (the reservation is the span and the allowance, scaled), and so buys nothing.
+     */
+    static final int NETHER_MARGIN = 0;
+
     private static final int[] NONE = {0, 0, 0, 0};
     private static volatile Table table;
 
-    private record Table(boolean present, Map<String, int[]> reach, Set<String> detached) { }
+    private record Table(boolean present, Map<String, int[]> reach, Map<String, int[]> nether, Set<String> detached,
+                         Set<String> unanchored, boolean elsewhereEnforced) { }
 
     /** Each test's plot and its reserved box as placed, in order (for the placement's own overlap check and fixtures). */
     private static final List<Placed> PLACED = Collections.synchronizedList(new ArrayList<>());
@@ -77,9 +89,9 @@ public final class FixtureReach {
         if (t != null) return t;
         synchronized (FixtureReach.class) {
             if (table != null) return table;
-            Map<String, int[]> reach = new HashMap<>();
-            Set<String> detached = new HashSet<>();
-            boolean present = false;
+            Map<String, int[]> reach = new HashMap<>(), nether = new HashMap<>();
+            Set<String> detached = new HashSet<>(), unanchored = new HashSet<>();
+            boolean present = false, enforced = false;
             try (InputStream in = FixtureReach.class.getClassLoader().getResourceAsStream(TABLE)) {
                 if (in != null) {
                     present = true;
@@ -88,12 +100,18 @@ public final class FixtureReach {
                         var a = e.getValue().getAsJsonArray();
                         reach.put(e.getKey(), new int[]{a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsInt()});
                     }
+                    if (root.has("nether")) for (var e : root.getAsJsonObject("nether").entrySet()) {
+                        var a = e.getValue().getAsJsonArray();
+                        nether.put(e.getKey(), new int[]{a.get(0).getAsInt(), a.get(1).getAsInt()});
+                    }
                     if (root.has("detached")) for (var d : root.getAsJsonArray("detached")) detached.add(d.getAsString());
+                    if (root.has("unanchored")) for (var u : root.getAsJsonArray("unanchored")) unanchored.add(u.getAsString());
+                    enforced = root.has("elsewhere_enforced") && root.get("elsewhere_enforced").getAsBoolean();
                 }
             } catch (java.io.IOException | RuntimeException bad) {
                 throw new IllegalStateException("The fixture reach table " + TABLE + " cannot be read: " + bad, bad);
             }
-            table = new Table(present, Map.copyOf(reach), Set.copyOf(detached));
+            table = new Table(present, Map.copyOf(reach), Map.copyOf(nether), Set.copyOf(detached), Set.copyOf(unanchored), enforced);
             return table;
         }
     }
@@ -106,6 +124,117 @@ public final class FixtureReach {
     /** The reach recorded for {@code test} (its template path), west, east, north and south; none recorded is 0 each way. */
     public static int[] of(String test) {
         return table().reach().getOrDefault(test, NONE).clone();
+    }
+
+    /**
+     * The span recorded for {@code test}'s Nether ground, x and z, in Nether blocks: the most its box there was ever wide
+     * outside its plot's image, west and east together and north and south together (F-22c151a); none recorded is 0.
+     */
+    public static int[] netherOf(String test) {
+        var span = table().nether().get(test);
+        return span == null ? new int[]{0, 0} : span.clone();
+    }
+
+    /** Whether {@code test} has a Nether span recorded, so reserved. */
+    public static boolean hasNether(String test) {
+        return table().nether().containsKey(test);
+    }
+
+    /**
+     * Whether {@code test}'s Nether hall stands where its player or portal came out rather than round its plot's image
+     * (F-22c151b): its span is only what runs have shown, so a box past it is noted, not refused; it is refused only where
+     * it meets ground a test running beside it keeps there. Until its fixture anchors the hall on the image.
+     */
+    public static boolean unanchored(String test) {
+        return table().unanchored().contains(test);
+    }
+
+    /** Whether ground refused in another dimension than the test's own fails it, or is only logged (F-22c151a). */
+    public static boolean elsewhereEnforced() {
+        return table().elsewhereEnforced();
+    }
+
+    /**
+     * The room left free round {@code test}'s plot, west, east, north and south: its recorded reach, or, for a test with
+     * Nether ground, its span and allowance and a Nether block more, scaled, where that is more (F-22c151a). Two plots so
+     * spaced have Nether areas (their images with their spans round them) a whole Nether block apart at least, wherever
+     * each falls in its eight ({@link #netherClearance}).
+     */
+    public static int[] reservation(String test) {
+        int[] reach = of(test);
+        var span = table().nether().get(test);
+        if (span == null) return reach;
+        int x = NETHER_SCALE * (span[0] + NETHER_MARGIN + 1), z = NETHER_SCALE * (span[1] + NETHER_MARGIN + 1);
+        return new int[]{Math.max(reach[0], x), Math.max(reach[1], x), Math.max(reach[2], z), Math.max(reach[3], z)};
+    }
+
+    /** {@code plot}'s image in the Nether, in Nether blocks, floored (a negative eighth is the block below it). */
+    public static Box netherImage(Box plot) {
+        return new Box(Math.floorDiv((int) plot.minX, NETHER_SCALE), plot.minY, Math.floorDiv((int) plot.minZ, NETHER_SCALE),
+                Math.floorDiv((int) plot.maxX - 1, NETHER_SCALE) + 1, plot.maxY, Math.floorDiv((int) plot.maxZ - 1, NETHER_SCALE) + 1);
+    }
+
+    /** The Nether ground {@code test} may keep with its plot at {@code plot}: its plot's image with its span round it. */
+    public static Box netherArea(String test, Box plot) {
+        int[] span = netherOf(test);
+        int x = span[0] + NETHER_MARGIN, z = span[1] + NETHER_MARGIN;
+        var image = netherImage(plot);
+        return new Box(image.minX - x, image.minY, image.minZ - z, image.maxX + x, image.maxY, image.maxZ + z);
+    }
+
+    /**
+     * The whole Nether blocks between the Nether areas of two neighbours each reserved as {@link #reservation} has it, the
+     * first's plot ending (exclusive) at {@code end}, the second's reserved ground {@code gap} past the first's, with spans
+     * {@code first} and {@code second}: the proof's arithmetic, for every residue of {@code end} in eight.
+     */
+    static int netherClearance(int end, int gap, int first, int second) {
+        int firstReserve = NETHER_SCALE * (first + NETHER_MARGIN + 1), secondReserve = NETHER_SCALE * (second + NETHER_MARGIN + 1);
+        int start = end + firstReserve + gap + secondReserve;
+        int firstEast = Math.floorDiv(end - 1, NETHER_SCALE) + 1 + first + NETHER_MARGIN;
+        int secondWest = Math.floorDiv(start, NETHER_SCALE) - second - NETHER_MARGIN;
+        return secondWest - firstEast;
+    }
+
+    /**
+     * Why {@code kept}, in another dimension than {@code test}'s own, is refused with its plot at {@code plot}, or null
+     * (F-22c151a). In the End, and in the Nether {@value #NETHER_DETACHED} or more from its plot's image, it is at a fixed
+     * place: refused unless the test is listed as detached (alone in its batch; whether it meets a running test's is the
+     * caller's). Otherwise, in the Nether, refused past its plot's image with its recorded span round it, naming the side.
+     */
+    public static String beyondElsewhere(String test, boolean nether, Box plot, Box kept) {
+        if (!present()) return null;
+        var image = netherImage(plot);
+        int[] out = outside(image, kept);
+        boolean far = !nether;
+        for (int side : out) if (side >= NETHER_DETACHED) far = true;
+        if (far) {
+            return detached(test) ? null : "Ground kept " + (nether ? "in the Nether far from its plot's image" : "in the End")
+                    + ", at a fixed place, by a test not listed as detached (F-22c151a): list it in " + TABLE
+                    + " (support.py reach) and run it alone in its batch";
+        }
+        if (unanchored(test)) return null;
+        return pastSpan(test, plot, kept);
+    }
+
+    /**
+     * Why {@code kept}, Nether ground near {@code test}'s plot, lies past its recorded span round the plot's image, naming
+     * the sides, or null: the refusal of an anchored test, and only a note for an unanchored one (F-22c151b).
+     */
+    public static String pastSpan(String test, Box plot, Box kept) {
+        int[] out = outside(netherImage(plot), kept);
+        int[] span = netherOf(test);
+        String[] names = {"west", "east", "north", "south"};
+        StringBuilder over = new StringBuilder();
+        for (int i = 0; i < 4; i++) {
+            int allowed = span[i / 2] + NETHER_MARGIN;
+            if (out[i] > allowed) {
+                if (!over.isEmpty()) over.append(", ");
+                over.append(names[i]).append(' ').append(out[i]).append(" (span ").append(span[i / 2]).append(')');
+            }
+        }
+        if (over.isEmpty()) return null;
+        return "Nether ground kept beyond its recorded span round its plot's image (F-22c151a): " + over
+                + " Nether blocks past the image; record it in " + TABLE + " (support.py reach) and say why in the change";
     }
 
     /** Whether {@code test}'s boxes kept far from its plot, at a fixed place, are allowed. */
@@ -163,7 +292,7 @@ public final class FixtureReach {
      * it shares, named (an empty list when none). The placement logs any it names.
      */
     public static List<String> placed(String test, Box plot) {
-        var reserved = reserved(plot, of(test));
+        var reserved = reserved(plot, reservation(test));
         List<String> clashes = new ArrayList<>();
         synchronized (PLACED) {
             for (var other : PLACED) {
