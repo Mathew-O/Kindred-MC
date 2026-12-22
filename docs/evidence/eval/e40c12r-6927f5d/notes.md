@@ -42,7 +42,8 @@ pickaxe, below ground" is [the second figure](../no-pickaxe.md), a share of all 
 
 | Cause | Stays | Minutes | Share | Official stuck in them |
 | --- | --- | --- | --- | --- |
-| No way to a lit portal | 23 | 1,542 | 50% | 1,014 |
+| No way to a lit portal: **no pickaxe left for the dig down**, and none made after (F-25c6k6) | 9 | 951 | 31% | 815 |
+| No way to a lit portal, otherwise | 14 | 590 | 19% | 199 |
 | Below ground with no pickaxe, digging up by hand | 20 | 998 | 33% | 78 |
 | Beside its own lit portal, not able to step in (202 Kindred, 101 Echo; read by hand) | 2 | 275 | 9% | 212 |
 | Mining, casting, fishing | 6 | 144 | 5% | 30 |
@@ -51,8 +52,25 @@ pickaxe, below ground" is [the second figure](../no-pickaxe.md), a share of all 
 
 - **The portal stays are mostly right over the portal,** 0 to 12 blocks across and 38 to 114 above it. The walk is refused, the dig
   down (F-25c6k) is refused and given up. The worst seed is 505: Sol 180, Kindred 174 and Echo 120 minutes, all to the run's end.
-- **A pickaxe is the common root.** Of the 18 portal stays (both groups) with an inventory recorded during them, the last one held
-  no pickaxe in 12. The dig down cannot break stone without one. With the hand-digging that is about two thirds of all the minutes.
+- **The largest single cause is a worn-out pickaxe at the dig down** (the lead's reading, checked here stay by stay). In all nine the dig
+  was refused with "cannot break" on three or four sides, the player's last pickaxe since its death was made before that, and none was
+  made or picked up after it to the stay's end:
+
+  | Stay | Minutes | Pickaxes since its last death | When it wore out |
+  | --- | --- | --- | --- |
+  | 505 Sol | 180 | 1, wooden | before the dig began (tick 57958; the dig 72008) |
+  | 505 Kindred | 174 | 2, wooden and stone | during it |
+  | 101 Sol | 157 | 1, wooden | during it, Y 75 to 46 |
+  | 404 Echo | 135 | 1, wooden | during it, Y 69 to 37 |
+  | 505 Echo | 120 | 2, wooden and stone | during it |
+  | 404 Kindred | 77 | 1, wooden | during it, Y 38 to 33 |
+  | 101 Echo (from tick 215405) | 49 | 1, wooden | before (205271; 233276) |
+  | 202 Sol | 39 | 1, wooden | during it, Y 51 to 22 |
+  | 606 Sol (from tick 130491) | 20 | 1, wooden | before (122309; 130551) |
+
+  The first six are the lead's: 842 minutes, 771 of the 1,716 official stuck minutes (45%). All nine are 951 and 815 (47%).
+- **The rest of the portal stays:** most of 8675309's and 606's, where the dig was refused for another reason or never asked for.
+- With the hand-digging, players with no pickaxe are about two thirds of all the minutes.
 
 ## Deaths: 98
 
@@ -79,7 +97,7 @@ Twelve of the 17 unarmed deaths in Prepare are one seed's, 20261030.
 ## Crossings: 41
 
 20 first, 21 again. 20 with nothing edible held, 26 with fewer than three, 4 at food 6 or less. 15 with fewer than three and no day
-look for food spent. **Four of those 15 ended in a death at food 6 or less** (F-25c4ea1's trigger, told to the lead at once): 606 Echo
+look for food spent. **Four of those 15 ended in a death at food 6 or less** ([F-25c4ea1](../../F-25c4ea1.md), reopened by it): 606 Echo
 (9 going in, 0 at death, fire), 101 Echo (2, 1, lava), 20261030 Kindred (6, 4, piglin), 31102026 Echo (9, 6, lava). Hunger is not shown
 to be the cause of any.
 
