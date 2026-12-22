@@ -176,26 +176,29 @@ final class EndFightLeg {
         var crystals = knownCrystals(world);
         int caged = (int) crystals.stream().filter(c -> caged(player, c) && !givenUp(world, c.getUuid())).count();
         int shootable = (int) crystals.stream().filter(c -> !caged(player, c) && !givenUp(world, c.getUuid())).count();
-        EnderDragonEntity dragon = dragon(world);
-        if (dragon != null) dragonSeen = true;
+        // The dragon as it perceives it (F-22c135k): in sight, or the fight's bar shown to it; never the End at large.
+        Perceived seen = perceived(player);
+        EnderDragonEntity dragon = seen.inSight();
+        if (seen.alive()) dragonSeen = true;
+        if (seen.alive() && dragon == null) unseen(player, "its place, its perch and a shot");
         boolean exit = exitPortal(player).isPresent();
         // The dragon's death as it perceives it (F-22c135h): its exit portal seen, or the fight's health bar, shown to it,
         // at nothing. On main the portal's blocks were read at the island's middle, seen or not, and only they told it the
         // dragon was dead.
-        if (dragonSeen && dragon == null && !deathWatched && deathShown(player)) {
+        if (dragonSeen && !seen.alive() && !deathWatched && deathShown(player)) {
             deathWatched = true;
             KindredMod.LOGGER.info("{} shown the dragon's bar at nothing: the dragon dead (F-22c135h)", player.getName().getString());
         }
-        if (dragonSeen && dragon == null && (exit || deathWatched)) dragonKilled = true;
+        if (dragonSeen && !seen.alive() && (exit || deathWatched)) dragonKilled = true;
         int dragonHealth = dragon == null ? 0 : Math.round(dragon.getHealth());
         if (crystals.size() != loggedCrystals || Math.abs(dragonHealth - loggedHealth) >= 20) {
             loggedCrystals = crystals.size();
             loggedHealth = dragonHealth;
             KindredMod.LOGGER.info("{} in the End: {} crystals left ({} caged), the dragon at {} health{}", player.getName().getString(), crystals.size(),
-                    caged, dragonHealth, dragon == null ? (dragonKilled ? ", dead" : ", unseen") : "");
+                    caged, dragonHealth, dragon == null ? (dragonKilled ? ", dead" : seen.alive() ? ", alive out of its sight" : ", unseen") : "");
         }
         return new EndFightSnapshot(true, dragonKilled, 0, 0, eyes, true, onIsland(player), crystals.size(), shootable, caged,
-                dragon != null, dragon != null && NativeDragonAction.perched(dragon), NativeDragonAction.breath(player, 1.0) != null, exit,
+                seen.alive(), dragon != null && NativeDragonAction.perched(dragon), NativeDragonAction.breath(player, 1.0) != null, exit,
                 bow, arrows, blocks, melee, player.getHealth(), bedSlot(player) >= 0, spawnByPortal(player));
     }
 
@@ -370,9 +373,45 @@ final class EndFightLeg {
         return bars;
     }
 
-    private static EnderDragonEntity dragon(ServerWorld world) {
-        var dragons = world.getAliveEnderDragons();
-        return dragons.isEmpty() ? null : dragons.getFirst();
+    /**
+     * The dragon as it perceives it (F-22c135k): {@code alive} while one is in its sight now or the fight's bar is shown to
+     * it at more than nothing (what a human in the fight is shown); {@code inSight}, the one a sight line from its eyes
+     * reaches now, or null. Its place, its perch and a shot come only from {@code inSight}.
+     */
+    record Perceived(boolean alive, EnderDragonEntity inSight) {}
+
+    /**
+     * The one source of the dragon for its decisions (F-22c135k): before, {@code getAliveEnderDragons()} was read for the
+     * snapshot, the strike, the shot and the guard, the dragon anywhere in the End, seen or not.
+     */
+    static Perceived perceived(ServerPlayerEntity player) {
+        EnderDragonEntity seen = null;
+        for (var dragon : player.getServerWorld().getAliveEnderDragons()) {
+            if (player.canSee(dragon)) {
+                seen = dragon;
+                break;
+            }
+        }
+        return new Perceived(seen != null || barShownAlive(player), seen);
+    }
+
+    /** The fight's health bar shown to it at more than nothing (F-22c135k), as {@link #deathShown} reads it at nothing. */
+    static boolean barShownAlive(ServerPlayerEntity player) {
+        var fight = player.getServerWorld().getEnderDragonFight();
+        if (fight == null) return false;
+        var bar = ((dev.kindred.fabric.mixin.DragonFightBarAccessor) fight).kindred$bossBar();
+        return bar.getPlayers().contains(player) && bar.getPercent() > 0;
+    }
+
+    /** When F-22c135k's line was last said: at most once a second. */
+    private long unseenToldAt = Long.MIN_VALUE / 2;
+
+    /** A decision withheld for a dragon alive but out of its sight (F-22c135k): logged, at most once a second. */
+    private void unseen(ServerPlayerEntity player, String decision) {
+        long now = player.getServerWorld().getTime();
+        if (now - unseenToldAt < 20) return;
+        unseenToldAt = now;
+        KindredMod.LOGGER.info("{}: {} withheld, the dragon alive out of its sight (F-22c135k)", player.getName().getString(), decision);
     }
 
     /**
@@ -425,6 +464,10 @@ final class EndFightLeg {
         var s = snapshot(body.entity(), campaign.snapshot(body));
         return EndFightPlanner.plan(s).stream().map(step -> step.action().name()).toList();
     }
+    /** For fixtures (F-22c135k): the snapshot, the perched dragon's strike and the shot, as the next pass would ask them. */
+    EndFightSnapshot snapshotForTest(NativePlayerBody body) { return snapshot(body.entity(), campaign.snapshot(body)); }
+    Optional<PortalRunCampaign.Task> strikeForTest(NativePlayerBody body) { return strikeDragon(body); }
+    Optional<PortalRunCampaign.Task> shootForTest(NativePlayerBody body) { return shootDragon(body); }
 
     /** On the main island's end stone (or blocks it put down on it), within the fight's reach of the middle. */
     private static boolean onIsland(ServerPlayerEntity player) {
@@ -927,7 +970,8 @@ final class EndFightLeg {
     /** The guard's next step while the dragon is coming: a block, a block readied, or a wait walled in; empty otherwise. */
     private Optional<PortalRunCampaign.Task> guard(NativePlayerBody body) {
         var player = body.entity();
-        EnderDragonEntity dragon = dragon(player.getServerWorld());
+        // F-22c135k: only the dragon in its sight (dragonComing asks the sight line again).
+        EnderDragonEntity dragon = perceived(player).inSight();
         var coming = dragonComing(player, dragon);
         if (coming.isEmpty()) return Optional.empty();
         var step = guardStep(player, dragon.getPos());
@@ -1222,7 +1266,9 @@ final class EndFightLeg {
      */
     private Optional<PortalRunCampaign.Task> strikeDragon(NativePlayerBody body) {
         var player = body.entity();
-        var dragon = dragon(player.getServerWorld());
+        var seen = perceived(player);
+        var dragon = seen.inSight();
+        if (dragon == null && seen.alive()) unseen(player, "the perched dragon's strike");
         if (dragon == null || !NativeDragonAction.perched(dragon)) return Optional.empty();
         // Nowhere to stand: it waits for the next perch (arrows do a perched dragon no harm).
         var spot = NativeDragonAction.strikeSpot(player, dragon);
@@ -1248,7 +1294,9 @@ final class EndFightLeg {
     private Optional<PortalRunCampaign.Task> shootDragon(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
-        var dragon = dragon(world);
+        var seen = perceived(player);
+        var dragon = seen.inSight();
+        if (dragon == null && seen.alive()) unseen(player, "the shot at the dragon");
         // Never at the perched dragon: vanilla sets an arrow alight and lets it do nothing while the dragon sits.
         if (dragon == null || !player.isOnGround() || NativeDragonAction.perched(dragon)) return Optional.empty();
         double away = player.distanceTo(dragon);
