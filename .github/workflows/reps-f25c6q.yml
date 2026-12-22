@@ -1,6 +1,6 @@
-# Throwaway (F-25c4ec): NativeSeaShoreGameTests alone x10 fresh on the fixture over main (dfb6bad9), five runs a job.
+# Throwaway (F-25c4ec): dzA1 reproduced, NativeWaterOverGameTests (FETCH) on 07716950, for its lines (diagnosis only).
 # Runs on a push to this branch only; the branch is never merged.
-name: F-25c4ec reps
+name: F-25c4ec dzA1 lines
 on:
   push:
     branches: [claude/ci-speed-1221-logskeptout-reps]
@@ -14,27 +14,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, half: 1}
-          - {side: main, half: 2}
+          - {side: dzA1, half: 1}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dfb6bad93476de256ebc5a81d95be03fa05903a0
+          ref: 0771695046e1adc4fd9fb9f5eccfbea31fab7b0a
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Five fresh runs of the class alone
+      - name: Two fresh runs of the class alone
         run: |
           git log -1 --format='%H %s'
           python3 - <<'PY'
           import json
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
-          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeSeaShoreGameTests']; json.dump(d,open(p,'w'),indent=2)
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeWaterOverGameTests']; json.dump(d,open(p,'w'),indent=2)
           PY
           mkdir -p out
-          for i in $(seq 1 5); do
+          for i in $(seq 1 2); do
             rm -rf companion-server-adapter/build/gametest companion-server-adapter/build/gametest-results.xml
             bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
             cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
