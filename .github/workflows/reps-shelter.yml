@@ -1,5 +1,5 @@
-# Throwaway (STRONGHOLD, F-25c6k13): the branch x20 and its affected classes x3, on b6b75c62f63ef53a3e37bd741bb6dbbdd4b78e72, main as 2b84751fb8f4f52b23ae0b2c428c71cd966b1f20. Never merged.
-name: k13 main x10, branch x20, classes x3
+# Throwaway (STRONGHOLD, F-25c6k13): the branch x20 and its affected classes x3, on 412f5629b7ab71253ab1b077f4f9a4a0ca8552c3, main as 2b84751fb8f4f52b23ae0b2c428c71cd966b1f20. Never merged.
+name: k13 second version: branch x20, classes x3
 on:
   push:
     branches: [claude/f25c6k13-reps-branch-1222]
@@ -13,15 +13,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {kind: main10, part: 1, n: 5, ref: 2b84751fb8f4f52b23ae0b2c428c71cd966b1f20, cls: "NativeClosedShelterGameTests"}
-          - {kind: main10, part: 2, n: 5, ref: 2b84751fb8f4f52b23ae0b2c428c71cd966b1f20, cls: "NativeClosedShelterGameTests"}
-          - {kind: x20, part: 1, n: 5, ref: b6b75c62f63ef53a3e37bd741bb6dbbdd4b78e72, cls: "NativeClosedShelterGameTests"}
-          - {kind: x20, part: 2, n: 5, ref: b6b75c62f63ef53a3e37bd741bb6dbbdd4b78e72, cls: "NativeClosedShelterGameTests"}
-          - {kind: x20, part: 3, n: 5, ref: b6b75c62f63ef53a3e37bd741bb6dbbdd4b78e72, cls: "NativeClosedShelterGameTests"}
-          - {kind: x20, part: 4, n: 5, ref: b6b75c62f63ef53a3e37bd741bb6dbbdd4b78e72, cls: "NativeClosedShelterGameTests"}
-          - {kind: classes, part: 1, n: 1, ref: b6b75c62f63ef53a3e37bd741bb6dbbdd4b78e72, cls: "NativeBedPocketGameTests NativeBedRetryGameTests NativeBedRoomCoverGameTests NativeBedTakeUpGameTests NativeWakeAtBedGameTests NativeWakeInTheOpenGameTests NativeNightsGameTests NativeNightShelterGameTests NativeNightShelterDepthGameTests NativeNightMeanwhileGameTests NativeNightWalkGameTests NativeShelterSealGameTests NativeShelterWayGameTests NativeKitBeforeNightGameTests NativeLifeFirstGameTests NativeFollowUpGameTests NativeFoodFloorGameTests NativeLastResortFoodGameTests NativePitPocketGameTests NativeTunnelPocketGameTests NativeFactionShelterGameTests NativeFactionPlayGameTests NativeHotbarSwapGameTests NativePortalCampaignGameTests NativeStaleRetryGameTests NativeNightPortalGameTests NativePrepareSpareGameTests"}
-          - {kind: classes, part: 2, n: 1, ref: b6b75c62f63ef53a3e37bd741bb6dbbdd4b78e72, cls: "NativeBedPocketGameTests NativeBedRetryGameTests NativeBedRoomCoverGameTests NativeBedTakeUpGameTests NativeWakeAtBedGameTests NativeWakeInTheOpenGameTests NativeNightsGameTests NativeNightShelterGameTests NativeNightShelterDepthGameTests NativeNightMeanwhileGameTests NativeNightWalkGameTests NativeShelterSealGameTests NativeShelterWayGameTests NativeKitBeforeNightGameTests NativeLifeFirstGameTests NativeFollowUpGameTests NativeFoodFloorGameTests NativeLastResortFoodGameTests NativePitPocketGameTests NativeTunnelPocketGameTests NativeFactionShelterGameTests NativeFactionPlayGameTests NativeHotbarSwapGameTests NativePortalCampaignGameTests NativeStaleRetryGameTests NativeNightPortalGameTests NativePrepareSpareGameTests"}
-          - {kind: classes, part: 3, n: 1, ref: b6b75c62f63ef53a3e37bd741bb6dbbdd4b78e72, cls: "NativeBedPocketGameTests NativeBedRetryGameTests NativeBedRoomCoverGameTests NativeBedTakeUpGameTests NativeWakeAtBedGameTests NativeWakeInTheOpenGameTests NativeNightsGameTests NativeNightShelterGameTests NativeNightShelterDepthGameTests NativeNightMeanwhileGameTests NativeNightWalkGameTests NativeShelterSealGameTests NativeShelterWayGameTests NativeKitBeforeNightGameTests NativeLifeFirstGameTests NativeFollowUpGameTests NativeFoodFloorGameTests NativeLastResortFoodGameTests NativePitPocketGameTests NativeTunnelPocketGameTests NativeFactionShelterGameTests NativeFactionPlayGameTests NativeHotbarSwapGameTests NativePortalCampaignGameTests NativeStaleRetryGameTests NativeNightPortalGameTests NativePrepareSpareGameTests"}
+          - {kind: x20, part: 1, n: 5, ref: 412f5629b7ab71253ab1b077f4f9a4a0ca8552c3, cls: "NativeClosedShelterGameTests"}
+          - {kind: x20, part: 2, n: 5, ref: 412f5629b7ab71253ab1b077f4f9a4a0ca8552c3, cls: "NativeClosedShelterGameTests"}
+          - {kind: x20, part: 3, n: 5, ref: 412f5629b7ab71253ab1b077f4f9a4a0ca8552c3, cls: "NativeClosedShelterGameTests"}
+          - {kind: x20, part: 4, n: 5, ref: 412f5629b7ab71253ab1b077f4f9a4a0ca8552c3, cls: "NativeClosedShelterGameTests"}
+          - {kind: classes, part: 1, n: 1, ref: 412f5629b7ab71253ab1b077f4f9a4a0ca8552c3, cls: "NativeBedPocketGameTests NativeBedRetryGameTests NativeBedRoomCoverGameTests NativeBedTakeUpGameTests NativeWakeAtBedGameTests NativeWakeInTheOpenGameTests NativeNightsGameTests NativeNightShelterGameTests NativeNightShelterDepthGameTests NativeNightMeanwhileGameTests NativeNightWalkGameTests NativeShelterSealGameTests NativeShelterWayGameTests NativeKitBeforeNightGameTests NativeLifeFirstGameTests NativeFollowUpGameTests NativeFoodFloorGameTests NativeLastResortFoodGameTests NativePitPocketGameTests NativeTunnelPocketGameTests NativeFactionShelterGameTests NativeFactionPlayGameTests NativeHotbarSwapGameTests NativePortalCampaignGameTests NativeStaleRetryGameTests NativeNightPortalGameTests NativePrepareSpareGameTests"}
+          - {kind: classes, part: 2, n: 1, ref: 412f5629b7ab71253ab1b077f4f9a4a0ca8552c3, cls: "NativeBedPocketGameTests NativeBedRetryGameTests NativeBedRoomCoverGameTests NativeBedTakeUpGameTests NativeWakeAtBedGameTests NativeWakeInTheOpenGameTests NativeNightsGameTests NativeNightShelterGameTests NativeNightShelterDepthGameTests NativeNightMeanwhileGameTests NativeNightWalkGameTests NativeShelterSealGameTests NativeShelterWayGameTests NativeKitBeforeNightGameTests NativeLifeFirstGameTests NativeFollowUpGameTests NativeFoodFloorGameTests NativeLastResortFoodGameTests NativePitPocketGameTests NativeTunnelPocketGameTests NativeFactionShelterGameTests NativeFactionPlayGameTests NativeHotbarSwapGameTests NativePortalCampaignGameTests NativeStaleRetryGameTests NativeNightPortalGameTests NativePrepareSpareGameTests"}
+          - {kind: classes, part: 3, n: 1, ref: 412f5629b7ab71253ab1b077f4f9a4a0ca8552c3, cls: "NativeBedPocketGameTests NativeBedRetryGameTests NativeBedRoomCoverGameTests NativeBedTakeUpGameTests NativeWakeAtBedGameTests NativeWakeInTheOpenGameTests NativeNightsGameTests NativeNightShelterGameTests NativeNightShelterDepthGameTests NativeNightMeanwhileGameTests NativeNightWalkGameTests NativeShelterSealGameTests NativeShelterWayGameTests NativeKitBeforeNightGameTests NativeLifeFirstGameTests NativeFollowUpGameTests NativeFoodFloorGameTests NativeLastResortFoodGameTests NativePitPocketGameTests NativeTunnelPocketGameTests NativeFactionShelterGameTests NativeFactionPlayGameTests NativeHotbarSwapGameTests NativePortalCampaignGameTests NativeStaleRetryGameTests NativeNightPortalGameTests NativePrepareSpareGameTests"}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -63,7 +61,7 @@ jobs:
           python3 - <<'PY'
           import glob, os, collections, xml.etree.ElementTree as ET
           ok=True; T=['| set | test | passed | runs | bar |','| --- | --- | --- | --- | --- |']
-          for kind,want,need in (('main10',10,None),('x20',20,19),('classes',3,3)):
+          for kind,want,need in (('x20',20,19),('classes',3,3)):
               n=collections.Counter(); p=collections.Counter(); fs=glob.glob(f'all/{kind}-*/run-*.xml')
               for f in fs:
                   for tc in ET.parse(f).iter('testcase'):
