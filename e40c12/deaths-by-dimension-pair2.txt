@@ -1,0 +1,14 @@
+20261030 Echo-168308 overworld | Echo was slain by Zombie | rods 0
+20261030 Echo-200042 overworld | Echo was shot by Skeleton | rods 0
+20261030 Kindred-143680 overworld | Kindred was shot by Skeleton | rods 0
+20261030 Sol-156138 overworld | Sol hit the ground too hard | rods 0
+20261030 Sol-27216 overworld | Sol was blown up by Creeper | rods 0
+303 Echo-102155 the_nether | Echo burned to death | rods 0
+303 Echo-156135 the_nether | Echo was slain by Wither Skeleton | rods 0
+303 Echo-186308 the_nether | Echo was burned to a crisp while fighting Blaze | rods 0
+303 Echo-226916 the_nether | Echo withered away while fighting Wither Skeleton | rods 2
+303 Echo-249134 the_nether | Echo was shot by Piglin | rods 0
+303 Echo-269895 the_nether | Echo withered away | rods 0
+303 Kindred-196976 overworld | Kindred was shot by Skeleton | rods 0
+303 Kindred-236979 the_nether | Kindred was slain by Piglin | rods 0
+303 Sol-106935 the_nether | Sol tried to swim in lava to escape Magma Cube | rods 0

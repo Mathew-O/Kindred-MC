@@ -3,3 +3,7 @@
 2026-12-22T13:06:24 pair 101,202 exit=0
 2026-12-22T13:06:24 disk: 35G free; run 282M
 2026-12-22T13:06:24 pair 20261030,303 start
+2026-12-22T15:21:54 STOP file placed at the lead's word: pair 20261030,303 finishes, pairs 3 to 5 not started here (all ten seeds run on GitHub's runners as e40c12r)
+2026-12-22T16:04:33 pair 20261030,303 exit=0
+2026-12-22T16:04:33 disk: 34G free; run 564M
+2026-12-22T16:04:33 STOP file present: stopped before pair 31102026,404

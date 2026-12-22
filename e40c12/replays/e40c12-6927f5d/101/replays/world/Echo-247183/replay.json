@@ -1,0 +1,167 @@
+{
+  "kind": "death",
+  "player": "Echo",
+  "tick": 247183,
+  "dimension": "minecraft:the_nether",
+  "origin": [
+    -172,
+    50,
+    -48
+  ],
+  "size": [
+    33,
+    17,
+    33
+  ],
+  "at": [
+    16.26135391586496,
+    8.0,
+    16.550882521741613
+  ],
+  "yaw": -60.25394,
+  "pitch": 7.0903025,
+  "health": 16.0,
+  "food": 20,
+  "saturation": 0.8000001,
+  "air": 300,
+  "absorption": 0.0,
+  "effects": [],
+  "inventory": [
+    {
+      "slot": 0,
+      "stack": {
+        "id": "minecraft:porkchop",
+        "count": 2
+      }
+    },
+    {
+      "slot": 1,
+      "stack": {
+        "id": "minecraft:dirt",
+        "count": 47
+      }
+    },
+    {
+      "slot": 2,
+      "stack": {
+        "id": "minecraft:stone_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 2
+        }
+      }
+    },
+    {
+      "slot": 3,
+      "stack": {
+        "id": "minecraft:chicken",
+        "count": 5
+      }
+    },
+    {
+      "slot": 4,
+      "stack": {
+        "id": "minecraft:flint",
+        "count": 3
+      }
+    },
+    {
+      "slot": 5,
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 1
+      }
+    },
+    {
+      "slot": 6,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 62
+      }
+    },
+    {
+      "slot": 7,
+      "stack": {
+        "id": "minecraft:oak_sapling",
+        "count": 1
+      }
+    },
+    {
+      "slot": 8,
+      "stack": {
+        "id": "minecraft:stick",
+        "count": 2
+      }
+    },
+    {
+      "slot": 34,
+      "stack": {
+        "id": "minecraft:arrow",
+        "count": 20
+      }
+    }
+  ],
+  "selected": 2,
+  "timeOfDay": 6035,
+  "raining": false,
+  "thundering": false,
+  "difficulty": "easy",
+  "goal": "DRAGON",
+  "stage": "End: Blaze rods: fight back - Fight magma_cube",
+  "task": "Fight magma_cube",
+  "stance": "PRESS_ON",
+  "habits": "[]",
+  "cause": "Echo was slain by Magma Cube",
+  "ticks": 1200,
+  "memory": {
+    "version": 1,
+    "blocked": [],
+    "failures": [],
+    "approaches": [],
+    "unreachable": [],
+    "coverHeld": [],
+    "treesGivenUp": [],
+    "dug": [],
+    "tunnelled": [],
+    "visitedCaves": [],
+    "setAside": [],
+    "known": {
+      "LAVA": [
+        [
+          11,
+          8,
+          26
+        ]
+      ]
+    },
+    "exploreHeading": "north",
+    "exploreStalls": 1,
+    "exploreFailures": 77,
+    "stuckSpells": 0,
+    "legLatchedTicks": 0,
+    "stuckLevel": 0,
+    "leftOut": 8620
+  },
+  "log": [
+    "[12:45:21] [Server thread/INFO]: Echo native_craft COMPLETED [Craft oak planks]",
+    "[12:45:21] [Server thread/INFO]: Echo native_craft COMPLETED [Craft stick]",
+    "[12:45:21] [Server thread/INFO]: Echo native_craft COMPLETED [Craft arrow]",
+    "[12:45:21] [Server thread/INFO]: Echo native_craft COMPLETED [Craft arrow]",
+    "[12:45:21] [Server thread/INFO]: Echo native_craft COMPLETED [Craft arrow]",
+    "[12:45:21] [Server thread/INFO]: Echo native_craft COMPLETED [Craft arrow]",
+    "[12:45:22] [Server thread/INFO]: Echo native_craft COMPLETED [Craft stick]",
+    "[12:45:22] [Server thread/INFO]: Echo native_craft COMPLETED [Craft arrow]",
+    "[12:45:22] [Server thread/INFO]: Echo native_craft COMPLETED [Craft stone sword]",
+    "[12:45:32] [Server thread/INFO]: Echo native_goto COMPLETED [Walk to the portal]",
+    "[12:45:33] [Server thread/INFO]: Echo native_goto COMPLETED [Walk into the portal]",
+    "[12:45:35] [Server thread/INFO]: Echo native_wait COMPLETED [Wait in the portal]",
+    "[12:45:41] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way to the fortress: walk on]",
+    "[12:45:43] [Server thread/INFO]: Echo native_eat COMPLETED [from evaluateEssentialSurvivalCandidates:4279]",
+    "[12:45:58] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way to the fortress: walk on]",
+    "[12:45:59] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way to the fortress: walk on]",
+    "[12:46:07] [Server thread/INFO]: Echo native_bridge COMPLETED [Make a way to the fortress: bridge 10]",
+    "[12:46:08] [Server thread/INFO]: Echo native_goto CANCELLED: A hostile mob is attacking; fight back first [Make a way to the fortress: walk on]",
+    "[12:46:19] [Server thread/INFO]: Echo native_fight BLOCKED: The fight broke off [Fight magma_cube]",
+    "[12:46:19] [Server thread/INFO]: Echo native_goto CANCELLED: A hostile mob is attacking; fight back first [Make a way to the fortress: walk on]"
+  ]
+}

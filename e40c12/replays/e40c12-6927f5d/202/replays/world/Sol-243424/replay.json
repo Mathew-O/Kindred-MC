@@ -1,0 +1,1145 @@
+{
+  "kind": "death",
+  "player": "Sol",
+  "tick": 243424,
+  "dimension": "minecraft:the_nether",
+  "origin": [
+    -40,
+    48,
+    3
+  ],
+  "size": [
+    33,
+    17,
+    33
+  ],
+  "at": [
+    16.49995562487339,
+    8.0,
+    16.409697193835832
+  ],
+  "yaw": -0.011050811,
+  "pitch": 18.146492,
+  "health": 3.3333344,
+  "food": 19,
+  "saturation": 0.0,
+  "air": 300,
+  "absorption": 0.0,
+  "effects": [],
+  "inventory": [
+    {
+      "slot": 0,
+      "stack": {
+        "id": "minecraft:dirt",
+        "count": 61
+      }
+    },
+    {
+      "slot": 1,
+      "stack": {
+        "id": "minecraft:pink_petals",
+        "count": 12
+      }
+    },
+    {
+      "slot": 2,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 48
+      }
+    },
+    {
+      "slot": 3,
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 1
+      }
+    },
+    {
+      "slot": 4,
+      "stack": {
+        "id": "minecraft:rabbit",
+        "count": 1
+      }
+    },
+    {
+      "slot": 5,
+      "stack": {
+        "id": "minecraft:stone_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 34
+        }
+      }
+    },
+    {
+      "slot": 6,
+      "stack": {
+        "id": "minecraft:wooden_pickaxe",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 50
+        }
+      }
+    },
+    {
+      "slot": 7,
+      "stack": {
+        "id": "minecraft:stick",
+        "count": 11
+      }
+    },
+    {
+      "slot": 8,
+      "stack": {
+        "id": "minecraft:mutton",
+        "count": 6
+      }
+    },
+    {
+      "slot": 9,
+      "stack": {
+        "id": "minecraft:porkchop",
+        "count": 2
+      }
+    },
+    {
+      "slot": 10,
+      "stack": {
+        "id": "minecraft:feather",
+        "count": 3
+      }
+    },
+    {
+      "slot": 11,
+      "stack": {
+        "id": "minecraft:chicken",
+        "count": 3
+      }
+    },
+    {
+      "slot": 12,
+      "stack": {
+        "id": "minecraft:egg",
+        "count": 1
+      }
+    },
+    {
+      "slot": 13,
+      "stack": {
+        "id": "minecraft:brown_wool",
+        "count": 1
+      }
+    },
+    {
+      "slot": 14,
+      "stack": {
+        "id": "minecraft:cherry_planks",
+        "count": 1
+      }
+    },
+    {
+      "slot": 15,
+      "stack": {
+        "id": "minecraft:light_gray_wool",
+        "count": 1
+      }
+    },
+    {
+      "slot": 16,
+      "stack": {
+        "id": "minecraft:white_wool",
+        "count": 3
+      }
+    },
+    {
+      "slot": 17,
+      "stack": {
+        "id": "minecraft:black_wool",
+        "count": 1
+      }
+    },
+    {
+      "slot": 18,
+      "stack": {
+        "id": "minecraft:flint",
+        "count": 6
+      }
+    },
+    {
+      "slot": 19,
+      "stack": {
+        "id": "minecraft:rabbit_hide",
+        "count": 2
+      }
+    },
+    {
+      "slot": 20,
+      "stack": {
+        "id": "minecraft:white_bed",
+        "count": 1
+      }
+    },
+    {
+      "slot": 21,
+      "stack": {
+        "id": "minecraft:iron_pickaxe",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 45
+        }
+      }
+    },
+    {
+      "slot": 22,
+      "stack": {
+        "id": "minecraft:water_bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 35,
+      "stack": {
+        "id": "minecraft:arrow",
+        "count": 8
+      }
+    }
+  ],
+  "selected": 0,
+  "timeOfDay": 12871,
+  "raining": false,
+  "thundering": false,
+  "difficulty": "easy",
+  "goal": "DRAGON",
+  "stage": "End: Blaze rods: fight back - Fight hoglin",
+  "task": "Back off from hoglin the way it came",
+  "stance": "PRESS_ON",
+  "habits": "[]",
+  "cause": "Sol was slain by Hoglin",
+  "ticks": 1200,
+  "memory": {
+    "version": 1,
+    "blocked": [
+      {
+        "at": [
+          23,
+          1,
+          9
+        ],
+        "left": 2170
+      }
+    ],
+    "failures": [
+      {
+        "at": [
+          23,
+          1,
+          9
+        ],
+        "n": 1
+      }
+    ],
+    "approaches": [],
+    "unreachable": [],
+    "coverHeld": [],
+    "treesGivenUp": [],
+    "dug": [],
+    "tunnelled": [],
+    "visitedCaves": [],
+    "setAside": [],
+    "known": {
+      "LOG": [
+        [
+          7,
+          14,
+          14
+        ],
+        [
+          7,
+          15,
+          14
+        ],
+        [
+          7,
+          12,
+          14
+        ],
+        [
+          7,
+          13,
+          14
+        ],
+        [
+          7,
+          10,
+          14
+        ],
+        [
+          7,
+          11,
+          14
+        ],
+        [
+          7,
+          8,
+          14
+        ],
+        [
+          7,
+          9,
+          14
+        ],
+        [
+          7,
+          7,
+          14
+        ],
+        [
+          7,
+          16,
+          14
+        ],
+        [
+          4,
+          16,
+          7
+        ],
+        [
+          4,
+          15,
+          7
+        ],
+        [
+          4,
+          13,
+          30
+        ],
+        [
+          4,
+          14,
+          7
+        ],
+        [
+          4,
+          12,
+          30
+        ],
+        [
+          4,
+          13,
+          7
+        ],
+        [
+          4,
+          12,
+          7
+        ],
+        [
+          4,
+          9,
+          30
+        ],
+        [
+          4,
+          8,
+          30
+        ],
+        [
+          4,
+          11,
+          30
+        ],
+        [
+          4,
+          10,
+          30
+        ],
+        [
+          4,
+          7,
+          30
+        ],
+        [
+          4,
+          6,
+          30
+        ],
+        [
+          3,
+          14,
+          1
+        ],
+        [
+          2,
+          16,
+          18
+        ],
+        [
+          2,
+          14,
+          18
+        ],
+        [
+          2,
+          15,
+          18
+        ],
+        [
+          2,
+          12,
+          18
+        ],
+        [
+          2,
+          13,
+          18
+        ],
+        [
+          2,
+          10,
+          18
+        ],
+        [
+          2,
+          11,
+          18
+        ],
+        [
+          2,
+          8,
+          18
+        ],
+        [
+          2,
+          9,
+          18
+        ],
+        [
+          32,
+          16,
+          1
+        ],
+        [
+          32,
+          15,
+          1
+        ],
+        [
+          32,
+          14,
+          1
+        ],
+        [
+          32,
+          13,
+          1
+        ],
+        [
+          32,
+          12,
+          1
+        ],
+        [
+          32,
+          11,
+          1
+        ],
+        [
+          32,
+          10,
+          1
+        ],
+        [
+          32,
+          9,
+          1
+        ],
+        [
+          32,
+          8,
+          1
+        ],
+        [
+          32,
+          7,
+          1
+        ],
+        [
+          32,
+          6,
+          1
+        ],
+        [
+          32,
+          5,
+          1
+        ],
+        [
+          32,
+          4,
+          1
+        ],
+        [
+          32,
+          2,
+          1
+        ],
+        [
+          32,
+          1,
+          1
+        ],
+        [
+          32,
+          0,
+          1
+        ],
+        [
+          31,
+          5,
+          4
+        ],
+        [
+          31,
+          4,
+          4
+        ],
+        [
+          31,
+          3,
+          4
+        ],
+        [
+          31,
+          2,
+          0
+        ],
+        [
+          31,
+          2,
+          4
+        ],
+        [
+          31,
+          1,
+          0
+        ],
+        [
+          31,
+          1,
+          4
+        ],
+        [
+          31,
+          0,
+          0
+        ],
+        [
+          31,
+          0,
+          4
+        ],
+        [
+          29,
+          7,
+          8
+        ],
+        [
+          29,
+          6,
+          8
+        ],
+        [
+          29,
+          5,
+          8
+        ],
+        [
+          29,
+          4,
+          8
+        ],
+        [
+          29,
+          3,
+          8
+        ],
+        [
+          29,
+          2,
+          8
+        ],
+        [
+          29,
+          1,
+          8
+        ],
+        [
+          29,
+          0,
+          8
+        ],
+        [
+          25,
+          9,
+          9
+        ],
+        [
+          25,
+          8,
+          9
+        ],
+        [
+          25,
+          7,
+          9
+        ],
+        [
+          25,
+          6,
+          9
+        ],
+        [
+          25,
+          5,
+          9
+        ],
+        [
+          25,
+          4,
+          9
+        ],
+        [
+          25,
+          3,
+          9
+        ],
+        [
+          25,
+          2,
+          9
+        ],
+        [
+          25,
+          1,
+          9
+        ],
+        [
+          25,
+          0,
+          9
+        ],
+        [
+          24,
+          1,
+          0
+        ],
+        [
+          24,
+          0,
+          0
+        ],
+        [
+          23,
+          5,
+          1
+        ],
+        [
+          23,
+          4,
+          1
+        ],
+        [
+          23,
+          1,
+          1
+        ],
+        [
+          23,
+          0,
+          1
+        ],
+        [
+          21,
+          7,
+          8
+        ],
+        [
+          21,
+          6,
+          8
+        ],
+        [
+          21,
+          5,
+          8
+        ],
+        [
+          21,
+          4,
+          8
+        ],
+        [
+          21,
+          3,
+          8
+        ],
+        [
+          20,
+          10,
+          17
+        ],
+        [
+          20,
+          11,
+          17
+        ],
+        [
+          20,
+          8,
+          17
+        ],
+        [
+          20,
+          9,
+          17
+        ],
+        [
+          20,
+          6,
+          17
+        ],
+        [
+          20,
+          7,
+          17
+        ],
+        [
+          17,
+          14,
+          22
+        ],
+        [
+          17,
+          15,
+          22
+        ],
+        [
+          17,
+          12,
+          22
+        ],
+        [
+          17,
+          13,
+          22
+        ],
+        [
+          17,
+          10,
+          22
+        ],
+        [
+          17,
+          11,
+          22
+        ],
+        [
+          17,
+          9,
+          1
+        ],
+        [
+          17,
+          8,
+          22
+        ],
+        [
+          17,
+          8,
+          1
+        ],
+        [
+          17,
+          9,
+          22
+        ],
+        [
+          17,
+          7,
+          1
+        ],
+        [
+          17,
+          6,
+          22
+        ],
+        [
+          17,
+          7,
+          22
+        ],
+        [
+          17,
+          4,
+          1
+        ],
+        [
+          17,
+          3,
+          1
+        ],
+        [
+          17,
+          2,
+          1
+        ],
+        [
+          17,
+          1,
+          1
+        ],
+        [
+          17,
+          0,
+          1
+        ],
+        [
+          17,
+          16,
+          22
+        ],
+        [
+          13,
+          14,
+          13
+        ],
+        [
+          13,
+          12,
+          13
+        ],
+        [
+          13,
+          13,
+          13
+        ],
+        [
+          13,
+          10,
+          13
+        ],
+        [
+          13,
+          11,
+          13
+        ],
+        [
+          13,
+          8,
+          13
+        ],
+        [
+          13,
+          9,
+          13
+        ],
+        [
+          13,
+          7,
+          13
+        ],
+        [
+          12,
+          12,
+          20
+        ],
+        [
+          12,
+          12,
+          26
+        ],
+        [
+          12,
+          13,
+          20
+        ],
+        [
+          12,
+          10,
+          20
+        ],
+        [
+          12,
+          11,
+          20
+        ],
+        [
+          12,
+          8,
+          20
+        ],
+        [
+          12,
+          8,
+          26
+        ],
+        [
+          12,
+          9,
+          20
+        ],
+        [
+          12,
+          9,
+          26
+        ],
+        [
+          12,
+          6,
+          26
+        ],
+        [
+          12,
+          7,
+          20
+        ],
+        [
+          12,
+          7,
+          26
+        ],
+        [
+          13,
+          16,
+          13
+        ],
+        [
+          11,
+          10,
+          24
+        ],
+        [
+          11,
+          9,
+          29
+        ],
+        [
+          11,
+          11,
+          24
+        ],
+        [
+          11,
+          8,
+          29
+        ],
+        [
+          11,
+          8,
+          24
+        ],
+        [
+          11,
+          11,
+          29
+        ],
+        [
+          11,
+          10,
+          29
+        ],
+        [
+          11,
+          6,
+          24
+        ],
+        [
+          11,
+          7,
+          24
+        ],
+        [
+          11,
+          7,
+          29
+        ],
+        [
+          11,
+          6,
+          29
+        ],
+        [
+          10,
+          14,
+          9
+        ],
+        [
+          10,
+          13,
+          9
+        ],
+        [
+          10,
+          12,
+          9
+        ],
+        [
+          10,
+          11,
+          9
+        ],
+        [
+          10,
+          10,
+          9
+        ],
+        [
+          10,
+          9,
+          9
+        ],
+        [
+          10,
+          8,
+          9
+        ],
+        [
+          10,
+          7,
+          9
+        ],
+        [
+          9,
+          10,
+          21
+        ],
+        [
+          9,
+          11,
+          21
+        ],
+        [
+          9,
+          8,
+          21
+        ],
+        [
+          9,
+          9,
+          21
+        ],
+        [
+          9,
+          7,
+          21
+        ]
+      ],
+      "STONE": [
+        [
+          28,
+          5,
+          2
+        ],
+        [
+          27,
+          5,
+          2
+        ],
+        [
+          26,
+          5,
+          2
+        ],
+        [
+          18,
+          8,
+          4
+        ],
+        [
+          18,
+          7,
+          4
+        ],
+        [
+          18,
+          6,
+          4
+        ]
+      ],
+      "CAVE": [
+        [
+          28,
+          6,
+          2
+        ],
+        [
+          28,
+          0,
+          28
+        ],
+        [
+          27,
+          6,
+          2
+        ],
+        [
+          24,
+          0,
+          7
+        ],
+        [
+          18,
+          9,
+          4
+        ]
+      ],
+      "NETHER_GOLD_ORE": [
+        [
+          25,
+          11,
+          13
+        ],
+        [
+          26,
+          11,
+          13
+        ],
+        [
+          26,
+          11,
+          14
+        ]
+      ]
+    },
+    "exploreHeading": "north",
+    "exploreStalls": 1,
+    "exploreFailures": 147,
+    "stuckSpells": 4,
+    "legLatchedTicks": 0,
+    "stuckLevel": 0,
+    "leftOut": 17735
+  },
+  "log": [
+    "[12:45:23] [Server thread/INFO]: Sol native_goto COMPLETED [Walk to the portal]",
+    "[12:45:23] [Server thread/INFO]: Sol native_craft COMPLETED [Craft arrow]",
+    "[12:45:24] [Server thread/INFO]: Sol native_goto COMPLETED [Walk into the portal]",
+    "[12:45:24] [Server thread/INFO]: Sol native_craft COMPLETED [Craft arrow]",
+    "[12:45:26] [Server thread/INFO]: Sol native_wait COMPLETED [Wait in the portal]",
+    "[12:45:36] [Server thread/INFO]: Sol native_goto COMPLETED [Make a way to the fortress: walk on]",
+    "[12:45:38] [Server thread/INFO]: Sol native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[12:45:40] [Server thread/INFO]: Sol native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[12:45:42] [Server thread/INFO]: Sol native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[12:45:44] [Server thread/INFO]: Sol native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[12:45:45] [Server thread/INFO]: Sol native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[12:45:47] [Server thread/INFO]: Sol native_wait COMPLETED [Out of the hoglin\u0027s reach: wait it out]",
+    "[12:45:54] [Server thread/INFO]: Sol native_goto CANCELLED: A hostile mob is attacking; fight back first [Make a way to the fortress: walk on]",
+    "[12:45:56] [Server thread/INFO]: Sol native_fight COMPLETED [Fight piglin]",
+    "[12:45:57] [Server thread/INFO]: Sol native_pillar CANCELLED: The hoglin is on it; fight back [Out of the hoglin\u0027s reach: pillar up]",
+    "[12:46:04] [Server thread/INFO]: Sol native_fight CANCELLED: Badly hurt; break off the fight [Fight hoglin]",
+    "[12:46:04] [Server thread/INFO]: Sol native_place BLOCKED: Block placement produced no effect or was obstructed [Take cover from piglin]",
+    "[12:46:12] [Server thread/INFO]: Sol native_goto COMPLETED [Back off from piglin]",
+    "[12:46:13] [Server thread/INFO]: Sol native_pillar CANCELLED: The hoglin is on it; fight back [Out of the hoglin\u0027s reach: pillar up]",
+    "[12:46:13] [Server thread/INFO]: Sol native_goto CANCELLED: The player died [Back off from hoglin the way it came]"
+  ]
+}

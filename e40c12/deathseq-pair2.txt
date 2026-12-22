@@ -1,0 +1,15 @@
+20261030 Echo tick 168308: first; armour 6; Zombie
+20261030 Echo tick 200042: repeat, 26.4 game min after its last; armour 6; Skeleton
+20261030 Kindred tick 143680: first; armour 6; Skeleton
+20261030 Sol tick 27216: first; armour 0; Creeper
+20261030 Sol tick 156138: repeat, 107.4 game min after its last; armour 6; hit the ground too hard
+303 Echo tick 102155: first; armour 6; burned to death
+303 Echo tick 156135: repeat, 45.0 game min after its last; armour 0; Wither Skeleton
+303 Echo tick 186308: repeat, 25.1 game min after its last; armour 0; was burned to a crisp while fighting Blaze
+303 Echo tick 226916: repeat, 33.8 game min after its last; armour 0; withered away while fighting Wither Skeleton
+303 Echo tick 249134: repeat, 18.5 game min after its last; armour 0; Piglin
+303 Echo tick 269895: repeat, 17.3 game min after its last; armour 0; withered away
+303 Kindred tick 196976: first; armour 0; Skeleton
+303 Kindred tick 236979: repeat, 33.3 game min after its last; armour 0; Piglin
+303 Sol tick 106935: first; armour 6; tried to swim in lava to escape Magma Cube
+first 6, repeat 8 (at armour 0: 6)

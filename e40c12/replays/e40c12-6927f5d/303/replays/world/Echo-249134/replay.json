@@ -1,0 +1,1130 @@
+{
+  "kind": "death",
+  "player": "Echo",
+  "tick": 249134,
+  "dimension": "minecraft:the_nether",
+  "origin": [
+    110,
+    64,
+    -134
+  ],
+  "size": [
+    33,
+    17,
+    33
+  ],
+  "at": [
+    16.77584673656081,
+    8.176759275064242,
+    16.444157821370126
+  ],
+  "yaw": 89.597176,
+  "pitch": 8.2822,
+  "health": 7.999998,
+  "food": 17,
+  "saturation": 0.0,
+  "air": 300,
+  "absorption": 0.0,
+  "effects": [],
+  "inventory": [
+    {
+      "slot": 0,
+      "stack": {
+        "id": "minecraft:dirt",
+        "count": 2
+      }
+    },
+    {
+      "slot": 1,
+      "stack": {
+        "id": "minecraft:oak_sapling",
+        "count": 1
+      }
+    },
+    {
+      "slot": 2,
+      "stack": {
+        "id": "minecraft:birch_log",
+        "count": 1
+      }
+    },
+    {
+      "slot": 3,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 1
+      }
+    },
+    {
+      "slot": 4,
+      "stack": {
+        "id": "minecraft:stone_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 7
+        }
+      }
+    },
+    {
+      "slot": 5,
+      "stack": {
+        "id": "minecraft:torch",
+        "count": 3
+      }
+    },
+    {
+      "slot": 6,
+      "stack": {
+        "id": "minecraft:wooden_pickaxe",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 49
+        }
+      }
+    },
+    {
+      "slot": 7,
+      "stack": {
+        "id": "minecraft:stick",
+        "count": 12
+      }
+    },
+    {
+      "slot": 9,
+      "stack": {
+        "id": "minecraft:oak_planks",
+        "count": 1
+      }
+    },
+    {
+      "slot": 10,
+      "stack": {
+        "id": "minecraft:gold_nugget",
+        "count": 11
+      }
+    },
+    {
+      "slot": 11,
+      "stack": {
+        "id": "minecraft:netherrack",
+        "count": 31
+      }
+    },
+    {
+      "slot": 12,
+      "stack": {
+        "id": "minecraft:nether_bricks",
+        "count": 11
+      }
+    }
+  ],
+  "selected": 0,
+  "timeOfDay": 10456,
+  "raining": false,
+  "thundering": false,
+  "difficulty": "easy",
+  "goal": "DRAGON",
+  "stage": "End: Blaze rods: fight back - Back off from piglin the way it came",
+  "task": "Walk to the portal",
+  "stance": "PRESS_ON",
+  "habits": "[MORE_FOOD, SPARE_PICKAXE]",
+  "cause": "Echo was shot by Piglin",
+  "ticks": 1200,
+  "memory": {
+    "version": 1,
+    "blocked": [
+      {
+        "at": [
+          8,
+          8,
+          11
+        ],
+        "left": 12685
+      },
+      {
+        "at": [
+          19,
+          7,
+          16
+        ],
+        "left": 2347
+      }
+    ],
+    "failures": [
+      {
+        "at": [
+          0,
+          9,
+          4
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          8,
+          8,
+          11
+        ],
+        "n": 12
+      },
+      {
+        "at": [
+          19,
+          7,
+          16
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          3,
+          9,
+          9
+        ],
+        "n": 1
+      }
+    ],
+    "approaches": [],
+    "unreachable": [],
+    "coverHeld": [
+      [
+        17,
+        7,
+        17
+      ],
+      [
+        20,
+        9,
+        15
+      ],
+      [
+        19,
+        8,
+        15
+      ]
+    ],
+    "treesGivenUp": [],
+    "dug": [],
+    "tunnelled": [],
+    "visitedCaves": [],
+    "setAside": [],
+    "known": {
+      "STONE": [
+        [
+          3,
+          9,
+          9
+        ],
+        [
+          3,
+          8,
+          12
+        ]
+      ],
+      "CAVE": [
+        [
+          3,
+          9,
+          12
+        ],
+        [
+          3,
+          10,
+          9
+        ]
+      ],
+      "NETHER_BRICK": [
+        [
+          2,
+          7,
+          15
+        ],
+        [
+          2,
+          7,
+          9
+        ],
+        [
+          2,
+          7,
+          11
+        ],
+        [
+          2,
+          6,
+          30
+        ],
+        [
+          2,
+          6,
+          32
+        ],
+        [
+          2,
+          6,
+          22
+        ],
+        [
+          2,
+          6,
+          31
+        ],
+        [
+          2,
+          7,
+          10
+        ],
+        [
+          2,
+          7,
+          13
+        ],
+        [
+          2,
+          7,
+          12
+        ],
+        [
+          2,
+          7,
+          14
+        ],
+        [
+          2,
+          7,
+          16
+        ],
+        [
+          2,
+          7,
+          17
+        ],
+        [
+          2,
+          7,
+          18
+        ],
+        [
+          2,
+          7,
+          20
+        ],
+        [
+          2,
+          7,
+          21
+        ],
+        [
+          2,
+          7,
+          19
+        ],
+        [
+          2,
+          7,
+          29
+        ],
+        [
+          2,
+          6,
+          12
+        ],
+        [
+          2,
+          7,
+          23
+        ],
+        [
+          2,
+          7,
+          22
+        ],
+        [
+          2,
+          7,
+          24
+        ],
+        [
+          2,
+          7,
+          26
+        ],
+        [
+          2,
+          7,
+          28
+        ],
+        [
+          2,
+          7,
+          30
+        ],
+        [
+          2,
+          7,
+          32
+        ],
+        [
+          2,
+          7,
+          31
+        ],
+        [
+          2,
+          7,
+          27
+        ],
+        [
+          2,
+          7,
+          25
+        ],
+        [
+          2,
+          6,
+          11
+        ],
+        [
+          2,
+          6,
+          13
+        ],
+        [
+          2,
+          6,
+          14
+        ],
+        [
+          2,
+          6,
+          15
+        ],
+        [
+          2,
+          6,
+          16
+        ],
+        [
+          2,
+          6,
+          17
+        ],
+        [
+          2,
+          6,
+          18
+        ],
+        [
+          2,
+          6,
+          20
+        ],
+        [
+          2,
+          6,
+          21
+        ],
+        [
+          2,
+          6,
+          19
+        ],
+        [
+          2,
+          5,
+          16
+        ],
+        [
+          2,
+          5,
+          17
+        ],
+        [
+          2,
+          5,
+          18
+        ],
+        [
+          2,
+          5,
+          19
+        ],
+        [
+          2,
+          5,
+          20
+        ],
+        [
+          2,
+          4,
+          16
+        ],
+        [
+          2,
+          4,
+          17
+        ],
+        [
+          2,
+          4,
+          18
+        ],
+        [
+          2,
+          4,
+          19
+        ],
+        [
+          2,
+          4,
+          20
+        ],
+        [
+          2,
+          5,
+          32
+        ],
+        [
+          2,
+          3,
+          18
+        ],
+        [
+          2,
+          3,
+          19
+        ],
+        [
+          2,
+          3,
+          16
+        ],
+        [
+          2,
+          3,
+          17
+        ],
+        [
+          2,
+          2,
+          16
+        ],
+        [
+          2,
+          2,
+          17
+        ],
+        [
+          2,
+          2,
+          18
+        ],
+        [
+          2,
+          2,
+          19
+        ],
+        [
+          2,
+          1,
+          17
+        ],
+        [
+          2,
+          1,
+          18
+        ],
+        [
+          2,
+          1,
+          19
+        ],
+        [
+          2,
+          0,
+          17
+        ],
+        [
+          2,
+          0,
+          18
+        ],
+        [
+          2,
+          0,
+          19
+        ],
+        [
+          2,
+          9,
+          10
+        ],
+        [
+          2,
+          9,
+          16
+        ],
+        [
+          2,
+          9,
+          17
+        ],
+        [
+          2,
+          9,
+          14
+        ],
+        [
+          2,
+          9,
+          15
+        ],
+        [
+          2,
+          9,
+          12
+        ],
+        [
+          2,
+          9,
+          13
+        ],
+        [
+          2,
+          9,
+          11
+        ],
+        [
+          2,
+          9,
+          18
+        ],
+        [
+          2,
+          9,
+          19
+        ],
+        [
+          2,
+          9,
+          20
+        ],
+        [
+          2,
+          9,
+          21
+        ],
+        [
+          2,
+          9,
+          8
+        ],
+        [
+          2,
+          9,
+          9
+        ],
+        [
+          2,
+          9,
+          6
+        ],
+        [
+          2,
+          9,
+          7
+        ],
+        [
+          2,
+          8,
+          32
+        ],
+        [
+          2,
+          8,
+          30
+        ],
+        [
+          2,
+          8,
+          31
+        ],
+        [
+          2,
+          8,
+          28
+        ],
+        [
+          2,
+          8,
+          29
+        ],
+        [
+          2,
+          8,
+          26
+        ],
+        [
+          2,
+          8,
+          27
+        ],
+        [
+          2,
+          8,
+          24
+        ],
+        [
+          2,
+          8,
+          25
+        ],
+        [
+          2,
+          8,
+          23
+        ],
+        [
+          2,
+          8,
+          22
+        ],
+        [
+          2,
+          9,
+          29
+        ],
+        [
+          2,
+          9,
+          25
+        ],
+        [
+          2,
+          9,
+          22
+        ],
+        [
+          2,
+          9,
+          23
+        ],
+        [
+          2,
+          9,
+          24
+        ],
+        [
+          2,
+          9,
+          26
+        ],
+        [
+          2,
+          9,
+          27
+        ],
+        [
+          2,
+          9,
+          28
+        ],
+        [
+          2,
+          9,
+          30
+        ],
+        [
+          2,
+          9,
+          32
+        ],
+        [
+          2,
+          8,
+          7
+        ],
+        [
+          2,
+          8,
+          8
+        ],
+        [
+          2,
+          8,
+          11
+        ],
+        [
+          2,
+          8,
+          10
+        ],
+        [
+          2,
+          8,
+          13
+        ],
+        [
+          2,
+          8,
+          14
+        ],
+        [
+          2,
+          8,
+          16
+        ],
+        [
+          2,
+          8,
+          18
+        ],
+        [
+          2,
+          8,
+          20
+        ],
+        [
+          2,
+          8,
+          21
+        ],
+        [
+          2,
+          8,
+          19
+        ],
+        [
+          2,
+          8,
+          17
+        ],
+        [
+          2,
+          8,
+          15
+        ],
+        [
+          2,
+          8,
+          9
+        ],
+        [
+          2,
+          9,
+          31
+        ],
+        [
+          0,
+          8,
+          3
+        ],
+        [
+          0,
+          8,
+          4
+        ],
+        [
+          0,
+          8,
+          5
+        ],
+        [
+          0,
+          6,
+          30
+        ],
+        [
+          0,
+          8,
+          29
+        ],
+        [
+          0,
+          8,
+          30
+        ],
+        [
+          0,
+          8,
+          25
+        ],
+        [
+          0,
+          8,
+          26
+        ],
+        [
+          0,
+          8,
+          27
+        ],
+        [
+          0,
+          8,
+          28
+        ],
+        [
+          0,
+          8,
+          31
+        ],
+        [
+          0,
+          8,
+          32
+        ],
+        [
+          0,
+          8,
+          17
+        ],
+        [
+          0,
+          8,
+          16
+        ],
+        [
+          0,
+          8,
+          18
+        ],
+        [
+          0,
+          8,
+          19
+        ],
+        [
+          0,
+          8,
+          20
+        ],
+        [
+          0,
+          8,
+          21
+        ],
+        [
+          0,
+          8,
+          7
+        ],
+        [
+          0,
+          8,
+          8
+        ],
+        [
+          0,
+          8,
+          10
+        ],
+        [
+          0,
+          8,
+          12
+        ],
+        [
+          0,
+          8,
+          15
+        ],
+        [
+          0,
+          8,
+          13
+        ],
+        [
+          0,
+          8,
+          11
+        ],
+        [
+          0,
+          8,
+          9
+        ],
+        [
+          0,
+          8,
+          6
+        ],
+        [
+          1,
+          8,
+          3
+        ],
+        [
+          1,
+          8,
+          4
+        ],
+        [
+          1,
+          8,
+          5
+        ],
+        [
+          1,
+          5,
+          32
+        ],
+        [
+          1,
+          8,
+          31
+        ],
+        [
+          1,
+          8,
+          29
+        ],
+        [
+          1,
+          8,
+          30
+        ],
+        [
+          1,
+          8,
+          25
+        ],
+        [
+          1,
+          8,
+          26
+        ],
+        [
+          1,
+          8,
+          27
+        ],
+        [
+          1,
+          8,
+          28
+        ],
+        [
+          1,
+          8,
+          32
+        ],
+        [
+          1,
+          8,
+          17
+        ],
+        [
+          1,
+          8,
+          16
+        ],
+        [
+          1,
+          8,
+          18
+        ],
+        [
+          1,
+          8,
+          19
+        ],
+        [
+          1,
+          8,
+          20
+        ],
+        [
+          1,
+          8,
+          21
+        ],
+        [
+          1,
+          8,
+          7
+        ],
+        [
+          1,
+          8,
+          8
+        ],
+        [
+          1,
+          8,
+          10
+        ],
+        [
+          1,
+          8,
+          12
+        ],
+        [
+          1,
+          8,
+          15
+        ],
+        [
+          1,
+          8,
+          13
+        ],
+        [
+          1,
+          8,
+          11
+        ],
+        [
+          1,
+          8,
+          9
+        ],
+        [
+          1,
+          8,
+          6
+        ]
+      ],
+      "NETHER_GOLD_ORE": [
+        [
+          0,
+          4,
+          26
+        ],
+        [
+          0,
+          3,
+          26
+        ]
+      ]
+    },
+    "exploreStalls": 1,
+    "exploreFailures": 3,
+    "stuckSpells": 3,
+    "legLatchedTicks": 0,
+    "stuckLevel": 0,
+    "leftOut": 7776
+  },
+  "log": [
+    "[15:39:30] [Server thread/INFO]: Echo native_stair COMPLETED [Make a way east for blazes: stairs up 2]",
+    "[15:39:33] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way east for blazes: walk on]",
+    "[15:39:35] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way onto the fortress: walk on]",
+    "[15:39:37] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way south for blazes]",
+    "[15:39:37] [Server thread/INFO]: Echo native_goto CANCELLED: A hostile mob is attacking; fight back first [Make a way south for blazes: walk on]",
+    "[15:39:48] [Server thread/INFO]: Echo native_fight BLOCKED: The fight broke off [Fight piglin]",
+    "[15:39:51] [Server thread/INFO]: Echo native_fight CANCELLED: Badly hurt; break off the fight [Fight piglin]",
+    "[15:39:52] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from piglin]",
+    "[15:39:53] [Server thread/INFO]: Echo native_place COMPLETED [Take cover from piglin]",
+    "[15:39:53] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from piglin]",
+    "[15:39:54] [Server thread/INFO]: Echo native_place COMPLETED [Take cover from piglin]",
+    "[15:39:54] [Server thread/INFO]: Echo native_place COMPLETED [Take cover from piglin]",
+    "[15:39:55] [Server thread/INFO]: Echo native_goto CANCELLED: A hostile mob is attacking; fight back first [Make a way to the portal: walk on]",
+    "[15:39:55] [Server thread/INFO]: Echo native_fight CANCELLED: Badly hurt; break off the fight [Fight piglin]",
+    "[15:39:55] [Server thread/INFO]: Echo native_place BLOCKED: Block placement produced no effect or was obstructed [Take cover from piglin]",
+    "[15:39:56] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from piglin the way it came]",
+    "[15:39:56] [Server thread/INFO]: Echo native_place COMPLETED [Take cover from piglin]",
+    "[15:39:56] [Server thread/INFO]: Echo native_place COMPLETED [Take cover from piglin]",
+    "[15:39:58] [Server thread/INFO]: Echo native_goto CANCELLED: The player died [Walk to the portal]",
+    "[15:39:58] [Server thread/INFO]: Echo died at 126, 72, -118: Echo was shot by Piglin (tick 249134, day, under cover, hunger 17, armour 0, holding dirt, no shield; doing \"Walk to the portal\" in \"End: Blaze rods: fight back - Back off from piglin the way it came\"; stance PRESS_ON, focus NONE, habits [MORE_FOOD, SPARE_PICKAXE])"
+  ]
+}
