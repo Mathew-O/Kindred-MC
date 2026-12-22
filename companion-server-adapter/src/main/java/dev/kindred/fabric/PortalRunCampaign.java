@@ -6132,7 +6132,7 @@ final class PortalRunCampaign {
     /** F-25c4ej: its stops at herds, whether a teammate in sight is short, and what was last said of them. */
     private final FoodStock foodStock = new FoodStock();
     private boolean mateShort, stocking;
-    private long stockToldAt = Long.MIN_VALUE / 2, pointsToldAt = Long.MIN_VALUE / 2;
+    private long stockNoneToldAt = Long.MIN_VALUE / 2, stockToldAt = Long.MIN_VALUE / 2, pointsToldAt = Long.MIN_VALUE / 2;
     private int pointsTold = -1;
 
     /** The food points it holds: what each piece it would eat gives, as it is (F-25c4ej). */
@@ -6182,6 +6182,10 @@ final class PortalRunCampaign {
         // Only what is in sight: a walk back to where game was last seen is the plan's own, for the food it needs.
         if (foodDrops(player).isEmpty() && gameInSight(player, spare).isEmpty()) return stockEnds(player, points, kinds.isEmpty() ? "no game in sight" : "the last two left");
         Optional<Task> task = hunt(body, spare).filter(t -> setAside.getOrDefault(t, Long.MIN_VALUE) <= tick);
+        if (task.isEmpty() && !stocking && tick - stockNoneToldAt >= 20) {
+            stockNoneToldAt = tick;
+            KindredMod.LOGGER.info("{} food stock: asked for a hunt at {} points, its step set aside, none given (F-25c4ej)", player.getName().getString(), points);
+        }
         if (task.isEmpty()) return stockEnds(player, points, "no way to it");
         foodStock.took(tick, iron);
         stocking = true;
