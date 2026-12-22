@@ -69,6 +69,50 @@ public final class NativeBridgeHaltGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * EDGE-FIGHT (the lead's and NETHER LAVA's review of #824, criteria committed before any run): as EDGE, but the stop is
+     * a goal's interrupt for a fight back, and a real {@code native_fight} takes over in the same tick, as Echo's did on
+     * seed 101, its target a zombie (AI off) on the far pad, out of reach as Echo's was. Counted: no fall below the bridge
+     * within sixty ticks of the interrupt, and on the bridge at their end. Main must fail on at least 7 of 10; then x10 on
+     * #824's head as it is (c88fd52a): holding on 9 of 10 or more means the hold outlasts the fight's first acts. Logged:
+     * the interrupt's tick, the fight's first act (its sword drawn), and each of the ten ticks after, moved or not.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bridgeHaltFight", tickLimit = 1600)
+    public void interruptedAtTheTipOfItsBridgeForAFightItStaysOnIt(TestContext context) {
+        var run = new Run(context, 4);
+        run.f.runnerAwaitingReady(context, "Ready")
+                .createAndAdd(() -> run.f.runtime.createNative(run.f.source, "HaltFight"))
+                .createAndAdd(() -> run.f.established(context))
+                .createAndAdd(() -> context.assertTrue(run.f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    run.build();
+                    run.f.player().getInventory().setStack(1, new ItemStack(Items.STONE_SWORD));
+                    run.zombie();
+                })
+                .createAndAdd(() -> context.assertTrue(run.f.player().isOnGround(), "On the pad"))
+                .createAndAdd(() -> run.start("held"))
+                .createAndAdd(() -> {
+                    var player = run.f.player();
+                    boolean waiting = run.placed() == 3 && player.isSneaking() && player.isOnGround() && run.along() >= 3.5 + 0.2;
+                    if (waiting) run.waited++;
+                    else run.waited = 0;
+                    if (run.waited < WAIT) context.assertTrue(false, "Waiting at the third block's edge: " + run.along() + " placed " + run.placed());
+                    run.fightBack();
+                })
+                .createAndAdd(() -> {
+                    run.followFight();
+                    run.watch();
+                })
+                .createAndAdd(() -> {
+                    run.report("EDGE-FIGHT");
+                    context.assertTrue(!run.fell && run.onBridgeAtEnd, "F-25c6n5c EDGE-FIGHT: interrupted for a fight at the tip of its bridge, it stays on it: fell "
+                            + run.fell + ", at " + run.f.player().getPos() + "; " + run.fightLog);
+                    run.target.discard();
+                    run.f.runtime.stop();
+                })
+                .completeIfSuccessful();
+    }
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bridgeHaltMid", tickLimit = 1600)
     public void stoppedUprightAwayFromTheEdgeItStandsUpAsBefore(TestContext context) {
         var run = new Run(context, -1);
@@ -115,6 +159,10 @@ public final class NativeBridgeHaltGameTests implements FabricGameTest {
         Vec3d velocityAtStop;
         boolean sneakingAtStop, fell, onBridgeAtEnd, uprightAfter;
         double lowest = Double.MAX_VALUE;
+        net.minecraft.entity.mob.ZombieEntity target;
+        long firstActAt = -1;
+        final StringBuilder fightLog = new StringBuilder();
+        Vec3d lastPos;
 
         Run(TestContext context, int heldPrepare) {
             this.context = context;
@@ -187,6 +235,53 @@ public final class NativeBridgeHaltGameTests implements FabricGameTest {
                     stoppedAt, String.format("%.3f", alongAtStop), String.format("%.3f", velocityAtStop.x),
                     String.format("%.3f", velocityAtStop.y), String.format("%.3f", velocityAtStop.z),
                     sneakingAtStop ? "crouched" : "upright", placed());
+        }
+
+        /** A zombie, AI off, on the far pad: out of reach across the gap, as Echo's target was 15.9 off. */
+        void zombie() {
+            var world = context.getWorld();
+            target = new net.minecraft.entity.mob.ZombieEntity(world);
+            target.refreshPositionAndAngles(origin.getX() + GAP + 3.5, origin.getY(), origin.getZ() + 0.5, 0, 0);
+            target.setAiDisabled(true);
+            target.setPersistent();
+            target.equipStack(net.minecraft.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET)); // Not burnt by day.
+            world.spawnEntity(target);
+        }
+
+        /** The goal's interrupt for a fight back, and the fight taken up in the same tick. */
+        void fightBack() {
+            var player = f.player();
+            stoppedAt = context.getTick();
+            alongAtStop = along();
+            velocityAtStop = player.getVelocity();
+            sneakingAtStop = player.isSneaking();
+            boolean interrupted = f.runtime.interruptForFixtures(f.id, "A mob to fight");
+            int taken = f.runtime.nativeTaskForFixtures(f.source, f.id, "native_fight",
+                    Map.of("target", target.getUuid().toString(), "slot", "-1"));
+            hold.complete(null);
+            lastPos = player.getPos();
+            KindredMod.LOGGER.info("F-25c6n5c bridge halt EDGE-FIGHT: interrupted {} and the fight taken up {} at tick {}, along {}, velocity ({}, {}, {}), {}, {} placed, {} off its target",
+                    interrupted, taken == 1, stoppedAt, String.format("%.3f", alongAtStop), String.format("%.3f", velocityAtStop.x),
+                    String.format("%.3f", velocityAtStop.y), String.format("%.3f", velocityAtStop.z), sneakingAtStop ? "crouched" : "upright", placed(),
+                    String.format("%.1f", Math.sqrt(player.squaredDistanceTo(target))));
+            fightLog.append("interrupted ").append(interrupted).append(", fight taken up ").append(taken == 1).append(" @").append(stoppedAt).append(';');
+        }
+
+        /** The fight's first act (its sword drawn) and the ten ticks after the interrupt, each moved or not. */
+        void followFight() {
+            var player = f.player();
+            long t = context.getTick();
+            if (firstActAt < 0 && player.getMainHandStack().isOf(Items.STONE_SWORD)) firstActAt = t;
+            if (t <= stoppedAt + 10) {
+                Vec3d now = player.getPos();
+                double moved = now.subtract(lastPos).horizontalLength();
+                String line = String.format(java.util.Locale.ROOT, " @%d along %.3f moved %.3f %s %s task %s%s;", t, along(), moved,
+                        player.isSneaking() ? "crouched" : "upright", player.isOnGround() ? "on ground" : "in the air",
+                        String.join("/", f.runtime.nativeTaskForTest(f.id)), t == firstActAt ? " FIRST ACT (sword drawn)" : "");
+                if (fightLog.length() < 3000) fightLog.append(line);
+                lastPos = now;
+                if (t == stoppedAt + 10) KindredMod.LOGGER.info("F-25c6n5c bridge halt EDGE-FIGHT ticks: {}; first act @{}", fightLog, firstActAt);
+            }
         }
 
         /** Each tick for {@link #WATCH} ticks after the stop: the lowest it went, then where it stands. */
