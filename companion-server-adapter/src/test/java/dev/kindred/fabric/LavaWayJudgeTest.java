@@ -54,8 +54,28 @@ class LavaWayJudgeTest {
     }
 
     @Test
-    void lavaAboveTheStepOrMoreThanTwoBelowIsNotOnTheWay() {
-        assertNull(LavaWayJudge.judge(east(8), FEET, List.of(new BlockPos(4, 65, 0), new BlockPos(4, 61, 0)), cell -> true, false, BY));
+    void lavaAboveTheStepOrDeeperThanAFallIsNotOnTheWay() {
+        // F-25c6w (A2) moved the floor of the window from two under the step to DEPTH (Navigator.MAX_SAFE_DROP + 1, 4):
+        // lava 3 under a step, the old case here, is now on the way (lavaUnderADropBesideAStepIsOnTheWay).
+        assertNull(LavaWayJudge.judge(east(8), FEET, List.of(new BlockPos(4, 65, 0), new BlockPos(4, 64 - LavaWayJudge.DEPTH - 1, 0)), cell -> true, false, BY));
+    }
+
+    @Test
+    void lavaUnderADropBesideAStepIsOnTheWay() {
+        // e40c11 101 Sol: backed off from Y 42, in lava at Y 38, four under its feet (F-25c6w (A2)).
+        var below = new BlockPos(4, 60, 1);
+        var verdict = LavaWayJudge.judge(east(8), FEET, List.of(below), cell -> true, false, BY);
+        assertNotNull(verdict, "lava four under, a cell beside a step: withheld");
+        assertEquals(below, verdict.lava());
+    }
+
+    @Test
+    void lavaUnderADropTwoAcrossIsNotOnTheWay() {
+        // Deeper than two under, only a cell beside a step counts: a ledge three wide over lava three down is walked along
+        // its middle (F-25c6w (A2)).
+        assertNull(LavaWayJudge.judge(east(8), FEET, List.of(new BlockPos(4, 61, 2)), cell -> true, false, BY));
+        assertNotNull(LavaWayJudge.judge(east(8), FEET, List.of(new BlockPos(4, 62, 2)), cell -> true, false, BY),
+                "two under and two across: withheld, as F-25c6h1 had it");
     }
 
     @Test

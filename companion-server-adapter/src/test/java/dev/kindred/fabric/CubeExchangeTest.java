@@ -85,6 +85,50 @@ class CubeExchangeTest {
     }
 
     @Test
+    void aCubesArmourIsThreeASize() {
+        assertEquals(12, CubeExchange.armour(4));
+        assertEquals(6, CubeExchange.armour(2));
+        assertEquals(3, CubeExchange.armour(1));
+    }
+
+    @Test
+    void aBigCubesArmourTakesMoreBlowsToKillIt() {
+        // A stone sword's 5 through a big cube's 12 armour: 5 x (1 - 9.5 / 25) = 3.1, six blows for its 16, not four.
+        // At 20 health and armour 6, six of its blows (5.28 each) leave it under 6: lost; four would have left it at -1.1, lost
+        // either way. At 20 with an iron sword (6 through 12: 3.84, five blows): lost too.
+        assertTrue(CubeExchange.lost(20, ARMOUR, STONE, List.of(new int[]{4, 16})));
+        assertTrue(CubeExchange.lost(20, ARMOUR, IRON, List.of(new int[]{4, 16})));
+        // A small cube (armour 3, 1 health): one blow, won.
+        assertFalse(CubeExchange.lost(10, ARMOUR, STONE, List.of(new int[]{1, 1})));
+    }
+
+    @Test
+    void offTheEdgeIsNoLavaACellOffOrUnderAnOpenSide() {
+        int[] cell = {0, 64, 0};
+        assertTrue(CubeExchange.offTheEdge(cell, List.of(new int[]{2, 63, 0})), "two off: off the edge");
+        assertFalse(CubeExchange.offTheEdge(cell, List.of(new int[]{1, 63, 1})), "a cell off, diagonally: on it");
+        assertFalse(CubeExchange.offTheEdge(cell, List.of(new int[]{1, 64 - 1 - CubeExchange.LAVA_BELOW, 0})), "under a drop beside it: on it");
+        assertTrue(CubeExchange.offTheEdge(cell, List.of(new int[]{1, 64 - 2 - CubeExchange.LAVA_BELOW, 0})), "deeper than a fall: off it");
+    }
+
+    @Test
+    void onASpitWithNoneThreeClearItStepsOffTheEdgeAtLeast() {
+        // maa3's shape: a one-wide spit east of an island, lava each side of the spit; the island's middle is a cell from
+        // none, the spit's cells are. The cube south in the lava.
+        int[] feet = {3, 64, 0};
+        var lava = new java.util.ArrayList<int[]>();
+        for (int x = 2; x <= 5; x++) for (int z : new int[]{-1, 1}) lava.add(new int[]{x, 63, z});
+        for (int x = -2; x <= 5; x++) for (int z : new int[]{-2, 2}) lava.add(new int[]{x, 63, z});
+        for (int z = -2; z <= 2; z++) { lava.add(new int[]{-2, 63, z}); lava.add(new int[]{5, 63, z}); }
+        double[] cube = {3.5, 6.5};
+        var candidates = List.of(new int[]{2, 64, 0}, new int[]{1, 64, 0}, new int[]{0, 64, 0});
+        assertNull(CubeExchange.standClearOfLava(feet, candidates, lava, cube), "none three clear: the first tier offers nothing");
+        int[] pick = CubeExchange.standOffTheEdge(feet, candidates, lava, cube);
+        assertTrue(pick != null && pick[0] == 0 && pick[2] == 0, "the island's middle: " + java.util.Arrays.toString(pick));
+        assertNull(CubeExchange.standOffTheEdge(new int[]{0, 64, 0}, candidates, lava, cube), "standing off the edge already: it stands");
+    }
+
+    @Test
     void theHoldEndsWhenNoCubeIsSeenWithinItsReach() {
         assertEquals(CubeExchange.Keep.STAND, CubeExchange.keep(true, false, Double.NaN, false), "held, none seen: it stands");
         assertEquals(CubeExchange.Keep.NONE, CubeExchange.keep(false, false, Double.NaN, false), "the hold over, none seen: nothing, the goal goes on");

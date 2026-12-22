@@ -19,18 +19,28 @@ final class CubeExchange {
 
     /**
      * Whether fighting {@code cubes} would leave the player under six health, the line a fight is broken off at
-     * (F-25c6w): its blows to kill them all, from their believed health and its sword's damage, each met by a blow of the
-     * hardest-hitting of them, after its armour. What the player sees and holds; no hidden value.
+     * (F-25c6w): its blows to kill them all, from their believed health and its sword's damage through each cube's armour
+     * ({@link #armour}, by its seen size: F-25c6w (A2)), each met by a blow of the hardest-hitting of them, after its
+     * armour. What the player sees and holds; no hidden value.
      */
     static boolean lost(float health, float armour, float swordDamage, List<int[]> cubes) {
         if (swordDamage <= 0) return true;
         int blows = 0;
         float hit = 0;
         for (int[] cube : cubes) {
-            blows += (int) Math.ceil(cube[1] / swordDamage);
+            double dealt = dev.kindred.core.tactics.CombatRuleset.afterArmour(swordDamage, armour(cube[0]), 0);
+            blows += (int) Math.ceil(cube[1] / dealt);
             hit = Math.max(hit, blow(cube[0], armour));
         }
         return health - blows * hit < 6;
+    }
+
+    /**
+     * A magma cube's armour by its size, as vanilla sets it (three a size: a big one 12, a medium 6, a small 3), and as a
+     * player knows it from the size it sees (F-25c6w (A2)): a big cube's 12 takes a stone sword's 5 to about 3.1.
+     */
+    static int armour(int size) {
+        return 3 * size;
     }
 
     /** How far from any seen lava a stand is clear of the rim (F-25c6w): three cells, Chebyshev, across. */
@@ -55,6 +65,39 @@ final class CubeExchange {
                 }
             }
             if (clear) return c;
+        }
+        return null;
+    }
+
+    /**
+     * How deep under a cell lava is counted as below it (F-25c6w (A2)): the deepest drop a route takes
+     * ({@code Navigator.MAX_SAFE_DROP}) and the floor under it, as {@code Navigator.safeStand} counts an open side's drop.
+     */
+    static final int LAVA_BELOW = dev.kindred.core.route.Navigator.MAX_SAFE_DROP + 1;
+
+    /**
+     * Whether a cell is a stand off the lava's edge, the second tier (F-25c6w (A2)): no seen lava top within one across,
+     * diagonals too, from its own level down to {@link #LAVA_BELOW} under it. maa3 stood on a one-wide spit with lava a cell
+     * off, no cell {@link #RIM_CLEAR} clear within reach, and the cube's blow put it in.
+     */
+    static boolean offTheEdge(int[] cell, List<int[]> lava) {
+        for (int[] l : lava) {
+            if (Math.max(Math.abs(l[0] - cell[0]), Math.abs(l[2] - cell[2])) <= 1 && l[1] <= cell[1] && l[1] >= cell[1] - 1 - LAVA_BELOW) return false;
+        }
+        return true;
+    }
+
+    /**
+     * The second tier of the stand off the rim (F-25c6w (A2)), when {@link #standClearOfLava} offers none: of
+     * {@code candidates} (nearest first), the first {@link #offTheEdge} and no nearer the cube than the player at
+     * {@code feet}; none (null) when the player already stands so, or when none is offered.
+     */
+    static int[] standOffTheEdge(int[] feet, List<int[]> candidates, List<int[]> lava, double[] cube) {
+        if (offTheEdge(feet, lava)) return null;
+        double now = Math.hypot(feet[0] + 0.5 - cube[0], feet[2] + 0.5 - cube[1]);
+        for (int[] c : candidates) {
+            if (Math.hypot(c[0] + 0.5 - cube[0], c[2] + 0.5 - cube[1]) < now) continue;
+            if (offTheEdge(c, lava)) return c;
         }
         return null;
     }

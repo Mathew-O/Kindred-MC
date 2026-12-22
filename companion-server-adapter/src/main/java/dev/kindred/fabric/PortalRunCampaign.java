@@ -1260,6 +1260,8 @@ final class PortalRunCampaign {
             exploreHeading = null;
         }
         if (task.label().equals("Run from creeper")) runFailedUntil = tick + 200;
+        // A fight with a cube given up because the way to it was unsafe: the exchange is lost for a while (F-25c6w (A2)).
+        if (task.label().startsWith("Fight magma_cube") && why != null && why.contains("unsafe")) cubeUnsafeUntil = tick + CUBE_UNSAFE_HOLD;
         if (task.label().startsWith("Back off")) {
             backOffFailedUntil = tick + 100; // No way off: cover instead, for now.
             // The one record of a refused back-off; its hold, if a mob on foot is in reach, is set at the next turn (F-25c4dh12).
@@ -10067,6 +10069,8 @@ final class PortalRunCampaign {
      * cell in reach (F-25c6w) goes, ahead of the hold. None yet: the fight, held.
      */
     private Optional<Task> insteadOfTheFight(NativePlayerBody body, MobEntity inReach) {
+        // A magma cube it would not outlast: a step off the lava's edge within reach, if there is one (F-25c6w (A2)).
+        if (inReach instanceof MagmaCubeEntity cube) return cubeStepInstead(body.entity(), cube);
         return Optional.empty();
     }
 
@@ -10494,9 +10498,12 @@ final class PortalRunCampaign {
         // zombie's next blow put it in 6 runs in 10 (F-25c6h1). It is fought where it stands instead, as with no way off.
         // Never with a warden among them: withholding the way off makes it stand and fight, and a warden is never fought (the
         // lead, on F-25c6h1's gate: one way off from a warden was withheld there). With one, the back-off is as before.
+        // A magma cube among them, at any distance (F-25c6w (A2)): maa8 backed off along the rim with the cube 3.7 off, past
+        // MELEE_CLOSE, so its way was never looked at, and it went in. Withheld, the keep-away stands off the edge instead.
         boolean meleeClose = hunters.stream().allMatch(Threats::melee)
                 && hunters.stream().noneMatch(mob -> mob instanceof net.minecraft.entity.mob.WardenEntity)
-                && hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE);
+                && hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE
+                        || mob instanceof MagmaCubeEntity);
         Optional<BlockPos> back = trailAwayFrom(hunters);
         if (back.isPresent()) {
             if (meleeClose && lavaSeenBy(player, back.get(), name)) return Optional.empty();
@@ -10559,9 +10566,10 @@ final class PortalRunCampaign {
         Vec3d eye = player.getEyePos();
         int reach = (int) Math.ceil(Math.sqrt(feet.getSquaredDistance(end))) + LAVA_BY_WAY + 3;
         // The lava tops within reach, open above, in scan order; their sight lines are cast only as a step comes near one
-        // (F-25c6h1c): all of them, nine lines each, cost up to 6 ms in e40a20-79a9aad-505-kindred-60851's pool.
+        // (F-25c6h1c): all of them, nine lines each, cost up to 6 ms in e40a20-79a9aad-505-kindred-60851's pool. Down to the
+        // lava under a drop off the way's edge (F-25c6w (A2)).
         var lava = new java.util.ArrayList<BlockPos>();
-        for (BlockPos cell : BlockPos.iterate(feet.add(-reach, -3, -reach), feet.add(reach, 1, reach))) {
+        for (BlockPos cell : BlockPos.iterate(feet.add(-reach, -LavaWayJudge.SCAN_BELOW, -reach), feet.add(reach, 1, reach))) {
             if (!world.isChunkLoaded(cell) || !world.getFluidState(cell).isIn(FluidTags.LAVA)) continue;
             BlockPos above = cell.up();
             if (!world.getBlockState(above).getCollisionShape(world, above).isEmpty()) continue;
@@ -12599,14 +12607,13 @@ final class PortalRunCampaign {
         if (cubes.isEmpty()) return CubeExchange.keep(holding, false, Double.NaN, false) == CubeExchange.Keep.STAND
                 ? Optional.of(holdFromCubes()) : Optional.empty();
         var nearest = cubes.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
+        // In reach, the fight rule meets it, unless its way off is withheld and the exchange is lost: then a step off the
+        // lava's edge within reach first, if there is one (F-25c6w (A2)). Hurt9's five failures of six began with F-25c6h1
+        // withholding the way off from the cube in reach at 9 health, and the lost fight ran.
+        if (player.distanceTo(nearest) <= CUBE_REACH) return backOff(player).isEmpty() ? cubeStepInstead(player, nearest) : Optional.empty();
         if (CubeExchange.keep(holding, true, player.distanceTo(nearest), true) == CubeExchange.Keep.NONE) return Optional.empty();
-        var group = new java.util.ArrayList<int[]>();
-        for (var cube : player.getServerWorld().getEntitiesByClass(MagmaCubeEntity.class, nearest.getBoundingBox().expand(CUBE_GROUP),
-                c -> c.isAlive() && c.distanceTo(nearest) <= CUBE_GROUP && player.canSee(c))) {
-            group.add(new int[]{cube.getSize(), (int) Math.ceil(NativePlayerBody.believedHealth(player, cube))});
-        }
-        float sword = armed(player) ? swordDamage(swordTier(player)) : 1;
-        boolean lost = CubeExchange.lost(player.getHealth(), player.getArmor(), sword, group);
+        var group = cubeGroup(player, nearest);
+        boolean lost = cubesLost(player, group);
         if (CubeExchange.keep(holding, true, player.distanceTo(nearest), lost) != CubeExchange.Keep.AWAY) return Optional.empty();
         cubeAwayUntil = lastTick + CUBE_HOLD;
         Optional<Task> away = backOff(player);
@@ -12624,6 +12631,48 @@ final class PortalRunCampaign {
         return keep;
     }
 
+    /** The cubes within {@link #CUBE_GROUP} of {@code nearest} it sees, as {size, believed health} (F-25c6w). */
+    private static List<int[]> cubeGroup(ServerPlayerEntity player, MagmaCubeEntity nearest) {
+        var group = new java.util.ArrayList<int[]>();
+        for (var cube : player.getServerWorld().getEntitiesByClass(MagmaCubeEntity.class, nearest.getBoundingBox().expand(CUBE_GROUP),
+                c -> c.isAlive() && c.distanceTo(nearest) <= CUBE_GROUP && player.canSee(c))) {
+            group.add(new int[]{cube.getSize(), (int) Math.ceil(NativePlayerBody.believedHealth(player, cube))});
+        }
+        return group;
+    }
+
+    /**
+     * Whether fighting {@code group} is lost (F-25c6w): {@link CubeExchange#lost}; or, within {@link #CUBE_UNSAFE_HOLD} of
+     * a fight with a cube given up because the way to it was unsafe, lost whatever it weighs (F-25c6w (A2)): e40c11 20261030
+     * Kindred stood 9 s on "The way to the target is unsafe", landed 2 hits and took 4 blows.
+     */
+    private boolean cubesLost(ServerPlayerEntity player, List<int[]> group) {
+        if (lastTick < cubeUnsafeUntil) {
+            if (cubeUnsafeTold != cubeUnsafeUntil) {
+                cubeUnsafeTold = cubeUnsafeUntil;
+                KindredMod.LOGGER.info("F-25c6w: {} the way to the magma cube was unsafe: the exchange counted lost at {} health (F-25c6w (A2))",
+                        player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+            }
+            return true;
+        }
+        float sword = armed(player) ? swordDamage(swordTier(player)) : 1;
+        return CubeExchange.lost(player.getHealth(), player.getArmor(), sword, group);
+    }
+
+    /** How long a fight with a cube given up as unsafe counts the exchange lost: as long as the foe is left be (600). */
+    static final long CUBE_UNSAFE_HOLD = 600;
+    /** Until when the exchange with cubes is counted lost, the way to one having been unsafe (F-25c6w (A2)), and its line told. */
+    private long cubeUnsafeUntil = Long.MIN_VALUE / 2, cubeUnsafeTold = Long.MIN_VALUE;
+
+    /**
+     * With a cube in reach and its way off withheld or refused (F-25c6w (A2)): lost, a step off the lava's edge within
+     * reach ({@link #offTheRim}, both tiers); won, or none: empty, and the fight (F-25c4dh12's hold, when refused).
+     */
+    private Optional<Task> cubeStepInstead(ServerPlayerEntity player, MagmaCubeEntity cube) {
+        if (!cubesLost(player, cubeGroup(player, cube))) return Optional.empty();
+        return offTheRim(player, cube);
+    }
+
     /** How far round it a stand off the rim is looked for, across (F-25c6w). */
     static final int RIM_LOOK = 5;
 
@@ -12639,7 +12688,8 @@ final class PortalRunCampaign {
         Vec3d eye = player.getEyePos();
         int reach = RIM_LOOK + CubeExchange.RIM_CLEAR;
         var lava = new java.util.ArrayList<int[]>();
-        for (BlockPos cell : BlockPos.iterate(feet.add(-reach, -3, -reach), feet.add(reach, 1, reach))) {
+        // Down to the lava under a drop off the edge (F-25c6w (A2)), not only its own level and two under.
+        for (BlockPos cell : BlockPos.iterate(feet.add(-reach, -1 - CubeExchange.LAVA_BELOW, -reach), feet.add(reach, 1, reach))) {
             if (!world.isChunkLoaded(cell) || !world.getFluidState(cell).isIn(FluidTags.LAVA)) continue;
             BlockPos above = cell.up();
             if (!world.getBlockState(above).getCollisionShape(world, above).isEmpty()) continue;
@@ -12658,17 +12708,38 @@ final class PortalRunCampaign {
         var candidates = new java.util.ArrayList<int[]>();
         for (BlockPos c : cells) candidates.add(new int[]{c.getX(), c.getY(), c.getZ()});
         // The nearest offered first; the route checked for it only, then the next.
-        while (!candidates.isEmpty()) {
-            int[] pick = CubeExchange.standClearOfLava(here, candidates, lava, at);
-            if (pick == null) return Optional.empty();
+        var tierOne = new java.util.ArrayList<>(candidates);
+        while (!tierOne.isEmpty()) {
+            int[] pick = CubeExchange.standClearOfLava(here, tierOne, lava, at);
+            if (pick == null) break;
             BlockPos end = new BlockPos(pick[0], pick[1], pick[2]);
             if (navigator.find(feet, end, end::equals, 200, RIM_LOOK + 2).complete()) {
                 return Optional.of(new Task("native_goto", coords(end, Map.of("range", "0", "sprint", "true")), "Keep away from magma_cube: off the rim"));
             }
-            candidates.removeIf(c -> c == pick);
+            tierOne.removeIf(c -> c == pick);
+        }
+        // None three clear: off the edge at least, no seen lava a cell off or under an open side (F-25c6w (A2)). Standing so
+        // already, it stands: on maa3's spit it stood with lava a cell off, none three clear within five, and was put in.
+        var tierTwo = new java.util.ArrayList<>(candidates);
+        while (!tierTwo.isEmpty()) {
+            int[] pick = CubeExchange.standOffTheEdge(here, tierTwo, lava, at);
+            if (pick == null) return Optional.empty();
+            BlockPos end = new BlockPos(pick[0], pick[1], pick[2]);
+            if (navigator.find(feet, end, end::equals, 200, RIM_LOOK + 2).complete()) {
+                if (lastTick - edgeToldAt >= 20) {
+                    edgeToldAt = lastTick;
+                    KindredMod.LOGGER.info("F-25c6w: {} steps off the lava's edge to {}, {} off, none three clear of it within {} (F-25c6w (A2))",
+                            player.getName().getString(), end.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(end.getSquaredDistance(feet))), RIM_LOOK);
+                }
+                return Optional.of(new Task("native_goto", coords(end, Map.of("range", "0", "sprint", "true")), "Keep away from magma_cube: off the edge"));
+            }
+            tierTwo.removeIf(c -> c == pick);
         }
         return Optional.empty();
     }
+
+    /** When F-25c6w (A2)'s off-the-edge line was last said, so it is said at most once a second. */
+    private long edgeToldAt = Long.MIN_VALUE / 2;
 
     /** Standing a moment while keeping away from magma cubes (F-25c6w). */
     private static Task holdFromCubes() {
