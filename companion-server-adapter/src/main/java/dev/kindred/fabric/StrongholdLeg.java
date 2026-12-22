@@ -1658,13 +1658,29 @@ final class StrongholdLeg {
     /** The last {@link BrickPick}, or null (fixtures only, F-25c6n2a). */
     BrickPick brickPickForTest() { return brickPickForTest; }
 
+    /** How near a brick it knows it counts as being at the fortress, for the search for blazes. */
+    static final int ABOUT = 24;
+    /** When it was last said to search on past the first brick's reach: at most once a second (F-25c6n6). */
+    private long searchedOnSaid = Long.MIN_VALUE / 2;
+
     /** By the fortress's spawner, where blazes keep coming; otherwise along the fortress for one. */
     private Optional<PortalRunCampaign.Task> seekBlaze(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         // A fortress seen from afar (staged run 9 saw one 125 blocks off): there first, before looking about it.
-        if (fortress != null && fortress.getSquaredDistance(feet) > 24 * 24) return toFortress(body);
+        // F-25c6n6: there is by any of its bricks, not by the first one seen: on it, the search goes the length of it.
+        if (fortress != null && fortress.getSquaredDistance(feet) > ABOUT * ABOUT) {
+            var by = campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet,
+                    b -> b.getSquaredDistance(feet) <= ABOUT * ABOUT && !setAside(b));
+            if (by.isEmpty()) return toFortress(body);
+            long now = campaign.lastTick();
+            if (now - searchedOnSaid >= 20) {
+                searchedOnSaid = now;
+                KindredMod.LOGGER.info("{} searches on along the fortress: its first brick {} off, one it knows at {} (F-25c6n6)", player.getName().getString(),
+                        Math.round(Math.sqrt(fortress.getSquaredDistance(feet))), by.get().toShortString());
+            }
+        }
         var spawner = campaign.knowledge().nearest(world, WorldKnowledge.Kind.SPAWNER, feet,
                 b -> world.getBlockState(b).isOf(Blocks.SPAWNER) && !campaign.unreachable(b) && !spawnersSetAside.contains(b));
         if (spawner.isPresent()) {
