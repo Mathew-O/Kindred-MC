@@ -19,6 +19,8 @@ public final class NativeFixtureReachGameTests implements FabricGameTest {
     /** This class's reaching test, as the table records it: 24 west and 12 north of its plot. */
     static final String REACHING = "nativefixturereachgametests.groundkeptwestandnorthofitsplotisreservedfromitsneighbours";
     /** This class's Nether test, as the table records it: a span of 6 in x and 4 in z round its plot's image. */
+    /** A hall the table lists as unanchored (F-22c151b): its stronghold walk's, where its player came out. */
+    static final String UNANCHORED = "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere";
     static final String NETHERING = "nativefixturereachgametests.netherkeptwithinitsspanroundtheplotsimageisreserved";
 
     /** The pairs among the tests placed so far where one's plot lies in the other's plot or reserved ground. */
@@ -125,6 +127,11 @@ public final class NativeFixtureReachGameTests implements FabricGameTest {
         context.assertTrue(far != null && far.contains("not listed as detached"), "Far off, not detached: " + far);
         String end = FixtureReach.beyondElsewhere(NETHERING, false, plot, new Box(0, 60, 0, 5, 65, 5));
         context.assertTrue(end != null && end.contains("in the End"), "In the End, not detached: " + end);
+        // An unanchored hall (F-22c151b) past its span: noted, not refused (the overlap with a running test is FixtureBounds').
+        context.assertTrue(FixtureReach.unanchored(UNANCHORED) && !FixtureReach.unanchored(NETHERING), "Unanchored as the table has it");
+        var pastIt = new Box(-13 - FixtureReach.netherOf(UNANCHORED)[0] - 5, 100, 25, -13, 108, 30);
+        context.assertTrue(FixtureReach.beyondElsewhere(UNANCHORED, true, plot, pastIt) == null
+                && FixtureReach.pastSpan(UNANCHORED, plot, pastIt) != null, "Unanchored, five past its span west: noted, not refused");
         context.complete();
     }
 

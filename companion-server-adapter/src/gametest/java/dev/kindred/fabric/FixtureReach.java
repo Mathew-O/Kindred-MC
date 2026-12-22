@@ -74,7 +74,7 @@ public final class FixtureReach {
     private static volatile Table table;
 
     private record Table(boolean present, Map<String, int[]> reach, Map<String, int[]> nether, Set<String> detached,
-                         boolean elsewhereEnforced) { }
+                         Set<String> unanchored, boolean elsewhereEnforced) { }
 
     /** Each test's plot and its reserved box as placed, in order (for the placement's own overlap check and fixtures). */
     private static final List<Placed> PLACED = Collections.synchronizedList(new ArrayList<>());
@@ -90,7 +90,7 @@ public final class FixtureReach {
         synchronized (FixtureReach.class) {
             if (table != null) return table;
             Map<String, int[]> reach = new HashMap<>(), nether = new HashMap<>();
-            Set<String> detached = new HashSet<>();
+            Set<String> detached = new HashSet<>(), unanchored = new HashSet<>();
             boolean present = false, enforced = false;
             try (InputStream in = FixtureReach.class.getClassLoader().getResourceAsStream(TABLE)) {
                 if (in != null) {
@@ -105,12 +105,13 @@ public final class FixtureReach {
                         nether.put(e.getKey(), new int[]{a.get(0).getAsInt(), a.get(1).getAsInt()});
                     }
                     if (root.has("detached")) for (var d : root.getAsJsonArray("detached")) detached.add(d.getAsString());
+                    if (root.has("unanchored")) for (var u : root.getAsJsonArray("unanchored")) unanchored.add(u.getAsString());
                     enforced = root.has("elsewhere_enforced") && root.get("elsewhere_enforced").getAsBoolean();
                 }
             } catch (java.io.IOException | RuntimeException bad) {
                 throw new IllegalStateException("The fixture reach table " + TABLE + " cannot be read: " + bad, bad);
             }
-            table = new Table(present, Map.copyOf(reach), Map.copyOf(nether), Set.copyOf(detached), enforced);
+            table = new Table(present, Map.copyOf(reach), Map.copyOf(nether), Set.copyOf(detached), Set.copyOf(unanchored), enforced);
             return table;
         }
     }
@@ -137,6 +138,15 @@ public final class FixtureReach {
     /** Whether {@code test} has a Nether span recorded, so reserved. */
     public static boolean hasNether(String test) {
         return table().nether().containsKey(test);
+    }
+
+    /**
+     * Whether {@code test}'s Nether hall stands where its player or portal came out rather than round its plot's image
+     * (F-22c151b): its span is only what runs have shown, so a box past it is noted, not refused; it is refused only where
+     * it meets ground a test running beside it keeps there. Until its fixture anchors the hall on the image.
+     */
+    public static boolean unanchored(String test) {
+        return table().unanchored().contains(test);
     }
 
     /** Whether ground refused in another dimension than the test's own fails it, or is only logged (F-22c151a). */
@@ -202,6 +212,16 @@ public final class FixtureReach {
                     + ", at a fixed place, by a test not listed as detached (F-22c151a): list it in " + TABLE
                     + " (support.py reach) and run it alone in its batch";
         }
+        if (unanchored(test)) return null;
+        return pastSpan(test, plot, kept);
+    }
+
+    /**
+     * Why {@code kept}, Nether ground near {@code test}'s plot, lies past its recorded span round the plot's image, naming
+     * the sides, or null: the refusal of an anchored test, and only a note for an unanchored one (F-22c151b).
+     */
+    public static String pastSpan(String test, Box plot, Box kept) {
+        int[] out = outside(netherImage(plot), kept);
         int[] span = netherOf(test);
         String[] names = {"west", "east", "north", "south"};
         StringBuilder over = new StringBuilder();

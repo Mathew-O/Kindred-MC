@@ -400,6 +400,13 @@ class SupportToolsTest(unittest.TestCase):
         after = json.loads((self.root / support.FIXTURE_REACH).read_text())
         self.assertEqual(after['nether'], {'a.hall': [11, 2], 'a.new': [1, 0]})
         self.assertEqual(after['reasons'], {'a.hall': 'its hall grew west', 'a.new': 'its pen'})
+        # An unanchored hall (F-22c151b) is kept as listed through a merge, and only with a span.
+        after['unanchored'] = ['a.hall', 'a.gone']
+        (self.root / support.FIXTURE_REACH).write_text(json.dumps(after))
+        support.fixture_reach(self.root, [two])
+        self.assertEqual(json.loads((self.root / support.FIXTURE_REACH).read_text())['unanchored'], ['a.hall'])
+        self.put(support.FIXTURE_REACH, json.dumps({'reach': {}, 'nether': {}, 'unanchored': ['a.hall']}))
+        self.assertTrue(any('no Nether span' in p for p in support.reach_check(self.root)['problems']))
 
 
 if __name__ == '__main__':

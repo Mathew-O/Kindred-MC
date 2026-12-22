@@ -484,6 +484,7 @@ def fixture_reach(root: Path, runs: list[Path], write: bool = True, replace: boo
         nether = held
     reasons = {t: r for t, r in reasons.items() if t in table or t in nether}
     out = {'reach': table, 'nether': nether, 'elsewhere_enforced': bool(old.get('elsewhere_enforced', False)),
+           'unanchored': sorted(t for t in old.get('unanchored', []) if t in nether),
            'varies': varies, 'detached': detached, 'reasons': reasons, 'runs': len(runs),
            'note': 'F-22c151: support.py reach <run logs> [--reason TEST:WHY] [--raise TEST:WHY] [--replace]; west, east, '
                    'north, south in blocks past the plot; varies: +' + str(REACH_VARIES) + ' each way over the most seen. '
@@ -536,6 +537,11 @@ def reach_check(root: Path) -> dict:
             problems.append(f'{test}: a Nether span must be two whole Nether blocks, x and z')
         if test not in names:
             problems.append(f'{test} has a recorded Nether span but no such GameTest')
+    # An unanchored hall (F-22c151b) stands where its player or portal came out, not round its plot's image: its span is
+    # noted past, not refused, until its fixture anchors it. Each must have a span, so it is reserved.
+    for test in data.get('unanchored', []):
+        if test not in nether:
+            problems.append(f'{test} is listed as unanchored but has no Nether span')
     if not isinstance(data.get('elsewhere_enforced', False), bool):
         problems.append('elsewhere_enforced must be true or false')
     # A detached test keeps ground at a fixed place (the faction world's spawn), where every detached test keeps it: the
@@ -548,7 +554,7 @@ def reach_check(root: Path) -> dict:
         beside = sorted(t for t, b in batches.items() if b == batches[test] and t != test)
         if beside:
             problems.append(f'{test} keeps ground at a fixed place but shares batch {batches[test]} with {beside[:3]}')
-    return {'recorded': len(reach), 'nether': len(nether), 'elsewhere_enforced': data.get('elsewhere_enforced', False), 'detached': len(data.get('detached', [])), 'gametests': len(names), 'problems': problems,
+    return {'recorded': len(reach), 'nether': len(nether), 'unanchored': len(data.get('unanchored', [])), 'elsewhere_enforced': data.get('elsewhere_enforced', False), 'detached': len(data.get('detached', [])), 'gametests': len(names), 'problems': problems,
             'scope': 'Static: the fixture reach table against the GameTest sources; the reach itself is enforced as tests keep ground.'}
 
 
