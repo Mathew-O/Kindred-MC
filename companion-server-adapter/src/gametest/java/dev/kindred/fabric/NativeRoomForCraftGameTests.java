@@ -52,21 +52,56 @@ public final class NativeRoomForCraftGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roomForCraftVaried", tickLimit = WATCH + 200)
     public void withNoMoreThanAStackOfAnythingItThrowsNothingAway(TestContext context) {
+        run(context, "Varied", varied("clay_ball 64", "iron_ingot 64"), false);
+    }
+
+    /**
+     * In plain terms: with a stack and a part of one of the same thing, a player throws the part down, not the same number out
+     * of the full stack, so that a slot is free.
+     *
+     * Technical: F-25c4dn1, the lead's case. 64 and 36 clay balls and 34 single stacks of nothing it throws. A rule that took
+     * what is over a stack from the first slot threw 36 of the 64: no slot free, and nothing left over a stack. Passes once a
+     * table has been made with a stack of clay still held.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roomForCraftPart", tickLimit = WATCH + 200)
+    public void withAStackAndAPartOfOneThingItThrowsThePart(TestContext context) {
+        run(context, "Parter", varied("clay_ball 64", "clay_ball 36"), true);
+    }
+
+    /**
+     * In plain terms: with stacks of iron, gold, coal and redstone filling its pack, a player throws none of them away.
+     *
+     * Technical: F-25c4dn1's other guard, at the lead's word. Three stacks of each and no more than a stack of the rest; passes
+     * when after {@value #WATCH} ticks every one is still held.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roomForCraftValuable", tickLimit = WATCH + 200)
+    public void withStacksOfOreAndCoalItThrowsNoneAway(TestContext context) {
+        String[] pack = varied("clay_ball 64", "flint 1");
+        String[] ores = {"raw_gold", "gold_ingot", "coal", "redstone"};
+        for (int i = 0; i < 12; i++) pack[i] = ores[i % 4] + " 64";
+        run(context, "Miser", pack, false);
+    }
+
+    /** 34 single stacks of what it neither throws nor crafts with, wood for a table and a sword among them, and these two. */
+    private static String[] varied(String one, String other) {
         String[] pack = new String[36];
         String[] colours = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"};
         for (int i = 0; i < 16; i++) pack[i] = colours[i] + "_terracotta 64";
-        for (int i = 0; i < 16; i++) pack[16 + i] = colours[i] + "_dye 64";
-        pack[32] = "clay_ball 64";
-        pack[33] = "iron_ingot 64";
+        for (int i = 0; i < 14; i++) pack[16 + i] = colours[i] + "_dye 64";
+        // Sol's own wood: with planks alone it went for logs and never came to want room.
+        pack[30] = "jungle_log 5";
+        pack[31] = "stick 28";
+        pack[32] = one;
+        pack[33] = other;
         pack[34] = "jungle_planks 5";
         pack[35] = "stone_sword 1";
-        run(context, "Varied", pack, false);
+        return pack;
     }
 
     private static void run(TestContext context, String name, String[] pack, boolean made) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
         int[] ticks = new int[1];
-        boolean[] table = new boolean[1];
+        boolean[] table = new boolean[1], asked = new boolean[1];
         Map<Item, Integer> before = new HashMap<>();
         StringBuilder trace = new StringBuilder();
         context.createTimedTaskRunner()
@@ -111,18 +146,21 @@ public final class NativeRoomForCraftGameTests implements FabricGameTest {
                     var player = f.player();
                     context.assertTrue(player != null, "Not by the watch's end: a table made " + table[0] + "; " + trace);
                     table[0] |= player.getInventory().count(Items.CRAFTING_TABLE) > 0;
+                    // A guard is one only where room was wanted and none made: its goal then waits, the console naming the step.
+                    asked[0] |= f.runtime.panelBots(Actor.console()).getFirst().goalProgress().contains("waiting for a feasible step");
                     if (ticks[0]++ % 200 == 0) trace.append(ticks[0] - 1).append(": ").append(f.runtime.panelBots(Actor.console()).getFirst().goalProgress()).append("; ");
                     context.assertTrue(made ? table[0] : ticks[0] >= WATCH, "A crafting table made in " + WATCH + " ticks; " + trace);
                 })
                 .createAndAdd(() -> {
-                    KindredMod.LOGGER.info("ROOMFOR {} a table made {} in {} ticks", name, table[0], ticks[0]);
+                    KindredMod.LOGGER.info("ROOMFOR {} a table made {} in {} ticks, waiting {}", name, table[0], ticks[0], asked[0]);
+                    context.assertTrue(made || asked[0], "Room wanted for its table; " + trace);
                     var inventory = f.player().getInventory();
                     for (var had : before.entrySet()) {
                         var stack = new ItemStack(had.getKey());
                         boolean wood = stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS) || stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS) || stack.isOf(Items.STICK);
                         boolean junk = stack.isIn(net.minecraft.registry.tag.ItemTags.STONE_TOOL_MATERIALS) || stack.isOf(Items.ARROW) || stack.isOf(Items.GRAVEL);
                         if (wood || junk) continue;
-                        int kept = Math.min(had.getValue(), 64), now = inventory.count(had.getKey());
+                        int kept = made ? Math.min(had.getValue(), 64) : had.getValue(), now = inventory.count(had.getKey());
                         context.assertTrue(now >= kept, "Still held: " + kept + " of " + Registries.ITEM.getId(had.getKey()).getPath() + ", now " + now);
                     }
                     f.runtime.stop();

@@ -4310,9 +4310,10 @@ final class PortalRunCampaign {
      * marked thrown, the next stack too on the next look, and with nothing left to offer the plan fell to its next step
      * and climbed (the fixture, 1 run of 3 before this). The inventory-full drop keeps its own rule.
      *
-     * <p>For a craft, more than one full stack of anything is surplus too, its {@value #ROOM_STACK_KEEP} kept, but for food
-     * and what the queue wants (F-25c4dn1). The list of junk named what had been seen to fill a pack: on e40c12r's 404 Sol
-     * held 17 stacks of clay balls, not on it, and with wood for a crafting table in hand stood six spells without one.
+     * <p>For a craft, with none of that to throw, a whole stack of anything it holds {@value #ROOM_STACK_KEEP} more of goes,
+     * but for food, what the queue wants and what is {@link #valuable} (F-25c4dn1). Only a whole one: part of a stack thrown
+     * frees no slot. The list of junk named what had been seen to fill a pack: on e40c12r's 404 Sol held 17 stacks of clay
+     * balls, not on it, and with wood for a crafting table in hand stood six spells without one.
      */
     private Optional<Task> makeRoomFor(ServerPlayerEntity player, String item) {
         return makeRoom(player, 1, ROOM_STONE_KEEP, " to make room for " + item.replace('_', ' '));
@@ -4320,6 +4321,14 @@ final class PortalRunCampaign {
 
     /** Of any one item, what room made for a craft leaves: a full stack (F-25c4dn1). */
     private static final int ROOM_STACK_KEEP = 64;
+
+    /** Ores, ingots, gems and coal, redstone's parts, and the Nether's and the End's, as the chest sort has them (F-25c4dn1). */
+    private static boolean valuable(ItemStack stack) {
+        return switch (dev.kindred.core.logistics.ChestOrganizationPolicy.classifyItem(Registries.ITEM.getId(stack.getItem()).toString())) {
+            case ORES_AND_VALUABLES, REDSTONE_AND_RAILS, NETHER_AND_END -> true;
+            default -> false;
+        };
+    }
 
     /** The room drop offered last, and what it records as thrown once done (F-25c4dn): its task, its item, its record. */
     private Task roomDrop;
@@ -4348,25 +4357,30 @@ final class PortalRunCampaign {
         }
         if (free >= wantFree) return Optional.empty();
         // The biggest surplus stack goes first, so a few drops clear real room.
-        int bestSlot = -1, bestCount = 0;
-        boolean bestOver = false;
+        int bestSlot = -1, bestCount = 0, overSlot = -1, overCount = 0;
         for (int s = 0; s < 36; s++) {
             ItemStack stack = inventory.getStack(s);
             if (stack.isEmpty()) continue;
             int surplus = JUNK.contains(stack.getItem()) && !wanted.contains(stack.getItem()) ? stack.getCount()
                     : stoneLike(stack) ? Math.min(stack.getCount(), stoneTotal - stoneKeep)
                     : stack.isOf(Items.GRAVEL) ? Math.min(stack.getCount(), gravelTotal - 8) : 0;
-            boolean overAStack = false;
-            if (surplus <= 0 && !forWhat.isEmpty() && !wanted.contains(stack.getItem()) && !stack.contains(net.minecraft.component.DataComponentTypes.FOOD)) {
-                surplus = Math.min(stack.getCount(), ItemMoves.count(inventory, stack.getItem()) - ROOM_STACK_KEEP);
-                overAStack = surplus > 0;
-            }
+            boolean over = surplus <= 0 && !forWhat.isEmpty() && ItemMoves.count(inventory, stack.getItem()) - stack.getCount() >= ROOM_STACK_KEEP
+                    && !wanted.contains(stack.getItem()) && !stack.contains(net.minecraft.component.DataComponentTypes.FOOD) && !valuable(stack);
             long[] dropped = droppedSurplus.get(stack.getItem());
             // It came back; or it is not yet known whether it will: thrown a moment ago, it lies at its feet until its
             // pickup delay is over, and another stack of it thrown meanwhile came back too (F-25c4bi's first runs).
             if (dropped != null && BlockPos.fromLong(dropped[1]).getSquaredDistance(feet) <= 3 * 3
-                    && (ItemMoves.count(inventory, stack.getItem()) > dropped[2] || lastTick - dropped[0] < 100)) surplus = 0;
-            if (surplus > bestCount) { bestCount = surplus; bestSlot = s; bestOver = overAStack; }
+                    && (ItemMoves.count(inventory, stack.getItem()) > dropped[2] || lastTick - dropped[0] < 100)) {
+                surplus = 0;
+                over = false;
+            }
+            if (surplus > bestCount) { bestCount = surplus; bestSlot = s; }
+            if (over && stack.getCount() > overCount) { overCount = stack.getCount(); overSlot = s; }
+        }
+        boolean bestOver = bestSlot < 0 && overSlot >= 0;
+        if (bestOver) {
+            bestSlot = overSlot;
+            bestCount = overCount;
         }
         if (bestSlot < 0) return Optional.empty();
         if (bestOver && lastTick - overAStackSaidAt >= 200) {
