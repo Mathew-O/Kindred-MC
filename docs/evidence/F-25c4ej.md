@@ -214,3 +214,10 @@ So at a herd it takes about 6 to 10 s to get there. These are still cows on a fl
 | It stands with its look unfinished, no time limit | fails: "Still looking past its cap" |
 
 A first try at the three-heading build passed: with both ways back ruled out it had no third way to go, so it never took one. The player here has no iron pickaxe, so the guard holds it to 2 minutes. The 5 minutes for the first look with the pickaxe is held by `FoodStockTest` only.
+
+### Slice B's counted runs: what is run, and the bars
+
+Written before the runs. B is on F-25c6k10 at `95419f21` (#834), whose own Java is the same as what B was written on.
+- **×20:** Far and None at the bars above (19 of 20 each); Herd and Shared again (19 of 20 each); F-25c6k10's three cases, (c) as changed here, at 19 of 20 each.
+- **×3:** the classes with farm animals in them, as for slice A, all to pass; a failure is read, and compared with main if B could have reached it.
+- Main's ×10 for Far and None is from `7d893a0c`, before train 58.
