@@ -578,6 +578,18 @@ final class StrongholdLeg {
                 }
                 continue;
             }
+            // On its way down to the portal its pickaxe is for the way down (F-25c6k6): no errand taken up till it is there. On
+            // e40c12r 505 Kindred left the dig five times in 11 levels for gravel for flint, on the pickaxe it dug with. Fighting,
+            // eating, the night and being hurt are not follow-ups, and go on as they are.
+            if (descentPortal != null && step.action() == StrongholdRunPlanner.Action.FOLLOW_UP) {
+                refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): not on its way down");
+                if (!descentPortal.equals(errandHeldFor)) {
+                    errandHeldFor = descentPortal;
+                    KindredMod.LOGGER.info("{} on its way down to the portal at {}: no errand taken up, first {} (F-25c6k6 rule 4)",
+                            player.getName().getString(), descentPortal.toShortString(), step.why());
+                }
+                continue;
+            }
             Optional<PortalRunCampaign.Task> task = realize(step, s, p, body, policy);
             boolean spare = step.why().equals(StrongholdRunPlanner.SPARE_STONE) || step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE);
             if (spare) {
@@ -606,6 +618,9 @@ final class StrongholdLeg {
         }
         return Optional.empty();
     }
+
+    /** The portal whose way down an errand was last held for, for its one line (F-25c6k6). */
+    private BlockPos errandHeldFor;
 
     /** When its line for a step held for a piglin it sees was last said: at most once a second (F-25c6p). */
     private long piglinHeldSaid = Long.MIN_VALUE / 2;
@@ -1823,6 +1838,7 @@ final class StrongholdLeg {
         if (descentFromDry) KindredMod.LOGGER.info("{} dig down from its dry start {}: ended at {}, {} (F-25c6k4)",
                 who, descentStart.toShortString(), feet.toShortString(), why);
         descentFromDry = false;
+        errandHeldFor = null;
         descentPortal = null;
         descentDimension = null;
         descentStart = null;
