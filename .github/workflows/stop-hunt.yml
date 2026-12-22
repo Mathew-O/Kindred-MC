@@ -1,5 +1,5 @@
 # Throwaway (CI GREEN, F-22c158): catch a gametest server that never exits, with the stop probe (claude/ci-green-1222-
-#   stopprobe, d4aa8eff) logging what holds the stop. NativeAccountingGameTests, 16 jobs of 5 runs on one Gradle daemon each
+#   stopprobe, aaea97dd) logging what holds the stop. NativeAccountingGameTests, 16 jobs of 5 runs on one Gradle daemon each
 #   (the harness the hangs were seen under; about 1 run in 40 hangs), each run limited and a hang recorded with every JVM's
 #   threads dumped. Runs on a push to this branch only; never merged.
 name: F-22c158 stop hunt
@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d4aa8effce83c21c7aab6d163f419b467d82732e
+          ref: aaea97dd6540e96102c63b9b85f3d988efeac3a9
           fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
