@@ -16,7 +16,8 @@ Recorded counted a scene slain by a zombie as a fall when its recording was a fa
 F-25c6n's gate, run 2), so the bar's kinds were the recordings', not what died.
 
 The kind of a death message: lava first ("tried to swim in lava to escape Zombie" is lava), then the first of KINDS whose
-word it holds, else "other".
+word it holds, else "other". A warden's sonic boom kills with "was obliterated by a sonically-charged shriek", which names
+no warden: that is a warden death (F-27a10, the lead's ruling; it had been counted other).
 
 Usage: python3 -I death_count.py RUN.xml [RUN.xml ...]
   prints, for each run, its recorded and actual counts; then a table of each kind by run, recorded and actual; then the
@@ -41,7 +42,7 @@ import xml.etree.ElementTree as ET
 
 KINDS = [("creeper", ["creeper"]), ("skeleton", ["skeleton", "stray"]), ("zombie", ["zombie"]),
          ("spider", ["spider"]), ("drowned", ["drowned"]), ("fall", ["fell", "hit the ground"]),
-         ("slime", ["slime"]), ("warden", ["warden"]), ("witch", ["witch"])]
+         ("slime", ["slime"]), ("warden", ["warden", "sonically-charged shriek"]), ("witch", ["witch"])]
 DEATH = re.compile(r"died again, as it did \((.*)\)")
 AT = re.compile(r"^\((-?\d+), (-?\d+), (-?\d+)\)")
 PLACED = re.compile(r"Corpus scene (\S+) placed at (-?\d+), (-?\d+), (-?\d+)")
