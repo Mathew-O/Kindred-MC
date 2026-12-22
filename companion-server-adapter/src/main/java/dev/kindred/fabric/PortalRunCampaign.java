@@ -12176,8 +12176,28 @@ final class PortalRunCampaign {
         // `335da88` the hungry climb went on digging by hand with a zombie on the player, and the zombie killed it (F-25c4dd).
         // A creeper's fuse heard close by, none in sight (E-71f1a): its work stops for the run, as for one it sees.
         if (hissHeard() && creeperAfter(player) == null) return HISS_HEARD_STOP;
-        return !threats(player).isEmpty() || player.getHealth() >= 6 && creeperAfter(player) != null || onFootInReach(player) != null
-                ? "A hostile mob is attacking; fight back first" : null;
+        List<MobEntity> threats = threats(player);
+        boolean creeper = player.getHealth() >= 6 && creeperAfter(player) != null;
+        MobEntity inReach = onFootInReach(player);
+        if (threats.isEmpty() && !creeper && inReach == null) return null;
+        // Hurt, getting out of a blaze's sight or keeping behind cover from it, with only a blaze in reach (and only blazes
+        // after it): the step goes on. Walking out of its sight is walking away from it, as "Take cover" already is; stopped,
+        // the goal backed off "the way it came" and into the blaze's line (F-25c6i3f; CI run 50874850291, attempt 1). Any
+        // other mob in reach, or a creeper, still stops it.
+        if (inReach instanceof net.minecraft.entity.mob.BlazeEntity && !creeper && hurtSpell && blazeWithdrawStep(running)
+                && threats.stream().allMatch(m -> m instanceof net.minecraft.entity.mob.BlazeEntity)) {
+            KindredMod.LOGGER.info("F-25c6i3f: {} keeps withdrawing from the blaze in reach ({} off)", player.getName().getString(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)));
+            return null;
+        }
+        return "A hostile mob is attacking; fight back first";
+    }
+
+    /** The hurt spell's steps out of a blaze's sight and behind cover from it, which a blaze in reach does not stop (F-25c6i3f). */
+    static final List<String> BLAZE_WITHDRAW_STEPS = List.of("Withdraw out of the blaze's sight", "Keep behind cover from blaze", "Out of the blaze's sight");
+
+    static boolean blazeWithdrawStep(Task task) {
+        return task != null && BLAZE_WITHDRAW_STEPS.stream().anyMatch(task.label()::startsWith);
     }
 
     /**
