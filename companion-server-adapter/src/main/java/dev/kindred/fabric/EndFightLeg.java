@@ -319,6 +319,11 @@ final class EndFightLeg {
 
     /** The exit portal as it has seen it, for F-22c135h's fixture. */
     Optional<BlockPos> exitPortalForTest(ServerPlayerEntity player) { return exitPortal(player); }
+    /** For fixtures (F-22c135k1): the snapshot as the next pass reads it, then the crystals its decisions read, by uuid. */
+    List<UUID> crystalsForTest(NativePlayerBody body) {
+        snapshot(body.entity(), campaign.snapshot(body));
+        return crystals(body.entity().getServerWorld()).stream().map(EndCrystalEntity::getUuid).toList();
+    }
 
     /** On the main island's end stone (or blocks it put down on it), within the fight's reach of the middle. */
     private static boolean onIsland(ServerPlayerEntity player) {
