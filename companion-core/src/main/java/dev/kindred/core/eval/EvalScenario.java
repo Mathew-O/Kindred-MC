@@ -22,13 +22,16 @@ import java.util.Set;
  * asks it for rescue plans alone), {@code mode} ({@code survival}, the default, or {@code factions}: M-06i),
  * {@code players} (more AI players by name, comma-separated) and {@code founders} (with {@code mode=factions}: how many of
  * the players, the first in order, are set to found a faction at once, the others to wait to be asked) and {@code sleep}
- * ({@code on}/{@code off}, on unless said; E-70a: off keeps the nights as they were before it, for a clean comparison). An unknown key, an unknown value or a key given twice is
+ * ({@code on}/{@code off}, on unless said; E-70a: off keeps the nights as they were before it, for a clean comparison) and
+ * {@code cap} (E-40c12a: each player's daily activity cap in whole hours, 1 to 24 as the operator's command takes it, set
+ * through that command's own path once the players are in the world; not given, the cap is left as it is, the product's
+ * default of two hours). An unknown key, an unknown value or a key given twice is
  * refused. A run is earned only when nothing in it is handed out or kept: the starters spawn with empty inventories,
  * edits are on under the roaming policy and nothing is kept at death; every other run is staged.
  */
 public record EvalScenario(List<String> starters, Goal goal, boolean edits, long ticks, boolean sprint,
                            boolean strategist, boolean voice, Keep keep, boolean lessons, boolean atlas, boolean rescue,
-                           boolean advice, Mode mode, List<String> players, int founders, boolean sleep) {
+                           boolean advice, Mode mode, List<String> players, int founders, boolean sleep, int capHours) {
     /** What the starters are set to do. */
     public enum Goal { NETHER, END, DRAGON, NONE }
 
@@ -44,8 +47,10 @@ public record EvalScenario(List<String> starters, Goal goal, boolean edits, long
     /** Two hours of game time at twenty ticks a second. */
     public static final long DEFAULT_TICKS = 144_000;
     public static final long MAX_TICKS = 10_000_000;
+    /** A daily activity cap's range in whole hours, as the operator's command takes it; {@link #NO_CAP} is none given. */
+    public static final int MIN_CAP_HOURS = 1, MAX_CAP_HOURS = 24, NO_CAP = 0;
     private static final List<String> CANONICAL = List.of("Kindred", "Sol", "Echo");
-    private static final Set<String> KEYS = Set.of("starters", "goal", "edits", "ticks", "sprint", "strategist", "voice", "keep", "lessons", "atlas", "rescue", "advice", "mode", "players", "founders", "sleep");
+    private static final Set<String> KEYS = Set.of("starters", "goal", "edits", "ticks", "sprint", "strategist", "voice", "keep", "lessons", "atlas", "rescue", "advice", "mode", "players", "founders", "sleep", "cap");
 
     public EvalScenario {
         starters = List.copyOf(starters);
@@ -53,6 +58,9 @@ public record EvalScenario(List<String> starters, Goal goal, boolean edits, long
         if (starters.isEmpty()) throw new IllegalArgumentException("No starters");
         if (founders < 0 || founders > starters.size() + players.size()) throw new IllegalArgumentException("founders must be 0 to the number of players: " + founders);
         if (ticks < 1 || ticks > MAX_TICKS) throw new IllegalArgumentException("ticks must be 1 to " + MAX_TICKS + ": " + ticks);
+        if (capHours != NO_CAP && (capHours < MIN_CAP_HOURS || capHours > MAX_CAP_HOURS)) {
+            throw new IllegalArgumentException("cap must be " + MIN_CAP_HOURS + " to " + MAX_CAP_HOURS + " hours: " + capHours);
+        }
     }
 
     /** The scenario {@code text} describes, its missing keys at their defaults; refused if anything in it is not understood. */
@@ -117,9 +125,20 @@ public record EvalScenario(List<String> starters, Goal goal, boolean edits, long
             throw new IllegalArgumentException("founders is not a number: '" + pairs.get("founders") + "'");
         }
         if (founders > 0 && mode != Mode.FACTIONS) throw new IllegalArgumentException("founders is for mode=factions");
+        int capHours = NO_CAP;
+        if (pairs.containsKey("cap")) {
+            try {
+                capHours = Integer.parseInt(pairs.get("cap"));
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("cap is not a number of hours: '" + pairs.get("cap") + "'");
+            }
+            if (capHours < MIN_CAP_HOURS || capHours > MAX_CAP_HOURS) {
+                throw new IllegalArgumentException("cap must be " + MIN_CAP_HOURS + " to " + MAX_CAP_HOURS + " hours: " + capHours);
+            }
+        }
         return new EvalScenario(starters, goal, onOff(pairs, "edits", true), ticks, onOff(pairs, "sprint", true),
                 onOff(pairs, "strategist", false), onOff(pairs, "voice", false), keep, onOff(pairs, "lessons", true), onOff(pairs, "atlas", true),
-                onOff(pairs, "rescue", true), onOff(pairs, "advice", true), mode, players, founders, onOff(pairs, "sleep", true));
+                onOff(pairs, "rescue", true), onOff(pairs, "advice", true), mode, players, founders, onOff(pairs, "sleep", true), capHours);
     }
 
     private static boolean onOff(Map<String, String> pairs, String key, boolean fallback) {
@@ -147,7 +166,8 @@ public record EvalScenario(List<String> starters, Goal goal, boolean edits, long
                 + (mode == Mode.FACTIONS ? "; mode=factions" : "")
                 + (players.isEmpty() ? "" : "; players=" + String.join(",", players))
                 + (founders == 0 ? "" : "; founders=" + founders)
-                + (sleep ? "" : "; sleep=off");
+                + (sleep ? "" : "; sleep=off")
+                + (capHours == NO_CAP ? "" : "; cap=" + capHours);
     }
 
     /** Every AI player of the run, the starters first, in the order they are made. */
@@ -166,4 +186,7 @@ public record EvalScenario(List<String> starters, Goal goal, boolean edits, long
 
     /** Whether a model is asked for rescue plans (F-29): only with {@code strategist=on} and {@code rescue} on. */
     public boolean askRescue() { return strategist && rescue; }
+
+    /** Whether the scenario sets the players' daily activity cap; without it the cap is the product's default, untouched. */
+    public boolean capSet() { return capHours != NO_CAP; }
 }
