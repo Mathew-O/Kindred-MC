@@ -38,7 +38,7 @@ import java.util.UUID;
  *   <li><b>Shared</b> (A): two such players, a teammate each, beside the same {@value #HERD} cows. Judged when both have
  *   taken that step: fails if either then holds under {@value #LOW} points, or if either ever holds {@value #STOCK} or more
  *   while the other holds under {@value #LOW}.</li>
- *   <li><b>Far</b> (B): the iron's kit, no food, the field a strip {@value #STRIP} wide, four cows {@value #FAR} blocks down it.
+ *   <li><b>Far</b> (B; its test comes with slice B, since slice A alone fails it): the iron's kit, no food, the field a strip {@value #STRIP} wide, four cows {@value #FAR} blocks down it.
  *   Judged at the first step of its iron's work: fails if it holds under {@value #LOW} points, or dies.</li>
  *   <li><b>None</b> (B): as Far with no cows. Fails if its iron's work has not begun in {@value #NONE_CAP} ticks (the look's
  *   two minutes and a tenth over), or it dies.</li>
@@ -59,11 +59,6 @@ public final class NativeFoodStockGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "foodStockShared", tickLimit = WATCH + 800)
     public void besideOneHerdWithATeammateNeitherIsLeftShort(TestContext context) {
         herd(context, "Herdone", "Herdtwo");
-    }
-
-    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "foodStockFar", tickLimit = WATCH + 800)
-    public void withNoGameAboutItLooksFarEnoughToFindSomeBeforeItsWorkBelow(TestContext context) {
-        strip(context, "Foodfar", true);
     }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "foodStockNone", tickLimit = WATCH + 800)

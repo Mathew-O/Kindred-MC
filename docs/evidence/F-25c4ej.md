@@ -268,6 +268,8 @@ Every bar is met. **A correction:** the one failure that led here is not shown t
 
 **The fix is a code change, so slice A's own cases are run again** (the lead's word), on the fix with train 59 merged in (`48132000`), written before the runs: Herd, Shared and None, and every test of the crossing class, ×20, at least 19 of 20 each. Slice B, with the same fix and train 59 (`f7cf6235`), the same way: its Far, None, Herd, Shared, Flesh and Fleshfed, F-25c6k10's three cases, and the crossing class.
 
+**Far is not in slice A's suite.** It is slice B's case, and slice A alone fails it by design, 10 of 10 so far. Its test comes with slice B's PR, on the staging and bars above; in the runs named here it was in the class.
+
 ## Slice D: parked until e40c14 (the lead's ruling, 2026-12-22)
 
 Written, never counted, and left as it is on `claude/movement-1222-food-climb` (`4b7cb4c6f`): `MealClimb`, `PortalRunCampaign.mealClimb`, `NativeMealClimbGameTests`, and a longer account in this file there.
