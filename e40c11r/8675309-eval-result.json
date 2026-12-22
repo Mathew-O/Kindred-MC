@@ -1,0 +1,64 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 8675309,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.000,
+  "items": {"windows": 14409, "gained": 8985, "paid": 8985, "lapsed": 245, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 74.8, "snapshotMicrosMax": 3132.7, "tagMicrosMean": 79.1, "tagMicrosMax": 5991.9, "bySource": {"container.take:furnace": 74, "pickup:class_1308.method_6099": 2, "pickup:class_2248.method_36993": 6079, "pickup:class_3222.method_7329": 2478, "pickup:class_4836.method_6099": 1, "pickup:class_52.method_331": 40, "screen:class_1714": 81, "screen:class_1723": 432, "use:item": 43}, "dropsByOrigin": {"class_1308.method_6099": 5, "class_1428.method_6007": 347, "class_2248.method_36993": 6190, "class_3222.method_7329": 193, "class_4215.method_43392": 1, "class_4836.method_6099": 1, "class_52.method_331": 235}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 12.53, "tickMsWorst": 1117.27, "tickMsWorstAt": 45399, "ticksOver50ms": 592, "ticksOver200ms": 46, "heapMbMax": 983, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1940, "stone_tools": 3480, "iron_ingot": 16220, "iron_pickaxe": 61860, "nether_entered": 70200},
+      "deaths": [
+        {"tick": 90214, "cause": "Kindred was shot by Piglin", "x": 102, "y": 48, "z": 167, "light": 0, "timeOfDay": 18376, "dimension": "minecraft:the_nether", "hunger": 12, "underSky": false, "stage": "End: Blaze rods: fight back - Back off from piglin (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 46280, "x": 59, "y": 19, "z": 68, "attempt": 1}, {"tick": 54600, "x": 72, "y": 18, "z": 60, "attempt": 2}, {"tick": 78200, "x": -42, "y": 61, "z": -7, "attempt": 1}, {"tick": 106260, "x": 35, "y": 60, "z": 52, "attempt": 1}, {"tick": 122920, "x": 60, "y": 64, "z": 58, "attempt": 2}, {"tick": 148040, "x": 79, "y": 62, "z": 65, "attempt": 3}, {"tick": 170920, "x": 51, "y": 62, "z": 66, "attempt": 4}, {"tick": 194980, "x": 71, "y": 63, "z": 65, "attempt": 5}, {"tick": 218920, "x": 69, "y": 62, "z": 84, "attempt": 6}, {"tick": 223640, "x": 47, "y": 63, "z": 84, "attempt": 7}, {"tick": 242980, "x": 22, "y": 61, "z": 84, "attempt": 8}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 60870,
+      "chunkLoads": 4465,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 82,
+      "bridgeSeconds": 62.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 2300, "stone_tools": 8840, "iron_ingot": 16860, "iron_pickaxe": 49020, "nether_entered": 70360},
+      "deaths": [
+        {"tick": 198461, "cause": "Sol was doomed to fall by Piglin", "x": 271, "y": 48, "z": -98, "light": 10, "timeOfDay": 6623, "dimension": "minecraft:the_nether", "hunger": 12, "underSky": false, "stage": "End: Fortress: waiting for a feasible step", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 219540, "x": 93, "y": 59, "z": 82, "attempt": 1}, {"tick": 267680, "x": 102, "y": 57, "z": 81, "attempt": 2}, {"tick": 272900, "x": 102, "y": 61, "z": 103, "attempt": 3}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 23534,
+      "chunkLoads": 7814,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 27,
+      "bridgeSeconds": 15.5
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 2240, "stone_tools": 6880, "iron_ingot": 13060, "iron_pickaxe": 28540, "obsidian": 41623, "portal_lit": 44690, "nether_entered": 45500},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 5038,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 73,
+      "bridgeSeconds": 56.1
+    }
+  }
+}

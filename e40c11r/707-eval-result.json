@@ -1,0 +1,65 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 707,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.000,
+  "items": {"windows": 14409, "gained": 9272, "paid": 9272, "lapsed": 370, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 70.7, "snapshotMicrosMax": 3119.5, "tagMicrosMean": 87.2, "tagMicrosMax": 3295.0, "bySource": {"container.take:furnace": 66, "pickup:class_1308.method_6099": 1, "pickup:class_2248.method_36993": 7740, "pickup:class_3222.method_7329": 1259, "pickup:class_52.method_331": 74, "screen:class_1707": 21, "screen:class_1714": 76, "screen:class_1723": 360, "use:item": 45}, "dropsByOrigin": {"class_1308.method_6099": 1, "class_1540.method_5773": 5, "class_2248.method_36993": 7799, "class_3222.method_7329": 174, "class_52.method_331": 328}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 11.26, "tickMsWorst": 2309.91, "tickMsWorstAt": 88942, "ticksOver50ms": 1681, "ticksOver200ms": 9, "heapMbMax": 1186, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 1520, "stone_tools": 2200, "iron_ingot": 5720, "iron_pickaxe": 27540},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 217980, "x": 120, "y": -50, "z": -37, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 7091,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 1,
+      "bridgeSeconds": 0.5
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 600, "stone_tools": 1540, "iron_ingot": 8440, "iron_pickaxe": 16360},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 131800, "x": 10, "y": 62, "z": 80, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 124161,
+      "chunkLoads": 8459,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1380, "stone_tools": 3640, "iron_ingot": 6980, "iron_pickaxe": 16760, "obsidian": 74736, "portal_lit": 87378, "nether_entered": 88960},
+      "deaths": [
+        {"tick": 101053, "cause": "Echo was slain by Hoglin", "x": 310, "y": 55, "z": 17, "light": 2, "timeOfDay": 5215, "dimension": "minecraft:the_nether", "hunger": 19, "underSky": false, "stage": "End: Fortress: fight back - Fight hoglin", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 103216, "cause": "Echo was slain by Zombie", "x": -8, "y": 60, "z": 27, "light": 0, "timeOfDay": 7378, "dimension": "minecraft:overworld", "hunger": 18, "underSky": false, "stage": "End: Prepare: fight back - Back off from zombie", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO, SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 104073, "cause": "Echo was slain by Zombie", "x": -21, "y": 68, "z": 5, "light": 1, "timeOfDay": 8235, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "End: Prepare: fight back - Back off from zombie", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO, SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 106586, "cause": "Echo was slain by Zombie", "x": -23, "y": 70, "z": 5, "light": 1, "timeOfDay": 10748, "dimension": "minecraft:overworld", "hunger": 15, "underSky": false, "stage": "End: Prepare: fight back - Back off from zombie", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO, SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 7334,
+      "chunkMinutes": 69340.7,
+      "bridgeBlocks": 173,
+      "bridgeSeconds": 134.5
+    }
+  }
+}

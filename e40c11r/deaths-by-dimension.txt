@@ -1,0 +1,22 @@
+   no replay: 101 Sol 168286 Sol suffocated in a wall -> overworld
+   no replay: 202 Sol 77754 Sol was slain by Zombie -> overworld
+   no replay: 303 Echo 65565 Echo was slain by Wither Skeleton -> the_nether
+   no replay: 31102026 Kindred 196386 Kindred suffocated in a wall -> overworld
+   no replay: 31102026 Sol 197810 Sol was slain by Husk -> overworld
+   no replay: 707 Echo 104235 Echo was slain by Zombie -> overworld
+== run
+   101 {'overworld': 4, 'the_nether': 1} 1
+   202 {'overworld': 8} 0
+   20261030 {'overworld': 3} 3
+   303 {'the_nether': 2, 'overworld': 4} 2
+   31102026 {'overworld': 5, 'the_nether': 1} 1
+   404 {'the_nether': 1, 'overworld': 2} 1
+   505 {'overworld': 4, 'the_nether': 2} 2
+   606 {'the_nether': 1, 'overworld': 1} 1
+   707 {'the_nether': 1, 'overworld': 3} 1
+   8675309 {'the_nether': 2} 3
+  deaths {'overworld': 34, 'the_nether': 11} visits 15 Nether player-hours at most 9.85 | Overworld deaths per player-hour 0.89, Nether 1.1
+  armour {('overworld', 'some'): 10, ('overworld', '0'): 24, ('the_nether', 'some'): 11}
+  first/repeat {('overworld', 'first'): 13, ('overworld', 'repeat'): 21, ('the_nether', 'repeat'): 2, ('the_nether', 'first'): 9}
+   overworld [('Zombie', 14), ('Skeleton', 8), ('Creeper', 3), ('fall', 2), ('lava', 2), ('Sol suffocated in a wall', 1), ('Cave Spider', 1), ('Kindred suffocated in a wall', 1), ('Sol was slain by Husk', 1), ('Spider', 1)]
+   the_nether [('Piglin', 4), ('lava', 3), ('wither', 1), ('Sol walked into fire while fig', 1), ('Magma Cube', 1), ('Hoglin', 1)]

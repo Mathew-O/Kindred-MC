@@ -1,0 +1,69 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 31102026,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.000,
+  "items": {"windows": 14409, "gained": 12650, "paid": 12650, "lapsed": 425, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 73.5, "snapshotMicrosMax": 1861.8, "tagMicrosMean": 82.1, "tagMicrosMax": 5073.1, "bySource": {"container.take:furnace": 71, "pickup:class_1308.method_6099": 2, "pickup:class_1540.method_5773": 4, "pickup:class_2248.method_36993": 8821, "pickup:class_3222.method_7329": 3717, "pickup:class_52.method_331": 100, "screen:class_1714": 72, "screen:class_1723": 245, "use:item": 43}, "dropsByOrigin": {"class_1308.method_6099": 2, "class_1540.method_5773": 18, "class_2248.method_36993": 8838, "class_3222.method_7329": 285, "class_3962.method_26374": 2, "class_52.method_331": 401}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 10.54, "tickMsWorst": 1409.43, "tickMsWorstAt": 71931, "ticksOver50ms": 380, "ticksOver200ms": 11, "heapMbMax": 1116, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 8620, "stone_tools": 9140, "iron_ingot": 14800, "iron_pickaxe": 21060},
+      "deaths": [
+        {"tick": 29791, "cause": "Kindred was slain by Zombie", "x": 94, "y": 29, "z": 252, "light": 0, "timeOfDay": 5953, "dimension": "minecraft:overworld", "hunger": 15, "underSky": false, "stage": "Iron: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 31056, "cause": "Kindred discovered the floor was lava", "x": 22, "y": 38, "z": 171, "light": 2, "timeOfDay": 7218, "dimension": "minecraft:overworld", "hunger": 18, "underSky": false, "stage": "Wood: Get out of the water: to dry ground", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 196224, "cause": "Kindred suffocated in a wall", "x": 14, "y": 68, "z": 79, "light": 0, "timeOfDay": 4386, "dimension": "minecraft:overworld", "hunger": 20, "underSky": false, "stage": "End: Prepare: no progress here for a while - make a way elsewhere: walk on", "stance": "PRESS_ON", "habits": "[]", "task": "make a way elsewhere: walk on"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 101740, "x": 57, "y": 60, "z": 233, "attempt": 1}, {"tick": 129440, "x": 198, "y": 74, "z": 253, "attempt": 2}, {"tick": 154000, "x": 1, "y": 69, "z": 279, "attempt": 3}, {"tick": 172180, "x": 17, "y": 69, "z": 58, "attempt": 1}, {"tick": 195960, "x": 17, "y": 66, "z": 79, "attempt": 2}, {"tick": 200060, "x": 17, "y": 66, "z": 79, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 45622,
+      "chunkLoads": 6806,
+      "chunkMinutes": 69345.6,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 30120, "stone_tools": 31720, "iron_ingot": 35600, "iron_pickaxe": 47660, "obsidian": 68310, "portal_lit": 70580, "nether_entered": 72020},
+      "deaths": [
+        {"tick": 76227, "cause": "Sol was slain by Zombified Piglin", "x": -105, "y": 29, "z": 30, "light": 15, "timeOfDay": 4389, "dimension": "minecraft:the_nether", "hunger": 19, "underSky": false, "stage": "End: Fortress: inventory full - Drop surplus cobbled deepslate", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"},
+        {"tick": 197648, "cause": "Sol was slain by Husk", "x": 60, "y": 66, "z": 63, "light": 15, "timeOfDay": 5810, "dimension": "minecraft:overworld", "hunger": 17, "underSky": true, "stage": "Interrupted: try elsewhere, toward 40, 62, 64", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 47440, "x": 62, "y": 16, "z": 385, "attempt": 1}, {"tick": 100420, "x": 58, "y": 66, "z": 24, "attempt": 1}, {"tick": 106600, "x": 68, "y": 67, "z": 37, "attempt": 2}, {"tick": 126220, "x": 73, "y": 67, "z": 40, "attempt": 3}, {"tick": 147460, "x": 67, "y": 63, "z": 60, "attempt": 4}, {"tick": 151240, "x": 90, "y": 64, "z": 62, "attempt": 5}, {"tick": 197300, "x": 64, "y": 62, "z": 64, "attempt": 6}, {"tick": 203440, "x": 64, "y": 61, "z": 59, "attempt": 1}, {"tick": 219180, "x": 67, "y": 67, "z": 36, "attempt": 2}, {"tick": 243500, "x": 67, "y": 64, "z": 8, "attempt": 3}, {"tick": 247480, "x": 64, "y": 63, "z": -16, "attempt": 4}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 59343,
+      "chunkLoads": 7959,
+      "chunkMinutes": 69350.4,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 9820, "stone_tools": 11840, "iron_ingot": 101060, "iron_pickaxe": 122660},
+      "deaths": [
+        {"tick": 223365, "cause": "Echo discovered the floor was lava", "x": 22, "y": 38, "z": 171, "light": 2, "timeOfDay": 7527, "dimension": "minecraft:overworld", "hunger": 16, "underSky": false, "stage": "Wood: Get out of the water: to dry ground", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 81120, "x": 265, "y": 58, "z": 69, "attempt": 1}, {"tick": 92140, "x": 244, "y": 58, "z": 174, "attempt": 2}, {"tick": 95840, "x": 244, "y": 58, "z": 67, "attempt": 3}, {"tick": 269280, "x": -25, "y": 80, "z": 90, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 14085,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    }
+  }
+}
