@@ -22,11 +22,12 @@ import net.minecraft.world.World;
  * is somewhere in the End.
  *
  * Technical, STAGED (F-22c135k): in the End, forty off the middle, a flat obsidian floor (x 30 to 50, z -10 to 10, top
- * at Y 80) with the air over it cleared, kept and put back. Every live dragon in the End is removed first (logged: the
+ * at Y 80) with the air over it cleared, kept and put back. The player is put in its place and waits forty ticks in the
+ * End (the fight's one scan for a dragon, which removes one it finds with no exit portal, has then been). Every live dragon in the End is removed first (logged: the
  * fight's own, if any), and one dragon is spawned over the floor's middle, put on its perch (SITTING_SCANNING), with no
- * gravity and no AI. The player holds a stone sword. Each case is asked on one tick through the leg's own decisions
- * ({@link EndFightLeg#strikeForTest}, {@link EndFightLeg#snapshotForTest}), two ticks after the dragon is spawned, so that
- * its parts have their places.
+ * gravity. The player holds a stone sword. Each case is asked on one tick through the leg's own decisions
+ * ({@link EndFightLeg#strikeForTest}, {@link EndFightLeg#snapshotForTest}), five ticks after the dragon is spawned, its head
+ * in its place and the dragon still on its perch.
  * <ul>
  *   <li>(a) UNSEEN: the player shut in an obsidian box (inside 3 by 3 by 3) at z 16, beside the floor; the fight's bar
  *   shown to it at full. Pass: no strike decision (no walk to the perched head, no strike), and the snapshot does not
@@ -68,6 +69,7 @@ public final class NativeDragonSightGameTests implements FabricGameTest {
         EnderDragonEntity[] dragon = new EnderDragonEntity[1];
         float[] percent = {1};
         boolean[] among = {false};
+        int[] waited = {0}, settled = {0};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Watcher"))
@@ -86,6 +88,18 @@ public final class NativeDragonSightGameTests implements FabricGameTest {
                         box(end, feet.add(-2, -1, -2), feet.add(2, 3, 2), Blocks.OBSIDIAN.getDefaultState());
                         box(end, feet.add(-1, 0, -1), feet.add(1, 2, 1), Blocks.AIR.getDefaultState());
                     }
+                    var player = f.player();
+                    player.getInventory().setStack(0, new ItemStack(Items.STONE_SWORD));
+                    home[0] = player.getPos();
+                    player.teleport(end, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 180, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().getWorld().getRegistryKey() == World.END, "In the End"))
+                // The fight's first look at its world (vanilla's scan for a dragon, once, when a player is first in the End) removes
+                // a dragon it finds with no exit portal: forty ticks in the End before one is staged, so the scan has been.
+                .createAndAdd(() -> context.assertTrue(++settled[0] >= 40, "Forty ticks in the End before the dragon"))
+                .createAndAdd(() -> {
+                    var end = f.player().getServerWorld();
                     // STAGED: every live dragon in the End removed, the fight's own included, before one is set on a perch.
                     int removed = 0;
                     for (var other : List.copyOf(end.getAliveEnderDragons())) {
@@ -96,20 +110,19 @@ public final class NativeDragonSightGameTests implements FabricGameTest {
                     context.assertTrue(made != null, "A dragon");
                     made.refreshPositionAndAngles(MIDDLE.getX() + 0.5, MIDDLE.getY(), MIDDLE.getZ() + 0.5, 180, 0);
                     made.setNoGravity(true);
-                    made.setAiDisabled(true);
                     made.getPhaseManager().setPhase(PhaseType.SITTING_SCANNING);
                     end.spawnEntity(made);
                     dragon[0] = made;
-                    var player = f.player();
-                    player.getInventory().setStack(0, new ItemStack(Items.STONE_SWORD));
-                    home[0] = player.getPos();
-                    player.teleport(end, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 180, 0);
-                    player.setVelocity(Vec3d.ZERO);
                     KindredMod.LOGGER.info("Dragon sight fixture {}: {} live dragons removed, one staged on its perch at {}", name, removed,
                             MIDDLE.toShortString());
                 })
-                .createAndAdd(() -> context.assertTrue(f.player().getWorld().getRegistryKey() == World.END, "In the End"))
-                .createAndAdd(() -> context.assertTrue(dragon[0].isAlive() && NativeDragonAction.perched(dragon[0]), "The staged dragon on its perch"))
+                // Its parts take their places on its own ticks: five of them before it is asked (the steps above run on one tick).
+                .createAndAdd(() -> context.assertTrue(++waited[0] >= 5, "Five ticks for the dragon's parts"))
+                .createAndAdd(() -> {
+                    var head = NativeDragonAction.part(dragon[0], "head");
+                    context.assertTrue(head != null && head.getPos().squaredDistanceTo(dragon[0].getPos()) > 1, "The staged dragon's head in its place");
+                    context.assertTrue(dragon[0].isAlive() && NativeDragonAction.perched(dragon[0]), "The staged dragon on its perch");
+                })
                 .createAndAdd(() -> {
                     var player = f.player();
                     var body = f.runtime.nativeBodyForTest(f.id);
