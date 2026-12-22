@@ -778,3 +778,26 @@ before it is laid open would be hidden-world knowledge. So the targeted check ru
   of a marker.
 - **On a pass,** the run 1 creeper death is read as cleared by measurement, and the row goes back to the lead for its close.
   **On a fail,** F-25c4di1h goes back to the lead.
+
+**Results** (branch `4e50356b`, main `e15023a3`, alternating; actual counts):
+
+| | Creeper | Zombie | Skeleton | Lived | Scene failures |
+|---|---|---|---|---|---|
+| Branch | 1 (run 10) | 6 (runs 1, 3, 4, 6, 7, 8) | 0 | 3 (runs 2, 5, 9) | 7 of 10 |
+| Main | 0 | 7 | 3 (runs 3, 4, 9) | 0 | 10 of 10 |
+
+One-sided Fisher, branch worse: creeper deaths p = 0.50, scene failures p = 1.0. **Not worse on either, so the bar is met.**
+
+**Where the change acted** (branch runs):
+- Every run has "no pit, as before" lines (a zombie at 3.2 to 12.5, a skeleton at 4.7 to 10.7 against its 14.6).
+- Pits were begun in 7 of 10 runs (1, 2, 3, 5, 8, 9, 10). All 7 were given up, 0 were capped, and 0 deaths came in a pit:
+  - 5 were given up out of its column, after 4 to 124 ticks;
+  - 2 were given up at once, on the first dig refused "out of sight": the line meets a fern. That is F-25c4di1i's live cause, closed not shipped.
+- No dig was refused for "the block the player stands on". This run has no gap under the scene's layer in its way.
+
+**Deaths within 200 ticks of a marker:** three zombie deaths:
+- run 1: 153 ticks after a give-up;
+- run 3: 86 ticks after;
+- run 8: 152 ticks after.
+
+All three are zombie deaths, and zombie is under its cap in the gate (34, 34, 35 against 42). Run 10's creeper death came 310 ticks after its marker. The run 1 gate's creeper death is not reproduced in this scene alone: main 0, branch 1, and that one outside the window. Read as cleared by measurement. **The row goes back to the lead for its close.**
