@@ -692,7 +692,7 @@ class ActivityCapTest(unittest.TestCase):
 
 
 class ProbeTest(unittest.TestCase):
-    """E-40c13: the Actions probe's inputs refused before a runner is taken, and a seed cut short never scored."""
+    """E-40p: the Actions probe's inputs refused before a runner is taken, and a seed cut short never scored."""
     LINE = ("starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; "
             "lessons=on; atlas=on; rescue=on; advice=on")
 

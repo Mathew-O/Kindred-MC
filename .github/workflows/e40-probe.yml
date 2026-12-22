@@ -1,4 +1,4 @@
-# An evaluation batch (tools/eval/run.py) on GitHub's runners, one seed a job, started by hand for one ref (E-40c13):
+# An evaluation batch (tools/eval/run.py) on GitHub's runners, one seed a job, started by hand for one ref (E-40p):
 #   1. plan: the ref named once as a full sha, the inputs checked, and the batch's one jar built (or taken from an earlier
 #      batch, jar_run): every seed runs the same bytes, so a world one batch kept can be started again by another;
 #   2. probe: each seed alone on its own runner, the scenario line as given, never shortened to fit: a seed that did not
@@ -33,6 +33,11 @@ on:
         description: Ticks in place of the line's own (empty keeps the line as it is)
         required: false
         default: ''
+      at_once:
+        description: Seeds running at once, so a batch leaves runners for everything else
+        type: choice
+        options: ['5', '1', '2', '3', '10', '20']
+        default: '5'
       jar_run:
         description: The run ID of an earlier batch whose jar to use, built from the same commit (empty builds it)
         required: false
@@ -134,6 +139,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.at_once) }}
       matrix:
         seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
     env:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Actions probe's plan and checks (E-40c13, .github/workflows/e40-probe.yml): its inputs refused before any runner is
+"""The Actions probe's plan and checks (E-40p, .github/workflows/e40-probe.yml): its inputs refused before any runner is
 taken, and a seed that did not run its whole scenario failed rather than scored short.
 
 Python 3 standard library only. Usage:

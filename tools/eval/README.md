@@ -190,7 +190,7 @@ Each run keeps its server's rescue recipes beside its result (`rescue-recipes.js
 `--recipes <file>` starts every world with one file: the way to measure a second run with the recipes carried over.
 `tools/eval/seeds-20.txt` is F-29e's twenty seeds.
 
-## On GitHub's runners (E-40c13)
+## On GitHub's runners (E-40p)
 
 `.github/workflows/e40-probe.yml` ("E-40 probe", started by hand) runs a batch with one seed a job: the ref, the batch's
 name, the seeds, the scenario line (its default is e40c10's and e40c11's), its ticks and whether to keep the worlds. Each seed's folder is an
