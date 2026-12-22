@@ -23,12 +23,14 @@ import net.minecraft.world.World;
  * before it sets out (as {@link NativeFortressWalkGameTests} builds its own). East of it a fortress bridge of nether
  * bricks begins at x {@value #WEST}: a deck five wide with a parapet one high, longer than 24, a spawner on it some 38
  * from its first brick. The spawner is empty (it brings no mob), so the case is about the search and nothing else; day,
- * no mobs. Two cases: Straight, the spawner down the one deck; Bend, the deck turning south at its end behind a wall,
- * the spawner on the second arm and out of sight from the first.
+ * no mobs. Three cases: Straight, the spawner down the one deck; Bend, the deck turning south at its end behind a wall,
+ * the spawner on the second arm and out of sight from the first; Under, Bend's bridge with the player set on the ground
+ * beside it, two below the deck, as most who come to a fortress will be (F-25c6n8, the lead's word).
  *
  * Criteria, fixed before any counted run: within {@value #REACH} ticks of being set on the stand it stands within
  * {@value #NEAR} of the spawner, and of the {@value #HOLD} ticks after it first does, it is within {@value #NEAR} of the
- * spawner for at least {@value #HELD}. A run whose plan never reaches "Blaze rods", or that dies, fails as not tested.
+ * spawner for at least {@value #HELD}. In Under, only at the deck's height or over it: the ground beside the spawner is not by it.
+ * A run whose plan never reaches "Blaze rods", or that dies, fails as not tested.
  */
 public final class NativeFortressLeashGameTests implements FabricGameTest {
     /** The bridge's first brick, east of the stand. */
@@ -37,15 +39,19 @@ public final class NativeFortressLeashGameTests implements FabricGameTest {
     static final int REACH = 1200, NEAR = 8, HOLD = 300, HELD = 250;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fortressLeashStraight", tickLimit = 4400)
-    public void theSpawnerDownALongBridgeIsFoundAndHeld(TestContext context) { run(context, "Longbridge", false); }
+    public void theSpawnerDownALongBridgeIsFoundAndHeld(TestContext context) { run(context, "Longbridge", false, null); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fortressLeashBend", tickLimit = 4400)
-    public void theSpawnerRoundTheBridgesBendIsFoundAndHeld(TestContext context) { run(context, "Bentbridge", true); }
+    public void theSpawnerRoundTheBridgesBendIsFoundAndHeld(TestContext context) { run(context, "Bentbridge", true, null); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fortressLeashUnder", tickLimit = 4400)
+    public void fromTheGroundBesideTheBridgeItGetsUpAndFindsTheSpawner(TestContext context) { run(context, "Underbridge", true, new BlockPos(12, -2, 6)); }
 
     /** The spawner, from the stand. */
     static BlockPos spawner(boolean bend) { return bend ? new BlockPos(32, 0, 22) : new BlockPos(41, 0, 0); }
 
-    private static void run(TestContext context, String name, boolean bend) {
+    /** {@code low}: where it is set, from the stand, off the stand and below the deck; null for the stand itself. */
+    private static void run(TestContext context, String name, boolean bend, BlockPos low) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] p = new BlockPos[1];
         int[] ticks = {0}, arrived = {-1}, by = {0}, turnedBack = {0};
@@ -82,7 +88,8 @@ public final class NativeFortressLeashGameTests implements FabricGameTest {
                     context.assertTrue(player.getBlockPos().isWithinDistance(p[0], 4), "Came out in the stand: at " + player.getBlockPos() + ", the stand at " + p[0]);
                     stand(nether, p[0], bend, true);
                     nether.getEntitiesByClass(MobEntity.class, new Box(p[0]).expand(60, 16, 60), e -> true).forEach(MobEntity::discard);
-                    player.refreshPositionAndAngles(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5, -90, 0);
+                    BlockPos set = low == null ? p[0] : p[0].add(low);
+                    player.refreshPositionAndAngles(set.getX() + 0.5, set.getY(), set.getZ() + 0.5, -90, 0);
                     player.fallDistance = 0;
                     BlockPos spawner = p[0].add(spawner(bend)), first = p[0].add(WEST, -1, 0);
                     context.runAtEveryTick(() -> {
@@ -98,7 +105,7 @@ public final class NativeFortressLeashGameTests implements FabricGameTest {
                             steps.append(ticks[0]).append(" @").append(pl.getBlockPos().subtract(p[0]).toShortString()).append(": ").append(progress).append("; ");
                         }
                         farthest[0] = Math.max(farthest[0], Math.sqrt(first.getSquaredDistance(pl.getBlockPos())));
-                        boolean near = pl.getBlockPos().isWithinDistance(spawner, NEAR);
+                        boolean near = pl.getBlockPos().isWithinDistance(spawner, NEAR) && (low == null || pl.getY() >= p[0].getY());
                         if (arrived[0] < 0 && near) arrived[0] = ticks[0];
                         else if (arrived[0] >= 0 && near) by[0]++;
                     });
