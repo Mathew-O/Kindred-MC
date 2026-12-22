@@ -147,6 +147,60 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * Ironbound (F-25c6k3l): 505 Sol's case, its iron sword asked for in Prepare with two ingots and no stick or table ("not
+     * walking to its table for iron_sword: not the makings", 186 times). Prepare holds it for the trip's food (3 bread of
+     * the 12 the Nether trip wants, no animal on the slab), so its own step, "An iron sword for blazes and endermen" ({@code
+     * prepare()}: two ingots, sword tier under 3), is asked pass after pass. STAGED beyond the scene: two stone pickaxes, a
+     * stone sword, two iron ingots, 64 cobblestone and 3 bread; no plank, stick, log or table. Asked of it: by the limit, an
+     * iron sword of its own make, its two ingots spent on it (none given). The limit, from the design: a log by hand with
+     * its walk, about 150; planks, sticks, the table and its placing, about 100; the sword, about 20; a pass's latency over
+     * some 20 tasks, about 200. Some 500 in all; 2,000 leaves several times that.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "prepareMakingsIronbound", tickLimit = 2000)
+    public void heldInPrepareWithTwoIngotsItMakesTheIronSwordsStickAndTable(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2000);
+        BlockPos[] origin = new BlockPos[1];
+        int[] ticks = new int[1];
+        StringBuilder trace = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Ironbound"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    scene(context, f, origin);
+                    var inventory = f.player().getInventory();
+                    inventory.clear();
+                    inventory.setStack(0, new ItemStack(Items.STONE_SWORD));
+                    inventory.setStack(1, new ItemStack(Items.STONE_PICKAXE));
+                    inventory.setStack(2, new ItemStack(Items.STONE_PICKAXE));
+                    inventory.setStack(3, new ItemStack(Items.IRON_INGOT, 2));
+                    inventory.setStack(4, new ItemStack(Items.COBBLESTONE, 64));
+                    inventory.setStack(5, new ItemStack(Items.BREAD, 3));
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
+                .createAndAdd(() -> context.assertTrue(swordTier(f.player()) == 2 && f.player().getInventory().count(Items.IRON_INGOT) == 2, "A stone sword and two ingots to begin with"))
+                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    context.assertTrue(player != null, "Its body still there: " + trace);
+                    String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    if (ticks[0]++ % 200 == 0) {
+                        trace.append(ticks[0] - 1).append(": ").append(player.getBlockPos().subtract(origin[0]).toShortString()).append(' ')
+                                .append(progress).append(" [sword ").append(swordTier(player)).append(", ingots ")
+                                .append(player.getInventory().count(Items.IRON_INGOT)).append("]; ");
+                    }
+                    context.assertTrue(player.getInventory().count(Items.IRON_SWORD) >= 1 && player.getInventory().count(Items.IRON_INGOT) == 0,
+                            "An iron sword of its own make from its two ingots: swords " + player.getInventory().count(Items.IRON_SWORD) + ", ingots "
+                                    + player.getInventory().count(Items.IRON_INGOT) + " - " + progress + "; trace " + trace);
+                })
+                .createAndAdd(() -> f.runtime.stop())
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     /** Pickaxes that mine stone, as the trip counts them ({@code PortalRunCampaign}'s snapshot: tier 2 and up). */
     static int pickaxes(ServerPlayerEntity player) {
         int n = 0;
