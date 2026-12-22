@@ -74,6 +74,26 @@ Restaged with no other change to the criteria:
 
 With `NativeBackOffFlipGameTests` run first in the same server, main fails ("Fight spider", the spider 5.5 off) and the branch passes ("Take cover from spider"), 1 of 1 each.
 
+## The change
+
+- `UnarmedHold` (new; pure): `applies(held, armed, mobInReach)`, and each step's label given at most once per hold.
+- `PortalRunCampaign`:
+  - The goal's hole-up is allowed under the hold when unarmed with nothing in reach, each step once.
+  - In `defend`, while held, unarmed and with nothing in reach, it tries in order: cover from a shooter, a back-off, cover from the nearest hunter whose line a block can still close (`coverFromAnyHunter`), a pinched hold. Each step is given once per hold, with an "F-25c4ee: … first" line. With all spent it fights ("F-25c4ee: … every way spent, it fights", once per hold), and the unarmed keep-away is not asked twice.
+  - Armed, or with a mob in reach, both paths are as before (`UnarmedHoldTest`).
+- **Cover from any hunter:** in a restaged run with the player displaced a cell, the nearest hunter was the skeleton behind its wall, its line already closed, so cover from the nearest gave nothing and the spider was never covered from (one local run, branch). The unarmed-held path now covers from the nearest hunter whose line is open. `coverFromHunters` is unchanged elsewhere.
+
 ## Runs
 
-(Counted runs follow this commit.)
+GitHub runners, throwaway run 51081312121 (branch `claude/movement-1222-unarmedheld-reps`, never merged). Both classes ran in one server per run, `NativeBackOffFlipGameTests` first:
+- **Main side:** `0f7c6362` (main `94524236`, the criteria and the restaged fixture, no change).
+- **Branch:** `73379505`.
+
+| | Main ×10 | Branch ×20 |
+|---|---|---|
+| `NativeUnarmedHeldGameTests` | fails 10 of 10, first step "Fight spider" at 5.5 off | passes 20 of 20, first step "Take cover from spider" |
+| `NativeBackOffFlipGameTests` (guard, 11 tests) | passes 10 of 10, every test | passes 20 of 20, every test |
+
+Bars: main at least 7 of 10 failing, met (10); the branch at least 19 of 20, met (20); the guard on main at least 9 of 10, met (10), and on the branch at least 19 of 20, met (20). `UnarmedHoldTest` passes.
+
+Gate and live check: pending (one corpus gate on the PR head; the live check in e40c13).
