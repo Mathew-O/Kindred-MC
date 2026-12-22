@@ -17,6 +17,7 @@
   "nativefactionundergroundgametests.downatunnelitasksnofactionwalkintotherockandatthesurfaceitdoes",
   "nativefireedgegametests.besideafirethatdoesnottouchititgoeson",
   "nativefireedgegametests.intheedgeofafireitstepsoutofit",
+  "nativefireedgegametests.intheedgeofafirewithnowheretostepitputsitout",
   "nativehazardedgegametests.acornerscellbetweentwowallsisneversteppedtothroughthegap",
   "nativehazardedgegametests.onablockscorneroverthelavaitgetsofftheedgeratherthanfreeze",
   "nativehazardedgegametests.withasidescelltosteptothesidesretreatisstilltheonetaken",
