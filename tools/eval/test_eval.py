@@ -669,18 +669,22 @@ from pathlib import Path
 spec = importlib.util.spec_from_file_location('run', sys.argv[3])
 run = importlib.util.module_from_spec(spec); spec.loader.exec_module(run)
 how, root = sys.argv[1], Path(sys.argv[2])
-# A server that plays, prints its lines, and saves (or hangs) when it is told to stop.
+# A server that plays, prints its lines, and saves (or hangs) when it is told to stop. As the real one does, it says so
+# only when told on its console: SIGTERM ends its log first, so a world it saved then cannot be known to be whole.
 code = '''
-import signal, sys, time
+import os, signal, sys, threading, time
 how = sys.argv[1]
-def stop(*_):
+def stop():
+    if sys.stdin.readline() != "stop\\n" or how == "deaf":
+        return
     print("Saving worlds", flush=True)
     if how == "hang":
         time.sleep(600)
     open("world/saved-at-stop", "w").write("yes")
     print("All dimensions are saved", flush=True)
-    sys.exit(143)
-signal.signal(signal.SIGTERM, stop)
+    os._exit(0)
+signal.signal(signal.SIGTERM, lambda *_: os._exit(143))
+threading.Thread(target=stop, daemon=True).start()
 print("[10:00:00] [Server thread/INFO]: Sol goal at 1 2 3: looking", flush=True)
 time.sleep(2)
 if how != "never":
@@ -689,7 +693,7 @@ if how != "never":
 print("Saving worlds"); print("All dimensions are saved", flush=True)
 '''
 real = subprocess.Popen
-run.subprocess.Popen = lambda command, **kw: (real([sys.executable, '-c', code, how], cwd=kw['cwd'], stdout=kw['stdout'], stderr=kw['stderr'])
+run.subprocess.Popen = lambda command, **kw: (real([sys.executable, '-c', code, how], cwd=kw['cwd'], stdin=kw['stdin'], stdout=kw['stdout'], stderr=kw['stderr'])
                                               if 'cwd' in kw else real(command, **kw))
 run.pinned = lambda: ('m', 'l', 'f')
 run.launcher = lambda cache, minecraft, loader: root / 'launcher.jar'
@@ -703,7 +707,7 @@ def prepare(folder, seed, *rest):
         (folder / 'world' / 'entities' / 'r.0.0.mca').write_bytes(b'mobs')
         (folder / 'world' / 'session.lock').write_bytes(b'')
 run.prepare = prepare
-run.STALL, run.STALL_KILL = 2, 5
+run.STALL, run.STALL_KILL, run.STOP_WAIT = 2, 5, 3
 run.dump_stall = lambda folder, process: None
 if not (root / 'stub.jar').exists():
     (root / 'stub.jar').write_bytes(b'jar')
@@ -738,11 +742,12 @@ class StageBatchTest(unittest.TestCase):
             self.assertIsNone(watch.look(), 'each byte read once')
 
     def test_02_what_counts_as_saved(self):
-        self.assertTrue(run.saved_cleanly('Saving worlds\nAll dimensions are saved\n', False, 143))
-        self.assertFalse(run.saved_cleanly('Saving worlds\nAll dimensions are saved\n', True, 143), 'a hung stop, saved in the end')
+        self.assertTrue(run.saved_cleanly('Saving worlds\nAll dimensions are saved\n', False, 0))
+        self.assertFalse(run.saved_cleanly('Saving worlds\nAll dimensions are saved\n', False, 143), 'ended by a signal')
+        self.assertFalse(run.saved_cleanly('Saving worlds\nAll dimensions are saved\n', True, 0), 'a hung stop, saved in the end')
         self.assertFalse(run.saved_cleanly('Saving worlds\nAll dimensions are saved\n', False, -9), 'killed')
-        self.assertFalse(run.saved_cleanly('Saving worlds\n', False, 143))
-        self.assertFalse(run.saved_cleanly('All dimensions are saved\nSaving worlds\n', False, 143), 'saved before, not at the stop')
+        self.assertFalse(run.saved_cleanly('Saving worlds\n', False, 0))
+        self.assertFalse(run.saved_cleanly('All dimensions are saved\nSaving worlds\n', False, 0), 'saved before, not at the stop')
 
     def test_03_stopped_on_its_line_the_whole_world_is_kept_and_started_from(self):
         with tempfile.TemporaryDirectory() as root:
@@ -769,7 +774,8 @@ class StageBatchTest(unittest.TestCase):
             self.assertEqual(info['sha256'], run.digest(kept / 'world'), 'the kept world is not touched by its runs')
 
     def test_04_a_hung_stop_or_a_line_never_reached_keeps_no_world(self):
-        for how, said, outcome in (('hang', 'its world thrown away', 'stop hung or not saved'), ('never', 'never reached its line', 'not reached')):
+        for how, said, outcome in (('hang', 'its world thrown away', 'stop hung or not saved'),
+                                   ('deaf', 'did not take its stop', 'stop hung or not saved'), ('never', 'never reached its line', 'not reached')):
             with tempfile.TemporaryDirectory() as root:
                 code, out = self.make(root, how)
                 self.assertIn(said, out)

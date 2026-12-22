@@ -416,8 +416,18 @@ def digest(folder):
 
 def saved_cleanly(console_text, hung, exit_code):
     """Whether a server's stop saved its world: it reached both lines, never stood at the first long enough to be dumped,
-    and ended by itself (a killed server may not have closed its database)."""
-    return not hung and exit_code != -signal.SIGKILL and SAVING in console_text and SAVED in console_text.split(SAVING, 1)[1]
+    and ended by itself (one ended by a signal may not have closed its database)."""
+    return not hung and exit_code == 0 and SAVING in console_text and SAVED in console_text.split(SAVING, 1)[1]
+
+
+def tell_to_stop(process):
+    """The server's own `stop`, the one command ever typed into its console (open only for --stop-on). Not SIGTERM: that
+    ends the server's log before its save, so whether the world was saved whole could not be read."""
+    try:
+        process.stdin.write(b"stop\n")
+        process.stdin.close()
+    except OSError:
+        pass  # it has just ended by itself: its console and exit code say how
 
 
 def keep_stage(folder, seed, jar_sha, line, seconds, scenario):
@@ -593,7 +603,7 @@ def main():
 
 def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
     """Starts the seeds' servers, parallel at a time, and finishes each as it ends; `running` holds those not ended."""
-    stalls, watches, reached, told = {}, {}, {}, set()
+    stalls, watches, reached, told, asked = {}, {}, {}, set(), {}
     while pending or running:
         while pending and len(running) < args.parallel:
             seed = pending.pop(0)
@@ -604,7 +614,7 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
                 start_from(folder, stage)
             console = open(folder / "console.txt", "w", encoding="utf-8")
             process = subprocess.Popen(["java", "-Xmx" + args.memory, "-jar", str(start), "nogui"], cwd=folder, env=environment(args.scenario),
-                                       stdin=subprocess.DEVNULL, stdout=console, stderr=subprocess.STDOUT)
+                                       stdin=subprocess.PIPE if args.stop_on else subprocess.DEVNULL, stdout=console, stderr=subprocess.STDOUT)
             running.append((seed, folder, process, console, time.time()))
             stalls[seed] = [None, False, None]
             if args.stop_on:
@@ -622,6 +632,11 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
                 if seed in reached and seed not in told and time.time() - started >= reached[seed][1] + args.stop_wait:
                     told.add(seed)
                     print("seed %s: stopped %.0f s after its line" % (seed, time.time() - started - reached[seed][1]), flush=True)
+                    tell_to_stop(process)
+                    asked[seed] = time.time()
+                if seed in asked and time.time() - asked[seed] >= STOP_WAIT and SAVING not in tail(folder / "console.txt"):
+                    print("seed %s: did not take its stop in %d s; sent SIGTERM" % (seed, STOP_WAIT), flush=True)
+                    asked.pop(seed)
                     process.terminate()
                 action, stalls[seed][0] = stall_action(tail(folder / "console.txt"), stalls[seed][0], time.time())
                 if action in ("dump", "kill") and not stalls[seed][1]:
