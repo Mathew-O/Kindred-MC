@@ -879,6 +879,60 @@ final class PortalRunCampaign {
                         .map(task -> Map.entry(step, task)));
     }
 
+    /** Its clock and its reach for arming itself first after a death (F-25c6k11). */
+    private final ArmFirst armFirst = new ArmFirst();
+    private long armSaidAt = Long.MIN_VALUE / 2;
+    private String armSaid = "";
+    /** How far its own dropped weapon may lie to be the first step toward one (F-25c6k11). */
+    private static final int DROPPED_WEAPON = 24;
+
+    /** A sword or an axe of stone or better held, as {@code StrongholdRunPlanner.armed} has it (F-25c6j6). */
+    static boolean holdsWeapon(ServerPlayerEntity player) {
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) if (weapon(inventory.getStack(slot))) return true;
+        return false;
+    }
+
+    private static boolean weapon(ItemStack stack) {
+        return (stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)) && tier(stack.getItem()) >= 2;
+    }
+
+    /**
+     * The next step toward a weapon with none held after a death (F-25c6k11): game in sight first when hungry, its own dropped
+     * weapon when it lies close and unwatched, else the run's own chain to a stone sword. A tree farther from where it woke
+     * than {@link ArmFirst} allows gives nothing, and its plan goes on.
+     */
+    private Optional<Task> armStep(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
+        var player = body.entity();
+        if (player.getHungerManager().getFoodLevel() <= 14) {
+            Optional<Task> game = hunt(body).filter(task -> !task.label().contains("last saw") && !task.label().contains("where it saw"));
+            if (game.isPresent() && setAside.getOrDefault(game.get(), Long.MIN_VALUE) <= tick) return armSaid(player, game.get());
+        }
+        if (dropSite != null && tick <= dropSiteUntil && player.getBlockPos().getSquaredDistance(dropSite) <= DROPPED_WEAPON * DROPPED_WEAPON
+                && player.getServerWorld().isChunkLoaded(dropSite)
+                && !player.getServerWorld().getEntitiesByClass(ItemEntity.class, new Box(dropSite).expand(8), drop -> drop.isAlive() && weapon(drop.getStack())).isEmpty()) {
+            Optional<Task> back = recoverDrops(player, tick);
+            if (back.isPresent() && !distracted(player, "pickup")) return armSaid(player, back.get());
+        }
+        Optional<Task> task = makingsFor(body, policy, "stone_sword").map(Map.Entry::getValue);
+        if (task.isEmpty() || setAside.getOrDefault(task.get(), Long.MIN_VALUE) > tick) return Optional.empty();
+        BlockPos to = position(task.get().args());
+        boolean look = task.get().label().startsWith("Explore ") || task.get().label().startsWith("Cut through ");
+        if (to != null && !armFirst.near(to.getX(), to.getZ(), look)) return Optional.empty();
+        return armSaid(player, task.get());
+    }
+
+    /** The step said when it changes, at most once a second. */
+    private Optional<Task> armSaid(ServerPlayerEntity player, Task task) {
+        if (!task.label().equals(armSaid) && lastTick - armSaidAt >= 20) {
+            armSaid = task.label();
+            armSaidAt = lastTick;
+            KindredMod.LOGGER.info("{} has no weapon after its death: one first, {} of {} ticks of daylight spent: {} (F-25c6k11)",
+                    player.getName().getString(), armFirst.spent(), ArmFirst.BOUND_TICKS, task.label());
+        }
+        return Optional.of(task);
+    }
+
     /** Bounded perception each tick; cheap enough to run while other work proceeds. */
     void observe(ServerPlayerEntity player) {
         if (forgetsAs == null) {
@@ -3567,6 +3621,14 @@ final class PortalRunCampaign {
         var here = player.getServerWorld();
         boolean night = night(here);
         if (!night) nightShelterAt = null;
+        // After a death with no weapon: whether arming comes first now, its clock on daylight in the Overworld (F-25c6k11).
+        boolean bare = !holdsWeapon(player);
+        ArmFirst.Verdict arming = armFirst.pass(tick, deathCount, !bare, !night && here.getRegistryKey() == net.minecraft.world.World.OVERWORLD,
+                player.getBlockX(), player.getBlockZ());
+        if (arming == ArmFirst.Verdict.WITHOUT) {
+            KindredMod.LOGGER.info("{}: no weapon in {} ticks of daylight since it woke; goes on without a weapon (F-25c6k11)",
+                    player.getName().getString(), ArmFirst.BOUND_TICKS);
+        }
         // Woken at night just after a death, its kit lying near and nothing hostile about: back for the kit first, then
         // the night's shelter. The shelter was decided before the walk back, and a night outlasts a drop: in E-40 iteration
         // 24 (#384) 8675309 Sol died at night and, woken, dug in at once (F-25c4di1f1).
@@ -3634,6 +3696,15 @@ final class PortalRunCampaign {
             }
             progress = stageLabel(stage) + ": wait for daylight before going up for logs - " + steps.getLast().why();
             return Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Wait for daylight"));
+        }
+        // No weapon after a death: one before every other errand (F-25c6k11), in every stage. Not before the night's shelter
+        // or the climb and hunt for food when hurt and unfed, above.
+        if (arming == ArmFirst.Verdict.FIRST) {
+            Optional<Task> arm = armStep(body, policy, tick);
+            if (arm.isPresent()) {
+                progress = stageLabel(stage) + ": a weapon first - " + arm.get().label();
+                return arm;
+            }
         }
         Optional<Task> recover = recoverDrops(player, tick);
         if (recover.isPresent() && distracted(player, "pickup")) {
