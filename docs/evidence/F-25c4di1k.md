@@ -1,0 +1,63 @@
+# F-25c4di1k — A cover on the line to its bed's room is cleared first, not refused every tick
+
+Date: 2026-12-22
+Agent / branch: Claude, LOOPS / `claude/bed-cover-1222`, stacked on F-25c4di1h's #750 (`ec1ab212`), at the lead's word
+Build: the criteria are committed first, before any run
+Design parent: F-25c4di1 (its bed's room: F-25c4di1c, F-25c4di1d, F-25c4di1g)
+Status: in progress: criteria committed; no runs yet.
+
+## Found
+
+In F-25c4di1i's census of break refusals in the e40c10 and p11 consoles (e40c10 at `d21e944c`, ten seeds; p11 at
+`308c4aea`, three), 1,226 of the 1,234 "native_break refused" lines come from one loop. It is p11, seed 303, Echo, about
+00:00:15 to 00:00:33 console time:
+
+> Echo native_break refused: Break target is out of reach or not visible: out of sight from -27, -53, 99: the line to its
+> middle meets Block{minecraft:sculk_vein}[…east=true…] at -27, -52, 99 [Room for its bed at -26, -52, 99]
+
+Sealed in for the night, it dug its bed's room east of its feet. The room's upper cell was behind a sculk vein in its own
+head cell, on that cell's face, and "Room for its bed" was refused about once a tick for about 1,090 ticks. The server ran
+about 61 ticks a second there: tick 60,000 at 23:56:39 and tick 72,000 at 23:59:57. The loop ended when inventory work
+took over. No bed went down.
+
+**The watchdog:** no stuck spell opened, because the loop was shorter than STUCK_TICKS (3,600). "Room for its bed" is
+not a passive step, so a longer loop would be counted. A refusal loop is a waste of the player's time, not a hidden
+spell, so no separate row is needed for it.
+
+## The definition (stated before any run)
+
+In vanilla a vein, lichen, vine or fern in front of a block is hit first and broken first. So: when a dig of its bed's
+room is out of sight and the first block on the line from its eyes to the cell's middle is a cover a bare hand clears at
+once, it clears that cover first, then digs the cell. The cover check reuses F-25c4bz's `clearableNow`: replaceable, no
+fluid, hardness at most 0.2, in reach and in sight, its break allowed. The clear is by bare hand and keeps nothing.
+
+It is not a looser sight check: the cell itself is still dug only when it is in sight. Otherwise nothing changes: a block
+on the line that is not such a cover leaves the refusal as it is.
+
+## The fixture: `NativeBedRoomCoverGameTests` (new, STAGED)
+
+The torch test's pocket in `NativeBedPocketGameTests` (F-22c127): rock round it with no sky, its feet in a cell one wide
+and two high, sealed, obsidian north, the bed's room dug east. Its bed, torches and stone tools are in its hotbar, there is
+no home bed, the night is held and the portal goal is under way. One change: a cover in its head cell, on the east face
+(the face of the room's upper cell, as 303 Echo's was). Two tests:
+1. a sculk vein (`east=true`);
+2. glow lichen (`east=true`).
+
+**Staging check (latched):** the cover is in place at the start, and a "Room for its bed" step is given within the
+watch. Otherwise the run fails "STAGING" and counts neither way.
+
+**Pass:** its bed is down in its room within 600 ticks of night (the torch test's watch), alive.
+
+**Fail:** no bed down by then.
+
+**The numbers, stated before any run:**
+- Main with F-25c4di1h (`ec1ab212`, plus the fixture only) ×10: each test must fail at least 7 of 10.
+- The branch ×20: each test at least 19 of 20.
+- **Co-measures:** NativeBedPocket, NativeBedRetry, NativeBedTakeUp, NativeWakeAtBed, NativeShelterSeal, NativeSnowSite,
+  NativeNightShelter and NativePlaceGap, one run; all required tests pass.
+- **Then one gate,** read on the death bar and the scene rule. Its marker: "F-25c4di1k: clears the <block> on the line to its
+  bed's room at …".
+
+## Results
+
+None yet.
