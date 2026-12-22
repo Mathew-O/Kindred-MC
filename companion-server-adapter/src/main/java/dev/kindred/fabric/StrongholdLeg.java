@@ -399,8 +399,9 @@ final class StrongholdLeg {
      */
     private Optional<PortalRunCampaign.Task> craftStep(NativePlayerBody body, String item) {
         long now = body.entity().getServerWorld().getTime();
+        // Not cleared here: the leg is asked twice in a tick and the first answer can be dropped (on 77681695 q3's path set
+        // every Maker table down). It ends with its window, or with no table carried.
         if (item.equals(tableMadeFor) && now <= tableMadeUntil && body.entity().getInventory().count(Items.CRAFTING_TABLE) > 0) {
-            tableMadeFor = null;
             Optional<PortalRunCampaign.Task> set = campaign.craftAtTable(body, item);
             if (set.isPresent()) return set;
         }
