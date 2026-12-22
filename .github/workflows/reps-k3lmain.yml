@@ -1,9 +1,9 @@
-# Throwaway (STRONGHOLD, F-25c6k3j): NativePrepareMakingsGameTests alone, x10 on main 7c273078 with the two
-# fixtures (2d891437, criteria committed first). Runs on a push to this branch only; the branch is never merged.
-name: k3j main
+# Throwaway (STRONGHOLD, F-25c6k3l): NativePrepareMakingsGameTests alone, x10 on main with F-25c6k3j
+# (#747 be03ec3c) and the Ironbound fixture (4f0bf3c0, criteria committed first). Runs on a push to this branch only; the branch is never merged.
+name: k3l main
 on:
   push:
-    branches: [claude/f25c6k3j-repsmain-1222]
+    branches: [claude/f25c6k3l-repsmain-1222]
 permissions:
   contents: read
 jobs:
@@ -14,8 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, half: 1, ref: 2d8914379f3f83b4ef387d9e431a4eead0c74e51}
-          - {side: main, half: 2, ref: 2d8914379f3f83b4ef387d9e431a4eead0c74e51}
+          - {side: main, half: 1, ref: 4f0bf3c0a67bf1553ca1cf7bb0aed9ef6984d6eb}
+          - {side: main, half: 2, ref: 4f0bf3c0a67bf1553ca1cf7bb0aed9ef6984d6eb}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,6 +53,7 @@ jobs:
             cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
             if grep -aq "All [0-9]* required tests passed" out/run-$i.log; then r=pass
             elif grep -aq "required tests failed" out/run-$i.log; then r="fail: $(grep -a -A5 'required tests failed' out/run-$i.log | grep -a -o '   - [a-z.]*' | tr -d ' -' | paste -sd,)"; else r=none; fi
+            echo "${{ matrix.side }} ${{ matrix.half }} run $i ironbound: $(python3 /tmp/one.py out/run-$i.xml heldinpreparewithtwoingots)" | tee -a out/summary.txt
             echo "${{ matrix.side }} ${{ matrix.half }} run $i stripped: $(python3 /tmp/one.py out/run-$i.xml strippedwithitsportal)" | tee -a out/summary.txt
             echo "${{ matrix.side }} ${{ matrix.half }} run $i tableless: $(python3 /tmp/one.py out/run-$i.xml withsticksandcobble)" | tee -a out/summary.txt
             echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r" | tee -a out/summary.txt
@@ -62,6 +63,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: k3j-main-${{ matrix.side }}-${{ matrix.half }}
+          name: k3l-main-${{ matrix.side }}-${{ matrix.half }}
           path: out/
           retention-days: 7
