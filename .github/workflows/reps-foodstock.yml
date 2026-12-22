@@ -1,8 +1,8 @@
 # Throwaway (MODES, MODES): blaze walk-stop. Never merged.
-name: MODES blaze walk-stop, on train 60
+name: MODES walk home in legs
 on:
   push:
-    branches: [claude/movement-1222-food-reps-n]
+    branches: [claude/movement-1222-food-reps-o]
 permissions:
   contents: read
 jobs:
@@ -13,12 +13,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: 1, n: 5, classes: "NativeBlazeWalkStopGameTests", sha: 1f3839b88d3994beeaa95fa61d13a9442384cbfe}
-          - {side: main, part: 2, n: 5, classes: "NativeBlazeWalkStopGameTests", sha: 1f3839b88d3994beeaa95fa61d13a9442384cbfe}
-          - {side: branch, part: 1, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 73399e78d7c5dc3c2b54a1b52a3579182e71c866}
-          - {side: branch, part: 2, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 73399e78d7c5dc3c2b54a1b52a3579182e71c866}
-          - {side: branch, part: 3, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 73399e78d7c5dc3c2b54a1b52a3579182e71c866}
-          - {side: branch, part: 4, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 73399e78d7c5dc3c2b54a1b52a3579182e71c866}
+          - {side: main, part: 1, n: 5, classes: "NativeHomeFarGameTests", sha: 5ad8fbedf1c79f370dfcb4b36fe0994e7106532e}
+          - {side: main, part: 2, n: 5, classes: "NativeHomeFarGameTests", sha: 5ad8fbedf1c79f370dfcb4b36fe0994e7106532e}
+          - {side: branch, part: 1, n: 5, classes: "NativeHomeFarGameTests NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 2c01673cd4f8edba6bcfbc9e63566cc884fa6dec}
+          - {side: branch, part: 2, n: 5, classes: "NativeHomeFarGameTests NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 2c01673cd4f8edba6bcfbc9e63566cc884fa6dec}
+          - {side: branch, part: 3, n: 5, classes: "NativeHomeFarGameTests NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 2c01673cd4f8edba6bcfbc9e63566cc884fa6dec}
+          - {side: branch, part: 4, n: 5, classes: "NativeHomeFarGameTests NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 2c01673cd4f8edba6bcfbc9e63566cc884fa6dec}
     steps:
       - uses: actions/checkout@v4
         with:
