@@ -1,0 +1,67 @@
+# Throwaway (STRONGHOLD, F-25c6k2): NativeSealedPortalGameTests alone, x10 on main 7c273078 with the stone-pick
+# fixture (0231c1ef, criteria committed first). Runs on a push to this branch only; the branch is never merged.
+name: k2 main
+on:
+  push:
+    branches: [claude/f25c6k2-repsmain-1222]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: main, half: 1, ref: 0231c1efceb3090a248b91a6a7932f5347c31f83}
+          - {side: main, half: 2, ref: 0231c1efceb3090a248b91a6a7932f5347c31f83}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Five runs of the class alone
+        run: |
+          git log -1 --format='%H %s'
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeSealedPortalGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          cat > /tmp/one.py <<'PY'
+          import os, sys, xml.etree.ElementTree as ET
+          p, key = sys.argv[1], sys.argv[2].lower()
+          if not os.path.exists(p): print('no xml'); sys.exit()
+          for tc in ET.parse(p).iter('testcase'):
+              if key in tc.get('name', '').lower():
+                  f = tc.find('failure')
+                  if f is None: f = tc.find('error')
+                  print('pass' if f is None else 'FAIL ' + ' '.join(((f.get('message') or '') + ' ' + (f.text or '')).split())[:900])
+                  break
+          else:
+              print('absent')
+          PY
+          mkdir -p out
+          for i in $(seq 1 5); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            if grep -aq "All [0-9]* required tests passed" out/run-$i.log; then r=pass
+            elif grep -aq "required tests failed" out/run-$i.log; then r="fail: $(grep -a -A5 'required tests failed' out/run-$i.log | grep -a -o '   - [a-z.]*' | tr -d ' -' | paste -sd,)"; else r=none; fi
+            k2=$(python3 /tmp/one.py out/run-$i.xml withonlystonepicks)
+            echo "${{ matrix.side }} ${{ matrix.half }} run $i k2: $k2" | tee -a out/summary.txt
+            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r" | tee -a out/summary.txt
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k2-main-${{ matrix.side }}-${{ matrix.half }}
+          path: out/
+          retention-days: 7
