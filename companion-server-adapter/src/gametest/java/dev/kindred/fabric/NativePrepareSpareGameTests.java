@@ -157,6 +157,8 @@ public final class NativePrepareSpareGameTests implements FabricGameTest {
                     if (kind == TRENCHED) {
                         for (int x = 2; x <= 7; x++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, 1, 7)), net.minecraft.block.Blocks.AIR.getDefaultState());
                         stand = context.getAbsolutePos(new BlockPos(3, 0, 7));
+                        // GAP CHECK: only the cell it stands in open below the floor; the rest of that layer is stone.
+                        world.setBlockState(stand, net.minecraft.block.Blocks.AIR.getDefaultState());
                     }
                     player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180, 0);
                     player.getInventory().clear();
