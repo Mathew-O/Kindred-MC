@@ -21,10 +21,10 @@ jobs:
           - {side: asgated, part: 2, n: 5, classes: "NativeHungryCrossingGameTests", sha: 25b1b0c8afc363064dfc1c87e664e93c22f626d3}
           - {side: asgated, part: 3, n: 5, classes: "NativeHungryCrossingGameTests", sha: 25b1b0c8afc363064dfc1c87e664e93c22f626d3}
           - {side: asgated, part: 4, n: 5, classes: "NativeHungryCrossingGameTests", sha: 25b1b0c8afc363064dfc1c87e664e93c22f626d3}
-          - {side: fixed, part: 1, n: 5, classes: "NativeHungryCrossingGameTests", sha: 6ea5286d26604cee655800d7197c28c3b3bb84dc}
-          - {side: fixed, part: 2, n: 5, classes: "NativeHungryCrossingGameTests", sha: 6ea5286d26604cee655800d7197c28c3b3bb84dc}
-          - {side: fixed, part: 3, n: 5, classes: "NativeHungryCrossingGameTests", sha: 6ea5286d26604cee655800d7197c28c3b3bb84dc}
-          - {side: fixed, part: 4, n: 5, classes: "NativeHungryCrossingGameTests", sha: 6ea5286d26604cee655800d7197c28c3b3bb84dc}
+          - {side: fixed, part: 1, n: 5, classes: "NativeHungryCrossingGameTests", sha: afc017e7fab63d32f4eb760fdecedb096e010d37}
+          - {side: fixed, part: 2, n: 5, classes: "NativeHungryCrossingGameTests", sha: afc017e7fab63d32f4eb760fdecedb096e010d37}
+          - {side: fixed, part: 3, n: 5, classes: "NativeHungryCrossingGameTests", sha: afc017e7fab63d32f4eb760fdecedb096e010d37}
+          - {side: fixed, part: 4, n: 5, classes: "NativeHungryCrossingGameTests", sha: afc017e7fab63d32f4eb760fdecedb096e010d37}
     steps:
       - uses: actions/checkout@v4
         with:
