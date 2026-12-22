@@ -543,6 +543,14 @@ final class StrongholdLeg {
         // Over there the trip has begun; back here for more, its gate is due again.
         if (nether(player)) followUps.reopen(Objective.NETHER_TRIP);
         provisions = followUps.assess(player, p, ahead(s), atGate(s), s.swordTier(), false);
+        // On its way down to the portal the dig's own budget has counted its pickaxes (F-25c6k6): one of two worn out is no
+        // reason to go back up for a spare. On main it left the dig for Prepare there, some 125 down, in 4 of 4 runs.
+        if (descentOpen() && !provisions.spareGivenUp()) {
+            if (s.pickaxes() < 2 && !spareHeldSaid) KindredMod.LOGGER.info("{} on its way down to the portal at {} with {} pickaxe(s): not back up for a spare (F-25c6k6)",
+                    player.getName().getString(), descentPortal.toShortString(), s.pickaxes());
+            spareHeldSaid |= s.pickaxes() < 2;
+            provisions = new StrongholdRunPlanner.Provisions(provisions.chunks(), provisions.gated(), provisions.atHand(), provisions.held(), true);
+        }
         stage = StrongholdRunPlanner.stage(s, provisions);
         // Which of the gate's terms holds Prepare, for its lines (F-25c6k3j1): the step list cannot show it, cut short when starving.
         prepareGate = stage == StrongholdRunPlanner.Stage.PREPARE ? StrongholdRunPlanner.gate(s, provisions) : null;
@@ -628,6 +636,7 @@ final class StrongholdLeg {
 
     /** The portal whose way down an errand was last held for, for its one line (F-25c6k6). */
     private BlockPos errandHeldFor;
+    private boolean spareHeldSaid;
 
     /** When its line for a step held for a piglin it sees was last said: at most once a second (F-25c6p). */
     private long piglinHeldSaid = Long.MIN_VALUE / 2;
@@ -1845,7 +1854,13 @@ final class StrongholdLeg {
     }
 
     /** Whether a descent to its portal is open (fixtures only). */
-    boolean descentOpenForTest() { return descentPortal != null; }
+    boolean descentOpenForTest() { return descentOpen(); }
+
+    /**
+     * Its dig down to the portal begun and neither ended nor left (F-25c6k6). While it is, no climb for food starts: before it
+     * begins the food floor comes first, and eating what it holds and the climb when hurt and unfed are as ever.
+     */
+    boolean descentOpen() { return descentPortal != null; }
 
     /** The one line its dig down to the portal ends with (F-25c6k): from what Y to what Y, and why it ended. */
     private void endPortalDescent(ServerPlayerEntity player, BlockPos feet, String why) {
@@ -1859,6 +1874,7 @@ final class StrongholdLeg {
                 who, descentStart.toShortString(), feet.toShortString(), why);
         descentFromDry = false;
         errandHeldFor = null;
+        spareHeldSaid = false;
         descentPortal = null;
         descentDimension = null;
         descentStart = null;

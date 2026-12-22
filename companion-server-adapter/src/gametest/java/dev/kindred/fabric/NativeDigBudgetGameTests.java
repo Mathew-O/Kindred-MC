@@ -17,6 +17,8 @@ import net.minecraft.world.World;
 public final class NativeDigBudgetGameTests implements FabricGameTest {
     /** The portal's foot below the surface: more than twice what one wooden pickaxe digs. */
     private static final int DEPTH = 60;
+    /** Deeper than one stone pickaxe digs, and less than two; and how far back up is going back up. */
+    private static final int DEEP = 85, BACK_UP = 8, PAIR_WATCH = 9000;
     /** The stone's half width: the dig's ring of 12 across, and room for the trees. */
     private static final int WIDE = 14;
     /** The watches, in ticks. */
@@ -60,12 +62,28 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
         run(context, "Gravelly", GRAVEL_WATCH, true, new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE));
     }
 
+    /**
+     * In plain terms: with two stone pickaxes, as most players come to it, one worn out half way down does not send a player
+     * back up for a spare; it digs on and gets there.
+     *
+     * Technical: F-25c6k6 (b). The same scene {@value #DEEP} down, so that the first pickaxe wears out on the way, with the
+     * spare pickaxe still wanted. Fails if it is ever {@value #BACK_UP} back up from the lowest it has been.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "digBudgetPair", tickLimit = PAIR_WATCH + 200)
+    public void withOneOfTwoPickaxesWornOutHalfWayItDigsOn(TestContext context) {
+        run(context, "Pairer", PAIR_WATCH, false, DEEP, false, new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE));
+    }
+
     private static void run(TestContext context, String name, int watch, boolean gravel, ItemStack... pickaxes) {
+        run(context, name, watch, gravel, DEPTH, true, pickaxes);
+    }
+
+    private static void run(TestContext context, String name, int watch, boolean gravel, int depth, boolean spareOver, ItemStack... pickaxes) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch + 100);
         BlockPos[] origin = new BlockPos[1];
         int[] ticks = new int[1], lowest = {0};
         boolean[] hadTable = new boolean[1];
-        int[] bare = {-1};
+        int[] bare = {-1}, back = {0};
         StringBuilder trace = new StringBuilder();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -73,17 +91,17 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
-                    BlockPos o = origin[0] = context.getAbsolutePos(new BlockPos(40, 6, 40)).up(80).toImmutable();
-                    lay(context, o, gravel);
+                    BlockPos o = origin[0] = context.getAbsolutePos(new BlockPos(40, 6, 40)).up(100).toImmutable();
+                    lay(context, o, gravel, depth);
                     // The portal's foot at DEPTH below the feet, one east of the column under the player.
-                    BlockPos frame = o.add(1, -DEPTH - 1, -2);
+                    BlockPos frame = o.add(1, -depth - 1, -2);
                     NativeSealedPortalGameTests.litFrame(context.getWorld(), frame);
                     NativeSealedPortalGameTests.stage(context, f, o, new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
                     var inventory = f.player().getInventory();
                     inventory.setStack(1, ItemStack.EMPTY);
                     inventory.setStack(2, ItemStack.EMPTY);
                     for (int i = 0; i < pickaxes.length; i++) inventory.setStack(i == 0 ? 1 : 4 + i, pickaxes[i].copy());
-                    spareGivenUp(f.runtime.campaignForTest(f.id).followUps());
+                    if (spareOver) spareGivenUp(f.runtime.campaignForTest(f.id).followUps());
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On the surface"))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
@@ -94,14 +112,15 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
                     boolean through = player.getServerWorld().getRegistryKey() == World.NETHER;
                     BlockPos at = player.getBlockPos().subtract(origin[0]);
                     if (!through) lowest[0] = Math.min(lowest[0], at.getY());
+                    if (!through && at.getY() > lowest[0] + back[0]) back[0] = at.getY() - lowest[0];
                     int tables = player.getInventory().count(Items.CRAFTING_TABLE);
                     hadTable[0] |= tables > 0;
                     if (!through && bare[0] < 0 && at.getY() < -3 && StrongholdLegUses.of(player) <= 0) bare[0] = ticks[0];
                     if (ticks[0]++ % 500 == 0) trace.append(ticks[0] - 1).append(": ").append(at.toShortString()).append(" uses ").append(StrongholdLegUses.of(player)).append(' ')
                             .append(f.runtime.panelBots(Actor.console()).getFirst().goalProgress()).append("; ");
-                    context.assertTrue(ticks[0] <= watch && (through || at.getY() <= -DEPTH + 1) && (!hadTable[0] || tables > 0) && bare[0] < 0,
-                            "At the portal's level, " + DEPTH + " down, in " + watch + " ticks, its table with it: lowest " + lowest[0] + ", a table had " + hadTable[0]
-                                    + " and now " + tables + ", no pickaxe below ground from tick " + bare[0] + "; " + trace);
+                    context.assertTrue(ticks[0] <= watch && (through || at.getY() <= -depth + 1) && (!hadTable[0] || tables > 0) && bare[0] < 0 && (spareOver || back[0] < BACK_UP),
+                            "At the portal's level, " + depth + " down, in " + watch + " ticks, its table with it: lowest " + lowest[0] + ", a table had " + hadTable[0]
+                                    + " and now " + tables + ", no pickaxe below ground from tick " + bare[0] + ", back up " + back[0] + "; " + trace);
                 })
                 .createAndAdd(() -> {
                     KindredMod.LOGGER.info("DIGBUDGET {} there in {} ticks", name, ticks[0]);
@@ -134,18 +153,18 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
         }
     }
 
-    private static void lay(TestContext context, BlockPos o, boolean gravel) {
+    private static void lay(TestContext context, BlockPos o, boolean gravel, int depth) {
         var world = context.getWorld();
-        FixtureGround.keep(context, o.add(-WIDE, -DEPTH - 3, -WIDE), o.add(WIDE, 8, WIDE));
+        FixtureGround.keep(context, o.add(-WIDE, -depth - 3, -WIDE), o.add(WIDE, 8, WIDE));
         int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
-        for (int x = -WIDE; x <= WIDE; x++) for (int z = -WIDE; z <= WIDE; z++) for (int y = -DEPTH - 3; y <= 8; y++) {
+        for (int x = -WIDE; x <= WIDE; x++) for (int z = -WIDE; z <= WIDE; z++) for (int y = -depth - 3; y <= 8; y++) {
             // Two of gravel deep on the dig's ring, at every fifth level.
             int ring = Math.max(Math.abs(x - 1), Math.abs(z));
-            boolean bed = gravel && y <= -5 && y > -DEPTH + 6 && Math.floorMod(y, 5) == 0 && ring >= 4 && ring <= 7;
+            boolean bed = gravel && y <= -5 && y > -depth + 6 && Math.floorMod(y, 5) == 0 && ring >= 4 && ring <= 7;
             world.setBlockState(o.add(x, y, z), (y >= 0 ? Blocks.AIR : y == -1 ? Blocks.GRASS_BLOCK : bed ? Blocks.GRAVEL : Blocks.STONE).getDefaultState(), quiet);
         }
         // The portal's chamber, as tight as the sealed scene's.
-        for (int x = 0; x <= 2; x++) for (int z = -2; z <= 1; z++) for (int y = -DEPTH - 1; y <= -DEPTH + 3; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState(), quiet);
+        for (int x = 0; x <= 2; x++) for (int z = -2; z <= 1; z++) for (int y = -depth - 1; y <= -depth + 3; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState(), quiet);
         for (int side : new int[] {-10, 11}) for (int y = 0; y <= 4; y++) world.setBlockState(o.add(side, y, 6), Blocks.OAK_LOG.getDefaultState(), quiet);
     }
 }
