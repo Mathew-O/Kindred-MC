@@ -91,6 +91,14 @@ class DeathCount(unittest.TestCase):
         self.assertNotIn("actual total", out.getvalue())
         self.assertIn("fall\t1\t-", out.getvalue())
 
+    def test_a_wardens_sonic_boom_is_a_warden_death(self):
+        # The line as gate run 51039926670 (run 3) logged it: it names no warden, and it was counted other (F-27a10).
+        self.assertEqual(death_count.kind("Rf7435a6_1 was obliterated by a sonically-charged shriek"), "warden")
+        self.assertEqual(death_count.kind("Rf7435a6_1 was slain by Warden"), "warden")
+        # Husk and bogged stay as the counter has them: other (remapping them is its own decision).
+        self.assertEqual(death_count.kind("R627ef30_1 was slain by Husk"), "other")
+        self.assertEqual(death_count.kind("R3c6bbb7_1 was shot by Bogged"), "other")
+
 
 if __name__ == "__main__":
     unittest.main()
