@@ -1593,6 +1593,7 @@ final class PortalRunCampaign {
      */
     Optional<Task> next(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
         Optional<Task> given = nextTask(body, policy, tick);
+        toldAfterHoglinStop(body.entity(), given);
         // A step the deep-water stop would end on its first tick is not given out (F-25c4de): with no way out of the water
         // it can reach, the plan's own step was given, stopped "In deep water; up for air first" and given again, about
         // thirteen times a second in a sealed pool. Held instead, the spell's watchdog counts the time as it would any
@@ -3436,10 +3437,13 @@ final class PortalRunCampaign {
             return outOfFire;
         }
         Optional<Task> defense = defend(body);
+        if (hoglinStopUntold) hoglinStopDefend = defense.map(Task::label).orElse("nothing");
         if (defense.isPresent() && retreating && defense.get().label().startsWith("Fight") && !creeperTask(defense.get())
                 && finishable(player) == null) {
             Optional<Task> away = backOff(player);
             if (away.isPresent()) defense = away;
+            if (hoglinStopUntold) hoglinStopRetreat = ", a retreat held " + (retreatHeldUntil - lastTick) + " ticks more"
+                    + (away.isPresent() ? " turned it" : " kept it, no way off");
         }
         if (defense.isPresent()) {
             String label = defense.get().label();
@@ -12745,6 +12749,7 @@ final class PortalRunCampaign {
      */
     String stopFor(NativePlayerBody body, Task running) {
         String stop = stopFor(body.entity(), running);
+        if (HOGLIN_ON_IT.equals(stop)) toldHoglinStop(body.entity());
         // Hurt with a blaze in sight and the goal's latest step out of its sight: the work under way stops, so that step
         // starts now (F-25c6i3f3). Before, a walk went on toward the blaze until it was point-blank (the x40's main-3/run-5).
         if (stop == null && running != null && BlazeWalkStop.stops(hurtSpell, blazeInSight(body.entity()), lastGiven == null ? null : lastGiven.label(),
@@ -12777,6 +12782,42 @@ final class PortalRunCampaign {
     }
 
     static final String DEEP_WATER_STOP = "In deep water; up for air first";
+
+    static final String HOGLIN_ON_IT = "The hoglin is on it; fight back";
+
+    /** Log only (F-25c6i5): a way up stopped to fight a hoglin, its next decision not told yet; and what defend gave then. */
+    private boolean hoglinStopUntold;
+    private String hoglinStopDefend = "not asked", hoglinStopRetreat = "";
+
+    /**
+     * Log only (F-25c6i5): why the way up out of a hoglin's reach was stopped to fight it, below six health the part of
+     * {@link #cornered} that applied. In e40c12 on 202 it was stopped at 3.5 and at 1.8 health, the next decision was a
+     * back-off, and the hoglin killed both players within the second; nothing said why either way.
+     */
+    private void toldHoglinStop(ServerPlayerEntity player) {
+        var hoglin = hoglinAfter(player);
+        String why = player.getHealth() >= 6 ? "at six health or more"
+                : finishable(player, 5.0) != null ? "one all but finished"
+                : hoglin != null && player.squaredDistanceTo(hoglin) <= HOGLIN_CLOSE * HOGLIN_CLOSE
+                        ? !outOfReach(player, hoglin) ? "cornered: close, and it can reach the player" : "cornered: close, and it struck the player"
+                : "cornered: through its toss, or no way off one in reach";
+        KindredMod.LOGGER.info("F-25c6i5: {} way up stopped to fight at {} health, the hoglin {} off: {}", player.getName().getString(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                hoglin == null ? "?" : String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(hoglin)), why);
+        hoglinStopUntold = true;
+        hoglinStopDefend = "not asked";
+        hoglinStopRetreat = "";
+    }
+
+    /** Log only (F-25c6i5): the decision after such a stop, what defend gave, and whether a held retreat turned it. */
+    private void toldAfterHoglinStop(ServerPlayerEntity player, Optional<Task> given) {
+        if (!hoglinStopUntold) return;
+        hoglinStopUntold = false;
+        var hoglin = hoglinAfter(player);
+        KindredMod.LOGGER.info("F-25c6i5: {} next decision after that stop: {}; defend gave: {}{}; hoglin after it in sight: {}", player.getName().getString(),
+                given.map(Task::label).orElse("none"), hoglinStopDefend, hoglinStopRetreat,
+                hoglin == null ? "none" : String.format(java.util.Locale.ROOT, "%.1f off", player.distanceTo(hoglin)));
+    }
 
     static final String STRUCK_BACKING_OFF = "Struck backing off; fight back";
 
@@ -12833,7 +12874,7 @@ final class PortalRunCampaign {
             var after = hoglinAfter(player);
             // Not when too hurt to fight it: the way up is then its way out, and stopped, the next plan only gave it again (F-25c6i).
             return after != null && !outOfReach(player, after) && (player.hurtTime > 0 || player.squaredDistanceTo(after) <= HOGLIN_CLOSE * HOGLIN_CLOSE)
-                    && !tooHurtToFight(player) ? "The hoglin is on it; fight back" : null;
+                    && !tooHurtToFight(player) ? HOGLIN_ON_IT : null;
         }
         // A way out asked for: its walk under way stops where it is, as the goal gives out nothing more meanwhile (F-29).
         if (running != null && "native_goto".equals(running.skill()) && holdingForRescue(player)) return "A way out asked for; holding still";
