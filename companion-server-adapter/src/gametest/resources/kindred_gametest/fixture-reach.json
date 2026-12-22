@@ -1490,6 +1490,18 @@
    8,
    1
   ],
+  "nativeportaldoorstepgametests.itsportalsonecellsealedofftheotheropen": [
+   41,
+   41,
+   0,
+   102
+  ],
+  "nativeportaldoorstepgametests.sentpastitsownlitportalitgoesround": [
+   1,
+   2,
+   1,
+   10
+  ],
   "nativepreparemakingsgametests.heldinpreparewithtwoingotsitmakestheironswordsstickandtable": [
    6,
    13,
@@ -2201,6 +2213,8 @@
   "nativepiglinledgegametests.heldonaledgewithlivearmedpiglinsbelowitlives": "F-25c6p1's sealed Nether hall round a five-high pillar; the most seen over runs 51116779145 (CI SPEED: 27, 31) and 51141912966 (27, 32 and 28, 31): the hall's place by its chunk moves it a block",
   "nativepiglinledgegametests.heldonaledgewithlivepiglinsbelowwhatbecomesofitreported": "F-25c6p1's sealed Nether hall round a five-high pillar; the most seen over runs 51116779145 (CI SPEED: 27, 31) and 51141912966 (27, 32 and 28, 31): the hall's place by its chunk moves it a block",
   "nativepiglinledgegametests.heldonaledgewithpiglinsseenbelowitdoesnotjumpdowntowardthem": "F-25c6p1's sealed Nether hall round a five-high pillar; the most seen over runs 51116779145 (CI SPEED: 27, 31) and 51141912966 (27, 32 and 28, 31): the hall's place by its chunk moves it a block",
+  "nativeportaldoorstepgametests.itsportalsonecellsealedofftheotheropen": "F-25c6j7: the cave its recorded scene goes on into, open ground 101 by 101 joined to the scene's south side, more than the walk's 6,000-position search reaches; not padded",
+  "nativeportaldoorstepgametests.sentpastitsownlitportalitgoesround": "F-25c6j7's guard: a walled floor 9 by 17 with a portal across its middle; not padded",
   "nativeportalreturngametests.throughtothenetherandbackoutthroughtheportalthere": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativepreparemakingsgametests.heldinpreparewithtwoingotsitmakestheironswordsstickandtable": "#772 (main, train 52): the same Prepare scene as its four siblings, its ground -10..+16 x and -10..+10 z round the player over its spawn, past its EMPTY_STRUCTURE plot; refused at [6, 13, 7, 6] in train 53 (#785, run 51022130836, gametests (1)); not padded.",
   "nativepreparemakingsgametests.strippedwithitsportallititearnspreparestoolsfromthetreeandstone": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",

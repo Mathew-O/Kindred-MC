@@ -1049,6 +1049,12 @@ final class StrongholdLeg {
      */
     private boolean makingWayInto;
     private int madeWaysInto;
+    /**
+     * A way made into its portal because the walk in was refused from beside it (F-25c6j7), and how many of those since it
+     * last came near the portal: at most {@link #MAX_MADE_WAY_INTO}, then the walk alone until it has been away.
+     */
+    private boolean refusedWalkIn;
+    private int refusedWaysInto;
     private boolean madeWayIntoLogged;
 
     /**
@@ -1530,6 +1536,19 @@ final class StrongholdLeg {
             if (campaign.dugInForTheNight(player)) headway = new Headway(WALK_TO_PORTAL, portal.toImmutable(), off, "dug in for the night");
             portalWalkFrom = -1;
             madeWayFrom = -1;
+            // Refused the walk in from beside it, time and again (F-25c6j7): a way made into it, by the same steps and bound as
+            // after its dig down to it. e40c12r's 101 Echo stood one below its portal with a pit in front of it for 116 minutes,
+            // refused 340 times, until a dig down to the portal let it make its way in: one stair and one walk.
+            PortalRunCampaign.Task walkIn = PortalRunCampaign.goInto(portal, 0.4, PortalRunCampaign.INTO_PORTAL);
+            if (dugToPortalWalkFrom < 0 && refusedWaysInto < MAX_MADE_WAY_INTO && campaign.setAside(walkIn) && !campaign.dugInForTheNight(player)) {
+                refusedWaysInto++;
+                makingWayInto = true;
+                refusedWalkIn = true;
+                dugToPortalWalkFrom = 0;
+                KindredMod.LOGGER.info("{} makes a way into the portal: at {}, the portal at {}, {} off, its walk in refused, way {} of {} (F-25c6j7)",
+                        player.getName().getString(), feet.toShortString(), portal.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", off),
+                        refusedWaysInto, MAX_MADE_WAY_INTO);
+            }
             // At the foot of its own stair down to the portal, a walk into it that got it no nearer is followed by a way
             // made into it through the rock between (F-25c6k): step on step while the plan gives steps, then the walk into
             // it again; at most MAX_MADE_WAY_INTO such ways a descent. Elsewhere the walk into it, as before.
@@ -1540,6 +1559,12 @@ final class StrongholdLeg {
                     if (step.isPresent()) return step;
                     makingWayInto = false;
                     dugToPortalWalkFrom = 0;
+                    // The way made, or none to be made: the walk in asked again, and refused again it may make another (F-25c6j7).
+                    if (refusedWalkIn) {
+                        refusedWalkIn = false;
+                        dugToPortalWalkFrom = -1;
+                        campaign.takeUpAgain(walkIn);
+                    }
                 } else {
                     // A block and a half off or less, the walk in is one step: never a stall for a way to be made.
                     boolean intoStalled = dugToPortalWalkFrom > 0 && off > 1.5 && off > dugToPortalWalkFrom - 1;
@@ -1569,7 +1594,13 @@ final class StrongholdLeg {
             // the cell over its head cleared (F-25c6r1). Before, the walk in was refused there and nothing else was asked.
             Optional<PortalRunCampaign.Task> stepUp = stepUpInto(body, portal);
             if (stepUp.isPresent()) return stepUp;
-            return Optional.of(PortalRunCampaign.goInto(portal, 0.4, PortalRunCampaign.INTO_PORTAL));
+            return Optional.of(walkIn);
+        }
+        refusedWaysInto = 0;
+        if (refusedWalkIn) { // Gone from beside it before that way was made.
+            refusedWalkIn = false;
+            makingWayInto = false;
+            dugToPortalWalkFrom = -1;
         }
         // On its way back to dry ground to dig down from there (F-25c6k4).
         if (dryStart != null) {
@@ -2949,6 +2980,13 @@ final class StrongholdLeg {
 
     /** The room cells walked to, for the fixtures (F-25c6k3, slice f). */
     int roomCellsForTest() { return roomCells.size(); }
+
+    /** A fixture's own portal (F-25c6j7), STAGED: known by this cell of it, as the player that lit or came through it knows one. */
+    void ownPortalForTest(BlockPos cell) {
+        overworldPortal = cell.toImmutable();
+        dimension = "minecraft:overworld"; // Not newly arrived: the first look would take the portal cell nearest it.
+        memoryRevision++;
+    }
 
     /** A fixture's lost way home (F-25c6k3, slice f), STAGED: the portals it knew forgotten, as after a portal broken unseen. */
     void forgetPortalsForTest() {

@@ -1505,6 +1505,12 @@ final class PortalRunCampaign {
         return setAside.getOrDefault(task, Long.MIN_VALUE) > lastTick;
     }
 
+    /** A task set aside, to be asked again now: what refused it has been changed (F-25c6j7). */
+    void takeUpAgain(Task task) {
+        setAside.remove(task);
+        repeatFailures.remove(task);
+    }
+
     boolean blocked(BlockPos pos) {
         if (coverHeld.contains(pos.asLong())) return true;
         return cellsAside.blocked(pos.asLong(), lastTick);
