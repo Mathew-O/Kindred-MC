@@ -38,13 +38,26 @@ public final class FixtureReach {
     static final String TABLE = "kindred_gametest/fixture-reach.json";
     /** A kept box this far or more from its plot, in x or z, is detached: at a fixed place, not ground round the plot. */
     static final int DETACHED = 10_000;
+    /** The test placer's empty gap between one reserved box and the next in a row (x) and between rows (z), as it has them. */
+    static final int PLACER_MARGIN_X = placerMargin("MARGIN_X"), PLACER_MARGIN_Z = placerMargin("MARGIN_Z");
+
     /**
-     * How far past its recorded reach, each way, ground may be kept before it is refused. The placer leaves 5 empty blocks
-     * between one reserved box and the next in a row, and 6 between rows; ground 2 past a reservation, even meeting a
-     * neighbour's 2 past its own, lies in that gap and on nothing of anyone's. A chunk border that falls one block
-     * differently from run to run (NativeMobGriefGameTests' floor, from 6 to 21 then less 7) moves a box by a block.
+     * How far past its recorded reach, each way, ground may be kept before it is refused: half the placer's narrower gap,
+     * less one, so that ground this far past a reservation, even meeting a neighbour's as far past its own, lies in the gap
+     * and on nothing of anyone's (with the placer's 5 and 6, 2). A chunk border that falls one block differently from run
+     * to run (NativeMobGriefGameTests' floor, from 6 to 21 then less 7) moves a box by a block.
      */
-    static final int MARGIN = 2;
+    static final int MARGIN = (Math.min(PLACER_MARGIN_X, PLACER_MARGIN_Z) - 1) / 2;
+
+    private static int placerMargin(String name) {
+        try {
+            var field = net.minecraft.test.TestStructurePlacer.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field.getInt(null);
+        } catch (ReflectiveOperationException | RuntimeException unreadable) {
+            throw new IllegalStateException("The test placer's " + name + " cannot be read, so the reach's allowance cannot be: " + unreadable, unreadable);
+        }
+    }
 
     private static final int[] NONE = {0, 0, 0, 0};
     private static volatile Table table;

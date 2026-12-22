@@ -50,6 +50,11 @@ public final class NativeFixtureReachGameTests implements FabricGameTest {
         int[] out = FixtureReach.outside(plot, new Box(76, 0, 190, 150, 8, 290));
         context.assertTrue(out[0] == 24 && out[1] == 0 && out[2] == 10 && out[3] == 10, "Outside: " + java.util.Arrays.toString(out));
         context.assertTrue(FixtureReach.present(), "The table is on the gametest classpath");
+        // The allowance is safe only while two neighbours each that far past their reservations cannot meet in the placer's
+        // gap: with its 5 and 6, 2. A change to the placer's margins fails here before it can make the allowance unsafe.
+        context.assertTrue(FixtureReach.PLACER_MARGIN_X == 5 && FixtureReach.PLACER_MARGIN_Z == 6 && FixtureReach.MARGIN == 2
+                && 2 * FixtureReach.MARGIN < Math.min(FixtureReach.PLACER_MARGIN_X, FixtureReach.PLACER_MARGIN_Z),
+                "The placer's margins " + FixtureReach.PLACER_MARGIN_X + " and " + FixtureReach.PLACER_MARGIN_Z + ", the allowance " + FixtureReach.MARGIN);
         context.assertTrue(java.util.Arrays.equals(FixtureReach.of(REACHING), new int[]{24, 0, 12, 0}), "Recorded: "
                 + java.util.Arrays.toString(FixtureReach.of(REACHING)));
         context.assertTrue(FixtureReach.beyond(REACHING, plot, new Box(76, 0, 188, 120, 4, 220)) == null, "At its reach: kept");
