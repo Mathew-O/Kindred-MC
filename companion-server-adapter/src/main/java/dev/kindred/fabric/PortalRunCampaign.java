@@ -10365,10 +10365,7 @@ final class PortalRunCampaign {
         Vec3d eye = hurtBlazeEye;
         BlockPos portal = stronghold.netherPortal(player);
         // A portal it sees is gone is no way home.
-        // One farther from the blaze than a blaze sees is out of its sight, whatever stands between (F-25c6i7): asked for a wall
-        // it knew of there, e40c13's 303 Sol kept its cover 111 times about 350 from its portal.
-        boolean homeClear = portal != null && !portalSeenGone(player, portal)
-                && (eye.squaredDistanceTo(Vec3d.ofCenter(portal)) > BLAZE_SEES * BLAZE_SEES || outOfSight(player, eye, portal));
+        boolean portalStands = portal != null && !portalSeenGone(player, portal), homeClear = portalStands && outOfSight(player, eye, portal);
         if (blaze != null) {
             withdrawnAt = Long.MIN_VALUE;
             // Stood on it and the blaze still sees it: the cell is not out of its sight, whatever the lines said.
@@ -10391,7 +10388,10 @@ final class PortalRunCampaign {
             tellWithdraw(name, "out of the blaze's sight at " + player.getBlockPos().toShortString() + "; a moment there");
         }
         if (lastTick - withdrawnAt < WITHDRAWN_HOLD) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Out of the blaze's sight: a moment"));
-        if (homeClear) return home(body, portal, "out of the blaze's sight");
+        // Hidden itself, a portal farther from the blaze than a blaze sees is out of its sight, whatever stands between
+        // (F-25c6i7): asked for a wall it knew of there, e40c13's 303 Sol kept its cover 111 times about 350 from its portal.
+        // Not while the blaze sees it: nothing shows that crossing the open then is better than its block.
+        if (homeClear || portalStands && eye.squaredDistanceTo(Vec3d.ofCenter(portal)) > BLAZE_SEES * BLAZE_SEES) return home(body, portal, "out of the blaze's sight");
         return keepCover(body, null, "its portal in the blaze's sight or gone");
     }
 
