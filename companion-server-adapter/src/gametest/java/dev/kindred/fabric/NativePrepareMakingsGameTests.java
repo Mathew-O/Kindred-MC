@@ -225,6 +225,78 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
     }
 
     /**
+     * Splinter (F-25c6k3j): e40c11's seed 101 Echo, earned on main 97a9e8f7 (Echo-117240): about 700 cobblestone, 1 stick and 1
+     * oak plank, one stone pickaxe of the crossing's two; latched on "CRAFT (A spare pickaxe): no task" for 141.8 minutes,
+     * "not walking to its table for stone_pickaxe: not the makings" 8,545 times. No handle (one stick, one plank, no log),
+     * plenty of stone. STAGED: the scene (slab, the oak eight off, the lit frame handed over) and the crossing kit with one of
+     * its two stone picks taken out and 1 stick and 1 oak plank put in (its 64 cobblestone and 16 bread kept). Asked of it,
+     * by the limit: through to the Nether holding two pickaxes that mine stone, the spare its own make (none given), and no
+     * spare given up (no line of its with "spare pickaxe" and "(F-25c6j5)"). The limit, from the design: a log by hand with
+     * its walk, about 150; planks, sticks, the table and its placing, the pickaxe, about 120; the walk to the portal and
+     * the crossing, about 300; a pass's latency over some 20 tasks, about 200. Some 800; 3,000 leaves several times that.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "prepareMakingsSplinter", tickLimit = 3000)
+    public void withOneStickOnePlankAndStoneItGetsAHandleMakesItsSpareAndGoesThrough(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3000);
+        String name = "Splinter";
+        java.util.List<String> givenUp = new java.util.concurrent.CopyOnWriteArrayList<>();
+        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("prepareMakings" + name, null, null, true,
+                org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
+            @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                if (line.startsWith(name) && line.contains("spare pickaxe") && line.contains("(F-25c6j5)")) givenUp.add(line);
+            }
+        };
+        var logContext = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
+        var root = logContext.getConfiguration().getRootLogger();
+        appender.start();
+        root.addAppender(appender, null, null);
+        logContext.updateLoggers();
+        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
+        BlockPos[] origin = new BlockPos[1];
+        int[] ticks = {0}, crossedWith = {-1};
+        StringBuilder trail = new StringBuilder();
+        String[] last = {""};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> check(context, f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> check(context, f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    scene(context, f, origin);
+                    var player = f.player();
+                    player.getInventory().clear();
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    player.getInventory().setStack(2, ItemStack.EMPTY);
+                    player.getInventory().setStack(5, new ItemStack(Items.STICK, 1));
+                    player.getInventory().setStack(6, new ItemStack(Items.OAK_PLANKS, 1));
+                })
+                .createAndAdd(() -> check(context, f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
+                .createAndAdd(() -> check(context, pickaxes(f.player()) == 1, "One stone pickaxe to begin with"))
+                .createAndAdd(() -> check(context, f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    check(context, player != null, "Its body still there: " + trail);
+                    context.getWorld().setTimeOfDay(1000);
+                    ticks[0]++;
+                    String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    if (!progress.equals(last[0]) && trail.length() < 500) {
+                        last[0] = progress;
+                        trail.append(" @").append(ticks[0]).append(' ').append(progress).append(';');
+                    }
+                    if (crossedWith[0] < 0 && player.getServerWorld().getRegistryKey() == World.NETHER) crossedWith[0] = pickaxes(player);
+                    check(context, crossedWith[0] >= 0, "Through to the Nether: picks " + pickaxes(player) + ", given up " + givenUp.size() + "; " + trail);
+                })
+                .createAndAdd(() -> {
+                    check(context, crossedWith[0] >= 2, "Two pickaxes as it went through: " + crossedWith[0] + "; " + trail);
+                    check(context, givenUp.isEmpty(), "No spare given up: " + givenUp);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> check(context, f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /**
      * An assertion whose message is held under {@value #MESSAGE_MAX} characters: GameTestMessages' cap and then shorter, as
      * vanilla's header on top of a capped message still went past the chunk save's 1,024 (the lead, 2026-12-22).
      */
