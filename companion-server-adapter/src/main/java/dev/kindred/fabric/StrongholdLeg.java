@@ -277,7 +277,15 @@ final class StrongholdLeg {
         BlockPos feet = player.getBlockPos();
         boolean arrived = !here.equals(dimension);
         dimension = here;
-        if (arrived) explored.clear(); // Another dimension's coordinates.
+        if (arrived) { // Another dimension's coordinates.
+            explored.clear();
+            walkedAlong.clear();
+            refusedUntil.clear();
+            sidesRefused.clear();
+            alongTo = null;
+            upTo = null;
+            upSince = -1;
+        }
         if (overworld(player) && player.isOnGround() && !player.isTouchingWater() && world.getFluidState(feet.down()).isEmpty()) {
             lastDryLand = feet.toImmutable();
         }
@@ -1769,11 +1777,14 @@ final class StrongholdLeg {
     /**
      * The brick a blaze search's walk along the fortress, or way made onto it, last picked, its label and how many cells over
      * it were asked seen open (F-25c6n2a). Test-only, as {@code PlayerRuntime.nativeTaskForTest}: no decision reads it and
-     * it is never logged; a fixture judges the pick by what is over the brick.
+     * it is never logged; a fixture judges the pick by what is over the brick, from where its eyes were as it picked it
+     * ({@code eyes}, F-25c6n2b).
      */
-    record BrickPick(BlockPos brick, String label, int cells) {}
+    record BrickPick(BlockPos brick, String label, int cells, net.minecraft.util.math.Vec3d eyes) {}
 
     private BrickPick brickPickForTest;
+    /** The picks its walk along the fortress and its way up onto it keep to, as they were made (F-25c6n8). Test-only too. */
+    private BrickPick alongPick, upPick;
 
     /** The last {@link BrickPick}, or null (fixtures only, F-25c6n2a). */
     BrickPick brickPickForTest() { return brickPickForTest; }
@@ -1782,6 +1793,33 @@ final class StrongholdLeg {
     static final int ABOUT = 24;
     /** When it was last said to search on past the first brick's reach: at most once a second (F-25c6n6). */
     private long searchedOnSaid = Long.MIN_VALUE / 2;
+
+    /** The brick its walk along the fortress is making for, and since when; given up after {@link #ALONG_TICKS} (F-25c6n8). */
+    private BlockPos alongTo;
+    private long alongSince;
+    static final int ALONG_TICKS = 600;
+    /** Its way up onto the fortress (F-25c6n8): since when, or -1; the brick it makes for; and the sides given up, until when. */
+    private long upSince = -1;
+    private BlockPos upTo;
+    private final Map<BlockPos, Long> sidesRefused = new java.util.HashMap<>();
+    static final int UP_TICKS = 600, SIDE = 8, SIDE_TICKS = 2400;
+    /** Where the search along the fortress has been, a place every {@link #WALKED_APART} blocks, the last {@link #WALKED_KEPT} (F-25c6n8). */
+    private final java.util.ArrayDeque<BlockPos> walkedAlong = new java.util.ArrayDeque<>();
+    static final int WALKED_APART = 6, WALKED_KEPT = 64;
+    /** When it last looked along the fortress's floor, and how long until it may again (F-25c6n8). */
+    private long floorLookAt = Long.MIN_VALUE / 2;
+    static final int FLOOR_LOOK_TICKS = 20, FLOOR_LOOKS = 256;
+    /**
+     * What a block of height off the level it stands on costs a brick, in blocks of distance (F-25c6n8): it walks along the
+     * floor it is on. A parapet's top, a block up, led it over the side of the fortress, with no walk back up.
+     */
+    static final int LEVEL_COST = 8;
+    /**
+     * Bricks a search refused, and until when they are not asked again (F-25c6n8): {@link #COVERED_TICKS} for one it saw a
+     * solid block over, {@link #UNSEEN_TICKS} for one whose cells it could not see from there. At most eight a search.
+     */
+    private final Map<BlockPos, Long> refusedUntil = new java.util.HashMap<>();
+    static final int COVERED_TICKS = 1200, UNSEEN_TICKS = 100;
 
     /** By the fortress's spawner, where blazes keep coming; otherwise along the fortress for one. */
     private Optional<PortalRunCampaign.Task> seekBlaze(NativePlayerBody body) {
@@ -1814,28 +1852,176 @@ final class StrongholdLeg {
             return Optional.of(wait);
         }
         // Along the fortress to bricks not yet walked to, a couple of dozen blocks on.
+        // F-25c6n8: the brick picked is kept till it is come to or given up, and only then is walked to. This is asked while
+        // another step still runs: marked as it was picked, a brick was used up unwalked.
+        long tick = campaign.lastTick();
+        if (walkedAlong.stream().noneMatch(at -> at.isWithinDistance(feet, WALKED_APART))) {
+            walkedAlong.addLast(feet.toImmutable());
+            if (walkedAlong.size() > WALKED_KEPT) walkedAlong.removeFirst();
+        }
+        if (alongTo != null) {
+            boolean come = alongTo.up().isWithinDistance(feet, 3), noWalk = !come && campaign.setAside(alongWalk());
+            if (come || noWalk || campaign.blocked(alongTo) || campaign.unreachable(alongTo) || tick - alongSince > ALONG_TICKS
+                    || alongTo.getSquaredDistance(feet) > 4 * ABOUT * ABOUT) {
+                KindredMod.LOGGER.info("{} {} the brick at {}, {} ticks on (F-25c6n8)", player.getName().getString(), come ? "came along the fortress to" : "gives up",
+                        alongTo.toShortString(), tick - alongSince);
+                visited.add(cell(alongTo));
+                // Refused from beside or under it: up onto it first, and no other brick walked to till then. To that same brick:
+                // it saw room over it as it picked it, and from under the fortress it sees room over none.
+                if (noWalk && upSince < 0 && !onFortress(player)) {
+                    upSince = tick;
+                    BlockPos under = alongTo;
+                    if (sidesRefused.keySet().stream().noneMatch(side -> side.isWithinDistance(under, SIDE))) {
+                        upTo = alongTo;
+                        upPick = new BrickPick(upTo, "Make a way onto the fortress", 1, alongPick.eyes()); // Its cell seen open then.
+                        KindredMod.LOGGER.info("{} makes its way up onto the fortress, to the brick at {} from {} (F-25c6n8)", player.getName().getString(),
+                                upTo.toShortString(), feet.toShortString());
+                    }
+                }
+                alongTo = null;
+            }
+        }
         // F-25c6n2: room over a brick counts only as seen open from its eyes ({@link #seenOpen}), never read from the world.
-        var on = seenOpenOver(player, keep -> campaign.knowledge().best(world, WorldKnowledge.Kind.NETHER_BRICK,
-                b -> Math.abs(Math.sqrt(b.getSquaredDistance(feet)) - 24),
-                b -> keep.test(b) && !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b)), 1);
-        if (on.isPresent()) {
-            visited.add(cell(on.get()));
-            brickPickForTest = new BrickPick(on.get().toImmutable(), "Walk along the fortress for blazes", 1);
-            return Optional.of(PortalRunCampaign.goWary(on.get().up(), 2, true, "Walk along the fortress for blazes", wanted()));
+        // F-25c6n8: a brick with one it knows on top of it is not asked: beside a wall, all of a search's tries went on those.
+        // Nor one refused of late: a wall's top row under rock, or bricks out of its sight, took every try, plan after plan.
+        var knowledge = campaign.knowledge();
+        refusedUntil.values().removeIf(until -> tick >= until);
+        java.util.function.BiConsumer<BlockPos, Boolean> refused = (b, covered) -> refusedUntil.put(b, tick + (covered ? COVERED_TICKS : UNSEEN_TICKS));
+        Optional<PortalRunCampaign.Task> up = upOntoFortress(body, tick, refused);
+        if (up.isPresent()) return up;
+        // On the fortress it looks along its floor before it picks. The sweep's line goes to a block's middle, so on a level
+        // floor it meets a nearer brick first: standing on a deck it knew the deck some two blocks on, took a parapet's top
+        // instead, or found nothing and went exploring off the side.
+        if (alongTo == null && tick - floorLookAt >= FLOOR_LOOK_TICKS && knowledge.nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet,
+                b -> b.isWithinDistance(feet, 5)).isPresent()) {
+            floorLookAt = tick;
+            lookAlongFloor(player);
+        }
+        if (alongTo == null) {
+            seenOpenOver(player, keep -> knowledge.best(world, WorldKnowledge.Kind.NETHER_BRICK,
+                    b -> alongCost(b, feet),
+                    b -> !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && !refusedUntil.containsKey(b) && keep.test(b)
+                            && !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b)), 1, refused).ifPresent(b -> {
+                                alongTo = b.toImmutable();
+                                alongSince = tick;
+                                alongPick = new BrickPick(alongTo, "Walk along the fortress for blazes", 1, player.getEyePos());
+                                KindredMod.LOGGER.info("{} walks along the fortress to the brick at {}, {} off (F-25c6n8)", player.getName().getString(),
+                                        alongTo.toShortString(), Math.round(Math.sqrt(alongTo.getSquaredDistance(feet))));
+                            });
+        }
+        if (alongTo != null) {
+            brickPickForTest = alongPick;
+            return Optional.of(alongWalk());
         }
         // By the fortress with no brick walk left from here (it stands below, across lava): a way made onto it.
-        var onto = seenOpenOver(player, keep -> campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet,
-                b -> keep.test(b) && !campaign.blocked(b.up())), 2);
+        var onto = seenOpenOver(player, keep -> knowledge.nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet,
+                b -> !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up(2))
+                        && !refusedUntil.containsKey(b) && keep.test(b) && !campaign.blocked(b.up())), 2, refused);
         if (onto.isPresent() && onto.get().up().getSquaredDistance(feet) > 3 * 3) {
             BlockPos stand = onto.get().up();
             Optional<PortalRunCampaign.Task> made = campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 2 * 2, false,
                     "Make a way onto the fortress");
             if (made.isPresent()) {
-                brickPickForTest = new BrickPick(onto.get().toImmutable(), "Make a way onto the fortress", 2);
+                brickPickForTest = new BrickPick(onto.get().toImmutable(), "Make a way onto the fortress", 2, player.getEyePos());
                 return made;
             }
         }
         return explore(body, "blazes");
+    }
+
+    /** Whether it stands on nether bricks: the floor under its own feet. */
+    private static boolean onFortress(ServerPlayerEntity player) {
+        return player.isOnGround() && WorldKnowledge.classify(player.getServerWorld().getBlockState(player.getBlockPos().down())) == WorldKnowledge.Kind.NETHER_BRICK;
+    }
+
+    /**
+     * The way made up onto the fortress once a walk along it was refused from beside or under it (F-25c6n8): to the nearest
+     * brick it sees room over, the same one until it stands on the fortress. Given up {@link #UP_TICKS} after it began, or as
+     * no way there can be made: every brick within {@link #SIDE} of that one is then left out of it for {@link #SIDE_TICKS},
+     * so the next way up is tried at another side, and with none the search goes on as before. Empty when none is under way.
+     */
+    private Optional<PortalRunCampaign.Task> upOntoFortress(NativePlayerBody body, long tick, java.util.function.BiConsumer<BlockPos, Boolean> refused) {
+        if (upSince < 0) return Optional.empty();
+        var player = body.entity();
+        BlockPos feet = player.getBlockPos();
+        if (onFortress(player)) {
+            KindredMod.LOGGER.info("{} is up on the fortress at {}, {} ticks on (F-25c6n8)", player.getName().getString(), feet.toShortString(), tick - upSince);
+            upSince = -1;
+            upTo = null;
+            return Optional.empty();
+        }
+        var knowledge = campaign.knowledge();
+        sidesRefused.values().removeIf(until -> tick >= until);
+        if (upTo == null) {
+            seenOpenOver(player, keep -> knowledge.nearest(player.getServerWorld(), WorldKnowledge.Kind.NETHER_BRICK, feet,
+                    b -> !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up(2))
+                            && !refusedUntil.containsKey(b) && keep.test(b) && !campaign.blocked(b.up())
+                            && sidesRefused.keySet().stream().noneMatch(side -> side.isWithinDistance(b, SIDE))), 2, refused).ifPresent(b -> {
+                                upTo = b.toImmutable();
+                                upPick = new BrickPick(upTo, "Make a way onto the fortress", 2, player.getEyePos());
+                                KindredMod.LOGGER.info("{} makes its way up onto the fortress, to the brick at {} from {} (F-25c6n8)", player.getName().getString(),
+                                        upTo.toShortString(), feet.toShortString());
+                            });
+        }
+        if (upTo != null && tick - upSince <= UP_TICKS) {
+            BlockPos stand = upTo.up();
+            var made = campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 1, false, "Make a way onto the fortress");
+            if (made.isPresent()) {
+                brickPickForTest = upPick;
+                return made;
+            }
+        }
+        KindredMod.LOGGER.info("{} gives up its way up onto the fortress{}, {} ticks on (F-25c6n8)", player.getName().getString(),
+                upTo == null ? ": no brick it sees room over" : " at " + upTo.toShortString(), tick - upSince);
+        if (upTo != null) sidesRefused.put(upTo, tick + SIDE_TICKS);
+        upSince = -1;
+        upTo = null;
+        return Optional.empty();
+    }
+
+    /**
+     * What a brick costs as the next to walk along the fortress to, the least taken (F-25c6n8): half the way to it, less how
+     * far it is from anywhere the search has been, up to {@link #ABOUT}; and {@link #LEVEL_COST} a block off its own level. On
+     * fresh floor that is a brick {@link #ABOUT} on, as before; with fresh floor on one side only, it goes on that way, where
+     * the brick nearest {@link #ABOUT} off was as often one behind it, over floor it had just walked.
+     */
+    private double alongCost(BlockPos b, BlockPos feet) {
+        double fresh = ABOUT;
+        for (BlockPos at : walkedAlong) fresh = Math.min(fresh, Math.sqrt(at.getSquaredDistance(b)));
+        return Math.sqrt(b.getSquaredDistance(feet)) / 2 - fresh + LEVEL_COST * Math.abs(b.getY() + 1 - feet.getY());
+    }
+
+    /**
+     * The nether bricks of the floor it stands on within {@link #ABOUT} whose tops it sees, remembered (F-25c6n8): a sight line
+     * from its eyes to just within the middle of a brick's top, meeting that brick first. Nearest first, at most
+     * {@link #FLOOR_LOOKS} lines; a brick already remembered costs none.
+     */
+    private void lookAlongFloor(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        var knowledge = campaign.knowledge();
+        BlockPos floor = player.getBlockPos().down();
+        var bricks = new ArrayList<BlockPos>();
+        for (int dx = -ABOUT; dx <= ABOUT; dx++) for (int dz = -ABOUT; dz <= ABOUT; dz++) {
+            if (dx * dx + dz * dz > ABOUT * ABOUT) continue;
+            BlockPos at = floor.add(dx, 0, dz);
+            if (world.isChunkLoaded(at) && WorldKnowledge.classify(world.getBlockState(at)) == WorldKnowledge.Kind.NETHER_BRICK
+                    && !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, at)) bricks.add(at);
+        }
+        bricks.sort(java.util.Comparator.comparingDouble(b -> b.getSquaredDistance(floor)));
+        var eye = player.getEyePos();
+        for (BlockPos at : bricks.subList(0, Math.min(FLOOR_LOOKS, bricks.size()))) {
+            var top = new net.minecraft.util.math.Vec3d(at.getX() + 0.5, at.getY() + 0.99, at.getZ() + 0.5);
+            var hit = world.raycast(new net.minecraft.world.RaycastContext(eye, top, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                    net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+            if (hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && hit.getBlockPos().equals(at)) {
+                knowledge.remember(WorldKnowledge.Kind.NETHER_BRICK, at);
+            }
+        }
+    }
+
+    /** The walk to {@link #alongTo}; set aside by the campaign once it has failed, and the brick then given up (F-25c6n8). */
+    private PortalRunCampaign.Task alongWalk() {
+        return PortalRunCampaign.goWary(alongTo.up(), 2, true, "Walk along the fortress for blazes", wanted());
     }
 
     /** To a warped forest seen, where endermen gather; otherwise on across the Nether. */
@@ -1938,11 +2124,16 @@ final class StrongholdLeg {
      * collides. The cell is then known open by its own look, not read from the world unseen.
      */
     private static boolean seenOpen(ServerPlayerEntity player, BlockPos cell) {
+        return metToward(player, cell) == null;
+    }
+
+    /** The block its sight line to {@code cell}'s middle meets, or null where it sees the cell open. */
+    private static BlockPos metToward(ServerPlayerEntity player, BlockPos cell) {
         var eye = player.getEyePos();
         var to = net.minecraft.util.math.Vec3d.ofCenter(cell);
         var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, to,
                 net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
-        return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS ? null : hit.getBlockPos();
     }
 
     /** How many remembered blocks one search looks over before it gives up for this plan (F-25c6n2). */
@@ -1956,14 +2147,26 @@ final class StrongholdLeg {
      */
     private static Optional<BlockPos> seenOpenOver(ServerPlayerEntity player,
             java.util.function.Function<java.util.function.Predicate<BlockPos>, Optional<BlockPos>> query, int cells) {
+        return seenOpenOver(player, query, cells, (b, covered) -> { });
+    }
+
+    /** The same, {@code refused} told each block it refused, and whether it saw a solid block over it itself (F-25c6n8). */
+    private static Optional<BlockPos> seenOpenOver(ServerPlayerEntity player,
+            java.util.function.Function<java.util.function.Predicate<BlockPos>, Optional<BlockPos>> query, int cells,
+            java.util.function.BiConsumer<BlockPos, Boolean> refused) {
         Set<BlockPos> shut = new HashSet<>();
         for (int i = 0; i < SEEN_OPEN_TRIES; i++) {
             Optional<BlockPos> found = query.apply(b -> !shut.contains(b));
             if (found.isEmpty()) return found;
             BlockPos b = found.get();
-            boolean open = true;
-            for (int up = 1; up <= cells && open; up++) open = seenOpen(player, b.up(up));
+            boolean open = true, covered = false;
+            for (int up = 1; up <= cells && open; up++) {
+                BlockPos met = metToward(player, b.up(up));
+                open = met == null;
+                covered = b.up(up).equals(met);
+            }
             if (open) return found;
+            refused.accept(b.toImmutable(), covered);
             shut.add(b.toImmutable());
         }
         return Optional.empty();
