@@ -1,0 +1,75 @@
+# Throwaway (STRONGHOLD, F-25c6k13): main x10 of NativeClosedShelterGameTests, criteria in 5e060aed2452a8bd792ea8783fc2726368bd9edb. Never merged.
+name: k13 main x10
+on:
+  push:
+    branches: [claude/f25c6k13-reps-main-1222]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5e060aed2452a8bd792ea8783fc2726368bd9edb
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeClosedShelterGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          cat > /tmp/count.py <<'PY'
+          import json, os, sys, xml.etree.ElementTree as ET
+          keys={'dirt':'onadirtledge','stone':'onastoneledge','blocks':'onanopenledge'}; out={}
+          if os.path.exists(sys.argv[1]):
+              for tc in ET.parse(sys.argv[1]).iter('testcase'):
+                  for k,v in keys.items():
+                      if v in tc.get('name','').lower():
+                          x=tc.find('failure'); x=tc.find('error') if x is None else x
+                          out[k]='pass' if x is None else 'open' if 'Not closed in' in ((x.get('message') or '')+(x.text or '')) else 'fail-other'
+          print(json.dumps(out))
+          PY
+          mkdir -p out
+          for i in 1 2 3 4 5; do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            python3 /tmp/count.py out/run-$i.xml | tee -a out/counts.jsonl
+            gzip -f out/run-$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bed-${{ matrix.half }}
+          path: out/
+          retention-days: 7
+  bar:
+    needs: reps
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - run: |
+          python3 - <<'PY'
+          import glob, json, os, collections
+          rs=[json.loads(l) for f in glob.glob('all/bed-*/counts.jsonl') for l in open(f) if l.strip()]
+          ok=True; T=['| case | results | bar |','| --- | --- | --- |']
+          for c in ('dirt','stone','blocks'):
+              n=collections.Counter(r.get(c,'missing') for r in rs)
+              good=len(rs)==10 and n['open']>=7; ok&=good
+              T.append(f"| {c} | {dict(n)} | {'met' if good else 'NOT met'} |")
+          s='\n'.join(T); print(s); open(os.environ['GITHUB_STEP_SUMMARY'],'a').write(s+'\n'); raise SystemExit(0 if ok else 1)
+          PY
