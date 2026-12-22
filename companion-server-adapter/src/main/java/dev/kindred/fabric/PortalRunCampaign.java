@@ -12654,7 +12654,11 @@ final class PortalRunCampaign {
      */
     String stopFor(NativePlayerBody body, Task running) {
         String stop = stopFor(body.entity(), running);
-        if (HOGLIN_ON_IT.equals(stop)) toldHoglinStop(body.entity());
+        if (HOGLIN_ON_IT.equals(stop)) {
+            toldHoglinStop(body.entity());
+            // Arm (b), F-25c6i5: stopped to fight, a retreat held from before does not turn that fight into a back-off.
+            retreatHeldUntil = Math.min(retreatHeldUntil, lastTick);
+        }
         if (stop != null || running == null || !"native_goto".equals(running.skill())) return stop;
         // A drop it held for a hostile close by (F-25c6y), now clear: a walk begun meanwhile ends, so it is not walked away
         // from and lost for good. In the fixture the walk out to look for logs went on past it once the cube was gone.
