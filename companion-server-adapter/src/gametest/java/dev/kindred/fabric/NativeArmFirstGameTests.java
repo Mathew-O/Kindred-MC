@@ -45,8 +45,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   without a weapon" and "(F-25c6k11)", then a step of its plan that is not under
  *   "a weapon first", alive. Not a guard for main,
  *   which has no such line.</li>
- *   <li>(d) Wood: as (a) with no portal, from 202 Kindred #3 (tick 111,632), in the Wood stage on its way to gravel. Pass: as
- *   (a).</li>
+ *   <li>(d) Wood: as (a) with no portal, from 202 Kindred #3 (tick 111,632), in the Wood stage. Pass: as (a), and within
+ *   {@value #ARM_WOOD} ticks. Amended before any counted run: with a tree in sight main's Wood stage goes for logs, not for the
+ *   gravel (six trials), so it meets no zombie; what it puts before its sword is the stone pickaxe, sticks and the trip's logs,
+ *   and it was armed at 1,603 to 2,077. 202 Kindred #3 had no tree in sight; that is not staged here.</li>
  *   <li>(e) Armed, a guard: as (a) with a stone sword held as it wakes. Pass: its first look for animals comes within
  *   {@value #LOOKS} ticks, and no line with "(F-25c6k11)". It must pass on main too.</li>
  *   <li>(f) Lost: as (a), but in its first life: armed with a stone sword it holds for {@value #HELD} ticks and then has no more (STAGED: taken
@@ -62,7 +64,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * gravel is laid as it wakes (the sixth trial): laid before, its walk there was cut off by the staged death and the cell set aside.
  */
 public final class NativeArmFirstGameTests implements FabricGameTest {
-    static final int FIELD = 52, TREES = 24, OUT = 32, GRAVEL = 7, MEETS = 8, FAR = 48, ARM = 3000, GIVEN_UP = 6600, LOOKS = 600, HELD = 40;
+    static final int FIELD = 52, TREES = 24, OUT = 32, GRAVEL = 7, MEETS = 8, FAR = 48, ARM = 3000, GIVEN_UP = 6600, LOOKS = 600, ARM_WOOD = 1200, HELD = 40;
     private static final int PREPARE = 0, NO_TREE = 1, WOOD = 2, ARMED = 3, LOST = 4;
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "armFirstPrepare", tickLimit = ARM + 900)
@@ -77,7 +79,7 @@ public final class NativeArmFirstGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "armFirstWood", tickLimit = ARM + 900)
     public void inTheWoodStageWithNothingItArmsItselfBeforeAnyErrand(TestContext context) {
-        run(context, "Woodless", WOOD, ARM);
+        run(context, "Woodless", WOOD, ARM_WOOD);
     }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "armFirstArmed", tickLimit = LOOKS + 900)
@@ -217,7 +219,7 @@ public final class NativeArmFirstGameTests implements FabricGameTest {
                             context.assertTrue(lines.isEmpty(), "No F-25c6k11 line when armed: " + done);
                         }
                         default -> {
-                            context.assertTrue(armedAt[0] >= 0, "Armed before it meets a zombie or is more than " + FAR + " out, within " + ARM + " ticks: " + done);
+                            context.assertTrue(armedAt[0] >= 0, "Armed before it meets a zombie or is more than " + FAR + " out, within " + watch + " ticks: " + done);
                             context.assertTrue(metAt[0] < 0 && farAt[0] < 0, "Armed first: " + done);
                         }
                     }
