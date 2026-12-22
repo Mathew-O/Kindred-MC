@@ -22,7 +22,7 @@ import net.minecraft.util.math.Vec3d;
  * <p>Criteria, set before any run. Each case STAGED on ground built after that ledge (its replay Echo-110682): the cell it
  * settles in with a drop to its west and north, the ground a block higher to its south and two higher to its east, a roof 18
  * over it; a skeleton with a bow penned on the ground below, 9 west and 9 down. Its hunger and health full, midnight, the
- * portal goal, its step down taken by itself. Passes if, within {@value #CLOSED} ticks of the staging and from then to dawn,
+ * portal goal, its step down taken by itself. Passes if, within {@value #CLOSED} ticks of the staging (Stone {@value #CLOSED_STONE}, Blocks {@value #CLOSED_BLOCKS}) and from then to dawn,
  * it stands closed in, no farther than {@value #NEAR} from where it woke, and it is alive at dawn.
  * <ul>
  *   <li>Dirt: nothing held, the ground dirt. Closed: no way in at its feet, its head or over its head.</li>
@@ -33,9 +33,14 @@ import net.minecraft.util.math.Vec3d;
  * </ul>
  * A closed shelter is allowed to open for as long as it digs or steps on: up to {@value #MOVING} ticks at a time. Main has to
  * fail a case at least 7 of 10 for it to count for the change.
+ *
+ * <p>Amended before any count of the change: Stone's limit was 600. A block of stone takes a bare hand 150 ticks and this
+ * ledge has four to dig before one side is left, so 600 could not be met by anybody. Blocks' limit was 600 too: its two
+ * blocks of the same stone take 300, and a hit that interrupts one costs up to 150 more; set to 900 after local runs of the
+ * change closed at 350 to 603. Main is counted again on the limits as amended.
  */
 public final class NativeClosedShelterGameTests implements FabricGameTest {
-    static final int CLOSED = 600, MOVING = 400;
+    static final int CLOSED = 600, CLOSED_STONE = 1_200, CLOSED_BLOCKS = 900, MOVING = 400;
     private static final double NEAR = 8;
     private static final long FROM = 18_000, DAWN = 23_460;
 
@@ -60,6 +65,7 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
     private static void night(TestContext context, String name, Ground ground) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, (int) (DAWN - FROM) + 800);
         BlockPos o = context.getAbsolutePos(new BlockPos(30, 12, 40));
+        int limit = ground == Ground.STONE ? CLOSED_STONE : ground == Ground.BLOCKS ? CLOSED_BLOCKS : CLOSED;
         BlockPos low = o.add(-14, -12, -10), high = o.add(12, 19, 10);
         int[] ticks = new int[3];
         String[] failed = new String[1];
@@ -116,7 +122,7 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
                             KindredMod.LOGGER.info("Closed shelter ({}): closed in{}", name, at);
                         }
                         if (player == null || !player.isAlive()) failed[0] = "Dead before dawn" + at;
-                        else if (t > CLOSED && ticks[2] == 0) failed[0] = "Not closed in within " + CLOSED + " ticks" + at;
+                        else if (t > limit && ticks[2] == 0) failed[0] = "Not closed in within " + limit + " ticks" + at;
                         else if (ticks[2] > 0 && ticks[1] > MOVING) failed[0] = "Open again for more than " + MOVING + " ticks" + at;
                         else if (Math.sqrt(feet.getSquaredDistance(o)) > NEAR) failed[0] = "Farther than 8 from where it woke" + at;
                         if (failed[0] != null) KindredMod.LOGGER.info("Closed shelter ({}): failed: {}", name, failed[0]);

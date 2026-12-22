@@ -3552,7 +3552,10 @@ final class PortalRunCampaign {
         // learned to shelter early counts the last of the afternoon as night already.
         var here = player.getServerWorld();
         boolean night = night(here);
-        if (!night) nightShelterAt = null;
+        if (!night) {
+            nightShelterAt = null;
+            closeInOver();
+        }
         // Woken at night just after a death, its kit lying near and nothing hostile about: back for the kit first, then
         // the night's shelter. The shelter was decided before the walk back, and a night outlasts a drop: in E-40 iteration
         // 24 (#384) 8675309 Sol died at night and, woken, dug in at once (F-25c4di1f1).
@@ -3613,10 +3616,15 @@ final class PortalRunCampaign {
         if (meanwhile.isPresent()) steps.set(steps.size() - 1, meanwhile.get());
         if (night && steps.getLast().action() == PortalRunPlanner.Action.GATHER_LOGS) {
             // Waiting out the night: close the way in first, so nothing walks or shoots down the staircase.
-            Optional<Task> seal = underground(player) && player.isOnGround() ? seal(body) : Optional.empty();
+            Optional<Task> seal = underground(player) && player.isOnGround() && !closingIn(player) ? seal(body) : Optional.empty();
             if (seal.isPresent()) {
                 progress = stageLabel(stage) + SHELTER_FOR_THE_NIGHT + seal.get().label();
                 return seal;
+            }
+            Optional<Task> in = underground(player) ? closeIn(body) : Optional.empty();
+            if (in.isPresent()) {
+                progress = stageLabel(stage) + SHELTER_FOR_THE_NIGHT + in.get().label();
+                return in;
             }
             progress = stageLabel(stage) + ": wait for daylight before going up for logs - " + steps.getLast().why();
             return Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Wait for daylight"));
@@ -8506,8 +8514,192 @@ final class PortalRunCampaign {
      * 10a60d5).
      */
     private Optional<Task> daylightBelow(NativePlayerBody body) {
-        Optional<Task> seal = body.entity().isOnGround() ? seal(body) : Optional.empty();
-        return seal.isPresent() ? seal : Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Wait for daylight"));
+        Optional<Task> seal = body.entity().isOnGround() && !closingIn(body.entity()) ? seal(body) : Optional.empty();
+        if (seal.isPresent()) return seal;
+        return closeIn(body).or(() -> Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Wait for daylight")));
+    }
+
+    /** The steps farther in a night's shelter is dug, at most, to close it (F-25c6k13). */
+    private static final int CLOSE_IN_STEPS = 5;
+    /** Tonight's steps farther in, the cell the last was dug from and its way; its health when it last looked, and a hit since. */
+    private int closeInSteps, closeInMiddles;
+    private BlockPos closeInFrom;
+    private FartherIn closeInWay;
+    private final java.util.Set<BlockPos> closeInStood = new java.util.HashSet<>();
+    private float closeInHealth = -1;
+    private boolean closeInHit;
+    private String closeInSaid;
+
+    /**
+     * A step farther in is under way from where it stands: finished before the seal is asked again, which otherwise put each
+     * block the step gave straight back into the cell it came from, all night.
+     */
+    private boolean closingIn(ServerPlayerEntity player) {
+        return closeInWay != null && player.getBlockPos().equals(closeInFrom);
+    }
+
+    private void closeInOver() {
+        closeInSteps = 0;
+        closeInMiddles = 0;
+        closeInFrom = null;
+        closeInWay = null;
+        closeInStood.clear();
+        closeInHealth = -1;
+        closeInHit = false;
+        closeInSaid = null;
+    }
+
+    private void closeInSays(ServerPlayerEntity player, String what) {
+        if (what.equals(closeInSaid)) return;
+        closeInSaid = what;
+        KindredMod.LOGGER.info("F-25c6k13 entry: {} at {}: {} (health {}, steps in {}) (tick {})", player.getName().getString(),
+                player.getBlockPos().toShortString(), what, Math.round(player.getHealth()), closeInSteps, lastTick);
+    }
+
+    /**
+     * In plain terms: before it settles to wait for daylight, a player whose shelter is still open, and that has nothing to
+     * shut it with or too many ways in, digs itself into the wall beside it. In dirt that gives it the blocks to shut the
+     * hole; in rock it goes in until only the side it came from is open. Shot while it waits, it goes farther in, round a
+     * corner if it can.
+     *
+     * Technical: F-25c6k13. {@link #underground} is a roof somewhere over it, not walls round it, and {@link #seal} gives
+     * nothing with no block held or more than four ways in; the wait was then given as it stood. Asked only once the seal has
+     * nothing to give. A step in ({@link #fartherIn}) is one cell along, level or one down, dug out of solid ground onto a solid
+     * floor, never a walk into cells already open: on a ledge that is a step off it. The one that leaves the fewest ways in is
+     * taken. With none, and a block for every way in, they are placed. At most {@value #CLOSE_IN_STEPS} steps a night; then it
+     * waits as before.
+     */
+    private Optional<Task> closeIn(NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        // Knocked off its feet by a shot half through a block, it digs on: the wait given for that moment lost it the block.
+        boolean digging = closingIn(player);
+        if (!player.isOnGround() && !digging || !night(world)) return Optional.empty();
+        if (closeInHealth >= 0 && player.getHealth() < closeInHealth - 0.5f) closeInHit = true;
+        closeInHealth = player.getHealth();
+        if (closeInFrom != null && !closeInFrom.equals(feet)) {
+            closeInSteps++;
+            closeInFrom = null;
+            closeInWay = null;
+            closeInHit = false;
+        }
+        var ways = waysIn(world, List.of(feet), java.util.Set.of());
+        if (ways.isEmpty()) {
+            if (closeInSteps > 0) closeInSays(player, "closed in");
+            return Optional.empty();
+        }
+        var sides = java.util.EnumSet.noneOf(Direction.class);
+        for (Direction side : Direction.Type.HORIZONTAL) if (ways.contains(feet.offset(side)) || ways.contains(feet.up().offset(side))) sides.add(side);
+        // Under way already: the step begun is finished, its own cells counted among the ways in as they are dug.
+        boolean begun = closeInWay != null;
+        if (!begun) {
+            if (sides.size() <= 1 && !ways.contains(feet.up(2)) && !closeInHit) {
+                if (closeInSteps > 0) closeInSays(player, "one side open, nothing to shut it with");
+                return Optional.empty();
+            }
+            // Knocked or stopped across its cell's edge, with blocks to shut the cell: its middle first, then the seal.
+            var box = player.getBoundingBox();
+            boolean across = box.minX < feet.getX() || box.maxX > feet.getX() + 1 || box.minZ < feet.getZ() || box.maxZ > feet.getZ() + 1;
+            if (across && ways.size() <= 4 && wayBlockSlot(player.getInventory()) >= 0 && closeInMiddles < CLOSE_IN_STEPS) {
+                closeInMiddles++;
+                closeInSays(player, ways.size() + " ways in, across its cell's edge: to its middle");
+                return Optional.of(intoTheMiddle(feet, "Dig in for the night: to the middle"));
+            }
+            if (closeInSteps >= CLOSE_IN_STEPS) {
+                closeInSays(player, "still open, no farther in tonight");
+                return Optional.empty();
+            }
+            closeInWay = fartherIn(body, feet, sides);
+        }
+        String why = closeInHit ? "hit while it waits" : ways.size() + " ways in";
+        if (closeInWay == null) {
+            for (BlockPos cell : ways) {
+                Optional<Task> place = placeBlock(body, cell, "Seal the shelter at " + cell.toShortString());
+                if (place.isPresent()) {
+                    closeInSays(player, why + ", nothing to dig into: shut with what it holds");
+                    return place;
+                }
+            }
+            closeInSays(player, why + ", nothing to dig into and nothing to shut it with");
+            return Optional.empty();
+        }
+        closeInFrom = feet.toImmutable();
+        closeInStood.add(closeInFrom);
+        nightShelterAt = closeInFrom;
+        if (!begun) closeInSays(player, why + ", farther in to the " + closeInWay.way().asString() + (closeInWay.down() ? ", a step down" : ""));
+        for (BlockPos cell : closeInWay.cells(feet)) {
+            if (passable(world, cell)) continue;
+            boolean tool = breakableNow(body, cell);
+            if (tool || handClearable(body, cell)) return Optional.of(clearAt(cell, "Dig in for the night: closer in, clear " + cell.toShortString() + (tool ? "" : " by hand")));
+            closeInWay = null; // Refused since it was chosen: another way next time, or the wait.
+            closeInFrom = null;
+            closeInSteps++;
+            return Optional.empty();
+        }
+        return Optional.of(intoTheMiddle(closeInWay.to(feet), "Dig in for the night: step closer in"));
+    }
+
+    /** To the middle of {@code cell}: across its edge, its body fills an opening and the seal counts both cells' ways in. */
+    private static Task intoTheMiddle(BlockPos cell, String label) {
+        return new Task("native_goto", Map.of("x", String.valueOf(cell.getX()), "y", String.valueOf(cell.getY()), "z", String.valueOf(cell.getZ()),
+                "range", "0", "centre_within", "0.15"), label);
+    }
+
+    /** One step farther into the ground from where it stands, level or one down (F-25c6k13). */
+    private record FartherIn(Direction way, boolean down) {
+        BlockPos to(BlockPos feet) { return down ? feet.offset(way).down() : feet.offset(way); }
+
+        /** The cells its body passes, top first. */
+        List<BlockPos> cells(BlockPos feet) {
+            BlockPos in = feet.offset(way);
+            return down ? List.of(in.up(), in, in.down()) : List.of(in.up(), in);
+        }
+    }
+
+    /**
+     * The step farther in that leaves the fewest ways in where it ends, the side it comes from aside: under fire what counts is
+     * how soon it is off the open cell, and a step down has a block more to dig there (F-25c6k13's ledge: Stone ended at 3 and
+     * 4 health with the step down first). Or, with
+     * blocks to shut them all and no more than {@link #seal} will shut, the one with least to dig; of those alike, the one
+     * with less to dig, and round a corner from an open side before straight on from it. Its end cell is solid now and so is
+     * the floor under it; no liquid by a cell to dig, nothing that falls over them, and each its own to break. Never back into a cell it stood in tonight, or under one.
+     */
+    private FartherIn fartherIn(NativePlayerBody body, BlockPos feet, java.util.Set<Direction> open) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        int blocks = 0;
+        for (int slot = 0; slot < 36; slot++) if (SEALING.contains(player.getInventory().getStack(slot).getItem())) blocks += player.getInventory().getStack(slot).getCount();
+        FartherIn best = null;
+        int least = Integer.MAX_VALUE;
+        for (boolean down : new boolean[] {false, true}) for (Direction way : Direction.Type.HORIZONTAL) {
+            var step = new FartherIn(way, down);
+            BlockPos to = step.to(feet);
+            if (passable(world, to) || passable(world, to.down()) || closeInStood.contains(to) || closeInStood.contains(to.up())) continue;
+            int dig = 0;
+            boolean may = true;
+            for (BlockPos cell : step.cells(feet)) {
+                if (passable(world, cell)) continue;
+                dig++;
+                // Reach and sight only once it is dug to: the last cell of a step down is hidden by the one over it.
+                may &= !blocked(cell) && !liquidNear(world, cell) && mayWork(player, cell) && RoamingEdits.breakDenial(player, cell, policy, false) == null
+                        && world.getBlockState(cell).getHardness(world, cell) >= 0
+                        && !(world.getBlockState(cell.up()).getBlock() instanceof net.minecraft.block.FallingBlock);
+            }
+            if (!may) continue;
+            int left = down || passable(world, to.up(2)) ? 1 : 0;
+            for (Direction side : Direction.Type.HORIZONTAL) {
+                if (side == way.getOpposite()) continue;
+                if (passable(world, to.offset(side))) left++;
+                if (passable(world, to.up().offset(side))) left++;
+            }
+            int cost = (left + (down ? 1 : 2) <= Math.min(blocks, 4) ? dig * 10 + left : 1_000 + left * 100 + dig * 10) + (open.contains(way.getOpposite()) ? 1 : 0);
+            if (cost < least) {
+                least = cost;
+                best = step;
+            }
+        }
+        return best;
     }
 
     /** The most nodes the night's look at a walk's way searches: a walk from a shelter is a short one. */
