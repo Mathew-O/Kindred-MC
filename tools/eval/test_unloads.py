@@ -56,6 +56,15 @@ class UnloadsTest(unittest.TestCase):
         self.assertIn("| 3 | MISSING", self.report()[1])
         self.assertEqual(1, self.report()[0])
 
+    def test_a_flushs_own_condition(self):
+        self.seed("1", totals(hang=9, flush_hang=2))
+        self.seed("2", totals())
+        self.assertIn("2 (0.100%) ticks end where a flush", self.report()[1])
+        self.seed("3", totals(hang=4))
+        said = self.report()[1]
+        self.assertIn("not read", said)
+        self.assertNotIn("ticks end where a flush", said)
+
     def test_a_seed_that_unloaded_nothing_fails(self):
         self.seed("1", totals(made=0))
         code, said = self.report()

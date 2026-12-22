@@ -48,7 +48,7 @@ public final class UnloadCount implements ModInitializer {
 
     private final Map<ChunkHolder, Episode> open = new IdentityHashMap<>();
     private PrintWriter out;
-    private long began, tick, late, noTime, hang, hangNoTime, hangLate, hangAccessibleOnly, saveOnly, pendingMost, episodes, heldEpisodes;
+    private long began, tick, late, noTime, hang, hangNoTime, hangLate, hangAccessibleOnly, flushHang, saveOnly, pendingMost, episodes, heldEpisodes;
 
     @Override
     public void onInitialize() {
@@ -75,13 +75,14 @@ public final class UnloadCount implements ModInitializer {
         if (out == null) return;
         tick++;
         boolean ranLate = System.nanoTime() - began > LATE_NANOS;
-        boolean anyNoTime = false, held = false, heldInaccessible = false, heldNoTime = false, unsaved = false;
+        boolean anyNoTime = false, held = false, heldInaccessible = false, heldNoTime = false, unsaved = false, noWait = false;
         long pending = 0;
         for (ServerWorld world : server.getWorlds()) {
             Pending tasks = (Pending) world.getChunkManager().chunkLoadingManager;
             boolean hadTime = tasks.unloadCount$hadTime();
             anyNoTime |= !hadTime;
             pending += tasks.unloadCount$pending().size();
+            boolean heldHere = false;
             for (ChunkHolder holder : tasks.unloadCount$pending().keySet()) {
                 if (holder.isSavable() || tasks.unloadCount$waits(holder)) continue;
                 Episode e = open.computeIfAbsent(holder, h -> new Episode(world.getRegistryKey().getValue().toString(), h, tick, hadTime));
@@ -93,19 +94,21 @@ public final class UnloadCount implements ModInitializer {
                     continue;
                 }
                 e.held++;
-                held = true;
+                held = heldHere = true;
                 heldInaccessible |= !holder.isAccessible();
                 if (!hadTime) {
                     e.heldNoTime++;
                     heldNoTime = true;
                 }
             }
+            if (heldHere && !tasks.unloadCount$flushWaits()) noWait = true;
         }
         if (ranLate) late++;
         if (anyNoTime) noTime++;
         if (held) {
             hang++;
             if (heldNoTime) hangNoTime++;
+            if (noWait) flushHang++;
             if (ranLate) hangLate++;
             if (!heldInaccessible) hangAccessibleOnly++;
         } else if (unsaved) saveOnly++;
@@ -135,8 +138,8 @@ public final class UnloadCount implements ModInitializer {
             putBack += tasks.unloadCount$putBack();
             made += tasks.unloadCount$made();
         }
-        out.printf("{\"kind\":\"%s\",\"ticks\":%d,\"late\":%d,\"no_time\":%d,\"hang\":%d,\"hang_no_time\":%d,\"hang_late\":%d,\"hang_accessible_only\":%d,\"save_only\":%d,\"episodes\":%d,\"held_episodes\":%d,\"open\":%d,\"made\":%d,\"put_back\":%d,\"pending_most\":%d,\"players\":%d,\"sprinting\":%b}%n",
-                kind, tick, late, noTime, hang, hangNoTime, hangLate, hangAccessibleOnly, saveOnly, episodes, heldEpisodes, open.size(),
+        out.printf("{\"kind\":\"%s\",\"ticks\":%d,\"late\":%d,\"no_time\":%d,\"hang\":%d,\"hang_no_time\":%d,\"hang_late\":%d,\"hang_accessible_only\":%d,\"flush_hang\":%d,\"save_only\":%d,\"episodes\":%d,\"held_episodes\":%d,\"open\":%d,\"made\":%d,\"put_back\":%d,\"pending_most\":%d,\"players\":%d,\"sprinting\":%b}%n",
+                kind, tick, late, noTime, hang, hangNoTime, hangLate, hangAccessibleOnly, flushHang, saveOnly, episodes, heldEpisodes, open.size(),
                 made, putBack, pendingMost, server.getCurrentPlayerCount(), server.getTickManager().isSprinting());
         out.flush();
     }

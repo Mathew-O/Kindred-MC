@@ -106,25 +106,34 @@ def share(part, whole):
     return "%d (%.3f%%)" % (part, 100 * part / whole) if whole else "0"
 
 
+def flush_of(c):
+    """Ticks in the state on which a flush would run no chunk work first. The first reader did not write it: with no tick
+    in the state at all it is 0 all the same, and otherwise not known."""
+    return c.get("flush_hang", 0 if not c["hang"] else "not read")
+
+
 def report(folders):
     places = [f.parent for build in folders for f in sorted(Path(build).glob("*/run.json"))]
     seeds = {place: read(place) for place in places}
-    lines = ["| Seed | Ticks | Over 50 ms | No time left | **A flush would hang** | of those, no time left | of those, over 50 ms | "
-             "of those, every such chunk accessible | Only a save unfinished | Unload tasks made | Episodes | Longest, ticks | Its own stop |", "| --- |" + " --- |" * 12]
+    lines = ["| Seed | Ticks | Over 50 ms | No time left | **In the state a stop hangs on** | **of those, a flush would not wait first** | of those, no time left | of those, over 50 ms | "
+             "of those, every such chunk accessible | Only a save unfinished | Unload tasks made | Episodes | Longest, ticks | Its own stop |", "| --- |" + " --- |" * 13]
     for place, c in seeds.items():
         if c is None:
-            lines.append("| %s | MISSING |" % place.name + " - |" * 11)
+            lines.append("| %s | MISSING |" % place.name + " - |" * 12)
             continue
         n = c["ticks"]
-        lines.append("| %s | %s%s | %s | %s | **%s** | %d | %d | %d | %d | %s | %d | %s | %s |" % (
+        lines.append("| %s | %s%s | %s | %s | **%s** | **%s** | %d | %d | %d | %d | %s | %d | %s | %s |" % (
             c["seed"], "{:,}".format(n), "" if c["whole"] else " (CUT SHORT)", share(c["late"], n), share(c["no_time"], n), share(c["hang"], n),
-            c["hang_no_time"], c["hang_late"], c["hang_accessible_only"], c["save_only"], "{:,}".format(c["made"]), len(c["held"]),
+            flush_of(c), c["hang_no_time"], c["hang_late"], c["hang_accessible_only"], c["save_only"], "{:,}".format(c["made"]), len(c["held"]),
             max((e["held"] for e in c["held"]), default="-"), "hung" if c["stopHung"] else "ended"))
     good = [c for c in seeds.values() if c]
     held = [e for c in good for e in c["held"]]
     ticks, hang = sum(c["ticks"] for c in good), sum(c["hang"] for c in good)
-    lines += ["", "**%s of %s ticks end with a chunk a flush would hang on,** in %d episodes over %d seeds. For a flush this is an upper bound." % (
+    lines += ["", "**%s of %s ticks end in the state a stop hangs on,** in %d episodes over %d seeds. For a flush this counts too many." % (
         share(hang, ticks), "{:,}".format(ticks), len(held), len(good))]
+    known = [flush_of(c) for c in good]
+    if good and all(isinstance(k, int) for k in known):
+        lines.append("**%s ticks end where a flush would meet that state without waiting first:** only there should a flush hang." % share(sum(known), ticks))
     if good:
         rates = sorted(100 * c["hang"] / c["ticks"] for c in good)
         lines.append("Each seed's own share: %.3f%% to %.3f%%. Neighbouring ticks are not independent: the seeds are." % (rates[0], rates[-1]))
