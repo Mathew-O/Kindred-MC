@@ -7,7 +7,8 @@ package dev.kindred.core.route;
  * Technical: F-25c6n9. Vanilla's own movement on plain ground, tick by tick: a jump's 0.42 up and, sprinting, 0.2 along the
  * way it faces; its input's push (0.98 of its speed on the ground, 0.02 in the air, 1.3 times each at a sprint); 0.546 of its
  * speed kept a tick on the ground and 0.91 in the air; gravity 0.08 and 0.98. Up and down come before across in a tick, so what
- * holds a body up is asked where it was before its last move; and a ceiling its head meets ends its rise there. It faces the landing's middle, turning as the
+ * holds a body up is asked where it was before its last move; and a ceiling its head meets ends its rise there. A block its side
+ * would touch on the way, or its feet come down on short of the landing, is no way to jump: what follows is not reckoned. It faces the landing's middle, turning as the
  * walk turns a body, and by it no longer turns. Its push may be let go in the air, as a player lets go of the key so as not to fly
  * past; landed, it is, and it slides. Pure: the caller says which cells harm.
  */
@@ -31,7 +32,7 @@ public final class GapJump {
     @FunctionalInterface
     public interface Cells { boolean at(int x, int y, int z); }
 
-    public enum Answer { LANDS, SHORT, PAST, HARMED }
+    public enum Answer { LANDS, SHORT, PAST, HARMED, BLOCKED }
 
     /** What the jump comes to, and where its body is at rest, or is when it goes wrong. */
     public record Flight(Answer answer, double x, double z, int ticks) {
@@ -93,6 +94,7 @@ public final class GapJump {
                 if (!over(wasX, wasZ, tx, tz)) return new Flight(missed(fromX, fromZ, x, z, tx, tz), x, z, t);
             }
             if (touches(x, y, z, harm)) return new Flight(Answer.HARMED, x, z, t);
+            if (touches(x, y, z, solid)) return new Flight(Answer.BLOCKED, x, z, t);
             vy = (vy - 0.08) * 0.98;
             double kept = first ? 0.546 : 0.91;
             vx *= kept;
@@ -106,6 +108,7 @@ public final class GapJump {
             z += vz;
             t++;
             if (touches(x, level, z, harm)) return new Flight(Answer.HARMED, x, z, t);
+            if (touches(x, level, z, solid)) return new Flight(Answer.BLOCKED, x, z, t);
             vx *= 0.546;
             vz *= 0.546;
         }
@@ -142,10 +145,10 @@ public final class GapJump {
         return from + Math.signum(turn) * step;
     }
 
-    private static boolean touches(double x, double y, double z, Cells harm) {
+    private static boolean touches(double x, double y, double z, Cells cells) {
         double side = HALF + SPARE;
         for (int cx = floor(x - side); cx <= floor(x + side); cx++) for (int cz = floor(z - side); cz <= floor(z + side); cz++) {
-            for (int cy = floor(y + 1e-3); cy <= floor(y + TALL); cy++) if (harm.at(cx, cy, cz)) return true;
+            for (int cy = floor(y + 1e-3); cy <= floor(y + TALL - 1e-3); cy++) if (cells.at(cx, cy, cz)) return true;
         }
         return false;
     }

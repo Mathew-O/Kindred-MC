@@ -69,4 +69,20 @@ class GapJumpTest {
         int held = GapJump.fly(0.5, 0, 0.5, 0, 0, -90, 2.5, 0.5, true, GapJump.HELD, 0.1, NONE, NONE).ticks();
         assertNotNull(GapJump.choose(0.5, 0, 0.5, 0, 0, -90, 2.5, 0.5, true, 0.1, NONE, ceiling), "Open it takes " + held);
     }
+
+    /** lq1's Lavarim on 2fc4f7e2: still turning, it drifted 0.3 off its line and came down on a block beside its landing. */
+    @Test void aBlockBesideItsLandingIsNotFlownOver() {
+        GapJump.Cells beside = (x, y, z) -> x == 2 && y == 0 && z == 2;
+        var open = GapJump.fly(0.44, 0, 1.53, 0, 0.022, -78, 2.5, 1.5, true, 5, 0.1, NONE, NONE);
+        assertTrue(open.lands(), "With nothing beside, as it reckoned: " + open);
+        var flight = GapJump.fly(0.44, 0, 1.53, 0, 0.022, -78, 2.5, 1.5, true, 5, 0.1, NONE, beside);
+        assertEquals(GapJump.Answer.BLOCKED, flight.answer(), flight.toString());
+        assertNotNull(GapJump.choose(0.5, 0, 1.5, 0, 0, -90, 2.5, 1.5, true, 0.1, NONE, beside), "From the middle, facing it, it clears that block");
+    }
+
+    @Test void betweenWallsOnBothSidesItStillJumps() {
+        GapJump.Cells walls = (x, y, z) -> z != 0 && y >= 0;
+        assertNotNull(GapJump.choose(0.5, 0, 0.5, 0, 0, -90, 2.5, 0.5, true, 0.1, NONE, walls));
+        assertNotNull(GapJump.choose(0.5, 0, 0.5, 0, 0, -90, 3.5, 0.5, true, 0.1, NONE, walls));
+    }
 }

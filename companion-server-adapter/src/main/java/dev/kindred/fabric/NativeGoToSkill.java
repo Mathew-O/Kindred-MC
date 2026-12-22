@@ -792,14 +792,25 @@ final class NativeGoToSkill implements SkillBody {
             if (chosen == null) return body.walk(lease.get(), 0, 0, false, false, yaw, 10f); // Off the edge by no jump of its own.
             return body.walk(lease.get(), ++inAir < chosen.letGo() ? 1 : 0, 0, false, chosen.sprint(), yaw, 10f);
         }
+        boolean jumped = chosen != null, level = Math.abs(pos.y - from.getY()) < 0.1;
         chosen = null;
+        // Down on the block it came for: the rest of the way to its middle on foot. Down anywhere else but where it jumped
+        // from, on top of a block beside its landing, say: the route again from there, and no jump reckoned as if on the level.
+        if (level && player.getBlockPos().equals(next)) return body.walk(lease.get(), away > 0.12 ? 0.3f : 0, 0, false, false, yaw, 10f);
+        if (jumped && (!level || !player.getBlockPos().equals(from))) {
+            sayJump("came down elsewhere", from, next, "at " + player.getBlockPos().toShortString() + ", so its route again from there");
+            jumpTo = null;
+            lining = false;
+            noSafeJump = !replan();
+            return !noSafeJump && body.walk(lease.get(), 0, 0, false, false, player.getYaw(), 10f);
+        }
         var navigator = new NativeNavigator(player.getServerWorld());
         if (!reckons(from, next)) return refuseJump(from, next, "its flight or slide there is not one it can reckon");
         long began = System.nanoTime();
         var v = player.getVelocity();
         double speed = player.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED) / (player.isSprinting() ? 1.3 : 1);
         boolean mayRun = player.getHungerManager().getFoodLevel() >= SPRINT_FOOD;
-        var jump = dev.kindred.core.route.GapJump.choose(pos.x, pos.y, pos.z, v.x, v.z, player.getYaw(), tx, tz, mayRun, speed, (x, y, z) -> burns(new BlockPos(x, y, z)),
+        var jump = !level ? null : dev.kindred.core.route.GapJump.choose(pos.x, pos.y, pos.z, v.x, v.z, player.getYaw(), tx, tz, mayRun, speed, (x, y, z) -> burns(new BlockPos(x, y, z)),
                 (x, y, z) -> !navigator.passable(new BlockPos(x, y, z)));
         timed(began);
         if (jump != null) {
@@ -837,10 +848,10 @@ final class NativeGoToSkill implements SkillBody {
         return !noSafeJump && body.walk(lease.get(), 0, 0, false, false, body.entity().getYaw(), 10f);
     }
 
-    /** Says what it did at a jump by lava, at most once a second but for a jump set aside (F-25c6n9). */
+    /** Says what it did at a jump by lava, at most once a second but for a jump set aside or come down elsewhere (F-25c6n9). */
     private void sayJump(String did, BlockPos from, BlockPos to, String how) {
         long now = body.entity().getServerWorld().getTime();
-        if (now - jumpSaidAt < 20 && !did.startsWith("sets")) return;
+        if (now - jumpSaidAt < 20 && !did.startsWith("sets") && !did.startsWith("came")) return;
         jumpSaidAt = now;
         KindredMod.LOGGER.info("{} {} by lava or fire, {} to {}: {}; {} looks so far, {} ms in all, the longest {} (F-25c6n9)", body.entity().getName().getString(), did,
                 from.toShortString(), to.toShortString(), how, jumpCalls, String.format(java.util.Locale.ROOT, "%.2f", jumpNanos / 1.0e6), String.format(java.util.Locale.ROOT, "%.2f", jumpLongest / 1.0e6));
