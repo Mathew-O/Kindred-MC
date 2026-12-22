@@ -12775,6 +12775,8 @@ final class PlayerRuntime {
         /** Whether it went aside; and the rows done before the crossing proper, which the far bank's test does not count. */
         boolean wentAside;
         int rowsAside, asideAtRows;
+        /** F-22c156c: rows in to the bank for a boat left short of it, and the rows done as the last was set about (-1: none now). */
+        int rowsIn, inAtRows = -1;
         /** Whether it has walked to the boat's spot rather than the villager (said once). */
         boolean walkedToSpot;
         /** The hall's blocks taken out over the line for a villager riding in its boat, and what each was, to put back. */
@@ -13139,9 +13141,25 @@ final class PlayerRuntime {
                 var water = b.crossing.water();
                 double wx = water.x() + 0.5, wz = water.z() + 0.5;
                 double left = Math.hypot(boat.getX() - wx, boat.getZ() - wz);
+                // F-22c156c: left short of the bank: rowed on against it, the row ending where the boat meets the shore.
+                if (b.inAtRows >= 0) {
+                    if (b.rows > b.inAtRows) {
+                        KindredMod.LOGGER.info("{} bringing: F-22c156c: rowed the {} in, {} off the landing now (row in {})", entry.data.displayName(), b.noun,
+                                String.format(java.util.Locale.ROOT, "%.1f", left), b.rowsIn);
+                        b.inAtRows = -1;
+                        b.phase = Bring.Phase.LAND;
+                        return bringCandidates(entry, body);
+                    }
+                    var bank = b.crossing.landing();
+                    return List.of(new NativeTaskCandidate(bringTask(entry, "row in:" + b.rowsIn), "native_row", Map.of(
+                            "x", String.format(java.util.Locale.ROOT, "%.2f", (wx + bank.x() + 0.5) / 2), "z", String.format(java.util.Locale.ROOT, "%.2f", (wz + bank.z() + 0.5) / 2),
+                            "range", "0.5", "seconds", "20", "land", "true", "against", "true")));
+                }
+                // F-22c156c: a row still under way is let end: judged across while it ran, the boat was left where that found it.
+                boolean rowing = "native_row".equals(entry.skillId) && entry.runner.state() == SkillRunner.State.RUNNING;
                 // There, or aground against the far bank well across (a row ends at the first shore met afloat).
                 boolean ashore = b.rows > b.rowsAside && boat.isTouchingWater() && left < b.rowFrom.distanceTo(new Vec3d(wx, b.rowFrom.y, wz)) / 2;
-                if (left <= 2.5 || ashore) {
+                if ((left <= 2.5 || ashore) && !rowing) {
                     KindredMod.LOGGER.info("{} bringing: rowed the {} across to {} ({} rows), {} off the landing", entry.data.displayName(), b.noun,
                             boat.getBlockPos().toShortString(), b.rows, String.format(java.util.Locale.ROOT, "%.1f", left));
                     b.phase = Bring.Phase.LAND;
@@ -13206,6 +13224,16 @@ final class PlayerRuntime {
                         best = line.get();
                         dock = bank;
                     }
+                }
+                if (best == null && b.rowsIn < BRING_ROWS_IN) {
+                    b.rowsIn++;
+                    b.inAtRows = b.rows;
+                    var bank = b.crossing.landing();
+                    KindredMod.LOGGER.info("{} bringing: F-22c156c: the {}'s boat is {} from the bank it was rowed to, no line past it; back in to row it on (row in {} of {})",
+                            entry.data.displayName(), b.noun, String.format(java.util.Locale.ROOT, "%.1f", Math.hypot(boat.getX() - bank.x() - 0.5, boat.getZ() - bank.z() - 0.5)),
+                            b.rowsIn, BRING_ROWS_IN);
+                    b.phase = Bring.Phase.BOARD;
+                    return bringCandidates(entry, body);
                 }
                 if (best == null) return giveUp(entry, body, "No line along the bank past the " + b.noun + "'s boat.");
                 b.rails = best.rails().stream().map(p -> new BlockPos(p.x(), p.y(), p.z())).toList();
@@ -14310,6 +14338,8 @@ final class PlayerRuntime {
 
     /** F-22c156: how long a loose villager off the line, where no line starts, is waited for to stand where one does. */
     static final int BRING_WANDER_WAIT = 200;
+    /** F-22c156c: how often a boat rowed across and left short of the bank is rowed in to it before the bring is given up. */
+    static final int BRING_ROWS_IN = 2;
     /** F-22c156: how long laying an adopted cell's floor rail is kept to before it is let be, and said. */
     static final int ADOPTED_RAIL_TICKS = 100;
 
