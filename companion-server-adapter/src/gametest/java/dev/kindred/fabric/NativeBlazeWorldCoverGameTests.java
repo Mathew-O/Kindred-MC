@@ -200,7 +200,7 @@ public final class NativeBlazeWorldCoverGameTests implements FabricGameTest {
      * {@value #WALL_NEAR} to {@value #WALL_FAR} south, {@value #WALL_HIGH} high); all of it sealed in bedrock one round.
      * With {@code build} false the chunks are let go.
      */
-    private static void hall(ServerWorld world, BlockPos p, boolean build) {
+    static void hall(ServerWorld world, BlockPos p, boolean build) {
         for (int cx = (p.getX() - WEST - 1) >> 4; cx <= (p.getX() + EAST + 1) >> 4; cx++)
             for (int cz = (p.getZ() - SIDE - 1) >> 4; cz <= (p.getZ() + SIDE + 1) >> 4; cz++) world.setChunkForced(cx, cz, build);
         if (!build) return;

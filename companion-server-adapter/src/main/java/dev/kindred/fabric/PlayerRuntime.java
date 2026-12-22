@@ -1971,6 +1971,9 @@ final class PlayerRuntime {
         return nativeTask(source, id, "native_throw_eye", Map.of("slot", String.valueOf(hotbarSlot), "yaw", String.valueOf(yaw)));
     }
 
+    /** Test-only: told each goal task as it starts (F-25c6i3f's fixture); null in production. */
+    java.util.function.BiConsumer<UUID, String> taskStartedForTest;
+
     /** Test-only: the skill a native player's runner is running now, or "" (F-25c4dh9's fixture). */
     String nativeSkillForTest(UUID id) {
         requireThread();
@@ -8554,6 +8557,7 @@ final class PlayerRuntime {
                     entry.activeCampaignTask = res == 1 ? entry.campaignTasks.get(chosen.id()) : null;
                     if (entry.activeCampaignTask != null && entry.campaign != null && entry.nativeBody != null && entry.nativeBody.connected())
                         entry.campaign.taskStarted(entry.activeCampaignTask, entry.nativeBody.entity());
+                    TaskStartHook.fire(taskStartedForTest, entry.data.id(), entry.activeCampaignTask);
                     // A task of its own in the plan's place (eating, a fight, a survival step): not the End leg's step's time (F-25c6k3).
                     if (res == 1 && entry.activeCampaignTask == null && entry.campaign != null) entry.campaign.elsewhere();
                     entry.activeBuildTask = res == 1 ? entry.buildTasks.get(chosen.id()) : null;
