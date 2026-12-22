@@ -898,6 +898,7 @@ final class PlayerRuntime {
                     ledgers = loaded.ledgers();
                     ledgersThrough = loaded.ledgersThrough();
                     reportOpenSales(loaded.store());
+                    restoreHeldSales(loaded.store());
                     matches.restore(ledgers.matches().values());
                     flushMatches();
                     chronicle.start();
@@ -19868,6 +19869,22 @@ final class PlayerRuntime {
                         record(dev.kindred.core.record.WorldEvent.recorded(server.getTicks(), System.currentTimeMillis(), e.world(), MarketDesk.UNCERTAIN, e.actor(), id, "",
                                 java.util.Map.of("items", e.get("items", ""), "cents", e.get("cents", ""))));
                     }
+                }));
+    }
+
+    /**
+     * Sales held for reconciliation whose sellers are still to be told (M-06g4a): read from the Record at start and put
+     * back on the market desk's return line, so a restart before a seller joins does not lose its telling.
+     */
+    private void restoreHeldSales(SqliteCompanionStore database) {
+        database.allWorldEvents(Set.of(MarketDesk.UNCERTAIN, MarketDesk.TOLD))
+                .whenComplete((events, failure) -> handBack(() -> {
+                    if (!running) return;
+                    if (failure != null) {
+                        KindredMod.LOGGER.warn("Market: the sales held for reconciliation could not be read back, so their sellers are not told this start: {}", String.valueOf(failure));
+                        return;
+                    }
+                    market.restoreHeld(events);
                 }));
     }
 
