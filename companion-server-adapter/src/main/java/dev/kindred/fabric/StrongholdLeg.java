@@ -1967,9 +1967,10 @@ final class StrongholdLeg {
     /**
      * The brick a blaze search's walk along the fortress, or way made onto it, last picked, its label and how many cells over
      * it were asked seen open (F-25c6n2a). Test-only, as {@code PlayerRuntime.nativeTaskForTest}: no decision reads it and
-     * it is never logged; a fixture judges the pick by what is over the brick.
+     * it is never logged; a fixture judges the pick by what is over the brick, from where its eyes were as it picked it
+     * ({@code eyes}, F-25c6n2b).
      */
-    record BrickPick(BlockPos brick, String label, int cells) {}
+    record BrickPick(BlockPos brick, String label, int cells, net.minecraft.util.math.Vec3d eyes) {}
 
     private BrickPick brickPickForTest;
 
@@ -2018,7 +2019,7 @@ final class StrongholdLeg {
                 b -> keep.test(b) && !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b)), 1);
         if (on.isPresent()) {
             visited.add(cell(on.get()));
-            brickPickForTest = new BrickPick(on.get().toImmutable(), "Walk along the fortress for blazes", 1);
+            brickPickForTest = new BrickPick(on.get().toImmutable(), "Walk along the fortress for blazes", 1, player.getEyePos());
             return Optional.of(PortalRunCampaign.goWary(on.get().up(), 2, true, "Walk along the fortress for blazes", wanted()));
         }
         // By the fortress with no brick walk left from here (it stands below, across lava): a way made onto it.
@@ -2029,7 +2030,7 @@ final class StrongholdLeg {
             Optional<PortalRunCampaign.Task> made = campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 2 * 2, false,
                     "Make a way onto the fortress");
             if (made.isPresent()) {
-                brickPickForTest = new BrickPick(onto.get().toImmutable(), "Make a way onto the fortress", 2);
+                brickPickForTest = new BrickPick(onto.get().toImmutable(), "Make a way onto the fortress", 2, player.getEyePos());
                 return made;
             }
         }
