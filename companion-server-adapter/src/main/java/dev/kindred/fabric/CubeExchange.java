@@ -114,21 +114,6 @@ final class CubeExchange {
         return then < now - 1;
     }
 
-    /**
-     * How near a magma cube the fight stops closing in and holds its shield toward it (F-25c6w (A2), design (ii)): a
-     * cube's leap. It comes into reach itself; closing in, the shield was down when its blow landed (0 of 8 blocked).
-     */
-    static final double GUARD_WITHIN = 4.5;
-
-    /**
-     * Whether the player guards with its shield toward a magma cube rather than wait bare (the keep-away's stand) or close
-     * in (the fight, within {@link #GUARD_WITHIN}) (F-25c6w (A2), design (ii)): only with a shield it already holds in its
-     * off hand, not put out of use, and a cube it sees at {@code distance}. With none, as before.
-     */
-    static boolean guards(boolean shieldInOffHand, boolean shieldCooling, double distance, double within) {
-        return shieldInOffHand && !shieldCooling && distance <= within;
-    }
-
     /** What the keep-away from magma cubes asks for this decision (F-25c6w). */
     enum Keep { NONE, AWAY, STAND }
 

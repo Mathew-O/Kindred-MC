@@ -7,7 +7,6 @@ import dev.kindred.core.Checkpoint;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.RangedAttackMob;
 import net.minecraft.entity.mob.CreeperEntity;
-import net.minecraft.entity.mob.MagmaCubeEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -62,8 +61,6 @@ final class NativeFightAction extends NativeRecordedAction {
     /** When E-07e2's no-jump line was last said, so it is said at most once a second. */
     private long noJumpToldAt = Long.MIN_VALUE / 2;
     private int ticks, unseen, hits, crits, unsafe, guardTicks;
-    /** When the cube guard's line was last said (F-25c6w (A2)). */
-    private long guardToldAt = Long.MIN_VALUE / 2;
     private Step result;
     private CompletableFuture<ActionRecord> flush;
     /** The fight's record (E-41a): what was seen, chosen and confirmed each tick. */
@@ -439,22 +436,6 @@ final class NativeFightAction extends NativeRecordedAction {
                             float yaw, double dx, double dz, boolean visible) {
         boolean moved;
         decision = visible ? "close in" : "close in out of sight";
-        // A magma cube within its leap, with a shield in the off hand: not closed in on, but met behind the shield, facing
-        // it, until it comes into reach; the swing is as before (F-25c6w (A2), design (ii)). Closing in, the shield was
-        // down when its blows landed: 8 landed, 0 blocked, the shield up 6% of fight ticks.
-        if (target instanceof MagmaCubeEntity && visible && CubeExchange.guards(player.getOffHandStack().isOf(Items.SHIELD),
-                player.getItemCooldownManager().isCoolingDown(Items.SHIELD), player.distanceTo(target), CubeExchange.GUARD_WITHIN)) {
-            guard(true);
-            moved = body.move(issuedLease, 0, 0, false, false, yaw);
-            decision = "the shield up toward the cube";
-            long now = player.getServerWorld().getTime();
-            if (now - guardToldAt >= 20) {
-                guardToldAt = now;
-                KindredMod.LOGGER.info("F-25c6w: {} guards with its shield toward magma_cube, {} off", player.getName().getString(),
-                        String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(target)));
-            }
-            return moved;
-        }
         if (navigator.safeHeading(player, yaw)) {
             unsafe = 0;
             // Closing in on a shooter, the shield goes up while it draws its bow and a moment after, as players

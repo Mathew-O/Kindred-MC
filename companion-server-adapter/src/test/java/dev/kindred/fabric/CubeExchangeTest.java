@@ -129,16 +129,6 @@ class CubeExchangeTest {
     }
 
     @Test
-    void itGuardsOnlyWithAShieldItHoldsAndACubeWithinReach() {
-        // F-25c6w (A2), design (ii): the shield up toward the cube only with a shield already in its off hand, not put out
-        // of use, and the cube within the reach asked; with none, as before (a wait, or closing in).
-        assertTrue(CubeExchange.guards(true, false, 3.0, CubeExchange.GUARD_WITHIN), "a shield, the cube in its leap: guards");
-        assertFalse(CubeExchange.guards(false, false, 3.0, CubeExchange.GUARD_WITHIN), "no shield: as before");
-        assertFalse(CubeExchange.guards(true, true, 3.0, CubeExchange.GUARD_WITHIN), "its shield put out of use: as before");
-        assertFalse(CubeExchange.guards(true, false, 6.0, CubeExchange.GUARD_WITHIN), "the cube beyond its leap: closes in as before");
-    }
-
-    @Test
     void aWalkThatEndsNearerTheCubeHeadsTowardIt() {
         double[] feet = {0, 0}, cube = {14, 0};
         assertTrue(CubeExchange.towardCube(feet, new double[]{10, 0}, cube), "east, toward the cube 14 off");

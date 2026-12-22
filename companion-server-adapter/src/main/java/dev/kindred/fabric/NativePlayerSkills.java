@@ -111,7 +111,7 @@ final class NativePlayerSkills {
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
             case "native_attack" -> new SkillDescriptor(id, Set.of("target"), Set.of("slot"), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(2), 0);
-            case "native_block" -> new SkillDescriptor(id, Set.of(), Set.of("ticks", "faceX", "faceZ"), Set.of(), Set.of(),
+            case "native_block" -> new SkillDescriptor(id, Set.of(), Set.of("ticks"), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(2), 0);
             case "native_till" -> new SkillDescriptor(id, Set.of("x", "y", "z", "slot"), Set.of("roam"),
                     Set.of("till"), Set.of(dev.kindred.core.EditPolicy.Kind.PLACE),
@@ -284,11 +284,7 @@ final class NativePlayerSkills {
         if (id.equals("native_block")) {
             int ticks = Integer.parseInt(arguments.getOrDefault("ticks", "20"));
             if (ticks < 1 || ticks > 100) throw new IllegalArgumentException("Native block ticks must be 1..100");
-            // Optionally toward a point, as a player turns its shield to what comes at it (F-25c6w (A2)).
-            Double faceX = arguments.containsKey("faceX") ? Double.parseDouble(arguments.get("faceX")) : null;
-            Double faceZ = arguments.containsKey("faceZ") ? Double.parseDouble(arguments.get("faceZ")) : null;
-            if ((faceX == null) != (faceZ == null)) throw new IllegalArgumentException("Native block faces a point by both faceX and faceZ");
-            return new Block(body, lease, ticks, faceX, faceZ);
+            return new Block(body, lease, ticks);
         }
         int value = Integer.parseInt(arguments.get(id.equals("native_wait") ? "seconds" : "slot"));
         if (id.equals("native_wait") && value >= 1 && value <= 4) {
@@ -1078,28 +1074,16 @@ final class NativePlayerSkills {
         private final int durationTicks;
         private int elapsedTicks = 0;
         private boolean started = false;
-        private final Double faceX, faceZ;
 
         Block(NativePlayerBody body, Supplier<ActionLease> lease, int durationTicks) {
-            this(body, lease, durationTicks, null, null);
-        }
-
-        Block(NativePlayerBody body, Supplier<ActionLease> lease, int durationTicks, Double faceX, Double faceZ) {
             this.body = body;
             this.lease = lease;
             this.durationTicks = durationTicks;
-            this.faceX = faceX;
-            this.faceZ = faceZ;
         }
 
         @Override
         public Step tick(Map<String, String> args, Optional<Checkpoint> checkpoint, boolean fresh) {
             if (checkpoint.isPresent()) return Step.blocked("Shield block cannot replay a saved step", true);
-            if (faceX != null) {
-                var player = body.entity();
-                float yaw = (float) Math.toDegrees(Math.atan2(-(faceX - player.getX()), faceZ - player.getZ()));
-                body.glance(lease.get(), yaw, 0);
-            }
             if (!started) {
                 if (!body.block(lease.get(), true)) {
                     return Step.blocked("Shield block cannot be raised (no shield equipped or busy)", true);

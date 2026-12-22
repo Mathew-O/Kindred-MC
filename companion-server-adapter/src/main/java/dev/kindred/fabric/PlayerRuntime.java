@@ -2765,7 +2765,7 @@ final class PlayerRuntime {
                     || ("native_attack".equals(entry.skillId) && (intent == NativePlayerBody.Intent.ATTACK || intent == NativePlayerBody.Intent.SELECT_SLOT))
                     || ("native_fight".equals(entry.skillId) && (intent == NativePlayerBody.Intent.ATTACK || intent == NativePlayerBody.Intent.SELECT_SLOT
                         || intent == NativePlayerBody.Intent.MOVE || intent == NativePlayerBody.Intent.BLOCK || intent == NativePlayerBody.Intent.EAT))
-                    || ("native_block".equals(entry.skillId) && (intent == NativePlayerBody.Intent.BLOCK || intent == NativePlayerBody.Intent.LOOK))
+                    || ("native_block".equals(entry.skillId) && intent == NativePlayerBody.Intent.BLOCK)
                     || ("native_till".equals(entry.skillId) && (intent == NativePlayerBody.Intent.TILL || intent == NativePlayerBody.Intent.SELECT_SLOT))
                     || ("native_plant".equals(entry.skillId) && (intent == NativePlayerBody.Intent.PLANT || intent == NativePlayerBody.Intent.SELECT_SLOT))
                     || ("native_harvest".equals(entry.skillId) && (intent == NativePlayerBody.Intent.SELECT_SLOT || intent == NativePlayerBody.Intent.MINE || intent == NativePlayerBody.Intent.MOVE || intent == NativePlayerBody.Intent.PLANT))
