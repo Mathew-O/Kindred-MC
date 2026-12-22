@@ -23,8 +23,12 @@ Status: complete (a read of the consoles and the game's own replays; no code)
 | Wood: no logs, or no way up to them | 18.0 | 1.4% | 31102026 Echo 9, 202 Echo 6, 101 Echo 3 |
 | "Back through the portal for food": the walk refused, too far for one route | 18.0 | 1.4% | 303 Echo 12, 303 Sol 6 |
 | One-offs | 3.3 | 0.3% | |
+| *Not in the official figure:* "Get out of the water: to dry ground", over and over | 341 | | 606 Sol 228, 707 Kindred 53 and 38, 8675309 Kindred 22 |
+| *Not in the official figure:* "Fight creeper", over and over | 198 | | 8675309 Sol |
 
-By seed: 101 182.1, 202 24.0, 303 74.6, 404 224.9, 505 303.1, 606 198.6, 707 43.1, 8675309 42.4, 20261030 112.8, 31102026 36.4.
+The last two rows are RUNNER 2's: five long stays, one step refused over and over, that the stuck watchdog did not count (`e40c13/long-stays/unseen-by-the-stuck-figure.txt` on `claude/corpus-data-e40c13-consoles-1222`, 74237c0f). 3 of 606 Sol's 228 minutes are in the official figure, under the Iron stage. With them the time lost is about 1,777 minutes, so it did not fall against e40c12r's 1,714.7, which has no such stay.
+
+By seed, official minutes: 101 182.1, 202 24.0, 303 74.6, 404 224.9, 505 303.1, 606 198.6, 707 43.1, 8675309 42.4, 20261030 112.8, 31102026 36.4.
 
 ## 2. How it is cut, for e40c14 to be cut the same
 
