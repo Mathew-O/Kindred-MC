@@ -48,17 +48,18 @@ final class PiglinSight {
     static Set<UUID> update(ServerPlayerEntity player) {
         var memory = memory(player);
         long now = player.getServerWorld().getTime();
+        // Once a tick: a second read the same tick gives the first's sightings, with no second look.
+        if (memory.updatedAt == now) return memory.seenNow;
         Set<UUID> seenNow = new HashSet<>();
+        memory.updatedAt = now;
+        memory.seenNow = seenNow;
         if (!nether(player)) {
             memory.clear();
-            memory.updatedAt = now;
             return seenNow;
         }
         var visible = player.getServerWorld().getEntitiesByClass(PiglinEntity.class, player.getBoundingBox().expand(LOOK, 16, LOOK),
                 piglin -> piglin.isAlive() && !piglin.isBaby() && player.canSee(piglin));
         for (var piglin : visible) seenNow.add(piglin.getUuid());
-        if (memory.updatedAt == now) return seenNow;
-        memory.updatedAt = now;
         for (var piglin : visible) {
             memory.seen(piglin.getUuid(), piglin.getX(), piglin.getY(), piglin.getZ(), StrongholdLeg.followRange(piglin), now);
         }

@@ -31,6 +31,8 @@ final class PiglinSightMemory {
     private final Map<UUID, Sighting> sightings = new LinkedHashMap<>();
     /** The tick the memory was last brought up to date. */
     long updatedAt = -1_000;
+    /** The piglins seen at {@link #updatedAt}. */
+    java.util.Set<UUID> seenNow = java.util.Set.of();
 
     /** It sees {@code id} now, at x, y, z, with this follow range. */
     void seen(UUID id, double x, double y, double z, double range, long now) {
