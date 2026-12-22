@@ -89,6 +89,21 @@ public final class TradingHall {
     }
 
     /**
+     * The cell whose floor or bed holds the block at {@code x}, {@code y}, {@code z} from the hall's origin, of {@code cells}
+     * (from {@link #cells}): in its column, from its bed's head to its floor, standing on the floor's level or a block
+     * either side of it (up on the bed, or a jump off the floor). Empty for the cell's front, the corridor and the walls.
+     * Pure (F-22c156).
+     */
+    public static java.util.Optional<Cell> cellHolding(List<Cell> cells, int x, int y, int z) {
+        for (var cell : cells) {
+            if (x == cell.stand().x() && Math.abs(y - cell.stand().y()) <= 1 && z >= cell.stand().z() - 2 && z <= cell.stand().z()) {
+                return java.util.Optional.of(cell);
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
+    /**
      * How the hall of {@code cells} in {@code wood} and {@code stone} that stands is laid out, read from {@code standing}
      * (what stands at each of its positions, null where unknown): the layout whose plan more of it matches, and as halls
      * are built now where neither does more, as on open ground (F-22c122). A hall built before is repaired as it was built.

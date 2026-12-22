@@ -33,11 +33,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Technical: F-25c6k10, STAGED. The End goal with its own lit portal in the field's corner and the player bare, so it stands
  * in End: Prepare under the food floor (F-25c4ea) with nothing, as Kindred did. A flat field of grass over stone,
  * {@value #FIELD} each way, open to the sky, day held, no animals, no trees. Its look's target is read by the campaign's own
- * test accessor. Since F-25c6k11 it holds a stone sword, so that arming itself does not come first. Criteria (committed before any run; this commit is named in F-25c6k10's evidence). A target is another way
- * when it lies at least 45 degrees round, from the field's middle, from the first look's.
+ * test accessor. Since F-25c6k11 it holds a stone sword (STAGED), so that arming itself does not come first. Criteria (committed before any run; this commit is named in F-25c6k10's evidence). A target is another
+ * place when it lies at least {@value #APART} blocks from the first look's cell.
  * <ul>
  *   <li>(a) Death: once {@value #OUT} out on its first look, a zombie is set down as in (b); the look broken off, it is
- *   killed by a mob's blow (STAGED damage), and respawned in the field's middle. Pass: within {@value #AFTER} ticks it looks again, every look in that time is another way, and none is
+ *   killed by a mob's blow (STAGED damage), and respawned in the field's middle. Pass: within {@value #AFTER} ticks it looks again, every look in that time is to another place, and none is
  *   the first look's cell.</li>
  *   <li>(b) Fight: once {@value #OUT} out on its first look, a zombie is set down {@value #AHEAD} ahead on that look's line
  *   (STAGED), and taken away, the player healed, {@value #FOUGHT} ticks after the look is broken off. Pass: as (a), within
@@ -48,9 +48,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Staging of (a) amended before any counted run, the criteria unchanged: killed on its walk with no fight first, main's walk
  * ended with the body and its cell was set aside, so main never walked there again. Kindred died in the fights that had
  * broken its look off, its cell not set aside. How near it comes to the first look's cell is logged too.
+ * Criterion changed 2026-12-22 by the lead's ruling, after (b) passed 17 of 20 on 50d0a47c: "another way" was at least 45
+ * degrees round from the field's middle. In the three that failed the fight had driven the player to within 3 of the first
+ * cell, and its new look, square to the first from where it stood, was 39 to 44 degrees round from the middle and 26 to 29
+ * blocks off. Both counts are run again in full.
  */
 public final class NativeFoodLookEndGameTests implements FabricGameTest {
-    static final int FIELD = 36, OUT = 8, AHEAD = 4, FOUGHT = 40, AFTER = 600, WALK = 1200, FIRST = 600;
+    static final int FIELD = 36, OUT = 8, AHEAD = 4, FOUGHT = 40, AFTER = 600, APART = 16, WALK = 1200, FIRST = 600;
     private static final int DEATH = 0, FIGHT = 1, UNDISTURBED = 2;
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "foodLookDeath", tickLimit = 2600)
@@ -196,17 +200,10 @@ public final class NativeFoodLookEndGameTests implements FabricGameTest {
                     }
                     context.assertTrue(!looks.isEmpty(), "It looks again within " + AFTER + " ticks: " + done);
                     context.assertTrue(looks.stream().noneMatch(l -> l.equals(first[0])), "Not to the same cell again: " + done);
-                    context.assertTrue(looks.stream().allMatch(l -> anotherWay(o, first[0], l)), "Another way each time: " + done);
+                    context.assertTrue(looks.stream().allMatch(l -> l.getSquaredDistance(first[0]) >= APART * APART), "Another place each time: " + done);
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
-    }
-
-    /** At least 45 degrees round from {@code first}, seen from the field's middle. */
-    private static boolean anotherWay(BlockPos o, BlockPos first, BlockPos then) {
-        double ax = first.getX() - o.getX(), az = first.getZ() - o.getZ(), bx = then.getX() - o.getX(), bz = then.getZ() - o.getZ();
-        double turned = Math.abs(Math.toDegrees(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)));
-        return turned >= 45;
     }
 
     /**
