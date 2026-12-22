@@ -645,6 +645,12 @@ final class StrongholdLeg {
     private Optional<PortalRunCampaign.Task> turnBack(NativePlayerBody body) {
         var player = body.entity();
         if (!nether(player) || netherPortal == null) return Optional.empty();
+        // Its way home only a guess (F-31k) and no portal seen: nowhere to go back to, and turned back it searches no more.
+        if (netherPortalGuessed) {
+            var world = player.getServerWorld();
+            if (campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, player.getBlockPos(),
+                    b -> world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)).isEmpty()) return Optional.empty();
+        }
         if (turnedBack == null) {
             turnedBack = clockTurn.pass(campaign.stuckLevel(), coverage.seenCount());
             if (turnedBack == null) return Optional.empty();
@@ -2647,7 +2653,8 @@ final class StrongholdLeg {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        boolean covering = nether(player) && FORTRESS_SEARCH.equals(what);
+        // Only while it knows of no fortress: with one known and no way planned to it, this explore is on toward it.
+        boolean covering = nether(player) && fortress == null && FORTRESS_SEARCH.equals(what);
         if (heading == null || exploreFrom == null) {
             if (heading == null) heading = covering ? coverHeading(player, Set.of(), null) : openest(player, Set.of());
             exploreFrom = feet;
