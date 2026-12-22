@@ -1001,6 +1001,11 @@ Set before the first start, and leave:
 - **The dragon fight off** (the default; `/aiplayer dragonfight on` turns it on). The standing goal is then the End portal.
 - **Memory:** `-Xms8G -Xmx10G` on the 12 GB host (the pack's README).
 - **Backups:** Textile Backup every 3 hours and at each stop, the last 16 kept (`config/textile_backup.json5`).
+  A scheduled backup, and `/backup start`, flush the live server's saves first, which could hang it as a stop can
+  (M-06k4a; from the code, not seen). The watchdog then ends the server after about 60 seconds, with `A single server
+  tick took …` in the console and a report in `crash-reports/`. If `unloadChunks` is in the report's server thread, that
+  was it: keep the report, start the server again and treat the start as after a crash. That hour's backup was not made;
+  the one before it stands. A hung `stop` is different: the watchdog no longer runs by then, so kill it yourself.
 - **The locked rules** (power from PvP deaths and online hours, raids only on overclaimed land, protected territory)
   are not settings. Nothing to set.
 
