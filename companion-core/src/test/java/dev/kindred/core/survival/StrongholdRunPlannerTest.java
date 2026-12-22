@@ -93,6 +93,19 @@ class StrongholdRunPlannerTest {
 
     /** F-25c6j5: no stone is gathered for a spare it holds no handle for; with sticks, planks or a log, it is. */
     @Test
+    void itGathersNoStoneForASpareWithNoPickaxeToMineIt() {
+        // F-25c6k3j with F-25c6j5: no pickaxe at all, a log in hand. The spare's stone cannot be mined, so the craft comes first
+        // (Prepare's makings make the wooden pickaxe); with a pickaxe, the stone first, as before.
+        for (int tier : new int[] {0, 1, 2}) {
+            var s = new StrongholdRunSnapshot(Dimension.OVERWORLD, true, 3, 20, 2, tier, tier >= 2 ? 1 : 0, 1, 0, 64, 0, 0, 0, 0, 0,
+                    false, false, false, false, 0, false, false, false, false, 0, 0, 0, 1, false, 0, 0);
+            var whys = StrongholdRunPlanner.plan(s).stream().map(StrongholdRunPlanner.Step::why).toList();
+            assertEquals(tier >= 1, whys.contains(StrongholdRunPlanner.SPARE_STONE), "pickaxe tier " + tier + ": " + whys);
+            assertTrue(whys.contains(StrongholdRunPlanner.SPARE_PICKAXE), "the craft, tier " + tier + ": " + whys);
+        }
+    }
+
+    @Test
     void itGathersNoStoneForASpareItHasNoHandleFor() {
         var bare = justLit().ready().pickaxeStone(0).build();
         var bareOne = new StrongholdRunSnapshot(bare.dimension(), true, bare.edibleFood(), bare.foodLevel(), bare.swordTier(),
@@ -206,9 +219,10 @@ class StrongholdRunPlannerTest {
         // Hurt with nothing to eat and too little food to heal: home through its own portal for food.
         var unfed = justLit().in(Dimension.NETHER).fortress().blaze().rods(2).hurt().food(0, 16).build();
         assertEquals(List.of(Action.ENTER_PORTAL), actions(unfed));
-        // Home, hurt and unfed: food, and not straight back through to the Nether.
+        // Home, hurt and unfed: food, and not straight back through to the Nether; an animal in sight, else a look for one
+        // (F-25c6k3j).
         var home = justLit().hurt().food(0, 16).build();
-        assertEquals(List.of(Action.HUNT), actions(home));
+        assertEquals(List.of(Action.HUNT, Action.SEEK_FOOD), actions(home));
         // Unhurt, as before: no hunt for being out of food at 16. Under the food floor its hunt is the floor's, food in sight
         // before going through, and only that (F-25c4ea).
         var unhurt = StrongholdRunPlanner.plan(justLit().food(0, 16).build());
