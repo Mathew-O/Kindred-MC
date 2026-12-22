@@ -195,6 +195,15 @@ final class NativeGoToSkill implements SkillBody {
     /** The atlas's night cost of a place (F-30), or none. */
     private java.util.function.ToDoubleFunction<BlockPos> shun;
 
+    /** The walk means to enter the portal at its target (F-25c6q1); marked once a walk, at most once a second in all. */
+    private boolean enter, enterSaid;
+    private static volatile long enterSaidAt;
+
+    NativeGoToSkill entering() {
+        enter = true;
+        return this;
+    }
+
     /** A route that keeps out of places dear by {@code cost}, where it was hurt or killed at night (F-30). */
     NativeGoToSkill shunning(java.util.function.ToDoubleFunction<BlockPos> cost) {
         shun = cost;
@@ -257,6 +266,15 @@ final class NativeGoToSkill implements SkillBody {
         }
         if (engage != null) navigator.avoiding(dangers());
         if (shun != null) navigator.shunning(shun);
+        if (enter) {
+            navigator.entering(target);
+            long now = System.currentTimeMillis();
+            if (!enterSaid && now - enterSaidAt >= 1000) {
+                enterSaid = true;
+                enterSaidAt = now;
+                KindredMod.LOGGER.info("{} F-25c6q1: walk into the portal, goal free of portal cost, at {}", player.getName().getString(), target.toShortString());
+            }
+        }
         // Where its middle is, when that is already the goal: a block just dug out from under it, its body still on the
         // edge of the next, it is where it was asked to be (searched from the edge, the walk was "no walkable route").
         BlockPos over = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
