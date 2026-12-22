@@ -10,6 +10,8 @@ Data: e40c12's four seeds (branch `claude/corpus-data-e40c12-consoles-1222`, `ea
 ## What the repeats share
 
 - 26 of the 30 were at armour 0. At least 18 had no weapon; 2 more have no inventory recorded.
+- **Twelve of those 20 are one seed's**, e40c12r's 20261030. RUNNER 2's split by player-hours (`overworld-deaths-by-stage.txt`
+  on the same branch): unarmed in End: Prepare, 12 deaths in 2.2 hours there, against 3 in 5.4 on e40c12's four seeds.
 - 13 came within 5 minutes of game time after the respawn. 23 by day, 7 at night.
 - 15 were in End: Prepare: all at armour 0, 12 with no weapon, 2 not recorded, 1 with a stone sword.
 
@@ -18,7 +20,7 @@ Data: e40c12's four seeds (branch `claude/corpus-data-e40c12-consoles-1222`, `ea
 | Cause | Deaths | Which |
 |---|---|---|
 | A food look kept from an earlier life, with no weapon seen (F-25c6k10) | 7 | r2026 Kindred #5, #8 to #13 |
-| Hurt and out of food, looking for some (F-25c6k12) | 6 | 202 Kindred #2; 2026 Sol #2, Echo #2; r2026 Kindred #3, #6, Echo #6 |
+| Hurt and out of food, looking for some (in MODES's food design) | 6 | 202 Kindred #2; 2026 Sol #2, Echo #2; r2026 Kindred #3, #6, Echo #6 |
 | Night with nothing: out for flint or logs, or shot in its own shelter (#2) | 4 | r2026 Echo #2 to #5 |
 | Its bed 84 deep, climbing out with nothing (F-25c6k8) | 4 | 202 Echo #2 to #5 |
 | Off for gravel for flint | 3 | 101 Kindred #2; 202 Kindred #3, Sol #5 |
