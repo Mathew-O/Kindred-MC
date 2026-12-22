@@ -34,7 +34,15 @@ import net.minecraft.util.math.Vec3d;
  *   <li>House (a guard, added before the branch was counted): as Home, but the bed is a person's, in a small house of planks:
  *   walls three high and a flat roof over a loft, so no sky over it and the roof well above. A player sleeps at night in any
  *   free bed within 4.5, and wakes there after. Passes as Home does. Main at least 9 of 10, the change at least 19 of 20.</li>
+ *   <li>Dugout (a guard): as Home, but the bed stands in a room of rock with no sky, one it did not set down: a base below
+ *   ground the game knows nothing of. The same bars.</li>
+ *   <li>Restart: as Left, and between its bed forgotten and its death its runtime is stopped and a new one started on the same
+ *   folder, so what it knows of the bed is what was written. Passes as Left does. The change at least 19 of 20.</li>
  * </ul>
+ *
+ * <p>The rule changed before the branch was counted (the lead's word): only a bed it knows it set down itself for a night. The
+ * first rule, any bed at its respawn point below ground that was none of its own base's, took the bed in House. No case writes
+ * the note: in Left and Restart the game makes it as the player sets its bed down.
  */
 public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
     private static final int NIGHT = 2400, WAKE = 400;
@@ -73,15 +81,29 @@ public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, batchId = "wakeAtLeftBed", tickLimit = NIGHT + 2400)
     public void wokenBelowGroundAtABedItLeftItTakesTheBedUp(TestContext context) {
+        takesUp(context, "Leaver", false);
+    }
+
+    /**
+     * In plain terms: the same, with the server restarted in between: it still knows the bed is its own.
+     *
+     * Technical: F-25c6k8 (b), Restart above.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "wakeAtLeftBedRestart", tickLimit = NIGHT + 2400)
+    public void afterARestartItStillTakesUpTheBedItLeft(TestContext context) {
+        takesUp(context, "Restarter", true);
+    }
+
+    private static void takesUp(TestContext context, String name, boolean restart) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, NIGHT + 2200);
         BlockPos o = context.getAbsolutePos(new BlockPos(18, 8, 40)), far = o.add(40, 0, 0);
         BlockPos low = o.add(-6, -8, -6), high = o.add(46, 8, 6);
         BlockPos[] bed = new BlockPos[1];
-        int[] ticks = new int[2];
+        int[] ticks = new int[3];
         ServerPlayerEntity[] dead = new ServerPlayerEntity[1];
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, "Leaver"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
                 .createAndAdd(() -> {
@@ -119,6 +141,28 @@ public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
                     put(f.player(), far);
                     context.assertTrue(f.runtime.bedChoreForTest(f.id).contains("bed=null"), "Waiting for its bed forgotten: " + f.runtime.bedChoreForTest(f.id));
                     context.assertTrue(bed(context, low, high) != null, "Its bed gone before the death");
+                    if (restart) f.runtime.stop();
+                })
+                .createAndAdd(() -> {
+                    if (!restart || ticks[2] > 0) return;
+                    context.assertTrue(f.runtime.shutdownComplete(), "The runtime shut down");
+                    f.runtime = new PlayerRuntime(context.getWorld().getServer(), f.directory);
+                    f.runtime.start();
+                    ticks[2] = 1;
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready again"))
+                .createAndAdd(() -> {
+                    if (restart && f.player() == null) f.runtime.nativeLifecycle(f.source, "connect", f.id);
+                    context.assertTrue(f.player() != null && f.player().isAlive(), "Its body again");
+                })
+                .createAndAdd(() -> {
+                    if (restart) playing(context, f);
+                })
+                .createAndAdd(() -> {
+                    // Some seconds at its play again, held where it was, before the death.
+                    context.getWorld().setTimeOfDay(1_000);
+                    put(f.player(), far);
+                    context.assertTrue(!restart || ++ticks[2] > 60, "Playing on after the restart");
                     dead[0] = f.player();
                     dead[0].kill();
                 })
@@ -159,7 +203,7 @@ public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "wakeAtHomeBed", tickLimit = 1600)
     public void wokenAtItsHomeBedItLeavesTheBedStanding(TestContext context) {
-        leavesStanding(context, "Homer", false);
+        leavesStanding(context, "Homer", Place.HOME);
     }
 
     /**
@@ -169,10 +213,22 @@ public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "wakeInHouse", tickLimit = 1600)
     public void wokenInAPersonsHouseItLeavesTheBedStanding(TestContext context) {
-        leavesStanding(context, "Guest", true);
+        leavesStanding(context, "Guest", Place.HOUSE);
     }
 
-    private static void leavesStanding(TestContext context, String name, boolean house) {
+    /**
+     * In plain terms: an AI player that wakes at a bed in a room dug below ground, not one it put there, leaves it where it is.
+     *
+     * Technical: F-25c6k8 (b), Dugout above: a guard.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "wakeInDugout", tickLimit = 1600)
+    public void wokenInADugOutBaseItLeavesTheBedStanding(TestContext context) {
+        leavesStanding(context, "Digger", Place.DUGOUT);
+    }
+
+    private enum Place { HOME, HOUSE, DUGOUT }
+
+    private static void leavesStanding(TestContext context, String name, Place place) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1400);
         BlockPos o = context.getAbsolutePos(new BlockPos(40, 4, 40));
         BlockPos low = o.add(-10, -4, -10), high = o.add(10, 6, 10);
@@ -187,7 +243,11 @@ public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     FixtureGround.keep(context, low, high);
                     for (BlockPos cell : BlockPos.iterate(low, high)) world.setBlockState(cell, (cell.getY() < o.getY() ? Blocks.STONE : Blocks.AIR).getDefaultState());
-                    if (house) {
+                    if (place == Place.DUGOUT) {
+                        for (BlockPos cell : BlockPos.iterate(low, high)) world.setBlockState(cell, Blocks.STONE.getDefaultState());
+                        for (BlockPos cell : BlockPos.iterate(o.add(-2, 0, -2), o.add(3, 2, 3))) world.setBlockState(cell, Blocks.AIR.getDefaultState());
+                    }
+                    if (place == Place.HOUSE) {
                         for (BlockPos cell : BlockPos.iterate(o.add(-3, 0, -3), o.add(4, 5, 4))) {
                             boolean wall = cell.getX() == o.getX() - 3 || cell.getX() == o.getX() + 4 || cell.getZ() == o.getZ() - 3 || cell.getZ() == o.getZ() + 4;
                             if (wall || cell.getY() == o.getY() + 5) world.setBlockState(cell, Blocks.OAK_PLANKS.getDefaultState());
