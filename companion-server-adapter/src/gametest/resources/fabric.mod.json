@@ -166,6 +166,7 @@
       "dev.kindred.fabric.NativeSkinGameTests",
       "dev.kindred.fabric.NativeStrongholdGameTests",
       "dev.kindred.fabric.NativeNetherCoverageGameTests",
+      "dev.kindred.fabric.NativeSeenOutLedgeGameTests",
       "dev.kindred.fabric.NativeEndLegWatchdogGameTests",
       "dev.kindred.fabric.NativeBlazeReachGameTests",
       "dev.kindred.fabric.NativeBlazeLavaRimGameTests",

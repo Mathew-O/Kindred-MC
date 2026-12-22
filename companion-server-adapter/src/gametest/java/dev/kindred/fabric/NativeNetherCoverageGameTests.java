@@ -449,7 +449,7 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
      * Its crossing: a lit portal, its goal and kit, and ground to come out on ({@code ground}, given the stand; a hall when
      * null); then {@code there} once it is through, and {@code check} each tick until it passes.
      */
-    private static void crossed(TestContext context, NativePaidSkillsGameTests.Fixture f, String name, Consumer<BlockPos> ground,
+    static void crossed(TestContext context, NativePaidSkillsGameTests.Fixture f, String name, Consumer<BlockPos> ground,
                                 Consumer<BlockPos> there, Runnable check) {
         BlockPos[] stand = new BlockPos[1];
         context.createTimedTaskRunner()
@@ -481,7 +481,7 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
-    private static void placed(net.minecraft.server.network.ServerPlayerEntity player, BlockPos feet) {
+    static void placed(net.minecraft.server.network.ServerPlayerEntity player, BlockPos feet) {
         player.extinguish();
         player.setVelocity(0, 0, 0);
         player.fallDistance = 0;
@@ -503,12 +503,12 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
         return b.append(']').toString();
     }
 
-    private static String progress(NativePaidSkillsGameTests.Fixture f) {
+    static String progress(NativePaidSkillsGameTests.Fixture f) {
         return f.runtime.panelBots(Actor.console()).stream().filter(b -> b.id().equals(f.id)).findFirst().map(PlayerRuntime.PanelBot::goalProgress).orElse("");
     }
 
     /** The chunks under {@code min} to {@code max}, held loaded until the case ends. */
-    private static void forcedBox(TestContext context, ServerWorld nether, BlockPos min, BlockPos max) {
+    static void forcedBox(TestContext context, ServerWorld nether, BlockPos min, BlockPos max) {
         for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++)
             for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) nether.setChunkForced(cx, cz, true);
         FixtureGround.whenDone(context, () -> {
