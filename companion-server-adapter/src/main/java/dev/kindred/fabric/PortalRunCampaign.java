@@ -11532,12 +11532,12 @@ final class PortalRunCampaign {
         if (passable(world, feet.down(PIT_DEPTH + 1))) return false;
         // Only with no hostile seen within PIT_CLEAR: one nearer can be on it before the cap, and in the gate both pits that
         // ended in a death began with a mob already near (the lead's ruling). With one there it does as before, no pit.
-        MobEntity near = nearestHostileSeen(player, PIT_CLEAR);
+        MobEntity near = nearestHostileSeen(player);
         if (near != null) {
             if (lastTick - pitNearSaid >= 100) {
                 pitNearSaid = lastTick;
                 KindredMod.LOGGER.info("F-25c4di1h: {} a hostile seen within {} ({} at {}): no pit, as before (tick {})", player.getName().getString(),
-                        PIT_CLEAR, Registries.ENTITY_TYPE.getId(near.getType()).getPath(),
+                        pitClearOf(near), Registries.ENTITY_TYPE.getId(near.getType()).getPath(),
                         String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(near)), lastTick);
             }
             return false;
@@ -11553,12 +11553,25 @@ final class PortalRunCampaign {
      * 1.43 ≈ 12.6, straight-line, by sight.
      */
     static final double PIT_CLEAR = 12.6;
+    /**
+     * A shooter's own range, from the game's goal (Minecraft 1.21.1): a skeleton, stray or bogged (`AbstractSkeletonEntity`,
+     * its `BowAttackGoal`, max range 15.0) shoots into the open pit before the cap from as far (the lead's ruling, after a
+     * skeleton shot one dead in its pit in the gate). A pillager's `CrossbowAttackGoal` is 8.0, under the walk bound, which it
+     * also walks in by: it is held to PIT_CLEAR.
+     */
+    static final double SKELETON_SHOT = 15.0;
+
+    /** How far off {@code mob}, seen, must be for a pit to be begun: its own shot for a skeleton's kind, else PIT_CLEAR. */
+    static double pitClearOf(MobEntity mob) {
+        return mob instanceof net.minecraft.entity.mob.AbstractSkeletonEntity ? Math.max(PIT_CLEAR, SKELETON_SHOT) : PIT_CLEAR;
+    }
     private long pitNearSaid = Long.MIN_VALUE / 2;
 
-    /** The nearest hostile within {@code range} blocks, straight-line, that the player can see; null when none. */
-    private static MobEntity nearestHostileSeen(ServerPlayerEntity player, double range) {
-        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 4, range),
-                        mob -> mob.isAlive() && !Threats.airborne(mob) && player.distanceTo(mob) <= range && player.canSee(mob), player, "seen near")
+    /** The nearest hostile the player can see within its own bound ({@link #pitClearOf}), straight-line; null when none. */
+    private static MobEntity nearestHostileSeen(ServerPlayerEntity player) {
+        double widest = Math.max(PIT_CLEAR, SKELETON_SHOT);
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(widest, 4, widest),
+                        mob -> mob.isAlive() && !Threats.airborne(mob) && player.distanceTo(mob) <= pitClearOf(mob) && player.canSee(mob), player, "seen near")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
