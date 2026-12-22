@@ -1,0 +1,23 @@
+   no replay: 20261030 Echo 195535 Echo was slain by Zombie -> overworld
+   no replay: 20261030 Kindred 197119 Kindred was shot by Pillager -> overworld
+== e40c11-97a9e8f
+   101 {'the_nether': 1} 1
+   202 {'overworld': 4, 'the_nether': 1} 1
+   20261030 {'the_nether': 2, 'overworld': 2} 2
+   303 {'overworld': 3, 'the_nether': 1} 1
+  deaths {'the_nether': 5, 'overworld': 9} visits 5 Nether player-hours at most 0.22 | Overworld deaths per player-hour 0.19, Nether 22.5
+  armour {('the_nether', 'some'): 5, ('overworld', 'some'): 5, ('overworld', '0'): 4}
+  first/repeat {('the_nether', 'first'): 5, ('overworld', 'first'): 4, ('overworld', 'repeat'): 5}
+   the_nether [('Magma Cube', 2), ('lava', 1), ('Piglin', 1), ('fire', 1)]
+   overworld [('Skeleton', 3), ('Cave Spider', 2), ('Spider', 1), ('Zombie', 1), ('Pillager', 1), ('Kindred suffocated in a wall', 1)]
+   no replay: 202 Kindred 192858 Kindred was slain by Hoglin -> the_nether
+== e40c12-6927f5d
+   101 {'overworld': 7, 'the_nether': 3} 4
+   202 {'overworld': 11, 'the_nether': 6} 6
+   20261030 {'overworld': 5} 0
+   303 {'the_nether': 8, 'overworld': 1} 9
+  deaths {'overworld': 24, 'the_nether': 17} visits 19 Nether player-hours at most 2.77 | Overworld deaths per player-hour 0.53, Nether 6.1
+  armour {('overworld', 'some'): 11, ('overworld', '0'): 13, ('the_nether', 'some'): 6, ('the_nether', '0'): 11}
+  first/repeat {('overworld', 'first'): 9, ('overworld', 'repeat'): 15, ('the_nether', 'first'): 3, ('the_nether', 'repeat'): 14}
+   overworld [('Zombie', 10), ('Skeleton', 7), ('Creeper', 4), ('Drowned', 1), ('lava', 1), ('fall', 1)]
+   the_nether [('Piglin', 5), ('Hoglin', 3), ('wither', 3), ('Magma Cube', 2), ('lava', 2), ('fire', 2)]

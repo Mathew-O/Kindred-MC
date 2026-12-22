@@ -1,0 +1,5 @@
+Sol spell 14:39:30 logged best 59.7 | lines 931 from 14:19:13 | nearest 14:22:34 at (-256, 0, 66): across 28, above 53 | least across 27 (above 54) | [('Walk to the portal', 426), ('Make a way to the portal', 420), ('Make a way to the portal: walk on', 76), ('Make a way to the portal: dig N, N, N', 6)]
+Sol spell 14:58:20 logged best 28.9 | lines 1807 from 14:39:30 | nearest 14:49:15 at (-252, -33, 60): across 21, above 20 | least across 14 (above 31) | [('Walk to the portal', 826), ('Make a way to the portal', 517), ('Make a way to the portal: walk on', 360), ('Make a way to the portal: dig N, N, N', 81)]
+RUN Kindred least across ever 25 at 15:12:55 (-222, 71, 42) above 124; lines within 12 across: 0 | its step: End: Prepare: Pick up white wool
+RUN Sol least across ever 0 at 13:45:55 (-247, -53, 40) above 0; lines within 12 across: 6203 | its step: End: Prepare: Gather 1 food for the Nether trip - Climb out to look for animals: to the wall
+RUN Echo least across ever 49 at 15:57:13 (-203, 72, 18) above 125; lines within 12 across: 0 | its step: End: Prepare: Gather 6 feathers for the End fight - Hunt chicken for feathers
