@@ -516,8 +516,10 @@ public final class NativeBringGameTests implements FabricGameTest {
      * up (F-22c123).
      * 11 the line's stop screened from Hal as it is to be taken back: in reach, out of sight (F-22c30a).
      * 12 as 3, the cell's cart taken out and its item put in Hal's hand the tick the trapdoor stands (F-22c132).
+     * 13 the librarian set on the bed of a free cell not its own once the cart is down (F-22c156).
+     * 14 the librarian set one block west of the column before the door once the cart is down, then back 100 ticks on (F-22c156).
      */
-    private static void scene(TestContext context, boolean make, boolean wander, boolean river, boolean mine, boolean strolling, boolean lake,
+    static void scene(TestContext context, boolean make, boolean wander, boolean river, boolean mine, boolean strolling, boolean lake,
                               boolean slowed, boolean derailed, boolean seated, boolean behind, boolean doorAside, boolean bornInBoat, boolean pressed,
                               int onBed) {
         boolean[] asideOnce = {false};
@@ -591,6 +593,10 @@ public final class NativeBringGameTests implements FabricGameTest {
         String[] lastNotYet = {null};
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, mine ? 29500 : lake ? 15500 : make || wander || river || strolling ? 13500 : 11500);
         boolean[] moved = {false};
+        // F-22c156: where the librarian was staged, and the tick it was (case 14: then set back 100 ticks on).
+        String[] wanderedTo = {null};
+        long[] wanderedAt = {-1};
+        boolean[] wanderedBack = {false};
         boolean[] damped = {false};
         boolean[] derailedOnce = {false};
         BlockPos[] firstRail = {null};
@@ -729,6 +735,42 @@ public final class NativeBringGameTests implements FabricGameTest {
                         librarian[0].refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
                         moved[0] = true;
                         KindredMod.LOGGER.info("Bring: the librarian moved off the line, to {}", at.subtract(origin[0]).toShortString());
+                    }
+                    // F-22c156, STAGED once the cart is down by it, before any push: 13, the librarian on the bed's head of a free cell not
+                    // its own (its own is the one whose floor has a rail on it); 14, one block west of the column before the
+                    // door, then 100 ticks on back where it first stood.
+                    if ((onBed == 13 || onBed == 14) && wanderedTo[0] == null && librarian[0].getVehicle() == null
+                            && !context.getWorld().getEntitiesByClass(net.minecraft.entity.vehicle.MinecartEntity.class,
+                            librarian[0].getBoundingBox().expand(3), c -> c.isAlive() && !c.hasPassengers()).isEmpty()) {
+                        var world = context.getWorld();
+                        double x, y, z;
+                        if (onBed == 13) {
+                            int own = -1;
+                            for (var c : TradingHall.cells(3)) {
+                                if (world.getBlockState(origin[0].add(c.stand().x(), c.stand().y(), c.stand().z())).isIn(net.minecraft.registry.tag.BlockTags.RAILS)) own = c.index();
+                            }
+                            var other = TradingHall.cells(3).get(own == 1 ? 2 : 1);
+                            x = origin[0].getX() + other.stand().x() + 0.5;
+                            y = origin[0].getY() + 1.5625;
+                            z = origin[0].getZ() + 1.5;
+                            wanderedTo[0] = "cell " + other.index() + "'s bed (its own " + own + ")";
+                        } else {
+                            x = origin[0].getX() + 3.5;
+                            y = origin[0].getY();
+                            z = origin[0].getZ() + 8.5;
+                            wanderedTo[0] = "beside the door's column";
+                        }
+                        librarian[0].refreshPositionAndAngles(x, y, z, 180, 0);
+                        librarian[0].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        wanderedAt[0] = world.getTime();
+                        KindredMod.LOGGER.info("Bring: STAGED, the librarian set {}, at {}", wanderedTo[0],
+                                librarian[0].getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
+                    }
+                    if (onBed == 14 && wanderedAt[0] >= 0 && !wanderedBack[0] && context.getWorld().getTime() - wanderedAt[0] >= 100) {
+                        wanderedBack[0] = true;
+                        var at = origin[0].add(3, 0, 20);
+                        librarian[0].refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
+                        KindredMod.LOGGER.info("Bring: STAGED, the librarian back where it first stood, {} ticks on", context.getWorld().getTime() - wanderedAt[0]);
                     }
                     // Staged: the loaded cart's first roll home slowed once, so that it runs out of way short of the climb
                     // into the hall and rolls back, as it did in CI.
@@ -1270,6 +1312,11 @@ public final class NativeBringGameTests implements FabricGameTest {
                     context.assertTrue(inFrontLoose[0] == null, "The librarian kept out of its front until the job block is in: " + inFrontLoose[0]);
                     context.assertTrue(boatOverFront[0] == null, "No boat over a cell's front as its rail comes up: " + boatOverFront[0]);
                     if (bornInBoat) context.assertTrue(stagedDrop[0] != null, "The front rail's drop staged at the front's north edge");
+                    if (onBed == 13 || onBed == 14) {
+                        context.assertTrue(wanderedTo[0] != null, "Staged: the librarian set off the line once the cart was down");
+                        var gaveUp = f.runtime.said(f.id).stream().filter(line -> line.contains("No rail line")).toList();
+                        context.assertTrue(gaveUp.isEmpty(), "The bring never given up for no line from where it was set (" + wanderedTo[0] + "): " + gaveUp);
+                    }
                     if (onBed == 1 || onBed == 2) context.assertTrue(bedFrom[0] >= 0, "Hal staged up on the bed's foot with the front's rail up");
                     if (onBed == 12) context.assertTrue(takenOpen[0] != null, "Staged: the cell's cart taken out and its item put in Hal's hand as the trapdoor stood");
                     if (onBed == 3 || onBed == 12) {
