@@ -319,6 +319,10 @@ final class EndFightLeg {
 
     /** The exit portal as it has seen it, for F-22c135h's fixture. */
     Optional<BlockPos> exitPortalForTest(ServerPlayerEntity player) { return exitPortal(player); }
+    /** For fixtures (F-22c135k): the snapshot, the perched dragon's strike and the shot, as the next pass would ask them. */
+    EndFightSnapshot snapshotForTest(NativePlayerBody body) { return snapshot(body.entity(), campaign.snapshot(body)); }
+    Optional<PortalRunCampaign.Task> strikeForTest(NativePlayerBody body) { return strikeDragon(body); }
+    Optional<PortalRunCampaign.Task> shootForTest(NativePlayerBody body) { return shootDragon(body); }
 
     /** On the main island's end stone (or blocks it put down on it), within the fight's reach of the middle. */
     private static boolean onIsland(ServerPlayerEntity player) {
