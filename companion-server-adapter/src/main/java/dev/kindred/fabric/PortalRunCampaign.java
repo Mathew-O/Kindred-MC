@@ -9648,6 +9648,8 @@ final class PortalRunCampaign {
         boolean gainless = heldToFight(player);
         if (!gainless && (player.getHealth() < 6 || player.getHealth() < 14 && hunters(player) >= 3)) {
             Optional<Task> away = backOff(player).or(() -> close == null ? coverFromHunters(body) : Optional.empty());
+            // Every way off past the lava it sees: a block between, not a fight (F-25c6h1b).
+            if (away.isEmpty()) away = lavaCover(body);
             if (away.isEmpty() && close == null) away = holdPinched(player);
             if (away.isPresent() || close == null) return away;
         }
@@ -10191,12 +10193,19 @@ final class PortalRunCampaign {
         // zombie's next blow put it in 6 runs in 10 (F-25c6h1). It is fought where it stands instead, as with no way off.
         // Never with a warden among them: withholding the way off makes it stand and fight, and a warden is never fought (the
         // lead, on F-25c6h1's gate: one way off from a warden was withheld there). With one, the back-off is as before.
-        boolean meleeClose = hunters.stream().allMatch(Threats::melee)
-                && hunters.stream().noneMatch(mob -> mob instanceof net.minecraft.entity.mob.WardenEntity)
-                && hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE);
+        boolean allMelee = hunters.stream().allMatch(Threats::melee)
+                && hunters.stream().noneMatch(mob -> mob instanceof net.minecraft.entity.mob.WardenEntity);
+        boolean meleeClose = allMelee && hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE);
+        // For a while after a way off was withheld for the lava, the hunter a blow knocked it a few steps clear of still
+        // counts: in e40a20-79a9aad-505-kindred-60851 the zombie's blow put it past three, and the back-off after the fight
+        // was broken off "Badly hurt" walked the withheld way onto the pool (F-25c6h1b).
+        boolean keptOff = !meleeClose && allMelee && lastTick - lavaWithheldAt <= LAVA_KEPT_OFF
+                && hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= LAVA_KEPT_WITHIN * LAVA_KEPT_WITHIN);
+        boolean guard = meleeClose || keptOff;
+        Vec3d straightAway = away;
         Optional<BlockPos> back = trailAwayFrom(hunters);
         if (back.isPresent()) {
-            if (meleeClose && lavaSeenBy(player, back.get(), name)) return Optional.empty();
+            if (guard && lavaSeenBy(player, back.get(), name)) return otherWayOff(player, straightAway, -1, name, keptOff);
             return Optional.of(new Task("native_goto", coords(back.get(), Map.of("range", "1", "partial", "true", "sprint", "true")),
                     "Back off from " + name + " the way it came"));
         }
@@ -10204,15 +10213,123 @@ final class PortalRunCampaign {
         away = wayOff(player, away, "back off from " + name);
         // A turned way off is kept short: off the wall, not across the cave with the mob keeping pace and striking.
         boolean turned = wayOffTurned;
+        int heading = turned ? wayOffHeading : WayOffHeading.nearest(straightAway.x, straightAway.z);
         away = away.multiply(turned ? TURNED_REACH : 10);
         BlockPos target = BlockPos.ofFloored(player.getX() + away.x, player.getY(), player.getZ() + away.z);
-        if (meleeClose && lavaSeenBy(player, target, name)) return Optional.empty();
+        if (guard && lavaSeenBy(player, target, name)) return otherWayOff(player, straightAway, heading, name, keptOff);
         // At a sprint: walking, a zombie keeps pace and strikes the player's back all the way.
         return Optional.of(new Task("native_goto", coords(target, Map.of("range", turned ? "1" : "3", "partial", "true", "sprint", "true")), "Back off from " + name));
     }
 
     /** A melee hunter this near makes a back-off toward seen lava a fight instead (F-25c6h1). */
     static final double MELEE_CLOSE = 3.0;
+
+    /** How long after a way off was withheld for seen lava a hunter farther than {@link #MELEE_CLOSE} still keeps it off that lava (F-25c6h1b). */
+    static final long LAVA_KEPT_OFF = 100;
+    /** How near that hunter must be: a blow's carry and a few steps. */
+    static final double LAVA_KEPT_WITHIN = 8.0;
+    /** When a way off was last withheld for seen lava, and when every way off was (F-25c6h1b). */
+    private long lavaWithheldAt = Long.MIN_VALUE / 2, lavaAllWithheldAt = Long.MIN_VALUE / 2;
+    /** When F-25c6h1b's lines were last said, each at most once a second. */
+    private long otherWayToldAt = Long.MIN_VALUE / 2, keptOffToldAt = Long.MIN_VALUE / 2, lavaCoverToldAt = Long.MIN_VALUE / 2;
+    /** Verdicts on other ways off by their end, and when each was judged (F-25c6h1b): a back-off is asked every tick. */
+    private final Map<BlockPos, Long> otherWayAt = new java.util.HashMap<>();
+    private final Map<BlockPos, Boolean> otherWayVerdict = new java.util.HashMap<>();
+
+    /**
+     * The way off F-25c6h1 withheld (the trail, or {@code withheld}, the heading {@link #wayOff} gave) passes lava the player
+     * sees: the other ways, before any fight (F-25c6h1b). Straight away from the hunters, then each quarter turn of it, never
+     * toward them; each walkable by {@link #wayOff}'s own reading, and none whose route comes beside that lava or nearer it
+     * than the player stands. None: every way off is withheld, and {@link #defend} takes cover at under six health.
+     */
+    private Optional<Task> otherWayOff(ServerPlayerEntity player, Vec3d straightAway, int withheld, String name, boolean keptOff) {
+        lavaWithheldAt = lastTick;
+        if (keptOff && lastTick - keptOffToldAt >= 20) {
+            keptOffToldAt = lastTick;
+            var nearest = nearestHunterOnFoot(player, LAVA_KEPT_WITHIN);
+            KindredMod.LOGGER.info("{} keeps off the lava it withheld a way off for, the {} {} off (F-25c6h1b)", player.getName().getString(), name,
+                    nearest == null ? "?" : String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(nearest)));
+        }
+        var navigator = new NativeNavigator(player.getServerWorld());
+        int straight = WayOffHeading.nearest(straightAway.x, straightAway.z);
+        for (int turn : new int[]{0, WayOffHeading.HEADINGS / 4, -WayOffHeading.HEADINGS / 4}) {
+            int heading = Math.floorMod(straight + turn, WayOffHeading.HEADINGS);
+            if (heading == withheld || !walkable(navigator, player, heading)) continue;
+            double[] unit = WayOffHeading.unit(heading);
+            int reach = turn == 0 ? 10 : TURNED_REACH;
+            BlockPos end = BlockPos.ofFloored(player.getX() + unit[0] * reach, player.getY(), player.getZ() + unit[1] * reach);
+            if (lavaNearer(player, end)) continue;
+            if (lastTick - otherWayToldAt >= 20) {
+                otherWayToldAt = lastTick;
+                KindredMod.LOGGER.info("{} backs off from {} at {} degrees, a way clear of the lava it sees, not the one withheld (F-25c6h1b)",
+                        player.getName().getString(), name, Math.round(heading * 360.0 / WayOffHeading.HEADINGS));
+            }
+            return Optional.of(new Task("native_goto", coords(end, Map.of("range", turn == 0 ? "3" : "1", "partial", "true", "sprint", "true")),
+                    "Back off from " + name));
+        }
+        lavaAllWithheldAt = lastTick;
+        return Optional.empty();
+    }
+
+    /**
+     * Every way off was withheld for seen lava this decision ({@link #otherWayOff}) and the player is under six health:
+     * a block between it and the nearest hunter, never a fight (F-25c6h1b). No cell for one: empty, and it is fought as
+     * before, said.
+     */
+    private Optional<Task> lavaCover(NativePlayerBody body) {
+        var player = body.entity();
+        if (lavaAllWithheldAt != lastTick || player.getHealth() >= 6) return Optional.empty();
+        var nearest = nearestHunterOnFoot(player, 16);
+        if (nearest == null) return Optional.empty();
+        Optional<Task> cover = cover(body, nearest);
+        if (lastTick - lavaCoverToldAt >= 20) {
+            lavaCoverToldAt = lastTick;
+            String name = Registries.ENTITY_TYPE.getId(nearest.getType()).getPath();
+            KindredMod.LOGGER.info(cover.isPresent()
+                    ? "{} takes cover from {} {} off at {} health, every way off past the lava it sees (F-25c6h1b)"
+                    : "{} finds no cell for cover from {} {} off at {} health, every way off past the lava it sees; fights it (F-25c6h1b)",
+                    player.getName().getString(), name, String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(nearest)),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+        }
+        return cover;
+    }
+
+    /**
+     * Whether another way off, to {@code end}, comes beside lava the player sees, or nearer it than the player stands, within
+     * {@link #LAVA_BY_WAY} (F-25c6h1b). The lava seen as {@link #lavaSeenBy} sees it; the route as the walk would plan it.
+     * The player's own cell is not judged: by a pool, a way along it that keeps its distance is still a way off.
+     */
+    private boolean lavaNearer(ServerPlayerEntity player, BlockPos end) {
+        Long at = otherWayAt.get(end);
+        if (at != null && lastTick - at < LAVA_WAY_HOLD) return otherWayVerdict.get(end);
+        otherWayAt.entrySet().removeIf(e -> lastTick - e.getValue() >= LAVA_WAY_HOLD);
+        otherWayVerdict.keySet().retainAll(otherWayAt.keySet());
+        BlockPos key = end.toImmutable();
+        otherWayAt.put(key, lastTick);
+        otherWayVerdict.put(key, false);
+        BlockPos feet = player.getBlockPos();
+        var seen = lavaSeen(player, end);
+        if (seen.isEmpty()) return false;
+        var route = new NativeNavigator(player.getServerWorld()).find(feet, end, cell -> cell.getSquaredDistance(end) <= 9, LAVA_WAY_NODES, 24);
+        lavaWaySearches++;
+        int from = Integer.MAX_VALUE;
+        for (BlockPos cell : seen) {
+            if (cell.getY() > feet.getY() || cell.getY() < feet.getY() - 2) continue;
+            from = Math.min(from, Math.max(Math.abs(cell.getX() - feet.getX()), Math.abs(cell.getZ() - feet.getZ())));
+        }
+        for (BlockPos step : route.nodes()) {
+            if (step.equals(feet)) continue;
+            for (BlockPos cell : seen) {
+                if (cell.getY() > step.getY() || cell.getY() < step.getY() - 2) continue;
+                int d = Math.max(Math.abs(cell.getX() - step.getX()), Math.abs(cell.getZ() - step.getZ()));
+                if (d <= LAVA_BY_WAY && (d <= 1 || d < from)) {
+                    otherWayVerdict.put(key, true);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
     /** How near the way off, or its end, lava the player sees withholds it (F-25c6h1). */
     static final int LAVA_BY_WAY = 2;
     /** When F-25c6h1's line was last said, so it is said at most once a second. */
@@ -10247,22 +10364,7 @@ final class PortalRunCampaign {
         lavaWayVerdict = false;
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        Vec3d eye = player.getEyePos();
-        int reach = (int) Math.ceil(Math.sqrt(feet.getSquaredDistance(end))) + LAVA_BY_WAY + 3;
-        var seen = new java.util.ArrayList<BlockPos>();
-        for (BlockPos cell : BlockPos.iterate(feet.add(-reach, -3, -reach), feet.add(reach, 1, reach))) {
-            if (!world.isChunkLoaded(cell) || !world.getFluidState(cell).isIn(FluidTags.LAVA)) continue;
-            BlockPos above = cell.up();
-            if (!world.getBlockState(above).getCollisionShape(world, above).isEmpty()) continue;
-            boolean sees = false;
-            for (double ox : new double[]{0, 0.3, -0.3}) for (double oz : new double[]{0, 0.3, -0.3}) {
-                if (sees) break;
-                Vec3d surface = new Vec3d(cell.getX() + 0.5 + ox, cell.getY() + 0.85, cell.getZ() + 0.5 + oz);
-                sees = world.raycast(new net.minecraft.world.RaycastContext(eye, surface, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
-                        net.minecraft.world.RaycastContext.FluidHandling.NONE, player)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
-            }
-            if (sees) seen.add(cell.toImmutable());
-        }
+        var seen = lavaSeen(player, end);
         if (seen.isEmpty()) return false;
         long started = System.nanoTime();
         var route = new NativeNavigator(world).find(feet, end, cell -> cell.getSquaredDistance(end) <= 9, LAVA_WAY_NODES, 24);
@@ -10296,6 +10398,32 @@ final class PortalRunCampaign {
             }
         }
         return false;
+    }
+
+    /**
+     * The lava tops the player sees within reach of a way off to {@code end} (F-25c6h1): an open top, a clear line from its
+     * eye to a point on it, as a player sees a lava surface; never lava behind a block.
+     */
+    private static List<BlockPos> lavaSeen(ServerPlayerEntity player, BlockPos end) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        Vec3d eye = player.getEyePos();
+        int reach = (int) Math.ceil(Math.sqrt(feet.getSquaredDistance(end))) + LAVA_BY_WAY + 3;
+        var seen = new java.util.ArrayList<BlockPos>();
+        for (BlockPos cell : BlockPos.iterate(feet.add(-reach, -3, -reach), feet.add(reach, 1, reach))) {
+            if (!world.isChunkLoaded(cell) || !world.getFluidState(cell).isIn(FluidTags.LAVA)) continue;
+            BlockPos above = cell.up();
+            if (!world.getBlockState(above).getCollisionShape(world, above).isEmpty()) continue;
+            boolean sees = false;
+            for (double ox : new double[]{0, 0.3, -0.3}) for (double oz : new double[]{0, 0.3, -0.3}) {
+                if (sees) break;
+                Vec3d surface = new Vec3d(cell.getX() + 0.5 + ox, cell.getY() + 0.85, cell.getZ() + 0.5 + oz);
+                sees = world.raycast(new net.minecraft.world.RaycastContext(eye, surface, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                        net.minecraft.world.RaycastContext.FluidHandling.NONE, player)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+            }
+            if (sees) seen.add(cell.toImmutable());
+        }
+        return seen;
     }
 
     /**
