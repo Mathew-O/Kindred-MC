@@ -61,8 +61,8 @@ public final class NativeGoldGameTests implements FabricGameTest {
                             player.getEquippedStack(EquipmentSlot.HEAD), player.getInventory().count(Items.IRON_HELMET), oreBefore[0] - ore, oreBefore[0],
                             player.getInventory().count(Items.GOLD_NUGGET), player.getInventory().count(Items.GOLD_INGOT),
                             f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
-                    context.assertTrue(player.getInventory().count(Items.IRON_HELMET) + (player.getEquippedStack(EquipmentSlot.HEAD).isOf(Items.IRON_HELMET) ? 1 : 0) == 1,
-                            "The iron helmet it wore is kept, worn or carried, not lost");
+                    // The inventory's count takes in worn armour: one iron helmet, worn or carried, not lost.
+                    context.assertTrue(player.getInventory().count(Items.IRON_HELMET) == 1, "The iron helmet it wore is kept, worn or carried, not lost");
                     context.assertTrue(oreBefore[0] - ore >= 2, "The gold came from the ore it mined: " + (oreBefore[0] - ore));
                     var record = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
                     context.assertTrue(record == null || record.state() != ActionRecord.State.UNCERTAIN, "No uncertain action: " + record);
