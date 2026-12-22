@@ -1166,15 +1166,21 @@ The factions themselves, from the console (an operator acts as a player):
 
 ### Stopping
 
-First `save-all flush` at the console, and wait for `Saved the game`; then `stop`. Kindred writes its records and the
-players' memory first, then vanilla saves the world: two seconds on the walk. Wait for `All dimensions are saved` before
-you take a backup.
+**Do not use `save-all flush`** (M-06k4a, 2026-12-22): it runs the same vanilla step a hung stop hangs in, on the live server.
 
-The save first is in place until a hang is understood (M-06k4a). Twice an evaluation run's own stop (not a console
-`stop`) logged `Saving worlds` and then never saved, vanilla waiting on a chunk that would not unload: 20 minutes on the
-walk (M-06k4's evidence), and until it was killed in one of 73 evaluation runs (M-06k4a's). Kindred had written
-everything both times. Saved just before, a stop that hangs loses nothing built since the last autosave. If a stop ever
-hangs past `Saving worlds`, kill it and treat the next start as after a crash.
+1. `save-all` at the console, and wait for `Saved the game`.
+2. Wait 15 seconds, then `save-all` again and wait for `Saved the game`. Plain `save-all` skips a chunk saved in the 10
+   seconds before; the second one takes those.
+3. Wait 10 seconds: `Saved the game` comes before the last writes reach the disk.
+4. `stop`. Kindred writes its records and the players' memory first, then vanilla saves the world: two seconds on the
+   walk. Wait for `All dimensions are saved` before you take a backup.
+
+The saves first are in place until the hang is fixed (M-06k4a). Twice an evaluation run's own stop (not a console `stop`)
+logged `Saving worlds` and then never saved, vanilla going round without end on a chunk that would not unload: 20 minutes
+on the walk (M-06k4's evidence), and until it was killed in one of 73 evaluation runs (M-06k4a's). Kindred had written
+everything both times. Vanilla's last save of the world comes after the place it hangs, so what a hung stop can lose is
+what changed after the second `save-all`, and any chunk still being loaded at both. If a stop ever hangs past `Saving
+worlds`, kill it and treat the next start as after a crash.
 
 ## A month-long run: what grows on disk
 
