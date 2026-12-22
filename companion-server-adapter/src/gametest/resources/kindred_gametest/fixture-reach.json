@@ -237,6 +237,18 @@
    10,
    33
   ],
+  "nativeaskedtwicegametests.eachrefusalofthedigdownisonedecision": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeaskedtwicegametests.lookingatitscandidatesdoesnotadvanceitsplan": [
+   2,
+   3,
+   3,
+   2
+  ],
   "nativeatlasgametests.adiamonditjustminedlyingbesideitkeepsitsplanonthediamond": [
    2,
    3,
@@ -2081,6 +2093,8 @@
   ]
  },
  "reasons": {
+  "nativeaskedtwicegametests.eachrefusalofthedigdownisonedecision": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10822196, -59, 12884391 to 10822203, -52, 12884398; kept 10822194, -3, 12884388 to 10822206, 50, 12884400\"; refused there at east 3, north 3 (recorded 0); not padded.",
+  "nativeaskedtwicegametests.lookingatitscandidatesdoesnotadvanceitsplan": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10821282, -59, 12881345 to 10821289, -52, 12881352; kept 10821280, -3, 12881342 to 10821292, 50, 12881354\"; refused there at east 3, north 3 (recorded 0); not padded.",
   "nativeblazehurtgametests.badlyhurtbyablazeitisnotsentbackintothefightagainandagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazehurtgametests.badlyhurtbyablazewithnothingtoeatitisnotsentbackintothefightagainandagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazehurtgametests.ingoodhealthitfightstheblazeforitsrod": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",

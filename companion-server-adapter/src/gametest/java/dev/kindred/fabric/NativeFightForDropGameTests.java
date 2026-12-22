@@ -411,7 +411,19 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
     }
 
     private static String progress(NativePaidSkillsGameTests.Fixture f) {
-        return f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+        return progressOf(f.runtime.panelBots(Actor.console()));
+    }
+
+    /**
+     * The first panel line's goal progress; with no panel line (its runtime stopped, or the player not joined yet), the
+     * test fails saying so, where {@code getFirst} would throw a bare {@link java.util.NoSuchElementException} (F-22c155).
+     */
+    static String progressOf(List<PlayerRuntime.PanelBot> bots) {
+        if (bots.isEmpty()) {
+            throw new net.minecraft.test.GameTestException("No panel line to read its goal progress from: the runtime lists no player "
+                    + "(stopped, or not joined yet)");
+        }
+        return bots.getFirst().goalProgress();
     }
 
     /** Every mob in the hall but those in {@code keep} taken away (STAGED: the Nether's own spawns are not the case). */
