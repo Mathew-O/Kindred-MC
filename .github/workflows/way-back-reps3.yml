@@ -46,7 +46,7 @@ jobs:
           p, which = sys.argv[1:]
           d = json.load(open(p))
           sets = {'fixtures': ['NativeWayBackGameTests'],
-                  'others': ['NativeCastWalkBackGameTests', 'NativeLakeBedClimbGameTests', 'NativeReserveBoundGameTests', 'NativeReserveClimbGameTests', 'NativeRetraceLowerGameTests', 'NativeSealedUnderSeaGameTests', 'NativeUnderLakeKeptGameTests', 'NativeWaterOverGameTests', 'NativeWayUpDepthGameTests', 'NativeUndergroundGameTests', 'NativeClimbLoopGameTests', 'NativePortalCampaignGameTests']}
+                  'others': ['NativeCastWalkBackGameTests', 'NativeLakeBedClimbGameTests', 'NativeReserveBoundGameTests', 'NativeReserveClimbGameTests', 'NativeRetraceLowerGameTests', 'NativeSealedUnderSeaGameTests', 'NativeUnderLakeKeptGameTests', 'NativeWaterOverGameTests', 'NativeWayUpDepthGameTests', 'NativeUndergroundGameTests', 'NativeClimbLoopGameTests', 'NativePortalCampaignGameTests', 'NativeStrandedReturnGameTests']}
           d['entrypoints']['fabric-gametest'] = ['dev.kindred.fabric.' + c for c in sets[which]]
           json.dump(d, open(p, 'w'), indent=2)
           PY
