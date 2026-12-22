@@ -2437,7 +2437,7 @@ final class PlayerRuntime {
                         entry.nativeTask = task;
                         UUID taskId = entry.currentTaskId != null ? entry.currentTaskId : UUID.randomUUID();
                         entry.lease = entry.runner.start(descriptor, arguments,
-                                task, actor == null ? Actor.console() : actor, taskId, java.util.Optional.empty());
+                                new WeaponKept(entry, task), actor == null ? Actor.console() : actor, taskId, java.util.Optional.empty());
                         if (own) entry.ownStarts++;
                         entry.lastRunnerState = SkillRunner.State.RUNNING;
                         entry.blocker = "Running " + skill + " under one acknowledged activity slice.";
@@ -2716,6 +2716,15 @@ final class PlayerRuntime {
     }
 
     private boolean nativeMutationAllowed(Entry entry, ActionLease lease, NativePlayerBody.Intent intent, BlockPos target) {
+        // The weapon held again as a task ends (F-25c6y): a hotbar slot only, under the task's own lease while it is still
+        // current, with every check below but the task's own (which refuses once it has ended).
+        if (entry.weaponBackNow && intent == NativePlayerBody.Intent.SELECT_SLOT) {
+            return running && ready && !entry.metadataFault && !entry.reconciliationBlocked && !entry.nativePending && !entry.nativeSetupPending
+                    && entry.ledgerState == LedgerCheckState.KNOWN_LEDGER_CLEAR
+                    && entry.nativeState.phase() == StoredNativePlayer.Phase.ESTABLISHED && !entry.snapshot().stopLatched()
+                    && java.util.Objects.equals(entry.lease, lease) && entry.arbiter.isCurrent(lease)
+                    && entry.activity != null && entry.activity.paid();
+        }
         return running && ready && !entry.metadataFault && !entry.reconciliationBlocked && !entry.nativePending && !entry.nativeSetupPending
                 && entry.ledgerState == LedgerCheckState.KNOWN_LEDGER_CLEAR
                 && entry.nativeState.phase() == StoredNativePlayer.Phase.ESTABLISHED && !entry.snapshot().stopLatched()
@@ -3985,6 +3994,86 @@ final class PlayerRuntime {
      * with none the hardest-hitting thing in the hotbar; when neither is in the hotbar it draws nothing, and strikes with what
      * the hand holds (F-25c4dt).
      */
+    /**
+     * A native task's body as given, and when a tick of it ends the task (done or refused), the weapon held again under the
+     * task's own lease before the runner lets the lease go (F-25c6y): after that nothing may act on the body.
+     */
+    private final class WeaponKept implements dev.kindred.core.SkillBody {
+        private final Entry entry;
+        final dev.kindred.core.SkillBody task;
+
+        WeaponKept(Entry entry, dev.kindred.core.SkillBody task) {
+            this.entry = entry;
+            this.task = task;
+        }
+
+        @Override
+        public Step tick(Map<String, String> arguments, java.util.Optional<dev.kindred.core.Checkpoint> resumeFrom, boolean freshStart) {
+            Step step = task.tick(arguments, resumeFrom, freshStart);
+            if (step.status() != Status.RUNNING) weaponBack(entry);
+            return step;
+        }
+
+        @Override public void halt() { task.halt(); }
+
+        @Override public boolean settled() { return task.settled(); }
+    }
+
+    /**
+     * For fixtures (F-25c6y): {@link #weaponBack} called now, as a task's last tick calls it (or a late callback would);
+     * whether the selected hotbar slot changed.
+     */
+    boolean weaponBackForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        if (entry == null || entry.nativeBody == null || !entry.nativeBody.connected()) return false;
+        int before = entry.nativeBody.entity().getInventory().selectedSlot;
+        weaponBack(entry);
+        return entry.nativeBody.entity().getInventory().selectedSlot != before;
+    }
+
+    /** For fixtures (F-25c6y): whether the weapon re-hold's SELECT_SLOT pass is open (only inside {@link #weaponBack}). */
+    boolean weaponBackPassOpenForTest(UUID id) {
+        Entry entry = entries.get(id);
+        return entry != null && entry.weaponBackNow;
+    }
+
+    /** A task ending within this of a hostile it sees, with no weapon in hand, holds the weapon again (F-25c6y). */
+    static final double WEAPON_BACK_REACH = 4.5;
+
+    /**
+     * A task that ends with no weapon in hand and a hostile it sees within {@link #WEAPON_BACK_REACH}: the hotbar's best
+     * true weapon ({@link Weapons#weaponSlot}) held again that tick, none when it has none (F-25c6y).
+     * e40c11 (97a9e8f), seed 20261030, Kindred at 3.2 health: its "Take cover from magma_cube" place produced no
+     * effect and left cobblestone in hand; the fight asked next drew its sword
+     * only on its first tick, dropped before it ran, and it died that tick holding the cobblestone.
+     */
+    private void weaponBack(Entry entry) {
+        if (entry.nativeBody == null || !entry.nativeBody.connected()) return;
+        var player = entry.nativeBody.entity();
+        if (player == null || !player.isAlive() || Weapons.of(player.getMainHandStack()).isPresent()) return;
+        // A true weapon only (a sword, an axe, a mace): a tool is no weapon (F-25c6y, the gate on d47f1f51).
+        int slot = Weapons.weaponSlot(player);
+        if (slot < 0 || slot == player.getInventory().selectedSlot) return;
+        var mob = Threats.closeBy(player, WEAPON_BACK_REACH);
+        if (mob == null) return;
+        boolean held;
+        entry.weaponBackNow = true;
+        try {
+            held = entry.nativeBody.selectHotbar(entry.lease, slot);
+        } finally {
+            entry.weaponBackNow = false;
+        }
+        if (!held) return;
+        long now = server.getTicks();
+        if (now - entry.weaponBackSaidAt >= 20) {
+            entry.weaponBackSaidAt = now;
+            KindredMod.LOGGER.info("F-25c6y: {} weapon held again: {} for {} {} off", entry.data.displayName(),
+                    Registries.ITEM.getId(player.getMainHandStack().getItem()).getPath(),
+                    Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), String.format("%.1f", Math.sqrt(player.squaredDistanceTo(mob))));
+        }
+    }
+
     static String drawing(ServerPlayerEntity player, int slot) {
         if (player == null) return "nothing";
         int strikeWith = slot >= 0 ? slot : Weapons.hardestInHotbar(player);
@@ -9301,7 +9390,7 @@ final class PlayerRuntime {
                         }
                         try {
                             entry.lease = entry.runner.resume(actor);
-                            entry.nativeTask = entry.runner.body();
+                            entry.nativeTask = entry.runner.body() instanceof WeaponKept kept ? kept.task : entry.runner.body();
                             entry.lastRunnerState = SkillRunner.State.RUNNING;
                             entry.blocker = "Resumed " + entry.skillId + " from its checkpoint with fresh observations.";
                             persist(entry);
@@ -9322,7 +9411,7 @@ final class PlayerRuntime {
                 return reject(source, rejected.getMessage());
             }
             if (entry.nativeState != null) {
-                entry.nativeTask = entry.runner.body();
+                entry.nativeTask = entry.runner.body() instanceof WeaponKept kept ? kept.task : entry.runner.body();
             }
             entry.lastRunnerState = SkillRunner.State.RUNNING;
             entry.blocker = "Resumed " + entry.skillId + " from its checkpoint with fresh observations.";
@@ -9641,7 +9730,8 @@ final class PlayerRuntime {
             entry.lifeTask = null;
             // Its bed's own steps heard: the one break of its bed on waking after a death (F-25c4di1), and a refused set-down
             // (F-25c4di1c).
-            if (entry.campaign != null) entry.campaign.bedTaskEnded(life, state == SkillRunner.State.COMPLETED);
+            if (entry.campaign != null) entry.campaign.bedTaskEnded(life, state == SkillRunner.State.COMPLETED,
+                    state == SkillRunner.State.COMPLETED ? "" : entry.runner.reason().orElse(""));
             // A bed it could not sleep in (mobs about, someone in it), or could not get to (in walls still going up), is
             // tried again in a while, not at once (F-25c9).
             if (("native_sleep".equals(life.skill()) || "native_goto".equals(life.skill()) && life.label().startsWith("To its bed"))
@@ -20779,6 +20869,10 @@ final class PlayerRuntime {
         private int walksFailed;
         /** When its last fight broke off or lost its target, for a hunter that must make its own way to a runner (M-02a). */
         private long fightStalledAt = Long.MIN_VALUE / 2;
+        /** When "F-25c6y: … weapon held again" was last said for it (at most once a second). */
+        private long weaponBackSaidAt = Long.MIN_VALUE / 2;
+        /** True only while {@code weaponBack} selects the slot. */
+        private boolean weaponBackNow;
         /** Whether its last look found a meal held back by a mob that can get at it (F-25c4dh4's line, once a spell). */
         private boolean mealHeldBack;
         /** When a walk last failed, and where and when a hunter last saw a runner (M-02a). */
