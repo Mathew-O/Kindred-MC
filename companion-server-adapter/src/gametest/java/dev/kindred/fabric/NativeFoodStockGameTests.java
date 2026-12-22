@@ -42,17 +42,12 @@ import java.util.UUID;
  *   Judged at the first step of its iron's work: fails if it holds under {@value #LOW} points, or dies.</li>
  *   <li><b>None</b> (B): as Far with no cows. Fails if its iron's work has not begun in {@value #NONE_CAP} ticks (the look's
  *   two minutes and a tenth over), or it dies.</li>
- *   <li><b>Flesh</b> (C): a full pack, {@value #FLESH} rotten flesh its only surplus, nothing else to eat, not hungry. Its
- *   fewest over {@value #FLESH_WATCH} ticks is judged: fails unless it is {@value #FLESH_LEFT}, so it must drop some and keep some.</li>
- *   <li><b>Fleshfed</b> (C, a guard): the same with 16 raw beef. Fails unless its fewest is none: with food enough it makes room
- *   as before.</li>
  * </ul>
  * NOT TESTED (told apart, not a pass) when the judged step never comes in {@value #WATCH} ticks.
  */
 public final class NativeFoodStockGameTests implements FabricGameTest {
     static final int STOCK = 24, LOW = 12, HERD = 8, FAR = 100, STRIP = 21;
     static final int HERD_CAP = 1800, NONE_CAP = 2640, WATCH = 6000;
-    static final int FLESH = 10, FLESH_LEFT = 4, FLESH_WATCH = 300;
     /** The middle of the herd's field, and how far it runs each way. */
     private static final int MID = 60, FIELD = 30;
 
@@ -74,54 +69,6 @@ public final class NativeFoodStockGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "foodStockNone", tickLimit = WATCH + 800)
     public void withNoGameAnywhereItGoesToItsWorkWithinItsLooksTime(TestContext context) {
         strip(context, "Foodnone", false);
-    }
-
-    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "foodStockFlesh", tickLimit = FLESH_WATCH + 600)
-    public void shortOfFoodWithAFullPackItKeepsALittleRottenFlesh(TestContext context) {
-        flesh(context, "Fleshpoor", 0, FLESH_LEFT);
-    }
-
-    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "foodStockFleshfed", tickLimit = FLESH_WATCH + 600)
-    public void withFoodEnoughItDropsItsRottenFleshToMakeRoom(TestContext context) {
-        flesh(context, "Fleshfed", 16, 0);
-    }
-
-    private static void flesh(TestContext context, String name, int beef, int left) {
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, FLESH_WATCH + 500);
-        int[] ticks = {0}, fewest = {FLESH};
-        String[] verdict = {null};
-        context.createTimedTaskRunner()
-                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, name))
-                .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> {
-                    BlockPos o = context.getAbsolutePos(new BlockPos(MID, 8, MID));
-                    ground(context, context.getWorld(), o.add(-FIELD, 0, -FIELD), o.add(FIELD, 0, FIELD));
-                    set(f.player(), o);
-                    var inventory = f.player().getInventory();
-                    for (int slot = 0; slot < 36; slot++) inventory.setStack(slot, new ItemStack(Items.GLASS, 64));
-                    inventory.setStack(0, new ItemStack(Items.STONE_SWORD));
-                    inventory.setStack(20, new ItemStack(Items.ROTTEN_FLESH, FLESH));
-                    if (beef > 0) inventory.setStack(21, new ItemStack(Items.BEEF, beef));
-                })
-                .createAndAdd(() -> {
-                    context.assertTrue(f.player().isOnGround(), "Set in place");
-                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
-                })
-                .createAndAdd(() -> {
-                    context.getWorld().setTimeOfDay(1000);
-                    if (verdict[0] == null) {
-                        fewest[0] = Math.min(fewest[0], f.player().getInventory().count(Items.ROTTEN_FLESH));
-                        if (++ticks[0] < FLESH_WATCH) throw new GameTestException("Watching: " + ticks[0]);
-                        String told = "its fewest rotten flesh " + fewest[0] + " of " + FLESH + ", wanted " + left;
-                        verdict[0] = fewest[0] == left ? "" : told;
-                        KindredMod.LOGGER.info("Food stock fixture ({}): {}; {}", name, fewest[0] == left ? "ok" : "wrong", told);
-                    }
-                    context.assertTrue(verdict[0].isEmpty(), verdict[0]);
-                    f.runtime.stop();
-                })
-                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
-                .completeIfSuccessful();
     }
 
     private static void herd(TestContext context, String name, String mateName) {
@@ -286,7 +233,7 @@ public final class NativeFoodStockGameTests implements FabricGameTest {
         return n;
     }
 
-    private static void set(ServerPlayerEntity player, BlockPos at) {
+    static void set(ServerPlayerEntity player, BlockPos at) {
         player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -90, 0);
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0;
@@ -297,7 +244,7 @@ public final class NativeFoodStockGameTests implements FabricGameTest {
     }
 
     /** Grass on solid stone from {@code a} to {@code b}, open to the sky, walled four high; stone for eight under it. */
-    private static void ground(TestContext context, ServerWorld world, BlockPos a, BlockPos b) {
+    static void ground(TestContext context, ServerWorld world, BlockPos a, BlockPos b) {
         world.setTimeOfDay(1000);
         FixtureGround.keep(context, a.add(-1, -9, -1), b.add(1, 5, 1));
         FixtureGround.simulated(context, a, b);
@@ -309,7 +256,7 @@ public final class NativeFoodStockGameTests implements FabricGameTest {
         }
     }
 
-    private static CowEntity cow(TestContext context, ServerWorld world, BlockPos at) {
+    static CowEntity cow(TestContext context, ServerWorld world, BlockPos at) {
         CowEntity cow = EntityType.COW.create(world);
         cow.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         cow.setAiDisabled(true);
