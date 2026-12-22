@@ -67,3 +67,23 @@ four cores, the class alone, ×10 on main.
   failures' logs justify the no-jump guard as an argument, with (a) as a guard at its own rate.
 - **Reported for each failure:** from the trace, on the ground or airborne at the blow, distance to the edge then, the
   distance carried, and the ticks from the blow to lava.
+
+## Main ×10 of the amended cases (2026-12-22): (a) 0 of 10, (b) 0 of 10
+
+Load and method as stated: two CPU hogs on four cores, the class alone, main `e15023a3` plus the fixture. All 30 passed
+(the first staging again, (a) and (b)). From the trace:
+
+| Case | Fails | First blow (tick) | Airborne ticks within 1.5 of the edge | Off the edge (1.5+) by tick |
+| --- | --- | --- | --- | --- |
+| first staging | 0 of 10 | 59–94, or none (4 runs) | 0 in every run | 10–13 |
+| (a) primed hoglin | 0 of 10 | 59–92, or none (4 runs) | 0 in 9 runs, 7 in 1 | 9–12 |
+| (b) given mid-jump | 0 of 10 | 60–99 | 12 in every run (the given jump) | 21–24 |
+
+- Giving the hoglin the player as its attack target at spawn did not bring its first blow forward. That blow still comes
+  at about tick 60 or 90, after the player has stepped off the edge on the ground.
+- The given jump does put the player in the air at the edge for 12 ticks, but no blow comes in that time. The first blow
+  lands 2.1–3.8 from the edge.
+- In the three CI failures, the blow came within about 1–2 s of the fight's start, while the player was airborne at the
+  edge. In these runs the hoglin's first blow comes later, and the stagings do not reproduce that timing.
+
+Neither case reaches the bar. Both counts go to the lead, who rules (the criteria's last clause).

@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.ai.brain.MemoryModuleType;
 import net.minecraft.entity.mob.HoglinEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -23,8 +24,25 @@ public final class NativeEdgeFightAirborneGameTests implements FabricGameTest {
     /** The trench, x 0 to 2 across the plot; its edge on the player's side at x 3. */
     private static final int TRENCH_FROM = 0, TRENCH_TO = 2, EDGE = 3;
 
+    /** The first staging, kept as it ran: main passed it 10 of 10 (evidence/E-07e2-airborne-fixture.md). */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "edgeFightAirborne", tickLimit = 900)
     public void jumpingForCriticalsWithLavaBehindAHoglinsTossNeverCarriesItIn(TestContext context) {
+        run(context, false, false);
+    }
+
+    /** (a) The hoglin has the player as its attack target from its spawn, 1.8 off, as in the three CI failures. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "edgeFightAirbornePrimed", tickLimit = 900)
+    public void aPrimedHoglinWithLavaAtThePlayersBackNeverThrowsItIn(TestContext context) {
+        run(context, true, false);
+    }
+
+    /** (b) As (a), with the player given a jump's upward speed as the fight is requested: airborne at the edge. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "edgeFightAirborneMidJump", tickLimit = 900)
+    public void midJumpAtTheEdgeAPrimedHoglinsBlowNeverCarriesItIn(TestContext context) {
+        run(context, true, true);
+    }
+
+    private static void run(TestContext context, boolean primed, boolean midJump) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         HoglinEntity[] hoglin = new HoglinEntity[1];
         boolean[] burned = {false};
@@ -57,9 +75,20 @@ public final class NativeEdgeFightAirborneGameTests implements FabricGameTest {
                     hoglin[0].setImmuneToZombification(true); // Out of the Nether it would turn into a zoglin.
                     hoglin[0].setPersistent();
                     world.spawnEntity(hoglin[0]);
+                    // (a): already on the player, so its first blow can come while the player is still at the edge.
+                    if (primed) hoglin[0].getBrain().remember(MemoryModuleType.ATTACK_TARGET, player);
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                 })
-                .createAndAdd(() -> context.assertTrue(f.runtime.nativeFight(f.source, f.id, hoglin[0].getUuid(), 0) == 1, "Fight requested"))
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.nativeFight(f.source, f.id, hoglin[0].getUuid(), 0) == 1, "Fight requested");
+                    if (midJump) {
+                        // (b): a jump's upward speed, given: airborne at the edge as the first blow comes.
+                        var player = f.player();
+                        player.setVelocity(player.getVelocity().x, 0.42, player.getVelocity().z);
+                        player.setOnGround(false);
+                        player.velocityModified = true;
+                    }
+                })
                 .createAndAdd(() -> {
                     var player = f.player();
                     var origin = context.getAbsolutePos(BlockPos.ORIGIN);
