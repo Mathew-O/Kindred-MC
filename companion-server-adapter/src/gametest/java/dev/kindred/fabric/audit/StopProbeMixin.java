@@ -1,6 +1,7 @@
 package dev.kindred.fabric.audit;
 
 import dev.kindred.fabric.KindredMod;
+import dev.kindred.fabric.StopProbe;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.server.world.ChunkHolder;
@@ -9,6 +10,8 @@ import net.minecraft.server.world.ServerChunkLoadingManager;
 import net.minecraft.server.world.ServerLightingProvider;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.chunk.ChunkLoader;
+import net.minecraft.world.chunk.ChunkStatus;
 import net.minecraft.world.poi.PointOfInterestStorage;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,6 +19,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Queue;
@@ -81,5 +85,36 @@ abstract class StopProbeMixin {
             said.append("\n  ticket at ").append(new ChunkPos(entry.getLongKey())).append(": ").append(entry.getValue());
         }
         KindredMod.LOGGER.info("Stop held (F-22c158), {}, {} ms: {}", world.getRegistryKey().getValue(), heldFor, said);
+    }
+
+    @Unique private long kindred$requeuedFrom = -1, kindred$requeues;
+    @Unique private boolean kindred$requeueSaid;
+
+    @Inject(method = "createLoader", at = @At("RETURN"))
+    private void kindred$loaderBegan(ChunkStatus target, ChunkPos pos, CallbackInfoReturnable<ChunkLoader> made) {
+        StopProbe.loaderBegan(made.getReturnValue(), world.getRegistryKey().getValue().toString(), pos, target);
+    }
+
+    /**
+     * The unload task of a chunk that cannot be unloaded yet puts itself back on the queue it is taken from: at the stop,
+     * without end. The chunk said once that has gone on for {@value #FIRST_MS} ms with none unloaded between.
+     */
+    @Inject(method = "method_60440", at = @At("HEAD"))
+    private void kindred$requeue(ChunkHolder holder, long pos, CallbackInfo info) {
+        if (world.getServer().isRunning() || kindred$requeueSaid) return;
+        if (holder.isSavable()) {
+            kindred$requeuedFrom = -1;
+            kindred$requeues = 0;
+            return;
+        }
+        kindred$requeues++;
+        long now = System.currentTimeMillis();
+        if (kindred$requeuedFrom < 0) kindred$requeuedFrom = now;
+        if (now - kindred$requeuedFrom < FIRST_MS) return;
+        kindred$requeueSaid = true;
+        KindredMod.LOGGER.info("Stop requeue (F-22c158), {}: chunk {} put back {} times in {} ms; refs {}, save done {}, level {}, status {}; queue {}; to unload {}{}",
+                world.getRegistryKey().getValue(), holder.getPos(), kindred$requeues, now - kindred$requeuedFrom, holder.getRefCount(),
+                holder.getSavingFuture().isDone(), holder.getLevel(), holder.getLatestStatus(), unloadTaskQueue.size(), chunksToUnload.size(),
+                StopProbe.near(world.getRegistryKey().getValue().toString(), holder.getPos()));
     }
 }

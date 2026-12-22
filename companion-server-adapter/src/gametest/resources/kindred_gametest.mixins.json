@@ -14,7 +14,9 @@
     "LecternGoneMixin",
     "ChunkTicketsAccess",
     "ServerChunkTicketsAccess",
-    "StopProbeMixin"
+    "StopProbeMixin",
+    "ChunkAskedMixin",
+    "ChunkLoaderEndMixin"
   ],
   "injectors": {
     "defaultRequire": 1
