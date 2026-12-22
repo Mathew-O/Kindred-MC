@@ -4,7 +4,7 @@ Date: 2026-12-22
 Agent / branch: Claude, LOOPS / `claude/bed-cover-main-1222`, from main (`f2d3b442`; first stacked on F-25c4di1h's #750 at `ec1ab212`, moved at the lead's word), at the lead's word
 Build: the criteria are committed first, before any run
 Design parent: F-25c4di1 (its bed's room: F-25c4di1c, F-25c4di1d, F-25c4di1g)
-Status: in progress: main ×10 10 of 10 fail each; the branch ×20 at `07d745b9` 20 of 20 each; co-measures pass (on main too); the gate to run.
+Status: gated (2026-12-22); open until its live read: no corpus scene meets a cover on the line to its bed's room.
 
 ## Found
 
@@ -110,3 +110,17 @@ F-25c4di1h's code too. The co-measures and the gate are run again on the main-ba
 
 The 8 classes and `NativeBedRoomCoverGameTests`: all 19 required tests pass. The only "F-25c4di1k" lines are its own two
 tests'.
+
+## Corpus gate (run 50976000222, on `99a1e9bc`; baseline `33e90117`)
+
+The gate's own verdict passes: 2 flagged (e40a15-dbf4e5c-303-kindred-17203, e40a20-79a9aad-8675309-kindred-130860), both
+cleared (the branch failed 0 of 3 alone, main passed 3 of 3), 0 confirmed.
+
+**Death bar, actual counts (runs 1, 2, 3):**
+- Within cap: zombie 36/28/34, drowned 10/9/10, spider 2/0/1, creeper 3/2/3, warden 1, witch 1, fall 1/2/1. Lava 6/7/6,
+  mean 6.33.
+- **Skeleton 25 in run 2 (cap 22) and other 3 in run 2 (cap 1):** cleared on the marker rule. The change acted in no
+  scene (no "F-25c4di1k" line in any run), so no over-cap death is a marked body's.
+
+**Reading:** the death bar passes, 0 confirmed. The change acts in no corpus scene, so its live gain is read in a later
+ladder run's consoles, against the census's loop.
