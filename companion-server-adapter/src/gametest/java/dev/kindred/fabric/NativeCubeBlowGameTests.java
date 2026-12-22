@@ -26,14 +26,14 @@ import java.util.Locale;
  * at full health; the mob placed 1.5 east, targeting it. Each blow (the player's hurt flash from that mob) is followed for
  * {@link #FOLLOW} ticks or until it lands, and the most horizontal distance it reached from where it stood is recorded.
  * The player is then put back on its mark, and the mob a block and a half off again. Passes once {@link #BLOWS} blows are
- * measured; the distances are in its line. With no goal, the player's own survival rules still act (a retreat may start
- * within the followed ticks), so a distance can include a step or two of its own: read as an upper bound on the blow.
+ * measured with the player held still: with no goal, its own survival rules still act (a retreat may start within the
+ * followed ticks), so a blow during which any action of its own ran is set aside and counted apart, not measured.
  */
 public final class NativeCubeBlowGameTests implements FabricGameTest {
     private static final int MID = 30;
     private static final int BLOWS = 12;
     private static final int FOLLOW = 30;
-    private static final int LIMIT = 4000;
+    private static final int LIMIT = 9000;
 
     @GameTest(templateName = FixtureGround.WIDE, batchId = "cubeBlowBig", tickLimit = LIMIT)
     public void aBigMagmaCubesBlow(TestContext context) {
@@ -63,6 +63,8 @@ public final class NativeCubeBlowGameTests implements FabricGameTest {
         server.setDifficulty(Difficulty.NORMAL, true);
         MobEntity[] mob = new MobEntity[1];
         List<Double> blows = new ArrayList<>();
+        List<Double> moved = new ArrayList<>();
+        boolean[] acted = {false};
         double[] from = {0, 0};
         double[] most = {-1};
         int[] since = {-1};
@@ -103,16 +105,20 @@ public final class NativeCubeBlowGameTests implements FabricGameTest {
                     if (m.isAlive()) m.setTarget(player);
                     var source = player.getRecentDamageSource();
                     boolean struck = player.hurtTime == player.maxHurtTime && source != null && source.getAttacker() == m;
+                    // Held still: a blow during which any action of its own ran is set aside, not measured.
+                    boolean running = f.runtime.nativeActivityStatus(dev.kindred.core.Actor.console(), f.id).work().startsWith("Running");
                     if (struck && since[0] < 0) {
                         since[0] = 0;
+                        acted[0] = running;
                         most[0] = 0;
                         from[0] = player.getX();
                         from[1] = player.getZ();
                     } else if (since[0] >= 0) {
                         since[0]++;
+                        acted[0] |= running;
                         most[0] = Math.max(most[0], Math.hypot(player.getX() - from[0], player.getZ() - from[1]));
                         if (since[0] >= FOLLOW || since[0] > 2 && player.isOnGround()) {
-                            blows.add(most[0]);
+                            (acted[0] ? moved : blows).add(most[0]);
                             since[0] = -1;
                             place(context, f);
                             if (m.isAlive()) {
@@ -131,9 +137,11 @@ public final class NativeCubeBlowGameTests implements FabricGameTest {
                         sorted.sort(null);
                         StringBuilder all = new StringBuilder();
                         for (double d : blows) all.append(String.format(Locale.ROOT, " %.2f", d));
-                        KindredMod.LOGGER.info("Cube blow ({}): {} blows; median {} max {}; each:{}", name, blows.size(),
+                        StringBuilder set = new StringBuilder();
+                        for (double d : moved) set.append(String.format(Locale.ROOT, " %.2f", d));
+                        KindredMod.LOGGER.info("Cube blow ({}): {} blows held still; median {} max {}; each:{}; set aside, an action of its own running: {}{}", name, blows.size(),
                                 String.format(Locale.ROOT, "%.2f", sorted.get(sorted.size() / 2)),
-                                String.format(Locale.ROOT, "%.2f", sorted.getLast()), all);
+                                String.format(Locale.ROOT, "%.2f", sorted.getLast()), all, moved.size(), set);
                     }
                     f.runtime.stop();
                 })
