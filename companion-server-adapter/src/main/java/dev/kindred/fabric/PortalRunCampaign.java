@@ -10803,30 +10803,41 @@ final class PortalRunCampaign {
         var end = body.takeFightEnd().orElse(null);
         if (end == null) return;
         var player = body.entity();
-        // A hoglin has its own rules for one it cannot get at, and a player is fought by the match's.
+        // A hoglin has its own rules for one it cannot get at, a blaze and a ghast theirs (cover, out of its sight, the
+        // back-off), and a player is fought by the match's.
         if (!(player.getServerWorld().getEntity(end.foe()) instanceof MobEntity mob) || mob instanceof net.minecraft.entity.mob.HoglinEntity
-                || mob instanceof net.minecraft.entity.mob.ZoglinEntity) return;
+                || mob instanceof net.minecraft.entity.mob.ZoglinEntity || mob instanceof net.minecraft.entity.mob.BlazeEntity
+                || mob instanceof net.minecraft.entity.mob.GhastEntity) return;
         if (end.touched()) {
             standoffs.touched(end.foe());
             return;
         }
+        // One it lost from sight was not shown to be out of its reach: beyond four blocks it is left alone as before, and nearer
+        // it is fought as it comes back, before its blow (staged, one answered only once in reach struck first). A creeper so
+        // lost is let be, as it was fought nine times running on 707 in E-40's iteration 12.
+        if (NativeFightAction.LOST_SIGHT.equals(end.why()) && !(mob instanceof CreeperEntity)) return;
         var aside = standoffs.toNoEffect(end.foe(), end.distance(), end.at().x, end.at().y, end.at().z, lastTick);
         KindredMod.LOGGER.info("F-25c4er: {} leaves the {} alone for {} ticks, {} off: fought {} time(s) with no hit either way, the last \"{}\" (tick {})",
                 player.getName().getString(), Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), aside.until() - aside.since(),
                 String.format(java.util.Locale.ROOT, "%.1f", end.distance()), aside.count(), end.why(), lastTick);
     }
 
-    /** Whether {@code mob} is left alone still (F-25c4er): not once it hurts the player, comes nearer by itself, or its time is up. */
+    /**
+     * Whether {@code mob} is left alone still (F-25c4er): not once it hurts the player, comes nearer by itself, or its time is
+     * up; nor, but for a creeper, once it is seen in reach of a blow, as one lost behind a corner close by comes back.
+     */
     private boolean leftAlone(ServerPlayerEntity player, MobEntity mob) {
         var aside = standoffs.of(mob.getUuid()).orElse(null);
         if (aside == null) return false;
         boolean hurt = player.getAttacker() == mob && player.age - player.getLastAttackedTime() < lastTick - aside.since();
-        standoffs.look(mob.getUuid(), player.distanceTo(mob), mob.getX(), mob.getY(), mob.getZ(), hurt, lastTick).ifPresent(why ->
+        boolean inReach = !(mob instanceof CreeperEntity) && player.distanceTo(mob) <= NativeFightAction.STRIKE_RANGE && player.canSee(mob);
+        standoffs.look(mob.getUuid(), player.distanceTo(mob), mob.getX(), mob.getY(), mob.getZ(), hurt, inReach, lastTick).ifPresent(why ->
                 KindredMod.LOGGER.info("F-25c4er: {} no longer leaves the {} alone, {} off, {} when it did: {} (tick {})", player.getName().getString(),
                         Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(mob)),
                         String.format(java.util.Locale.ROOT, "%.1f", aside.distance()), switch (why) {
                             case TIME_UP -> "its time is up";
                             case CAME_NEARER -> "it came nearer";
+                            case IN_REACH -> "it is in reach";
                             case HURT_BY_IT -> "it hurt the player";
                         }, lastTick));
         return standoffs.aside(mob.getUuid(), lastTick);

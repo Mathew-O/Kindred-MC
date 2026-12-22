@@ -7,8 +7,8 @@ import java.util.UUID;
 
 /**
  * In plain terms: a foe an AI player fought to no effect, neither of them once touching the other, is left alone for a
- * while so the player gets on with its work. It is fought again if it hurts the player, if it comes nearer by itself, or
- * once the while is over; each fight to no effect after that makes the while longer.
+ * while so the player gets on with its work. It is fought again if it hurts the player, if it is in reach of a blow, if it
+ * comes nearer by itself, or once the while is over; each fight to no effect after that makes the while longer.
  *
  * Technical: F-25c4er. In E-40's iteration 13 Sol fought one creeper, on a ledge across lava 4.2 off, 771 times in 198 game
  * minutes with no hit either way: the foe a failed fight leaves alone was fought all the same within five blocks. Kept by
@@ -28,7 +28,7 @@ public final class Standoffs {
     private static final int KEPT = 64;
 
     /** Why a foe left alone is fought again. */
-    public enum Again { TIME_UP, CAME_NEARER, HURT_BY_IT }
+    public enum Again { TIME_UP, CAME_NEARER, IN_REACH, HURT_BY_IT }
 
     /** A foe left alone: since and until when, after how many fights, how far off it was, and the nearest any ended at. */
     public record Aside(long since, long until, int count, double distance, double nearest, double x, double y, double z) { }
@@ -65,9 +65,9 @@ public final class Standoffs {
 
     /**
      * A look at {@code foe}, now {@code distance} off at x, y, z: why it is to be fought again, said once, or empty while it
-     * is left alone still, or was not.
+     * is left alone still, or was not. {@code inReach}: seen, and near enough for a blow to land, so an ordinary fight.
      */
-    public Optional<Again> look(UUID foe, double distance, double x, double y, double z, boolean hurtByIt, long tick) {
+    public Optional<Again> look(UUID foe, double distance, double x, double y, double z, boolean hurtByIt, boolean inReach, long tick) {
         Aside a = kept.get(foe);
         if (a == null || a.since() == a.until()) return Optional.empty();
         if (hurtByIt) {
@@ -77,8 +77,8 @@ public final class Standoffs {
         double dx = x - a.x(), dy = y - a.y(), dz = z - a.z();
         double moved = Math.sqrt(dx * dx + dy * dy + dz * dz);
         boolean nearer = moved >= NEARER && distance <= a.nearest() - NEARER || moved >= LOOSE * Math.pow(2, a.count() - 1);
-        if (tick < a.until() && !nearer) return Optional.empty();
-        Again why = tick >= a.until() ? Again.TIME_UP : Again.CAME_NEARER;
+        if (tick < a.until() && !nearer && !inReach) return Optional.empty();
+        Again why = tick >= a.until() ? Again.TIME_UP : inReach ? Again.IN_REACH : Again.CAME_NEARER;
         // Its count is kept: the next fight to no effect leaves it alone for longer.
         long over = Math.min(tick, a.until());
         kept.put(foe, new Aside(over, over, a.count(), a.distance(), a.nearest(), a.x(), a.y(), a.z()));

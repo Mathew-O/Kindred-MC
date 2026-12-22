@@ -20,9 +20,9 @@ class StandoffsTest {
             assertEquals(times[i], aside.until() - tick);
             assertEquals(i + 1, aside.count());
             assertTrue(standoffs.aside(foe, aside.until() - 1));
-            assertEquals(Optional.empty(), standoffs.look(foe, 4.2, 0, 2, -4, false, aside.until() - 1));
-            assertEquals(Optional.of(Standoffs.Again.TIME_UP), standoffs.look(foe, 4.2, 0, 2, -4, false, aside.until()));
-            assertEquals(Optional.empty(), standoffs.look(foe, 4.2, 0, 2, -4, false, aside.until() + 1), "Said once");
+            assertEquals(Optional.empty(), standoffs.look(foe, 4.2, 0, 2, -4, false, false, aside.until() - 1));
+            assertEquals(Optional.of(Standoffs.Again.TIME_UP), standoffs.look(foe, 4.2, 0, 2, -4, false, false, aside.until()));
+            assertEquals(Optional.empty(), standoffs.look(foe, 4.2, 0, 2, -4, false, false, aside.until() + 1), "Said once");
             assertFalse(standoffs.aside(foe, aside.until()));
             tick = aside.until() + 300;
         }
@@ -31,19 +31,26 @@ class StandoffsTest {
     @Test void onlyItsOwnMoveNearerEndsIt() {
         standoffs.toNoEffect(foe, 5, 0, 0, 5, 0);
         // The player's work took it to two blocks from the foe, which has not stirred.
-        assertEquals(Optional.empty(), standoffs.look(foe, 2, 0, 0, 5, false, 10));
+        assertEquals(Optional.empty(), standoffs.look(foe, 2, 0, 0, 5, false, false, 10));
         // The foe moved, and is no nearer.
-        assertEquals(Optional.empty(), standoffs.look(foe, 5, 2, 0, 5, false, 11));
-        assertEquals(Optional.empty(), standoffs.look(foe, 4.1, 0, 0, 3.9, false, 12));
+        assertEquals(Optional.empty(), standoffs.look(foe, 5, 2, 0, 5, false, false, 11));
+        assertEquals(Optional.empty(), standoffs.look(foe, 4.1, 0, 0, 3.9, false, false, 12));
         assertTrue(standoffs.aside(foe, 12));
-        assertEquals(Optional.of(Standoffs.Again.CAME_NEARER), standoffs.look(foe, 4, 0, 0, 4, false, 13));
+        assertEquals(Optional.of(Standoffs.Again.CAME_NEARER), standoffs.look(foe, 4, 0, 0, 4, false, false, 13));
         assertFalse(standoffs.aside(foe, 13));
+    }
+
+    @Test void inReachOfABlowItIsAnOrdinaryFightAndItsCountIsKept() {
+        standoffs.toNoEffect(foe, 2.5, 0, 0, 2.5, 0);
+        assertEquals(Optional.of(Standoffs.Again.IN_REACH), standoffs.look(foe, 2.5, 0, 0, 2.5, false, true, 10));
+        assertFalse(standoffs.aside(foe, 10));
+        assertEquals(2, standoffs.toNoEffect(foe, 2.5, 0, 0, 2.5, 400).count());
     }
 
     @Test void beingHurtByItEndsItAndIsHeldAgainstNothing() {
         standoffs.toNoEffect(foe, 5, 0, 0, 5, 0);
         standoffs.toNoEffect(foe, 5, 0, 0, 5, 900);
-        assertEquals(Optional.of(Standoffs.Again.HURT_BY_IT), standoffs.look(foe, 9, 0, 0, 9, true, 1_000));
+        assertEquals(Optional.of(Standoffs.Again.HURT_BY_IT), standoffs.look(foe, 9, 0, 0, 9, true, false, 1_000));
         assertFalse(standoffs.aside(foe, 1_000));
         assertEquals(1, standoffs.toNoEffect(foe, 5, 0, 0, 5, 1_300).count(), "A first one again");
         standoffs.touched(foe);
@@ -61,7 +68,7 @@ class StandoffsTest {
         for (long tick = 0; tick < hours; ) {
             double work = 2 + 3 * ((tick / 100) % 2); // The player to and fro between 2 and 5 from the ledge.
             double pace = (tick / 40) % 2;              // The foe to and fro on it, a block toward the player and back.
-            var again = standoffs.look(foe, work - pace + 1, 0, 0, pace, false, tick);
+            var again = standoffs.look(foe, work - pace + 1, 0, 0, pace, false, false, tick);
             if (again.filter(a -> a == Standoffs.Again.CAME_NEARER).isPresent()) nearer++;
             if (standoffs.aside(foe, tick)) {
                 tick++;
@@ -79,13 +86,13 @@ class StandoffsTest {
     /** Free to come, it is fought though the player's work is far off by then; on a long ledge that lasts a few times only. */
     @Test void oneThatLeavesItsSpotIsFoughtAndALongLedgeStillEndsIt() {
         standoffs.toNoEffect(foe, 4, 0, 0, 4, 0);
-        assertEquals(Optional.of(Standoffs.Again.CAME_NEARER), standoffs.look(foe, 7, 3, 0, 4, false, 50));
+        assertEquals(Optional.of(Standoffs.Again.CAME_NEARER), standoffs.look(foe, 7, 3, 0, 4, false, false, 50));
         standoffs.touched(foe);
         int free = 0;
         long hours = 216_000, fighting = 0;
         for (long tick = 0; tick < hours; ) {
             double along = Math.abs((tick / 5) % 24 - 12); // To and fro on a ledge twelve long.
-            if (standoffs.look(foe, 5, along, 0, 4, false, tick).filter(a -> a == Standoffs.Again.CAME_NEARER).isPresent()) free++;
+            if (standoffs.look(foe, 5, along, 0, 4, false, false, tick).filter(a -> a == Standoffs.Again.CAME_NEARER).isPresent()) free++;
             if (standoffs.aside(foe, tick)) {
                 tick++;
                 continue;

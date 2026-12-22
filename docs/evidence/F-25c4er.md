@@ -35,10 +35,13 @@ moved off and the distance never changed.
   - it hurts the player: at once, with nothing held against it;
   - it comes nearer by itself: it has moved a block and is a block nearer than any such fight ended at, or has gone three blocks from where it was given
     up, twice as far each time. The player's own coming nearer is not that;
+  - it is seen within a sword's reach, 2.8 (never a creeper): a blow can land, so it is an ordinary fight (the lead's);
   - its time is up.
+- **One lost from sight is not let be by this,** but for a creeper: that shows nothing about its being out of reach. Main's rule stands for it, left alone
+  for 600 ticks beyond four blocks and fought within them.
 - **A creeper let be that the player's work comes within 3.5 of, or whose fuse is lit, is stepped away from,** not fought: at most once in 200 ticks while the fuse is
   not lit. If the work was beside the creeper, that step is set aside for as long as the creeper is. Behind a shield a lit one is faced, as before.
-- **Not changed:** hoglins and zoglins (their own rules), players, and every fight in which either is hit.
+- **Not changed:** hoglins, zoglins, blazes and ghasts (their own rules), players, and every fight in which either is hit.
 - **Lines (F-25c4er):** "leaves the … alone for N ticks, D off: fought C time(s) with no hit either way", "no longer leaves the … alone, D off, D0 when it
   did: why", "steps away from the creeper it leaves alone".
 
@@ -55,21 +58,28 @@ Files: core `tactics/Standoffs` (new); adapter `NativeFightAction` (`touched`, `
 | `withItsWorkBesideACreeperItCannotGetAtItStillWorks` | The same, the ledge 3.3 from the lava's edge (the lead's second point) | at least 7 of 10 fail | at least 19 of 20 pass |
 | `onceTheCreeperCanComeItIsFought` | Its way over laid, a fight with it starts within 550 ticks | passes (a control) | at least 19 of 20 pass |
 | `aSkeletonAcrossLavaThatHurtsItIsNeverLetBe` | 1,000 ticks from its first hit, never left alone | passes (a control) | at least 19 of 20 pass |
+| `aZombieLostCloseByThatComesBackIsStruckFirst` | A zombie lost from sight close by comes out again: the player's blow lands first (the lead's guard) | at least 9 of 10 pass | at least 19 of 20 pass |
 
 - **It ends (the lead's first point), in core:** `StandoffsTest`, with the player's work nearer the foe than where it gave up and the foe pacing its ledge, a block
   or twelve long: over three game hours under a tenth of the time goes in fights, and its moves begin a fight again 5 times at most, 3 on the long ledge.
-- **Then** the fight classes ×3 on the branch, and one gate against run 51193824499, the older scenes only (the lead's order). The diff goes to the lead first.
+- **Then** the fight classes ×3 on the branch, and one gate against run 51193824499, the older scenes only (the lead's order), its creeper and zombie deaths
+  looked at first. The diff was read by the lead at `b73a5552f`; the last two rules above and the guard are from that reading.
 
 ## Seen so far (not counted)
 
-One run a side, 2026-12-22, local. An earlier branch run had passed the skeleton's case with the skeleton dead in the lava, so it showed nothing: it is
-now rooted to its ledge, and its death fails the case.
+2026-12-22, local, main `262cc554c` with the fixture alone.
 
-| Case | Main `262cc554c` | Branch |
+| Case | Main, one run | Branch, three runs |
 | --- | --- | --- |
-| Across lava | fails: 1,000 of 1,000 ticks in fights, no work done | passes: 307, 40 steps of work |
-| Work beside it | fails: 1,000 of 1,000, no work done | passes: 307, 31 steps |
-| It can come | passes | passes, fought again 70 ticks after |
-| A skeleton that hurts it | passes, 15 hits | passes, 13 hits |
+| Across lava | fails: 1,000 of 1,000 ticks in fights, no work done | passes: 306 to 307, 42 steps of work each |
+| Work beside it | fails: 1,000 of 1,000, no work done | passes: 307 each, 31 to 36 steps |
+| It can come | passes | passes, fought again after 45 to 72 ticks |
+| A skeleton that hurts it | passes, 10 hits | passes, 7 to 14 hits |
+| A zombie lost close by | passes, struck 16 ticks after it came out | passes, 16 ticks each |
 
-`StandoffsTest` passes, 6 of 6.
+**Two earlier runs that showed something:**
+- The skeleton's case passed with the skeleton dead in the lava, so it showed nothing. It is now rooted to its ledge, and its death fails the case.
+- The zombie's case failed once, on the build that left a lost zombie alone until it was within 2.8: the zombie struck first, the player still drawing its
+  sword. Hence the rule on one lost from sight.
+
+`StandoffsTest` passes, 7 of 7.

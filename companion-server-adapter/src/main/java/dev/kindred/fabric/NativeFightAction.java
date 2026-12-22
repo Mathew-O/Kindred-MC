@@ -34,7 +34,8 @@ final class NativeFightAction extends NativeRecordedAction {
     static final int MAX_TICKS = 300;
     /** How far off its target may be before the fight breaks off, in blocks (F-25c6m names it; unchanged). */
     static final double REACH = 24;
-    private static final double STRIKE_RANGE = 2.8;
+    static final String LOST_SIGHT = "Lost sight of the target";
+    static final double STRIKE_RANGE = 2.8;
     /** A hissing creeper this close is run from; it stops its fuse once the player is beyond seven blocks. */
     private static final double CREEPER_FLEE = 7.5;
     /** Whether a hit landed either way in this fight (F-25c4er). */
@@ -194,7 +195,7 @@ final class NativeFightAction extends NativeRecordedAction {
         if (++ticks > MAX_TICKS || player.squaredDistanceTo(target) > REACH * REACH) { brokeOff(target, "The fight broke off"); return waiting(); }
         boolean visible = player.canSee(target);
         unseen = visible ? 0 : unseen + 1;
-        if (unseen > 60) { brokeOff(target, "Lost sight of the target"); return waiting(); }
+        if (unseen > 60) { brokeOff(target, LOST_SIGHT); return waiting(); }
 
         double dx = target.getX() - player.getX(), dz = target.getZ() - player.getZ();
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));

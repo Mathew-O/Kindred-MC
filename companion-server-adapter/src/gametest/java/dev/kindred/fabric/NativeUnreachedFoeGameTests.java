@@ -171,6 +171,67 @@ public final class NativeUnreachedFoeGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * In plain terms: a zombie the player was fighting is lost from sight close by, then comes out again. The player strikes
+     * it before it is struck.
+     *
+     * Technical: F-25c4er's third control, the lead's. STAGED: the box with no lava; a zombie, its AI off, in a niche four
+     * east; as the fight with it starts the niche is closed, so the fight ends with it lost from sight and no hit either way;
+     * a second later the niche is opened and its AI is on. Fails if the zombie's blow lands before the player's does.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "unreachedZombie", tickLimit = 2_400)
+    public void aZombieLostCloseByThatComesBackIsStruckFirst(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        String name = "Corner";
+        List<String> lines = watch(context, "unreachedZombie", name);
+        MobEntity[] foe = new MobEntity[1];
+        BlockPos[] p = new BlockPos[1];
+        long[] at = {-1, -1};
+        String[] first = new String[1];
+        context.runAtEveryTick(() -> {
+            if (foe[0] == null || f.player() == null) return;
+            if (at[0] < 0 && started(lines) > 0) {
+                at[0] = context.getTick();
+                for (int y = 0; y <= 1; y++) context.getWorld().setBlockState(p[0].add(3, y, 0), Blocks.OBSIDIAN.getDefaultState());
+            }
+            if (first[0] != null) return;
+            if (foe[0].getAttacker() == f.player()) first[0] = "the player";
+            else if (f.player().getAttacker() == foe[0]) first[0] = "the zombie";
+        });
+        staged(context, f, name, p, 0, () -> {
+            for (int y = 0; y <= 2; y++) for (int z = -1; z <= 1; z++) {
+                if (z != 0 || y == 2) context.getWorld().setBlockState(p[0].add(4, y, z), Blocks.OBSIDIAN.getDefaultState());
+            }
+            foe[0] = EntityType.ZOMBIE.create(context.getWorld());
+            foe[0].refreshPositionAndAngles(p[0].getX() + 4.5, p[0].getY(), p[0].getZ() + 0.5, 90, 0);
+            ((net.minecraft.entity.mob.ZombieEntity) foe[0]).setBaby(false);
+            foe[0].setAiDisabled(true);
+            foe[0].setPersistent();
+            foe[0].setTarget(f.player());
+            context.getWorld().spawnEntity(foe[0]);
+        })
+                .createAndAdd(() -> {
+                    if (first[0] != null) throw new net.minecraft.test.GameTestException("Struck before it was lost from sight, by " + first[0] + ": nothing shown");
+                    context.assertTrue(brokeOff(lines) > 0, "The first fight, ended by itself");
+                    at[1] = context.getTick();
+                })
+                .createAndAdd(() -> context.assertTrue(context.getTick() - at[1] >= 20, "A second later"))
+                .createAndAdd(() -> {
+                    for (int y = 0; y <= 1; y++) context.getWorld().setBlockState(p[0].add(3, y, 0), Blocks.AIR.getDefaultState());
+                    foe[0].setAiDisabled(false);
+                    foe[0].setTarget(f.player());
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(first[0] != null, "A blow either way");
+                    if (!first[0].equals("the player")) throw new net.minecraft.test.GameTestException("Struck first by the zombie");
+                    KindredMod.LOGGER.info("Unreached foe {}: the player struck first, {} ticks after it came out", name, context.getTick() - at[1] - 20);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
     /** Steps of its work done so far: every one that is not a fight, a retreat or cover. */
     private static int work(NativePaidSkillsGameTests.Fixture f) {
         return (int) f.runtime.campaignForTest(f.id).completedForTest().stream()
@@ -222,7 +283,8 @@ public final class NativeUnreachedFoeGameTests implements FabricGameTest {
 
     /**
      * An obsidian box round {@code p}, nine across inside and five high: a pool of lava in its floor from two cells north
-     * to the wall, one block standing two high out of it at {@code ledge}, and work on the south side: logs, coal and iron ore.
+     * to the wall, one block standing two high out of it at {@code ledge} (no pool with 0), and work on the south side: logs, coal
+     * and iron ore.
      */
     private static void arena(TestContext context, BlockPos p, int ledge) {
         var world = context.getWorld();
@@ -231,9 +293,9 @@ public final class NativeUnreachedFoeGameTests implements FabricGameTest {
             int x = at.getX() - p.getX(), y = at.getY() - p.getY(), z = at.getZ() - p.getZ();
             boolean shell = Math.abs(x) == 5 || Math.abs(z) == 5 || y == 5 || y == -2;
             world.setBlockState(at, shell ? Blocks.OBSIDIAN.getDefaultState() : y == -1
-                    ? (z <= -2 ? Blocks.LAVA : Blocks.STONE).getDefaultState() : Blocks.AIR.getDefaultState(), 2);
+                    ? (ledge != 0 && z <= -2 ? Blocks.LAVA : Blocks.STONE).getDefaultState() : Blocks.AIR.getDefaultState(), 2);
         }
-        for (int y = -1; y <= 1; y++) world.setBlockState(p.add(0, y, ledge), Blocks.STONE.getDefaultState());
+        for (int y = -1; ledge != 0 && y <= 1; y++) world.setBlockState(p.add(0, y, ledge), Blocks.STONE.getDefaultState());
         for (int x : new int[] {-4, 4}) for (int z : new int[] {0, 4}) world.setBlockState(p.add(x, 0, z), Blocks.TORCH.getDefaultState());
         for (int y = 0; y <= 2; y++) {
             world.setBlockState(p.add(-2, y, 3), Blocks.OAK_LOG.getDefaultState());
