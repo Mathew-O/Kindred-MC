@@ -1,0 +1,435 @@
+# probe p11 (main f40904fc) seed 303, Sol's Nether time: read offline from console.txt and Sol's replays, for REFACTOR
+# console times are wall clock; the server ran about 3.5x real time (20 s of game is about 6 s of console)
+
+## 0. Sol's first entry into the Nether (console line 60690)
+[00:28:45] [Server thread/INFO]: Sol steps through the portal from overworld: food 18, saturation 0.0, food held none (F-25c6j)
+
+## 1. Both fortress-walk stuck spells: the spell line, the lines after it naming Sol (sets aside, WAITING, replay), and ~20 s of game time (~6 s of console) of Sol's goal and task lines before
+
+=== spell 1, console line 65305
+[00:33:17] [Server thread/INFO]: Sol leg made no headway: the walk to the fortress, 25, 41, -94, 3601 ticks, best 103.0 off (F-25c6k3)
+[00:33:17] [Server thread/INFO]: Sol sets aside the fortress at 25, 41, -94: no headway on its walk there; looks for another (F-25c6k3)
+[00:33:17] [Server thread/INFO]: Goal made no progress for 3600 ticks near -37, 32, -12 on its way to the End; trying -37, 32, 12 (attempt 1)
+[00:33:18] [kindred-replays/INFO]: Sol spell replay written to kindred/replays/world/Sol-203000 (546 KB)
+[00:33:18] [Server thread/INFO]: WAITING Sol at -37, 32, -12 tick 203010, spell 3 (its clock from 203010), End: Fortress, tried elsewhere 1, tasks set aside 3, cells blocked 5, unreachable 0; buckets lava 0 water 1 empty 1, obsidian 0, site -177, -51, 54, chosen lava -229, -55, 92; steps: the End trip's: FOLLOW_UP (Gather 4 gold ingots for staying alive): no task; the portal's: none
+--- Sol's goal and task lines, console 00:33:11..00:33:17 ---
+
+=== spell 2, console line 69362
+[00:36:57] [Server thread/INFO]: Sol leg made no headway: the walk to the fortress, 6, 47, -131, 3601 ticks, best 127.4 off (F-25c6k3)
+[00:36:57] [Server thread/INFO]: Sol sets aside the fortress at 6, 47, -131: no headway on its walk there; looks for another (F-25c6k3)
+[00:36:57] [Server thread/INFO]: Goal made no progress for 3600 ticks near -37, 32, -12 on its way to the End; trying -61, 32, -12 (attempt 2)
+[00:36:57] [kindred-replays/INFO]: Sol spell replay written to kindred/replays/world/Sol-206620 (546 KB)
+[00:36:57] [Server thread/INFO]: WAITING Sol at -37, 32, -12 tick 206639, spell 4 (its clock from 206639), End: Fortress, tried elsewhere 2, tasks set aside 2, cells blocked 7, unreachable 0; buckets lava 0 water 1 empty 1, obsidian 0, site -177, -51, 54, chosen lava -229, -55, 92; steps: the End trip's: FOLLOW_UP (Gather 4 gold ingots for staying alive): no task; the portal's: none
+--- Sol's goal and task lines, console 00:36:51..00:36:57 ---
+
+## 2. The lava death: every line naming Sol in the ~10 s of game time (~3 s of console) before it
+[00:57:12] [Server thread/INFO]: Sol died at -36, 31, -11: Sol tried to swim in lava to escape Piglin (tick 241053, day, under cover, hunger 14, armour 6, holding stone_pickaxe, a shield; doing "native_lava_escape" in "End: Fortress: waiting for a feasible step (tried elsewhere 2 times)"; stance PRESS_ON, focus NONE, habits [SPARE_PICKAXE])
+[00:57:09] [Server thread/INFO]: Sol gold first: a piglin seen 16.2 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:09] [Server thread/INFO]: Sol held from the fortress: a piglin seen 16.2 off, no gold worn (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol goal at -37 32 -12: End: Fortress: fight back - Fight piglin (tried elsewhere 2 times)
+[00:57:10] [Server thread/INFO]: Sol fight starts with piglin: health 16.5, food 14, saturation 0.0, armour 6, weapon stone_pickaxe; mobs within 8 none; light 0 at Y 32; drawing stone_sword
+[00:57:10] [Server thread/INFO]: Sol native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight piglin]
+[00:57:10] [Server thread/INFO]: Sol fight ends CANCELLED (Hazard/threat detected: urgent retreat required): health 16.5, food 14, saturation 0.0, armour 6, weapon stone_pickaxe; mobs within 8 none; light 0 at Y 32
+[00:57:10] [Server thread/INFO]: Sol goal at -37 32 -12: End: Fortress: waiting for a feasible step (tried elsewhere 2 times)
+[00:57:10] [Server thread/INFO]: Sol gold first: a piglin seen 14.4 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol held from the fortress: a piglin seen 14.4 off, no gold worn (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol gold first: a piglin seen 10.1 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol held from the fortress: a piglin seen 10.1 off, no gold worn (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol gold first: a piglin seen 6.8 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol held from the fortress: a piglin seen 6.8 off, no gold worn (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol gold first: a piglin seen 6.7 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol held from the fortress: a piglin seen 6.7 off, no gold worn (F-25c6p)
+[00:57:11] [Server thread/INFO]: Sol gold first: a piglin seen 6.7 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:11] [Server thread/INFO]: Sol held from the fortress: a piglin seen 6.7 off, no gold worn (F-25c6p)
+[00:57:11] [Server thread/INFO]: Sol hazard spell over at -37, 33, -12 after 41614 ticks, 166 task(s) cancelled
+[00:57:11] [Server thread/INFO]: Sol gold first: a piglin seen 7.2 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:11] [Server thread/INFO]: Sol held from the fortress: a piglin seen 7.2 off, no gold worn (F-25c6p)
+[00:57:11] [Server thread/INFO]: Sol goal at -36 33 -12: End: Fortress: fight back - Take cover from piglin (tried elsewhere 2 times)
+[00:57:11] [Server thread/INFO]: Sol hazard spell at -36, 32, -12 in the_nether: trigger hazard; saw lava under it (0, -1, 0); feet air, floor lava; retreat cells: north floor lava not a full top, south floor lava not a full top, east floor lava not a full top, west floor lava not a full top, northeast floor lava not a full top, northwest floor lava not a full top, southeast floor lava not a full top, southwest no room (soul_sand, air above); lava escape: not in lava; creepers: none; cancelling native_place
+[00:57:11] [Server thread/INFO]: Sol native_place CANCELLED: Hazard/threat detected: urgent retreat required [Take cover from piglin]
+[00:57:11] [Server thread/INFO]: Sol native_place CANCELLED: Hazard/threat detected: urgent retreat required [Take cover from piglin]
+[00:57:11] [Server thread/INFO]: Sol lava escape: the bank at -36, 33, -7 to the south refused, its way crosses lava at -36, 30, -11; no clear way, so the nearest as before (F-25c6l4)
+[00:57:11] [Server thread/INFO]: Sol goal at -36 30 -12: End: Fortress: Find a Nether fortress for blazes - Explore north for a fortress (tried elsewhere 2 times)
+[00:57:11] [Server thread/INFO]: F-25c6i3: Sol badly hurt (4.0 health): no blaze fight until 16.0; out of its fire first
+[00:57:11] [Server thread/INFO]: F-25c6i3a: Sol hands back to its plan: home for food; no blaze seen this spell (4.0 health, food 14)
+[00:57:11] [Server thread/INFO]: Sol goal at -36 30 -11: End: Fortress: Back through the portal for food - Walk to the portal (tried elsewhere 2 times)
+[00:57:12] [Server thread/INFO]: Sol gold first: a piglin seen 2.9 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:12] [Server thread/INFO]: Sol goal at -36 31 -11: End: Fortress: waiting for a feasible step (tried elsewhere 2 times)
+[00:57:12] [Server thread/INFO]: Sol death replay captured in 4.6 ms on the server thread (4.6 ms of its time)
+[00:57:12] [Server thread/INFO]: Sol native_lava_escape CANCELLED: The player died [from evaluateEssentialSurvivalCandidates:4048]
+[00:57:12] [Server thread/INFO]: Sol died at -36, 31, -11: Sol tried to swim in lava to escape Piglin (tick 241053, day, under cover, hunger 14, armour 6, holding stone_pickaxe, a shield; doing "native_lava_escape" in "End: Fortress: waiting for a feasible step (tried elsewhere 2 times)"; stance PRESS_ON, focus NONE, habits [SPARE_PICKAXE])
+[00:57:12] [Server thread/INFO]: Sol tried to swim in lava to escape Piglin
+[00:57:12] [kindred-replays/INFO]: Sol death replay written to kindred/replays/world/Sol-241053 (586 KB)
+
+## 3. Every line of Sol's containing piglin, gold, F-25c6p, golden, Gather or "gold ingots" (case-insensitive), from its first Nether entry on
+[00:28:51] [Server thread/INFO]: Sol goal at -36 40 -4: End: Fortress: Gather 5 gold ingots for staying alive - Walk to nether gold ore at -30, 42, 20
+[00:28:52] [Server thread/INFO]: Sol goal at -38 40 -4: End: Fortress: Gather 5 gold ingots for staying alive - Walk to nether gold ore at -30, 42, 20
+[00:28:53] [Server thread/INFO]: Sol gold first: a piglin seen 14.0 off, no gold worn; only ore clear of them (F-25c6p)
+[00:28:53] [Server thread/INFO]: Sol goal at -42 40 -4: End: Fortress: Gather 5 gold ingots for staying alive - Walk to nether gold ore at -30, 42, 20
+[00:28:53] [Server thread/INFO]: Sol goal at -43 40 -4: End: Fortress: fight back - Fight piglin
+[00:28:53] [Server thread/INFO]: Sol fight starts with piglin: health 20.0, food 18, saturation 0.0, armour 6, weapon cobbled_deepslate; mobs within 8 none; light 0 at Y 40; drawing stone_sword
+[00:28:56] [Server thread/INFO]: Sol native_fight COMPLETED [Fight piglin]
+[00:28:56] [Server thread/INFO]: Sol fight ends COMPLETED: health 16.5, food 16, saturation 0.0, armour 6, weapon stone_sword; mobs within 8 {zombified_piglin=1}; light 0 at Y 37
+[00:28:56] [Server thread/INFO]: Sol goal at -50 37 -1: End: Fortress: Gather 5 gold ingots for staying alive - Walk to nether gold ore at -30, 42, 20
+[00:28:56] [Server thread/INFO]: Sol goal at -48 37 4: End: Fortress: Gather 5 gold ingots for staying alive - Walk to nether gold ore at -30, 42, 20
+[00:28:56] [Server thread/INFO]: Sol goal at -48 37 8: End: Fortress: Gather 5 gold ingots for staying alive - Walk to nether gold ore at -30, 42, 20
+[00:28:57] [Server thread/INFO]: Sol goal at -47 37 9: End: Fortress: Gather 5 gold ingots for staying alive - Walk to nether gold ore at -30, 42, 20
+[00:28:57] [Server thread/INFO]: Sol goal at -47 38 11: End: Fortress: Gather 5 gold ingots for staying alive - Walk to nether gold ore at -30, 42, 20
+[00:28:57] [Server thread/INFO]: Sol goal at -46 40 12: End: Fortress: Gather 5 gold ingots for staying alive - Walk to nether gold ore at -30, 42, 20
+[00:28:57] [Server thread/INFO]: Sol goal at -43 42 14: End: Fortress: Gather 5 gold ingots for staying alive - Walk to nether gold ore at -30, 42, 20
+[00:28:58] [Server thread/INFO]: Sol goal at -41 41 16: End: Fortress: Gather 5 gold ingots for staying alive - Walk to nether gold ore at -30, 42, 20
+[00:28:58] [Server thread/INFO]: Sol goal at -39 41 16: End: Fortress: Gather 5 gold ingots for staying alive - Walk to nether gold ore at -30, 42, 20
+[00:28:58] [Server thread/INFO]: Sol goal at -36 41 18: End: Fortress: Gather 5 gold ingots for staying alive - Walk to nether gold ore at -30, 42, 20
+[00:28:58] [Server thread/INFO]: Sol goal at -32 42 18: End: Fortress: Gather 5 gold ingots for staying alive - Mine nether gold ore at -30, 42, 20
+[00:28:58] [Server thread/INFO]: Sol native_goto COMPLETED [Walk to nether gold ore at -30, 42, 20]
+[00:28:59] [Server thread/INFO]: Sol memory forgotten: NETHER_GOLD_ORE at -30, 42, 20, its own break or place (F-22c135j1)
+[00:28:59] [Server thread/INFO]: Sol goal at -32 42 18: End: Fortress: Pick up gold nugget
+[00:28:59] [Server thread/INFO]: Sol goal at -31 43 19: End: Fortress: Pick up gold nugget
+[00:29:00] [Server thread/INFO]: Sol native_break COMPLETED [Mine nether gold ore at -30, 42, 20]
+[00:29:01] [Server thread/INFO]: Sol native_goto COMPLETED [Pick up gold nugget]
+[00:29:01] [Server thread/INFO]: Sol picked up 3 minecraft:gold_nugget
+[00:29:01] [Server thread/INFO]: Sol goal at -30 42 20: End: Fortress: Gather 5 gold ingots for staying alive - Mine nether gold ore at -29, 42, 20
+[00:29:01] [Server thread/INFO]: Sol memory forgotten: NETHER_GOLD_ORE at -29, 42, 20, its own break or place (F-22c135j1)
+[00:29:01] [Server thread/INFO]: Sol goal at -29 42 20: End: Fortress: Pick up gold nugget
+[00:29:01] [Server thread/INFO]: Sol picked up 4 minecraft:gold_nugget
+[00:29:01] [Server thread/INFO]: Sol goal at -29 42 20: End: Fortress: Gather 5 gold ingots for staying alive - Mine nether gold ore at -29, 43, 21
+[00:29:01] [Server thread/INFO]: Sol native_break COMPLETED [Mine nether gold ore at -29, 42, 20]
+[00:29:02] [Server thread/INFO]: Sol memory forgotten: NETHER_GOLD_ORE at -29, 43, 21, its own break or place (F-22c135j1)
+[00:29:02] [Server thread/INFO]: Sol goal at -29 42 20: End: Fortress: Pick up gold nugget
+[00:29:02] [Server thread/INFO]: Sol picked up 6 minecraft:gold_nugget
+[00:29:02] [Server thread/INFO]: Sol native_break COMPLETED [Mine nether gold ore at -29, 43, 21]
+[00:57:09] [Server thread/INFO]: Sol gold first: a piglin seen 16.2 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:09] [Server thread/INFO]: Sol held from the fortress: a piglin seen 16.2 off, no gold worn (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol goal at -37 32 -12: End: Fortress: fight back - Fight piglin (tried elsewhere 2 times)
+[00:57:10] [Server thread/INFO]: Sol fight starts with piglin: health 16.5, food 14, saturation 0.0, armour 6, weapon stone_pickaxe; mobs within 8 none; light 0 at Y 32; drawing stone_sword
+[00:57:10] [Server thread/INFO]: Sol native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight piglin]
+[00:57:10] [Server thread/INFO]: Sol gold first: a piglin seen 14.4 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol held from the fortress: a piglin seen 14.4 off, no gold worn (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol gold first: a piglin seen 10.1 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol held from the fortress: a piglin seen 10.1 off, no gold worn (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol gold first: a piglin seen 6.8 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol held from the fortress: a piglin seen 6.8 off, no gold worn (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol gold first: a piglin seen 6.7 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:10] [Server thread/INFO]: Sol held from the fortress: a piglin seen 6.7 off, no gold worn (F-25c6p)
+[00:57:11] [Server thread/INFO]: Sol gold first: a piglin seen 6.7 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:11] [Server thread/INFO]: Sol held from the fortress: a piglin seen 6.7 off, no gold worn (F-25c6p)
+[00:57:11] [Server thread/INFO]: Sol gold first: a piglin seen 7.2 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:11] [Server thread/INFO]: Sol held from the fortress: a piglin seen 7.2 off, no gold worn (F-25c6p)
+[00:57:11] [Server thread/INFO]: Sol goal at -36 33 -12: End: Fortress: fight back - Take cover from piglin (tried elsewhere 2 times)
+[00:57:11] [Server thread/INFO]: Sol native_place CANCELLED: Hazard/threat detected: urgent retreat required [Take cover from piglin]
+[00:57:11] [Server thread/INFO]: Sol native_place CANCELLED: Hazard/threat detected: urgent retreat required [Take cover from piglin]
+[00:57:12] [Server thread/INFO]: Sol gold first: a piglin seen 2.9 off, no gold worn; only ore clear of them (F-25c6p)
+[00:57:12] [Server thread/INFO]: Sol died at -36, 31, -11: Sol tried to swim in lava to escape Piglin (tick 241053, day, under cover, hunger 14, armour 6, holding stone_pickaxe, a shield; doing "native_lava_escape" in "End: Fortress: waiting for a feasible step (tried elsewhere 2 times)"; stance PRESS_ON, focus NONE, habits [SPARE_PICKAXE])
+[00:57:12] [Server thread/INFO]: Sol tried to swim in lava to escape Piglin
+[00:57:12] [Server thread/INFO]: Sol goal at -36 31 -11: End: Fortress: Pick up gold nugget
+[00:57:12] [Server thread/INFO]: Sol goal at -164 -24 51: End: Prepare: Gather 48 blocks for the Nether trip - Tunnel for stone: advance
+[00:57:12] [Server thread/INFO]: Sol goal at -164 -24 51: End: Prepare: Gather 8 flint for the End fight - Walk to gravel at -154, -19, 50
+[00:57:13] [Server thread/INFO]: Sol goal at -157 -23 52: End: Prepare: Gather 8 flint for the End fight - Walk to gravel at -154, -19, 52
+[00:57:13] [Server thread/INFO]: Sol goal at -156 -23 53: End: Prepare: Gather 8 flint for the End fight - Mine gravel at -154, -19, 52
+[00:57:13] [Server thread/INFO]: Sol goal at -155 -22 51: End: Prepare: Gather 8 flint for the End fight - Clear the way to gravel at -154, -19, 50
+[00:57:14] [Server thread/INFO]: Sol goal at -155 -22 51: End: Prepare: Gather 8 flint for the End fight - Mine gravel at -154, -19, 50
+[00:57:14] [Server thread/INFO]: Sol goal at -155 -21 51: End: Prepare: Gather 8 flint for the End fight - Mine gravel at -153, -19, 49
+[00:57:14] [Server thread/INFO]: Sol goal at -155 -22 51: End: Prepare: Gather 8 flint for the End fight - Clear the way to gravel at -151, -21, 50
+[00:57:14] [Server thread/INFO]: Sol goal at -155 -22 51: End: Prepare: Gather 8 flint for the End fight - Mine gravel at -154, -22, 52
+[00:57:15] [Server thread/INFO]: Sol goal at -155 -21 51: End: Prepare: Gather 8 flint for the End fight - Mine gravel at -154, -21, 50
+[00:57:15] [Server thread/INFO]: Sol goal at -155 -21 51: End: Prepare: Gather 8 flint for the End fight - Dig gravel for flint
+[00:57:15] [Server thread/INFO]: Sol goal at -155 -21 51: End: Prepare: Gather 8 flint for the End fight - Mine gravel at -154, -21, 50
+[00:57:15] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 8 flint for the End fight - Dig gravel for flint
+[00:57:16] [Server thread/INFO]: Sol goal at -154 -20 51: End: Prepare: Gather 8 flint for the End fight - Set down gravel to dig for flint
+[00:57:16] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 8 flint for the End fight - Dig gravel for flint
+[00:57:16] [Server thread/INFO]: Sol goal at -154 -20 50: End: Prepare: Gather 8 flint for the End fight - Set down gravel to dig for flint
+[00:57:17] [Server thread/INFO]: Sol goal at -154 -20 49: End: Prepare: Gather 8 flint for the End fight - Dig gravel for flint
+[00:57:17] [Server thread/INFO]: Sol goal at -154 -20 49: End: Prepare: Gather 8 flint for the End fight - Set down gravel to dig for flint
+[00:57:17] [Server thread/INFO]: Sol goal at -154 -20 48: End: Prepare: Gather 8 flint for the End fight - Clear space for a workstation
+[00:57:18] [Server thread/INFO]: Sol goal at -154 -20 48: End: Prepare: Gather 8 flint for the End fight - Walk to room for a workstation
+[00:57:18] [Server thread/INFO]: Sol goal at -154 -20 48: End: Prepare: Gather 8 flint for the End fight - Dig gravel for flint
+[00:57:18] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 8 flint for the End fight - Set down gravel to dig for flint
+[00:57:19] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 8 flint for the End fight - Dig gravel for flint
+[00:57:19] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 8 flint for the End fight - Set down gravel to dig for flint
+[00:57:19] [Server thread/INFO]: Sol goal at -154 -20 51: End: Prepare: Gather 8 flint for the End fight - Walk to room for a workstation
+[00:57:19] [Server thread/INFO]: Sol goal at -154 -20 50: End: Prepare: Gather 8 flint for the End fight - Set down gravel to dig for flint
+[00:57:20] [Server thread/INFO]: Sol goal at -154 -20 50: End: Prepare: Gather 8 flint for the End fight - Mine gravel at -153, -21, 50
+[00:57:20] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 8 flint for the End fight - Mine gravel at -154, -22, 49
+[00:57:20] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 8 flint for the End fight - Set down gravel to dig for flint
+[00:57:20] [Server thread/INFO]: Sol goal at -154 -20 50: End: Prepare: Gather 8 flint for the End fight - Walk to room for a workstation
+[00:57:20] [Server thread/INFO]: Sol goal at -153 -21 50: End: Prepare: Gather 8 flint for the End fight - Dig gravel for flint
+[00:57:21] [Server thread/INFO]: Sol goal at -153 -21 50: End: Prepare: Gather 8 flint for the End fight - Set down gravel to dig for flint
+[00:57:21] [Server thread/INFO]: Sol goal at -152 -20 50: End: Prepare: Gather 8 flint for the End fight - Dig gravel for flint
+[00:57:21] [Server thread/INFO]: Sol goal at -153 -20 50: End: Prepare: Gather 8 flint for the End fight - Set down gravel to dig for flint
+[00:57:21] [Server thread/INFO]: Sol goal at -153 -21 50: End: Prepare: Gather 8 flint for the End fight - Dig gravel for flint
+[00:57:22] [Server thread/INFO]: Sol goal at -153 -21 50: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:22] [Server thread/INFO]: Sol goal at -152 -21 50: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:23] [Server thread/INFO]: Sol goal at -152 -20 48: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:23] [Server thread/INFO]: Sol goal at -152 -19 48: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:23] [Server thread/INFO]: Sol goal at -152 -20 48: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:23] [Server thread/INFO]: Sol goal at -151 -20 48: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:24] [Server thread/INFO]: Sol goal at -151 -20 48: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:24] [Server thread/INFO]: Sol goal at -151 -20 48: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:24] [Server thread/INFO]: Sol goal at -151 -20 48: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:24] [Server thread/INFO]: Sol goal at -151 -20 49: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:25] [Server thread/INFO]: Sol goal at -151 -20 49: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:25] [Server thread/INFO]: Sol goal at -151 -19 50: End: Prepare: Gather 7 flint for the End fight - Walk to room for a workstation
+[00:57:25] [Server thread/INFO]: Sol goal at -152 -19 50: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:25] [Server thread/INFO]: Sol goal at -152 -20 49: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:25] [Server thread/INFO]: Sol goal at -152 -21 49: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:25] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:25] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:26] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:26] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:26] [Server thread/INFO]: Sol goal at -154 -20 51: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:26] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:26] [Server thread/INFO]: Sol goal at -154 -20 51: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:27] [Server thread/INFO]: Sol goal at -154 -21 52: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:27] [Server thread/INFO]: Sol goal at -154 -20 52: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:27] [Server thread/INFO]: Sol goal at -153 -21 52: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:27] [Server thread/INFO]: Sol goal at -152 -20 52: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:27] [Server thread/INFO]: Sol goal at -152 -20 52: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:28] [Server thread/INFO]: Sol goal at -152 -20 52: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:28] [Server thread/INFO]: Sol goal at -152 -20 52: End: Prepare: Gather 7 flint for the End fight - Clear space for a workstation
+[00:57:28] [Server thread/INFO]: Sol goal at -151 -19 52: End: Prepare: Gather 7 flint for the End fight - Walk to room for a workstation
+[00:57:28] [Server thread/INFO]: Sol goal at -151 -20 52: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:28] [Server thread/INFO]: Sol goal at -151 -20 52: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:28] [Server thread/INFO]: Sol goal at -151 -20 52: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:28] [Server thread/INFO]: Sol goal at -151 -20 52: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:29] [Server thread/INFO]: Sol goal at -151 -20 52: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:29] [Server thread/INFO]: Sol goal at -151 -20 53: End: Prepare: Gather 7 flint for the End fight - Clear space for a workstation
+[00:57:29] [Server thread/INFO]: Sol goal at -151 -20 53: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:29] [Server thread/INFO]: Sol goal at -151 -20 53: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:30] [Server thread/INFO]: Sol goal at -151 -20 53: End: Prepare: Gather 7 flint for the End fight - Walk to room for a workstation
+[00:57:30] [Server thread/INFO]: Sol goal at -152 -19 53: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:31] [Server thread/INFO]: Sol goal at -152 -19 53: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:31] [Server thread/INFO]: Sol goal at -152 -19 53: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:31] [Server thread/INFO]: Sol goal at -152 -19 53: End: Prepare: Gather 7 flint for the End fight - Walk to room for a workstation
+[00:57:31] [Server thread/INFO]: Sol goal at -153 -19 53: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:31] [Server thread/INFO]: Sol goal at -153 -20 52: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:32] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:32] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:32] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:32] [Server thread/INFO]: Sol goal at -154 -20 50: End: Prepare: Gather 7 flint for the End fight - Walk to room for a workstation
+[00:57:32] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:32] [Server thread/INFO]: Sol goal at -154 -21 49: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:32] [Server thread/INFO]: Sol goal at -154 -20 49: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:32] [Server thread/INFO]: Sol goal at -154 -20 48: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:33] [Server thread/INFO]: Sol goal at -154 -20 48: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:33] [Server thread/INFO]: Sol goal at -154 -20 48: End: Prepare: Gather 7 flint for the End fight - Walk to room for a workstation
+[00:57:33] [Server thread/INFO]: Sol goal at -154 -21 49: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:33] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:33] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:33] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:33] [Server thread/INFO]: Sol goal at -154 -21 52: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:34] [Server thread/INFO]: Sol goal at -154 -21 52: End: Prepare: Gather 7 flint for the End fight - Set down gravel to dig for flint
+[00:57:34] [Server thread/INFO]: Sol goal at -153 -21 52: End: Prepare: Gather 7 flint for the End fight - Dig gravel for flint
+[00:57:34] [Server thread/INFO]: Sol goal at -151 -21 52: End: Prepare: Gather 6 flint for the End fight - Dig gravel for flint
+[00:57:35] [Server thread/INFO]: Sol goal at -151 -20 50: End: Prepare: Gather 5 flint for the End fight - Set down gravel to dig for flint
+[00:57:35] [Server thread/INFO]: Sol goal at -151 -20 50: End: Prepare: Gather 5 flint for the End fight - Dig gravel for flint
+[00:57:36] [Server thread/INFO]: Sol goal at -151 -20 50: End: Prepare: Gather 5 flint for the End fight - Set down gravel to dig for flint
+[00:57:36] [Server thread/INFO]: Sol goal at -151 -19 50: End: Prepare: Gather 5 flint for the End fight - Walk to room for a workstation
+[00:57:36] [Server thread/INFO]: Sol goal at -152 -19 49: End: Prepare: Gather 5 flint for the End fight - Set down gravel to dig for flint
+[00:57:36] [Server thread/INFO]: Sol goal at -152 -20 49: End: Prepare: Gather 5 flint for the End fight - Dig gravel for flint
+[00:57:36] [Server thread/INFO]: Sol goal at -152 -20 49: End: Prepare: Gather 5 flint for the End fight - Set down gravel to dig for flint
+[00:57:36] [Server thread/INFO]: Sol goal at -152 -20 48: End: Prepare: Gather 5 flint for the End fight - Dig gravel for flint
+[00:57:37] [Server thread/INFO]: Sol goal at -152 -20 48: End: Prepare: Gather 5 flint for the End fight - Set down gravel to dig for flint
+[00:57:37] [Server thread/INFO]: Sol goal at -152 -20 48: End: Prepare: Gather 5 flint for the End fight - Clear space for a workstation
+[00:57:37] [Server thread/INFO]: Sol goal at -152 -20 48: End: Prepare: Gather 5 flint for the End fight - Walk to room for a workstation
+[00:57:37] [Server thread/INFO]: Sol goal at -152 -20 48: End: Prepare: Gather 5 flint for the End fight - Dig gravel for flint
+[00:57:38] [Server thread/INFO]: Sol goal at -152 -20 48: End: Prepare: Gather 5 flint for the End fight - Walk to room for a workstation
+[00:57:38] [Server thread/INFO]: Sol goal at -152 -20 48: End: Prepare: Gather 5 flint for the End fight - Set down gravel to dig for flint
+[00:57:38] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 5 flint for the End fight - Dig gravel for flint
+[00:57:38] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 5 flint for the End fight - Set down gravel to dig for flint
+[00:57:38] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 5 flint for the End fight - Dig gravel for flint
+[00:57:39] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 5 flint for the End fight - Set down gravel to dig for flint
+[00:57:39] [Server thread/INFO]: Sol goal at -154 -20 50: End: Prepare: Gather 5 flint for the End fight - Walk to room for a workstation
+[00:57:39] [Server thread/INFO]: Sol goal at -154 -21 49: End: Prepare: Gather 5 flint for the End fight - Dig gravel for flint
+[00:57:39] [Server thread/INFO]: Sol goal at -154 -20 49: End: Prepare: Gather 5 flint for the End fight - Set down gravel to dig for flint
+[00:57:39] [Server thread/INFO]: Sol goal at -154 -20 48: End: Prepare: Gather 5 flint for the End fight - Walk to room for a workstation
+[00:57:39] [Server thread/INFO]: Sol goal at -154 -21 49: End: Prepare: Gather 5 flint for the End fight - Dig gravel for flint
+[00:57:39] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 5 flint for the End fight - Set down gravel to dig for flint
+[00:57:39] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 5 flint for the End fight - Dig gravel for flint
+[00:57:40] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:40] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:40] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:40] [Server thread/INFO]: Sol goal at -154 -21 49: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:40] [Server thread/INFO]: Sol goal at -154 -20 48: End: Prepare: Gather 4 flint for the End fight - Walk to room for a workstation
+[00:57:41] [Server thread/INFO]: Sol goal at -154 -21 48: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:41] [Server thread/INFO]: Sol goal at -154 -20 48: End: Prepare: Gather 4 flint for the End fight - Walk to room for a workstation
+[00:57:41] [Server thread/INFO]: Sol goal at -154 -20 49: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:41] [Server thread/INFO]: Sol goal at -154 -21 49: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:41] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:41] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:41] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:41] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:41] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:42] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:42] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:42] [Server thread/INFO]: Sol goal at -154 -21 52: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:42] [Server thread/INFO]: Sol goal at -154 -21 52: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:42] [Server thread/INFO]: Sol goal at -153 -21 52: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:43] [Server thread/INFO]: Sol goal at -153 -21 52: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:43] [Server thread/INFO]: Sol goal at -153 -21 53: End: Prepare: Gather 4 flint for the End fight - Clear space for a workstation
+[00:57:43] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:43] [Server thread/INFO]: Sol goal at -153 -19 53: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:43] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:43] [Server thread/INFO]: Sol goal at -153 -19 53: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:43] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:43] [Server thread/INFO]: Sol goal at -153 -19 53: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:43] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:43] [Server thread/INFO]: Sol goal at -153 -19 53: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:43] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:43] [Server thread/INFO]: Sol goal at -153 -19 53: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:43] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:44] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:44] [Server thread/INFO]: Sol goal at -153 -19 53: End: Prepare: Gather 4 flint for the End fight - Walk to room for a workstation
+[00:57:44] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:44] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:44] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:44] [Server thread/INFO]: Sol goal at -152 -19 53: End: Prepare: Gather 4 flint for the End fight - Walk to room for a workstation
+[00:57:44] [Server thread/INFO]: Sol goal at -151 -19 53: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:44] [Server thread/INFO]: Sol goal at -151 -20 53: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:44] [Server thread/INFO]: Sol goal at -151 -19 53: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:45] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:45] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:45] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:45] [Server thread/INFO]: Sol goal at -152 -19 53: End: Prepare: Gather 4 flint for the End fight - Walk to room for a workstation
+[00:57:45] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:45] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:45] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:45] [Server thread/INFO]: Sol goal at -152 -19 53: End: Prepare: Gather 4 flint for the End fight - Walk to room for a workstation
+[00:57:45] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:46] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 4 flint for the End fight - Walk to room for a workstation
+[00:57:46] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:46] [Server thread/INFO]: Sol goal at -152 -21 52: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:46] [Server thread/INFO]: Sol goal at -153 -20 52: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:46] [Server thread/INFO]: Sol goal at -154 -20 51: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:46] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:47] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:47] [Server thread/INFO]: Sol goal at -154 -21 52: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:47] [Server thread/INFO]: Sol goal at -154 -21 52: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:47] [Server thread/INFO]: Sol goal at -153 -21 52: End: Prepare: Gather 4 flint for the End fight - Dig gravel for flint
+[00:57:47] [Server thread/INFO]: Sol goal at -152 -21 52: End: Prepare: Gather 4 flint for the End fight - Set down gravel to dig for flint
+[00:57:47] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 3 flint for the End fight - Clear space for a workstation
+[00:57:48] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:48] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 3 flint for the End fight - Dig gravel for flint
+[00:57:48] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:48] [Server thread/INFO]: Sol goal at -153 -19 53: End: Prepare: Gather 3 flint for the End fight - Walk to room for a workstation
+[00:57:48] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:48] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 3 flint for the End fight - Dig gravel for flint
+[00:57:49] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:49] [Server thread/INFO]: Sol goal at -153 -19 53: End: Prepare: Gather 3 flint for the End fight - Walk to room for a workstation
+[00:57:49] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:49] [Server thread/INFO]: Sol goal at -153 -19 53: End: Prepare: Gather 3 flint for the End fight - Walk to room for a workstation
+[00:57:49] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:49] [Server thread/INFO]: Sol goal at -153 -19 53: End: Prepare: Gather 3 flint for the End fight - Walk to room for a workstation
+[00:57:49] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:49] [Server thread/INFO]: Sol goal at -153 -19 53: End: Prepare: Gather 3 flint for the End fight - Walk to room for a workstation
+[00:57:49] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:49] [Server thread/INFO]: Sol goal at -153 -19 53: End: Prepare: Gather 3 flint for the End fight - Walk to room for a workstation
+[00:57:49] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:49] [Server thread/INFO]: Sol goal at -153 -19 53: End: Prepare: Gather 3 flint for the End fight - Walk to room for a workstation
+[00:57:49] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:49] [Server thread/INFO]: Sol goal at -153 -21 52: End: Prepare: Gather 3 flint for the End fight - Dig gravel for flint
+[00:57:50] [Server thread/INFO]: Sol goal at -153 -21 51: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:50] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 3 flint for the End fight - Dig gravel for flint
+[00:57:50] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:50] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 3 flint for the End fight - Dig gravel for flint
+[00:57:50] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:50] [Server thread/INFO]: Sol goal at -154 -20 50: End: Prepare: Gather 3 flint for the End fight - Walk to room for a workstation
+[00:57:50] [Server thread/INFO]: Sol goal at -154 -21 49: End: Prepare: Gather 3 flint for the End fight - Dig gravel for flint
+[00:57:50] [Server thread/INFO]: Sol goal at -154 -21 49: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:51] [Server thread/INFO]: Sol goal at -154 -21 49: End: Prepare: Gather 3 flint for the End fight - Dig gravel for flint
+[00:57:51] [Server thread/INFO]: Sol goal at -154 -20 49: End: Prepare: Gather 3 flint for the End fight - Walk to room for a workstation
+[00:57:51] [Server thread/INFO]: Sol goal at -153 -20 49: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:51] [Server thread/INFO]: Sol goal at -153 -21 49: End: Prepare: Gather 3 flint for the End fight - Dig gravel for flint
+[00:57:51] [Server thread/INFO]: Sol goal at -154 -21 50: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:51] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 3 flint for the End fight - Dig gravel for flint
+[00:57:51] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:52] [Server thread/INFO]: Sol goal at -153 -21 51: End: Prepare: Gather 3 flint for the End fight - Dig gravel for flint
+[00:57:52] [Server thread/INFO]: Sol goal at -153 -21 51: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:52] [Server thread/INFO]: Sol goal at -153 -21 50: End: Prepare: Gather 3 flint for the End fight - Dig gravel for flint
+[00:57:52] [Server thread/INFO]: Sol goal at -153 -21 50: End: Prepare: Gather 3 flint for the End fight - Set down gravel to dig for flint
+[00:57:53] [Server thread/INFO]: Sol goal at -153 -20 49: End: Prepare: Gather 3 flint for the End fight - Dig gravel for flint
+[00:57:53] [Server thread/INFO]: Sol goal at -153 -20 48: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:53] [Server thread/INFO]: Sol goal at -153 -20 48: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:54] [Server thread/INFO]: Sol goal at -153 -19 48: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:54] [Server thread/INFO]: Sol goal at -153 -20 48: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:54] [Server thread/INFO]: Sol goal at -153 -20 48: End: Prepare: Gather 2 flint for the End fight - Walk to room for a workstation
+[00:57:54] [Server thread/INFO]: Sol goal at -153 -21 49: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:54] [Server thread/INFO]: Sol goal at -153 -21 50: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:54] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:54] [Server thread/INFO]: Sol goal at -154 -21 51: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:54] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:54] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:55] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:55] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:55] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:55] [Server thread/INFO]: Sol goal at -152 -19 53: End: Prepare: Gather 2 flint for the End fight - Walk to room for a workstation
+[00:57:55] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:55] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:55] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:55] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 2 flint for the End fight - Walk to room for a workstation
+[00:57:55] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:56] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:56] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:56] [Server thread/INFO]: Sol goal at -152 -19 53: End: Prepare: Gather 2 flint for the End fight - Walk to room for a workstation
+[00:57:56] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:56] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:56] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:56] [Server thread/INFO]: Sol goal at -152 -19 53: End: Prepare: Gather 2 flint for the End fight - Walk to room for a workstation
+[00:57:56] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:56] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:57] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:57] [Server thread/INFO]: Sol goal at -152 -19 54: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:57] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:57] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:57] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:57] [Server thread/INFO]: Sol goal at -152 -19 54: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:58] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:58] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:58] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:58] [Server thread/INFO]: Sol goal at -152 -19 53: End: Prepare: Gather 2 flint for the End fight - Walk to room for a workstation
+[00:57:58] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:58] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:58] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:58] [Server thread/INFO]: Sol goal at -152 -19 53: End: Prepare: Gather 2 flint for the End fight - Walk to room for a workstation
+[00:57:58] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:58] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:58] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:59] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:59] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:59] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:59] [Server thread/INFO]: Sol goal at -152 -19 54: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:59] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:59] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:57:59] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:59] [Server thread/INFO]: Sol goal at -152 -19 53: End: Prepare: Gather 2 flint for the End fight - Walk to room for a workstation
+[00:57:59] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:57:59] [Server thread/INFO]: Sol goal at -153 -20 53: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:58:00] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 2 flint for the End fight - Set down gravel to dig for flint
+[00:58:00] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 2 flint for the End fight - Dig gravel for flint
+[00:58:00] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 1 flint for the End fight - Set down gravel to dig for flint
+[00:58:00] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 1 flint for the End fight - Dig gravel for flint
+[00:58:00] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 1 flint for the End fight - Set down gravel to dig for flint
+[00:58:01] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 1 flint for the End fight - Dig gravel for flint
+[00:58:01] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 1 flint for the End fight - Set down gravel to dig for flint
+[00:58:01] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 1 flint for the End fight - Walk to room for a workstation
+[00:58:01] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 1 flint for the End fight - Set down gravel to dig for flint
+[00:58:01] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 1 flint for the End fight - Dig gravel for flint
+[00:58:01] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 1 flint for the End fight - Set down gravel to dig for flint
+[00:58:01] [Server thread/INFO]: Sol goal at -152 -20 54: End: Prepare: Gather 1 flint for the End fight - Walk to room for a workstation
+[00:58:01] [Server thread/INFO]: Sol goal at -152 -20 53: End: Prepare: Gather 1 flint for the End fight - Set down gravel to dig for flint
+[00:58:01] [Server thread/INFO]: Sol goal at -152 -20 52: End: Prepare: Gather 1 flint for the End fight - Clear space for a workstation
+[00:58:02] [Server thread/INFO]: Sol goal at -152 -20 52: End: Prepare: Gather 1 flint for the End fight - Set down gravel to dig for flint
+[00:58:02] [Server thread/INFO]: Sol goal at -152 -20 52: End: Prepare: Gather 1 flint for the End fight - Dig gravel for flint
+[00:58:02] [Server thread/INFO]: Sol goal at -152 -19 54: End: Prepare: Gather 1 flint for the End fight - Dig gravel for flint
+[00:58:03] [Server thread/INFO]: Sol goal at -152 -19 54: End: Prepare: Gather 1 flint for the End fight - Set down gravel to dig for flint
+[00:58:03] [Server thread/INFO]: Sol goal at -152 -19 54: End: Prepare: Gather 1 flint for the End fight - Walk to room for a workstation
+[00:58:03] [Server thread/INFO]: Sol goal at -152 -19 54: End: Prepare: Gather 48 blocks for the Nether trip - Tunnel for stone: advance
+[00:58:03] [Server thread/INFO]: Sol goal at -151 -19 54: End: Prepare: Gather 1 flint for the End fight - Walk to room for a workstation
+[00:58:03] [Server thread/INFO]: Sol goal at -151 -19 53: End: Prepare: Gather 1 flint for the End fight - Set down gravel to dig for flint
+[00:58:32] [Server thread/INFO]: Sol goal at -151 -21 51: End: Prepare: Gather 1 flint for the End fight - Dig gravel for flint
+[00:58:33] [Server thread/INFO]: Sol goal at -151 -20 50: End: Prepare: Gather 48 blocks for the Nether trip - Tunnel for stone: step down
+[00:58:33] [Server thread/INFO]: Sol goal at -151 -21 51: End: Prepare: Gather 48 blocks for the Nether trip - Tunnel for stone: clear -152, -20, 51
+[00:58:34] [Server thread/INFO]: Sol goal at -151 -19 54: End: Prepare: Gather 48 blocks for the Nether trip - Tunnel for stone: clear -152, -18, 54
+[00:58:34] [Server thread/INFO]: Sol goal at -151 -19 54: End: Prepare: Gather 48 blocks for the Nether trip - Tunnel for stone: step down
+[00:58:35] [Server thread/INFO]: Sol goal at -152 -20 48: End: Prepare: Gather 48 blocks for the Nether trip - Tunnel for stone: advance
+[00:58:59] [Server thread/INFO]: Sol goal at -153 -20 48: End: Prepare: Gather 48 blocks for the Nether trip - Tunnel for stone: advance
+[00:58:59] [Server thread/INFO]: Sol goal at -152 -20 48: End: Prepare: Gather 48 blocks for the Nether trip - Tunnel for stone: clear -151, -20, 48
