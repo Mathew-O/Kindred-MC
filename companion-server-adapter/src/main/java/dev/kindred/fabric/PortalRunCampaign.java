@@ -918,6 +918,7 @@ final class PortalRunCampaign {
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
     void taskStarted(Task task, ServerPlayerEntity player) {
         answers.bump(); // A task started: a new decision due (F-25c6j8).
+        if (task != null) stronghold.taskStarted(task); // F-25c6k5
         // A swim for the shore it sees, set out from here: the next for the same stand must set out nearer (F-25c4ec).
         if (task != null && TO_SEEN_SHORE_LABEL.equals(task.label()) && shoreOffered != null) {
             BlockPos at = player.getBlockPos();

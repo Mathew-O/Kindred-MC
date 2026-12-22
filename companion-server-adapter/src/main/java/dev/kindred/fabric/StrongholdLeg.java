@@ -93,11 +93,18 @@ final class StrongholdLeg {
     /** Game time without headway (as well as {@link #STALL_PASSES} passes) before a heading is given up. */
     private static final long EXPLORE_PATIENCE = 800;
 
+    /** A task of its plan dispatched (F-25c6k5). */
+    void taskStarted(PortalRunCampaign.Task task) {
+        breaking = "native_break".equals(task.skill());
+        lastLegTask = task.label();
+    }
+
     /**
      * A leg task has ended: a failed walk while exploring turns to making a way or cutting through for a while, and a
      * failed walk along a made way leaves only ways that change something for a while.
      */
     void taskFinished(PortalRunCampaign.Task task, boolean completed, long tick) {
+        if ("native_break".equals(task.skill())) breaking = false;
         if (completed || !task.skill().equals("native_goto")) return;
         if (task.label().startsWith("Explore ")) startMaking(null);
         if (task.label().startsWith("Make a way ")) editOnlyPasses = MAKE_PASSES;
@@ -828,8 +835,12 @@ final class StrongholdLeg {
     private double dryStartFrom;
     private int dryStartMisses;
     private boolean descentFromDry;
-    /** The portal it has said it makes for at its own height, once an approach (F-25c6k5, log only). */
-    private BlockPos aimedAtHeight;
+    /** Its walk to {@link #approachPortal}, and whether it makes for the portal's column at its own height now (F-25c6k5). */
+    private final dev.kindred.core.route.WalkClock walkClock = new dev.kindred.core.route.WalkClock();
+    /** A block being broken now, which pauses that clock, and what it was last given to do, for its line. */
+    private boolean breaking;
+    private String lastLegTask = "nothing yet";
+    private boolean atHeight;
     /** Dry starts tried for {@link #approachPortal}, never chosen again for it (F-25c6k4). */
     private final Set<dev.kindred.core.route.Cell> dryStartsSpent = new HashSet<>();
     static final String TO_DRY_START = "Back to dry ground to dig down to the portal";
@@ -1286,7 +1297,8 @@ final class StrongholdLeg {
             descentGivenUp = false;
             dryStart = null;
             dryStartsSpent.clear();
-            aimedAtHeight = null;
+            walkClock.reset();
+            atHeight = false;
         }
         // Its portal above it with no walkable way up to it (F-25c6r): up to its level by the staircase up, as the dig down
         // goes down to one below. e40c9's 303 Sol, dug in beside its portal for the night, stood 4 to 7 below and 3 to 5
@@ -1381,11 +1393,11 @@ final class StrongholdLeg {
         }
         boolean stalled = portalWalkFrom >= 0 && off > portalWalkFrom - 2;
         portalWalkFrom = -1;
-        // Far below and off to the side, it makes for the portal's column at its own height, and digs down once it is by it
-        // (F-25c6k5). A leg on the straight line down to the portal ends inside rock, where no way is walked to: on
+        // Far below and off to the side, and no nearer it for a while, it makes for the portal's column at its own height, and
+        // digs down once it is by it (F-25c6k5). A leg on the straight line down to the portal ends inside rock, where no way is walked to: on
         // e40c12's 20261030 the portal was 90 down and 140 across from the flooded cave two of its players were held in,
         // and each walk there took them back down into the water they had just climbed out of, for the rest of the run.
-        BlockPos aim = aimAtHeight(player, portal, feet, below, across);
+        BlockPos aim = aimAtHeight(player, portal, feet, off, below, across);
         BlockPos toward = Math.sqrt(feet.getSquaredDistance(aim)) > PORTAL_LEG ? PortalRunCampaign.legToward(feet, aim, PORTAL_LEG) : aim;
         if (!stalled) {
             portalWalkFrom = off;
@@ -1563,16 +1575,21 @@ final class StrongholdLeg {
     }
 
     /**
-     * What its walk and its made way toward {@code portal} aim at (F-25c6k5): in the Overworld, with the portal
-     * {@link #PORTAL_FAR_BELOW} or more below and more than {@link #PORTAL_BELOW_ACROSS} across, its column at the player's
-     * own height; else the portal itself. No block is read for it.
+     * What its walk and its made way toward {@code portal} aim at (F-25c6k5): the portal itself, by which any way down there
+     * is, is walked; and once that has brought it no nearer for {@link dev.kindred.core.route.WalkClock#AFTER} ticks of it, for the rest of the approach, the
+     * portal's column at the player's own height, in the Overworld with the portal {@link #PORTAL_FAR_BELOW} or more below and
+     * more than {@link #PORTAL_BELOW_ACROSS} across. No block is read for it. At its own height from the first, it walked past
+     * the top of a stair that led to its portal and dug a hundred down beside it ({@code NativeDeepPortalGameTests}).
      */
-    private BlockPos aimAtHeight(ServerPlayerEntity player, BlockPos portal, BlockPos feet, int below, double across) {
+    private BlockPos aimAtHeight(ServerPlayerEntity player, BlockPos portal, BlockPos feet, double off, int below, double across) {
+        walkClock.pass(player.getServerWorld().getTime(), off, breaking);
         if (!overworld(player) || below < PORTAL_FAR_BELOW || across <= PORTAL_BELOW_ACROSS) return portal;
-        if (!portal.equals(aimedAtHeight)) {
-            aimedAtHeight = portal;
-            KindredMod.LOGGER.info("{} walk to the portal: makes for its column at its own height, from {}, the portal at {}, {} below and {} across (F-25c6k5)",
-                    player.getName().getString(), feet.toShortString(), portal.toShortString(), below, String.format(java.util.Locale.ROOT, "%.1f", across));
+        if (!atHeight) {
+            if (!walkClock.failed()) return portal;
+            atHeight = true;
+            KindredMod.LOGGER.info("{} walk to the portal: no nearer than {} for {} ticks; makes for its column at its own height, from {}, the portal at {}, {} below and {} across, last {} (F-25c6k5)",
+                    player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", walkClock.nearest()), walkClock.spent(), feet.toShortString(),
+                    portal.toShortString(), below, String.format(java.util.Locale.ROOT, "%.1f", across), lastLegTask);
         }
         return portal.withY(feet.getY());
     }
