@@ -92,6 +92,12 @@ class PrepareMakingsTest {
         assertEquals(Action.GATHER_STONE, toward(inventory(0, 4, 2, 0, 0, 1, 0, true), none, "stone_pickaxe").action());
     }
 
+    /** As {@link #inventory}, with iron ingots. */
+    private static PortalRunSnapshot withIron(int iron, int logs, int planks, int sticks, int tables, boolean tableNearby) {
+        return new PortalRunSnapshot(logs, planks, sticks, 64, 0, 0, iron, 0, 0, 0, 0, 0, 0, 0, 0, tables, 0, 0, 3,
+                2, 2, 2, 0, 0, tableNearby, false, false, 0, 20, true, true, 0, false, 0);
+    }
+
     @Test
     void forTheSparePickaxeItsHandleComesFirstAndWithNothingToBeHadThereIsNoStep() {
         // #733's Bare (F-25c6j5) on #747 merged: one stone pickaxe, no stone, no wood, no tree. Before, the spare's makings mined
@@ -115,8 +121,23 @@ class PrepareMakingsTest {
     }
 
     @Test
-    void onlyPreparesStoneToolsAreItsBusiness() {
-        assertTrue(PortalRunPlanner.toward(inventory(0, 0, 0, 0, 0, 0, 0, false), seen(), "iron_sword").isEmpty());
+    void p11sFiveOhFiveSolsIronSwordGetsItsStickAndTableNeverItsIron() {
+        // F-25c6k3l: 505 Sol, two ingots, "not walking to its table for iron_sword: not the makings" 186 times in Prepare.
+        var none = withIron(2, 0, 0, 0, 0, false);
+        assertEquals(Action.GATHER_LOGS, toward(none, seen(), "iron_sword").action());
+        assertEquals("planks", toward(withIron(2, 1, 0, 0, 0, false), seen(), "iron_sword").item());
+        assertEquals("stick", toward(withIron(2, 0, 4, 0, 0, false), seen(), "iron_sword").item());
+        assertEquals("crafting_table", toward(withIron(2, 0, 4, 4, 0, false), seen(), "iron_sword").item());
+        assertEquals(Action.PLACE_TABLE, toward(withIron(2, 0, 0, 4, 1, false), seen(), "iron_sword").action());
+        var at = toward(withIron(2, 0, 0, 4, 0, true), seen(), "iron_sword");
+        assertEquals(Action.CRAFT, at.action());
+        assertEquals("iron_sword", at.item());
+        // Iron short: nothing here, never a step toward the iron.
+        assertTrue(PortalRunPlanner.toward(withIron(1, 0, 0, 0, 0, false), seen(), "iron_sword").isEmpty());
+    }
+
+    @Test
+    void onlyPreparesToolsAreItsBusiness() {
         assertTrue(PortalRunPlanner.toward(inventory(0, 0, 0, 0, 0, 0, 0, false), seen(), "boat").isEmpty());
     }
 
