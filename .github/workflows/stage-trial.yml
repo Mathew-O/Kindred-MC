@@ -10,7 +10,7 @@
 # 32 minutes against 93). What is counted in real time therefore differs from a container's batch, the players' daily
 # activity allowance above all: compare a batch from here with another from here.
 name: E-40 probe
-run-name: "E-40 probe stagetrial-6927f5d (push copy)"
+run-name: "E-40 probe stagetrial2-6927f5d (push copy)"
 on:
   push:
     branches: [claude/ci-speed-1222-stage-trial]
@@ -39,15 +39,15 @@ jobs:
       - id: plan
         env:
           REF: ${{ '6927f5d808e9068a0aec32febfef0a2b727e7051' }}
-          BATCH: ${{ 'stagetrial-6927f5d' }}
+          BATCH: ${{ 'stagetrial2-6927f5d' }}
           SEEDS: ${{ '101' }}
           SCENARIO: ${{ 'goal=dragon; ticks=24000; cap=24' }}
           TICKS: ${{ '' }}
-          STOP_ON: ${{ '\]. \w+ goal at .* Iron. ' }}
-          STOP_WAIT: ${{ '5' }}
-          STAGE_RUN: ${{ '' }}
-          REPEAT: ${{ '' }}
-          JAR_RUN: ${{ '51097414666' }}
+          STOP_ON: ${{ '' }}
+          STOP_WAIT: ${{ '' }}
+          STAGE_RUN: ${{ '51127037212' }}
+          REPEAT: ${{ '2' }}
+          JAR_RUN: ${{ '51127037212' }}
         run: |
           set -euo pipefail
           sha=$(git -C asked rev-parse HEAD)
@@ -71,22 +71,22 @@ jobs:
           overwrite: true
           retention-days: 30
       - name: An earlier batch's jar
-        if: ${{ '51097414666' != '' }}
+        if: ${{ '51127037212' != '' }}
         uses: actions/download-artifact@v4
         with:
           name: e40-jar
           path: jar
-          run-id: ${{ '51097414666' }}
+          run-id: ${{ '51127037212' }}
           github-token: ${{ github.token }}
-      - if: ${{ '51097414666' == '' }}
+      - if: ${{ '51127037212' == '' }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - if: ${{ '51097414666' == '' }}
+      - if: ${{ '51127037212' == '' }}
         uses: gradle/actions/setup-gradle@v4
       - name: Build the jar, with the Fabric API it runs beside
-        if: ${{ '51097414666' == '' }}
+        if: ${{ '51127037212' == '' }}
         working-directory: asked
         run: |
           set -uo pipefail
@@ -141,15 +141,15 @@ jobs:
           name: e40-jar
           path: jar
       - name: The world it starts from
-        if: ${{ '' != '' }}
+        if: ${{ '51127037212' != '' }}
         uses: actions/download-artifact@v4
         with:
           pattern: e40-stage-${{ matrix.seed }}-*
           path: kept
-          run-id: ${{ '' }}
+          run-id: ${{ '51127037212' }}
           github-token: ${{ github.token }}
       - name: Put it back as it was kept
-        if: ${{ '' != '' }}
+        if: ${{ '51127037212' != '' }}
         run: |
           set -euo pipefail
           kept=$(ls kept/e40-stage-"$SEED"-*/stage-world-"$SEED".tar.gz | sort -V | tail -1) || { echo "Seed $SEED: no kept world in that run" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
@@ -158,10 +158,10 @@ jobs:
       - name: Run the seed
         env:
           SCENARIO: ${{ needs.plan.outputs.scenario }}
-          STOP_ON: ${{ '\]. \w+ goal at .* Iron. ' }}
-          STOP_WAIT: ${{ '5' }}
-          STAGE_RUN: ${{ '' }}
-          REPEAT: ${{ '' }}
+          STOP_ON: ${{ '' }}
+          STOP_WAIT: ${{ '' }}
+          STAGE_RUN: ${{ '51127037212' }}
+          REPEAT: ${{ '2' }}
           KEEP: ${{ false && '--keep-world' || '' }}
         run: |
           set -euo pipefail
@@ -177,7 +177,7 @@ jobs:
         if: ${{ always() }}
         env:
           TICKS: ${{ needs.plan.outputs.ticks }}
-          STOPPED: ${{ '\]. \w+ goal at .* Iron. ' != '' && '--stop-on' || '' }}
+          STOPPED: ${{ '' != '' && '--stop-on' || '' }}
         run: |
           bad=0
           for run in $RUNS; do
