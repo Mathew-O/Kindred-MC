@@ -11187,6 +11187,23 @@ final class PortalRunCampaign {
     private String wakeBedCause;
     private long wakeBedUntil = -1;
     private boolean wakeBedSaid;
+    /**
+     * Woken at a bed it had left behind (F-25c6k8, part b; the runtime's say): counted as carried again, and taken up first,
+     * as one it was carrying at its death is. One break; refused, it is the morning chore's, set aside there after a few.
+     */
+    void wokeAtLeftBed(ServerPlayerEntity player, BlockPos bed) {
+        if (wakeBedAt != null) return; // Still carried at its death: F-25c4di1's own.
+        carriedBedAt = bed.toImmutable();
+        wakeBedAt = carriedBedAt;
+        var last = deathsSeen.peekLast();
+        wakeBedDeath = last == null ? player.getBlockPos().toImmutable() : last.pos();
+        wakeBedCause = last == null ? "?" : last.cause();
+        wakeBedUntil = Math.max(lastTick, player.getServerWorld().getServer().getTicks()) + WAKE_BED_WINDOW;
+        wakeBedSaid = false;
+        KindredMod.LOGGER.info("F-25c6k8b entry: {} woken below ground at {} by a bed it had left at {}: to take it up", player.getName().getString(),
+                player.getBlockPos().toShortString(), bed.toShortString());
+    }
+
     static final String WAKE_BED_LABEL = "Take its bed back up: woken at it after its death";
 
     /** Its bed set down for the night: the step's label, as the runtime hears how it went. */
@@ -11291,6 +11308,26 @@ final class PortalRunCampaign {
         carriedBedAt = state.get(net.minecraft.block.BedBlock.PART) == net.minecraft.block.enums.BedPart.HEAD ? bedGoingAt
                 : bedGoingAt.offset(state.get(net.minecraft.block.BedBlock.FACING)).toImmutable();
         bedGoingAt = null;
+        nightBeds.noted(new dev.kindred.core.survival.NightBeds.Bed(world.getRegistryKey().getValue().toString(), cell(carriedBedAt), bedKind(state)));
+    }
+
+    /** The beds it set down for a night and has not taken back up (F-25c6k8, part b), kept in its memory of the world. */
+    private final dev.kindred.core.survival.NightBeds nightBeds = new dev.kindred.core.survival.NightBeds();
+
+    dev.kindred.core.survival.NightBeds nightBeds() { return nightBeds; }
+
+    static String bedKind(BlockState state) { return Registries.BLOCK.getId(state.getBlock()).toString(); }
+
+    /** What its memory of the world keeps of them, and that read back. */
+    PlayerMemoryStore.Memory rememberNightBeds(PlayerMemoryStore.Memory into) {
+        for (var bed : nightBeds.kept()) into.nightBeds.add(new PlayerMemoryStore.NightBed(bed.dimension(), bed.head().x(), bed.head().y(), bed.head().z(), bed.kind()));
+        return into;
+    }
+
+    void recallNightBeds(PlayerMemoryStore.Memory memory) {
+        var kept = new java.util.ArrayList<dev.kindred.core.survival.NightBeds.Bed>();
+        for (var bed : memory.nightBeds) if (bed != null) kept.add(new dev.kindred.core.survival.NightBeds.Bed(bed.dimension(), new Cell(bed.x(), bed.y(), bed.z()), bed.kind()));
+        nightBeds.loaded(kept);
     }
 
     /**
@@ -11309,7 +11346,10 @@ final class PortalRunCampaign {
         boolean sleepable = dev.kindred.core.survival.Nights.sleepTime(world.getTimeOfDay(), world.isThundering());
         bedOwner = player.getName().getString();
         seeCarriedBed(world);
-        if (carriedBedAt != null && (!world.isChunkLoaded(carriedBedAt) || !world.getBlockState(carriedBedAt).isIn(BlockTags.BEDS))) carriedBedAt = null;
+        if (carriedBedAt != null && (!world.isChunkLoaded(carriedBedAt) || !world.getBlockState(carriedBedAt).isIn(BlockTags.BEDS))) {
+            if (world.isChunkLoaded(carriedBedAt)) nightBeds.struck(world.getRegistryKey().getValue().toString(), cell(carriedBedAt));
+            carriedBedAt = null;
+        }
         if (bedSlot(player) >= 0) bedUrgent = false;
         // Woken with nothing at its own bed just after a death (F-25c4di1): the bed taken up at once, from where it wakes,
         // by one break of its own hand, and back in its pack by vanilla's drop and pickup; its next death wakes it
@@ -13024,7 +13064,7 @@ final class PortalRunCampaign {
         return broken;
     }
 
-    private static boolean carriesPickaxe(ServerPlayerEntity player) {
+    static boolean carriesPickaxe(ServerPlayerEntity player) {
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) if (inventory.getStack(slot).isIn(ItemTags.PICKAXES)) return true;
         return false;
