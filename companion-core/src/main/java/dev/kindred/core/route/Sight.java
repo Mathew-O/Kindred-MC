@@ -642,6 +642,9 @@ public final class Sight {
 
     public int count(Kind kind) { return known.get(kind).size(); }
 
+    /** Whether it remembers a block of {@code kind} at {@code pos}: from memory alone, nothing read from the world (F-25c6n8). */
+    public boolean knows(Kind kind, Cell pos) { return known.get(kind).containsKey(kind == Kind.CAVE ? cell(pos) : pos.asLong()); }
+
     /**
      * Nearest remembered block of a kind that the caller's filter takes, answered from memory (F-22c135j1): the chosen one
      * checked only by a sight line, and forgotten if seen changed; one changed out of its sight is still its answer, to be
