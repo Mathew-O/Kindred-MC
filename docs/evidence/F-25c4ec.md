@@ -5,7 +5,7 @@ Agent / branch: Claude (CI SPEED), `claude/ci-speed-1222-f25c4ec`, off main `7c2
 Build:
 - `dfb6bad9`: the criteria first, the first staging.
 - The re-staging (this change): the criteria again, before any run on it.
-Status: in review. Re-staged once at the lead's word; main fails it 10 of 10 (`d93b3ed8`). The fix (`2ad14a7b`) passes 20 of 20 on all three cases, and the classes are 0 red. Its gate failed on two confirmed scenes, which the lead cleared by equivalence: the changed code could not have run in either. The death check passes.
+Status: complete (merged as #746 in train 49, #763; main `65b6c7e8`)
 
 ## Scope and implementation
 
@@ -227,3 +227,7 @@ Environment: GitHub Actions `ubuntu-latest`, Temurin 21, the wrapper, `:companio
 
 - **Next:** CI on PR #746, then the train. Main `97a9e8f7` is merged in (`a9566b47`, a tracker conflict only; the code diff against main is the gate's).
 - No user docs or manifest change so far.
+
+## Done
+
+Merged as #746 in train 49 (#763), main `65b6c7e8`.
