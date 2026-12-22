@@ -8439,6 +8439,7 @@ final class PlayerRuntime {
             else if (nearOwnBase(entry, dimension, bed)) why = "its own base is there";
         }
         entry.leftBedAsk = null;
+        entry.leftBedSaid = why;
         if (why != null) {
             KindredMod.LOGGER.info("F-25c6k8b entry: {} woken at the bed at {}: left alone, {}", entry.data.displayName(), bed.toShortString(), why);
             return;
@@ -8446,6 +8447,13 @@ final class PlayerRuntime {
         entry.campaign.wokeAtLeftBed(player, bed);
         // With no base, the bed it wakes at was taken for its home once it had left it behind (homeBed).
         if (bed.equals(entry.homeBed)) entry.homeBed = null;
+    }
+
+    /** Why it last left the bed it woke at alone, for fixtures; null when it did not. */
+    String leftBedSaidForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        return entry == null ? null : entry.leftBedSaid;
     }
 
     /** Whether a base of its own has a block within 4 of {@code at}. */
@@ -21376,6 +21384,7 @@ final class PlayerRuntime {
         /** The bed it woke at, still to be asked of (F-25c6k8, part b), and until when. */
         BlockPos leftBedAsk;
         long leftBedAskUntil;
+        String leftBedSaid;
         String homeBedWorld;
         /** Its home bed in reach tonight, as its night was last weighed. */
         boolean homeInReach;

@@ -38,6 +38,10 @@ import net.minecraft.util.math.Vec3d;
  *   ground the game knows nothing of. The same bars.</li>
  *   <li>Restart: as Left, and between its bed forgotten and its death its runtime is stopped and a new one started on the same
  *   folder, so what it knows of the bed is what was written. Passes as Left does. The change at least 19 of 20.</li>
+ *   <li>Based (a guard): as Left, and once its bed is forgotten a cabin of its own is put on its record of its bases, standing
+ *   round that bed (the record only: the rock is left as it is). Passes if the bed still stands {@value #WAKE} ticks after it
+ *   wakes, and it has said that its own base is there: left for any other reason, the guard would show nothing. Added after the
+ *   first count of the rule, at the lead's word. The change at least 19 of 20.</li>
  * </ul>
  *
  * <p>The rule changed before the branch was counted (the lead's word): only a bed it knows it set down itself for a night. The
@@ -81,7 +85,7 @@ public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, batchId = "wakeAtLeftBed", tickLimit = NIGHT + 2400)
     public void wokenBelowGroundAtABedItLeftItTakesTheBedUp(TestContext context) {
-        takesUp(context, "Leaver", false);
+        takesUp(context, "Leaver", Then.DIES);
     }
 
     /**
@@ -91,10 +95,23 @@ public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, batchId = "wakeAtLeftBedRestart", tickLimit = NIGHT + 2400)
     public void afterARestartItStillTakesUpTheBedItLeft(TestContext context) {
-        takesUp(context, "Restarter", true);
+        takesUp(context, "Restarter", Then.RESTARTS);
     }
 
-    private static void takesUp(TestContext context, String name, boolean restart) {
+    /**
+     * In plain terms: the same, but it has since made that place its base: the bed is its home's now, and stays.
+     *
+     * Technical: F-25c6k8 (b), Based above: a guard.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "wakeAtLeftBedBased", tickLimit = NIGHT + 2400)
+    public void withItsOwnBaseBuiltRoundTheBedItLeftItLeavesItStanding(TestContext context) {
+        takesUp(context, "Settler", Then.SETTLES);
+    }
+
+    private enum Then { DIES, RESTARTS, SETTLES }
+
+    private static void takesUp(TestContext context, String name, Then then) {
+        boolean restart = then == Then.RESTARTS;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, NIGHT + 2200);
         BlockPos o = context.getAbsolutePos(new BlockPos(18, 8, 40)), far = o.add(40, 0, 0);
         BlockPos low = o.add(-6, -8, -6), high = o.add(46, 8, 6);
@@ -141,6 +158,17 @@ public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
                     put(f.player(), far);
                     context.assertTrue(f.runtime.bedChoreForTest(f.id).contains("bed=null"), "Waiting for its bed forgotten: " + f.runtime.bedChoreForTest(f.id));
                     context.assertTrue(bed(context, low, high) != null, "Its bed gone before the death");
+                    if (then == Then.SETTLES) {
+                        BlockPos at = bed[0].add(-2, 0, -2);
+                        String bases = "{\"player\":\"" + name + "\",\"built\":[{\"stage\":\"cabin\",\"dimension\":\"minecraft:overworld\",\"x\":" + at.getX()
+                                + ",\"y\":" + at.getY() + ",\"z\":" + at.getZ() + ",\"complete\":true,\"variant\":0,\"turns\":0}]}";
+                        try {
+                            java.nio.file.Files.createDirectories(f.directory.resolve("memory"));
+                            java.nio.file.Files.writeString(f.directory.resolve("memory").resolve(f.id + ".bases.json"), bases);
+                        } catch (java.io.IOException error) {
+                            throw new RuntimeException("The fixture's base record could not be written", error);
+                        }
+                    }
                     if (restart) f.runtime.stop();
                 })
                 .createAndAdd(() -> {
@@ -173,6 +201,14 @@ public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
                     context.assertTrue(fresh.getBlockPos().getSquaredDistance(bed[0]) <= 3 * 3, "Woken at its bed: " + fresh.getBlockPos().subtract(o).toShortString());
                 })
                 .createAndAdd(() -> {
+                    if (then != Then.SETTLES) return;
+                    context.getWorld().setTimeOfDay(1_000);
+                    if (bed(context, low, high) == null) ticks[1] = Integer.MIN_VALUE / 2;
+                    context.assertTrue(++ticks[1] > WAKE, ticks[1] < 0 ? "Its base's bed taken up" : "Watching its base's bed");
+                    context.assertTrue("its own base is there".equals(f.runtime.leftBedSaidForTest(f.id)), "Left for another reason: " + f.runtime.leftBedSaidForTest(f.id));
+                })
+                .createAndAdd(() -> {
+                    if (then == Then.SETTLES) return;
                     context.getWorld().setTimeOfDay(1_000);
                     var player = f.player();
                     context.assertTrue(player != null && player.isAlive(), "The player died");
@@ -181,14 +217,17 @@ public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
                     context.assertTrue(bed(context, low, high) == null && player.getInventory().count(Items.WHITE_BED) == 1, "Waiting for its bed in its pack");
                 })
                 .createAndAdd(() -> {
+                    if (then == Then.SETTLES) return;
                     KindredMod.LOGGER.info("Wake at left bed: taken up {} ticks after waking", ticks[1]);
                     dead[0] = f.player();
                     dead[0].kill();
                 })
                 .createAndAdd(() -> {
                     var fresh = f.player();
-                    context.assertTrue(fresh != null && fresh != dead[0] && fresh.isAlive(), "Respawned again");
-                    context.assertTrue(fresh.getBlockPos().getSquaredDistance(bed[0]) > 8 * 8, "Woken down there again: " + fresh.getBlockPos().toShortString());
+                    if (then != Then.SETTLES) {
+                        context.assertTrue(fresh != null && fresh != dead[0] && fresh.isAlive(), "Respawned again");
+                        context.assertTrue(fresh.getBlockPos().getSquaredDistance(bed[0]) > 8 * 8, "Woken down there again: " + fresh.getBlockPos().toShortString());
+                    }
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
