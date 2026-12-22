@@ -244,7 +244,8 @@ public final class NativeGoldGameTests implements FabricGameTest {
     private static BlockPos netherRoom(TestContext context, NativePaidSkillsGameTests.Fixture f, boolean seam, net.minecraft.item.Item helmet) {
         ServerWorld nether = context.getWorld().getServer().getWorld(World.NETHER);
         BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN);
-        BlockPos c = new BlockPos(o.getX() / 8, 100, o.getZ() / 8);
+        // Its image in the Nether floored, as the reach reserves it (F-22c151a): a plain "/ 8" rounds a negative eighth up.
+        BlockPos c = new BlockPos(Math.floorDiv(o.getX(), 8), 100, Math.floorDiv(o.getZ(), 8));
         // The test server simulates no chunk but the player's own; the framework force-loads the Overworld's test areas,
         // and this room is loaded the same way, so the mobs in it move as they would around any player.
         forced(nether, c, true);

@@ -466,6 +466,16 @@ final class PlayerRuntime {
         persistNativeSaveReceipt(entry);
     }
 
+    /**
+     * Before its body is saved for the last time: its record follows a crossing made this very tick (F-31l). The body goes
+     * through a portal in its own tick and the record follows on its next; stopped or disconnected between the two, the save
+     * said one dimension and the record the other, and every reconnect was refused.
+     */
+    private void followCrossing(Entry entry) {
+        var body = entry.nativeBody;
+        if (body != null && body.connected() && body.entity() != null && body.entity().isAlive()) applyDimensionTransit(entry, body);
+    }
+
     private void reconcileExpeditionArrival(Entry entry) {
         if (entry.expeditionState == null || entry.nativeBody == null || !entry.nativeBody.connected()) {
             return;
@@ -1517,6 +1527,7 @@ final class PlayerRuntime {
     private void detachNative(Entry entry, String reason) {
         entry.pendingConnection = null;
         entry.nativePending = false;
+        followCrossing(entry);
         halt(entry, Actor.console(), reason);
         // A body taken out of the game leaves its match as any player who leaves does.
         if (entry.nativeBody != null && entry.nativeBody.entity() != null) matches.departed(entry.nativeBody.entity().getUuid()).ifPresent(this::announce);
@@ -12719,10 +12730,24 @@ final class PlayerRuntime {
         /** The line, and the cart's place and the push's, laid again from where the villager is when it wanders off it. */
         List<BlockPos> rails;
         BlockPos cart, push;
-        final BlockPos floor, slot, door, origin;
-        final int cells, cellIndex;
+        /** Its cell: the villager's floor, the job block's place across the front, and which cell; set by {@link #cell} alone. */
+        BlockPos floor, slot;
+        final BlockPos door, origin;
+        final int cells;
+        int cellIndex;
         /** How its hall's cells are laid out, read from what stands as it was planned (F-22c122). */
-        dev.kindred.core.construction.TradingHall.Layout layout = dev.kindred.core.construction.TradingHall.Layout.CURRENT;
+        final dev.kindred.core.construction.TradingHall.Layout layout;
+        /** F-22c156: the cell is one the loose villager walked into itself, taken in place of the one the line was laid to. */
+        boolean adopted;
+        /** F-22c156: the adopted cell's floor rail laid (or let be, said why), and the tick it was first set about (-1 before). */
+        boolean adoptedRail;
+        long adoptedRailFrom = -1;
+        /**
+         * F-22c156: when the loose villager, off the line, first stood where no line starts in this push (-1 before), and the
+         * column it stood in when the line was last planned from it: it is waited for, the line planned again as it moves.
+         */
+        long waitFrom = -1;
+        BlockPos waitColumn;
         /** Every rail it has put down, to take up again; and how often it has laid the line again. */
         final Set<BlockPos> laid = new HashSet<>();
         int replans;
@@ -12811,22 +12836,30 @@ final class PlayerRuntime {
         String failure;
         final Set<UUID> taskIds = new HashSet<>();
 
-        Bring(UUID villager, String noun, List<BlockPos> rails, List<BlockPos> bridge, BlockPos cart, BlockPos push, BlockPos floor, BlockPos slot,
-              BlockPos door, BlockPos origin, int cells, int cellIndex, String wood, net.minecraft.item.Item jobBlock) {
+        Bring(UUID villager, String noun, List<BlockPos> rails, List<BlockPos> bridge, BlockPos cart, BlockPos push,
+              BlockPos door, BlockPos origin, int cells, dev.kindred.core.construction.TradingHall.Layout layout, int cellIndex, String wood,
+              net.minecraft.item.Item jobBlock) {
             this.villager = villager;
             this.noun = noun;
             this.rails = List.copyOf(rails);
             this.bridge = List.copyOf(bridge);
             this.cart = cart;
             this.push = push;
-            this.floor = floor;
-            this.slot = slot;
             this.door = door;
             this.origin = origin;
             this.cells = cells;
-            this.cellIndex = cellIndex;
+            this.layout = layout;
             this.wood = wood;
             this.jobBlock = jobBlock;
+            cell(cellIndex);
+        }
+
+        /** Its cell, and the cell's floor and front from it: the one writer of the three, at the bring's start and on F-22c156's adoption. */
+        void cell(int index) {
+            var c = dev.kindred.core.construction.TradingHall.cells(cells, layout).get(index);
+            cellIndex = index;
+            floor = origin.add(c.stand().x(), c.stand().y(), c.stand().z());
+            slot = origin.add(c.jobBlock().x(), c.jobBlock().y(), c.jobBlock().z());
         }
     }
 
@@ -13307,13 +13340,59 @@ final class PlayerRuntime {
                 // Off the line the cart will run along (wandered, or pushed aside): the line laid again from where it stands.
                 // Across the water, its boat floats beside the line, by the bank's column it runs past.
                 int on = b.rails.indexOf(b.crossed ? b.dock : villager.getBlockPos());
+                // F-22c156: loose, it walked in through the opened doorway into a free cell of the hall not its own: that cell
+                // taken as its cell, and shut as one brought there is. No line starts inside the hall.
+                if ((on < 1 || on > 4) && !villager.hasVehicle()) {
+                    int into = adoptableCell(world, b, villager);
+                    if (into >= 0) {
+                        KindredMod.LOGGER.info("{} bringing: F-22c156: {} stands in free cell {}; adopted in place of {}", entry.data.displayName(),
+                                b.noun, into, b.cellIndex);
+                        b.cell(into);
+                        b.adopted = true;
+                        b.waitFrom = -1;
+                        b.phase = Bring.Phase.LINTEL;
+                        return bringCandidates(entry, body);
+                    }
+                }
+                if (on >= 1 && on <= 4 && b.waitFrom >= 0) {
+                    KindredMod.LOGGER.info("{} bringing: F-22c156: the wait for the {} ended, {} ticks on, back on the line at {}", entry.data.displayName(),
+                            b.noun, now - b.waitFrom, villager.getBlockPos().toShortString());
+                    b.waitFrom = -1;
+                }
                 if (on < 1 || on > 4) {
                     if (b.replans >= 4) return giveUp(entry, body, "The " + b.noun + " kept wandering off the line.");
+                    // F-22c156: loose and waited for where no line starts: planned again only once it stands in another column.
+                    boolean loose = !villager.hasVehicle() && heldBoat(world, b) == null;
+                    if (loose && b.waitFrom >= 0 && villager.getBlockPos().equals(b.waitColumn)) {
+                        if (now - b.waitFrom < BRING_WANDER_WAIT) return List.of(waitTask(task, "For the " + b.noun + " to stand where a line starts"));
+                        KindredMod.LOGGER.info("{} bringing: F-22c156: the wait for the {} ended, {} ticks on, no line from {}", entry.data.displayName(),
+                                b.noun, now - b.waitFrom, villager.getBlockPos().toShortString());
+                        return giveUp(entry, body, "No rail line from where the " + b.noun + " wandered to.");
+                    }
                     var again = dev.kindred.core.construction.RailRoute.plan(bringGround(world, b), villager.getBlockX(), villager.getBlockZ(),
                             new dev.kindred.core.construction.Pos(b.origin.getX(), b.origin.getY(), b.origin.getZ()), b.cells, b.layout,
                             dev.kindred.core.construction.TradingHall.cells(b.cells, b.layout).get(b.cellIndex), heldBoat(world, b) != null
                                     ? dev.kindred.core.construction.RailRoute.BOAT_ROOM : dev.kindred.core.construction.RailRoute.CART_ROOM);
-                    if (again.isEmpty()) return giveUp(entry, body, "No rail line from where the " + b.noun + " wandered to.");
+                    if (again.isEmpty()) {
+                        // F-22c156: one loose may stroll on to where a line starts: waited for, a while from the first empty plan.
+                        if (loose && (b.waitFrom < 0 || now - b.waitFrom < BRING_WANDER_WAIT)) {
+                            if (b.waitFrom < 0) {
+                                b.waitFrom = now;
+                                KindredMod.LOGGER.info("{} bringing: F-22c156: no line from where the {} stands, {}; waiting for it (at most {} ticks)",
+                                        entry.data.displayName(), b.noun, villager.getBlockPos().toShortString(), BRING_WANDER_WAIT);
+                            }
+                            b.waitColumn = villager.getBlockPos().toImmutable();
+                            return List.of(waitTask(task, "For the " + b.noun + " to stand where a line starts"));
+                        }
+                        if (loose) KindredMod.LOGGER.info("{} bringing: F-22c156: the wait for the {} ended, {} ticks on, no line from {}",
+                                entry.data.displayName(), b.noun, now - b.waitFrom, villager.getBlockPos().toShortString());
+                        return giveUp(entry, body, "No rail line from where the " + b.noun + " wandered to.");
+                    }
+                    if (b.waitFrom >= 0) {
+                        KindredMod.LOGGER.info("{} bringing: F-22c156: the wait for the {} ended, {} ticks on, a line from {}", entry.data.displayName(),
+                                b.noun, now - b.waitFrom, villager.getBlockPos().toShortString());
+                        b.waitFrom = -1;
+                    }
                     b.replans++;
                     var r = again.get();
                     b.rails = r.rails().stream().map(p -> new BlockPos(p.x(), p.y(), p.z())).toList();
@@ -13480,6 +13559,32 @@ final class PlayerRuntime {
                         Map.of("target", cart.getUuid().toString(), "seconds", "10")));
             }
             case LINTEL -> {
+                // F-22c156: an adopted cell gets its floor rail as every brought cell has one, from its own stock, laid while
+                // its front is open (the rail TIDY would take back): checked at the placing, and let be, said why, if not so.
+                if (b.adopted && !b.adoptedRail) {
+                    String not = adoptedRailRefusal(world, b, villager, player);
+                    if (world.getBlockState(b.floor).isIn(net.minecraft.registry.tag.BlockTags.RAILS)) {
+                        b.adoptedRail = true;
+                        b.laid.add(b.floor);
+                        KindredMod.LOGGER.info("{} bringing: F-22c156: the adopted cell's floor rail is down at {}", entry.data.displayName(), b.floor.toShortString());
+                    } else if (not != null || b.adoptedRailFrom >= 0 && now - b.adoptedRailFrom > ADOPTED_RAIL_TICKS) {
+                        b.adoptedRail = true;
+                        KindredMod.LOGGER.info("{} bringing: F-22c156: the adopted cell's floor rail not laid: {}", entry.data.displayName(),
+                                not != null ? not : "not down " + (now - b.adoptedRailFrom) + " ticks on");
+                    } else {
+                        var rail = bringTask(entry, "adopted floor rail");
+                        int slot = slotOf(player, Items.RAIL);
+                        if (slot >= 9) return List.of(new NativeTaskCandidate(rail, "native_swap", Map.of("source", String.valueOf(slot), "target", "8")));
+                        if (!reaches(player, b.floor)) return List.of(goNear(rail, b.floor));
+                        b.laid.add(b.floor);
+                        if (b.adoptedRailFrom < 0) {
+                            b.adoptedRailFrom = now;
+                            KindredMod.LOGGER.info("{} bringing: F-22c156: lays the adopted cell's floor rail at {}", entry.data.displayName(), b.floor.toShortString());
+                        }
+                        return List.of(new NativeTaskCandidate(rail, "native_place", Map.of("x", String.valueOf(b.floor.getX()), "y", String.valueOf(b.floor.getY()),
+                                "z", String.valueOf(b.floor.getZ()), "slot", String.valueOf(slot), "side", "up")));
+                    }
+                }
                 // The cell's lintel put back before its front is shut and the villager let out: with the lintel out, a
                 // villager on the shutter or the job block would walk out over it. From the corridor, under the roof.
                 BlockPos lintel = overhead(b).getLast();
@@ -13640,6 +13745,7 @@ final class PlayerRuntime {
                     KindredMod.LOGGER.info("{} bringing: the cart taken back{}, the {} held in its cell under the trapdoor", entry.data.displayName(),
                             cartItems.isEmpty() ? "" : " but for its item lying at " + cartItems, b.noun);
                 }
+                else if (b.adopted) KindredMod.LOGGER.info("{} bringing: no cart in the {}'s adopted cell (F-22c156)", entry.data.displayName(), b.noun);
                 else KindredMod.LOGGER.info("{} bringing: the cart left in the {}'s cell, the {} {} it", entry.data.displayName(), b.noun, b.noun,
                         villager.getVehicle() != null ? "in" : "by");
                 b.phase = Bring.Phase.CLOSE;
@@ -13667,7 +13773,8 @@ final class PlayerRuntime {
             }
             case FREE -> {
                 var cart = cartOf(world, b);
-                if (cart == null) {
+                // F-22c156: an adopted cell has no cart in it; the cart, out on the line, is taken back with the line (TIDY).
+                if (cart == null || b.adopted && !cartInCell(b, cart)) {
                     b.phase = Bring.Phase.FETCH;
                     return bringCandidates(entry, body);
                 }
@@ -13684,8 +13791,11 @@ final class PlayerRuntime {
                 // the cell, as players leave one: broken, it popped onto the bed, out of reach from the front. What falls
                 // there, out of reach, it leaves lying and says so; it does not wait on it.
                 var cell = new net.minecraft.util.math.Box(b.floor).union(new net.minecraft.util.math.Box(b.floor.north(2))).expand(0, 1, 0);
-                var lying = world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, cell,
-                        item -> item.isAlive() && item.getStack().isOf(Items.MINECART));
+                // F-22c156: in an adopted cell, no cart's item to go in for; the front's shutter, broken just now, is gone in
+                // for on its own (in a cell the cart came to, it is picked up on the way to the cart's).
+                var lying = world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, b.adopted ? cell.union(new net.minecraft.util.math.Box(b.slot)) : cell,
+                        item -> item.isAlive() && (item.getStack().isOf(Items.MINECART)
+                                || b.adopted && java.util.Arrays.stream(SHUTTERS).anyMatch(item.getStack()::isOf)));
                 if (!lying.isEmpty()) {
                     // Into the cell's front for them, where they are picked up from (two seconds at most, by the clock: the
                     // step is looked at more than once a tick).
@@ -13799,6 +13909,18 @@ final class PlayerRuntime {
                 return List.of(new NativeTaskCandidate(bringTask(entry, "undo cart"), "native_cart", Map.of("mode", "break", "target", cart.getUuid().toString())));
             }
             case TIDY -> {
+                // F-22c156: brought home in a cell it walked into, the cart is still out on the line: broken and its item
+                // picked up before the rails, as a give-up's is.
+                if (b.adopted && b.failure == null && !b.cartLetBe) {
+                    var cart = cartOf(world, b);
+                    if (cart != null && !cartInCell(b, cart)) {
+                        if (!player.canInteractWithEntity(cart, 0)) return List.of(goNear(bringTask(entry, "to the cart"), cart.getBlockPos()));
+                        return List.of(new NativeTaskCandidate(bringTask(entry, "take the cart back"), "native_cart", Map.of("mode", "break", "target", cart.getUuid().toString())));
+                    }
+                    var lying = world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, player.getBoundingBox().expand(8),
+                            item -> item.isAlive() && item.getStack().isOf(Items.MINECART));
+                    if (cart == null && !lying.isEmpty() && b.cartPickWalks++ < 40) return List.of(goNear(bringTask(entry, "pick up cart"), lying.getFirst().getBlockPos()));
+                }
                 // Its rails taken up again, nearest first: all of them, when it gave up; else those the cell does not keep.
                 BlockPos nearest = null;
                 var all = new java.util.LinkedHashSet<BlockPos>(b.rails);
@@ -14088,13 +14210,10 @@ final class PlayerRuntime {
                 return null;
             }
             var r = route.get();
-            BlockPos floor = origin.add(free.stand().x(), free.stand().y(), free.stand().z());
-            BlockPos slot = origin.add(free.jobBlock().x(), free.jobBlock().y(), free.jobBlock().z());
             BlockPos door = origin.add(dev.kindred.core.construction.TradingHall.width(hall.cells(), layout) / 2, 1, 7);
             noteBring(entry, "Bringing the " + noun + " home");
             var bring = new Bring(id, noun, rails, bridge, new BlockPos(r.cart().x(), r.cart().y(), r.cart().z()), new BlockPos(r.push().x(), r.push().y(), r.push().z()),
-                    floor, slot, door, origin, hall.cells(), cells.indexOf(free), hall.wood(), jobBlock);
-            bring.layout = layout;
+                    door, origin, hall.cells(), layout, cells.indexOf(free), hall.wood(), jobBlock);
             // One that strolls is held in a boat while the line is laid, where it has one to put down on it.
             if (!villager.isAiDisabled() && boatSlot(player) >= 0) bring.phase = Bring.Phase.HOLD;
             if (crossing != null) {
@@ -14196,12 +14315,61 @@ final class PlayerRuntime {
 
     /** Whether a villager stands in one of the hall's cells: on its floor or its bed. */
     private static boolean inCell(net.minecraft.entity.passive.VillagerEntity villager, BlockPos origin, List<dev.kindred.core.construction.TradingHall.Cell> cells) {
-        var at = villager.getBlockPos();
-        for (var cell : cells) {
-            if (at.getX() == origin.getX() + cell.stand().x() && Math.abs(at.getY() - origin.getY() - 1) <= 1
-                    && at.getZ() >= origin.getZ() + cell.stand().z() - 2 && at.getZ() <= origin.getZ() + cell.stand().z()) return true;
+        var at = villager.getBlockPos().subtract(origin);
+        return dev.kindred.core.construction.TradingHall.cellHolding(cells, at.getX(), at.getY(), at.getZ()).isPresent();
+    }
+
+    /** F-22c156: how long a loose villager off the line, where no line starts, is waited for to stand where one does. */
+    static final int BRING_WANDER_WAIT = 200;
+    /** F-22c156: how long laying an adopted cell's floor rail is kept to before it is let be, and said. */
+    static final int ADOPTED_RAIL_TICKS = 100;
+
+    /**
+     * F-22c156: the cell of the hall the loose villager stands in (on its floor or bed), when it is not its own and is free,
+     * checked now: its front clear, no other villager in it, and no other player's bring with its line laid to it; else -1.
+     */
+    private int adoptableCell(net.minecraft.server.world.ServerWorld world, Bring b, net.minecraft.entity.passive.VillagerEntity villager) {
+        var cells = dev.kindred.core.construction.TradingHall.cells(b.cells, b.layout);
+        var at = villager.getBlockPos().subtract(b.origin);
+        var in = dev.kindred.core.construction.TradingHall.cellHolding(cells, at.getX(), at.getY(), at.getZ());
+        if (in.isEmpty() || in.get().index() == b.cellIndex) return -1;
+        var cell = in.get();
+        BlockPos floor = b.origin.add(cell.stand().x(), cell.stand().y(), cell.stand().z());
+        BlockPos slot = b.origin.add(cell.jobBlock().x(), cell.jobBlock().y(), cell.jobBlock().z());
+        if (!world.getBlockState(slot).isAir()) return -1;
+        if (!world.getEntitiesByClass(net.minecraft.entity.passive.VillagerEntity.class, new net.minecraft.util.math.Box(floor).expand(0, 0, 2),
+                v -> v != villager).isEmpty()) return -1;
+        for (var other : entries.values()) {
+            var ob = other.bring;
+            if (ob != null && ob != b && ob.origin.equals(b.origin) && ob.cellIndex == cell.index()) return -1;
         }
-        return false;
+        return cell.index();
+    }
+
+    /**
+     * F-22c156: why the adopted cell's floor rail is not to be laid now, or null: the villager no longer in that cell, the
+     * floor's block taken, another player's bring with its line laid to the cell, or no rail of its own in hand.
+     */
+    private String adoptedRailRefusal(net.minecraft.server.world.ServerWorld world, Bring b, net.minecraft.entity.passive.VillagerEntity villager,
+                                      ServerPlayerEntity player) {
+        var at = villager.getBlockPos().subtract(b.origin);
+        var in = dev.kindred.core.construction.TradingHall.cellHolding(dev.kindred.core.construction.TradingHall.cells(b.cells, b.layout),
+                at.getX(), at.getY(), at.getZ());
+        if (in.isEmpty() || in.get().index() != b.cellIndex) return "the " + b.noun + " is no longer in cell " + b.cellIndex;
+        var state = world.getBlockState(b.floor);
+        if (!state.isAir() && !state.isReplaceable() && !state.isIn(net.minecraft.registry.tag.BlockTags.RAILS)) return "the floor holds " + state;
+        for (var other : entries.values()) {
+            var ob = other.bring;
+            if (ob != null && ob != b && ob.origin.equals(b.origin) && ob.cellIndex == b.cellIndex) return "another bring's line is laid to cell " + b.cellIndex;
+        }
+        if (slotOf(player, Items.RAIL) < 0) return "no rail in hand";
+        return null;
+    }
+
+    /** Whether the bring's cart stands in its cell, from the front to the bed (F-22c156). */
+    private static boolean cartInCell(Bring b, net.minecraft.entity.vehicle.AbstractMinecartEntity cart) {
+        var cell = new net.minecraft.util.math.Box(b.slot).union(new net.minecraft.util.math.Box(b.floor.north(2))).expand(0.5, 1, 0.5);
+        return cart.getBoundingBox().intersects(cell);
     }
 
     /**
@@ -17551,6 +17719,7 @@ final class PlayerRuntime {
         for (Entry entry : entries.values()) {
             entry.pendingConnection = null;
             entry.nativePending = false;
+            followCrossing(entry);
             if (entry.arbiter != null) halt(entry, Actor.console(), "Server stopped; manual resume required.");
             if (entry.nativeBody != null) entry.nativeBody.disconnect("its runtime stopping");
             closeNativeActivity(entry);

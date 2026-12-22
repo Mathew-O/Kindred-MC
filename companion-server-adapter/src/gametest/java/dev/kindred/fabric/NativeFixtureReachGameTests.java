@@ -18,6 +18,10 @@ import java.util.List;
 public final class NativeFixtureReachGameTests implements FabricGameTest {
     /** This class's reaching test, as the table records it: 24 west and 12 north of its plot. */
     static final String REACHING = "nativefixturereachgametests.groundkeptwestandnorthofitsplotisreservedfromitsneighbours";
+    /** This class's Nether test, as the table records it: a span of 6 in x and 4 in z round its plot's image. */
+    /** A hall the table lists as unanchored (F-22c151b): its stronghold walk's, where its player came out. */
+    static final String UNANCHORED = "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere";
+    static final String NETHERING = "nativefixturereachgametests.netherkeptwithinitsspanroundtheplotsimageisreserved";
 
     /** The pairs among the tests placed so far where one's plot lies in the other's plot or reserved ground. */
     private static List<String> clashes() {
@@ -29,6 +33,11 @@ public final class NativeFixtureReachGameTests implements FabricGameTest {
                 var b = placed.get(j);
                 if (FixtureReach.overlapXZ(a.reserved(), b.plot()) || FixtureReach.overlapXZ(a.plot(), b.reserved())) {
                     found.add(a.test() + " and " + b.test());
+                }
+                // Their Nether areas, where both keep Nether ground: apart, with the placer's rows (F-22c151a).
+                if (FixtureReach.hasNether(a.test()) && FixtureReach.hasNether(b.test())
+                        && FixtureReach.overlapXZ(FixtureReach.netherArea(a.test(), a.plot()).expand(1, 0, 1), FixtureReach.netherArea(b.test(), b.plot()))) {
+                    found.add(a.test() + " and " + b.test() + " in the Nether");
                 }
             }
         }
@@ -68,6 +77,78 @@ public final class NativeFixtureReachGameTests implements FabricGameTest {
                 "Inside its plot: kept, with or without an entry");
         context.assertTrue(!FixtureReach.overlapXZ(new Box(0, 0, 0, 10, 1, 10), new Box(10, 0, 0, 20, 1, 10)), "Touching at an edge: apart");
         context.assertTrue(FixtureReach.overlapXZ(new Box(0, 0, 0, 10, 1, 10), new Box(9, 5, 9, 20, 6, 20)), "One block shared: overlapping");
+        context.complete();
+    }
+
+    /**
+     * The Nether arithmetic, with no world (F-22c151a): a plot's image there floored, a negative eighth the block below;
+     * two neighbours reserved by their spans have Nether areas a whole block apart at least, wherever the first plot ends
+     * in its eight, either sign, near the origin or the placer's farthest, in a row (x) or across rows (z); and Nether
+     * ground within the span round the image kept, a block past it refused, naming the side; at a fixed place, refused
+     * unless detached.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fixtureReachA")
+    public void theNetherAreaIsTheSpanRoundThePlotsImageAndNeighboursStayApart(TestContext context) {
+        context.assertTrue(FixtureReach.NETHER_SCALE == 8 && FixtureReach.NETHER_MARGIN == 0 && FixtureReach.NETHER_DETACHED == 1250,
+                "Scale, allowance, detached: " + FixtureReach.NETHER_SCALE + ", " + FixtureReach.NETHER_MARGIN + ", " + FixtureReach.NETHER_DETACHED);
+        var image = FixtureReach.netherImage(new Box(-9, 0, -16, 8, 32, 1));
+        context.assertTrue(image.minX == -2 && image.maxX == 1 && image.minZ == -2 && image.maxZ == 1, "Image floored: " + image);
+        int least = Integer.MAX_VALUE;
+        String where = "";
+        for (int base : new int[]{0, -14_999_992, 14_999_992, -64, 64}) {
+            for (int end = base - 24; end <= base + 24; end++) {
+                for (int gap : new int[]{FixtureReach.PLACER_MARGIN_X, FixtureReach.PLACER_MARGIN_Z}) {
+                    for (int first : new int[]{0, 1, 6, 7, 82}) for (int second : new int[]{0, 1, 6, 7, 82}) {
+                        int clear = FixtureReach.netherClearance(end, gap, first, second);
+                        if (clear < least) {
+                            least = clear;
+                            where = "end " + end + ", gap " + gap + ", spans " + first + " and " + second;
+                        }
+                    }
+                }
+            }
+        }
+        context.assertTrue(least >= 1, "Neighbours' Nether areas at least a block apart: " + least + " at " + where);
+        int[] reserve = FixtureReach.reservation(NETHERING);
+        context.assertTrue(java.util.Arrays.equals(FixtureReach.netherOf(NETHERING), new int[]{6, 4})
+                && java.util.Arrays.equals(reserve, new int[]{56, 56, 40, 40}), "Recorded span and reservation: "
+                + java.util.Arrays.toString(FixtureReach.netherOf(NETHERING)) + ", " + java.util.Arrays.toString(reserve));
+        var plot = new Box(-100, 0, 200, -60, 32, 240);
+        // Its image: x -13 to -8 (exclusive), z 25 to 30.
+        context.assertTrue(FixtureReach.beyondElsewhere(NETHERING, true, plot, new Box(-19, 100, 21, -2, 108, 34)) == null,
+                "At its span each way: kept");
+        String west = FixtureReach.beyondElsewhere(NETHERING, true, plot, new Box(-20, 100, 25, -13, 108, 30));
+        context.assertTrue(west != null && west.contains("west 7 (span 6)"), "A block past its span west: " + west);
+        String south = FixtureReach.beyondElsewhere(NETHERING, true, plot, new Box(-13, 100, 25, -8, 108, 35));
+        context.assertTrue(south != null && south.contains("south 5 (span 4)"), "A block past its span south: " + south);
+        String none = FixtureReach.beyondElsewhere("nativefixturereachgametests.nosuchtest", true, plot, new Box(-14, 100, 25, -8, 108, 30));
+        context.assertTrue(none != null && none.contains("west 1 (span 0)"), "Past its image with no span recorded: " + none);
+        String far = FixtureReach.beyondElsewhere(NETHERING, true, plot, new Box(5000, 100, 25, 5010, 108, 30));
+        context.assertTrue(far != null && far.contains("not listed as detached"), "Far off, not detached: " + far);
+        String end = FixtureReach.beyondElsewhere(NETHERING, false, plot, new Box(0, 60, 0, 5, 65, 5));
+        context.assertTrue(end != null && end.contains("in the End"), "In the End, not detached: " + end);
+        // An unanchored hall (F-22c151b) past its span: noted, not refused (the overlap with a running test is FixtureBounds').
+        context.assertTrue(FixtureReach.unanchored(UNANCHORED) && !FixtureReach.unanchored(NETHERING), "Unanchored as the table has it");
+        var pastIt = new Box(-13 - FixtureReach.netherOf(UNANCHORED)[0] - 5, 100, 25, -13, 108, 30);
+        context.assertTrue(FixtureReach.beyondElsewhere(UNANCHORED, true, plot, pastIt) == null
+                && FixtureReach.pastSpan(UNANCHORED, plot, pastIt) != null, "Unanchored, five past its span west: noted, not refused");
+        context.complete();
+    }
+
+    /**
+     * STAGED Nether ground: a box in the Nether at its recorded span west and north of its plot's image, and to its east
+     * and south edges (F-22c151a): within its Nether area, kept; and its plot placed with the span reserved, scaled.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fixtureReachA")
+    public void netherKeptWithinItsSpanRoundThePlotsImageIsReserved(TestContext context) {
+        var nether = context.getWorld().getServer().getWorld(net.minecraft.world.World.NETHER);
+        var image = FixtureReach.netherImage(context.getTestBox());
+        BlockPos min = new BlockPos((int) image.minX - 6, 120, (int) image.minZ - 4);
+        BlockPos max = new BlockPos((int) image.maxX - 1, 121, (int) image.maxZ - 1);
+        FixtureGround.keep(context, nether, min, max);
+        context.assertTrue(FixtureReach.beyondElsewhere(NETHERING, true, context.getTestBox(),
+                new Box(min.getX(), min.getY(), min.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1)) == null, "Within its span: kept");
+        context.assertTrue(clashes().isEmpty(), "No plot in another's reserved ground: " + clashes());
         context.complete();
     }
 

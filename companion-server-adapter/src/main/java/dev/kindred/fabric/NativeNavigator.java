@@ -138,6 +138,13 @@ final class NativeNavigator {
 
     /** The same navigator, now counting closed wooden doors as a way through. */
     /** A walk that means to enter the portal standing at {@code feet} (F-25c6q1): see {@link Navigator#entering}. */
+    /** The stands of the portal at {@code feet} (F-25c6j7): see {@link Navigator#portalStands}. */
+    java.util.Set<BlockPos> portalStands(BlockPos feet) {
+        var stands = new java.util.HashSet<BlockPos>();
+        for (Cell at : core.portalStands(cell(feet))) stands.add(new BlockPos(at.x(), at.y(), at.z()));
+        return stands;
+    }
+
     NativeNavigator entering(BlockPos feet) {
         core.entering(cell(feet));
         return this;
@@ -247,17 +254,7 @@ final class NativeNavigator {
 
     /** As {@link #safeKnockback(net.minecraft.entity.Entity, float, double)}, for a body standing at x, y, z. */
     boolean safeKnockback(double x, double y, double z, float yaw, double reach) {
-        double radians = Math.toRadians(yaw);
-        double sx = -Math.sin(radians), sz = Math.cos(radians);
-        BlockPos feet = BlockPos.ofFloored(x, y + 0.2, z);
-        for (double r = 0.6; r <= reach + 0.01; r += 0.5) {
-            BlockPos ahead = BlockPos.ofFloored(x + sx * r, y + 0.2, z + sz * r);
-            if (ahead.getX() == feet.getX() && ahead.getZ() == feet.getZ()) continue;
-            Cell cell = cell(ahead);
-            if (!core.clear(cell)) return !core.hazard(cell.up()); // A wall stops the push.
-            if (!core.safeToEnter(cell)) return false;
-        }
-        return true;
+        return core.safeKnockback(x, y, z, yaw, reach);
     }
 
     /** Feet and head positions are both free of collision and hazards. */
