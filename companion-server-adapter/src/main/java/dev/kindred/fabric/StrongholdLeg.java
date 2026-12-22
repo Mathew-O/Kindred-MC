@@ -1102,8 +1102,10 @@ final class StrongholdLeg {
             portalUpFor = portal.toImmutable();
             portalUpFrom = feet.toImmutable();
             portalUpAt = campaign.lastTick();
-            portalUpWalkable = new NativeNavigator(player.getServerWorld()).find(feet, portal, cell -> cell.getSquaredDistance(portal) <= 1,
-                    PORTAL_UP_NODES, 24).complete();
+            // The walk's own search (F-25c6j5b), so "walkable" here is what the walk into the portal will find: before, a plain
+            // navigator from the feet to any cell within one of it said walkable, the walk found no route, and #733's Quarry
+            // waited out its watch in its pit.
+            portalUpWalkable = NativeGoToSkill.walkIntoPortalFinds(player, portal);
         }
         if (portalUpWalkable) return Optional.empty();
         int dx = portal.getX() - feet.getX(), dz = portal.getZ() - feet.getZ();
