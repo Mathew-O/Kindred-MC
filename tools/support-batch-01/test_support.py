@@ -316,6 +316,11 @@ class SupportToolsTest(unittest.TestCase):
         self.assertNotIn('a.far', table['reach'])
         self.assertEqual(table['detached'], ['a.far'])
         self.assertEqual((result['reaching'], result['varies']), (2, 1))
+        table['reasons'] = {'a.steady': 'why it reaches', 'a.none': 'gone'}
+        (self.root / support.FIXTURE_REACH).write_text(json.dumps(table))
+        support.fixture_reach(self.root, [one, two])
+        self.assertEqual(json.loads((self.root / support.FIXTURE_REACH).read_text())['reasons'], {'a.steady': 'why it reaches'},
+                         'a reason kept for a test still in the table, dropped for one that is not')
         with self.assertRaises(ValueError):
             support.fixture_reach(self.root, [self.put('empty.log', 'nothing here\n')])
 

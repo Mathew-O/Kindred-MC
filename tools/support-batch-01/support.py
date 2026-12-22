@@ -374,7 +374,11 @@ def fixture_reach(root: Path, runs: list[Path], write: bool = True) -> dict:
         if any(most):
             table[test] = most
     detached = sorted(set().union(*(d for _, d in read)))
-    out = {'reach': table, 'varies': varies, 'detached': detached, 'runs': len(runs),
+    # A recorded entry's reason, written by hand as it was recorded, is kept for every test still in the table.
+    reasons = {}
+    if (root / FIXTURE_REACH).exists():
+        reasons = {t: r for t, r in json.loads(read_bytes(root / FIXTURE_REACH)).get('reasons', {}).items() if t in table}
+    out = {'reach': table, 'varies': varies, 'detached': detached, 'reasons': reasons, 'runs': len(runs),
            'note': 'F-22c151: support.py reach <run logs>; west, east, north, south in blocks past the plot; varies: +'
                    + str(REACH_VARIES) + ' each way over the most seen. Never widen an entry without saying why in the change.'}
     if write:
