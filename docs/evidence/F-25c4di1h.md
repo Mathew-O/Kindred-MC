@@ -495,3 +495,40 @@ It is safe, but the live gain is not shown. Both live causes went to F-25c4di1i,
 - the ×20 at `56d6f017`: hole-up 215 to 297 ticks a pit, night shelter after it 3,693 to 3,775 (to the fixture's end,
   the night held);
 - the gate: hole-up 122 ticks in all, no night shelter.
+
+## The open edge on CI, and the lead's one bounded try (2026-12-22)
+
+**On #750's CI** (run 50968770228 at `ec1ab212`), gametests (4) failed this PR's own test: "died in its pit … not capped,
+after 278 ticks". A zombie was in the pit's top before the cap went on. This is the open edge seen locally about 1 in 20
+(the counted ×20 at `56d6f017`, run 19). It was not re-run, as landing would put a test failing about 1 in 20 on main.
+The lead ruled one bounded try, measured first, with the bar WakeInTheOpen ×40 with 0 failures, plus the co-measures
+and one gate. If it fell short, F-25c4di1h would close as not shipped.
+
+**Measured first:** `NativePitReachGameTests` (new, STAGED; a 1×1 pit three deep in stone, a player at its floor with no
+goal, night, difficulty normal), ×3, the same each time. In Minecraft 1.21.1, `MobEntity.isInAttackRange` is
+`getAttackBox().intersects(target.getHitbox())`, and `getAttackBox` is the mob's box `.expand(ATTACK_RANGE, 0,
+ATTACK_RANGE)`, widened sideways only (read from the mapped jar).
+
+| Case | Struck in 200 ticks | Where the zombie was |
+| --- | --- | --- |
+| A zombie held in the pit's top cell (the cap's), its target the player three down | 0 | Feet at −46.00, above the player's hitbox top at −46.20 |
+| A zombie set on the rim beside the open pit, let fall in | 7 (health 20 → 2.3) | Fell to the pit's floor (feet −48.00, the player's own), overlapping the player |
+
+So holding at the bottom is no shelter, and the pit has to be capped before a zombie gets in.
+
+**The change (`c7ea0c96`): capped at the first depth it can be.** Two down, the player's hitbox top is already below the
+cell over its head. With a face to set the cap against there (a pit begun a step down its night's stair has one), it caps
+at two down rather than dig a third: 64 to 68 ticks after beginning, against about 95. Three down is kept for a pit with
+nothing to set the cap against at two.
+
+### WakeInTheOpen ×40 at `c7ea0c96`: 40 of 40, 0 failures (the bar)
+
+Per pit: 40 begun, 40 capped (64 to 68 ticks), 40 ended "no hostile seen within 16 for 200 ticks" (216 to 222 ticks).
+None given up, none died in a pit, no "no pit, as before" lines, 0 spells.
+
+### Co-measures at `c7ea0c96` (one run)
+
+The 12 classes, `NativeWakeInTheOpenGameTests` and `NativePitReachGameTests`: all 29 required tests pass. The only
+F-25c4di1h lines are WakeInTheOpen's own (begun, capped, ended).
+
+**#750's CI at `c7ea0c96`:** green on all 8 checks. Main ×10 (10 of 10 fail) stands, as main and the fixture are unchanged.
