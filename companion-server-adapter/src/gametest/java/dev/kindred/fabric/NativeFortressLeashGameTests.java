@@ -50,7 +50,7 @@ public final class NativeFortressLeashGameTests implements FabricGameTest {
         BlockPos[] p = new BlockPos[1];
         int[] ticks = {0}, arrived = {-1}, by = {0}, turnedBack = {0};
         double[] farthest = {0};
-        boolean[] rods = {false}, died = {false};
+        boolean[] rods = {false}, died = {false}, said = {false};
         String[] last = {""};
         StringBuilder steps = new StringBuilder();
         context.createTimedTaskRunner()
@@ -107,8 +107,12 @@ public final class NativeFortressLeashGameTests implements FabricGameTest {
                     context.assertTrue(arrived[0] >= 0 ? ticks[0] > arrived[0] + HOLD : ticks[0] >= REACH, "Watched " + ticks[0] + " ticks");
                     String told = String.format(java.util.Locale.ROOT, "by the spawner at %d, then %d of %d ticks by it; farthest %.1f from its first brick; sent back to it %d time(s)",
                             arrived[0], by[0], HOLD, farthest[0], turnedBack[0]);
-                    KindredMod.LOGGER.info("Fortress leash ({}): {}", name, told);
-                    KindredMod.LOGGER.info("Fortress leash ({}) steps: {}", name, steps);
+                    // Once: the timed runner asks a failed step again every tick.
+                    if (!said[0]) {
+                        said[0] = true;
+                        KindredMod.LOGGER.info("Fortress leash ({}): {}", name, told);
+                        KindredMod.LOGGER.info("Fortress leash ({}) steps: {}", name, steps);
+                    }
                     context.assertTrue(rods[0] && !died[0], GameTestMessages.cap(name + " not tested: Blaze rods " + rods[0] + ", died " + died[0] + "; " + steps));
                     context.assertTrue(arrived[0] >= 0 && arrived[0] <= REACH && by[0] >= HELD, GameTestMessages.cap(name + " " + told + ": " + steps));
                     f.runtime.stop();
