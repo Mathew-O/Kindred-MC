@@ -10581,8 +10581,19 @@ final class PortalRunCampaign {
                 mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "hunters").size();
     }
 
+    /** DO NOT MERGE: when F-22c134a's first arm was last said. */
+    private long harmSaid = Long.MIN_VALUE / 2;
+
     /** Too hurt to fight: put distance between the player and whatever is after it. */
     private Optional<Task> backOff(ServerPlayerEntity player) {
+        // DO NOT MERGE. F-22c134a's first arm: badly hurt, it never backs off and fights on.
+        if (player.getHealth() < 6) {
+            if (lastTick - harmSaid >= 20) {
+                harmSaid = lastTick;
+                KindredMod.LOGGER.info("F-22c134a ARM: {} badly hurt ({} health): no way off taken (tick {})", player.getName().getString(), player.getHealth(), lastTick);
+            }
+            return Optional.empty();
+        }
         // A way off that just failed is not tried again at once: in live run 59 it was tried a dozen times in a row
         // while a skeleton went on shooting, and cover came too late.
         if (lastTick < backOffFailedUntil) return Optional.empty();
