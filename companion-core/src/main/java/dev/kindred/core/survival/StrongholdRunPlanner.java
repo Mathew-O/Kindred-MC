@@ -204,7 +204,7 @@ public final class StrongholdRunPlanner {
             // sight, a look for them (F-25c6k3j), as the portal run has it: out to the surface by day, its guards its own. On
             // probe p11's 707 Echo, hurt and unfed at food 16, the hunt alone had no task and its spells latched.
             if (starving) {
-                steps.add(new Step(Action.SEEK_FOOD, "", 1, stage, "Out of food and hurt; look for animals"));
+                steps.add(new Step(Action.SEEK_FOOD, "", 1, stage, HURT_SEEK_FOOD));
                 return steps;
             }
         }
@@ -266,6 +266,8 @@ public final class StrongholdRunPlanner {
     /** The food level from which a player heals by itself (vanilla's natural healing); below it, unfed, a hurt spell lasts. */
     public static final int STARVING_BELOW = 18;
     /** The food floor's steps before the trip's work below or its crossing (F-25c4ea); the adapter knows them by these words. */
+    /** The look for animals hurt and unfed in the Overworld, after the hunt (F-25c6k3j). */
+    public static final String HURT_SEEK_FOOD = "Out of food and hurt; look for animals";
     public static final String FLOOR_THROUGH_HUNT = "Food before going through: hunt an animal in sight";
     public static final String FLOOR_THROUGH = "Food before going through: look for animals";
 

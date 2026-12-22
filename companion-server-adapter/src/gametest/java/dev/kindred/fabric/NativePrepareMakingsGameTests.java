@@ -27,7 +27,8 @@ import net.minecraft.world.World;
  * asked for are Prepare's own, {@code StrongholdRunPlanner.prepared()}: two pickaxes that mine stone ({@code pickaxes() >= 2},
  * as the trip counts them, tier 2 and up) and a sword of tier 2 or better ({@code swordTier() >= 2}). STAGED, and only these:
  * a slab of stone raised clear of the world (its own ground, twelve deep, to dig), an oak (five logs and its leaves) eight
- * off, a lit frame twelve off handed over as the player's own portal, and the inventory p11's spell replay lists. All else
+ * off, a lit frame twelve off handed over as the player's own portal, the inventory p11's spell replay lists, and in
+ * "Stripped" the crossing kit's 16 bread, so food is not what holds it. All else
  * is earned: no tool, plank, stick or table is given in "Stripped", and no table in "Tableless".
  */
 public final class NativePrepareMakingsGameTests implements FabricGameTest {

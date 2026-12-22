@@ -598,7 +598,18 @@ final class StrongholdLeg {
         return switch (step.action()) {
             case DONE -> standBy(player);
             case HUNT -> shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy);
-            case SEEK_FOOD -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy);
+            case SEEK_FOOD -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy).map(task -> {
+                // Hurt and unfed, no animal in sight (F-25c6k3j): its line, as Prepare's makings have theirs.
+                if (step.why().equals(StrongholdRunPlanner.HURT_SEEK_FOOD)) {
+                    long now = player.getServerWorld().getTime();
+                    if (!"SEEK_FOOD".equals(makingsSaid) || now - makingsSaidAt >= 20) {
+                        makingsSaid = "SEEK_FOOD";
+                        makingsSaidAt = now;
+                        KindredMod.LOGGER.info("F-25c6k3j: {} Prepare makings → SEEK_FOOD for food: {}", player.getName().getString(), task.label());
+                    }
+                }
+                return task;
+            });
             case GATHER_STONE -> overworld(player) ? shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy) : Optional.empty();
             case CRAFT -> campaign.craftOrPlaceTable(body, step.item()).or(() -> prepareMakings(step, body, policy));
             case ENTER_PORTAL -> crossingFood(step, s, p, body, policy).or(() -> enterPortal(body));
