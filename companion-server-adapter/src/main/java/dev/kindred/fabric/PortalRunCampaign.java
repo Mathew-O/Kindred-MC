@@ -3793,6 +3793,15 @@ final class PortalRunCampaign {
         }
     }
 
+    /**
+     * The dry ground it last stood on, in the dimension it is in, if it remembers any (F-22c152), given up or not: its own
+     * memory of its own feet, nothing read of what is there now.
+     */
+    Optional<BlockPos> dryRemembered(net.minecraft.server.network.ServerPlayerEntity player) {
+        dryMemory.in(player.getServerWorld().getRegistryKey().getValue().toString());
+        return dryMemory.cell().map(c -> new BlockPos(c.x(), c.y(), c.z()));
+    }
+
     /** At its death or its respawn: no dry ground remembered to swim back to (M-06m3). */
     void forgetDry() {
         dryMemory.forget();
