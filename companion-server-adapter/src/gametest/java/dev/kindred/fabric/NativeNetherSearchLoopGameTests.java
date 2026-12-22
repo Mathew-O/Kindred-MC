@@ -176,6 +176,8 @@ public final class NativeNetherSearchLoopGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var player = f.player();
+                    // A decided case gives its outcome first (F-25c6v's amendment): never "died" for a player its stop took away.
+                    if (decided.again()) return;
                     context.assertTrue(player != null && player.isAlive(), name + " died");
                     String doing = progress(f);
                     var m = java.util.regex.Pattern.compile("(Explore|Make a way|Cut through) (north|south|east|west)").matcher(doing);

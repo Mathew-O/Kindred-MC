@@ -170,6 +170,9 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
             });
         }, () -> {
             var player = f.player();
+            // A decided case gives its outcome before anything else (amended after CI SPEED's mix x40: its fixture's deadline
+            // stopped the runtime after a decided failure, and the check below read the player gone as "died").
+            if (decided.again()) return;
             context.assertTrue(player != null && player.isAlive(), name + " died");
             long watched = context.getTick() - set[0];
             Integer seenAt = sightings.firstAt(bricks[0], BRICK + 2);
@@ -330,6 +333,9 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
             });
         }, () -> {
             var player = f.player();
+            // A decided case gives its outcome before anything else (amended after CI SPEED's mix x40: its fixture's deadline
+            // stopped the runtime after a decided failure, and the check below read the player gone as "died").
+            if (decided.again()) return;
             context.assertTrue(player != null && player.isAlive(), name + " died");
             long since = staged[0] < 0 ? -1 : context.getTick() - staged[0];
             boolean out = crossedOut[0] >= 0;
@@ -412,6 +418,9 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
             });
         }, () -> {
             var player = f.player();
+            // A decided case gives its outcome before anything else (amended after CI SPEED's mix x40: its fixture's deadline
+            // stopped the runtime after a decided failure, and the check below read the player gone as "died").
+            if (decided.again()) return;
             context.assertTrue(player != null && player.isAlive(), name + " died");
             long watched = context.getTick() - set[0];
             Integer turned = turns.first();
@@ -522,6 +531,13 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
     static final class Decided {
         private boolean done;
         private RuntimeException failure;
+
+        /** A decided case's outcome again: true when it passed, its failure thrown when it failed; false while undecided. */
+        boolean again() {
+            if (!done) return false;
+            if (failure != null) throw failure;
+            return true;
+        }
 
         void once(Runnable asserts) {
             if (!done) {
