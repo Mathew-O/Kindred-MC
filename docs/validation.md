@@ -23,9 +23,9 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   branch has it, its merge-base with origin/main, so merges that land while the gate runs are not counted against it
   (`KINDRED_CORPUS_ONLY`, one id a run: N flags × 3 × 2 server starts; `--main-ref REF` picks another, and the report
   names the one used). It blocks only if the branch fails it 2 of 3
-  or more and main passes it 2 of 3 or more; otherwise it is cleared, and the report lists both. The baseline is six
-  runs on main's tip, recorded with its sha: pass is 6 of 6, fail is 0 of 6, anything else intermittent. It is renewed
-  at least once a day. The daily number is the baseline's pass rate: passing, failing and intermittent, an intermittent
+  or more and main passes it 2 of 3 or more; otherwise it is cleared, and the report lists both. The baseline is main's own
+  whole runs, recorded with their sha and number: pass is every run, fail is none, anything else intermittent. It is
+  six runs since F-27a10, three before, and is renewed when the lead says so, not daily. The daily number is the baseline's pass rate: passing, failing and intermittent, an intermittent
   scene never a pass, and staged scenes and each game mode listed apart. A scene is never removed or loosened to pass
   the gate.
 - **Replay ground (F-27a10; it lands 2026-12-22, and this line's date moves if its train merges later).** An Overworld
@@ -35,6 +35,13 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   baseline and the death bar's caps are from six runs on the new replay; those before it are not comparable.
   A gate is read against the baseline and caps in its own tree. Gates already cleared on the old replay stand, and merging
   main does not need a new one if the branch's `-U0` Java patch-id is unchanged.
+  **A death kind over its cap is not a finding on its own.** With nothing wrong, some kind goes over a stored cap in 93%
+  of gates (F-27a12, by resampling): ten kinds, each against the worst of six runs. It only starts a check of the markers.
+- **A fixture's ground (F-27a10, the lead's rule, 2026-12-22).** Vanilla leaves the layer one below a test's structure (Y
+  −60) as air. A new fixture where a player digs, mines the floor or falls fills that layer with stone, by one call at its
+  start: `ReplayGameTests.groundUnder(world, corner, w, d, name)`. An existing fixture does so only when somebody changes
+  it, with its counts taken again on both sides. The old ones are not swept, and there is no blanket fill: some may use
+  that layer on purpose.
 - **Death replays (F-27).** A death captured in a run (`replay.snbt` and `replay.json` under
   `kindred/replays/<world>/<player>-<tick>/`, or a seed's `replays/` folder from `run.py`) becomes a test under the
   gametest resources: the structure as `data/kindred_gametest/gametest/structure/replays/<id>.snbt` and the state as
