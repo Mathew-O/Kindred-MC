@@ -4648,7 +4648,9 @@ final class PlayerRuntime {
                     hasSmeltOutputWaiting = true;
                 } else {
                     var smeltPlan = body.planSmelt(furnacePos, "load", null, null, null);
-                    if (smeltPlan.isPresent()) {
+                    // Something to smelt, not fuel alone (F-22c125): with nothing to put in and nothing lying in it, the plan
+                    // was the fuel, and it fed an empty furnace its coal a piece at a time.
+                    if (smeltPlan.isPresent() && (smeltPlan.get().inputCount() > 0 || !furnace.getStack(0).isEmpty())) {
                         canSmelt = true;
                     }
                 }
@@ -9546,17 +9548,18 @@ final class PlayerRuntime {
             entry.netheriteHoldCause = "its step blocked";
             entry.routineRefreshPending = true;
         }
-        // A furnace or crafting table it put down for its netherite is its own to come back to (E-16c).
-        if (state == SkillRunner.State.COMPLETED && finishedTaskId != null && finishedTaskId.equals(entry.netheriteTaskId)
-                && entry.netheriteStep != null && "native_place".equals(entry.netheriteStep.skill()) && entry.campaign != null && entry.nativeBody != null) {
-            var args = entry.netheriteStep.args();
-            BlockPos placed = new BlockPos(Integer.parseInt(args.get("x")), Integer.parseInt(args.get("y")), Integer.parseInt(args.get("z")));
+        // A furnace or crafting table it put down for its netherite is its own to come back to (E-16c): by the placement that
+        // finished, not by the step last asked for (F-22c125). Asked again as the table stood and before its placement
+        // reported done, the craft took the placement's place there, and the table was never its own.
+        if (state == SkillRunner.State.COMPLETED && finishedTaskId != null && finishedTaskId.equals(entry.netheritePlaceId)
+                && entry.nativeTask instanceof NativePlaceAction done && done.placedCell() != null && entry.campaign != null && entry.nativeBody != null) {
+            BlockPos placed = done.placedCell().toImmutable();
             var block = entry.nativeBody.entity().getServerWorld().getBlockState(placed);
             if (block.isOf(Blocks.CRAFTING_TABLE) || block.isOf(Blocks.FURNACE)) {
                 entry.campaign.placedWorkstation(placed);
                 entry.campaign.knowledge().remember(block.isOf(Blocks.FURNACE) ? WorldKnowledge.Kind.FURNACE : WorldKnowledge.Kind.CRAFTING_TABLE, placed);
             }
-            entry.netheriteStep = null;
+            entry.netheritePlaceId = null;
         }
         if (entry.nativeTask instanceof NativeSmithAction smith && state == SkillRunner.State.COMPLETED) {
             say(entry, dev.kindred.core.Netherite.said(smith.piece()), "");
@@ -16096,7 +16099,6 @@ final class PlayerRuntime {
         var made = entry.campaign.takeSmelted(body, Items.NETHERITE_SCRAP);
         var task = stepTask(entry.data.id(), "netherite:take", id -> entry.netheriteTaskId = id);
         if (made.isPresent() && pieces.size() > 0) {
-            entry.netheriteStep = made.get();
             return List.of(new NativeTaskCandidate(task, made.get().skill(), made.get().args()));
         }
         var step = dev.kindred.core.Netherite.next(held, pieces, lootWanted(entry).getOrDefault("minecraft:diamond", 0));
@@ -16120,7 +16122,7 @@ final class PlayerRuntime {
                 : next.map(t -> " by " + t.skill() + " " + t.args()).orElse(" by nothing it can do now"));
         if (!(step.get() instanceof dev.kindred.core.Netherite.Step.Upgrade upgrade)) {
             if (next.isEmpty()) return netheriteHold(entry, now + 1200, "nothing it can do now for " + step.get());
-            entry.netheriteStep = next.get();
+            if ("native_place".equals(next.get().skill())) entry.netheritePlaceId = task.id();
             return List.of(new NativeTaskCandidate(task, next.get().skill(), next.get().args()));
         }
         var world = player.getServerWorld();
@@ -20935,8 +20937,8 @@ final class PlayerRuntime {
         /** Why its netherite was last held, as said (F-22c125), and what set its next look. */
         private String netheriteHeldWhy;
         private String netheriteHoldCause;
-        /** The run's own step it last took for its netherite (a furnace or table put down is then its own). */
-        private PortalRunCampaign.Task netheriteStep;
+        /** The task its last furnace or table was offered to be put down by, for its netherite: once placed it is its own. */
+        private UUID netheritePlaceId;
         /** Whether its fights with players use its melee tactics (E-41b); off only for a benchmark's declared baseline. */
         private boolean meleeTactics = true;
         /** Whether it learns its opponents' tendencies and uses them (E-41c); off for the control. What it has learned, by opponent. */
