@@ -133,6 +133,7 @@ public final class NativeObsidianPickupGameTests implements FabricGameTest {
         String[] previous = {""};
         String[] notTaken = {null};
         String[] asked = {null};
+        long[] momentAt = {-1};
         String[] lostSite = {null};
         boolean[] waterBack = {false};
         boolean[] exploredFirst = {false};
@@ -352,12 +353,19 @@ public final class NativeObsidianPickupGameTests implements FabricGameTest {
                     if (mode != Mode.WATER_HELD_BACK && armedBy[0] == null && mined && standing && f.player().getBlockPos().equals(stand)) {
                         armedBy[0] = MOMENT;
                         armed(f, world, shore, MOMENT);
-                        // Staged: the player's next tasks asked for once, as its decision asks, and none of them run.
-                        asked[0] = f.runtime.nativeCandidates(Actor.console(), f.id).stream()
-                                .map(c -> c.skill() + " " + c.arguments().getOrDefault("mode", "")).toList().toString();
+                        momentAt[0] = context.getWorld().getServer().getTicks();
                     }
                     context.assertTrue(armedBy[0] != null, "On its stand, the obsidian mined, its water still poured"
                             + (hidden ? ", or its goal line to take it back" : "") + ": " + tail.get());
+                })
+                .createAndAdd(() -> {
+                    // Staged: the player's next tasks asked for once, as its decision asks, and none of them run. Since
+                    // F-25c6j8 inspection never plans, so asked the tick's own way, a tick after the moment was staged: the
+                    // answer that tick's evaluation keeps (a new tick plans afresh).
+                    if (mode == Mode.LEFT || !MOMENT.equals(armedBy[0]) || asked[0] != null) return;
+                    context.assertTrue(context.getWorld().getServer().getTicks() > momentAt[0], "A tick after the moment was staged");
+                    asked[0] = f.runtime.campaignCandidatesForTest(f.id).stream()
+                            .map(c -> c.skill() + " " + c.arguments().getOrDefault("mode", "")).toList().toString();
                 })
                 .createAndAdd(() -> {
                     if (mode == Mode.LEFT) return;
