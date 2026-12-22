@@ -5,7 +5,7 @@ Agent / branch: Claude (CI SPEED), `claude/ci-speed-1222-f25c4ec`, off main `7c2
 Build:
 - `dfb6bad9`: the criteria first, the first staging.
 - The re-staging (this change): the criteria again, before any run on it.
-Status: in progress. Re-staged once at the lead's word; main fails it 10 of 10 (`d93b3ed8`). The fix (`f7a24179`, `2ad14a7b`) passes 20 of 20 on all three cases. Its corpus gate is running.
+Status: in review. Re-staged once at the lead's word; main fails it 10 of 10 (`d93b3ed8`). The fix (`2ad14a7b`) passes 20 of 20 on all three cases, and the classes are 0 red. Its gate fails on two confirmed scenes, which await the lead's ruling. The death check passes.
 
 ## Scope and implementation
 
@@ -150,6 +150,43 @@ CLIFF (Cliffwatch): every stand it named was on the east shore, 31 off at first 
 - The change acted outside its own fixture too: Floater in `NativeSwimBackGameTests` (4 times a round) and Ada in the faction water classes (7 and 16 times in two rounds). Those tests pass.
 - Route JUnit: all pass.
 
+## The corpus gate on `2ad14a7b`
+
+Actions run 50949923850 against main `7c273078`, baseline `33e90117`, three runs. Every job is green; the verdict is **fails**.
+
+- 315 of 472 scenes pass (66.7%), 21 newly passing.
+- Flagged 11, cleared 9, **confirmed 2**:
+
+| Scene | Branch failed | Main passed | F-25c4ec markers in its confirm runs | Earlier gates (other branches; main's confirm passes) |
+| --- | --- | --- | --- | --- |
+| `factions-e40a16seeds-b7b4bec-404-kindred-143470` | 3 of 3 | 3 of 3 | 0 (branch and main) | Flagged in 18 gates from 50805546232 to 50949479417. Main passed 15 of 54 confirms there (0 to 2 of 3 a gate); the branch failed 1 to 3 of 3 each time. Cleared in 17, confirmed in 1 (50927306382). |
+| `f29e-on-1530142077-echo-83228` | 2 of 3 | 3 of 3 | 0 (branch and main) | Main passed 17 of 39 confirms in 13 earlier gates; a confirmed main-alone failure in F-25c4cr's gate. |
+
+**143470:**
+- The player starts under water at y −51 on both sides and climbs. Both sides log "Get out of the water: to dry ground", so a dry stand was found within 16.
+- The branch never logged "to the shore it sees", so it took main's code paths.
+- The runs part early. In branch run 2: "to dry ground", then "hurt and out of food - Climb toward the surface for food: out from under the water", then shot by a skeleton at tick 583 on "Explore north for animals". Main run 2 swims to dry ground over many plans.
+- No exception in any of its logs.
+
+**83228:** Echo is never in the water on either side.
+
+**The death check** (actual deaths, the fleet counter `death_count.py`):
+
+| Kind | Run 1 | Run 2 | Run 3 | Cap |
+| --- | --- | --- | --- | --- |
+| zombie | 42 | 33 | 34 | 42 |
+| skeleton | 17 | 19 | **23** | 22 |
+| drowned | 10 | 10 | 10 | 10 |
+| lava | 8 | 8 | 6 | mean 7.0; here **7.33** |
+| spider | 1 | 2 | 4 | 8 |
+| creeper | 4 | 2 | 4 | 5 |
+| other | 1 | **2** | 0 | 1 |
+| warden, witch, fall | 1, 1, 0 | 0, 1, 0 | 1, 1, 0 | 1, 1, 2 |
+
+- **Over the cap:** skeleton in run 3, the lava mean, and other in run 2.
+- **The 10 s rule:** checked by step, it passes. The marker fired 28, 11 and 25 times (9, 7 and 8 players). No player that logged it died at all in the run, so none died within 10 s of its own marker.
+- **Drowned:** 10 a run, at the cap and not over.
+
 ## Acceptance evidence
 
 | Criterion | Check | Result | Evidence |
@@ -159,11 +196,11 @@ CLIFF (Cliffwatch): every stand it named was on the east shore, 31 off at first 
 | CONTROL passes at least 19 of 20 on main and the branch | main, `dfb6bad9` and `d93b3ed8` | 20 of 20 on main | runs 50943914848, 50946778910 |
 | The branch passes STAGED, CONTROL and CLIFF at least 19 of 20 | `2ad14a7b` | **20 of 20 each** | run 50949907843 |
 | Water and swim classes ×3 a side, 0 red | base `7c273078`, change `2ad14a7b` | **159/159 and 162/162 ×3** | run 50949908051 |
-| One gate with its death check (drowned ≤10; no same-player marker within 10 s before a death) | `2ad14a7b` | running | run 50949923850 |
+| One gate with its death check (drowned ≤10; no same-player marker within 10 s before a death) | `2ad14a7b` | **gate fails, 2 confirmed** (both long-flaky on main, 0 markers in them; for the lead's ruling); **death check passes** (drowned 10/10/10; no marked player died) | run 50949923850 |
 
 Environment: GitHub Actions `ubuntu-latest`, Temurin 21, the wrapper, `:companion-server-adapter:runGametest` with the class alone.
 
 ## Remaining limitations and handoff
 
-- **Next:** the gate's verdict and death check, then main merged in and the PR.
+- **Next:** the lead's ruling on the two confirmed scenes. Main `97a9e8f7` is merged in (`a9566b47`, a tracker conflict only; the code diff against main is the gate's).
 - No user docs or manifest change so far.
