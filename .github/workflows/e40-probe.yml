@@ -180,7 +180,8 @@ jobs:
           python3 tools/eval/probe.py check "$folder" --ticks "$TICKS" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"
       # A world is an artifact of its own, so the seed's record stays small: --keep-world's (blocks and saves, for reading),
-      # and a stage batch's stage-world/ (the whole world, to be started again), where run.py kept one.
+      # and a stage batch's stage-world/ (the whole world, to be started again), where run.py kept one. That one as a tar:
+      # an artifact leaves out dot files and empty folders, and a world that is not whole is refused at its next start.
       - name: Set the kept worlds apart
         if: always()
         run: |
@@ -188,6 +189,8 @@ jobs:
             [ -d "run/eval/$BUILD/$SEED/$kept" ] || continue
             mkdir -p "apart/$kept" && mv "run/eval/$BUILD/$SEED/$kept" "apart/$kept/$SEED"
             echo "$kept: $(du -sm "apart/$kept" | cut -f1) MB on disk" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$kept" = stage-world ] || continue
+            tar -C "apart/$kept/$SEED" --transform 's,^\.,stage-world,' -czf "apart/stage-world-$SEED.tar.gz" .
           done
       - if: always()
         uses: actions/upload-artifact@v4
@@ -200,7 +203,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e40-stage-${{ matrix.seed }}-${{ github.run_attempt }}
-          path: apart/stage-world/
+          path: apart/stage-world-*.tar.gz
           if-no-files-found: ignore
           retention-days: 30
       - if: always()
