@@ -74,6 +74,17 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
         run(context, "Pairer", PAIR_WATCH, false, DEEP, false, new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE));
     }
 
+    /**
+     * In plain terms: with no pickaxe at all and its portal sixty down, a player makes one from the trees by it and gets there.
+     *
+     * Technical: F-25c6k19 (a), after e40c12r's 606 Sol. STAGED: {@link #withOneWoodenPickaxeItGetsWoodFirstAndReachesThePortal}'s
+     * scene with no pickaxe.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "digBudgetNone", tickLimit = WOODEN_WATCH + 200)
+    public void withNoPickaxeItMakesOneAndReachesThePortal(TestContext context) {
+        run(context, "Unpicked", WOODEN_WATCH, false);
+    }
+
     private static void run(TestContext context, String name, int watch, boolean gravel, ItemStack... pickaxes) {
         run(context, name, watch, gravel, DEPTH, true, pickaxes);
     }
