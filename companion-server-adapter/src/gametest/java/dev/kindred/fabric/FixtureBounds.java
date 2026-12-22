@@ -134,6 +134,27 @@ public final class FixtureBounds {
             return;
         }
         String beyond = FixtureReach.beyond(test.getTemplatePath(), plot, box);
+        // Ground kept at a fixed place far from any plot (the faction world's spawn) is where every such test keeps it:
+        // safe only while no other test running keeps ground there too (F-22c151; reach-check keeps each alone in its batch).
+        if (beyond == null && FixtureReach.far(plot, box)) {
+            synchronized (LIVE) {
+                for (var other : LIVE) {
+                    if (other == test || other.isCompleted()) continue;
+                    var theirs = KEPT.get(other);
+                    if (theirs == null) continue;
+                    synchronized (theirs) {
+                        for (var kept : theirs) {
+                            if (kept.intersects(box)) {
+                                beyond = "Ground kept at a fixed place far from its plot meets " + other.getTemplatePath()
+                                        + "'s, running beside it (F-22c151): a test keeping ground there must run alone in its batch";
+                                break;
+                            }
+                        }
+                    }
+                    if (beyond != null) break;
+                }
+            }
+        }
         if (beyond != null) {
             var failure = new net.minecraft.test.GameTestException(beyond + ": kept " + min.toShortString() + " to " + max.toShortString()
                     + ", plot " + (int) plot.minX + ", " + (int) plot.minZ + " to " + ((int) plot.maxX - 1) + ", " + ((int) plot.maxZ - 1));

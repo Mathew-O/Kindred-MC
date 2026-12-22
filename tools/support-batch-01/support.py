@@ -384,20 +384,27 @@ def fixture_reach(root: Path, runs: list[Path], write: bool = True) -> dict:
             'table': FIXTURE_REACH if write else None, 'problems': []}
 
 
-def _gametest_names(root: Path) -> set:
-    names = set()
+def _gametest_batches(root: Path) -> dict:
+    """Each GameTest's template path and its batch: its batchId, or fabric's default batch for one with none."""
+    batches = {}
     for path in sorted((root / GAMETEST_SOURCES).rglob('*.java')):
         text = read_bytes(path).decode()
-        for m in re.finditer(r'@(?:net\.minecraft\.test\.)?GameTest\b[^\n]*\n(?:\s*@[^\n]*\n)*\s*public\s+void\s+(\w+)\s*\(', text):
-            names.add(f'{path.stem}.{m.group(1)}'.lower())
-    return names
+        for m in re.finditer(r'@(?:net\.minecraft\.test\.)?GameTest\b([^\n]*)\n(?:\s*@[^\n]*\n)*\s*public\s+void\s+(\w+)\s*\(', text):
+            batch = re.search(r'batchId\s*=\s*"([^"]*)"', m.group(1))
+            batches[f'{path.stem}.{m.group(2)}'.lower()] = batch.group(1) if batch else 'defaultBatch'
+    return batches
+
+
+def _gametest_names(root: Path) -> set:
+    return set(_gametest_batches(root))
 
 
 def reach_check(root: Path) -> dict:
     """The reach table is well formed and names only tests that exist: a renamed or removed test leaves no stale room."""
     path = root / FIXTURE_REACH
     data = json.loads(read_bytes(path))
-    names = _gametest_names(root)
+    batches = _gametest_batches(root)
+    names = set(batches)
     problems = []
     reach = data.get('reach')
     if not isinstance(reach, dict):
@@ -407,9 +414,16 @@ def reach_check(root: Path) -> dict:
             problems.append(f'{test}: reach must be four whole blocks, west, east, north, south')
         if test not in names:
             problems.append(f'{test} has a recorded reach but no such GameTest')
+    # A detached test keeps ground at a fixed place (the faction world's spawn), where every detached test keeps it: the
+    # five overlap one another. Batches run one after another and each puts its ground back as it ends, so a detached
+    # test is safe only alone in its batch, never beside another test (F-22c151).
     for test in data.get('detached', []):
         if test not in names:
             problems.append(f'{test} is listed as detached but no such GameTest')
+            continue
+        beside = sorted(t for t, b in batches.items() if b == batches[test] and t != test)
+        if beside:
+            problems.append(f'{test} keeps ground at a fixed place but shares batch {batches[test]} with {beside[:3]}')
     return {'recorded': len(reach), 'detached': len(data.get('detached', [])), 'gametests': len(names), 'problems': problems,
             'scope': 'Static: the fixture reach table against the GameTest sources; the reach itself is enforced as tests keep ground.'}
 

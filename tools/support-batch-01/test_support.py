@@ -330,5 +330,19 @@ class SupportToolsTest(unittest.TestCase):
         self.assertEqual(len(problems), 3, problems)
 
 
+    def test_39_reach_check_keeps_a_detached_test_alone_in_its_batch(self):
+        self.put(support.GAMETEST_SOURCES + '/dev/kindred/fabric/FarGameTests.java',
+                 'package dev.kindred.fabric;\nclass FarGameTests {\n    @GameTest(templateName = "x", batchId = "far")\n    public void atSpawn(TestContext c) {}\n'
+                 '    @GameTest(templateName = "x", batchId = "near")\n    public void beside(TestContext c) {}\n}\n')
+        self.put(support.FIXTURE_REACH, json.dumps({'reach': {}, 'detached': ['fargametests.atspawn']}))
+        self.assertEqual(support.reach_check(self.root)['problems'], [])
+        self.put(support.GAMETEST_SOURCES + '/dev/kindred/fabric/FarGameTests.java',
+                 'package dev.kindred.fabric;\nclass FarGameTests {\n    @GameTest(templateName = "x", batchId = "far")\n    public void atSpawn(TestContext c) {}\n'
+                 '    @GameTest(templateName = "x", batchId = "far")\n    public void beside(TestContext c) {}\n}\n')
+        problems = support.reach_check(self.root)['problems']
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn('shares batch far', problems[0])
+
+
 if __name__ == '__main__':
     unittest.main()
