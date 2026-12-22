@@ -1,0 +1,90 @@
+[
+ {
+  "seed": "31102026",
+  "player": "Sol",
+  "kind": "Zombie",
+  "tick": 34580,
+  "first30k": false,
+  "time": "day",
+  "sky": "under cover",
+  "hunger": 9,
+  "armour": 0,
+  "holding": "stone_sword",
+  "shield": "no shield",
+  "weapon_in_inventory": "yes",
+  "weapons": [
+   "stone_sword"
+  ],
+  "health_at_start": "1.0",
+  "began": "fight zombie",
+  "action": "Fight zombie",
+  "stage": "Wood: fight back - Fight zombie",
+  "at": "-1, 25, 83"
+ },
+ {
+  "seed": "404",
+  "player": "Echo",
+  "kind": "Skeleton",
+  "tick": 58526,
+  "first30k": false,
+  "time": "day",
+  "sky": "under cover",
+  "hunger": 6,
+  "armour": 0,
+  "holding": "stone_pickaxe",
+  "shield": "a shield",
+  "weapon_in_inventory": "yes",
+  "weapons": [
+   "stone_sword"
+  ],
+  "health_at_start": "-",
+  "began": "-",
+  "action": "Climb toward the surface for food: clear 24, 4, -13",
+  "stage": "End: Prepare: fight back - Take cover from skeleton",
+  "at": "24, 2, -13"
+ },
+ {
+  "seed": "404",
+  "player": "Sol",
+  "kind": "Skeleton",
+  "tick": 78770,
+  "first30k": false,
+  "time": "day",
+  "sky": "under the sky",
+  "hunger": 11,
+  "armour": 6,
+  "holding": "stone_sword",
+  "shield": "a shield",
+  "weapon_in_inventory": "yes",
+  "weapons": [
+   "stone_sword"
+  ],
+  "health_at_start": "11.3",
+  "began": "fight skeleton",
+  "action": "Back off from skeleton",
+  "stage": "End: Prepare: fight back - Take cover from skeleton",
+  "at": "22, 63, -14"
+ },
+ {
+  "seed": "404",
+  "player": "Kindred",
+  "kind": "Skeleton",
+  "tick": 240301,
+  "first30k": false,
+  "time": "day",
+  "sky": "under cover",
+  "hunger": 11,
+  "armour": 6,
+  "holding": "stone_sword",
+  "shield": "a shield",
+  "weapon_in_inventory": "yes",
+  "weapons": [
+   "stone_sword"
+  ],
+  "health_at_start": "3.4",
+  "began": "fight zombie",
+  "action": "Explore west for animals",
+  "stage": "End: Prepare: fight back - Take cover from skeleton",
+  "at": "9, 64, -42"
+ }
+]

@@ -1,0 +1,11 @@
+2026-12-22T02:21:31 pair 101,202 start
+2026-12-22T02:50:01 pair 101,202 cut by a container restart at about 02:49 (28 min in); folders moved to cut-pair1-0249, not counted; re-running whole on the same jar
+2026-12-22T02:50:01 pair 101,202 start
+2026-12-22T05:23:44 pair 101,202 exit=0
+2026-12-22T05:23:44 disk: 37G free; run 229M
+2026-12-22T05:23:44 pair 20261030,303 start
+2026-12-22T07:36:12 pair 20261030,303 exit=0
+2026-12-22T07:36:13 disk: 37G free; run 418M
+2026-12-22T07:36:13 pair 31102026,404 start
+2026-12-22T07:48:52 driver stopped at the lead's word (e40c11 ends at 6 seeds: its build predates #733 and #747); pair 31102026,404 left running to finish (run.py pid 3691); pairs 505,606 and 707,8675309 not run
+2026-12-22T10:01:00 pair 31102026,404 run.py ended (exit code not captured: driver stopped earlier)
