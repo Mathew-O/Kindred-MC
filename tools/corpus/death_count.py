@@ -30,7 +30,9 @@ The bar on F-27a10's replay (stone under an Overworld scene's lowest layer; for 
 by the same rule as the 2026-12-21 bar below, from ACTUAL counts over six Actions runs, all on main 5395c9f0 plus F-27a10
 (runs 51054637434 and 51079454790, three each):
   zombie 42, skeleton 25, drowned 13, spider 3, creeper 3, fall 3, other 4, warden 1, witch 2, slime 0, lava mean 7.67.
-Fall's 3, other's 4 and witch's 2 each rest on one run of the six (the next-highest runs are 1, 3 and 1).
+Fall's 3, other's 4 and witch's 2 each rest on one run of the six: a gate whose fall count is over 1, other over 3 or witch
+over 1 (the next-highest runs) still gets the 10 s by-step check, even under the cap. No other kind does: zombie's 42 is now
+reached by two runs.
 
 The bar from 2026-12-21, for the replay before F-27a10 (F-22c69; for gates started after it landed; gates in flight report
 both bars), from ACTUAL counts over six Actions runs of main (bf66596f, run 50688132713, and 33e90117, run 50699725093, three each): each kind's cap is

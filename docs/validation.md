@@ -33,6 +33,8 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   vanilla's `clearArea` leaves as air under the footprint, and logs "Replay ground (F-27a10)" once per scene. A gate
   runs its branch and main on the same replay, so a branch that predates F-27a10 merges main before its gate. The
   baseline and the death bar's caps are from six runs on the new replay; those before it are not comparable.
+  A gate is read against the baseline and caps in its own tree. Gates already cleared on the old replay stand, and merging
+  main does not need a new one if the branch's `-U0` Java patch-id is unchanged.
 - **Death replays (F-27).** A death captured in a run (`replay.snbt` and `replay.json` under
   `kindred/replays/<world>/<player>-<tick>/`, or a seed's `replays/` folder from `run.py`) becomes a test under the
   gametest resources: the structure as `data/kindred_gametest/gametest/structure/replays/<id>.snbt` and the state as
