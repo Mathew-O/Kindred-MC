@@ -362,7 +362,9 @@
       "dev.kindred.fabric.NativeFailurePageGameTests",
       "dev.kindred.fabric.NativeUnexpectedTaskGameTests",
       "dev.kindred.fabric.NativeCoverStaleGameTests",
-      "dev.kindred.fabric.NativeSupportHazardGameTests"
+      "dev.kindred.fabric.NativeSupportHazardGameTests",
+      "dev.kindred.fabric.NativeAskedTwiceGameTests",
+      "dev.kindred.fabric.NativeOnceATickGameTests"
     ]
   },
   "depends": {
