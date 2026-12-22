@@ -348,6 +348,7 @@
       "dev.kindred.fabric.NativePiglinGoldFirstGameTests",
       "dev.kindred.fabric.NativeHungryCrossingGameTests",
       "dev.kindred.fabric.NativeHuntDropGameTests",
+      "dev.kindred.fabric.NativePrepareSpareGameTests",
       "dev.kindred.fabric.NativeCoverCellGameTests",
       "dev.kindred.fabric.NativeCoverBlazeCloseGameTests",
       "dev.kindred.fabric.NativeWallInWaterGameTests"
