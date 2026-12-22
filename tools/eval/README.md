@@ -72,6 +72,11 @@ operator guide.
     look (tick 20), and the item ledger counts one violation for each player that starts holding items. A drop that lay on
     the ground when the world was saved has lost the tag of its source, so picking it up can count one as well. The summary
     gives the carried-in ones apart, and the untagged pickups beside any other.
+- **The second stuck figure (E-40).** `nopick.py <run dir> <seeds,comma>` gives the share of player time below ground with no
+  pickaxe, digging up by hand or waiting to. It stands beside the official stuck figure on every probe card from e40c13 on, and
+  changes neither that figure nor its bar (which every card says is the three players' stuck minutes added together over the
+  length of one game, so it can pass 100%): digging by hand counts as progress there, so a player can spend an hour on its way
+  up with a bare hand and score nothing. Its rule is in the script's head; [how it was checked](../../docs/evidence/eval/no-pickaxe.md).
 - **Earned or staged.** A run is earned only when nothing in it is handed out or kept: the starters spawn with empty
   inventories, edits are on under the roaming policy, and `keep=none`. Every other run is staged, and the summary says
   so at the top. A staged run is not earned progress. A run on a server that allowed free travel or free items

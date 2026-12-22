@@ -75,11 +75,12 @@ since AI players play with no person online). Kindred's own records are inside t
 Record), so a world backup carries them; take backups while the server runs (Textile Backup flushes saves first; see the risk below), never
 by copying the folder under a running server.
 
-**A backup's flush could hang the server** (M-06k4a). Each scheduled backup and each `/backup start` runs a full flushing
-save on the live server, which goes through the same vanilla step two servers' stops hung in. It comes from reading the
-code; no backup has been seen to hang. If one did, `max-tick-time=60000` would end the server with a watchdog crash after
-about a minute: the operator guide's Backups line says what to do. The backup at the stop is taken after the world is
-saved, with no flush.
+**A backup could freeze the server** (M-06k4a). Each scheduled backup and each `/backup start` first saves the whole world
+on the running server, through the same vanilla step two servers' stops hung in. It comes from reading the code; no backup
+has been seen to hang, and 210 such saves on a test server all came back, so the risk is low, not zero. If one did, nothing would end it: the mod turns the server's watchdog off while it saves, so
+`max-tick-time=60000` does not apply, and a frozen server still answers the server list. The operator guide's "If a backup
+freezes the server" says how to tell, how to end it, and what to check on a server nobody watches. The backup at the stop is
+taken after the world is saved, and does not save it again.
 
 ## What the AI players do
 
