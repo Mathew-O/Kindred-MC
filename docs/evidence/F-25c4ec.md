@@ -5,7 +5,7 @@ Agent / branch: Claude (CI SPEED), `claude/ci-speed-1222-f25c4ec`, off main `7c2
 Build:
 - `dfb6bad9`: the criteria first, the first staging.
 - The re-staging (this change): the criteria again, before any run on it.
-Status: in review. Re-staged once at the lead's word; main fails it 10 of 10 (`d93b3ed8`). The fix (`2ad14a7b`) passes 20 of 20 on all three cases, and the classes are 0 red. Its gate fails on two confirmed scenes, which await the lead's ruling. The death check passes.
+Status: in review. Re-staged once at the lead's word; main fails it 10 of 10 (`d93b3ed8`). The fix (`2ad14a7b`) passes 20 of 20 on all three cases, and the classes are 0 red. Its gate failed on two confirmed scenes, which the lead cleared by equivalence: the changed code could not have run in either. The death check passes.
 
 ## Scope and implementation
 
@@ -170,6 +170,29 @@ Actions run 50949923850 against main `7c273078`, baseline `33e90117`, three runs
 
 **83228:** Echo is never in the water on either side.
 
+**The lead's ruling (2026-12-22): cleared by equivalence, not the p test.** Each scene is p = 0.05 in this gate taken alone, so part (2) of the rule would not clear it by itself. But the changed code never acted in either, so the branch cannot differ from main there.
+
+The new step acts only through its swim, "Get out of the water: to the shore it sees", and logs its marker when it does. When it chooses nothing, `surface()` returns exactly what main's does. In every confirm run of both scenes, on both sides, it chose nothing:
+
+| Scene | Side, run | "to dry ground" plans | "to the shore it sees" | F-25c4ec markers |
+| --- | --- | --- | --- | --- |
+| 143470 | branch 1, 2, 3 | 1, 3, 3 | 0 | 0 |
+| 143470 | main 1, 2, 3 | 8, 18, 15 | 0 | 0 |
+| 83228 | branch 1, 2, 3 | 0 ("Get out of the water" plans: 0) | 0 | 0 |
+| 83228 | main 1, 2, 3 | 0 ("Get out of the water" plans: 0) | 0 | 0 |
+
+1. **143470: the new step was unreachable when it mattered.**
+   - Both sides log "to dry ground", so a stand within 16 was found. `surface()` returned before the new step, which comes after both dry searches and the swim back.
+   - The first plan in each run is the same kind of line on both sides, for example branch 2: "R67b967c_1 goal at -13081569 -56 5741788: Wood: Get out of the water: to dry ground"; main 2: "R67b967c_1 goal at 4411294 -57 183838: Wood: Get out of the water: to dry ground".
+   - History: flagged in 18 earlier gates of other branches (50805546232 to 50949479417). Main passed 15 of 54 confirms there, 0 to 2 of 3 a gate; this gate's main 3 of 3 is its outlier.
+2. **83228: unreachable.**
+   - Echo (Rb527f07_1) is never in water on either side: 0 "Get out of the water" plans in all six confirm runs, so `surface()` never planned for it.
+   - History: main passed 17 of 39 confirms in 13 earlier gates.
+
+**The deaths over the cap, cleared by the lead:** skeleton (run 3: 23), lava (mean 7.33) and other (run 2: 2). No player that logged the marker died in any run.
+
+**The head:** the Java diff of the PR head against main has the same `git patch-id` (0d1a46e2) as the gated `2ad14a7b` against its main. So the gate stands for the head.
+
 **The death check** (actual deaths, the fleet counter `death_count.py`):
 
 | Kind | Run 1 | Run 2 | Run 3 | Cap |
@@ -196,11 +219,11 @@ Actions run 50949923850 against main `7c273078`, baseline `33e90117`, three runs
 | CONTROL passes at least 19 of 20 on main and the branch | main, `dfb6bad9` and `d93b3ed8` | 20 of 20 on main | runs 50943914848, 50946778910 |
 | The branch passes STAGED, CONTROL and CLIFF at least 19 of 20 | `2ad14a7b` | **20 of 20 each** | run 50949907843 |
 | Water and swim classes ×3 a side, 0 red | base `7c273078`, change `2ad14a7b` | **159/159 and 162/162 ×3** | run 50949908051 |
-| One gate with its death check (drowned ≤10; no same-player marker within 10 s before a death) | `2ad14a7b` | **gate fails, 2 confirmed** (both long-flaky on main, 0 markers in them; for the lead's ruling); **death check passes** (drowned 10/10/10; no marked player died) | run 50949923850 |
+| One gate with its death check (drowned ≤10; no same-player marker within 10 s before a death) | `2ad14a7b` | **gate cleared by the lead by equivalence** (2 confirmed; the change chose nothing in either: 0 markers, 0 shore swims); **death check passes** (drowned 10/10/10; no marked player died) | run 50949923850 |
 
 Environment: GitHub Actions `ubuntu-latest`, Temurin 21, the wrapper, `:companion-server-adapter:runGametest` with the class alone.
 
 ## Remaining limitations and handoff
 
-- **Next:** the lead's ruling on the two confirmed scenes. Main `97a9e8f7` is merged in (`a9566b47`, a tracker conflict only; the code diff against main is the gate's).
+- **Next:** CI on PR #746, then the train. Main `97a9e8f7` is merged in (`a9566b47`, a tracker conflict only; the code diff against main is the gate's).
 - No user docs or manifest change so far.
