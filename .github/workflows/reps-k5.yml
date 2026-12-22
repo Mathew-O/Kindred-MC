@@ -1,0 +1,85 @@
+# Throwaway (REFACTOR, F-25c6k5): the portal, dig-down and water classes x3 on the branch and on main. Runs on a push to this branch only; never merged.
+name: k5 reps
+on:
+  push:
+    branches: [claude/f25c6k5-reps-1222]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: classes-branch-1, ref: 4863766cabb00ae8f895ced6c086b9678e8a84e0, runs: 1, kind: CL}
+          - {name: classes-branch-2, ref: 4863766cabb00ae8f895ced6c086b9678e8a84e0, runs: 1, kind: CL}
+          - {name: classes-branch-3, ref: 4863766cabb00ae8f895ced6c086b9678e8a84e0, runs: 1, kind: CL}
+          - {name: classes-main-1, ref: cf04a80200f193aab300b3180772d3308d12a918, runs: 1, kind: CL}
+          - {name: classes-main-2, ref: cf04a80200f193aab300b3180772d3308d12a918, runs: 1, kind: CL}
+          - {name: classes-main-3, ref: cf04a80200f193aab300b3180772d3308d12a918, runs: 1, kind: CL}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          git log -1 --format='%H %s'
+          CLS=NativeDryStartGameTests
+          if [ "${{ matrix.kind }}" = "CL" ]; then CLS="NativeSealedPortalGameTests NativeDeepPortalGameTests NativePortalAboveGameTests NativePortalBoxGameTests NativeNightPortalGameTests NativeNightShelterGameTests NativeStrongholdGameTests NativeStrongholdTravelGameTests NativeStrongholdRoomSeenGameTests NativeEndLegWatchdogGameTests NativeHungryCrossingGameTests NativeFortressWalkGameTests NativeSealedUnderSeaGameTests NativeBoatGameTests NativeRimClimbGameTests NativeClimbLoopGameTests NativeOnceATickGameTests NativeAskedTwiceGameTests NativeDryStartGameTests NativePrepareMakingsGameTests"; fi
+          python3 - $CLS <<'PY'
+          import json, sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+c for c in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 ${{ matrix.runs }}); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            python3 - out/run-$i.xml "${{ matrix.name }} run $i" <<'PY' | tee -a out/summary.txt
+          import os, sys, xml.etree.ElementTree as ET
+          p, tag = sys.argv[1], sys.argv[2]
+          if not os.path.exists(p): print(tag, 'no xml'); sys.exit()
+          cases = list(ET.parse(p).iter('testcase'))
+          fails = []
+          for c in cases:
+              f = c.find('failure') if c.find('failure') is not None else c.find('error')
+              if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
+          print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
+          PY
+            grep -a 'F-25c6k5)\|STAGING' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k5-${{ matrix.name }}
+          path: out/
+          retention-days: 7
+  count:
+    needs: reps
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, sys
+          def runs(k): return [l.strip() for p in sorted(glob.glob(f'all/k5-{k}-*/summary.txt')) for l in open(p) if ' run ' in l]
+          for s in ('branch', 'main'):
+              print('CLASSES', s, len(runs('classes-'+s)), 'runs')
+              for l in runs('classes-'+s): print('  ', l)
+          open('ok', 'w').write('met' if len(runs('classes-branch')) == 3 and all(' 0 failed' in l for l in runs('classes-branch')) else 'not')
+          PY
+      - name: Bar
+        run: test "$(cat ok)" = met
