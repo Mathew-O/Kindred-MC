@@ -1164,6 +1164,13 @@ final class PortalRunCampaign {
      */
     void died(BlockPos pos, ServerWorld world, long tick, boolean killedByMob, String cause, dev.kindred.core.survival.Lessons.Death facts,
               BlockPos killerAt) {
+        // Its pit in the open ended by its death (F-25c4di1h, the lead's per-pit report): said, and let go.
+        if (pitTop != null) {
+            KindredMod.LOGGER.info("F-25c4di1h: {} died in its pit at {}, {}, after {} ticks, {} (tick {})", pitWho, pitTop.toShortString(),
+                    pitCapped ? "capped" : "not capped", tick - pitSince, cause, tick);
+            pitTop = null;
+        }
+        pitEnded = null;
         futile.clear(); // A hopeless way is not served past a death (F-25c6k1).
         if (facts != null && killedByMob && killerAt != null && !facts.underSky() && !killerAt.equals(pos) && trail.contains(killerAt)) {
             facts = new dev.kindred.core.survival.Lessons.Death(facts.time(), facts.y(), facts.night(), facts.underSky(), facts.overworld(),
@@ -11432,8 +11439,8 @@ final class PortalRunCampaign {
             boolean inColumn = feet.getX() == pitTop.getX() && feet.getZ() == pitTop.getZ() && depth >= 0 && depth <= PIT_DEPTH;
             boolean capped = inColumn && depth == PIT_DEPTH && !passable(world, feet.up(2));
             if (!inColumn || !capped && lastTick - pitSince > PIT_LIMIT) {
-                KindredMod.LOGGER.info("{} gives up its pit at {}: {} (F-25c4di1h)", player.getName().getString(), pitTop.toShortString(),
-                        inColumn ? "too long" : "out of its column at " + feet.toShortString());
+                KindredMod.LOGGER.info("F-25c4di1h: {} gives up its pit at {}: {}, after {} ticks (tick {})", player.getName().getString(), pitTop.toShortString(),
+                        inColumn ? "too long" : "out of its column at " + feet.toShortString(), lastTick - pitSince, lastTick);
                 pitTop = null;
                 pitGivenUpUntil = lastTick + PIT_LIMIT;
                 return Optional.empty();
@@ -11444,6 +11451,8 @@ final class PortalRunCampaign {
             pitTop = feet.toImmutable();
             pitSince = lastTick;
             pitSeen = lastTick;
+            pitCapped = false;
+            pitWho = player.getName().getString();
             KindredMod.LOGGER.info("F-25c4di1h: {} woken with nothing in the open, a mob coming: holes up in its own column at {} (tick {})",
                     player.getName().getString(), feet.toShortString(), lastTick);
         }
@@ -11466,7 +11475,14 @@ final class PortalRunCampaign {
         }
         BlockPos cap = feet.up(2);
         // Capped: it waits in its pit until its hole-up ends.
-        if (!passable(world, cap)) return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Hole up: wait in its pit"));
+        if (!passable(world, cap)) {
+            if (!pitCapped) {
+                pitCapped = true;
+                KindredMod.LOGGER.info("F-25c4di1h: {} capped its pit at {}, {} ticks after it began (tick {})", player.getName().getString(),
+                        cap.toShortString(), lastTick - pitSince, lastTick);
+            }
+            return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Hole up: wait in its pit"));
+        }
         // Landed, its head clear of the cap's cell: capped while still dropping in, its own body was in the way ("obstructed").
         if (!player.isOnGround() || player.getBoundingBox().maxY > cap.getY()) {
             return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Hole up: down into its pit"));
@@ -11513,12 +11529,44 @@ final class PortalRunCampaign {
             BlockPos cell = feet.down(d);
             if (!PIT_GROUND.contains(world.getBlockState(cell).getBlock()) || liquidNear(world, cell) || blocked(cell) || !mayWork(player, cell)) return false;
         }
-        return !passable(world, feet.down(PIT_DEPTH + 1));
+        if (passable(world, feet.down(PIT_DEPTH + 1))) return false;
+        // Only with no hostile seen within PIT_CLEAR: one nearer can be on it before the cap, and in the gate both pits that
+        // ended in a death began with a mob already near (the lead's ruling). With one there it does as before, no pit.
+        MobEntity near = nearestHostileSeen(player, PIT_CLEAR);
+        if (near != null) {
+            if (lastTick - pitNearSaid >= 100) {
+                pitNearSaid = lastTick;
+                KindredMod.LOGGER.info("F-25c4di1h: {} a hostile seen within {} ({} at {}): no pit, as before (tick {})", player.getName().getString(),
+                        PIT_CLEAR, Registries.ENTITY_TYPE.getId(near.getType()).getPath(),
+                        String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(near)), lastTick);
+            }
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * How far off a hostile it can see must be for a pit to be begun (F-25c4di1h), from the design, not the runs: the dig
+     * to the cap takes 95 to 96 ticks (its own markers, the staged fixture ×3 at the change's head); a zombie on the ground
+     * makes 0.23 × 0.23 = 0.0529 a tick of headway against a friction of 0.546, so 0.0529 / 0.454 ≈ 0.1165 blocks a tick,
+     * 96 × 0.1165 ≈ 11.2 blocks in that time; and it strikes from 0.3 + (√2.04 − 0.6) + 0.3 ≈ 1.43 between centres. 11.2 +
+     * 1.43 ≈ 12.6, straight-line, by sight.
+     */
+    static final double PIT_CLEAR = 12.6;
+    private long pitNearSaid = Long.MIN_VALUE / 2;
+
+    /** The nearest hostile within {@code range} blocks, straight-line, that the player can see; null when none. */
+    private static MobEntity nearestHostileSeen(ServerPlayerEntity player, double range) {
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 4, range),
+                        mob -> mob.isAlive() && !Threats.airborne(mob) && player.distanceTo(mob) <= range && player.canSee(mob), player, "seen near")
+                .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
     /** Where its last hole-up in the open ended, tonight, and when; null when none. */
     private BlockPos pitEnded;
     private long pitEndedAt;
+    private boolean pitCapped;
+    private String pitWho = "";
 
     /** Its pit's night shelter, after its hole-up there ended, left or ended (log only: the ticks spent in it, the lead's measure). */
     private void shelterLeft(ServerPlayerEntity player, String why) {
