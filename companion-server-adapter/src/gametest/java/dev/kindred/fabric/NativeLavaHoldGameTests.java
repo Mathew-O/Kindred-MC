@@ -36,15 +36,16 @@ import java.util.function.Consumer;
  * All three cases are STAGED: shapes from the census, not the scenes' own ground. EASY difficulty, as both scenes were
  * (a zombie strikes 2). Night. A zombie in a leather helmet, persistent, targeting the player.
  * <ul>
- * <li>Cornered (63513's shape): a tunnel one wide and two high, east to west; a lava source in its floor three west of the
- * player; the player at 4.3 health (the scene's), a zombie 1.6 east, whose first blow takes it to 2.3 (the scene's
- * health at F-25c6h1's line). Straight away from the zombie is west, past the lava; north and south are rock. Every way
- * off is withheld, so the design says cover: a block between, not a fight.</li>
+ * <li>Cornered (63513's shape, as the lead set it): a tunnel one wide and two high, east to west; a lava source in its floor
+ * beside the player, one west; the player at 2.3 health (the scene's at F-25c6h1's line), a zombie 1.6 east. Straight away
+ * from the zombie is west, over the lava; north and south are rock. Every way off is withheld, so the design says cover,
+ * not a fight. (First staged with the lava three west and 4.3 health, so the zombie's first blow took it to 2.3: on main
+ * 21bcdb60, run 1, it won its fight and lived. Restaged before any further run to the lead's shape.)</li>
  * <li>Pool (60851's shape): a room nine by nine and three high; a lava pool in its floor, three across, whose east side
  * is two west of the player; the player at five health, two zombies east, one 2 off and one 2.8 off. Straight away is
  * over the pool; north and south along the room are walkable and do not come nearer the pool than it stands.</li>
- * <li>Side way (the control, for h1a's part): the Cornered tunnel at five health, with a passage north from the player's
- * own cell, ten long. Straight away passes the lava; the turn north is clear.</li>
+ * <li>Side way (the control, for h1a's part): the Cornered tunnel, its lava three west, at five health, with a passage
+ * north from the player's own cell, ten long. Straight away passes the lava; the turn north is clear.</li>
  * </ul>
  *
  * Asserted (the criteria, committed before any counted run):
@@ -67,7 +68,7 @@ public final class NativeLavaHoldGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.WIDE, batchId = "lavaHoldCornered", tickLimit = 1000)
     public void cornered(TestContext context) {
-        run(context, "Cornered", c -> tunnel(c, false), 4.3f, List.of(new Vec3d(1.6, 0, 0)), false);
+        run(context, "Cornered", c -> tunnel(c, false, 1), 2.3f, List.of(new Vec3d(1.6, 0, 0)), false);
     }
 
     @GameTest(templateName = FixtureGround.WIDE, batchId = "lavaHoldPool", tickLimit = 1000)
@@ -77,7 +78,7 @@ public final class NativeLavaHoldGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.WIDE, batchId = "lavaHoldSideWay", tickLimit = 1000)
     public void sideWay(TestContext context) {
-        run(context, "Sideway", c -> tunnel(c, true), 5f, List.of(new Vec3d(1.6, 0, 0)), true);
+        run(context, "Sideway", c -> tunnel(c, true, 3), 5f, List.of(new Vec3d(1.6, 0, 0)), true);
     }
 
     /** Solid stone round about, so nothing but what is carved is open. */
@@ -87,11 +88,11 @@ public final class NativeLavaHoldGameTests implements FabricGameTest {
             context.setBlockState(x, y, z, Blocks.STONE);
     }
 
-    private static void tunnel(TestContext context, boolean side) {
+    private static void tunnel(TestContext context, boolean side, int lavaWest) {
         stone(context);
         for (int x = MID - 8; x <= MID + 6; x++) for (int y = 2; y <= 3; y++) context.setBlockState(x, y, MID, Blocks.AIR);
         if (side) for (int z = MID - 10; z <= MID - 1; z++) for (int y = 2; y <= 3; y++) context.setBlockState(MID, y, z, Blocks.AIR);
-        context.setBlockState(MID - 3, 1, MID, Blocks.LAVA);
+        context.setBlockState(MID - lavaWest, 1, MID, Blocks.LAVA);
     }
 
     private static void poolGround(TestContext context) {
