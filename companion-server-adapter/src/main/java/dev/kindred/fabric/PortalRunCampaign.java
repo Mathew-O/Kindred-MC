@@ -3395,7 +3395,10 @@ final class PortalRunCampaign {
         // Only while a mob on foot after it is still close: a passage sealed behind it (F-25c4dc) and a hole-up once it is
         // gone are as before.
         boolean gainless = lastTick < backOffGainlessUntil && huntedOnFootWithin(player, 8);
-        Optional<Task> hole = fighting || gainless ? Optional.empty() : holeUp(body, snapshot);
+        // Unarmed with nothing on it yet, its passage is still a way out, each step once a hold (F-25c4ee (a)).
+        boolean unarmedHeld = gainless && !fighting && UnarmedHold.applies(true, armed(player), onFootInReach(player) != null);
+        Optional<Task> hole = fighting || gainless && !unarmedHeld ? Optional.empty() : holeUp(body, snapshot);
+        if (unarmedHeld) hole = hole.filter(step -> unarmedWay(player, step));
         if (hole.isPresent()) {
             retreatHeldUntil = Math.max(retreatHeldUntil, lastTick + RETREAT_HOLD);
             progress = stageLabel(stage) + ": outmatched - " + hole.get().label();
@@ -9984,6 +9987,22 @@ final class PortalRunCampaign {
         // One close behind it counts as well as one in reach: it strikes again at the end of each walk (the staged second
         // zombie's player backed off four times so, two of them already gainless, and was killed backing off).
         boolean gainless = heldToFight(player);
+        // Held so with no weapon and no mob on foot in reach yet (F-25c4ee (a)): in e40c12 #8 the player fought a spider
+        // 5.5 off with gravel at 1.0 health once its back-off had failed, and was shot by the skeleton. The ways it has
+        // without the hold come first (cover from a shooter, a back-off, cover from the nearest hunter, a pinched hold),
+        // each at most once a hold; with every way spent it fights, as the hold means. Armed, or with one in reach, as before.
+        boolean unarmedHeld = gainless && UnarmedHold.applies(true, armed(player), close != null);
+        if (unarmedHeld) {
+            Optional<Task> away = shooter == null ? Optional.empty() : cover(body, shooter).filter(step -> unarmedWay(player, step));
+            if (away.isEmpty()) away = backOff(player).filter(step -> unarmedWay(player, step));
+            if (away.isEmpty()) away = coverFromHunters(body).filter(step -> unarmedWay(player, step));
+            if (away.isEmpty()) away = holdPinched(player).filter(step -> unarmedWay(player, step));
+            if (away.isPresent()) return away;
+            if (unarmedHold.first(backOffGainlessUntil, SPENT)) {
+                KindredMod.LOGGER.info("F-25c4ee: {} unarmed and held at {} health: every way spent, it fights",
+                        player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+            }
+        }
         if (!gainless && (player.getHealth() < 6 || player.getHealth() < 14 && hunters(player) >= 3)) {
             Optional<Task> away = backOff(player).or(() -> close == null ? coverFromHunters(body) : Optional.empty());
             if (away.isEmpty() && close == null) away = holdPinched(player);
@@ -9991,7 +10010,7 @@ final class PortalRunCampaign {
         }
         // No weapon in hand (just respawned, say): a fist fight with a zombie or a skeleton is lost, so keep away, as
         // a player with nothing does. Something that has closed right in is still struck below.
-        if (!armed(player)) {
+        if (!armed(player) && !unarmedHeld) {
             boolean closeIn = close != null || threats(player).stream().anyMatch(mob -> player.squaredDistanceTo(mob) < 2.5 * 2.5);
             // Walking away from a skeleton stays in its line of fire; a block between them does not.
             Optional<Task> away = closeIn || shooter == null ? Optional.empty() : cover(body, shooter);
@@ -10088,6 +10107,19 @@ final class PortalRunCampaign {
      */
     private boolean heldToFight(ServerPlayerEntity player) {
         return heldToFight(player, false);
+    }
+
+    /** Each way out given an unarmed player held to fight, at most once a hold (F-25c4ee (a)). */
+    private final UnarmedHold unarmedHold = new UnarmedHold();
+    /** Not a step's label: the hold's ways all spent, told once a hold. */
+    private static final String SPENT = "\0spent";
+
+    /** Whether {@code step} is new to this hold; if so it is given, and told. */
+    private boolean unarmedWay(ServerPlayerEntity player, Task step) {
+        if (!unarmedHold.first(backOffGainlessUntil, step.label())) return false;
+        KindredMod.LOGGER.info("F-25c4ee: {} unarmed and held at {} health, nothing in reach: {} first",
+                player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), step.label());
+        return true;
     }
 
     private boolean heldToFight(ServerPlayerEntity player, boolean breakOff) {
