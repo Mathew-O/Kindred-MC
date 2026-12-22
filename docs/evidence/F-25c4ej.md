@@ -244,6 +244,16 @@ The last needs an animal or a piece of food in sight, by day, armed, at 12 healt
 
 **The corpus does not test slice A.** Its marker fired in 2 of 472 scenes, and it hunted an animal in none. Its evidence is its fixtures, and e40c14 is its first real test.
 
+### Slice A at the crossing: a defect found after its gate, and its fix
+
+**The design says the crossing hold (F-25c6j1) is untouched. It was not.** Hungry at its portal with nothing to eat, the trip's own hold hunts, goes back to where it last saw game, and gives up on its own clock. Slice A's stop came first and took the hunt over, in all nine runs read (slices A and B, and F-25c4en's). It lets go once the animal is out of sight. In one of F-25c4en's three related runs the cow got away and the player went through unfed: `NativeHungryCrossingGameTests.hungryWithAnAnimalUpItsStairItEatsBeforeGoingThrough` failed. My related runs had passed it 3 of 3 for A and for B, and I had read no further.
+
+**The fix:** `stockFood` gives nothing on the End's trip in the Overworld with food at 6 or less and nothing to eat. A first version (`6ea5286d`, never run) also asked that the trip be at its crossing. But the plan asks `stockFood` before the trip's own `next`, which sets the stage (`StrongholdLeg`, `stage = StrongholdRunPlanner.stage(...)`), so the first decision at the crossing would have gone by the stage before. Without that question it cannot be stale. Before the crossing, the trip's own "Out of food; hunt an animal in sight" comes first at that hunger, as on main.
+
+**Its silent path is off there too.** That path is `stockFood` asking `hunt` and then giving no step. The new test stands before `hunt` is asked, in the same `if` as "below ground" and "in a pit", and returns. What runs before it (`FoodStock.verdict`, `rest`) is read by `stockFood` only. So at the crossing, hungry with nothing to eat, nothing of slice A's changes a choice. **The gate stands by that argument** (the lead's ruling: no new gate): the fix only gives main's answer back in that one situation, and neither of the gate's two scenes where slice A acted was in it.
+
+**What is run, and the bar (written before the runs):** the crossing class ×20 on main (`3d40d341`), on slice A as gated, and with the fix. With the fix, no "food for the work ahead" step may be given at the crossing in any run, every test in the class passes at least 19 of 20, and the one above fails no more often than on main (one-sided Fisher p < 0.10 holds it).
+
 ## Slice D: parked until e40c14 (the lead's ruling, 2026-12-22)
 
 Written, never counted, and left as it is on `claude/movement-1222-food-climb` (`4b7cb4c6f`): `MealClimb`, `PortalRunCampaign.mealClimb`, `NativeMealClimbGameTests`, and a longer account in this file there.
