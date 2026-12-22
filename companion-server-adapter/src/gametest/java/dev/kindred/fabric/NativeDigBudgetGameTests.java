@@ -20,7 +20,7 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
     /** The stone's half width: the dig's ring of 12 across, and room for the trees. */
     private static final int WIDE = 14;
     /** The watches, in ticks. */
-    private static final int WOODEN_WATCH = 9000, GUARD_WATCH = 6000;
+    private static final int WOODEN_WATCH = 6000, GUARD_WATCH = 6000, GRAVEL_WATCH = 14000;
 
     /**
      * In plain terms: with one wooden pickaxe and a portal sixty down, a player gets the wood for more pickaxes first, makes
@@ -38,15 +38,26 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
     }
 
     /**
-     * In plain terms: with pickaxes enough, a player goes straight down to its portal as before, and no slower, gravel by the
-     * way or not.
+     * In plain terms: with pickaxes enough, a player goes straight down to its portal as before, and no slower.
      *
-     * Technical: F-25c6k6 (c), the guard. The same scene with three stone pickaxes, and gravel beside the way down at every
-     * fifth level, flint wanted for the End fight. Its ticks are logged, to be set against main's.
+     * Technical: F-25c6k6 (c), the guard's plain half. The same scene with three stone pickaxes and no gravel by the way: its
+     * ticks are logged, to be set against main's.
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "digBudgetGuard", tickLimit = GUARD_WATCH + 200)
     public void withPickaxesEnoughItGoesStraightDownToThePortal(TestContext context) {
-        run(context, "Digger", GUARD_WATCH, true, new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE));
+        run(context, "Digger", GUARD_WATCH, false, new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE));
+    }
+
+    /**
+     * In plain terms: with pickaxes enough and gravel beside the way down, a player gets to its portal, whether it stops for
+     * flint or not.
+     *
+     * Technical: F-25c6k6 (c), the guard's other half, at the lead's word. Gravel beside the way down at every fifth level,
+     * flint wanted for the End fight: main leaves its dig for it, the branch does not (rule 4).
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "digBudgetGravel", tickLimit = GRAVEL_WATCH + 200)
+    public void withPickaxesEnoughAndGravelByTheWayItGetsToThePortal(TestContext context) {
+        run(context, "Gravelly", GRAVEL_WATCH, true, new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE));
     }
 
     private static void run(TestContext context, String name, int watch, boolean gravel, ItemStack... pickaxes) {
