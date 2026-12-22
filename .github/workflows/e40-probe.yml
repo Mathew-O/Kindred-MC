@@ -8,7 +8,7 @@
 # 32 minutes against 93). What is counted in real time therefore differs from a container's batch, the players' daily
 # activity allowance above all: compare a batch from here with another from here.
 name: E-40 probe
-run-name: "E-40 probe ${{ inputs.ref }}: ${{ inputs.seeds }}"
+run-name: "E-40 probe ${{ inputs.batch || inputs.ref }}: ${{ inputs.seeds }}"
 on:
   workflow_dispatch:
     inputs:
@@ -16,6 +16,10 @@ on:
         description: The branch, tag or commit to run
         required: true
         default: main
+      batch:
+        description: The batch's name, its folder's and its summary's (empty names it e40r-<commit>; r for runner)
+        required: false
+        default: ''
       seeds:
         description: The seeds, comma-separated, one job each (at most 20)
         required: true
@@ -55,20 +59,23 @@ jobs:
       - id: plan
         env:
           REF: ${{ inputs.ref }}
+          BATCH: ${{ inputs.batch }}
           SEEDS: ${{ inputs.seeds }}
           SCENARIO: ${{ inputs.scenario }}
           TICKS: ${{ inputs.ticks }}
         run: |
           set -euo pipefail
           sha=$(git -C asked rev-parse HEAD)
+          batch=${BATCH:-e40r-${sha:0:7}}
+          [[ "$batch" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$ ]] || { echo "Refused: not a batch name: $batch" >&2; exit 2; }
           python3 tools/tools/eval/probe.py plan --seeds="$SEEDS" --scenario="$SCENARIO" --ticks="$TICKS" > plan.json
-          python3 - "$sha" >> "$GITHUB_OUTPUT" <<'PY'
+          python3 - "$sha" "$batch" >> "$GITHUB_OUTPUT" <<'PY'
           import json, sys
           p = json.load(open('plan.json'))
-          print('sha=' + sys.argv[1]); print('build=e40-' + sys.argv[1][:7])
+          print('sha=' + sys.argv[1]); print('build=' + sys.argv[2])
           print('seeds=' + json.dumps(p['seeds'])); print('scenario=' + p['scenario']); print('ticks=%d' % p['ticks'])
           PY
-          { echo "Probing \`$REF\` as $sha"; echo; echo '```'; cat plan.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "Batch $batch: \`$REF\` as $sha"; echo; echo '```'; cat plan.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
   probe:
     needs: plan
     runs-on: ubuntu-latest
@@ -100,7 +107,15 @@ jobs:
         run: |
           set -euo pipefail
           git cat-file -e "$SHA^{commit}" 2>/dev/null || git fetch -q origin "$SHA"
-          python3 tools/eval/run.py --ref "$SHA" --name "$BUILD" --seeds="$SEED" --scenario "$SCENARIO" --timeout 19800 $KEEP
+          # Tried again only where the build could not fetch its libraries (Maven's 429 with many jobs at once), never once
+          # the seed has started: a run is not repeated for its result.
+          for attempt in 1 2 3; do
+            python3 tools/eval/run.py --ref "$SHA" --name "$BUILD" --seeds="$SEED" --scenario "$SCENARIO" --timeout 19800 $KEEP 2>&1 | tee run.log && exit 0
+            grep -q "^seed .* started" run.log && exit 1
+            grep -q -E "429|Could not (GET|download|resolve)" run.log || exit 1
+            sleep $((attempt * 60 + RANDOM % 30))
+          done
+          exit 1
       - name: Its pace, and whether it ran all its ticks
         if: always()
         env:
@@ -108,11 +123,10 @@ jobs:
         run: |
           folder="run/eval/$BUILD/$SEED"
           [ -d "$folder" ] || { echo "Seed $SEED: no run at all" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
-          {
-            echo "cores $(nproc), memory $(free -g | awk '/Mem/{print $2}') GB, $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs)"
-            echo "Can't keep up lines: $(grep -a -c "Can't keep up" "$folder/console.txt" || true)"
-            python3 -c "import json,sys; r=json.load(open(sys.argv[1])); print('%s ticks in %s s, %.0f a second' % (r['ticksRun'], r['seconds'], (r['ticksRun'] or 0)/max(1,r['seconds'])))" "$folder/run.json" || true
-          } | tee "$folder/host.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          jar=$(ls run/eval/src/*/companion-server-adapter/build/libs/kindred-mc-*.jar | grep -v -e -sources.jar -e -dev.jar | tail -1)
+          [ -f "$folder/run.json" ] && python3 tools/eval/probe.py host "$folder" --jar "$jar" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -a -m1 "daily activity caps in the store" "$folder/console.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          echo "Can't keep up lines: $(grep -a -c "Can't keep up" "$folder/console.txt" || true)" | tee -a "$GITHUB_STEP_SUMMARY"
           python3 tools/eval/probe.py check "$folder" --ticks "$TICKS" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"
       - name: Set the kept world apart
@@ -120,6 +134,7 @@ jobs:
         run: |
           [ -d "run/eval/$BUILD/$SEED/world-kept" ] || { echo "No world kept"; exit 0; }
           mkdir -p world-kept && mv "run/eval/$BUILD/$SEED/world-kept" "world-kept/$SEED"
+          echo "Kept world: $(du -sm world-kept | cut -f1) MB on disk" | tee -a "$GITHUB_STEP_SUMMARY"
       - if: always() && inputs.keep_world
         uses: actions/upload-artifact@v4
         with:
@@ -180,7 +195,7 @@ jobs:
           set -o pipefail
           ls "run/eval/$BUILD" | grep -q -v build.json || { echo "No seed ran whole; nothing to score" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
           python3 tools/eval/score.py "run/eval/$BUILD"
-          for f in "run/eval/$BUILD"/*/host.txt; do echo "- $(basename "$(dirname "$f")"): $(paste -sd';' "$f")"; done >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/eval/probe.py note "run/eval/$BUILD"
           head -c 900000 "run/eval/$BUILD/summary.md" >> "$GITHUB_STEP_SUMMARY"
       - if: always()
         uses: actions/upload-artifact@v4
@@ -189,6 +204,7 @@ jobs:
           path: |
             run/eval/${{ env.BUILD }}/summary.md
             run/eval/${{ env.BUILD }}/summary.json
+            run/eval/${{ env.BUILD }}/hosts.md
             run/eval/${{ env.BUILD }}/build.json
             missing.txt
           if-no-files-found: warn

@@ -732,6 +732,31 @@ class ProbeTest(unittest.TestCase):
             run.write_text(json.dumps({'exit': 0, 'result': True, 'ticksRun': 100}))
             self.assertIsNone(self.probe.check(folder, 100))
 
+    def test_04_each_seeds_record_and_the_summary_say_the_host(self):
+        with tempfile.TemporaryDirectory() as folder:
+            build, jar = Path(folder) / 'b', Path(folder) / 'x.jar'
+            jar.write_bytes(b'one')
+            for seed, seconds in (('101', 1910), ('202', 2000)):
+                (build / seed).mkdir(parents=True)
+                (build / seed / 'run.json').write_text(json.dumps({'exit': 0, 'result': True, 'ticksRun': 288000, 'seconds': seconds}))
+                self.probe.host(build / seed, jar)
+            info = json.loads((build / '101' / 'run.json').read_text())
+            self.assertEqual((info['ticksASecond'], info['ticksRun'], len(info['jarSha256'])), (150.8, 288000, 64))
+            self.assertGreater(info['host']['cores'], 0)
+            (build / 'summary.md').write_text('# Evaluation summary: b\n\nRuns: 2 seeds')
+            self.probe.note(build)
+            text = (build / 'summary.md').read_text()
+            self.assertTrue(text.startswith('# Evaluation summary: b\n\n## Host'), text[:80])
+            for said in ('Runs: 2 seeds', 'could not run out here', 'took 33 minutes', 'the same jar'):
+                self.assertIn(said, text)
+            jar.write_bytes(b'two')
+            self.probe.host(build / '202', jar)
+            slow = json.loads((build / '101' / 'run.json').read_text()); slow['seconds'] = 7300
+            (build / '101' / 'run.json').write_text(json.dumps(slow))
+            text = self.probe.note(build)
+            self.assertIn('jars differ', text)
+            self.assertIn('allowance could run out', text)
+
 
 if __name__ == '__main__':
     unittest.main()
