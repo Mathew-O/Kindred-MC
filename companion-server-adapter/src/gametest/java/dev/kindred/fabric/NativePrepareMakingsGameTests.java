@@ -50,10 +50,10 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
         int[] ticks = new int[1];
         StringBuilder trace = new StringBuilder();
         context.createTimedTaskRunner()
-                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> check(context, f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Stripped"))
                 .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> check(context, f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     scene(context, f, origin);
                     var inventory = f.player().getInventory();
@@ -64,13 +64,13 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
                     inventory.setStack(3, new ItemStack(Items.GRAVEL, 3));
                     inventory.setStack(4, new ItemStack(Items.BREAD, 16));
                 })
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
-                .createAndAdd(() -> context.assertTrue(pickaxes(f.player()) == 0 && swordTier(f.player()) == 0, "No tool to begin with"))
-                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> check(context, f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
+                .createAndAdd(() -> check(context, pickaxes(f.player()) == 0 && swordTier(f.player()) == 0, "No tool to begin with"))
+                .createAndAdd(() -> check(context, f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
-                    context.assertTrue(player != null, "Its body still there: " + trace);
+                    check(context, player != null, "Its body still there: " + trace);
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (ticks[0]++ % 400 == 0) {
                         trace.append(ticks[0] - 1).append(": ").append(player.getBlockPos().subtract(origin[0]).toShortString()).append(' ')
@@ -78,13 +78,13 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
                     }
                     if (countsAt[0] < 0 && pickaxes(player) >= 2 && swordTier(player) >= 2) countsAt[0] = ticks[0];
                     boolean crossing = player.getServerWorld().getRegistryKey() == World.NETHER || progress.startsWith("End: Nether");
-                    context.assertTrue(countsAt[0] >= 0 && crossing,
+                    check(context, countsAt[0] >= 0 && crossing,
                             "Prepare's counts of its own make (" + pickaxes(player) + " pickaxes of 2, sword tier " + swordTier(player)
                                     + " of 2" + (countsAt[0] < 0 ? "" : ", reached at " + countsAt[0]) + "), then on to the crossing: " + progress
                                     + "; trace " + trace);
                 })
                 .createAndAdd(() -> f.runtime.stop())
-                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> check(context, f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
 
@@ -103,10 +103,10 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
         int[] ticks = new int[1];
         StringBuilder trace = new StringBuilder();
         context.createTimedTaskRunner()
-                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> check(context, f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Tableless"))
                 .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> check(context, f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     scene(context, f, origin);
                     var inventory = f.player().getInventory();
@@ -126,24 +126,24 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
                     inventory.setStack(12, new ItemStack(Items.BEEF, 1));
                     f.player().equipStack(net.minecraft.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
                 })
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
-                .createAndAdd(() -> context.assertTrue(pickaxes(f.player()) == 0 && tables(context, origin[0]) == 0, "No pickaxe and no table to begin with"))
-                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> check(context, f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
+                .createAndAdd(() -> check(context, pickaxes(f.player()) == 0 && tables(context, origin[0]) == 0, "No pickaxe and no table to begin with"))
+                .createAndAdd(() -> check(context, f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
-                    context.assertTrue(player != null, "Its body still there: " + trace);
+                    check(context, player != null, "Its body still there: " + trace);
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (ticks[0]++ % 200 == 0) {
                         trace.append(ticks[0] - 1).append(": ").append(player.getBlockPos().subtract(origin[0]).toShortString()).append(' ')
                                 .append(progress).append(" [picks ").append(pickaxes(player)).append(", tables ").append(tables(context, origin[0])).append("]; ");
                     }
-                    context.assertTrue(tables(context, origin[0]) >= 1 && pickaxes(player) >= 2,
+                    check(context, tables(context, origin[0]) >= 1 && pickaxes(player) >= 2,
                             "A table placed (" + tables(context, origin[0]) + ") and Prepare's two pickaxes of its own make (" + pickaxes(player)
                                     + "): " + progress + "; trace " + trace);
                 })
                 .createAndAdd(() -> f.runtime.stop())
-                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> check(context, f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
 
@@ -179,10 +179,10 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
         StringBuilder trail = new StringBuilder();
         String[] last = {""};
         context.createTimedTaskRunner()
-                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> check(context, f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> check(context, f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     scene(context, f, origin, false);
                     var player = f.player();
@@ -191,18 +191,18 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
                     player.getInventory().setStack(2, ItemStack.EMPTY);
                     player.getInventory().setStack(4, ItemStack.EMPTY);
                 })
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
+                .createAndAdd(() -> check(context, f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On its slab"))
                 .createAndAdd(() -> {
                     var player = f.player();
-                    context.assertTrue(pickaxes(player) == 1, "One stone pickaxe to begin with");
-                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                    check(context, pickaxes(player) == 1, "One stone pickaxe to begin with");
+                    check(context, f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                     // STAGED: the trip's own gathering given up before it began, as #733's Bare has it.
                     f.runtime.campaignForTest(f.id).followUps().end(dev.kindred.core.guide.Objective.NETHER_TRIP, player,
                             "STAGED: the trip's gathering given up");
                 })
                 .createAndAdd(() -> {
                     var player = f.player();
-                    context.assertTrue(player != null, "Its body still there: " + trail);
+                    check(context, player != null, "Its body still there: " + trail);
                     context.getWorld().setTimeOfDay(1000);
                     ticks[0]++;
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
@@ -211,18 +211,30 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
                         trail.append(" @").append(ticks[0]).append(' ').append(progress).append(';');
                     }
                     if (crossed[0] < 0 && player.getServerWorld().getRegistryKey() == World.NETHER) crossed[0] = ticks[0];
-                    context.assertTrue(crossed[0] >= 0 || ticks[0] >= NativePrepareSpareGameTests.WATCH, "Watching for the crossing: " + ticks[0]);
+                    check(context, crossed[0] >= 0 || ticks[0] >= NativePrepareSpareGameTests.WATCH, "Watching for the crossing: " + ticks[0]);
                 })
                 .createAndAdd(() -> f.runtime.stop())
                 .createAndAdd(() -> {
                     String done = "crossed at " + crossed[0] + "; given up " + givenUp.size() + "; its steps:" + trail;
-                    context.assertTrue(crossed[0] >= 0, "Through to the Nether within " + NativePrepareSpareGameTests.WATCH + " ticks: "
-                            + GameTestMessages.cap(done));
-                    context.assertTrue(!givenUp.isEmpty(), "Its spare given up first: " + GameTestMessages.cap(done));
+                    check(context, crossed[0] >= 0, "Through to the Nether within " + NativePrepareSpareGameTests.WATCH + " ticks: "
+                            + done);
+                    check(context, !givenUp.isEmpty(), "Its spare given up first: " + done);
                 })
-                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> check(context, f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
+
+    /**
+     * An assertion whose message is held under {@value #MESSAGE_MAX} characters: GameTestMessages' cap and then shorter, as
+     * vanilla's header on top of a capped message still went past the chunk save's 1,024 (the lead, 2026-12-22).
+     */
+    private static void check(TestContext context, boolean ok, String message) {
+        if (ok) return;
+        String capped = GameTestMessages.cap(message);
+        context.assertTrue(false, capped.length() <= MESSAGE_MAX ? capped : capped.substring(0, MESSAGE_MAX - 12) + " ... (cut)");
+    }
+
+    private static final int MESSAGE_MAX = 700;
 
     /** Pickaxes that mine stone, as the trip counts them ({@code PortalRunCampaign}'s snapshot: tier 2 and up). */
     static int pickaxes(ServerPlayerEntity player) {
