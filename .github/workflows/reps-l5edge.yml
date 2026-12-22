@@ -1,0 +1,73 @@
+# Throwaway (REFACTOR, F-25c6l5): NativeEdgeFightGameTests x20 on main f2d3b4429469b6a7903a74eea19c9391e608069e and x20 on the branch f2766e4e45348869783a055ae9d981a7f5d8d5a2.
+# Runs on a push to this branch only; never merged. A branch job fails when the edge test fails in any of its runs.
+name: l5 edge
+on:
+  push:
+    branches: [claude/f25c6l5-reps-1222]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: main-1, side: main, ref: f2d3b4429469b6a7903a74eea19c9391e608069e}
+          - {name: main-2, side: main, ref: f2d3b4429469b6a7903a74eea19c9391e608069e}
+          - {name: main-3, side: main, ref: f2d3b4429469b6a7903a74eea19c9391e608069e}
+          - {name: main-4, side: main, ref: f2d3b4429469b6a7903a74eea19c9391e608069e}
+          - {name: branch-1, side: branch, ref: f2766e4e45348869783a055ae9d981a7f5d8d5a2}
+          - {name: branch-2, side: branch, ref: f2766e4e45348869783a055ae9d981a7f5d8d5a2}
+          - {name: branch-3, side: branch, ref: f2766e4e45348869783a055ae9d981a7f5d8d5a2}
+          - {name: branch-4, side: branch, ref: f2766e4e45348869783a055ae9d981a7f5d8d5a2}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Five runs of the class alone
+        run: |
+          git log -1 --format='%H %s'
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeEdgeFightGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out; : > out/fails
+          for i in $(seq 1 5); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            python3 - out/run-$i.xml "${{ matrix.name }} run $i" <<'PY' | tee -a out/summary.txt
+          import os, sys, xml.etree.ElementTree as ET
+          p, tag = sys.argv[1], sys.argv[2]
+          if not os.path.exists(p): print(tag, 'edge: no xml'); open('out/fails','a').write('x\n'); sys.exit()
+          for tc in ET.parse(p).iter('testcase'):
+              if 'ahoglinwithlavaattheplayersback' in tc.get('name','').lower():
+                  f = tc.find('failure') if tc.find('failure') is not None else tc.find('error')
+                  print(tag, 'edge:', 'pass' if f is None else 'FAIL ' + ' '.join((f.get('message') or '').split())[:300])
+                  if f is not None: open('out/fails','a').write('f\n')
+                  break
+          else:
+              print(tag, 'edge: absent'); open('out/fails','a').write('a\n')
+          PY
+            grep -a 'Edgewise \(hazard spell at\|died\)\|F-25c6l5:' out/run-$i.log | head -3 | tee -a out/summary.txt || true
+            gzip -f out/run-$i.log
+          done
+          echo "${{ matrix.name }}: edge failures $(wc -l < out/fails) of 5" | tee -a out/summary.txt
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: The branch's bar (no edge failure)
+        if: matrix.side == 'branch'
+        run: test "$(wc -l < out/fails)" -eq 0
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: l5edge-${{ matrix.name }}
+          path: out/
+          retention-days: 7
