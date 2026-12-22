@@ -265,3 +265,14 @@ Written before the runs. B is on F-25c6k10 at `95419f21` (#834), whose own Java 
 | F-25c6k10's death and fight cases, and the changed guard (c) | not run here | pass 20/20 each |
 
 The related classes ×3: 188 of 188 pass. If the game is not there, the look costs about 22 s here: 109 blocks on a flat walled strip, only one heading long enough to count. On open ground it can take its full 2 minutes.
+
+### C's rotten flesh: the fixture and its bars (written before its counted runs)
+
+C's fishing is as on main and its second look is held by `FoodStockTest`'s times; the flesh rule had no fixture. Two cases in `NativeFoodStockGameTests`, STAGED: a full pack whose only surplus is 10 rotten flesh.
+
+| Case | It passes if its fewest over 300 ticks is | Main ×10 | Branch ×20 |
+|---|---|---|---|
+| Flesh: nothing else to eat | exactly 4: it drops some and keeps some | fails at least 7 | passes at least 19 |
+| Fleshfed, a guard: 16 raw beef held | none: it makes room as before | passes at least 9 | passes at least 19 |
+
+One local trial each, not counted: the branch passes both; with the rule switched off, Flesh fails (none left) and Fleshfed passes.
