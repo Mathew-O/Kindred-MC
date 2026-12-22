@@ -35,11 +35,15 @@ import java.util.Set;
  *
  * And Interrupted: Lavafall's walk cut off as a fight cuts one off, once by its take-off, and asked again.
  *
+ * The lead's two, from reading the code: Standing, at rest 0.2 behind the middle of the block it jumps from, a dry hole one long and
+ * a block one wide with lava past it; Lowroof, the same from the middle, with a ceiling three above the floor.
+ *
  * Criteria, fixed before any counted run, over {@value #WATCH} ticks from the walk's start; none may touch lava:
  * <ul>
  * <li>Lavafall: through the gap (z -84 or beyond). Lavarim: the walk ends of itself. Each kept if main fails at least 7 of 10;
  * the change at least 19 of 20.</li>
  * <li>Interrupted: as Lavafall; the change at least 19 of 20 (its main fails as Lavafall's does).</li>
+ * <li>Standing, Lowroof: at the far side (a fall into the hole ends there). The change at least 19 of 20; main's count reported.</li>
  * <li>Detour: at the far side. Nojump: the walk ends of itself, there or given up. The change at least 19 of 20 on each; main's
  * count reported.</li>
  * <li>Lavalane, Plainlane: at the far end; main at least 9 of 10, the change at least 19 of 20, and no run of the change longer
@@ -115,6 +119,25 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
         return x == 3 || x == 4 ? z == 7 ? HOLE : z == 6 || z == 8 ? WALL : 0 : 0;
     }
 
+    /** The same with a hole one long, and stone for the block: a jump a run makes. */
+    private static int near(int x, int z) {
+        if (x >= 0 && x <= 2 && z >= 6 && z <= 8 || x == 4 && z >= 7 && z <= 9 || x >= 3 && x <= 5 && z >= 10 && z <= 12) return WAY;
+        return x == 3 ? z == 7 ? HOLE : z == 6 || z == 8 ? WALL : 0 : 0;
+    }
+
+    @GameTest(templateName = FixtureGround.WIDE, batchId = "lavaSideStanding", tickLimit = WATCH + 900)
+    public void fromAStandstillBehindTheMiddleOfItsBlockItLandsItsJump(TestContext context) { near(context, "Standing", false); }
+
+    @GameTest(templateName = FixtureGround.WIDE, batchId = "lavaSideLowroof", tickLimit = WATCH + 900)
+    public void underACeilingThreeUpItLandsItsJump(TestContext context) { near(context, "Lowroof", true); }
+
+    private static void near(TestContext context, String name, boolean roof) {
+        pool(context, true, NativeLavaSideWalkGameTests::near);
+        if (roof) for (int x = 0; x <= 5; x++) for (int z = 6; z <= 9; z++) context.setBlockState(X + x, Y + 4, Z + z, Blocks.STONE);
+        BlockPos to = new BlockPos(X + 4, Y + 1, Z + 11);
+        run(context, name, new BlockPos(X + 2, Y + 1, Z + 7), to, "0.6", false, walked -> Vec3d.ofBottomCenter(context.getAbsolutePos(to)).distanceTo(walked.at) < 1.5);
+    }
+
     private interface Way { int at(int x, int z); }
 
     /** A pool walled round, 32 by 20, of lava or three deep and dry, and {@code way} in it, level with its surface. */
@@ -149,7 +172,9 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     context.getWorld().setTimeOfDay(1000);
-                    player.refreshPositionAndAngles(from.getX() + 0.5, from.getY(), from.getZ() + 0.5, 90, 0);
+                    // Standing: at rest 0.2 behind the middle of the block it is to jump from, facing the jump.
+                    boolean near = name.equals("Standing") || name.equals("Lowroof");
+                    player.refreshPositionAndAngles(from.getX() + (name.equals("Standing") ? 0.3 : 0.5), from.getY(), from.getZ() + 0.5, near ? -90 : 90, 0);
                     player.setVelocity(Vec3d.ZERO);
                     player.getInventory().clear();
                     player.getInventory().setStack(0, new ItemStack(Items.STONE_PICKAXE));
