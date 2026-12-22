@@ -727,3 +727,54 @@ The 10 others were cleared by the gate itself.
 **Reading:** the death bar does not pass as is. One over-cap death (creeper, run 1) had a marker from its body 98 ticks
 before it. This goes to the lead. The proposal is the same check as for the spider: the scene alone, ×10 a side, against
 main.
+
+### Why its dig was refused: the replay's gap under the scene, not a plan of the player's floor (the lead's question)
+
+The lead asked whether the plan can include the cell under the player's feet (a defect), or whether the player moved onto the
+cell after the plan was made. **Neither, as asked.** Digging down by hand in its own column always breaks the cell it
+stands on: that is how a pit goes down. The task asks for it with the `underfoot` leave (`PortalRunCampaign`, the pit's
+`native_break` with `"underfoot", "true"`). The break action's guard (`RoamingEdits.breakDenial`) allows that only when
+the cell below it is a landing: a full solid top, with no lava beside it. Otherwise it refuses with "Would remove the block
+the player stands on". Its plan is by sight (the lead's ruling): `pitWanted` checks only the block it stands on, and the
+cells under that are checked as each is laid open. The landing it cannot see is left to the guard.
+
+**Its lines (run 1), in order.** It did not move between the plan and the refusal:
+
+    F-25c4di1h: R65fc281_1 woken with nothing in the open, a mob coming: holes up in its own column at 929486, -58, 3631517 (tick 92342)
+    R65fc281_1 goal at 929486 -58 3631517: Wood: outmatched - Hole up: dig down at 929486, -59, 3631517
+    R65fc281_1 native_break refused: Would remove the block the player stands on [Hole up: dig down at 929486, -59, 3631517]
+    F-25c4di1h: R65fc281_1 gives up its pit at 929486, -58, 3631517: its dig refused (Would remove the block the player stands on), after 2 ticks (tick 92344)
+    R65fc281_1 died at 929486, -58, 3631517: R65fc281_1 was blown up by Creeper (tick 92442, …)
+
+**What was under it.** The scene's test position, its structure block, is at (929454, −60, 3631517). The structure's corner
+is one above, at y −59 (ReplayGameTests: "the structure's corner is (0, 1, 0)"). The player was made at (929470.5, −51,
+3631533.5), which is "at" (16.3, 8, 16.3), so the corner is (929454, −59, 3631517). The pit's cell (929486, −59, 3631517)
+is the structure's own corner cell (32, 0, 0), grass_block in `factions-110-d5057a4-110-sol-115671.snbt.gz`. Run 1's
+saved world (artifact corpus-world-1, region r.1815.7092, read block by block) holds, under the scene:
+
+| Cell | Block |
+|---|---|
+| (929486, −58, 3631517), its feet | air |
+| (929486, −59, 3631517), the cell dug | grass_block |
+| (929486, −60, 3631517), the landing | **air** |
+| (929486, −61, 3631517) | stone |
+| (929460, −60, 3631530), (929440, −60, 3631510), (929470, −60, 3631540), (929487, −60, 3631517), (929486, −60, 3631516) | air |
+| (929454, −60, 3631517) | structure_block |
+
+Every scene in the replay sits on a one-block gap of air at y −60, under its lowest captured layer. The recorded world
+below that layer was not captured. A pit begun on the lowest layer is therefore refused by the guard at its first dig, in
+any replay, whatever the world held. The guard did its job: the pit was given up after 2 ticks, and from then it did as
+main does. **No change is made.** Leaving the floor cell out of the plan would mean no pit at all, and checking the landing
+before it is laid open would be hidden-world knowledge. So the targeted check runs on `4e50356b`.
+
+### The targeted check on factions-110-d5057a4-110-sol-115671 (the lead's ruling, 2026-12-22; committed before any run)
+
+- **The scene alone, ×10 a side,** fresh, alternating the branch at `4e50356b` with main at `e15023a3` (the main that
+  `4e50356b` merges). Counts from `tools/corpus/death_count.py`.
+- **Bar:**
+  - creeper deaths not worse, one-sided Fisher p < 0.10;
+  - scene failures not worse, one-sided Fisher p < 0.10.
+- **Also recorded:** where the change acted in each branch run (its lines and their ticks), and every death within 200 ticks
+  of a marker.
+- **On a pass,** the run 1 creeper death is read as cleared by measurement, and the row goes back to the lead for its close.
+  **On a fail,** F-25c4di1h goes back to the lead.
