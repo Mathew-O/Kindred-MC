@@ -29,7 +29,7 @@ import net.minecraft.util.math.Vec3d;
  */
 public final class NativeWayBackGameTests implements FabricGameTest {
     /** From where it stands to daylight, from the lowest corner of its box. */
-    private static final String DEEP = ""
+    static final String DEEP = ""
             + "3,17,32 4,16,32 4,15,31 5,14,31 5,13,30 5,12,29 5,11,28 6,10,28 6,9,27 6,8,26 5,7,26 5,7,25 4,6,25 3,5,25 3,4,24 2,3,24 1,2,24 0,1,24 0,0,25 0,0,26 "
             + "0,0,27 0,0,28 0,0,29 0,0,30 0,0,31 0,0,32 0,0,33 0,0,34 0,0,35 0,0,36 0,0,37 0,0,38 0,0,39 0,0,40 0,0,41 0,0,42 0,0,43 1,0,43 2,0,43 3,0,43 3,0,42 "
             + "3,0,41 3,0,40 3,0,39 3,0,38 3,0,37 3,0,36 3,0,35 3,0,34 3,0,33 3,0,32 3,0,31 3,0,30 3,0,29 3,0,28 3,0,27 3,0,26 3,0,25 3,0,24 3,0,23 4,0,23 5,0,23 "
@@ -88,9 +88,9 @@ public final class NativeWayBackGameTests implements FabricGameTest {
         run(context, "Shutaway", DEEP, 1_800, Kind.SHUT);
     }
 
-    private enum Kind { OPEN, FILLED, LAKE, PICKAXES, SHUT }
+    enum Kind { OPEN, FILLED, LAKE, PICKAXES, SHUT }
 
-    private static List<BlockPos> cells(String way, BlockPos low) {
+    static List<BlockPos> cells(String way, BlockPos low) {
         var cells = new ArrayList<BlockPos>();
         for (String cell : way.split(" ")) {
             String[] at = cell.split(",");
@@ -184,7 +184,7 @@ public final class NativeWayBackGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
-    private static void ground(TestContext context, List<BlockPos> way, Kind kind) {
+    static void ground(TestContext context, List<BlockPos> way, Kind kind) {
         var world = context.getWorld();
         BlockPos start = way.getFirst(), daylight = way.getLast();
         BlockPos low = start, high = start;

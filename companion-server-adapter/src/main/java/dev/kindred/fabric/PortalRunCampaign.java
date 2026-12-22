@@ -3616,6 +3616,15 @@ final class PortalRunCampaign {
                 && underground(player) ? PortalRunPlanner.withoutWood(snapshot, facts) : Optional.empty();
         if (meanwhile.isPresent()) steps.set(steps.size() - 1, meanwhile.get());
         if (night && steps.getLast().action() == PortalRunPlanner.Action.GATHER_LOGS) {
+            // Deep in the rock the night is no reason to stop (F-25c6k16a): only the way up, never a walk to trees, and only
+            // to within a few blocks of the open sky it knows, where it seals itself in and waits as before.
+            climbingByNight = !tonightsShelter && deepBelowSky(player);
+            Optional<Task> up = climbingByNight ? wayUp(body, "Climb toward the surface for logs") : Optional.empty();
+            climbingByNight = false;
+            if (up.isPresent()) {
+                progress = stageLabel(stage) + ": " + steps.getLast().why() + " - " + up.get().label();
+                return up;
+            }
             // Waiting out the night: close the way in first, so nothing walks or shoots down the staircase.
             Optional<Task> seal = underground(player) && player.isOnGround() ? seal(body) : Optional.empty();
             if (seal.isPresent()) {
@@ -7075,6 +7084,24 @@ final class PortalRunCampaign {
         return null;
     }
 
+    /** How far below the last open sky it knows a player that climbs by night stops and waits for day (F-25c6k16a). */
+    static final int NIGHT_NEAR_SKY = 8;
+    /** Set while its way up is asked for by night: no leg of it goes nearer the open sky than that (F-25c6k16a). */
+    private boolean climbingByNight;
+
+    /**
+     * Below ground, more than {@value #NIGHT_NEAR_SKY} blocks under the last open sky it knows: where its own way in came
+     * down, or the top of its own column when it sees it. Knowing none, no: never the height of ground it has not seen. In
+     * e40c12 five players without a pickaxe waited 50 of 188 minutes for daylight, from Y=-48 up (F-25c6k16a).
+     */
+    private boolean deepBelowSky(ServerPlayerEntity player) {
+        if (!underground(player)) return false;
+        var way = waysIn.get(player.getServerWorld().getRegistryKey());
+        if (way != null && !way.isEmpty()) return way.getFirst().y() - player.getBlockY() > NIGHT_NEAR_SKY;
+        DepthSeen seen = depthSeen(player);
+        return seen.known() && seen.depth() > NIGHT_NEAR_SKY;
+    }
+
     // ---- its own way back (F-25c6k16)
 
     /** What a leg of its own way back is called. */
@@ -7212,8 +7239,12 @@ final class PortalRunCampaign {
             }
         }
         // A cell just ahead filled in, or its headroom: opened, as far as it reaches.
-        for (int i = at; i <= Math.min(at + 2, ownWayBack.size() - 1); i++) {
-            for (BlockPos open : new BlockPos[]{pos(ownWayBack.get(i)).up(), pos(ownWayBack.get(i))}) {
+        // From the cell it stands in, though the next is within reach and so already counted as where it is.
+        for (int i = at > 0 && ownWayBack.get(at - 1).equals(feet) ? at - 1 : at; i <= Math.min(at + 2, ownWayBack.size() - 1); i++) {
+            // The room over its head for the step up from it, too: its own night seal closed that (F-25c6k16a).
+            boolean stepUp = i + 1 < ownWayBack.size() && ownWayBack.get(i + 1).y() > ownWayBack.get(i).y();
+            for (BlockPos open : stepUp ? new BlockPos[]{pos(ownWayBack.get(i)).up(2), pos(ownWayBack.get(i)).up(), pos(ownWayBack.get(i))}
+                    : new BlockPos[]{pos(ownWayBack.get(i)).up(), pos(ownWayBack.get(i))}) {
                 if (passable(world, open) || wayClears >= 8) continue;
                 if (breakableNow(body, open)) return Optional.of(clearAt(open, label + ": open its way at " + open.toShortString() + OWN_WAY_BACK));
                 if (handClearable(body, open)) return Optional.of(clearAt(open, label + ": open its way at " + open.toShortString() + " by hand" + OWN_WAY_BACK));
@@ -7225,6 +7256,8 @@ final class PortalRunCampaign {
             int leg = wayTries == 0 ? WAY_LEG : 2;
             wayLegTo = Math.min(at + leg, ownWayBack.size() - 1);
             while (wayLegTo > at + 1 && ownWayBack.get(wayLegTo).squaredDistance(feet) > 20 * 20) wayLegTo--;
+            // By night no further than where it waits for day: one leg went on to three under the open sky.
+            for (int i = at + 1; climbingByNight && i <= wayLegTo; i++) if (daylight.y() - ownWayBack.get(i).y() <= NIGHT_NEAR_SKY) wayLegTo = i;
         }
         wayOfferedAt = lastTick;
         return Optional.of(go(pos(ownWayBack.get(wayLegTo)), 0.8, true, label + OWN_WAY_BACK));
@@ -7322,7 +7355,7 @@ final class PortalRunCampaign {
      */
     private Optional<Task> retrace(NativePlayerBody body, String label) {
         who = body.entity().getName().getString(); // For the line at the walk back's end (F-25c4at2).
-        if (retraceBarred) return Optional.empty();
+        if (retraceBarred || climbingByNight) return Optional.empty(); // By night its legs, up to a score of blocks, could end in the open.
         var world = body.entity().getServerWorld();
         // A walk back that cannot start completes at once without moving; asked for again it only loops (the
         // staircase fixture, its foot open, stood in a pit for three minutes). Another way out gets half a minute.
