@@ -489,6 +489,7 @@ final class StrongholdLeg {
         provisions = followUps.assess(player, p, java.util.EnumSet.of(Objective.END_FIGHT, Objective.SURVIVAL), java.util.Set.of(Objective.END_FIGHT),
                 s.swordTier(), false);
         stage = StrongholdRunPlanner.Stage.PROVISION;
+        onwardStage();
         if (!provisions.due(Objective.END_FIGHT)) {
             endFight.restocked();
             return Optional.empty();
@@ -524,6 +525,7 @@ final class StrongholdLeg {
         if (campaign.dragonFight() && (s.dimension() == StrongholdRunSnapshot.Dimension.END || s.portalRoomSeen())) {
             leaveDescent(player.getBlockPos(), "the End fight's steps");
             stage = StrongholdRunPlanner.Stage.DONE;
+            onwardStage();
             Optional<PortalRunCampaign.Task> fight = endFight.next(body, p, policy);
             progress = endFight.progress();
             if (endFight.dragonKilled() && !killRemembered) {
@@ -537,6 +539,7 @@ final class StrongholdLeg {
         if (nether(player)) followUps.reopen(Objective.NETHER_TRIP);
         provisions = followUps.assess(player, p, ahead(s), atGate(s), s.swordTier(), false);
         stage = StrongholdRunPlanner.stage(s, provisions);
+        onwardStage();
         // Which of the gate's terms holds Prepare, for its lines (F-25c6k3j1): the step list cannot show it, cut short when starving.
         prepareGate = stage == StrongholdRunPlanner.Stage.PREPARE ? StrongholdRunPlanner.gate(s, provisions) : null;
         if (s.pickaxes() >= 2 || provisions.spareGivenUp() || !overworld(player)) spareGatherFloor = null;
@@ -566,8 +569,7 @@ final class StrongholdLeg {
         // gold walk refused, and two piglins took it from 20 to 3 health in 5 s: slain by a piglin, no rod.
         net.minecraft.entity.mob.PiglinEntity piglin = nether(player) ? piglinSeenNoGold(player) : null;
         for (var step : steps) {
-            if (piglin != null && (step.action() == StrongholdRunPlanner.Action.FIND_FORTRESS || step.action() == StrongholdRunPlanner.Action.SEEK_BLAZE
-                    || step.action() == StrongholdRunPlanner.Action.FIGHT_BLAZE)) {
+            if (piglin != null && ONWARD.contains(step.action())) {
                 refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): a piglin seen, no gold worn");
                 long now = player.getServerWorld().getTime();
                 if (now - piglinHeldSaid >= 20) {
@@ -593,6 +595,9 @@ final class StrongholdLeg {
             if (task.isPresent()) {
                 progress = "End: " + label(stage) + ": " + step.why() + " - " + task.get().label();
                 if (gate != null) followUps.idle(gate, player, true);
+                // The task given for a step on toward the fortress or its blazes, by its step, not its words (F-25c6p1): the
+                // one the hold stops once a piglin is seen with no gold worn. Any other task given in its place clears it.
+                givenOnward = ONWARD.contains(step.action()) ? task.get() : null;
                 return task;
             }
         }
@@ -607,6 +612,59 @@ final class StrongholdLeg {
         return Optional.empty();
     }
 
+    /** The steps on toward the fortress or its blazes that a piglin seen with no gold worn holds (F-25c6p) and stops (F-25c6p1). */
+    static final java.util.Set<StrongholdRunPlanner.Action> ONWARD = java.util.EnumSet.of(StrongholdRunPlanner.Action.FIND_FORTRESS,
+            StrongholdRunPlanner.Action.SEEK_BLAZE, StrongholdRunPlanner.Action.FIGHT_BLAZE);
+
+    /**
+     * The task last given for one of the {@link #ONWARD} steps, this very object, until another is given in its place
+     * (F-25c6p1). The plan is asked again while a task runs, and each asking gives a new object: only the one dispatched is
+     * kept running, in {@link #runningOnward}.
+     */
+    private PortalRunCampaign.Task givenOnward;
+    /** The onward task dispatched and running now, that very object (F-25c6p1); null once it ends or the stage changes. */
+    private PortalRunCampaign.Task runningOnward;
+    /** The stage the two were given in: a new stage clears them. */
+    private StrongholdRunPlanner.Stage onwardStage;
+
+    /** A new stage: no onward task carries over into it (F-25c6p1). */
+    private void onwardStage() {
+        if (stage != onwardStage) {
+            onwardStage = stage;
+            givenOnward = null;
+            runningOnward = null;
+        }
+    }
+
+    /** The campaign dispatched {@code task}: running onward if it is the very task last given for an onward step (F-25c6p1). */
+    void taskStarted(PortalRunCampaign.Task task) {
+        runningOnward = task != null && task == givenOnward ? task : null;
+    }
+
+    /** {@code task} ended, finished, cancelled or stopped: no longer running onward (F-25c6p1). */
+    void taskEnded(PortalRunCampaign.Task task) {
+        if (task != null && task == runningOnward) runningOnward = null;
+    }
+
+    /** For the unit test: what is kept, {given, running} (F-25c6p1). */
+    PortalRunCampaign.Task[] onwardKeptForTest() { return new PortalRunCampaign.Task[] {givenOnward, runningOnward}; }
+
+    /** For the unit test: as a plan pass gives {@code task}, for an onward step or not (F-25c6p1). */
+    void givenForTest(PortalRunCampaign.Task task, boolean onwardStep) { givenOnward = onwardStep ? task : null; }
+
+    /**
+     * Whether {@code running} is the onward task running now, that very task (F-25c6p1): by the step it was given for, never
+     * by its words. A retreat, a way home, cover, eating or a fight back is never such a task, so it is never this.
+     */
+    boolean onwardRunning(PortalRunCampaign.Task running) {
+        return stopsOnward(running, runningOnward, true);
+    }
+
+    /** {@link #onwardRunning}'s rule, with whether a piglin is seen and no gold worn: stopped only when both hold. */
+    static boolean stopsOnward(PortalRunCampaign.Task running, PortalRunCampaign.Task runningOnward, boolean piglinSeenNoGold) {
+        return piglinSeenNoGold && running != null && running == runningOnward;
+    }
+
     /** When its line for a step held for a piglin it sees was last said: at most once a second (F-25c6p). */
     private long piglinHeldSaid = Long.MIN_VALUE / 2;
 
@@ -615,14 +673,49 @@ final class StrongholdLeg {
      * at, with no gold worn (F-25c6p); null for none. Not a brute, which gold does not calm.
      */
     static net.minecraft.entity.mob.PiglinEntity piglinSeenNoGold(ServerPlayerEntity player) {
-        for (var slot : List.of(net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.entity.EquipmentSlot.CHEST,
-                net.minecraft.entity.EquipmentSlot.LEGS, net.minecraft.entity.EquipmentSlot.FEET)) {
-            if (FollowUps.golden(player.getEquippedStack(slot))) return null;
-        }
+        if (wearsGold(player)) return null;
         return player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.PiglinEntity.class, player.getBoundingBox().expand(32, 16, 32),
                 piglin -> piglin.isAlive() && !piglin.isBaby() && player.canSee(piglin)
-                        && piglin.squaredDistanceTo(player) <= Math.pow(piglin.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_FOLLOW_RANGE), 2))
+                        && piglin.squaredDistanceTo(player) <= Math.pow(followRange(piglin), 2))
                 .stream().min(java.util.Comparator.comparingDouble(piglin -> piglin.squaredDistanceTo(player))).orElse(null);
+    }
+
+    /** Whether any piece it wears is golden (F-25c6p): piglins let such a player be. */
+    static boolean wearsGold(ServerPlayerEntity player) {
+        for (var slot : List.of(net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.entity.EquipmentSlot.CHEST,
+                net.minecraft.entity.EquipmentSlot.LEGS, net.minecraft.entity.EquipmentSlot.FEET)) {
+            if (FollowUps.golden(player.getEquippedStack(slot))) return true;
+        }
+        return false;
+    }
+
+    /** The distance a piglin notices a player at: its follow range. */
+    static double followRange(net.minecraft.entity.mob.PiglinEntity piglin) {
+        return piglin.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_FOLLOW_RANGE);
+    }
+
+    /**
+     * The adult piglins it perceives (F-25c6p1): seen from its own eyes ({@code canSee}), as {@link #piglinSeenNoGold} sees
+     * them, as {x, y, z, follow range}; none while it wears gold. Only what it sees: never a piglin read near a landing it
+     * has not looked at.
+     */
+    static List<double[]> piglinsPerceivedNoGold(ServerPlayerEntity player) {
+        if (wearsGold(player)) return List.of();
+        return player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.PiglinEntity.class, player.getBoundingBox().expand(32, 16, 32),
+                piglin -> piglin.isAlive() && !piglin.isBaby() && player.canSee(piglin))
+                .stream().map(piglin -> new double[] {piglin.getX(), piglin.getY(), piglin.getZ(), followRange(piglin)}).toList();
+    }
+
+    /**
+     * Whether a landing at {@code landing} (a cell's bottom centre) is within the follow range of a piglin it perceives
+     * ({@code piglins}, from {@link #piglinsPerceivedNoGold}: none while gold is worn, and then today's rule stands).
+     */
+    static boolean landingByPiglin(double[] landing, List<double[]> piglins) {
+        for (double[] p : piglins) {
+            double dx = p[0] - landing[0], dy = p[1] - landing[1], dz = p[2] - landing[2];
+            if (dx * dx + dy * dy + dz * dz <= p[3] * p[3]) return true;
+        }
+        return false;
     }
 
     /** F-25c4do: the trip's steps that gave nothing at its last plan, for the once-a-spell "waiting" line. */
