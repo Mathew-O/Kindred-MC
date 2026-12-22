@@ -1,0 +1,32 @@
+# E-07e2 — the staged airborne-hoglin case (criteria first)
+
+Date: 2026-12-22
+Agent / branch: Claude (CI GREEN), `claude/ci-green-1222-edgeair`, at the lead's word. A fixture for NETHER LAVA's fix,
+which closes E-07e2.
+Build: main `e15023a3`
+Status: criteria committed before the fixture. The fixture and main's ×10 come next.
+
+## What it stages
+
+This is E-07e2's scene: `NativeEdgeFightGameTests.aHoglinWithLavaAtThePlayersBackNeverThrowsItIn`.
+- A 3-wide lava trench is behind the player, half a block from its edge.
+- The player has a stone sword and full iron armour. A hoglin is in reach in front of it, and the fight is requested.
+- Unlike the original, the scene is laid inside the test's own 8 by 8 plot, so its lava never outlives the test:
+  - trench x 0..2;
+  - player at x 3.5, z 3.5, facing east;
+  - hoglin at x 5.3.
+
+A test-only trace logs one line a tick, from the fight request to its end: on the ground or not, x and z from the
+origin, velocity, hurt time, fall distance, and distance to the trench edge (x 3).
+
+## Criteria (fixed before any run)
+
+- **Pass:** the player is never in lava, and it is alive at the end. The end is the hoglin dead, or the tick limit (900)
+  reached with both alive.
+- **Fail:** the player is in lava at any tick, or dead.
+- **Main:** run ×10 alone (`NativeEdgeFightAirborneGameTests` only, two CPU hogs on four cores, as before). For the
+  bar, main must fail it at least 7 of 10. If it fails fewer, the count is reported as it is: a lower-rate fixture may
+  serve as a guard, but not as the bar (the lead's word).
+- **Reported for each failure:** from the trace, whether it was on the ground or airborne at the blow that carried it,
+  its distance to the edge then, the distance carried, and the ticks from that blow to its first tick in lava.
+- **Unchanged:** the original test.
