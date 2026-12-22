@@ -110,15 +110,15 @@ final class PiglinSight {
         BlockPos spot = BlockPos.ofFloored(s.x(), s.y() + 0.2, s.z());
         Vec3d eyes = player.getEyePos();
         return PiglinSightMemory.patchSeenEmpty(spot.getX(), spot.getY(), spot.getZ(), new PiglinSightMemory.Patch() {
-            @Override public boolean room(int x, int y, int z) {
+            @Override public PiglinSightMemory.Sight sight(int x, int y, int z) {
                 BlockPos cell = new BlockPos(x, y, z);
-                return world.getBlockState(cell).getCollisionShape(world, cell).isEmpty();
-            }
-            @Override public boolean inSight(int x, int y, int z) {
-                Vec3d middle = Vec3d.ofCenter(new BlockPos(x, y, z));
-                if (eyes.squaredDistanceTo(middle) > LOOK * LOOK) return false;
-                return world.raycast(new RaycastContext(eyes, middle, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE,
-                        player)).getType() == HitResult.Type.MISS;
+                Vec3d middle = Vec3d.ofCenter(cell);
+                if (eyes.squaredDistanceTo(middle) > LOOK * LOOK) return PiglinSightMemory.Sight.UNSEEN;
+                var hit = world.raycast(new RaycastContext(eyes, middle, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player));
+                if (hit.getType() == HitResult.Type.MISS) return PiglinSightMemory.Sight.OPEN;
+                // Its own face is the first thing the line meets: a solid cell, seen.
+                return hit instanceof net.minecraft.util.hit.BlockHitResult block && block.getBlockPos().equals(cell)
+                        ? PiglinSightMemory.Sight.SOLID : PiglinSightMemory.Sight.UNSEEN;
             }
             @Override public boolean piglinAt(int x, int y, int z) {
                 for (var piglin : visible) {

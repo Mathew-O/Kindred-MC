@@ -23,8 +23,10 @@ final class PiglinSightMemoryTest {
      */
     private static PiglinSightMemory.Patch underRim(int piglinX) {
         return new PiglinSightMemory.Patch() {
-            @Override public boolean room(int x, int y, int z) { return x >= 1; }
-            @Override public boolean inSight(int x, int y, int z) { return x >= 2; }
+            @Override public PiglinSightMemory.Sight sight(int x, int y, int z) {
+                if (x <= 0) return PiglinSightMemory.Sight.SOLID; // The ledge's own blocks, their faces in sight.
+                return x >= 2 ? PiglinSightMemory.Sight.OPEN : PiglinSightMemory.Sight.UNSEEN;
+            }
             @Override public boolean piglinAt(int x, int y, int z) { return x == piglinX; }
         };
     }
@@ -63,8 +65,31 @@ final class PiglinSightMemoryTest {
         assertTrue(PiglinSightMemory.patchSeenEmpty(3, 0, 0, underRim(1)));
         // A piglin seen in the patch: not empty.
         assertFalse(PiglinSightMemory.patchSeenEmpty(3, 0, 0, underRim(4)));
-        // Blocks with no room for a piglin count as seen: the ledge's own blocks at x 0 and below.
         assertTrue(PiglinSightMemory.patchSeenEmpty(3, 0, 0, underRim(-9)));
+    }
+
+    /** A solid cell out of sight is not seen: the piglin stays remembered (no block it never saw decides it). */
+    @Test
+    void aSolidCellOutOfSightKeepsThePiglinRemembered() {
+        var patch = new PiglinSightMemory.Patch() {
+            @Override public PiglinSightMemory.Sight sight(int x, int y, int z) {
+                return x == 1 && z == 1 ? PiglinSightMemory.Sight.UNSEEN : PiglinSightMemory.Sight.OPEN; // A block round a corner.
+            }
+            @Override public boolean piglinAt(int x, int y, int z) { return false; }
+        };
+        assertFalse(PiglinSightMemory.patchSeenEmpty(0, 0, 0, patch));
+    }
+
+    /** A solid cell whose face is in sight counts as seen: no piglin stands in it. */
+    @Test
+    void aSolidCellWhoseFaceIsInSightCountsAsSeen() {
+        var patch = new PiglinSightMemory.Patch() {
+            @Override public PiglinSightMemory.Sight sight(int x, int y, int z) {
+                return x == 1 && z == 1 ? PiglinSightMemory.Sight.SOLID : PiglinSightMemory.Sight.OPEN;
+            }
+            @Override public boolean piglinAt(int x, int y, int z) { return x == 1 && z == 1; } // Only a block: no piglin can be there.
+        };
+        assertTrue(PiglinSightMemory.patchSeenEmpty(0, 0, 0, patch));
     }
 
     @Test

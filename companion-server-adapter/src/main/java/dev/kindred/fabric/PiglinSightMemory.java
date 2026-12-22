@@ -76,24 +76,34 @@ final class PiglinSightMemory {
     void clear() { sightings.clear(); }
 
     /** The world about a remembered spot, as its eyes read it. */
+    /** What its eyes make of one cell, from the line to its middle alone (never a block it has not seen). */
+    enum Sight {
+        /** The line meets nothing: the cell is open, and seen. */
+        OPEN,
+        /** The first block the line meets is the cell itself: seen, and solid, so no piglin stands there. */
+        SOLID,
+        /** The line meets another block first: not seen. */
+        UNSEEN
+    }
+
+    /** The world about a remembered spot, as its eyes read it. */
     interface Patch {
-        /** Room for a piglin in the cell: no block fills it. */
-        boolean room(int x, int y, int z);
-        /** The cell's middle in sight from its eyes. */
-        boolean inSight(int x, int y, int z);
+        /** The cell as the line from its eyes to the cell's middle finds it. */
+        Sight sight(int x, int y, int z);
         /** A piglin it sees in the cell, or a block up or down. */
         boolean piglinAt(int x, int y, int z);
     }
 
     /**
-     * The spot at x, y, z and the eight cells around it at its height all seen empty: each with room for a piglin in
-     * sight with no piglin there; a cell with no room counts as seen. One out of sight (under a rim, round a corner) keeps
-     * the piglin remembered.
+     * The spot at x, y, z and the eight cells around it at its height all seen empty: each one seen, from the line to its
+     * middle alone, and no piglin it sees in an open one. A cell not seen (under a rim, round a corner, or a block it has
+     * never had in sight) keeps the piglin remembered, until the {@link #CAP} ends it.
      */
     static boolean patchSeenEmpty(int x, int y, int z, Patch patch) {
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
-            if (!patch.room(x + dx, y, z + dz)) continue;
-            if (!patch.inSight(x + dx, y, z + dz) || patch.piglinAt(x + dx, y, z + dz)) return false;
+            Sight sight = patch.sight(x + dx, y, z + dz);
+            if (sight == Sight.UNSEEN) return false;
+            if (sight == Sight.OPEN && patch.piglinAt(x + dx, y, z + dz)) return false;
         }
         return true;
     }
