@@ -11818,7 +11818,7 @@ final class PortalRunCampaign {
         if (pitTop != null) {
             int depth = pitTop.getY() - feet.getY();
             boolean inColumn = feet.getX() == pitTop.getX() && feet.getZ() == pitTop.getZ() && depth >= 0 && depth <= PIT_DEPTH;
-            boolean capped = inColumn && depth == PIT_DEPTH && !passable(world, feet.up(2));
+            boolean capped = inColumn && depth >= PIT_DEPTH - 1 && !passable(world, feet.up(2));
             if (!inColumn || !capped && lastTick - pitSince > PIT_LIMIT) {
                 KindredMod.LOGGER.info("F-25c4di1h: {} gives up its pit at {}: {}, after {} ticks (tick {})", player.getName().getString(), pitTop.toShortString(),
                         inColumn ? "too long" : "out of its column at " + feet.toShortString(), lastTick - pitSince, lastTick);
@@ -11848,6 +11848,21 @@ final class PortalRunCampaign {
         // Given way to the fight from there, it fought from the bottom of its open pit and was killed (2 of the first
         // counted 20).
         if (intruded || depth < 2 && onFootInReach(player) != null) return Optional.empty();
+        // Capped at the first depth it can be (the lead's bounded fix of its open edge): two down, its hitbox's top is below
+        // the cell over its head, and a mob there cannot strike it (a zombie held there struck 0 times in 200 ticks,
+        // NativePitReachGameTests); but a zombie that falls into the open pit lands on its floor overlapping the player and
+        // strikes (7 times in 200 ticks), so holding at the bottom is no shelter. Two down, with a face to set the cap against
+        // (the pit begun a step down its night's stair has one), it caps there rather than dig a third: a dig sooner.
+        if (depth == PIT_DEPTH - 1 && passable(world, feet.up(2)) && player.isOnGround() && player.getBoundingBox().maxY <= feet.up(2).getY()
+                && wayBlockSlot(player.getInventory()) >= 0) {
+            BlockPos early = feet.up(2);
+            Optional<Task> place = placeBlock(body, early, "Hole up: cap its pit at " + early.toShortString());
+            if (place.isPresent()) return place;
+        }
+        // Capped two down: it waits there until its hole-up ends, as three down.
+        if (depth == PIT_DEPTH - 1 && !passable(world, feet.up(2)) && pitCapped(player, feet.up(2))) {
+            return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Hole up: wait in its pit"));
+        }
         if (depth < PIT_DEPTH) {
             BlockPos below = feet.down();
             // Its last dig done and not yet dropped into it: no dig of a cell already open (in the gate one was dug twice and
@@ -11868,11 +11883,7 @@ final class PortalRunCampaign {
         BlockPos cap = feet.up(2);
         // Capped: it waits in its pit until its hole-up ends.
         if (!passable(world, cap)) {
-            if (!pitCapped) {
-                pitCapped = true;
-                KindredMod.LOGGER.info("F-25c4di1h: {} capped its pit at {}, {} ticks after it began (tick {})", player.getName().getString(),
-                        cap.toShortString(), lastTick - pitSince, lastTick);
-            }
+            pitCapped(player, cap);
             return Optional.of(new Task("native_wait", Map.of("seconds", "2"), "Hole up: wait in its pit"));
         }
         // Landed, its head clear of the cap's cell: capped while still dropping in, its own body was in the way ("obstructed").
@@ -11890,6 +11901,16 @@ final class PortalRunCampaign {
                     cap.toShortString(), blocked(cap), String.format(java.util.Locale.ROOT, "%.1f", eyeDistance(player, cap)));
         }
         return Optional.empty();
+    }
+
+    /** Its pit capped at {@code cap}: said once, with how long it took. True, for the caller's use as a condition. */
+    private boolean pitCapped(ServerPlayerEntity player, BlockPos cap) {
+        if (!pitCapped) {
+            pitCapped = true;
+            KindredMod.LOGGER.info("F-25c4di1h: {} capped its pit at {}, {} ticks after it began (tick {})", player.getName().getString(),
+                    cap.toShortString(), lastTick - pitSince, lastTick);
+        }
+        return true;
     }
 
     /** A dig of its pit in the open; its label's start. */
