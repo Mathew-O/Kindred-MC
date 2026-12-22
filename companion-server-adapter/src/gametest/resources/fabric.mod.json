@@ -251,6 +251,7 @@
       "dev.kindred.fabric.NativeArenaRestoreGameTests",
       "dev.kindred.fabric.NativeRanchGameTests",
       "dev.kindred.fabric.NativeEvalGameTests",
+      "dev.kindred.fabric.NativeEvalCapGameTests",
       "dev.kindred.fabric.ReplayGameTests",
       "dev.kindred.fabric.ReplayWakingGameTests",
       "dev.kindred.fabric.NativeSwimUpGameTests",
@@ -362,7 +363,10 @@
       "dev.kindred.fabric.NativeFailurePageGameTests",
       "dev.kindred.fabric.NativeUnexpectedTaskGameTests",
       "dev.kindred.fabric.NativeCoverStaleGameTests",
-      "dev.kindred.fabric.NativeSupportHazardGameTests"
+      "dev.kindred.fabric.NativeSupportHazardGameTests",
+      "dev.kindred.fabric.NativeAskedTwiceGameTests",
+      "dev.kindred.fabric.NativeOnceATickGameTests",
+      "dev.kindred.fabric.NativeFightForDropProgressGameTests"
     ]
   },
   "depends": {

@@ -769,7 +769,9 @@ final class PortalRunCampaign {
 
     /** Which goal this campaign serves: the portal alone, or on from it to the End portal. */
     void pursue(SurvivalGoal goal) {
+        SurvivalGoal was = this.goal;
         this.goal = goal == SurvivalGoal.STRONGHOLD || goal == SurvivalGoal.DRAGON ? goal : SurvivalGoal.NETHER_PORTAL;
+        if (this.goal != was) answers.bump(); // A new goal: a new decision due (F-25c6j8).
     }
 
     /** On past the portal toward the End: to its portal, or on to beat the dragon. */
@@ -905,6 +907,7 @@ final class PortalRunCampaign {
 
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
     void taskStarted(Task task, ServerPlayerEntity player) {
+        answers.bump(); // A task started: a new decision due (F-25c6j8).
         // A swim for the shore it sees, set out from here: the next for the same stand must set out nearer (F-25c4ec).
         if (task != null && TO_SEEN_SHORE_LABEL.equals(task.label()) && shoreOffered != null) {
             BlockPos at = player.getBlockPos();
@@ -931,6 +934,7 @@ final class PortalRunCampaign {
     private long coverStaleSaidAt = Long.MIN_VALUE;
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
+        answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
         bedTaskEnded(task, completed);
         // A swim back to the dry ground it last stood on that did not get there: that cell given up, and as before (M-06m3).
         if (task != null && !completed && BACK_TO_DRY_LABEL.equals(task.label())) dryMemory.swimFailed();
@@ -1580,6 +1584,33 @@ final class PortalRunCampaign {
         return given;
     }
 
+    /**
+     * The plan's answer for this tick (F-25c6j8): {@link #next} once per (tick, revision), the kept answer to any other
+     * ask in the same tick. The runtime evaluates a player's candidates more than once a tick, and each ask of
+     * {@code next} moved its state: a one-shot spent on a dropped call, a dig down given up on one refusal asked twice.
+     */
+    Optional<Task> decide(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
+        if (answers.kept(tick)) {
+            if (tick - askedAgainSaid >= 20) {
+                askedAgainSaid = tick;
+                KindredMod.LOGGER.info("F-25c6j8: {} asked again at tick {}, the answer kept", body.entity().getName().getString(), tick);
+            }
+            return answers.decide(tick, Optional::empty);
+        }
+        return answers.decide(tick, () -> next(body, policy, tick));
+    }
+
+    /** The last answer the plan gave, without planning (F-25c6j8): what inspection sees; none before the first. */
+    Optional<Task> peek() {
+        return answers.last().flatMap(answer -> answer);
+    }
+
+    /** The kept answers' revision, for the fixtures (F-25c6j8). */
+    long answerRevision() { return answers.revision(); }
+
+    private final OnceATick<Optional<Task>> answers = new OnceATick<>();
+    private long askedAgainSaid = Long.MIN_VALUE / 2;
+
     /** The task the plan last gave out: the walk a turn up for air or ashore cut short, say. */
     private Task lastGiven;
 
@@ -2001,6 +2032,7 @@ final class PortalRunCampaign {
      * (F-25c6k3). Called from {@link PlayerRuntime} and {@link #taskInterrupted}.
      */
     void elsewhere() {
+        answers.bump(); // A task of its own in the plan's place: a new decision due (F-25c6j8).
         leg.elsewhere();
     }
 
@@ -12491,6 +12523,7 @@ final class PortalRunCampaign {
      * unreachable target: try it again, but set it aside after three such refusals in a row.
      */
     void taskRefusedForNow(Task task, long tick) {
+        answers.bump(); // Refused for now: a new decision due (F-25c6j8).
         if (repeatFailures.merge(task, 1, Integer::sum) >= 3) {
             repeatFailures.remove(task);
             setAside.put(task, tick + 1200);
@@ -12499,6 +12532,7 @@ final class PortalRunCampaign {
 
     /** Work stopped for a fight is not a failed target; plan again without counting it. */
     void taskInterrupted(Task task) {
+        answers.bump(); // Interrupted: a new decision due (F-25c6j8).
         leg.elsewhere();
         progress = "Interrupted: " + (task == null ? "work" : task.label());
     }

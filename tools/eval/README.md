@@ -43,7 +43,14 @@ operator guide.
 | `players` | more AI players by name beside the starters, comma-separated (3 to 16 letters, digits or `_`; native players with no preset) | none |
 | `founders` | with `mode=factions`, how many of the players (the starters first, in order) are set to found a faction and invite, the others to wait to be asked | 0 |
 | `sleep` | `on`, `off` (E-70a's nights: home by dusk, the bed it carries, a bed as a standing want; `off` keeps the nights as they were before it, for a clean comparison) | `on` |
+| `cap` | 1 to 24: each player's daily activity cap in whole hours (E-40c12a), set once the players are in the world through the operator's own path (`PlayerRuntime.nativeSetCap`, the control panel's daily cap; the store's ordered writer). The eval's operator policy, set openly; not a change to the product's default | not set: the product's default, 2 h a UTC day |
 
+- **The daily activity cap (E-40c12a).** A player's charged activity is capped each UTC day (the product's default is
+  2 h); a run that outlasts it has its players blocked for the rest of the run, as e40c11's seed 202 was from 2 h 13 min
+  of wall time. A run as long as a criteria batch sets `cap=24`. `eval-result.json` records `activityCapHours` (null
+  when not set), `activityCap` ("set by the scenario (the eval's operator policy)" or "default 2 h, not set") and
+  `activityCapsStoredHours`, each player's cap as the store held it a game minute in (halfway through a shorter run);
+  `score.py` prints them as one line under the scenario. The cap hands nothing out: a run with it stays earned.
 - **Earned or staged.** A run is earned only when nothing in it is handed out or kept: the starters spawn with empty
   inventories, edits are on under the roaming policy, and `keep=none`. Every other run is staged, and the summary says
   so at the top. A staged run is not earned progress. A run on a server that allowed free travel or free items
