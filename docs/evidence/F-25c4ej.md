@@ -307,3 +307,22 @@ Local trials, one each, not counted:
 | Empty | passes | passes: on top with food 18, 15 points at 1,661 ticks |
 | Barren | came up once, then worked | passes: came up once |
 | Dark | passes | passes: never came up |
+
+### What the climbs would cost, estimated from the old games
+
+The lead's bar: under about 5% of player time, count it; over, bring the number. **It is far over: about 24%, from 6% (303) to 49% (r20261030).**
+
+How: e40c12's four container seeds and e40c12r's 20261030, 15 players of 240 minutes. Each bag was rebuilt from pickups, meals, cooking and deaths, and set right at every "N of 3 edible" reading; hunger from its last reading and 2.9 minutes a point; the surface as the usual height of its hunts and looks. A climb is begun by the rule, by day, in the portal's stages or End: Prepare, not in a fight or a cast. A round trip costs 0.2 minutes a block. Looking on top is not in it.
+
+| Rule | Climbs | Share of play | 101 / 202 / 303 / 20261030 / r20261030 |
+|---|---|---|---|
+| As written: either half, once in 20 min, any depth | 79 | **23.8%** | 11.2 / 37.8 / 6.3 / 14.5 / 49.1% |
+| Only its last meal in the bag | 11 | 2.3% | 1.3 / 8.5 / 0.4 / 0.0 / 1.0% |
+| Only an empty bag at food 18 (the half approved first) | 74 | 22.8% | 11.0 / 33.5 / 5.9 / 14.5 / 49.1% |
+| Either, once in 40 min, any depth | 47 | 13.7% | 6.5 / 22.9 / 4.6 / 8.1 / 26.4% |
+| **Either, once in 40 min, at most 40 blocks down** | 36 | **4.4%** | 4.0 / 4.9 / 2.2 / 3.6 / 7.2% |
+| Today's climb, hurt and out of food (measured) | | 4.4% | 0.0 / 0.9 / 2.3 / 6.9 / 12.0% |
+
+- **It is likely too high:** these players had neither A nor B, so their bags were empty far more than they should be, and the sum gives no climb the food it was for. Some of these climbs would also replace today's.
+- **The cost is in the depth and the empty bags,** not in the last-meal half: the players of these games hardly ever stood below with one meal left (about 7 minutes in all of 3,600).
+- **What 40 blocks leaves out:** a player at iron or diamond depth. Two of the first deaths that this row began with were at Y -49 and -50.
