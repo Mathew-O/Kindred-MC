@@ -6,6 +6,7 @@
     "GameTestStateMixin",
     "WorldWriteMixin",
     "StructureTestListenerMixin",
+    "TimedTaskRunnerMixin",
     "PlayerInteractionMixin",
     "ItemLeaveMixin",
     "ItemEntityAccess",
