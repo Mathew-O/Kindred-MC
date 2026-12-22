@@ -82,7 +82,11 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
      * A blaze it sees across a lava moat it cannot cross, {@value #NEAR} off over an islet it cannot get to, held there
      * (STAGED: its AI off, nothing in its kit to bridge with). Asked: a stuck spell in the fight for blaze rods within
      * {@link #FIRST} ticks of the blaze being set; then, two more clocks, that one spell only, the blaze set aside once,
-     * one move elsewhere, no fight or close on it again; never struck.
+     * one move elsewhere, no fight or close on it again; never struck. The spells are the leg's (F-25c6k3). Since F-25c6t1
+     * the campaign's watchdog times an End-leg step with no headway, as what follows the set-aside here is: each spell
+     * counted in {@code stuckSpells} is the leg's or the watchdog's ({@link WatchdogSpells}), the watchdog's first after
+     * the set-aside, no two closer than a clock, each a move along, never home. That the watchdog fires at all is
+     * F-25c6t1's own fixture's to ask ({@link NativeEndLegWatchdogGameTests}); the moat and spawner cases ask the same.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fightForRodsMoat", tickLimit = TICKS)
     public void aBlazeItCanNeverGetAtEndsInOneStuckSpell(TestContext context) {
@@ -125,7 +129,8 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
      * barrier {@value #CAP} each way round it, so no blaze has room to come out, and written into its knowledge as seen
      * ({@code WorldKnowledge.remember}), the cap cutting every sight line. The hall's floor is nether bricks, the fortress
      * it is by; its walls and roof barrier. Asked: a stuck spell in the fight for blaze rods within {@link #FIRST} ticks of the scene; then, two more
-     * clocks, that one spell only, the spawner set aside once, one move elsewhere, no wait by it again.
+     * clocks, that one spell only, the spawner set aside once, one move elsewhere, no wait by it again. As the moat case
+     * since F-25c6t1: each spell counted is the leg's or the watchdog's ({@link WatchdogSpells}).
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fightForRodsSpawner", tickLimit = TICKS)
     public void aBlazeSpawnerWhoseBlazesNeverComeEndsInOneStuckSpell(TestContext context) {
@@ -135,6 +140,7 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
         watch(context, name, lines);
         BlockPos[] at = new BlockPos[2];
         int[] spellsBefore = {-1}, ticks = {-1}, first = {-1}, waitsAfter = {0}, waitsBefore = {0};
+        var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0], () -> f.player());
         boolean[] across = {false};
         lead(context, f, name)
                 .createAndAdd(() -> {
@@ -185,8 +191,15 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
                             rodSpells(lines, name), counted, setAside, rescues, waitsBefore[0], waitsAfter[0], lines);
                     context.assertTrue(rodSpells(lines, name) == 1, "One spell in the fight for blaze rods, not one every clock: " + lines);
                     context.assertTrue(setAside == 1, "The spawner set aside once: " + lines);
-                    context.assertTrue(counted == 1, "One stuck spell counted in stuckSpells over the three clocks: " + counted);
-                    context.assertTrue(rescues == counted, "One move elsewhere for each spell: " + rescues + " for " + counted);
+                    // F-25c6t1: the leg's spells exact, and each spell counted in stuckSpells is the leg's or the watchdog's.
+                    long legSpells = lines.stream().filter(l -> l.startsWith(name + " leg made no headway: ")).count();
+                    var dog = watchdog.spells();
+                    context.assertTrue(legSpells == 1, "One leg spell over the three clocks: " + legSpells + ", " + lines);
+                    context.assertTrue(counted == legSpells + dog.size(), "Each spell counted in stuckSpells, the leg's or the watchdog's: "
+                            + counted + " for " + legSpells + " + " + dog.size() + ", " + WatchdogSpells.describe(dog));
+                    context.assertTrue(rescues == legSpells, "One move elsewhere for each leg spell: " + rescues + " for " + legSpells);
+                    watchdog.assertOneAClock(context, dog, PortalRunCampaign.STUCK_TICKS);
+                    WatchdogSpells.assertAlong(context, dog);
                     context.assertTrue(waitsAfter[0] == 0, "No wait by the spawner set aside: " + waitsAfter[0] + " pass(es)");
                     context.assertTrue(!across[0], "Never back across");
                     f.runtime.stop();
@@ -202,6 +215,7 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
         BlockPos[] at = new BlockPos[1];
         BlazeEntity[] blaze = new BlazeEntity[2];
         int[] spellsBefore = {-1}, ticks = {-1}, first = {-1}, closesAfter = {0}, closesBefore = {0}, staged = {0}, fresh = {0}, freshHurt = {0}, rodAt = {-1};
+        var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0], () -> f.player());
         boolean[] across = {false}, hurtNow = {false};
         lead(context, f, name)
                 .createAndAdd(() -> {
@@ -307,8 +321,15 @@ public final class NativeFightForDropGameTests implements FabricGameTest {
                             name, mode, first[0], ticks[0] - first[0], spells, counted, setAside, takenUp, rescues, staged[0], closesBefore[0], closesAfter[0], health, max,
                             fresh[0], freshHurt[0], rodAt[0], lines);
                     context.assertTrue(setAside == spells, "The blaze set aside at each spell: " + setAside + " for " + spells + ", " + lines);
-                    context.assertTrue(counted == spells, "Each spell counted in stuckSpells: " + counted + " for " + spells);
-                    context.assertTrue(rescues == counted, "One move elsewhere for each spell: " + rescues + " for " + counted);
+                    // F-25c6t1: the leg's spells exact, and each spell counted in stuckSpells is the leg's or the watchdog's.
+                    long legSpells = lines.stream().filter(l -> l.startsWith(name + " leg made no headway: ")).count();
+                    var dog = watchdog.spells();
+                    context.assertTrue(legSpells == spells, "Every leg spell in the fight for blaze rods: " + legSpells + " for " + spells + ", " + lines);
+                    context.assertTrue(counted == legSpells + dog.size(), "Each spell counted in stuckSpells, the leg's or the watchdog's: "
+                            + counted + " for " + legSpells + " + " + dog.size() + ", " + WatchdogSpells.describe(dog));
+                    context.assertTrue(rescues == legSpells, "One move elsewhere for each leg spell: " + rescues + " for " + legSpells);
+                    watchdog.assertOneAClock(context, dog, PortalRunCampaign.STUCK_TICKS);
+                    WatchdogSpells.assertAlong(context, dog);
                     switch (mode) {
                         case HELD, DRIFT -> {
                             context.assertTrue(spells == 1, "One spell in the fight for blaze rods over the two clocks: " + lines);

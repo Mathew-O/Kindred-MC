@@ -1739,8 +1739,14 @@ final class PortalRunCampaign {
         // On the way to the End the leg keeps its own headway (its headings turn when they stop gaining ground): the
         // portal's watchdog counts only the portal's materials, which never change out there.
         if (endGoal() && stronghold.active(body.entity())) {
-            stuckClock = 0;
-            active = false;
+            // F-25c6t1: the watchdog is held only while the leg's own clock has its step's headway, or the leg is done and
+            // standing by. A step that gives out none (the fortress search's explore, a walk to a seen spawner, the work
+            // shared with the campaign) is the watchdog's to time, as anywhere else: holding both off left e40c10's 606 in
+            // one place 44 minutes with no spell.
+            if (stronghold.headway() != null || stronghold.stage() == dev.kindred.core.survival.StrongholdRunPlanner.Stage.DONE) {
+                stuckClock = 0;
+                active = false;
+            }
             // Its step's own headway instead (F-25c6k3): a spell with none is counted and a move elsewhere begun, as the
             // watchdog's are, in this dimension.
             Optional<Task> away = legHeadway(body, planned, nightIn, tick);
@@ -1771,7 +1777,18 @@ final class PortalRunCampaign {
             }
             // The watchdog's spell is still three minutes: a move begun early for a rescue is counted as one only then.
             if (relocate != null && relocateEarly && stuckClock > stuckTicks) countSpell();
-            else if (relocate == null && stuckClock > stuckTicks) startRelocating(groundBelow(body.entity()));
+            else if (relocate == null && stuckClock > stuckTicks) {
+                // On the End leg its move elsewhere is along where it is, never home, as the leg's own is (F-25c6t1): home is
+                // in another world there, every third spell (relocateFor's level % 3).
+                boolean endLeg = endGoal() && stronghold.active(body.entity());
+                startRelocating(groundBelow(body.entity()), !endLeg);
+                // On the End leg its move elsewhere is the leg's to carry on (legHeadway clears any other), in this world.
+                if (endLeg && relocate != null) {
+                    legRelocate = true;
+                    legRelocateWorld = body.entity().getServerWorld().getRegistryKey();
+                    legRelocateSince = tick;
+                }
+            }
             if (relocate == null && stuckClock <= stuckTicks && pacing()) {
                 // Pacing a ledge: its move elsewhere begins now, not at the end of the spell (F-35k). It is counted as a spell
                 // only then, as a move begun for a rescue is.
@@ -1841,9 +1858,10 @@ final class PortalRunCampaign {
     /**
      * Pick somewhere else to work from: a new heading two dozen blocks off, and every third time home. A sky island
      * has no somewhere else, and a tunnel across it only spends the ground it stands on (sky-island run 1 dug its
-     * top layer away): there, everything set aside is looked at again from where the player stands.
+     * top layer away): there, everything set aside is looked at again from where the player stands. Without
+     * {@code homeward} (the End leg, F-25c6t1) its move is along where it is, never home nor up, as the leg's own is.
      */
-    private void startRelocating(boolean elsewhere) {
+    private void startRelocating(boolean elsewhere, boolean homeward) {
         stuckSpells++;
         logHold.clear(); // F-25c4cr3: nothing held into a new spell.
         event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
@@ -1862,7 +1880,8 @@ final class PortalRunCampaign {
                     stuckTicks, lastFeet.toShortString(), stuckLevel);
             return;
         }
-        relocateFor(stuckLevel);
+        if (homeward) relocateFor(stuckLevel);
+        else relocateFor(stuckLevel, false);
         KindredMod.LOGGER.info("Goal made no progress for {} ticks near {}; trying {} (attempt {})", stuckTicks,
                 lastFeet.toShortString(), relocate.toShortString(), stuckLevel);
     }
@@ -5242,6 +5261,26 @@ final class PortalRunCampaign {
      * (`e40a11-744c636`) Sol on 707 gave its cast frame's site up for a layer of snow in one of its cells, chose it again
      * and gave it up again, until the night, and never cast its frame (F-25c4bz).
      */
+    /**
+     * A cover between its eyes and {@code cell}, out of its sight only for it, that a bare hand clears at once (F-25c4di1k):
+     * no collision, no fluid, hardness at most 0.2, and {@link #clearableNow}. Null when {@code cell} is in sight, or what is in
+     * the way is anything else; not a looser sight check, as the cell itself is dug only once it is seen.
+     */
+    private BlockPos bedCoverSaid;
+
+    private BlockPos coverOnLine(NativePlayerBody body, BlockPos cell) {
+        if (body.miningEligible(cell)) return null;
+        BlockPos first = body.firstOnLine(cell);
+        if (first == null) return null;
+        var world = body.entity().getServerWorld();
+        BlockState state = world.getBlockState(first);
+        // No collision, rather than replaceable: a sculk vein, the very cover p11's 303 Echo met, is not replaceable in
+        // 1.21.1 (its settings: solid, no collision, strength 0.2), as glow lichen, a vine or a fern is.
+        if (!state.getCollisionShape(world, first).isEmpty() || !state.getFluidState().isEmpty() || state.getHardness(world, first) < 0
+                || state.getHardness(world, first) > 0.2f) return null;
+        return clearableNow(body, first) ? first : null;
+    }
+
     private boolean clearableNow(NativePlayerBody body, BlockPos pos) {
         if (breakableNow(body, pos)) return true;
         var player = body.entity();
@@ -10435,16 +10474,21 @@ final class PortalRunCampaign {
     /** When F-25c6h1's line was last said, so it is said at most once a second. */
     private long lavaWayToldAt = Long.MIN_VALUE / 2;
 
-    /** How far a back-off's route is planned to look for seen lava along it (F-25c6h1), in nodes. */
-    static final int LAVA_WAY_NODES = 1500;
+    /**
+     * How far a back-off's route is planned to look for seen lava along it (F-25c6h1), in nodes: 128 (F-25c6h1c). At 1500 a way
+     * off whose end could not be reached spent all of them, 15 to 43 ms in one tick (e40a20-79a9aad-505-kindred-60851, alone);
+     * over a full corpus run every search that reached its end did so in 80 or fewer. Stopped at the cap, the way is judged
+     * cut short ({@link LavaWayJudge}): any lava seen withholds it.
+     */
+    static final int LAVA_WAY_NODES = 128;
     /** How long a verdict on a way off toward seen lava stands for the same way's end, in ticks: a back-off is asked every tick. */
     static final int LAVA_WAY_HOLD = 20;
     /** The last way's end judged, when, and the verdict (F-25c6h1). */
     private BlockPos lavaWayEnd;
     private long lavaWayAt = Long.MIN_VALUE / 2;
     private boolean lavaWayVerdict;
-    /** The route searches made since the last summary line, their total and longest time in nanoseconds, and when it was said. */
-    private int lavaWaySearches;
+    /** The lava checks and route searches made since the last summary line, their total and longest time in nanoseconds (the whole check, F-25c6h1c), the longest's nodes, and when it was said. */
+    private int lavaWaySearches, lavaWayChecks, lavaWayLongestNodes;
     private long lavaWayNanos, lavaWayLongest, lavaWaySummaryAt;
 
     /**
@@ -10462,55 +10506,70 @@ final class PortalRunCampaign {
         lavaWayEnd = end.toImmutable();
         lavaWayAt = lastTick;
         lavaWayVerdict = false;
+        long started = System.nanoTime();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         Vec3d eye = player.getEyePos();
         int reach = (int) Math.ceil(Math.sqrt(feet.getSquaredDistance(end))) + LAVA_BY_WAY + 3;
-        var seen = new java.util.ArrayList<BlockPos>();
+        // The lava tops within reach, open above, in scan order; their sight lines are cast only as a step comes near one
+        // (F-25c6h1c): all of them, nine lines each, cost up to 6 ms in e40a20-79a9aad-505-kindred-60851's pool.
+        var lava = new java.util.ArrayList<BlockPos>();
         for (BlockPos cell : BlockPos.iterate(feet.add(-reach, -3, -reach), feet.add(reach, 1, reach))) {
             if (!world.isChunkLoaded(cell) || !world.getFluidState(cell).isIn(FluidTags.LAVA)) continue;
             BlockPos above = cell.up();
             if (!world.getBlockState(above).getCollisionShape(world, above).isEmpty()) continue;
-            boolean sees = false;
-            for (double ox : new double[]{0, 0.3, -0.3}) for (double oz : new double[]{0, 0.3, -0.3}) {
-                if (sees) break;
-                Vec3d surface = new Vec3d(cell.getX() + 0.5 + ox, cell.getY() + 0.85, cell.getZ() + 0.5 + oz);
-                sees = world.raycast(new net.minecraft.world.RaycastContext(eye, surface, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
-                        net.minecraft.world.RaycastContext.FluidHandling.NONE, player)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
-            }
-            if (sees) seen.add(cell.toImmutable());
+            lava.add(cell.toImmutable());
         }
-        if (seen.isEmpty()) return false;
-        long started = System.nanoTime();
-        var route = new NativeNavigator(world).find(feet, end, cell -> cell.getSquaredDistance(end) <= 9, LAVA_WAY_NODES, 24);
-        long took = System.nanoTime() - started;
-        lavaWaySearches++;
-        lavaWayNanos += took;
-        lavaWayLongest = Math.max(lavaWayLongest, took);
-        if (lastTick - lavaWaySummaryAt >= 1200) {
-            KindredMod.LOGGER.info("{} F-25c6h1 route searches: {} since the last line, {} ms in all, the longest {} ms",
-                    player.getName().getString(), lavaWaySearches, String.format(java.util.Locale.ROOT, "%.2f", lavaWayNanos / 1.0e6),
-                    String.format(java.util.Locale.ROOT, "%.2f", lavaWayLongest / 1.0e6));
-            lavaWaySummaryAt = lastTick;
-            lavaWaySearches = 0;
-            lavaWayNanos = 0;
-            lavaWayLongest = 0;
-        }
-        var steps = new java.util.ArrayList<BlockPos>(route.nodes());
-        if (steps.isEmpty()) steps.add(feet);
-        for (BlockPos step : steps) {
-            for (BlockPos cell : seen) {
-                if (Math.abs(cell.getX() - step.getX()) > LAVA_BY_WAY || Math.abs(cell.getZ() - step.getZ()) > LAVA_BY_WAY
-                        || cell.getY() > step.getY() || cell.getY() < step.getY() - 2) continue;
+        LavaWayJudge.Verdict verdict = null;
+        boolean searched = false;
+        int expanded = 0;
+        if (!lava.isEmpty()) {
+            searched = true;
+            var route = new NativeNavigator(world).find(feet, end, cell -> cell.getSquaredDistance(end) <= 9, LAVA_WAY_NODES, 24);
+            expanded = route.expanded();
+            // Stopped at the cap short of the way's end: the ground past it unknown, so any lava seen withholds (F-25c6h1c).
+            boolean cutShort = !route.complete() && route.expanded() >= LAVA_WAY_NODES;
+            verdict = LavaWayJudge.judge(route.nodes(), feet, lava, cell -> seesLavaTop(world, player, eye, cell), cutShort, LAVA_BY_WAY);
+            if (verdict != null) {
                 // Each time, at most once a second: a death the withheld way led to has a line within the seconds before it.
                 if (lastTick - lavaWayToldAt >= 20) {
                     lavaWayToldAt = lastTick;
                     KindredMod.LOGGER.info("{} does not back off from {} toward the lava it sees at {} (its way off, {} steps, passes within {} of it); fights it where it stands (F-25c6h1)",
-                            player.getName().getString(), name, cell.toShortString(), steps.size(), LAVA_BY_WAY);
+                            player.getName().getString(), name, verdict.lava().toShortString(), Math.max(1, route.nodes().size()), LAVA_BY_WAY);
+                    if (verdict.cutShort()) KindredMod.LOGGER.info("{} way off's search cut short at {} nodes short of its end; the ground past it counted near the lava it sees (F-25c6h1c)",
+                            player.getName().getString(), route.expanded());
                 }
                 lavaWayVerdict = true;
-                return true;
             }
+        }
+        long took = System.nanoTime() - started;
+        lavaWayChecks++;
+        if (searched) lavaWaySearches++;
+        lavaWayNanos += took;
+        if (took > lavaWayLongest) {
+            lavaWayLongest = took;
+            lavaWayLongestNodes = expanded;
+        }
+        if (lastTick - lavaWaySummaryAt >= 1200) {
+            KindredMod.LOGGER.info("{} F-25c6h1 lava checks: {} since the last line ({} searched), {} ms in all, the longest {} ms ({} nodes) (F-25c6h1c)",
+                    player.getName().getString(), lavaWayChecks, lavaWaySearches, String.format(java.util.Locale.ROOT, "%.2f", lavaWayNanos / 1.0e6),
+                    String.format(java.util.Locale.ROOT, "%.2f", lavaWayLongest / 1.0e6), lavaWayLongestNodes);
+            lavaWaySummaryAt = lastTick;
+            lavaWayChecks = 0;
+            lavaWaySearches = 0;
+            lavaWayNanos = 0;
+            lavaWayLongest = 0;
+            lavaWayLongestNodes = 0;
+        }
+        return lavaWayVerdict;
+    }
+
+    /** A lava top the player sees: a clear line from its eye to a point on its surface, as a player sees one; never behind a block. */
+    private static boolean seesLavaTop(net.minecraft.server.world.ServerWorld world, ServerPlayerEntity player, Vec3d eye, BlockPos cell) {
+        for (double ox : new double[]{0, 0.3, -0.3}) for (double oz : new double[]{0, 0.3, -0.3}) {
+            Vec3d surface = new Vec3d(cell.getX() + 0.5 + ox, cell.getY() + 0.85, cell.getZ() + 0.5 + oz);
+            if (world.raycast(new net.minecraft.world.RaycastContext(eye, surface, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                    net.minecraft.world.RaycastContext.FluidHandling.NONE, player)).getType() == net.minecraft.util.hit.HitResult.Type.MISS) return true;
         }
         return false;
     }
@@ -11180,7 +11239,22 @@ final class PortalRunCampaign {
         // over either half is one vanilla will not let it lie in.
         for (BlockPos cell : room) {
             // Dug without going after what drops, so it stays in its pocket.
-            if (!world.getBlockState(cell).isAir()) return Optional.of(clearAt(cell, "Room for its bed at " + cell.toShortString()));
+            if (!world.getBlockState(cell).isAir()) {
+                // A cover on the line to it, a vein, lichen, a vine or a fern, as a player's swing meets it first: cleared first,
+                // keeping nothing, then the cell (F-25c4di1k). Behind a sculk vein in its own head cell, p11's 303 Echo had this
+                // refused "out of sight" about once a tick for about 1,090 ticks, and its bed never went down.
+                BlockPos cover = coverOnLine(body, cell);
+                if (cover != null) {
+                    String what = Registries.BLOCK.getId(world.getBlockState(cover).getBlock()).getPath();
+                    if (!cover.equals(bedCoverSaid)) {
+                        bedCoverSaid = cover;
+                        KindredMod.LOGGER.info("F-25c4di1k: {} clears the {} on the line to its bed's room at {} (tick {})", player.getName().getString(), what,
+                                cover.toShortString(), lastTick);
+                    }
+                    return Optional.of(clearAt(cover, "Room for its bed: clear the " + what + " in the way at " + cover.toShortString()));
+                }
+                return Optional.of(clearAt(cell, "Room for its bed at " + cell.toShortString()));
+            }
         }
         if (slot >= 9) return Optional.of(swapToHotbar(body, slot, "Ready the bed it carries"));
         BlockPos foot = bedRoomFor.getFirst();
