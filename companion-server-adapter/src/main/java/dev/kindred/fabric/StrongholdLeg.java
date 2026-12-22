@@ -316,7 +316,12 @@ final class StrongholdLeg {
             if (arrived) portalAt(world, feet).ifPresent(p -> overworldPortal = p);
         } else if (nether(player)) {
             if (arrived) netherPortal = portalAt(world, feet).orElse(feet.toImmutable());
-            if (fortress == null) campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet, p -> !setAside(p)).ifPresent(p -> fortress = p);
+            if (fortress == null) campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet, p -> !setAside(p)).ifPresent(p -> {
+                fortress = p;
+                // Its near sight's find (the knowledge sweep's), logged as a sighting like the far look's (F-25c6v): in the
+                // first x20's THICK run A6 it found the fortress so, silently, and the metric read "never".
+                KindredMod.LOGGER.info("{} sees a fortress at {} (near sight)", player.getName().getString(), p.toShortString());
+            });
             if (fortress == null) lookFar(player);
         }
         if (endPortal == null && overworld(player)) {
@@ -385,9 +390,11 @@ final class StrongholdLeg {
     private void lookFar(ServerPlayerEntity player) {
         var world = player.getServerWorld();
         var eye = player.getEyePos();
-        // Level lines along its four ways and between them (F-25c6v), coverage only: the far fan's lines climb and fall
-        // up to 25 degrees, and down a passage six blocks high next to none of them ran its length, so a passage it had
-        // not walked showed no frontier and it walked the walked ones again (the FAR fixture, its side arms never taken).
+        // Level lines along its four ways and between them (F-25c6v): the far fan's lines climb and fall up to 25 degrees,
+        // and down a passage six blocks high next to none of them ran its length, so a passage it had not walked showed no
+        // frontier and it walked the walked ones again (the FAR fixture, its side arms never taken). They see as the far
+        // fan's do: a fortress's bricks one meets first are a sighting. Seen as rock only, the bricks on a hall's axis
+        // bounded its quarter, and it turned away from the fortress (THICK, the first x20's run A9).
         for (int i = 0; i < COVER_RAYS; i++) {
             double yaw = Math.toRadians(i * (360.0 / COVER_RAYS) + (coverSweep % 2) * (180.0 / COVER_RAYS));
             var end = eye.add(-Math.sin(yaw) * FAR_SIGHT, 0, Math.cos(yaw) * FAR_SIGHT);
@@ -396,6 +403,10 @@ final class StrongholdLeg {
                     net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
             boolean miss = hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;
             covered(player, eye, miss ? end : hit.getPos(), end.subtract(eye).normalize(), miss);
+            if (sighted(player, hit, eye)) {
+                coverSweep++;
+                return;
+            }
         }
         coverSweep++;
         for (int i = 0; i < FAR_RAYS; i++) {
@@ -406,19 +417,27 @@ final class StrongholdLeg {
                     net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
             covered(player, eye, hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS ? end : hit.getPos(), end.subtract(eye).normalize(),
                     hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS);
-            if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) continue;
-            BlockPos at = hit.getBlockPos();
-            var kind = WorldKnowledge.classify(world.getBlockState(at));
-            if (kind == WorldKnowledge.Kind.NETHER_BRICK) {
-                campaign.knowledge().remember(kind, at);
-                // A fortress it gave up (F-25c6k3, slice c) is not the fortress again: the look goes on round.
-                if (setAside(at)) continue;
-                fortress = at.toImmutable();
-                KindredMod.LOGGER.info("{} sees a fortress at {}", player.getName().getString(), at.toShortString());
-                return;
-            }
-            if (kind == WorldKnowledge.Kind.WARPED) campaign.knowledge().remember(kind, at);
+            if (sighted(player, hit, eye)) return;
         }
+    }
+
+    /**
+     * The block a sight line stopped at (the far fan's or a level coverage line's, cast alike): a fortress's bricks
+     * within far sight are a sighting ({@link SightLine}), remembered, and the fortress unless it is one it gave up
+     * (F-25c6k3, slice c: the look goes on round); warped ground is remembered. True when it is the fortress now.
+     */
+    private boolean sighted(ServerPlayerEntity player, net.minecraft.util.hit.BlockHitResult hit, net.minecraft.util.math.Vec3d eye) {
+        if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
+        BlockPos at = hit.getBlockPos();
+        var kind = WorldKnowledge.classify(player.getServerWorld().getBlockState(at));
+        if (kind == WorldKnowledge.Kind.WARPED) campaign.knowledge().remember(kind, at);
+        boolean brick = kind == WorldKnowledge.Kind.NETHER_BRICK;
+        if (!SightLine.seesFortress(brick ? SightLine.Met.BRICK : SightLine.Met.OTHER, hit.getPos().distanceTo(eye), FAR_SIGHT)) return false;
+        campaign.knowledge().remember(kind, at);
+        if (setAside(at)) return false;
+        fortress = at.toImmutable();
+        KindredMod.LOGGER.info("{} sees a fortress at {}", player.getName().getString(), at.toShortString());
+        return true;
     }
 
     /**
