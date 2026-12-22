@@ -544,7 +544,19 @@ The gate's own verdict is "fails": 8 flagged, 1 confirmed.
 - **Spider 5 in run 1 (over 4, the by-step check):** not cleared by the rule's letter. One spider death is a marked body's
   within 10 s: factions-e40a16seeds-b7b4bec-31102026-kindred-22521 (baseline intermittent; failed 3 of 3 here) was killed
   by a spider at tick 23737, 199 ticks after "gives up its pit … out of its column, after 9 ticks" (tick 23538). That pit
-  was given up 9 ticks after it began, and what it did after was main's. For the lead to rule.
+  was given up 9 ticks after it began, and what it did after was main's.
+
+**The lead's ruling:** 199 ticks is inside the 10 s window, and beginning a pit is acting. So it gets a targeted run, as the
+rule provides for an over-cap kind with an acting marker.
+
+**Bar, committed before any run:** factions-e40a16seeds-b7b4bec-31102026-kindred-22521 ×10 a side, the scene alone in a run of
+its own (`KINDRED_CORPUS_ONLY`, the world emptied each time, as the gate's confirms run it), alternating branch and main.
+The branch is #750's merged head (`ce6a19bb`'s code); main is `a0b247e4`. It clears if both hold:
+- the branch's spider deaths are not worse than main's at one-sided Fisher p < 0.10;
+- the branch's scene failures are not worse than main's at one-sided Fisher p < 0.10.
+
+Each spider death is logged with the body's last F-25c4di1h line before it and the tick gap. If it misses the bar, it is a
+real regression, and the cost of the 9-tick pit start is looked at.
 
 **Confirmed: factions-e40a16seeds-b7b4bec-404-kindred-143470** (baseline pass; branch failed 3 of 3, main passed 3 of 3;
 p = 0.05).
@@ -554,7 +566,29 @@ p = 0.05).
 - The rule's first part is met by history: main failed it alone 2 of 3 in 50949479417's confirms.
 - Its second part is not, here.
 - A likelier cause than this change is the branch's base. The gate's "main" confirms run today's main, and this branch
-  last merged main at `101f0d3f`. F-25c4di1k's gate, on a newer main, did not flag this scene. For the lead to rule.
+  last merged main at `101f0d3f`. F-25c4di1k's gate, on a newer main, did not flag this scene. That is a note, not the
+  clearance.
+
+**Cleared on unreachability (the lead's ruling, 2026-12-22):** F-25c4di1h cannot act in it. Line numbers are at the
+merged head `ce6a19bb`, `PortalRunCampaign.java`:
+- **Every way into the pit is gated on night.** `pitTop` is set only in `pitInTheOpen` (12012) after `pitWanted` (12160),
+  whose first line (12163) returns false unless it is the Overworld at night (`night(world)`). Setting it always logs the
+  "holes up in its own column" line. `pitEnded` is set only from `pitTop` (12029).
+- **By day, with `pitTop` and `pitEnded` null, `holeUp` does what main does.**
+  - Main's lines: not underground, `holedUpSince = -1` and return empty.
+  - The branch (11902 to 11907): not underground, `holedUpSince = -1`, then `pitInTheOpen` returns empty at once on its
+    day check (12016). Its only other effects there are `pitTop = null` and `shelterLeft`, a no-op with `pitEnded` null.
+    Then it returns that empty.
+  - Underground, the new branch is skipped and `inEndedPit` (12217) returns false with `pitEnded` null.
+- **The other two hooks act only on a pit:** the refused-dig give-up in `taskFinished` (934) needs `pitTop` set, and
+  `died` (1312) logs only with `pitTop` set. Its `pitEnded = null` is a no-op when it is already null.
+- **No F-25c4di1h line from its body (R67b967c)** in any of the 6: runs 1, 2 and 3 (their di1h lines are R627ef30's,
+  Rfed9039's, R884c3ab's and R65fc281's only), and branch confirms 1, 2 and 3 (no di1h line at all). So its `pitTop` and
+  `pitEnded` stayed null throughout, and every changed path returned main's result.
+- **All its deaths are by day,** shot by a skeleton while backing off at the Wood stage.
+
+Main ×10 and the ×40 are unaffected by the merge of main (`ce6a19bb`): the -U0 Java patch-id against the base is
+`de94ef3a` before and after.
 
 **Where the change acted (per pit):**
 
