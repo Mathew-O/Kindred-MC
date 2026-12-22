@@ -1,9 +1,9 @@
-# Throwaway (STRONGHOLD, F-25c6k3j): NativePrepareMakingsGameTests, with NativePrepareSpareGameTests (#733), x20 on #747
-# merged with main f2d3b442 (b26cb070). Runs on a push to this branch only; the branch is never merged.
-name: k3j merged
+# Throwaway (STRONGHOLD, F-25c6k3l): NativePrepareMakingsGameTests (Ironbound, Stripped, Tableless) with
+# NativePrepareSpareGameTests (#733), x20 on k3l merged with #747 b26cb070 (cdc6d454). Runs on a push to this branch only; the branch is never merged.
+name: k3l merged
 on:
   push:
-    branches: [claude/f25c6k3j-repsmerged-1222]
+    branches: [claude/f25c6k3l-repsmerged-1222]
 permissions:
   contents: read
 jobs:
@@ -14,10 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: branch, half: 1, ref: b26cb070876899ed586c3796269c27da5f8b38c4}
-          - {side: branch, half: 2, ref: b26cb070876899ed586c3796269c27da5f8b38c4}
-          - {side: branch, half: 3, ref: b26cb070876899ed586c3796269c27da5f8b38c4}
-          - {side: branch, half: 4, ref: b26cb070876899ed586c3796269c27da5f8b38c4}
+          - {side: branch, half: 1, ref: cdc6d454a2f8e2a127cf25b69f154bc54c564713}
+          - {side: branch, half: 2, ref: cdc6d454a2f8e2a127cf25b69f154bc54c564713}
+          - {side: branch, half: 3, ref: cdc6d454a2f8e2a127cf25b69f154bc54c564713}
+          - {side: branch, half: 4, ref: cdc6d454a2f8e2a127cf25b69f154bc54c564713}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,6 +55,7 @@ jobs:
             cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
             if grep -aq "All [0-9]* required tests passed" out/run-$i.log; then r=pass
             elif grep -aq "required tests failed" out/run-$i.log; then r="fail: $(grep -a -A5 'required tests failed' out/run-$i.log | grep -a -o '   - [a-z.]*' | tr -d ' -' | paste -sd,)"; else r=none; fi
+            echo "${{ matrix.side }} ${{ matrix.half }} run $i ironbound: $(python3 /tmp/one.py out/run-$i.xml heldinpreparewithtwoingots)" | tee -a out/summary.txt
             echo "${{ matrix.side }} ${{ matrix.half }} run $i stripped: $(python3 /tmp/one.py out/run-$i.xml strippedwithitsportal)" | tee -a out/summary.txt
             echo "${{ matrix.side }} ${{ matrix.half }} run $i tableless: $(python3 /tmp/one.py out/run-$i.xml withsticksandcobble)" | tee -a out/summary.txt
             echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r" | tee -a out/summary.txt
@@ -64,6 +65,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: k3j-merged-${{ matrix.side }}-${{ matrix.half }}
+          name: k3l-merged-${{ matrix.side }}-${{ matrix.half }}
           path: out/
           retention-days: 7

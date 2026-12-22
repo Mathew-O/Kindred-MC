@@ -1,0 +1,48 @@
+# Throwaway (STRONGHOLD, F-25c6k3l): every class that starts the stronghold or dragon goal (42), together, x3 on the
+# merged k3l head cdc6d454. Runs on a push to this branch only; the branch is never merged.
+name: k3l merged classes
+on:
+  push:
+    branches: [claude/f25c6k3l-repsmerged-1222]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cdc6d454a2f8e2a127cf25b69f154bc54c564713
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: The classes together, once
+        run: |
+          git log -1 --format='%H %s'
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=json.loads('''["dev.kindred.fabric.NativeBlazeHurtGameTests", "dev.kindred.fabric.NativeBlazeLavaRimGameTests", "dev.kindred.fabric.NativeBlazeReachGameTests", "dev.kindred.fabric.NativeBlazeSeekSeenGameTests", "dev.kindred.fabric.NativeBlazeWithdrawGameTests", "dev.kindred.fabric.NativeBlazeWorldCoverGameTests", "dev.kindred.fabric.NativeBoatGameTests", "dev.kindred.fabric.NativeCarriedTableGameTests", "dev.kindred.fabric.NativeChatAskGameTests", "dev.kindred.fabric.NativeClimbLoopGameTests", "dev.kindred.fabric.NativeCoopPaceGameTests", "dev.kindred.fabric.NativeCoverBlazeCloseGameTests", "dev.kindred.fabric.NativeDeepPortalGameTests", "dev.kindred.fabric.NativeDropInLeavesGameTests", "dev.kindred.fabric.NativeEndGameTests", "dev.kindred.fabric.NativeFactionOpenWaterGameTests", "dev.kindred.fabric.NativeFactionPlayGameTests", "dev.kindred.fabric.NativeFactionWalkEndGameTests", "dev.kindred.fabric.NativeFightForDropGameTests", "dev.kindred.fabric.NativeFollowUpGameTests", "dev.kindred.fabric.NativeFoodFloorGameTests", "dev.kindred.fabric.NativeFortressWalkGameTests", "dev.kindred.fabric.NativeGoldGameTests", "dev.kindred.fabric.NativeHungryCrossingGameTests", "dev.kindred.fabric.NativeHuntDropGameTests", "dev.kindred.fabric.NativeHurtPearlGameTests", "dev.kindred.fabric.NativeMatchGameTests", "dev.kindred.fabric.NativeNetherLavaExploreGameTests", "dev.kindred.fabric.NativeNightPortalGameTests", "dev.kindred.fabric.NativeNightShelterGameTests", "dev.kindred.fabric.NativePeerLedgerGameTests", "dev.kindred.fabric.NativePiglinGoldFirstGameTests", "dev.kindred.fabric.NativePortalAboveGameTests", "dev.kindred.fabric.NativePortalBoxGameTests", "dev.kindred.fabric.NativePrepareMakingsGameTests", "dev.kindred.fabric.NativePrepareSpareGameTests", "dev.kindred.fabric.NativeRespawnCaveGameTests", "dev.kindred.fabric.NativeRimClimbGameTests", "dev.kindred.fabric.NativeSealedPortalGameTests", "dev.kindred.fabric.NativeStrongholdGameTests", "dev.kindred.fabric.NativeStrongholdRoomSeenGameTests", "dev.kindred.fabric.NativeStrongholdTravelGameTests"]'''); json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run.log 2>&1 || true
+          cp companion-server-adapter/build/gametest-results.xml out/run.xml 2>/dev/null || true
+          if grep -aq "All [0-9]* required tests passed" out/run.log; then r="pass: $(grep -ao 'All [0-9]* required tests passed' out/run.log)"
+          elif grep -aq "required tests failed" out/run.log; then r="fail: $(grep -a -A12 'required tests failed' out/run.log | grep -a -o '   - [a-z.]*' | tr -d ' -' | paste -sd,)"; else r=none; fi
+          echo "rep ${{ matrix.rep }}: $r" | tee -a out/summary.txt
+          echo "F-25c6k3j markers: $(grep -ac 'F-25c6k3j:' out/run.log); by player: $(grep -ao 'F-25c6k3j: [A-Za-z]*' out/run.log | sort | uniq -c | tr '\n' ';')" | tee -a out/summary.txt
+          gzip -f out/run.log
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k3l-mclasses-${{ matrix.rep }}
+          path: out/
+          retention-days: 7
