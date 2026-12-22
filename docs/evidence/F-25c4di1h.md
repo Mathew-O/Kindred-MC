@@ -102,6 +102,19 @@ NativeKitBeforeNight, NativeWakeAtBed, NativeFactionShelter. All their required 
 
 ## Results
 
+**Every branch count, in order** (main and the fixture unchanged throughout):
+
+| Head | Result | Stands? |
+| --- | --- | --- |
+| `88d23923` | 19 of 20 | No: no end condition yet |
+| `d9650ef6` | 20 of 20 | No: the end condition never ran (once capped, main's underground hole-up took over) |
+| `cf3011e7` | 18 of 20 | No: below the bar (it fought from the pit's floor with a mob on the rim) |
+| `144ca4e5` | 19 of 20 | **Yes: the count that stands** |
+
+The branch changes after main ×10 only add conditions and fixes to the branch's own code. Main and the fixture are as
+they were, so main's 10 failures stand. `6d2209f1` adds ticks to the markers and the fixture's last line, log only, for
+the lead's measure; its ×20 gives the per-run figures below and is not a further count.
+
 ### main `79be12b1` (main `0b9c79d3` and the fixture only) ×10: 10 of 10 fail
 
 Every run died on the scene, 330 to 388 ticks after the mobs came, none a staging failure: 6 killed by a zombie, 4 by
@@ -153,6 +166,42 @@ The ×20 is run again from the fixed head, the criteria unchanged.
 - **Run 1 died,** 247 ticks after the mobs came. Its cap was refused "obstructed" after it had landed, with a mob then in
   the pit's top. It gave way to the fight from the bottom, as its rule says for a mob in the pit, and a zombie killed it.
   This is the open edge left: a mob that reaches the pit's top before the cap.
+
+### The figures run: `6d2209f1` ×20 (log only over `144ca4e5`): 20 of 20 pass
+
+The lead's measure: per run, the di1h hole-up's ticks (its start marker to "ends its hole-up") and the night-shelter ticks
+after it in the same column (to the fixture's end, the night held, so no shelter ever ended by daylight). All 20 hole-ups
+ended "no hostile seen within 16 for 200 ticks".
+
+| Run | Result | Hole-up ticks | Night-shelter ticks after (to the scene's end) | Spells |
+| --- | --- | --- | --- | --- |
+| 1 | pass | 297 | 3694 | 0 |
+| 2 | pass | 217 | 3773 | 0 |
+| 3 | pass | 218 | 3772 | 0 |
+| 4 | pass | 294 | 3698 | 0 |
+| 5 | pass | 295 | 3695 | 0 |
+| 6 | pass | 216 | 3774 | 0 |
+| 7 | pass | 295 | 3695 | 0 |
+| 8 | pass | 217 | 3775 | 0 |
+| 9 | pass | 295 | 3695 | 0 |
+| 10 | pass | 217 | 3774 | 0 |
+| 11 | pass | 217 | 3773 | 0 |
+| 12 | pass | 218 | 3772 | 0 |
+| 13 | pass | 217 | 3774 | 0 |
+| 14 | pass | 217 | 3773 | 0 |
+| 15 | pass | 217 | 3773 | 0 |
+| 16 | pass | 217 | 3773 | 0 |
+| 17 | pass | 295 | 3696 | 0 |
+| 18 | pass | 217 | 3774 | 0 |
+| 19 | pass | 296 | 3696 | 0 |
+| 20 | pass | 296 | 3694 | 0 |
+
+- **Totals:** hole-up 4968 ticks (mean 248, range 216 to 297); night shelter after it 74843 ticks (mean 3742).
+  Together that is 3991 ticks a run, nearly all of the fixture's 4,000-tick window, and all of it passive to
+  the watchdog: 0 spells in 20 runs. This is F-25c4di1h1's measure; the watchdog is unchanged, as the lead ruled.
+- **The two hole-up lengths:** 216 to 218 ticks, or 294 to 297. Both are 200 unseen ticks plus the dig and cap; the longer
+  ones saw a hostile again about 78 ticks into the wait. That reading is from the figures only: no sighting line is
+  logged.
 
 ### Co-measures (the branch at `144ca4e5`, one run)
 NativeNightShelter, NativeNightShelterDepth, NativeShelterSeal, NativeShelterWay, NativeNights, NativeNightWalk,
