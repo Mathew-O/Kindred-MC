@@ -1914,11 +1914,25 @@ final class StrongholdLeg {
 
     /**
      * Columns toward {@code side}'s next 24 whose own top it sees, from one up to {@link #SEA_DROP_MIN} below its feet, a
-     * line to the column's top meeting that top (F-25c6n5b): ground it sees it could walk on. Rock above its feet, liquid,
+     * line to the column's top meeting that top, and a cell beside it the same (F-25c6n5b): ground two wide it sees. Rock above its feet, liquid,
      * and lines that meet another block or nothing, count nothing.
      */
     private int groundSeen(ServerPlayerEntity player, Direction side) {
         return seen(player, side)[1];
+    }
+
+    /** The top it sees of {@code column}'s ground, 1 to {@link #SEA_DROP_MIN} below its feet, by a line to it; else null. */
+    private static BlockPos groundTop(ServerPlayerEntity player, BlockPos column, BlockPos feet) {
+        var world = player.getServerWorld();
+        var eye = player.getEyePos();
+        var top = new net.minecraft.util.math.Vec3d(column.getX() + 0.5, feet.getY() + 0.05, column.getZ() + 0.5);
+        var floor = world.raycast(new net.minecraft.world.RaycastContext(eye, top.add(top.subtract(eye).normalize().multiply(0.5)),
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.ANY, player));
+        if (floor.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK || floor.getSide() != net.minecraft.util.math.Direction.UP) return null;
+        BlockPos on = floor.getBlockPos();
+        int drop = feet.getY() - on.getY();
+        return drop >= 1 && drop <= SEA_DROP_MIN && world.getFluidState(on).isEmpty()
+                && Math.abs(on.getX() - column.getX()) + Math.abs(on.getZ() - column.getZ()) <= 1 ? on : null;
     }
 
     /** {@link #seaSeen} and {@link #groundSeen} from the same sight lines: {sea columns, ground columns}. */
@@ -1942,16 +1956,13 @@ final class StrongholdLeg {
             if (below > SEA_DROP_MIN && below <= SEA_DROP && out <= 32 && world.getFluidState(at).isIn(net.minecraft.registry.tag.FluidTags.LAVA)) {
                 columns.add(net.minecraft.util.math.ChunkPos.toLong(at.getX(), at.getZ()));
             }
-            // Ground: a second line to the column's own top at its feet's level, as a player looks along the ground.
-            var top = new net.minecraft.util.math.Vec3d(column.getX() + 0.5, feet.getY() + 0.05, column.getZ() + 0.5);
-            var floor = world.raycast(new net.minecraft.world.RaycastContext(eye, top.add(top.subtract(eye).normalize().multiply(0.5)),
-                    net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.ANY, player));
-            if (floor.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && floor.getSide() == net.minecraft.util.math.Direction.UP) {
-                BlockPos on = floor.getBlockPos();
-                int drop = feet.getY() - on.getY();
-                if (drop >= 1 && drop <= SEA_DROP_MIN && world.getFluidState(on).isEmpty() && Math.abs(on.getX() - column.getX()) + Math.abs(on.getZ() - column.getZ()) <= 1) {
-                    ground.add(net.minecraft.util.math.ChunkPos.toLong(on.getX(), on.getZ()));
-                }
+            // Ground: a line to the column's own top at its feet's level, as a player looks along the ground, and one to a cell
+            // beside it, either side: ground two wide. A way one wide (its own bridge behind it, out over the sea) is no
+            // ground to turn onto: on it, the Seabound control turned back along its bridge and out again.
+            BlockPos on = groundTop(player, column, feet);
+            if (on != null && (groundTop(player, column.offset(side.rotateYClockwise()), feet) != null
+                    || groundTop(player, column.offset(side.rotateYCounterclockwise()), feet) != null)) {
+                ground.add(net.minecraft.util.math.ChunkPos.toLong(on.getX(), on.getZ()));
             }
         }
         return new int[] {columns.size(), ground.size()};
