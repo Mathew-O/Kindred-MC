@@ -1,0 +1,2322 @@
+{
+ "detached": [
+  "nativefactionleavesgametests.behindahedgeitbreakstheleavesinitslineanditslegendsongrounditsees",
+  "nativefactionplateaugametests.onaplateauitsfirstlegendsongrounditseesnotintheairoverthevalley",
+  "nativefactionspawnclaimgametests.atthespawnitsfirstclaimandbaseanchorarenotinsidetheexclusion",
+  "nativefactionsummitgametests.onasummititsfirstlegendsonthegrounditseesfromtheedge",
+  "nativefactionundergroundgametests.downatunnelitasksnofactionwalkintotherockandatthesurfaceitdoes"
+ ],
+ "note": "F-22c151: support.py reach <run logs>; west, east, north, south in blocks past the plot; varies: +16 each way over the most seen. Never widen an entry without saying why in the change. FutilePlan: 0 since F-22c151 moved its island inside a WIDE plot (shard 1 run 50966443121: 0 outside-plot lines).",
+ "reach": {
+  "nativeaggressiongametests.alesserhitisnolethalaggression": [
+   10,
+   33,
+   10,
+   33
+  ],
+  "nativeaggressiongametests.outclassedinaduelitgetsawayfromahardhit": [
+   10,
+   33,
+   10,
+   33
+  ],
+  "nativeaggressiongametests.outsideanymatchitneverstrikesbackandgetsaway": [
+   10,
+   33,
+   10,
+   33
+  ],
+  "nativeaggressiongametests.withthebetterkitinaduelitfightsback": [
+   10,
+   33,
+   10,
+   33
+  ],
+  "nativeaskedtwicegametests.eachrefusalofthedigdownisonedecision": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeaskedtwicegametests.lookingatitscandidatesdoesnotadvanceitsplan": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeatlasgametests.adiamonditjustminedlyingbesideitkeepsitsplanonthediamond": [
+   2,
+   3,
+   2,
+   1
+  ],
+  "nativeatlasgametests.afterarestartitgoesbacktothediamondsitsawasitwouldwithoutone": [
+   2,
+   71,
+   2,
+   1
+  ],
+  "nativeatlasgametests.atnightawalkgoesroundthecellwhereitwaskilled": [
+   25,
+   56,
+   33,
+   33
+  ],
+  "nativeatlasgametests.bydaythesamewalkgoesstraightthroughit": [
+   20,
+   57,
+   34,
+   32
+  ],
+  "nativeatlasgametests.diamondsitsawbeforearestartarestillinitsatlasafterit": [
+   2,
+   71,
+   2,
+   1
+  ],
+  "nativeatlasgametests.diamondsitsawwhenithadnouseforthemaregonebacktowhenitwantsthem": [
+   2,
+   71,
+   2,
+   1
+  ],
+  "nativeautonomygametests.autonomousapproachandminedistantscopedlog": [
+   0,
+   3,
+   0,
+   0
+  ],
+  "nativeblastgametests.acrystalsblastintheopeniswhatitreckoned": [
+   2,
+   7,
+   2,
+   0
+  ],
+  "nativeblastgametests.behindawalltheblastiswhatitreckonedandalmostnothing": [
+   2,
+   7,
+   2,
+   0
+  ],
+  "nativeblazeseekseengametests.thebrickjudgeholdsanunseentopabreachandacutwallsbricknot": [
+   9,
+   4,
+   9,
+   4
+  ],
+  "nativeboatgametests.aboatislaunchedrowedacrossandtakenbackonthefarshore": [
+   0,
+   29,
+   2,
+   1
+  ],
+  "nativeboatgametests.undertheseawithaboatitsurfacesbeforeputtingtheboatin": [
+   0,
+   4053,
+   21,
+   20
+  ],
+  "nativebridgegametests.ablockrefusedmidrunleavesitcrouchedattheedgenotinthepit": [
+   1,
+   15,
+   2,
+   1
+  ],
+  "nativebridgegametests.arouteoveradeeppitisbridgedasonerun": [
+   1,
+   15,
+   2,
+   1
+  ],
+  "nativebridgegametests.azombiewithineightmidrunswitchesittotheheldcrouch": [
+   1,
+   15,
+   2,
+   1
+  ],
+  "nativebridgegametests.overlavawithawaterbucketitstillholdsthecrouchthroughout": [
+   1,
+   15,
+   2,
+   1
+  ],
+  "nativebridgegametests.overlavawithnobucketitholdsthecrouchthroughout": [
+   1,
+   15,
+   2,
+   1
+  ],
+  "nativebridgegametests.twelveblocksoverathreedeeppitarebridgedwiththecrouchtimedateachedge": [
+   1,
+   15,
+   2,
+   1
+  ],
+  "nativebucketgametests.treadingwaterbesideasourceitfillsitsbucketthereratherthanbesentashore": [
+   0,
+   3,
+   0,
+   0
+  ],
+  "nativebuildbattlegametests.ahumanbuildermayplaceonitsownplotsflooronly": [
+   10,
+   33,
+   4,
+   19
+  ],
+  "nativebuildbattlegametests.aibuildersbuildthethemesschematicfromthelibrary": [
+   10,
+   33,
+   4,
+   19
+  ],
+  "nativebuildbattlegametests.twoaibuildersbuildthethemeincreativeandvoteoneachother": [
+   6,
+   33,
+   4,
+   15
+  ],
+  "nativebuilderholdgametests.abuilderthatleavesmidbattlegetsitsownthingsbackasitgoesandstillhasthemwhenitcomesback": [
+   10,
+   33,
+   4,
+   19
+  ],
+  "nativebuilderholdgametests.atthematchsendeachbuildergetsexactlyitsownthingsbackandthearenakeepsnothingcreativemade": [
+   10,
+   33,
+   4,
+   19
+  ],
+  "nativebuilderholdgametests.whentheserverstopsmidbattleeachbuildergetsitsownthingsback": [
+   10,
+   33,
+   4,
+   19
+  ],
+  "nativebuildneedsgametests.abuildershortofblocksbuildswhatitcanthenfetchestherestinonetrip": [
+   8,
+   25,
+   8,
+   17
+  ],
+  "nativebuildneedsgametests.awalkthatendsshortofadropdoesnotspendit": [
+   8,
+   25,
+   8,
+   17
+  ],
+  "nativebuildobstructedgametests.apensgateissetoncethechickeninitsgatewaystepsout": [
+   8,
+   9,
+   8,
+   9
+  ],
+  "nativebuildobstructedgametests.apensgateissetoncethepiginitsgatewaystepsout": [
+   8,
+   9,
+   8,
+   9
+  ],
+  "nativebuildobstructedgametests.apensgatewithachickeninitsgatewayforgoodisgivenupintime": [
+   8,
+   9,
+   8,
+   9
+  ],
+  "nativebunkergametests.itdigsoutlinesandfurnishesitshideoutundertheground": [
+   0,
+   0,
+   4,
+   0
+  ],
+  "nativecarriedtablegametests.withitstablecarriedandnoneplaceditputsitdownforitssparepickaxe": [
+   2,
+   17,
+   2,
+   7
+  ],
+  "nativecartgametests.acartrollingbacktowardtheplayerispushedonnottakenforonerollingaway": [
+   2,
+   5,
+   2,
+   15
+  ],
+  "nativecartgametests.apushedcarttakesupavillagerandrollsintoitscell": [
+   2,
+   5,
+   2,
+   15
+  ],
+  "nativecastapproachlavagametests.agapfilledwithlavatoitsbrimiscoveredfromtheedgenotleanedover": [
+   1,
+   6,
+   1,
+   0
+  ],
+  "nativecastrefusalgametests.amouldrefusedwithnothingplacedisplacedonthenexttry": [
+   8,
+   3,
+   4,
+   2
+  ],
+  "nativecasttablegametests.onthecastrouteitstableistakenalongwhenitgoesonforlava": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativecastwaterlostgametests.acastwhosewaterislostundergravelcountsandtheframegoeson": [
+   8,
+   3,
+   4,
+   2
+  ],
+  "nativecaveledgegametests.acaveseenupthewallisclimbedtowithitsownblocks": [
+   1,
+   6,
+   2,
+   3
+  ],
+  "nativeclimbloopgametests.hungryinaroomitcannotdigoutofitdoesnotclimbaboutforever": [
+   3,
+   3,
+   3,
+   7
+  ],
+  "nativecoveredwalkgametests.underitsownroofarefusedwalktoatreeitknowsdoesnotgivethetreeup": [
+   26,
+   27,
+   27,
+   26
+  ],
+  "nativedeepportalgametests.alitportalfaroffanddeepiswalkedtobyitsstairandentered": [
+   0,
+   133,
+   0,
+   0
+  ],
+  "nativedrymissgametests.heldfaroutinawidepoolitdoesnotsearchfordrygroundoneveryplan": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativedrymissgametests.heldwhereitisdrygroundsetbesideitisfoundwithinthebound": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativedrymissgametests.movedwithinreachofdrygrounditmakesforitatonce": [
+   17,
+   18,
+   18,
+   17
+  ],
+  "nativedynamicpathgametests.apillardroppedinthehallwayisrunroundwithoutstopping": [
+   0,
+   29,
+   1,
+   0
+  ],
+  "nativedynamicpathgametests.awitherskeletonbesidethewayisgivenawideberth": [
+   0,
+   33,
+   23,
+   8
+  ],
+  "nativedynamicpathgametests.twothirdsofthehallwayblockedaheadisslippedthroughwithoutstopping": [
+   0,
+   29,
+   1,
+   0
+  ],
+  "nativedynamicpathgametests.walkingstraightpastawitherskeletonisnoticed": [
+   0,
+   33,
+   23,
+   8
+  ],
+  "nativeendgametests.acrystalonitspillarisshotdownfromtheground": [
+   5,
+   22,
+   7,
+   0
+  ],
+  "nativeendgametests.apearlisthrownupontoaledgeandlandsthere": [
+   3,
+   12,
+   5,
+   0
+  ],
+  "nativeendgametests.strandedonapillaritpearlsdownclearofthecrystals": [
+   17,
+   24,
+   17,
+   10
+  ],
+  "nativeendgametests.thewingsflingaplayeroffabaretower": [
+   13,
+   6,
+   13,
+   6
+  ],
+  "nativeendgametests.wallsatitsfeetholditonitstoweragainstthewings": [
+   13,
+   6,
+   13,
+   6
+  ],
+  "nativefactionbackoffgametests.afactionwalkrefusedbetweenitsgoalstasksisbackedoffeachtime": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativefactionbackoffgametests.itsfactionwalkswaitingitswaitendsonceitisfortyblocksoff": [
+   41,
+   2,
+   2,
+   1
+  ],
+  "nativefactionbasingametests.afactionwalkoutofahollowwalledtwohighinstonedigsitswayoutandgetsthere": [
+   22,
+   47,
+   17,
+   16
+  ],
+  "nativefactionbasingametests.afactionwalkoutofahollowwalledtwohighmakesitswayoutandgetsthere": [
+   23,
+   48,
+   17,
+   16
+  ],
+  "nativefactionopenwatergametests.acausewaythroughtheseaitsawisstillwalked": [
+   57,
+   54,
+   57,
+   56
+  ],
+  "nativefactionopenwatergametests.afactionwalkintowaterithasnotseenisaskedasbefore": [
+   58,
+   53,
+   57,
+   56
+  ],
+  "nativefactionopenwatergametests.afactionwalkthatwouldendinopenwateritsawissetasideunasked": [
+   59,
+   52,
+   57,
+   55
+  ],
+  "nativefactionopenwatergametests.aplayerafterstoneonitsseasedgecannotopenthesea": [
+   60,
+   54,
+   57,
+   55
+  ],
+  "nativefactionopenwatergametests.itsseakeepsitswaterwithinthegrounditkeeps": [
+   64,
+   46,
+   60,
+   54
+  ],
+  "nativefactionopenwatergametests.thenextchoiceafteraplacesetasideaswatercomesatthedecisioninterval": [
+   58,
+   52,
+   55,
+   55
+  ],
+  "nativefactionpowergametests.apvpdeathcoststwopowerandarestartkeepsregenerationtothesecond": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "nativefactionsheltergametests.atnightfallitsscoutwaitsanditdigsinonitsownland": [
+   27,
+   44,
+   26,
+   26
+  ],
+  "nativefactionsheltergametests.duginforthenightitsfactionwalkwaitsandnowayismadeoutthroughitsseal": [
+   27,
+   47,
+   19,
+   18
+  ],
+  "nativefactionwalkendgametests.offthecausewayslineitswalkendsonthecausewayitsees": [
+   58,
+   54,
+   53,
+   57
+  ],
+  "nativefactionwalkendgametests.onthecausewayslineitswalkendsstraightaheadasbefore": [
+   58,
+   54,
+   53,
+   56
+  ],
+  "nativefactionwalkendgametests.withnolanditseesinthechunkitswalkendsasbefore": [
+   60,
+   52,
+   56,
+   53
+  ],
+  "nativefallgametests.offapillarthefallisbrokenwithwaternotapearl": [
+   8,
+   5,
+   8,
+   5
+  ],
+  "nativefightloggametests.afightsstartandendandamealheldbackarelogged": [
+   0,
+   21,
+   0,
+   21
+  ],
+  "nativefirecolumngametests.onfireatopaonewidecolumnwithnocellbesideititgetsoutofthefire": [
+   3,
+   2,
+   3,
+   2
+  ],
+  "nativefixturereachgametests.groundkeptwestandnorthofitsplotisreservedfromitsneighbours": [
+   24,
+   0,
+   12,
+   0
+  ],
+  "nativefloodedshaftgametests.initsownshaftfloodedfromalakeaboveitgetsoutofthewater": [
+   4,
+   15,
+   5,
+   4
+  ],
+  "nativefollowupgametests.beforeitsportaltheendgoaltakesfeathersontheway": [
+   4,
+   4,
+   0,
+   8
+  ],
+  "nativefollowupgametests.theendfightsbowandarrowsaremadeonthewayfromwhatitgathers": [
+   4,
+   4,
+   0,
+   8
+  ],
+  "nativefollowupgametests.whattheendfightstilllacksisgatheredbeforegoingdowntothestronghold": [
+   2,
+   3,
+   2,
+   5
+  ],
+  "nativefollowupgametests.withnoshieldqueueditgoesdownwithoutoneandkeepsitsiron": [
+   2,
+   3,
+   2,
+   5
+  ],
+  "nativefootinggametests.aflooratthegroundslevelisminedforstoneasbefore": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativefootinggametests.aflooroneblockthickoveralongdropisnotminedoutfromunderit": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativehazardspellloggametests.ataskcancelledforahazardlogswhatitsawandeachwayoffrefusedonceaspell": [
+   0,
+   7,
+   0,
+   7
+  ],
+  "nativehearinggametests.aprimedcreeperwhosefirstticksareheldisstillheardhissing": [
+   10,
+   11,
+   11,
+   10
+  ],
+  "nativehearinggametests.whatithearsiskindbearingandbandandsealedlavaissilent": [
+   10,
+   11,
+   11,
+   10
+  ],
+  "nativehearinggametests.whattheserversendsitsconnectionisthesoundsarounditloggedandnotactedon": [
+   10,
+   11,
+   11,
+   10
+  ],
+  "nativeheldtofightgametests.heldfrombackingoffwithazombieclosebehinditfightsitthrough": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativeheldtofightgametests.woredowninafightwithnobackoffbehinditstillbreaksitoff": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativehoglinflipgametests.badlyhurtandcorneredbyahoglinwithnowayoutitstillfights": [
+   8,
+   7,
+   8,
+   7
+  ],
+  "nativehoglinflipgametests.badlyhurtjuststruckbyahoglinsixoffitgoesupratherthanflip": [
+   8,
+   7,
+   8,
+   7
+  ],
+  "nativehoglinflipgametests.badlyhurtwithahoglinascloseassolsitfightsonratherthanflip": [
+   8,
+   7,
+   8,
+   7
+  ],
+  "nativehoglinflipgametests.badlyhurtwithahoglintwoblocksoffitfightsonratherthanflip": [
+   8,
+   7,
+   8,
+   7
+  ],
+  "nativehoglinholdgametests.treedaboveahoglinthatkeepswatchingfromafaritdoesnotwaitforgood": [
+   6,
+   5,
+   6,
+   7
+  ],
+  "nativehoglintossgametests.badlyhurtandtossedbythehoglinitfightsitiskeptup": [
+   8,
+   7,
+   8,
+   7
+  ],
+  "nativehoglintossgametests.badlyhurtstruckfiveoffwithnofightitgoesupunheld": [
+   8,
+   7,
+   8,
+   7
+  ],
+  "nativehousegametests.anaiplayerbuildsacabinwithitsfurniturethenwalksinthroughitsdoor": [
+   8,
+   17,
+   8,
+   17
+  ],
+  "nativehousegametests.anaiplayerbuildsamanorwithitsenchantingroomthenwalksupstairs": [
+   8,
+   21,
+   8,
+   25
+  ],
+  "nativehousegametests.anaiplayerbuildsatwofloorhousethenwalksupitsstairstothebedroom": [
+   8,
+   17,
+   8,
+   21
+  ],
+  "nativehungrycrossinggametests.hungrywithananimalupitsstairiteatsbeforegoingthrough": [
+   3,
+   14,
+   3,
+   7
+  ],
+  "nativehungrycrossinggametests.hungrywithnofoodtobehaditgivesupandgoesthrough": [
+   3,
+   3,
+   3,
+   7
+  ],
+  "nativehurtpearlgametests.badlyhurtwithanendermaninsightiteatsratherthanstartthefightitsguardbreaksoff": [
+   5,
+   6,
+   6,
+   5
+  ],
+  "nativelessonsgametests.adayofthreedeathsbelowgroundteachesnocavesandthenextoreplandigsitsownway": [
+   0,
+   1,
+   1,
+   0
+  ],
+  "nativelessonsgametests.thetorchhabitlightsitstunnelfromitsowntorchesbeforeitisdark": [
+   0,
+   9,
+   0,
+   0
+  ],
+  "nativelogskeptoutgametests.stagedstuckbesideasetasidetreeitsaysonceaspellwhyitslogswerekeptout": [
+   6,
+   0,
+   7,
+   0
+  ],
+  "nativelongwalkgametests.alongstraightopenhallwayiswalkedtoitsendnotblocked": [
+   0,
+   94,
+   0,
+   0
+  ],
+  "nativelongwalkgametests.awalkheldwhereitstandsisstillcountedstuckandendsblocked": [
+   0,
+   94,
+   0,
+   0
+  ],
+  "nativelootgametests.achestminecartinamineshaftstunnelislootedofwhatisworthtaking": [
+   0,
+   11,
+   0,
+   0
+  ],
+  "nativemanhuntgametests.ahunterfollowsitscompasstotherunnerandthehunterswinatitsfall": [
+   4,
+   13,
+   4,
+   15
+  ],
+  "nativemanhuntgametests.ahuntermakesitskitthenarmourfromitsironbeforeithunts": [
+   4,
+   13,
+   4,
+   15
+  ],
+  "nativemanhuntgametests.akittedhuntermakesdiamondgearandkeepsdiamondsforapickaxe": [
+   4,
+   13,
+   4,
+   15
+  ],
+  "nativematchframeworkgametests.ahumanjoinsaduelonlyforitselfandisstruckonlyonceitruns": [
+   1,
+   1,
+   1,
+   5
+  ],
+  "nativematchframeworkgametests.anoperatorsstoptakesbacktheleavetostrikeatonce": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "nativematchframeworkgametests.astoppedbuildbattletakesbackcreativeatonce": [
+   6,
+   33,
+   4,
+   15
+  ],
+  "nativematchgametests.twoaiplayersfightonlywhilethedueltheyjoinedruns": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "nativemobgriefgametests.anendermantakesnoblockfromclaimedland": [
+   17,
+   16,
+   16,
+   16
+  ],
+  "nativemobgriefgametests.asilverfishhidesinnostoneinasafezone": [
+   17,
+   16,
+   16,
+   16
+  ],
+  "nativemobgriefgametests.awithertearsthroughnoblockinasafezone": [
+   17,
+   16,
+   16,
+   16
+  ],
+  "nativemobgriefgametests.awithertearsthroughnoblockonclaimedland": [
+   17,
+   16,
+   16,
+   16
+  ],
+  "nativemobgriefgametests.azombiebreaksnodoorinasafezone": [
+   17,
+   16,
+   16,
+   16
+  ],
+  "nativemobgriefgametests.azombiebreaksnodooronclaimedland": [
+   17,
+   16,
+   16,
+   16
+  ],
+  "nativenavigationgametests.alongwalksprintsjumpsandturnssmoothly": [
+   0,
+   33,
+   4,
+   3
+  ],
+  "nativenavigationgametests.aroutebridgesagapanddigsthroughawall": [
+   0,
+   13,
+   5,
+   4
+  ],
+  "nativenavigationgametests.awalkfromaslabitstandsonstepsoffit": [
+   0,
+   6,
+   1,
+   1
+  ],
+  "nativenavigationgametests.awalkjumpsaoneandatwoblockgapitcannotbridge": [
+   0,
+   13,
+   5,
+   4
+  ],
+  "nativenightsgametests.homeoutofreachitsleepsinthebeditcarriestakesitbackandsetshomeagain": [
+   0,
+   789,
+   2,
+   0
+  ],
+  "nativenightsgametests.hungryatdaybreakittakesitsbedupbeforegoingforfood": [
+   0,
+   789,
+   2,
+   0
+  ],
+  "nativenightsgametests.hurtatdaybreakwithazombieaboutitleavesitsbedtillitiscalm": [
+   0,
+   789,
+   2,
+   0
+  ],
+  "nativenightsgametests.itsbedwalledinitsetsthechoreasideandgivesitupwithoutlooping": [
+   0,
+   789,
+   2,
+   0
+  ],
+  "nativepassagesealgametests.onezombiedownadarktunnelisfoughtnotsealedout": [
+   0,
+   5,
+   0,
+   0
+  ],
+  "nativepassagesealgametests.twozombiesdownadarktunnelaresealedoutandwaitedout": [
+   0,
+   5,
+   0,
+   0
+  ],
+  "nativeportalabovegametests.aboveeightoneacross": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeportalabovegametests.aboveeightthreeacross": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeportalabovegametests.abovefivefouracross": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeportalabovegametests.abovefouroneacross": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeportalabovegametests.abovefourthreeacross": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeportalabovegametests.abovesixoneacross": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeportalabovegametests.abovesixthreeacross": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeportalabovegametests.raisedonestepupunderaceiling": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeportalabovegametests.raisedonestepupwithheadroom": [
+   4,
+   9,
+   5,
+   4
+  ],
+  "nativeportalboxgametests.atitsownportalonthesnowyhillsideitwalksinandgoesthrough": [
+   44,
+   49,
+   44,
+   49
+  ],
+  "nativeportalcampaigngametests.adropitcannotgettoispassedoverforthenextnearest": [
+   8,
+   9,
+   9,
+   8
+  ],
+  "nativeportalcampaigngametests.aframecastunderaroofisnotgivenupforacelloutofreachfromthelava": [
+   8,
+   3,
+   4,
+   2
+  ],
+  "nativeportalcampaigngametests.afteramobkillitgoesbackforitsdropsoncenomobhastheminsight": [
+   8,
+   9,
+   9,
+   8
+  ],
+  "nativeportalcampaigngametests.amoveelsewherefartherthanoneroutegoesalegatatime": [
+   0,
+   143,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.apocketoflavaundertherockisfollowedoncethelavaitsawistaken": [
+   7,
+   6,
+   12,
+   1
+  ],
+  "nativeportalcampaigngametests.atnightbelowgroundadigindownwardisnotaclimbforthewater": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.atnightbelowgrounditminestheroutesironratherthanwaitforlogs": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativeportalcampaigngametests.atnightbelowgroundthecastslavaisfetchedwhilethewaterwaits": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.atnightbelowgroundthewateratthesurfacewaitsfordaylight": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.atnightbelowgroundwithonlysanditsealsthewayinwiththesand": [
+   0,
+   2,
+   0,
+   0
+  ],
+  "nativeportalcampaigngametests.atnightupatthetopandduginthereisstillcaughtasaclimb": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.badlyhurtandcorneredbyazombieitfightsitratherthanbreakeachfightoff": [
+   0,
+   3,
+   0,
+   0
+  ],
+  "nativeportalcampaigngametests.badlyhurtandstarvingwithazombieonititstopsitsclimbandfights": [
+   0,
+   3,
+   0,
+   0
+  ],
+  "nativeportalcampaigngametests.climbingoutitneverdigsouttheblockgravelrestsonoveritshead": [
+   1,
+   2,
+   0,
+   0
+  ],
+  "nativeportalcampaigngametests.deadagainonitswaybackitleaveswhatitdroppedthesecondtime": [
+   8,
+   9,
+   9,
+   8
+  ],
+  "nativeportalcampaigngametests.drygroundawalkoutofthewaterfailedtoreachispassedoverforthenextnearest": [
+   4,
+   5,
+   1,
+   0
+  ],
+  "nativeportalcampaigngametests.goalbreaksleftoverleavesforsaplings": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.goalbuildsacobblestonegeneratorwherethereisnostone": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.goalcastsawholeportalframefromalavapoolwithoutdiamonds": [
+   8,
+   3,
+   4,
+   2
+  ],
+  "nativeportalcampaigngametests.goalclimbsoutofapitbelowitswaybackwithnopickaxe": [
+   0,
+   7,
+   0,
+   0
+  ],
+  "nativeportalcampaigngametests.goalclimbsoutofitsnightpitinthemorningonanisland": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.goalclimbsouttorecoverwhenadvised": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativeportalcampaigngametests.goalcutsthelogsleftatthetopofacuttrunk": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.goalexploresacaveandminesironitcouldnotseeatfirst": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativeportalcampaigngametests.goalfightsamobalreadyinthetunnelratherthanwallingoff": [
+   0,
+   1,
+   0,
+   2
+  ],
+  "nativeportalcampaigngametests.goalholdsthepassageagainstazombie": [
+   0,
+   1,
+   0,
+   2
+  ],
+  "nativeportalcampaigngametests.goalholesupfromaprovokedenderman": [
+   0,
+   1,
+   0,
+   2
+  ],
+  "nativeportalcampaigngametests.goalkeepsahabitofleavingcavesalone": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativeportalcampaigngametests.goalleavescavesalonewithoutashieldwhileithearsmobs": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativeportalcampaigngametests.goalmakescharcoaltosmeltwithwherethereisnocoal": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.goalminestheislandoutcroppasttheoreonitsfaces": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.goalpicksupthesaplingstheleavesdroppedandplantsthem": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.goalplantsasaplingandwaitsforthetreewheretreesdonotcomeback": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.goalpunchesitswayupwithnopickaxeleft": [
+   0,
+   1,
+   1,
+   0
+  ],
+  "nativeportalcampaigngametests.goalstaysoutofcaveswhenadvisedtoplaysafe": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativeportalcampaigngametests.goalwalksbackupthewayitcamewhenitspickaxebreaksbelow": [
+   0,
+   7,
+   0,
+   0
+  ],
+  "nativeportalcampaigngametests.goalwallsoffacaveitisnomatchfor": [
+   0,
+   1,
+   0,
+   2
+  ],
+  "nativeportalcampaigngametests.goalwallsoffacavewithaskeletoninviewbeforeitcomes": [
+   0,
+   1,
+   0,
+   2
+  ],
+  "nativeportalcampaigngametests.homefaroffisheadedforalegatatimenotbyawalkrefusedasitismade": [
+   0,
+   199,
+   0,
+   0
+  ],
+  "nativeportalcampaigngametests.hurtandoutoffoodonceupitlooksforanimalsratherthangobackdown": [
+   48,
+   49,
+   49,
+   48
+  ],
+  "nativeportalcampaigngametests.inafloodedpitwithnodrygroundinreachitdigsastepoutandclimbsout": [
+   0,
+   1,
+   1,
+   0
+  ],
+  "nativeportalcampaigngametests.lavaacrossacaveatitslevelisbridgedtowardnottunnelledpast": [
+   58,
+   4,
+   2,
+   10
+  ],
+  "nativeportalcampaigngametests.lavaitcanseebutnotwalktoisdugtowardanditsbucketfilled": [
+   2,
+   7,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.lavaitsawbeyondonewalksreachiswalkedtowardalegatatime": [
+   0,
+   113,
+   0,
+   0
+  ],
+  "nativeportalcampaigngametests.lookingforitslavaitstunnelopensthecelloverapoolandfillsitsbucketthere": [
+   0,
+   10,
+   1,
+   0
+  ],
+  "nativeportalcampaigngametests.onitsstanditdigsthecellbesideawalledinonefirstandcastsinthatsite": [
+   3,
+   4,
+   7,
+   4
+  ],
+  "nativeportalcampaigngametests.sealedinforthenightunderapoolitopensitsownsealinthemorning": [
+   0,
+   3,
+   0,
+   0
+  ],
+  "nativeportalcampaigngametests.underalakeittunnelsoutfromunderthewaterclimbsoutandfillsitsbucket": [
+   10,
+   13,
+   17,
+   16
+  ],
+  "nativeportalcampaigngametests.underthickrocktheframestopiscastwithitswatertakenback": [
+   8,
+   3,
+   4,
+   2
+  ],
+  "nativeportalcampaigngametests.walledinwithamobstillafterititdigsawayfromitratherthanwaitforever": [
+   2,
+   7,
+   0,
+   0
+  ],
+  "nativeportalcampaigngametests.waterlevelwithitsfloorisnotjumpedintowhennothingelseisfeasible": [
+   0,
+   2,
+   0,
+   0
+  ],
+  "nativeportalcampaigngametests.withitslavainhandbetweenlavalakesitclimbsabovethemforaframesite": [
+   10,
+   11,
+   7,
+   6
+  ],
+  "nativeportalcampaigngametests.withitswoodenpickaxeamongthetreesittakesthetripswoodbeforeitsfirststone": [
+   6,
+   7,
+   7,
+   6
+  ],
+  "nativeportalcampaigngametests.withnopickaxeamoveelsewherefromapocketclimbsoutratherthansteppingbackdown": [
+   0,
+   5,
+   1,
+   0
+  ],
+  "nativeportalcampaigngametests.withnopickaxeundersandstoneandsanditdigsthesanddownaheadofeachstepandclimbsout": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.withnowooditchopsatreestandinginwaterfromthewater": [
+   0,
+   10,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.withnowooditswimsoutforalogafloatinthepool": [
+   0,
+   10,
+   3,
+   2
+  ],
+  "nativeportalcampaigngametests.withnowooditwalksroundabanktothefootofatreewhosetopitsawfaroff": [
+   0,
+   235,
+   5,
+   4
+  ],
+  "nativeportalcampaigngametests.withnowooditwalkstoatreeitseesfaroffoveropenground": [
+   0,
+   235,
+   8,
+   1
+  ],
+  "nativepreparemakingsgametests.heldinpreparewithtwoingotsitmakestheironswordsstickandtable": [
+   6,
+   13,
+   7,
+   6
+  ],
+  "nativepreparemakingsgametests.strippedwithitsportallititearnspreparestoolsfromthetreeandstone": [
+   6,
+   13,
+   7,
+   6
+  ],
+  "nativepreparemakingsgametests.withnothingtomakeaspareofandstonebelowitgivesthespareupandgoesthrough": [
+   6,
+   13,
+   7,
+   6
+  ],
+  "nativepreparemakingsgametests.withonestickoneplankandstoneitgetsahandlemakesitsspareandgoesthrough": [
+   6,
+   13,
+   7,
+   6
+  ],
+  "nativepreparemakingsgametests.withsticksandcobblebutnotableitplacesoneandmakespreparespickaxes": [
+   6,
+   13,
+   7,
+   6
+  ],
+  "nativeraidgametests.ahunterraidsthechestitsawtherunnerusebyitsownruleandtellsitsside": [
+   4,
+   13,
+   4,
+   33
+  ],
+  "nativeraidgametests.ateammateschestitseesusedisneveritstoraid": [
+   4,
+   13,
+   4,
+   33
+  ],
+  "nativeraidgametests.outsideamatchachestitseesusedisnothingtoit": [
+   4,
+   13,
+   4,
+   33
+  ],
+  "nativeraidgametests.themodelscalltoleavetherunnerschestisfollowed": [
+   4,
+   13,
+   4,
+   33
+  ],
+  "nativeraiseddoorwaygametests.awalkupoveradoorfacingitanddownagaingetsthrough": [
+   1,
+   2,
+   1,
+   5
+  ],
+  "nativeraiseddoorwaygametests.awalkupoveradooronasillanddownagaingetsthrough": [
+   1,
+   2,
+   1,
+   5
+  ],
+  "nativeraiseddoorwaygametests.awalkupthroughadoorfacingitonasillgetsthrough": [
+   1,
+   2,
+   1,
+   5
+  ],
+  "nativeraiseddoorwaygametests.awalkupthroughadooronasilloneupgetsthroughnotstuckinthedoorway": [
+   1,
+   2,
+   1,
+   5
+  ],
+  "nativeraiseddoorwaygametests.frominsidethehallitwalksoutthroughtheopendoortothespotitwassentto": [
+   1,
+   14,
+   1,
+   34
+  ],
+  "nativeraiseddoorwaygametests.fromthehallsopendoorwayitwalksouttothespotitwassentto": [
+   1,
+   14,
+   1,
+   34
+  ],
+  "nativeraiseddoorwaygametests.fromthemirroredhallsopendoorwayitwalksouttothespotitwassentto": [
+   1,
+   14,
+   1,
+   34
+  ],
+  "nativerelocateupgametests.hurtandhungrydeepinrockthemoveelsewheregoesupwithitsownclimb": [
+   2,
+   0,
+   3,
+   0
+  ],
+  "nativererollgametests.ajoblessvillagerslecternisrerolleduntilitsoffersareworthkeeping": [
+   0,
+   7,
+   0,
+   5
+  ],
+  "nativererollgametests.alecternputdownwhereitsspotwastakenmeanwhileistheoneitrerolls": [
+   0,
+   7,
+   0,
+   5
+  ],
+  "nativererollstepoffgametests.onitslecternwithasidefreeitstepsoffbesideasbefore": [
+   0,
+   7,
+   0,
+   5
+  ],
+  "nativererollstepoffgametests.onitslecternwithnosidefreeitstepsoffontotheblockbesideandtakesthelecternback": [
+   0,
+   7,
+   0,
+   5
+  ],
+  "nativererollstepoffgametests.onitslecternwithnowheretostepitwaitsitsboundthenletsthevillagerbeandsayswhy": [
+   0,
+   7,
+   0,
+   5
+  ],
+  "nativerescuegametests.aplanofsevenstepsisrefusedwithnothingmoved": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativerescuegametests.aplanusingaskillnotinstalledisrefusedwithnothingmoved": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativerescuegametests.aplanwhosefencewentstalewhileitwasaskedisrefusedwithnothingmoved": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativerescuegametests.aplanwithanunknownstepisrefusedwithnothingmoved": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativerescuegametests.asteptheeditspolicyrefusesstopstheplan": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativerescuegametests.awayoutaskedforwhileiteatsiscarriedoutnotrefusedasstale": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativerescuegametests.awayoutaskedforwhileitsgoalcouldstillwalkaboutiscarriedoutnotrefusedasstale": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativerescuegametests.inthepititaskswithinaminuteitsownmoveunderwayandthereportsayswhereitcanwalk": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativerescuegametests.inthepititsowntriesfailedthestubsplangetsitoutthroughrecordedskills": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "nativerescuerecipesgametests.arescuethatworkedbecomesarecipeandthesamesceneisescapedbyitwithnomodelcall": [
+   16,
+   81,
+   23,
+   16
+  ],
+  "nativerescuerecipesgametests.ascenethatdiffersinafeaturedoesnotmatchandthemodelisasked": [
+   16,
+   17,
+   24,
+   16
+  ],
+  "nativerescueroundsgametests.abridgecrossesagapwithitsownblocks": [
+   4,
+   5,
+   5,
+   4
+  ],
+  "nativerescueroundsgametests.aspellofthreeroundsgetsouteachtoldhowthelastwent": [
+   20,
+   21,
+   27,
+   21
+  ],
+  "nativerescueroundsgametests.aspellofthreeroundsthatfailsleavesittoitsownwayswithnothingbroken": [
+   4,
+   5,
+   5,
+   4
+  ],
+  "nativerescueroundsgametests.atorchisplacedatitsfeet": [
+   4,
+   5,
+   5,
+   4
+  ],
+  "nativerescueroundsgametests.atunnelbreaksapassagetwohighandwalksit": [
+   4,
+   5,
+   5,
+   4
+  ],
+  "nativerescueroundsgametests.atunnelthatwouldletwaterinstops": [
+   4,
+   5,
+   5,
+   4
+  ],
+  "nativerescueroundsgametests.awalkstopsatawallandsayshowfaritwent": [
+   4,
+   5,
+   5,
+   4
+  ],
+  "nativerescueroundsgametests.stairsdownstopatlava": [
+   4,
+   5,
+   5,
+   4
+  ],
+  "nativerescueroundsgametests.stairsupclimbastepablockalong": [
+   4,
+   5,
+   5,
+   4
+  ],
+  "nativereserveboundgametests.withnotreeanywhereitsreservesearchissetasideanditgoesontothelava": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativereserveclimbgametests.deepdownforwooditsclimbisnotcountedassearchanditcutsalog": [
+   48,
+   43,
+   3,
+   2
+  ],
+  "nativerimclimbgametests.atthebottomofitsownquarryitclimbsouttoitstableforitssparepickaxe": [
+   2,
+   17,
+   2,
+   7
+  ],
+  "nativesealedportalgametests.adescenttoitsportalstoppedhalfwayputsitsheadingback": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativesealedportalgametests.afarportalitcanneverreachstillendsinastuckspell": [
+   2,
+   31,
+   11,
+   10
+  ],
+  "nativesealedportalgametests.alitportaljustpastthetriggerbelowisdugtoitslevelandentered": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativesealedportalgametests.alitportalonthesameleveliswalkedtoandenteredwithoutdigging": [
+   2,
+   23,
+   3,
+   2
+  ],
+  "nativesealedportalgametests.alitportalstraightbelowinawidechamberisdugtoandentered": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativesealedportalgametests.alitportalstraightbelowwithnowaydownisdugtoandentered": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativesealedportalgametests.withinreachofitsportalandunabletostepinitearnsonestuckspellastall": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativesealedportalgametests.withinreachofitsportalandunabletostepinitsgoalstillendsinastuckspell": [
+   2,
+   3,
+   3,
+   2
+  ],
+  "nativeseencolumnsgametests.sealedinthenightsruleusesnotopitcannotsee": [
+   31,
+   35,
+   33,
+   34
+  ],
+  "nativesheltersealgametests.standingacrossthelineitsealsthewayintoitspocketandwaits": [
+   0,
+   2,
+   2,
+   0
+  ],
+  "nativestairgametests.awalltenhighisclimbedbyastaircaseinonemovement": [
+   0,
+   13,
+   2,
+   1
+  ],
+  "nativestairgametests.intheopeneachstepissetonafillerblock": [
+   0,
+   9,
+   2,
+   1
+  ],
+  "nativestairgametests.intheopenitstandsonasteponlywhileitsrecordisreadied": [
+   0,
+   9,
+   2,
+   1
+  ],
+  "nativestairoverlavagametests.astairafterajogtothemouthoverlavadoesnotdropit": [
+   3,
+   0,
+   10,
+   0
+  ],
+  "nativestairoverlavagametests.astairbegunonlandingfromastepupdoesnotdropit": [
+   3,
+   0,
+   10,
+   0
+  ],
+  "nativestairoverlavagametests.astairfromanopenmouthoverlavadoesnotdropit": [
+   3,
+   0,
+   10,
+   0
+  ],
+  "nativestairoverlavagametests.astairfromatunnelmouthoverlavadoesnotdropit": [
+   3,
+   0,
+   10,
+   0
+  ],
+  "nativestairoverlavagametests.astairsetagainstthecliffssideafterajogdoesnotdropit": [
+   3,
+   0,
+   10,
+   0
+  ],
+  "nativestairoverlavagametests.astairsetagainstthecliffssideoverlavadoesnotdropit": [
+   3,
+   0,
+   10,
+   0
+  ],
+  "nativestairoverlavagametests.astepcutshortintheairisloggedwithitsflight": [
+   3,
+   0,
+   10,
+   0
+  ],
+  "nativestoragegametests.inamatchitgoestolookwhenitseesanopponentatitschestnamesthemtoitssideandmovestherest": [
+   2,
+   5,
+   2,
+   29
+  ],
+  "nativestoragegametests.whoitsawtakefromitschestbeforearestartitnameswhenitlooksafterit": [
+   2,
+   5,
+   2,
+   29
+  ],
+  "nativestrandedreturngametests.goalwalksbackupthewayitcamewhenstrandedbywalkselsewhere": [
+   0,
+   7,
+   0,
+   0
+  ],
+  "nativestrongholdroomseengametests.astrongholdbricksunseentopisnotwalkedtofortheportalroom": [
+   7,
+   6,
+   7,
+   6
+  ],
+  "nativestrongholdtravelgametests.aportalroomsearchthatnevercomesonabrickstillendsinonestuckspell": [
+   18,
+   37,
+   19,
+   18
+  ],
+  "nativestrongholdtravelgametests.astrongholditcanneverdigdowntostillendsinonestuckspell": [
+   4,
+   5,
+   5,
+   4
+  ],
+  "nativestrongholdtravelgametests.astrongholditcannevertravelnearerstillendsinonestuckspell": [
+   4,
+   5,
+   5,
+   4
+  ],
+  "nativeswimupgametests.stagedhoveringjustunderthesurfaceasthecorpusscenediditswimsupandbreathes": [
+   3,
+   4,
+   4,
+   3
+  ],
+  "nativeswimupgametests.stagedjustunderthesurfaceofawidepoolshortofbreathitswimsupandbreathes": [
+   3,
+   4,
+   4,
+   3
+  ],
+  "nativeswimupgametests.stagedsealedinwaterwithnowayoutitswaysoutaretriedboundedtimes": [
+   0,
+   1,
+   1,
+   0
+  ],
+  "nativetableloopgametests.stageditstablekeptdownforabedistakenalongoncethebedcannolongerbemade": [
+   16,
+   0,
+   16,
+   0
+  ],
+  "nativetableloopgametests.stagedonthewaywithwoolandlogsbutnoplanksitmakesitsbedorsetsnotabledownnotatableloop": [
+   16,
+   0,
+   16,
+   0
+  ],
+  "nativeteamsharegametests.afindissharedoutbywhateachlackssaidandhandedover": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "nativeteamsharegametests.ahandoveritletgoisnotpromisedagainuntilsomethingchanges": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "nativeteamsharegametests.ahandovertoateammatefaroffwaitsratherthanwalkacrossthemap": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "nativeteamsharegametests.ahandovertoateammateitcannotgettoisletgo": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "nativeterritorygametests.acreepersblastleavesprotectedblocksstanding": [
+   16,
+   29,
+   16,
+   16
+  ],
+  "nativeterritorygametests.ahopperdoesnotpullfromtheprotectedhalfofadoublechest": [
+   16,
+   29,
+   16,
+   16
+  ],
+  "nativeterritorygametests.apistoncannotpushablockintoanotherfactionsland": [
+   18,
+   30,
+   16,
+   17
+  ],
+  "nativeterritorygametests.waterpouredattheborderdoesnotflowin": [
+   16,
+   31,
+   17,
+   16
+  ],
+  "nativeterritoryrefusedgametests.onlytheblockactedonandashotthatwouldchangeitarewritten": [
+   16,
+   32,
+   16,
+   17
+  ],
+  "nativetoldportalgametests.aportallitpastthereachisnotwalkedtoitsownismadeasbefore": [
+   0,
+   319,
+   0,
+   0
+  ],
+  "nativetoldtreesgametests.atatwohighsandbankitcutsanotchratherthanwalkingback": [
+   4,
+   309,
+   2,
+   1
+  ],
+  "nativetoldtreesgametests.sandoverthenotchitnevercutsunderit": [
+   4,
+   309,
+   2,
+   1
+  ],
+  "nativetoldtreesgametests.setdownoffthestripsedgeaplayertoldoftreesstillwalksthereforitslogs": [
+   4,
+   309,
+   2,
+   1
+  ],
+  "nativetoldtreesgametests.toldwhereateammatefoundtreesaplayerwithnowoodwalksthereforitslogs": [
+   4,
+   309,
+   2,
+   1
+  ],
+  "nativetradinghallgametests.ahallofcellsisbuiltexactandholdsalibrarianatitslectern": [
+   8,
+   11,
+   8,
+   11
+  ],
+  "nativetreedspellloggametests.treedaboveahoglinitlogswherethehoglinisonceaspellandhowlongitlasted": [
+   6,
+   5,
+   6,
+   9
+  ],
+  "nativetreesightgametests.withnowooditdoesnotwalkbacktoatreeitcametowhoselogsitcouldnotreach": [
+   0,
+   233,
+   5,
+   4
+  ],
+  "nativetripdowngametests.sealedinforthenightwithitsinventoryfullitthrowsitssurplusonceandwaits": [
+   0,
+   7,
+   0,
+   7
+  ],
+  "nativetripwoodgametests.itsowntreecutthenextfortyblocksoffittakesthetripswoodbeforeitsfirststone": [
+   2,
+   45,
+   5,
+   4
+  ],
+  "nativetrustgametests.askedtocomebesideadropitstopsshortonsafeground": [
+   0,
+   7,
+   0,
+   0
+  ],
+  "nativetrustgametests.askedtocomebesidefireitstopsshortonsafeground": [
+   0,
+   7,
+   0,
+   0
+  ],
+  "nativetrustgametests.askedtocomebeyondlavaitstopsshortonsafeground": [
+   0,
+   7,
+   0,
+   0
+  ],
+  "nativeunseenhissgametests.acreepersfuseheardbehindawallitcannotseepastisrunfrom": [
+   4,
+   5,
+   5,
+   14
+  ],
+  "nativeunseenhissgametests.acreeperthatcomesintosightmidrunisstillonerun": [
+   4,
+   5,
+   5,
+   14
+  ],
+  "nativeunseenhissgametests.afuseheardfromacreeperinsightthatisthengoneisnotrunfrom": [
+   4,
+   5,
+   5,
+   14
+  ],
+  "nativeunseenhissgametests.runningfromaheardfuseneverrunsintolava": [
+   4,
+   5,
+   5,
+   14
+  ],
+  "nativewaterovergametests.climbingforlogsitkeepsawayfromthewaterasbefore": [
+   23,
+   24,
+   24,
+   23
+  ],
+  "nativewaterovergametests.climbingforwaterunderapoolitdigsonandfillsitsbucket": [
+   23,
+   24,
+   24,
+   23
+  ],
+  "nativewaterovergametests.hurtunderhalfitkeepsawayfromthewaterasbefore": [
+   23,
+   24,
+   24,
+   23
+  ],
+  "nativeworkrestartgametests.ahutinterruptedbyarestartistakenupagainandfinished": [
+   8,
+   9,
+   8,
+   9
+  ],
+  "nativeworldrecordgametests.everyledgerisrebuiltfromtherecordaloneafterarestart": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "replaygametests.ascenerecordedinthenetherisplayedinthenether": [
+   1,
+   0,
+   1,
+   0
+  ]
+ },
+ "reasons": {
+  "nativeaskedtwicegametests.eachrefusalofthedigdownisonedecision": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10822196, -59, 12884391 to 10822203, -52, 12884398; kept 10822194, -3, 12884388 to 10822206, 50, 12884400\"; refused there at east 3, north 3 (recorded 0); not padded.",
+  "nativeaskedtwicegametests.lookingatitscandidatesdoesnotadvanceitsplan": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10821282, -59, 12881345 to 10821289, -52, 12881352; kept 10821280, -3, 12881342 to 10821292, 50, 12881354\"; refused there at east 3, north 3 (recorded 0); not padded.",
+  "nativepreparemakingsgametests.heldinpreparewithtwoingotsitmakestheironswordsstickandtable": "#772 (main, train 52): the same Prepare scene as its four siblings, its ground -10..+16 x and -10..+10 z round the player over its spawn, past its EMPTY_STRUCTURE plot; refused at [6, 13, 7, 6] in train 53 (#785, run 51022130836, gametests (1)); not padded.",
+  "nativepreparemakingsgametests.strippedwithitsportallititearnspreparestoolsfromthetreeandstone": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
+  "nativepreparemakingsgametests.withnothingtomakeaspareofandstonebelowitgivesthespareupandgoesthrough": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
+  "nativepreparemakingsgametests.withonestickoneplankandstoneitgetsahandlemakesitsspareandgoesthrough": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
+  "nativepreparemakingsgametests.withsticksandcobblebutnotableitplacesoneandmakespreparespickaxes": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded."
+ },
+ "runs": 9,
+ "varies": {
+  "nativeatlasgametests.atnightawalkgoesroundthecellwhereitwaskilled": {
+   "least": [
+    0,
+    28,
+    4,
+    4
+   ],
+   "most": [
+    9,
+    40,
+    17,
+    17
+   ]
+  },
+  "nativeatlasgametests.bydaythesamewalkgoesstraightthroughit": {
+   "least": [
+    0,
+    33,
+    5,
+    3
+   ],
+   "most": [
+    4,
+    41,
+    18,
+    16
+   ]
+  },
+  "nativefactionbasingametests.afactionwalkoutofahollowwalledtwohighinstonedigsitswayoutandgetsthere": {
+   "least": [
+    0,
+    19,
+    1,
+    0
+   ],
+   "most": [
+    6,
+    31,
+    1,
+    0
+   ]
+  },
+  "nativefactionbasingametests.afactionwalkoutofahollowwalledtwohighmakesitswayoutandgetsthere": {
+   "least": [
+    0,
+    18,
+    1,
+    0
+   ],
+   "most": [
+    7,
+    32,
+    1,
+    0
+   ]
+  },
+  "nativefactionopenwatergametests.acausewaythroughtheseaitsawisstillwalked": {
+   "least": [
+    29,
+    26,
+    27,
+    26
+   ],
+   "most": [
+    41,
+    38,
+    41,
+    40
+   ]
+  },
+  "nativefactionopenwatergametests.afactionwalkintowaterithasnotseenisaskedasbefore": {
+   "least": [
+    30,
+    25,
+    27,
+    26
+   ],
+   "most": [
+    42,
+    37,
+    41,
+    40
+   ]
+  },
+  "nativefactionopenwatergametests.afactionwalkthatwouldendinopenwateritsawissetasideunasked": {
+   "least": [
+    31,
+    24,
+    28,
+    26
+   ],
+   "most": [
+    43,
+    36,
+    41,
+    39
+   ]
+  },
+  "nativefactionopenwatergametests.aplayerafterstoneonitsseasedgecannotopenthesea": {
+   "least": [
+    29,
+    23,
+    28,
+    26
+   ],
+   "most": [
+    44,
+    38,
+    41,
+    39
+   ]
+  },
+  "nativefactionopenwatergametests.itsseakeepsitswaterwithinthegrounditkeeps": {
+   "least": [
+    37,
+    19,
+    29,
+    23
+   ],
+   "most": [
+    48,
+    30,
+    44,
+    38
+   ]
+  },
+  "nativefactionopenwatergametests.thenextchoiceafteraplacesetasideaswatercomesatthedecisioninterval": {
+   "least": [
+    31,
+    25,
+    28,
+    28
+   ],
+   "most": [
+    42,
+    36,
+    39,
+    39
+   ]
+  },
+  "nativefactionsheltergametests.atnightfallitsscoutwaitsanditdigsinonitsownland": {
+   "least": [
+    1,
+    18,
+    0,
+    0
+   ],
+   "most": [
+    11,
+    28,
+    10,
+    10
+   ]
+  },
+  "nativefactionsheltergametests.duginforthenightitsfactionwalkwaitsandnowayismadeoutthroughitsseal": {
+   "least": [
+    0,
+    18,
+    3,
+    2
+   ],
+   "most": [
+    11,
+    31,
+    3,
+    2
+   ]
+  },
+  "nativefactionwalkendgametests.offthecausewayslineitswalkendsonthecausewayitsees": {
+   "least": [
+    29,
+    25,
+    26,
+    30
+   ],
+   "most": [
+    42,
+    38,
+    37,
+    41
+   ]
+  },
+  "nativefactionwalkendgametests.onthecausewayslineitswalkendsstraightaheadasbefore": {
+   "least": [
+    29,
+    25,
+    27,
+    30
+   ],
+   "most": [
+    42,
+    38,
+    37,
+    40
+   ]
+  },
+  "nativefactionwalkendgametests.withnolanditseesinthechunkitswalkendsasbefore": {
+   "least": [
+    31,
+    23,
+    30,
+    27
+   ],
+   "most": [
+    44,
+    36,
+    40,
+    37
+   ]
+  },
+  "nativemobgriefgametests.anendermantakesnoblockfromclaimedland": {
+   "least": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "most": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  "nativemobgriefgametests.asilverfishhidesinnostoneinasafezone": {
+   "least": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "most": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  "nativemobgriefgametests.awithertearsthroughnoblockinasafezone": {
+   "least": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "most": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  "nativemobgriefgametests.awithertearsthroughnoblockonclaimedland": {
+   "least": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "most": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  "nativemobgriefgametests.azombiebreaksnodoorinasafezone": {
+   "least": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "most": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  "nativemobgriefgametests.azombiebreaksnodooronclaimedland": {
+   "least": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "most": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  "nativerescuerecipesgametests.arescuethatworkedbecomesarecipeandthesamesceneisescapedbyitwithnomodelcall": {
+   "least": [
+    0,
+    65,
+    2,
+    0
+   ],
+   "most": [
+    0,
+    65,
+    7,
+    0
+   ]
+  },
+  "nativerescuerecipesgametests.ascenethatdiffersinafeaturedoesnotmatchandthemodelisasked": {
+   "least": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "most": [
+    0,
+    1,
+    8,
+    0
+   ]
+  },
+  "nativerescueroundsgametests.aspellofthreeroundsgetsouteachtoldhowthelastwent": {
+   "least": [
+    4,
+    5,
+    4,
+    0
+   ],
+   "most": [
+    4,
+    5,
+    11,
+    5
+   ]
+  },
+  "nativeseencolumnsgametests.sealedinthenightsruleusesnotopitcannotsee": {
+   "least": [
+    2,
+    6,
+    3,
+    4
+   ],
+   "most": [
+    15,
+    19,
+    17,
+    18
+   ]
+  },
+  "nativeterritorygametests.acreepersblastleavesprotectedblocksstanding": {
+   "least": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "most": [
+    0,
+    13,
+    0,
+    0
+   ]
+  },
+  "nativeterritorygametests.ahopperdoesnotpullfromtheprotectedhalfofadoublechest": {
+   "least": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "most": [
+    0,
+    13,
+    0,
+    0
+   ]
+  },
+  "nativeterritorygametests.apistoncannotpushablockintoanotherfactionsland": {
+   "least": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "most": [
+    2,
+    14,
+    0,
+    1
+   ]
+  },
+  "nativeterritorygametests.waterpouredattheborderdoesnotflowin": {
+   "least": [
+    0,
+    5,
+    1,
+    0
+   ],
+   "most": [
+    0,
+    15,
+    1,
+    0
+   ]
+  },
+  "nativeterritoryrefusedgametests.onlytheblockactedonandashotthatwouldchangeitarewritten": {
+   "least": [
+    0,
+    4,
+    0,
+    1
+   ],
+   "most": [
+    0,
+    16,
+    0,
+    1
+   ]
+  }
+ }
+}

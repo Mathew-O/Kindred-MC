@@ -332,6 +332,7 @@
       "dev.kindred.fabric.NativeTunnelPocketGameTests",
       "dev.kindred.fabric.NativeStairOverLavaGameTests",
       "dev.kindred.fabric.NativeFutilePlanGameTests",
+      "dev.kindred.fabric.NativeFixtureReachGameTests",
       "dev.kindred.fabric.NativeLavafallEscapeGameTests",
       "dev.kindred.fabric.NativeFortressWalkGameTests",
       "dev.kindred.fabric.NativeBlazeSeekSeenGameTests",
@@ -370,7 +371,8 @@
       "dev.kindred.fabric.NativeOnceATickGameTests",
       "dev.kindred.fabric.NativeFightForDropProgressGameTests",
       "dev.kindred.fabric.NativeDistractionGameTests",
-      "dev.kindred.fabric.NativeMagmaCubeGameTests"
+      "dev.kindred.fabric.NativeMagmaCubeGameTests",
+      "dev.kindred.fabric.NativeDragonSightGameTests"
     ]
   },
   "depends": {

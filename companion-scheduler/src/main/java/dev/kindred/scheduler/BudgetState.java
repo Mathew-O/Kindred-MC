@@ -24,6 +24,14 @@ public record BudgetState(
         Optional<Reservation> outstanding) {
 
     public static final Duration MAX_SLICE = Duration.ofSeconds(5);
+    /**
+     * The least slice worth booking (F-22c101a): less affordable than this (allowance, or time to the deadline or the
+     * period's end), nothing is booked, as with none. A slice must outlast its own durable write's acknowledgement, or it
+     * runs out before the player may act, is settled unused, refunded and booked again for good: in e40c11 seed 202 a 2 ms
+     * sliver of the day's allowance was, 31,415 times in 20 minutes. The worst acknowledgement in that console took 633 ms.
+     * At most this much of a day's allowance goes unused; the limit itself is never raised.
+     */
+    public static final Duration MIN_BOOKABLE = Duration.ofSeconds(1);
 
     public BudgetState {
         Objects.requireNonNull(companionId, "companionId");
@@ -53,7 +61,8 @@ public record BudgetState(
     }
 
     /**
-     * Returns unchanged when no whole millisecond is affordable. hardDeadline must be the
+     * Returns unchanged when less than {@link #MIN_BOOKABLE} is affordable (F-22c101a), or no whole millisecond is
+     * granted. hardDeadline must be the
      * current eligible interval's end; this low-level accounting method does not grant eligibility.
      */
     public BudgetState reserve(UUID id, Duration requested, Duration cap, Instant now, Instant hardDeadline) {
@@ -69,8 +78,11 @@ public record BudgetState(
         }
         Instant deadline = hardDeadline.isBefore(period.endExclusive()) ? hardDeadline : period.endExclusive();
         long availableMillis = Math.max(0, Duration.between(now, deadline).toMillis());
-        long grant = Math.min(Math.min(requestedMillis, MAX_SLICE.toMillis()),
-                Math.min(remainingAllowance(cap).toMillis(), availableMillis));
+        long affordable = Math.min(remainingAllowance(cap).toMillis(), availableMillis);
+        if (affordable < MIN_BOOKABLE.toMillis()) {
+            return this;
+        }
+        long grant = Math.min(Math.min(requestedMillis, MAX_SLICE.toMillis()), affordable);
         if (grant == 0) {
             return this;
         }

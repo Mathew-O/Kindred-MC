@@ -252,7 +252,7 @@ public final class NativeAccountingGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> {
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
-                    zone[0] = midnightIn(2);
+                    zone[0] = midnightIn(PERIOD_END_SECONDS);
                     context.assertTrue(f.runtime.setLimitTimezone(f.source, f.id, zone[0].getId()) == 1, "Zone set");
                 })
                 .createAndAdd(() -> {
@@ -393,7 +393,7 @@ public final class NativeAccountingGameTests implements FabricGameTest {
                     context.getWorld().setBlockState(obsidian, Blocks.OBSIDIAN.getDefaultState());
                     f.player().getInventory().setStack(15, new ItemStack(Items.DIAMOND_PICKAXE));
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
-                    zone[0] = midnightIn(2);
+                    zone[0] = midnightIn(PERIOD_END_SECONDS);
                     context.assertTrue(f.runtime.setLimitTimezone(f.source, f.id, zone[0].getId()) == 1, "Zone set");
                 })
                 .createAndAdd(() -> {
@@ -425,6 +425,16 @@ public final class NativeAccountingGameTests implements FabricGameTest {
     }
 
     private record Split(AccountingPeriod first, AccountingPeriod next, BudgetState before, BudgetState after) { }
+
+    /**
+     * How far off a staged period's end is put, in whole seconds, derived from the rule it must clear (F-22c101a): less than
+     * {@link dev.kindred.scheduler.BudgetState#MIN_BOOKABLE} affordable books nothing, so the window must leave at least that
+     * when the work is requested. {@code midnightIn} rounds down to a whole second (up to 1 s lost), and the request comes a
+     * tick or a few after it is set: 41–177 ms measured over five local runs of this batch, allowed 1 s. With the window
+     * at 2 s, under 1 s could remain at the request, the break was never booked, and train 53 went red (job 157525110084).
+     * The four-second wait and the 9.4-second break still run over the period's end.
+     */
+    static final int PERIOD_END_SECONDS = (int) (dev.kindred.scheduler.BudgetState.MIN_BOOKABLE.toSeconds() + 1 + 1);
 
     /** A fixed zone whose local midnight is the given whole seconds from now: a period kept in it ends then. */
     private static ZoneOffset midnightIn(int seconds) {
