@@ -245,6 +245,19 @@ final class PortalRunCampaign {
     /** Cells the player has stood in, oldest first, this life: the way back out it knows is walkable. */
     private final java.util.ArrayDeque<BlockPos> trail = new java.util.ArrayDeque<>();
     private static final int TRAIL_LENGTH = 4096;
+
+    /** The dimension it is in as {@link #trail} grows, and how many of its last cells were stood in since it came there (F-25c6k4). */
+    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> trailDimension;
+    private int trailHere;
+
+    /** The cells it has stood in this life since it last came into this dimension (F-25c6k4): its own memory, no block read. */
+    List<Cell> stoodHere() {
+        int skip = Math.max(0, trail.size() - trailHere);
+        return trail.stream().skip(skip).map(PortalRunCampaign::cell).toList();
+    }
+
+    /** The cells it has stood in this life, oldest first (fixtures only). */
+    List<BlockPos> stoodForTest() { return List.copyOf(trail); }
     /** A run from a creeper found no way out: until then, wall it off or fight it instead. */
     private long runFailedUntil;
     private long backOffFailedUntil;
@@ -912,6 +925,8 @@ final class PortalRunCampaign {
                     new dev.kindred.core.route.Cell(at.getX(), at.getY(), at.getZ()));
             return;
         }
+        // Back to the dry ground its dig down to the portal is to begin from, set out from here (F-25c6k4).
+        if (task != null && StrongholdLeg.TO_DRY_START.equals(task.label())) stronghold.dryStartSetOut(player.getBlockPos());
         if (task == null || !BACK_TO_DRY_LABEL.equals(task.label())) return;
         BlockPos feet = player.getBlockPos();
         String dim = player.getServerWorld().getRegistryKey().getValue().toString();
@@ -947,6 +962,7 @@ final class PortalRunCampaign {
         if (task != null && !completed && BACK_TO_DRY_LABEL.equals(task.label())) dryMemory.swimFailed();
         // A swim for the shore it saw that did not get there: that stand given up until it stands dry again (F-25c4ec).
         if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
+        if (task != null && !completed && StrongholdLeg.TO_DRY_START.equals(task.label())) stronghold.dryStartMissed(); // F-25c6k4
         roomDropEnded(task, completed);
         if (task != null && completed) {
             completedForTest.add(task.label());
@@ -3259,6 +3275,9 @@ final class PortalRunCampaign {
         if (trail.isEmpty() || !trail.peekLast().equals(lastFeet)) {
             if (trail.size() >= TRAIL_LENGTH) trail.removeFirst();
             trail.addLast(lastFeet);
+            var here = body.entity().getServerWorld().getRegistryKey();
+            trailHere = here == trailDimension ? Math.min(trailHere + 1, trail.size()) : 1;
+            trailDimension = here;
         }
         if (exploredFrom != null) {
             exploreStalls = exploredFrom.getSquaredDistance(lastFeet) < 4 * 4 ? exploreStalls + 1 : 0;
