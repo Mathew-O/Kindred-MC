@@ -1,9 +1,8 @@
-# Throwaway (STRONGHOLD, F-25c6j5b): the head 7a3ce805 (main db0152fc merged, #772 in) x20 with Ironbound, the spare and makings classes and the F-25c6r climb class
-# (NativePortalAboveGameTests, all 9 counted together); the last job fails when a case is short of 19 of 20. Never merged.
-name: j5b merged head bars 7a3ce805 with Ironbound
+# Throwaway (STRONGHOLD, F-25c6j5b / F-25c6j7): main 5395c9f0 (#784 in) x20 of #733's Quarry; the last job fails below 19 of 20. Never merged.
+name: Quarry on main 5395c9f0
 on:
   push:
-    branches: [claude/f25c6j5b-repsiron-1222]
+    branches: [claude/f25c6j5b-quarrymain-1222]
 permissions:
   contents: read
 jobs:
@@ -14,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: fixed, half: 1, ref: 7a3ce80567a58d063a053b97f28c27560135ab4e, n: 5}
-          - {side: fixed, half: 2, ref: 7a3ce80567a58d063a053b97f28c27560135ab4e, n: 5}
-          - {side: fixed, half: 3, ref: 7a3ce80567a58d063a053b97f28c27560135ab4e, n: 5}
-          - {side: fixed, half: 4, ref: 7a3ce80567a58d063a053b97f28c27560135ab4e, n: 5}
+          - {side: fixed, half: 1, ref: 5395c9f044df3b06aa3f3ea98e52261a3ce73ba2, n: 5}
+          - {side: fixed, half: 2, ref: 5395c9f044df3b06aa3f3ea98e52261a3ce73ba2, n: 5}
+          - {side: fixed, half: 3, ref: 5395c9f044df3b06aa3f3ea98e52261a3ce73ba2, n: 5}
+          - {side: fixed, half: 4, ref: 5395c9f044df3b06aa3f3ea98e52261a3ce73ba2, n: 5}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,7 +31,7 @@ jobs:
         run: |
           set -u
           git log -1 --format='%H %s'
-          CLASSES='["dev.kindred.fabric.NativePrepareSpareGameTests","dev.kindred.fabric.NativePrepareMakingsGameTests","dev.kindred.fabric.NativePortalAboveGameTests"]'
+          CLASSES='["dev.kindred.fabric.NativePrepareSpareGameTests"]'
           python3 - "$CLASSES" <<'PY'
           import json, sys
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
@@ -100,7 +99,7 @@ jobs:
               rs = runs[side]
               return sum(1 for r in rs if r.get(key) == 'pass'), len(rs)
           # (side, case, wanted passes at least, wanted fails at least, runs expected)
-          bars = [('fixed', k, 19, 0, 20) for k in ['pitted', 'quarry', 'bare', 'maker', 'stripped', 'undermined', 'tableless', 'splinter', 'portalabove', 'ironbound']]
+          bars = [('fixed', 'quarry', 19, 0, 20)]
           lines, ok = ['| side | case | passed | runs | bar | met |', '| --- | --- | --- | --- | --- | --- |'], True
           for side, key, p_min, f_min, n in bars:
               p, total = count(side, key)
