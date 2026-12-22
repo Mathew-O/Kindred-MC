@@ -363,7 +363,8 @@
       "dev.kindred.fabric.NativeCoverStaleGameTests",
       "dev.kindred.fabric.NativeSupportHazardGameTests",
       "dev.kindred.fabric.NativeAskedTwiceGameTests",
-      "dev.kindred.fabric.NativeOnceATickGameTests"
+      "dev.kindred.fabric.NativeOnceATickGameTests",
+      "dev.kindred.fabric.NativeFightForDropProgressGameTests"
     ]
   },
   "depends": {
