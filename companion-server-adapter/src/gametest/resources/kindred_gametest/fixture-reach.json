@@ -190,6 +190,10 @@
    47,
    22
   ],
+  "nativestaleretrygametests.acellrefusedsoeverytimeisnottriedwithoutend": [
+   27,
+   19
+  ],
   "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere": [
    20,
    22
@@ -1827,6 +1831,12 @@
    10,
    0
   ],
+  "nativestaleretrygametests.asealrefusedforapickupisputupagain": [
+   0,
+   1,
+   0,
+   2
+  ],
   "nativestoragegametests.inamatchitgoestolookwhenitseesanopponentatitschestnamesthemtoitssideandmovestherest": [
    2,
    5,
@@ -2143,6 +2153,8 @@
   "nativepreparemakingsgametests.withonestickoneplankandstoneitgetsahandlemakesitsspareandgoesthrough": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
   "nativepreparemakingsgametests.withsticksandcobblebutnotableitplacesoneandmakespreparespickaxes": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
   "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
+  "nativestaleretrygametests.acellrefusedsoeverytimeisnottriedwithoutend": "#790 (F-25c4eg, main 94524236): its Nether hall covers its plot's image (anchored); measured in train 56's run 51071037800 (shard 1), where it was refused: kept the_nether 1815349, 80, -1661362 to 1815377, 94, -1661342 round the image 1815364..1815365 x -1661347..-1661346, west 15, east 12, north 15, south 4, so the span 27, 19; not padded.",
+  "nativestaleretrygametests.asealrefusedforapickupisputupagain": "#790 (F-25c4eg, main 94524236): its seal's ground one east and two south of its plot, from its placement line in train 56's run 51071037800: plot 14522455, -59, -13291115 to 14522462, -52, -13291108; kept 14522455, -60, -13291115 to 14522463, -53, -13291106; not padded.",
   "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativesupporthazardgametests.afullblockoverlavaisnohazard": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
   "nativesupporthazardgametests.itsfeetinlavaisahazard": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
