@@ -1,0 +1,87 @@
+# Probe card: e40c14
+
+Drafted 2026-12-22 by Claude (RUNNER 2), at the lead's word, **before the build exists**: it waits for trains 61 and 62. What is open is marked
+**[open]** and is filled in when train 62 is on main, before the batch starts. **The pass marks are set now and do not move.** A change
+that is not in the build loses its line, and that is said here.
+
+| | |
+| --- | --- |
+| Build | **[open]** main after train 62. The folder takes its sha then, `e40c14-<sha>` |
+| Compared with | `e40c13-2fc0e75` (main `2fc0e752`, train 59), the same ten seeds, scenario and runners |
+| Seeds | 101, 202, 20261030, 303, 31102026, 404, 505, 606, 707, 8675309 |
+| Length | 288,000 ticks each (four game hours; 40 seed-hours in all) |
+| Scenario | `goal=dragon; ticks=288000; cap=24` (earned; strategist off, no key) |
+| **The number it should move** | **deaths a game hour, by seed:** down. e40c13's median is 1.5, 77 deaths |
+| Stop rule | none on results: all ten seeds run. A seed cut by its runner is not counted and is re-run whole on the same build. No seed is read before all ten are in |
+
+## The rule for deaths, set now
+
+Each seed gives one difference: e40c13's deaths less e40c14's. It is e40c13's rule and script ([pairtest.py](../e40c11r-97a9e8f/pairtest.py)).
+
+- **Deaths fell** if the exact one-sided signed-rank test gives p of 0.05 or less, and the median difference is at least 1 death a seed.
+- **No-change band:** anything short of that is "not shown", not "no change".
+- **A rise** by the same test the other way is told to the lead at once.
+
+Beside it, deciding nothing: deaths an hour without the missed stays' time (below), as e40c13's page gives it. e40c13: median 1.5, 2.08 over all.
+
+## The exit table: the stuck bar is judged on both figures together
+
+| Bar | e40c13 |
+| --- | --- |
+| First iron pickaxe, median under 30 min | 21.9 |
+| Portal lit, 7 of 10 seeds | 10 |
+| **Stuck under 10% on 7 of 10 seeds, official plus missed** | 0 of 10; 1,777 minutes |
+| (the official figure alone, reported beside it) | 0 of 10; 1,242 minutes |
+| Deaths a game hour, median 0.5 or less | 1.5 |
+
+- **Official:** the three players' stuck minutes added together over the length of one game (240 minutes). **It can pass 100%, and is not a
+  share of the players' time.**
+- **Missed** (`tools/eval/missed_stuck.py`): stays of 20 minutes or more, one step at least 90% of it, under a tenth counted as stuck. At the lead's
+  word the bar is judged on official plus missed from this batch on.
+- **Below ground with no pickaxe** (`tools/eval/nopick.py`): the share of all three players' time. No bar. e40c13: 33.2%.
+
+## Each change's own count, and its pass mark
+
+**The mark is the same for all: the count's rate is at most half of e40c13's, and its marker came at least once.** Halving is F-25c4ej's own bar, set
+before any batch had it. A mark not met is "has not worked yet", whatever the deaths do. A marker that never comes is "not tried live". A mark
+met is not proof the change did it. **With fewer than 5 chances in this batch, no mark is judged.**
+
+| Change | The count | e40c13 | Pass mark | Marker | In the build |
+| --- | --- | --- | --- | --- | --- |
+| **#861 and #862, F-25c4ej: food before the trip** | **visits to the Nether with an empty bag. The first line of the read** (`nether_hunger.py`, F-25c4eq) | 16 of 27 (e40c12r 20 of 41) | 29% of visits or fewer | `(F-25c4ej)` | **[open]** in train 61 |
+| the same | share of play with no food at all | e40c12 23.2%; e40c13's **[open]**, measured before the batch starts | 11.6% or less, F-25c4ej's own | the same | the same |
+| #830, F-25c6p1: piglins seen and no gold worn | Nether deaths by a piglin, per visit | 7 in 27 | 13% of visits or fewer | `F-25c6p1` | yes, train 60 |
+| #839, F-25c6j7: in at its own portal | stays of 20 minutes or more beside its own lit portal, not able to step in | **[open]**: not read apart in e40c13; e40c12r 2 stays, 275 minutes | none judged; each is listed | `F-25c6j7` | yes, train 60 |
+| #849, F-25c6n8: along the fortress | ticks from seeing a fortress to within 16 of a spawner, and to the first blaze fight | not measured | none judged here: the fortress batch answers it | `(F-25c6n8)` | yes, train 60 |
+| #834, F-25c6k10: another way after a look was cut short | looks for food ended by a fight or a death, then sent the same way | **[open]** | none judged; each is listed | `(F-25c6k10)` | **[open]** in train 61 |
+| #857, F-25c6k11: a weapon first after a death | deaths in `End: Prepare` within 20 minutes of another, an hour, without 20261030 as well | 1.01; without it 1.12 | 0.50; 0.56 | `(F-25c6k11)` | **[open]** |
+| #856, F-25c6j6: the wait for a weapon has a limit | players still unarmed 24,000 ticks after Prepare's gate opened | not measured | none judged. If a quarter or more, the lead's ruling moves it to 36,000 | `(F-25c6j6)` | **[open]** |
+| #855, F-25c6k6: pickaxes enough for the dig | long stays by a portal with the pickaxe worn out at the dig ("cannot break") and none made after | 9 stays, 683 minutes, 406 official | 342 minutes or fewer | `(F-25c6k6)` | **[open]** |
+| #847, F-25c6k5: a walk to a deep portal | the other long stays with no way to a lit portal | 8 stays, 791 minutes | 395 minutes or fewer | **[open]** | **[open]** |
+| #867, F-25c6k13: a shelter closed before it is waited in | deaths at night on the shelter's or the wait's errand | 4 | none judged: fewer than 5 | **[open]** | **[open]** |
+| The water (STRONGHOLD) | Overworld deaths on "Get out of the water" | 11 | 5 or fewer | **[open]** | **[open]** |
+| The walk home refused (MODES) | "too far for one route [Back through the portal for food]" lines | 24,802, two players on 303 | 0 | **[open]** | **[open]** |
+| F-25c6n5d, F-25c6n9 and n11, F-25c6p3 and p4, F-25c6w1 (#812), if they land | Nether deaths of the kind each is for, by [e40c13's table](../e40c13-2fc0e75/deaths.md) | fire's edge 2; over an edge 3; "Fight piglin" first 4; magma cubes by lava 4 | none judged: fewer than 5 each | **[open]** | **[open]** |
+
+**On the watch list, no mark:**
+- **F-25c6k7's kit errand:** six died on it in e40c13, all with no armour, in about 6 player-hours. Its deaths, its hours, and the kits it finished.
+- **Digs that reach the portal's level:** how many got in, and how long it took (F-25c6k18). e40c13: 4 of 5, within 341 ticks; the fifth never.
+- **F-25c4ej's cost line, its own:** a median pickaxe over 23.8 minutes, or a portal lit in under 7 of 10, is told to the lead.
+- **A fight that starts again for ever** (F-25c4er): every one of 20 minutes or more.
+- **Hungry crossings:** any flagged one that ends starving, or in death at food 6 or less, is told to the lead at once.
+
+## The deaths, one row each
+
+**Cut exactly as [e40c13's](../e40c13-2fc0e75/deaths.md):** the same columns, the Nether and the Overworld apart, whether the player had died in the 20 minutes
+before, its last errand, and which fix **not in this build** would have changed it: none, likely, or can't say. Then grouped by cause, so the two tables
+can be laid side by side. The list of fixes asked about is written here before the batch starts: **[open]**.
+
+## Also read, deciding nothing
+
+Long stays by cause; `End: Prepare`'s deaths by whether the player had just died; deaths by dimension, armour, first or repeat; every Nether visit, with what it
+carried and how it ended; players' thinking time refused (CI SPEED's count). Every Nether death becomes a corpus scene.
+
+## What lies between the two builds
+
+**[open]** Trains 60 to 62, listed when the last is on main. **The verdict on deaths belongs to all of them together.** A change is credited only through its own count
+and marker.
