@@ -12772,7 +12772,7 @@ final class PortalRunCampaign {
             var after = hoglinAfter(player);
             // Not when too hurt to fight it: the way up is then its way out, and stopped, the next plan only gave it again (F-25c6i).
             return after != null && !outOfReach(player, after) && (player.hurtTime > 0 || player.squaredDistanceTo(after) <= HOGLIN_CLOSE * HOGLIN_CLOSE)
-                    && !tooHurtToFight(player) ? HOGLIN_ON_IT : null;
+                    && !tooHurtToFight(player) && player.getHealth() >= 6 ? HOGLIN_ON_IT : null; // Arm (a), F-25c6i5: below six the climb goes on.
         }
         // A way out asked for: its walk under way stops where it is, as the goal gives out nothing more meanwhile (F-29).
         if (running != null && "native_goto".equals(running.skill()) && holdingForRescue(player)) return "A way out asked for; holding still";
