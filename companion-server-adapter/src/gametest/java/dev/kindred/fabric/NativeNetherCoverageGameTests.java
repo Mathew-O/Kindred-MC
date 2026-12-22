@@ -313,6 +313,52 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
         }
     }
 
+    // ---------------------------------------------------------------- CLOCK
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherCoverageClock", tickLimit = CLOCK_WATCH + 2400)
+    public void sealedInTwoSpellsWithNothingNewSeenItTurnsBack(TestContext context) {
+        String name = "Clocker";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, CLOCK_WATCH + 2300);
+        long[] set = {-1};
+        int[] ticks = {-1};
+        boolean[] logged = {false};
+        var turns = Turns.watch(context, name, "clock");
+        var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0], () -> f.player());
+        crossed(context, f, name, null, (stand) -> {
+            var player = f.player();
+            var nether = player.getServerWorld();
+            int ix = ((stand.getX() + 40) >> 3) << 3, iz = ((stand.getZ() - 16) >> 3) << 3;
+            BlockPos feet = NativeEndLegWatchdogGameTests.sealedRoom(context, nether, ix, iz);
+            placed(player, feet);
+            f.runtime.campaignForTest(f.id).stuckTicksForTest(CLOCK_TICKS);
+            set[0] = context.getTick();
+            ticks[0] = 0;
+            int y = NativeEndLegWatchdogGameTests.FEET_Y;
+            Box scene = new Box(ix - 24, y - 24, iz - 24, ix + 29, y + 24, iz + 29);
+            context.runAtEveryTick(() -> {
+                if (ticks[0] >= 0) ticks[0]++;
+                if (context.getTick() % 20 == 0) discardMobs(nether, scene);
+            });
+        }, () -> {
+            var player = f.player();
+            context.assertTrue(player != null && player.isAlive(), name + " died");
+            long watched = context.getTick() - set[0];
+            Integer turned = turns.first();
+            if (turned == null && watched < CLOCK_WATCH) throw new GameTestException("Watching: " + progress(f));
+            var spells = watchdog.spells();
+            long before = turned == null ? spells.size() : spells.stream().filter(s -> s.tick() <= turned - set[0]).count();
+            if (!logged[0]) {
+                KindredMod.LOGGER.info("Nether coverage (CLOCK): turned back {}, {} watchdog spell(s) before it; spells {}; {}",
+                        turned == null ? "never" : turned - set[0], before, WatchdogSpells.describe(spells), progress(f));
+                logged[0] = true;
+            }
+            context.assertTrue(turned != null, GameTestMessages.cap("CLOCK: no turn back for its clock in " + CLOCK_WATCH + " ticks; spells "
+                    + WatchdogSpells.describe(spells) + "; " + progress(f)));
+            context.assertTrue(before >= 2, "CLOCK: turned back after " + before + " watchdog spell(s), two wanted");
+            f.runtime.stop();
+        });
+    }
+
     // ---------------------------------------------------------------- shared
 
     /**
