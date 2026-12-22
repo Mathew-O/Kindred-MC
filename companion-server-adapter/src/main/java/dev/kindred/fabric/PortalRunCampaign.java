@@ -3381,12 +3381,14 @@ final class PortalRunCampaign {
         if (backOffRefusedPending) {
             backOffRefusedPending = false;
             var inReach = onFootInReach(player);
-            // Log only (F-25c4dh12's window, from the data): how long since its own way out last made headway, at each refusal.
-            if (inReach != null) {
+            // Log only, on entry (the gate's rule: a marker on entry to each changed branch, not only where it acts): every
+            // refusal read, a mob on foot in reach or none, and how long since its own way out last made headway.
+            {
                 long age = headway.age(lastTick);
-                KindredMod.LOGGER.info("F-25c4dh12: {} back-off refused with {} {} off in reach; its way out last made headway {} ({})",
-                        player.getName().getString(), Registries.ENTITY_TYPE.getId(inReach.getType()).getPath(),
-                        String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)),
+                KindredMod.LOGGER.info("F-25c4dh12 entry: {} back-off refused ({}); {}; its way out last made headway {} ({})",
+                        player.getName().getString(), backOffRefusedWhy,
+                        inReach == null ? "no mob on foot in reach" : "with " + Registries.ENTITY_TYPE.getId(inReach.getType()).getPath() + " "
+                                + String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)) + " off in reach",
                         age == Long.MAX_VALUE ? "never" : age + " ticks ago", headway.what());
             }
             // The ways other than the fight come first, and only with none is the fight held (the lead's order).
@@ -3407,6 +3409,7 @@ final class PortalRunCampaign {
             long was = backOffGainlessUntil;
             backOffGainlessUntil = dev.kindred.core.tactics.FightHold.afterRefusal(backOffGainlessUntil, lastTick, inReach != null && !underWay);
             if (backOffGainlessUntil != was) {
+                refusalHoldUntil = backOffGainlessUntil;
                 retreatHeldUntil = Math.min(retreatHeldUntil, lastTick);
                 KindredMod.LOGGER.info("F-25c4dh12: {} back-off refused ({}) with {} {} off in reach: held to fight until {}",
                         player.getName().getString(), backOffRefusedWhy, Registries.ENTITY_TYPE.getId(inReach.getType()).getPath(),
@@ -9996,17 +9999,7 @@ final class PortalRunCampaign {
             boolean closeIn = close != null || threats(player).stream().anyMatch(mob -> player.squaredDistanceTo(mob) < 2.5 * 2.5);
             // Walking away from a skeleton stays in its line of fire; a block between them does not.
             Optional<Task> away = closeIn || shooter == null ? Optional.empty() : cover(body, shooter);
-            // Held to fight (F-25c4dh7, F-25c4dh12), no back-off from the mob it is held to: in Sealed's run 3 on bffecd82 the
-            // refusal's 100 ticks ran out within the hold, a back-off was given here, refused with the zombie knocked out of
-            // reach, and the loop came back once the hold ended.
-            if (away.isEmpty() && dev.kindred.core.tactics.FightHold.unarmedBacksOff(gainless, closeIn)) away = backOff(player);
-            else if (away.isEmpty() && gainless && !closeIn && unarmedWithheldTold != backOffGainlessUntil && backOff(player).isPresent()) {
-                unarmedWithheldTold = backOffGainlessUntil;
-                var held = nearestHunterOnFoot(player, 4);
-                KindredMod.LOGGER.info("F-25c4dh12: {} held to fight {}: back-off withheld (unarmed)", player.getName().getString(),
-                        held == null ? "?" : Registries.ENTITY_TYPE.getId(held.getType()).getPath() + " "
-                                + String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(held)) + " off");
-            }
+            if (away.isEmpty() && !closeIn) away = backOff(player);
             if (away.isPresent()) return away;
         }
         var threats = threats(player);
@@ -10105,6 +10098,13 @@ final class PortalRunCampaign {
         if (lastTick >= backOffGainlessUntil) return false;
         var close = onFootInReach(player);
         boolean held = dev.kindred.core.tactics.FightHold.held(lastTick, backOffGainlessUntil, close != null, close != null || huntedOnFootWithin(player, 4));
+        // Log only, on entry: the shared predicate holding it on a hold a refusal set (F-25c4dh12), once a hold at each of its
+        // two readers (the give, the break-off): where dh12's hold, not dh7's, decides.
+        if (held && backOffGainlessUntil == refusalHoldUntil && (breakOff ? refusalHoldToldStop : refusalHoldToldGive) != refusalHoldUntil) {
+            if (breakOff) refusalHoldToldStop = refusalHoldUntil; else refusalHoldToldGive = refusalHoldUntil;
+            KindredMod.LOGGER.info("F-25c4dh12 entry: {} held by a refusal's hold (until {}) at {} health, at the {}", player.getName().getString(),
+                    refusalHoldUntil, String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), breakOff ? "break-off" : "give");
+        }
         // Once a hold: the fight goes on where it would have been broken off, with no mob in reach yet.
         if (held && breakOff && close == null && heldToFightTold != backOffGainlessUntil) {
             heldToFightTold = backOffGainlessUntil;
@@ -10125,6 +10125,9 @@ final class PortalRunCampaign {
         return Optional.empty();
     }
 
+    /** The hold a refusal set (F-25c4dh12), and the holds whose entry was told at the give and at the break-off. */
+    private long refusalHoldUntil = Long.MIN_VALUE + 1, refusalHoldToldGive = Long.MIN_VALUE, refusalHoldToldStop = Long.MIN_VALUE;
+
     /** Its own way out's headway (F-25c4dh12). */
     private final dev.kindred.core.tactics.Headway headway = new dev.kindred.core.tactics.Headway();
 
@@ -10134,9 +10137,6 @@ final class PortalRunCampaign {
         return label.startsWith("Climb") || label.startsWith("Take cover") || label.startsWith("Hole up")
                 || "native_pillar".equals(task.skill());
     }
-
-    /** The hold whose unarmed back-off withheld was last told (F-25c4dh12), so it is told once a hold. */
-    private long unarmedWithheldTold = Long.MIN_VALUE;
 
     /** The hold whose fight going on was last told, so it is told once a hold. */
     private long heldToFightTold = Long.MIN_VALUE;

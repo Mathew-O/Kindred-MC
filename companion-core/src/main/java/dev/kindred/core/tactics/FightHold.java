@@ -31,14 +31,6 @@ public final class FightHold {
     }
 
     /**
-     * Whether an unarmed player, with nothing closed right in, backs off: not while held, for the mob it is held to is the
-     * fight (F-25c4dh12; F-25c4dh7's meaning, "neither backs off again nor holes up"). Unheld, as before.
-     */
-    public static boolean unarmedBacksOff(boolean held, boolean closedRightIn) {
-        return !held && !closedRightIn;
-    }
-
-    /**
      * Held to fight at {@code now}: the hold not over, and a mob on foot in reach or one after it within four. Ends on
      * F-25c4dh7's terms: at {@code until}, or once none is in reach or within four.
      */
