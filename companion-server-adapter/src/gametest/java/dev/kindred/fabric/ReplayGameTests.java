@@ -728,4 +728,67 @@ public final class ReplayGameTests implements FabricGameTest {
         MUST_STAGE_IN_DIMENSION.add("Netherbound");
         play(context, scene, 1, 300);
     }
+
+    /**
+     * In plain terms: a player caught getting ready for the Nether, its portal already lit, is played again getting ready for
+     * the Nether, not starting over for iron and wood as if it had no portal.
+     *
+     * Technical: F-27a13. {@code StrongholdLeg.active} needs a portal the leg remembers, and a scene's memory kept none: all
+     * seven scenes recorded in "End: Prepare" were replayed without it. STAGED: a scene made as the recorder writes one
+     * (above), its leg remembering a portal 300 blocks outside the box. Passes if the replay's goal says "End: Prepare" within
+     * the scene's 300 ticks, nothing dropped.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "replayPrepare", tickLimit = 1400)
+    public void aSceneRecordedInPrepareIsPlayedInPrepare(TestContext context) {
+        String memory = "{\"version\":1,\"leg\":{\"dimension\":\"minecraft:overworld\",\"overworldPortal\":[316,4,16],\"netherPortal\":[40,70,-25]}}";
+        var scene = pennedScene(context, "Prepared", 4646, memory);
+        scene.addProperty("goal", "STRONGHOLD");
+        scene.addProperty("stage", "End: Prepare: staged");
+        MUST_RESTORE.add("Prepared");
+        PortalRunCampaign[] goal = new PortalRunCampaign[1];
+        java.util.Set<String> said = new java.util.LinkedHashSet<>();
+        ON_RESTORE.put("Prepared", (campaign, dropped) -> {
+            ON_RESTORE.remove("Prepared");
+            goal[0] = campaign;
+            if (!dropped.isEmpty()) said.add("dropped " + dropped);
+        });
+        for (int tick = 20; tick < 300; tick += 5) context.runAtTick(tick, () -> { if (goal[0] != null) said.add(goal[0].progress()); });
+        context.runAtTick(300, () -> {
+            KindredMod.LOGGER.info("Prepared replay said: {}", said);
+            context.assertTrue(said.stream().anyMatch(s -> s.startsWith("End: Prepare")) && said.stream().noneMatch(s -> s.startsWith("dropped")),
+                    "Recorded in End: Prepare, its replay said " + said);
+        });
+        play(context, scene, 1, 300);
+    }
+
+    /**
+     * In plain terms: a player's portals, and where it is, come back from a scene as it knew them, wherever the scene is
+     * played; in the Nether it does not take the spot it stands on for its way home.
+     *
+     * Technical: F-27a13. The leg's {@code memoryIn} and {@code restoreMemory}, both ways and in both dimensions: a place in the
+     * scene's own dimension moves with the box, one in the other does not. A portal site partly outside the box is left out.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "replayLegMemory", tickLimit = 20)
+    public void aLegsPlacesMoveWithTheBoxInItsOwnDimensionOnly(TestContext context) {
+        BlockPos was = new BlockPos(1000, 60, -2000), now = new BlockPos(-500, -59, 7000);
+        for (String in : new String[] {"minecraft:overworld", "minecraft:the_nether"}) {
+            var kept = new PortalRunCampaign();
+            boolean over = in.equals("minecraft:overworld");
+            BlockPos here = new BlockPos(1400, 64, -2050), there = new BlockPos(150, 70, -260);
+            String own = over ? "overworldPortal" : "netherPortal", other = over ? "netherPortal" : "overworldPortal";
+            String leg = "{\"dimension\":\"" + in + "\",\"" + own + "\":[400,4,-50],\"" + other + "\":[150,70,-260],\"flights\":[[10,20,0.6,0.8]],\"stronghold\":[900,-40],\"pinned\":true}";
+            var dropped = kept.restoreMemory(JsonParser.parseString("{\"version\":1,\"leg\":" + leg + "}").getAsJsonObject(), was, 33, 17, 0);
+            context.assertTrue(dropped.isEmpty(), "Nothing dropped: " + dropped);
+            var again = kept.memoryIn(was, 33, 17, 0).getAsJsonObject("leg");
+            context.assertTrue(again.get(own).toString().equals("[400,4,-50]") && again.get(other).toString().equals("[150,70,-260]"), "Kept as it was: " + again);
+            var moved = new PortalRunCampaign();
+            moved.restoreMemory(kept.memoryIn(was, 33, 17, 0), now, 33, 17, 0);
+            var from = moved.memoryIn(was, 33, 17, 0).getAsJsonObject("leg");
+            BlockPos at = here.subtract(was).add(now).subtract(was);
+            context.assertTrue(from.get(own).toString().equals("[" + at.getX() + "," + at.getY() + "," + at.getZ() + "]"), "Moved with the box: " + from);
+            context.assertTrue(from.get(other).toString().equals("[" + there.getX() + "," + there.getY() + "," + there.getZ() + "]"), "The other dimension's as it was: " + from);
+            context.assertTrue(from.get("dimension").getAsString().equals(in) && from.get("pinned").getAsBoolean(), "Its dimension and pin: " + from);
+        }
+        context.complete();
+    }
 }
