@@ -1,0 +1,146 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.Actor;
+import dev.kindred.core.survival.SurvivalGoal;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.world.World;
+
+/**
+ * In plain terms: an AI player on a Nether fortress searches the length of it for blazes, and stays by the spawner it
+ * finds there, however far that is from the first brick of the fortress it saw (F-25c6n6).
+ *
+ * Technical, STAGED: e40c10 303 Kindred stood on a fortress for 65 s and was sent back to its first brick (76, 72, -112)
+ * each of the eight times it came 24 blocks from it, at x 51 and 52 and at z -130; it never fought a blaze. Here the
+ * player crosses into the Nether on its own End goal, stocked for it, and comes out on netherrack in a sealed stand built
+ * before it sets out (as {@link NativeFortressWalkGameTests} builds its own). East of it a fortress bridge of nether
+ * bricks begins at x {@value #WEST}: a deck five wide with a parapet one high, longer than 24, a spawner on it some 38
+ * from its first brick, down the one deck. The spawner is empty (it brings no mob), so the case is about the search and
+ * nothing else; day, no mobs. A spawner round a corner of the fortress, out of sight, is F-25c6n8's case, not this one.
+ *
+ * Criteria, fixed before any counted run: within {@value #REACH} ticks of being set on the stand it stands within
+ * {@value #NEAR} of the spawner, and of the {@value #HOLD} ticks after it first does, it is within {@value #NEAR} of the
+ * spawner for at least {@value #HELD}. A run whose plan never reaches "Blaze rods", or that dies, fails as not tested.
+ */
+public final class NativeFortressLeashGameTests implements FabricGameTest {
+    /** The bridge's first brick, east of the stand. */
+    static final int WEST = 3;
+    /** The spawner, from the stand. */
+    static final BlockPos SPAWNER = new BlockPos(41, 0, 0);
+    /** How long it has to come to the spawner, how near counts, how long it is then watched, and how much of that is by it. */
+    static final int REACH = 1200, NEAR = 8, HOLD = 300, HELD = 250;
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fortressLeashStraight", tickLimit = 4400)
+    public void theSpawnerDownALongBridgeIsFoundAndHeld(TestContext context) {
+        String name = "Longbridge";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        BlockPos[] p = new BlockPos[1];
+        int[] ticks = {0}, arrived = {-1}, by = {0}, turnedBack = {0};
+        double[] farthest = {0};
+        boolean[] rods = {false}, died = {false}, said = {false};
+        String[] last = {""};
+        StringBuilder steps = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    BlockPos lit = NativeStrongholdGameTests.litPortal(context);
+                    var nether = context.getWorld().getServer().getWorld(World.NETHER);
+                    p[0] = NativeFortressWalkGameTests.standFor(lit);
+                    BlockPos built = p[0];
+                    FixtureGround.keep(context, nether, built.add(MIN_X, MIN_Y, MIN_Z), built.add(MAX_X, MAX_Y, MAX_Z));
+                    stand(nether, built, true);
+                    NativeFortressWalkGameTests.portal(context, nether, built);
+                    FixtureGround.whenDone(context, () -> stand(nether, built, false));
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
+                    player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
+                        "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    var nether = player.getServerWorld();
+                    context.assertTrue(player.getBlockPos().isWithinDistance(p[0], 4), "Came out in the stand: at " + player.getBlockPos() + ", the stand at " + p[0]);
+                    stand(nether, p[0], true);
+                    nether.getEntitiesByClass(MobEntity.class, new Box(p[0]).expand(60, 16, 60), e -> true).forEach(MobEntity::discard);
+                    player.refreshPositionAndAngles(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5, -90, 0);
+                    player.fallDistance = 0;
+                    BlockPos spawner = p[0].add(SPAWNER), first = p[0].add(WEST, -1, 0);
+                    context.runAtEveryTick(() -> {
+                        var pl = f.player();
+                        if (pl == null || arrived[0] >= 0 && ticks[0] > arrived[0] + HOLD) return;
+                        ticks[0]++;
+                        if (!pl.isAlive()) died[0] = true;
+                        String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                        if (progress.contains("Blaze rods")) rods[0] = true;
+                        if (!progress.equals(last[0])) {
+                            last[0] = progress;
+                            if (progress.contains(" to the fortress") && farthest[0] > 24) turnedBack[0]++;
+                            steps.append(ticks[0]).append(" @").append(pl.getBlockPos().subtract(p[0]).toShortString()).append(": ").append(progress).append("; ");
+                        }
+                        farthest[0] = Math.max(farthest[0], Math.sqrt(first.getSquaredDistance(pl.getBlockPos())));
+                        boolean near = pl.getBlockPos().isWithinDistance(spawner, NEAR);
+                        if (arrived[0] < 0 && near) arrived[0] = ticks[0];
+                        else if (arrived[0] >= 0 && near) by[0]++;
+                    });
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(arrived[0] >= 0 ? ticks[0] > arrived[0] + HOLD : ticks[0] >= REACH, "Watched " + ticks[0] + " ticks");
+                    String told = String.format(java.util.Locale.ROOT, "by the spawner at %d, then %d of %d ticks by it; farthest %.1f from its first brick; sent back to it %d time(s)",
+                            arrived[0], by[0], HOLD, farthest[0], turnedBack[0]);
+                    // Once: the timed runner asks a failed step again every tick.
+                    if (!said[0]) {
+                        said[0] = true;
+                        KindredMod.LOGGER.info("Fortress leash ({}): {}", name, told);
+                        KindredMod.LOGGER.info("Fortress leash ({}) steps: {}", name, steps);
+                    }
+                    context.assertTrue(rods[0] && !died[0], GameTestMessages.cap(name + " not tested: Blaze rods " + rods[0] + ", died " + died[0] + "; " + steps));
+                    context.assertTrue(arrived[0] >= 0 && arrived[0] <= REACH && by[0] >= HELD, GameTestMessages.cap(name + " " + told + ": " + steps));
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    private static final int MIN_X = -9, MIN_Y = -4, MIN_Z = -11, MAX_X = 59, MAX_Y = 9, MAX_Z = 11;
+
+    /**
+     * The stand round {@code p}, the player's feet (STAGED, in the Nether), sealed in bedrock: netherrack ground at the
+     * feet's floor west of the bridge (x -6..{@value #WEST} less one, z -6..6), ground two lower elsewhere, air above. The
+     * bridge's deck at the floor's level from x {@value #WEST}, z -2..2, its parapet one high at z -3 and 3, to
+     * x 57, the spawner on it at {@link #SPAWNER}. With {@code build} false the chunks are let go.
+     */
+    private static void stand(ServerWorld world, BlockPos p, boolean build) {
+        for (int cx = (p.getX() + MIN_X) >> 4; cx <= (p.getX() + MAX_X) >> 4; cx++)
+            for (int cz = (p.getZ() + MIN_Z) >> 4; cz <= (p.getZ() + MAX_Z) >> 4; cz++) world.setChunkForced(cx, cz, build);
+        if (!build) return;
+        for (BlockPos at : BlockPos.iterate(p.add(MIN_X, MIN_Y, MIN_Z), p.add(MAX_X, MAX_Y, MAX_Z))) {
+            int x = at.getX() - p.getX(), y = at.getY() - p.getY(), z = at.getZ() - p.getZ();
+            BlockState state = Blocks.AIR.getDefaultState();
+            if (x == MIN_X || x == MAX_X || z == MIN_Z || z == MAX_Z || y == MIN_Y || y == MAX_Y) state = Blocks.BEDROCK.getDefaultState();
+            else if (y <= -3) state = Blocks.NETHERRACK.getDefaultState();
+            else if (y <= -1 && x >= -6 && x < WEST && Math.abs(z) <= 6) state = Blocks.NETHERRACK.getDefaultState();
+            else if (new BlockPos(x, y, z).equals(SPAWNER)) state = Blocks.SPAWNER.getDefaultState();
+            else if (y == -1 && deck(x, z)) state = Blocks.NETHER_BRICKS.getDefaultState();
+            else if (y >= -1 && y <= 0 && x >= WEST && !deck(x, z) && beside(x, z)) state = Blocks.NETHER_BRICKS.getDefaultState();
+            world.setBlockState(at, state);
+        }
+    }
+
+    private static boolean deck(int x, int z) { return x >= WEST && x <= 57 && Math.abs(z) <= 2; }
+
+    private static boolean beside(int x, int z) { return deck(x, z - 1) || deck(x, z + 1) || deck(x - 1, z) || deck(x + 1, z); }
+}
