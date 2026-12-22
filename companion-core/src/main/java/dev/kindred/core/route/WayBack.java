@@ -80,6 +80,17 @@ public final class WayBack {
     }
 
     /**
+     * A few throwaway routes over a small made-up way in, asked for once off the server's thread as it starts: Java compiles
+     * the search then, not in the tick a player first needs it (the longest real way in took some 60 ms on a first call, 6 to
+     * 10 ms after this, 1.5 ms once in use).
+     */
+    public static void warm() {
+        var wayIn = new ArrayList<Cell>();
+        for (int i = 0; i < 64; i++) wayIn.add(new Cell(i, i % 3 == 0 ? 1 : 0, 0));
+        for (int i = 0; i < 20; i++) shortest(wayIn, List.of());
+    }
+
+    /**
      * Where along {@code way} the player at {@code feet} is: the cell furthest along within {@code reach} of it, or -1 when
      * it stands by none.
      */
