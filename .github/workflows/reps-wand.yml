@@ -1,0 +1,111 @@
+# Throwaway (CI GREEN, F-22c156): the lead's bar for the wandered-librarian fix. On GitHub runners, the frozen head
+#   5f840537: NativeBringGameTests and NativeBringWanderedGameTests x40 (8 jobs of 5). Bar: the stroll, boat-late and
+#   bed's-foot tests 40 of 40; the staged cases 13 and 14 at least 19 of 20 (here of 40, held to 38); every other case
+#   recorded. Runs on a push to this branch only; never merged.
+name: F-22c156 wandered bars
+on:
+  push:
+    branches: [claude/ci-green-1222-wandreps]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5f8405372c14784e8231b6c4af407007fe3e9fb4
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          git log -1 --format='%H %s'
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeBringGameTests','dev.kindred.fabric.NativeBringWanderedGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          cat > /tmp/count.py <<'PY'
+          import os, sys, json, xml.etree.ElementTree as ET
+          out = {}
+          p = sys.argv[1]
+          if os.path.exists(p):
+              for tc in ET.parse(p).iter('testcase'):
+                  n = tc.get('name', '').lower()
+                  if n.startswith('nativebringgametests.') or n.startswith('nativebringwanderedgametests.'):
+                      bad = tc.find('failure') is not None or tc.find('error') is not None
+                      out[n] = 'fail' if bad else 'pass'
+          print(json.dumps(out))
+          PY
+          mkdir -p out
+          for i in 1 2 3 4 5; do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            r=$(python3 /tmp/count.py out/run-$i.xml)
+            echo "part ${{ matrix.part }} run $i: $r" | tee -a out/summary.txt
+            echo "$r" >> out/counts.jsonl
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wand-${{ matrix.part }}
+          path: out/
+          retention-days: 7
+  bar:
+    needs: reps
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - name: Counts against the bar
+        run: |
+          python3 - <<'PY'
+          import json, glob, os, collections
+          runs = []
+          for f in glob.glob('all/wand-*/counts.jsonl'):
+              for line in open(f):
+                  line = line.strip()
+                  if line: runs.append(json.loads(line))
+          cases = collections.Counter(); passes = collections.Counter()
+          for r in runs:
+              for k, v in r.items():
+                  cases[k] += 1; passes[k] += v == 'pass'
+          flakers = ['nativebringgametests.alibrarianthatstrollsisheldinaboatwhilethelineislaid',
+                     'nativebringgametests.alibrarianthatstepsintotheboatlateisheldinit',
+                     'nativebringgametests.upontheedgeofthebedsfoothalstepsdownandout']
+          staged = ['nativebringwanderedgametests.alibrarianthatwalksintoanotherfreecellisstillbroughthome',
+                    'nativebringwanderedgametests.alibrarianthatstopsbesidethedoorscolumnisstillbroughthome']
+          lines = ['| case | passed | runs | bar | met |', '| --- | --- | --- | --- | --- |']
+          ok = True
+          for k in sorted(cases):
+              if k in flakers:
+                  m = cases[k] == 40 and passes[k] == 40; bar = 'pass 40 of 40'
+              elif k in staged:
+                  m = cases[k] == 40 and passes[k] >= 38; bar = 'pass 38 of 40 (19 of 20)'
+              else:
+                  m = None; bar = 'record only'
+              if m is not None: ok = ok and m
+              lines.append(f'| {k} | {passes[k]} | {cases[k]} | {bar} | {"-" if m is None else ("yes" if m else "NO")} |')
+          for k in flakers + staged:
+              if k not in cases:
+                  ok = False; lines.append(f'| {k} | 0 | 0 | missing | NO |')
+          text = '\n'.join(lines)
+          print(text)
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(text + '\n')
+          raise SystemExit(0 if ok else 1)
+          PY
