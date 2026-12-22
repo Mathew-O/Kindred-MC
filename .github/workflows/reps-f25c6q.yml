@@ -1,73 +1,44 @@
-# Throwaway (F-25c4ec): the fix, NativeSeaShoreGameTests alone x20 fresh, five runs a job; SeenShoreTest.
-# Runs on a push to this branch only; the branch is never merged.
-name: F-25c4ec branch reps
+# Throwaway (F-22c151): shard 1 of 5 as CI runs it, on #726's head (47e24d14) and on #726 + Islander's fix (609cf301). Never merged.
+name: F-22c151 shard 1
 on:
   push:
     branches: [claude/ci-speed-1221-logskeptout-reps]
 permissions:
   contents: read
 jobs:
-  junit:
+  shard1:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 2ad14a7b463bf386838b3b3643e72e4bb0faeba8
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
-      - run: bash ./gradlew --no-daemon :companion-core:test --tests 'dev.kindred.core.route.SeenShoreTest' --tests 'dev.kindred.core.route.DryMemoryTest' --tests 'dev.kindred.core.route.SightTest'
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: f25c4ec-junit
-          path: companion-core/build/test-results/test/
-          retention-days: 7
-  reps:
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {side: fix, half: 1}
-          - {side: fix, half: 2}
-          - {side: fix, half: 3}
-          - {side: fix, half: 4}
+        side: [pr726, fix]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2ad14a7b463bf386838b3b3643e72e4bb0faeba8
+          ref: ${{ matrix.side == 'pr726' && '47e24d144d72f0b86e84539d0fada893791c90ca' || '609cf3015616b7cd250568c6d19143b28947967e' }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Five fresh runs of the class alone
+      - name: Shard 1 of 5
         run: |
           git log -1 --format='%H %s'
-          python3 - <<'PY'
-          import json
-          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
-          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeSeaShoreGameTests']; json.dump(d,open(p,'w'),indent=2)
-          PY
-          mkdir -p out
-          for i in $(seq 1 5); do
-            rm -rf companion-server-adapter/build/gametest companion-server-adapter/build/gametest-results.xml
-            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
-            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
-            if grep -aq "All [0-9]* required tests passed" out/run-$i.log; then r=pass
-            elif grep -aqE "required tests? failed" out/run-$i.log; then r=fail; elif grep -aq "BUILD FAILED" out/run-$i.log; then r=build-failed; else r=none; fi
-            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r noway=$(grep -a -c 'no way out it can reach' out/run-$i.log) air=$(grep -a -c 'up for air' out/run-$i.log) ec=$(grep -a -c 'F-25c4ec:' out/run-$i.log) ashore=\"$(grep -a 'Sea shore (' out/run-$i.log | sed 's/.*Sea shore/Sea shore/' | cut -c1-60 | tr '\n' '|')\"" | tee -a out/summary.txt
-            gzip -f out/run-$i.log
-          done
+          mkdir -p build/ci-shard out
+          python3 tools/support-batch-01/support.py shard 1 5 build/ci-shard/classes.json
+          bash ./gradlew --no-daemon :companion-server-adapter:runGametest > out/run.log 2>&1 || true
+          cp companion-server-adapter/build/gametest-results.xml out/ || true
+          cp build/ci-shard/classes.json out/ || true
+          grep -a -E 'Fixture ground (outside its plot|in [a-z0-9_.-]+:[a-z0-9_/.-]+):' out/run.log > out/outside-plot.txt || true
+          grep -a "GAME TESTS COMPLETE\|required tests\? failed\|required tests passed\|(Minecraft)    - " out/run.log | tee out/summary.txt
+          echo "futileplan placement: $(grep -a 'Fixture placement: nativefutileplan' out/run.log | sed 's/.*Fixture placement: //' | tr '\n' '|')" | tee -a out/summary.txt
+          echo "futileplan outside lines: $(grep -a -c 'nativefutileplan' out/outside-plot.txt)" | tee -a out/summary.txt
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+          gzip -f out/run.log
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: f25c4ec-${{ matrix.side }}-${{ matrix.half }}
+          name: f22c151-shard1-${{ matrix.side }}
           path: out/
           retention-days: 7
