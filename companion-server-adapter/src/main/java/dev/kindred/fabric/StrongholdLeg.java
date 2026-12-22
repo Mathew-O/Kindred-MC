@@ -831,6 +831,8 @@ final class StrongholdLeg {
         if (nether(player)) followUps.reopen(Objective.NETHER_TRIP);
         provisions = followUps.assess(player, p, ahead(s), atGate(s), s.swordTier(), false);
         stage = StrongholdRunPlanner.stage(s, provisions);
+        // Which of the gate's terms holds Prepare, for its lines (F-25c6k3j1): the step list cannot show it, cut short when starving.
+        prepareGate = stage == StrongholdRunPlanner.Stage.PREPARE ? StrongholdRunPlanner.gate(s, provisions) : null;
         if (s.pickaxes() >= 2 || provisions.spareGivenUp() || !overworld(player)) spareGatherFloor = null;
         if (stage == StrongholdRunPlanner.Stage.DESCEND) followUps.end(Objective.END_FIGHT, player, "going down to the stronghold");
         if (stage == StrongholdRunPlanner.Stage.NETHER && overworld(player)) followUps.end(Objective.NETHER_TRIP, player, "going through to the Nether");
@@ -920,7 +922,9 @@ final class StrongholdLeg {
     /** F-25c4do: the trip's steps that gave nothing at its last plan, for the once-a-spell "waiting" line. */
     private final StringBuilder refused = new StringBuilder();
 
-    String refusedSteps() { return refused.length() == 0 ? "none" : refused.length() <= 600 ? refused.toString() : refused.substring(0, 600) + " ..."; }
+    String refusedSteps() { return (prepareGate == null ? "" : prepareGate.text() + "; ") + (refused.length() == 0 ? "none" : refused.length() <= 600 ? refused.toString() : refused.substring(0, 600) + " ..."); }
+    /** In Prepare, the gate's terms as last read (F-25c6k3j1); null in any other stage. */
+    private StrongholdRunPlanner.Gate prepareGate;
 
     /** A stage of the trip in words, such as Blaze rods. */
     static String label(StrongholdRunPlanner.Stage stage) {
@@ -985,7 +989,8 @@ final class StrongholdLeg {
     private Optional<PortalRunCampaign.Task> prepareMakings(StrongholdRunPlanner.Step step, NativePlayerBody body, EditPolicy.ServerPolicy policy) {
         var player = body.entity();
         if (step.stage() != StrongholdRunPlanner.Stage.PREPARE || !overworld(player)) return Optional.empty();
-        if (!step.item().equals("stone_pickaxe") && !step.item().equals("stone_sword")) return Optional.empty();
+        // An iron sword's stick and table as well (F-25c6k3l): on p11's 505 Sol asked for it 186 times, "not the makings".
+        if (!step.item().equals("stone_pickaxe") && !step.item().equals("stone_sword") && !step.item().equals("iron_sword")) return Optional.empty();
         // Prepare's spare pickaxe (F-25c6j5's step): its handle first, the give-up its own with nothing to be had, and its stone
         // only by spareStone.
         boolean spare = step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE);
@@ -1396,14 +1401,20 @@ final class StrongholdLeg {
             portalUpFor = portal.toImmutable();
             portalUpFrom = feet.toImmutable();
             portalUpAt = campaign.lastTick();
-            portalUpWalkable = new NativeNavigator(player.getServerWorld()).find(feet, portal, cell -> cell.getSquaredDistance(portal) <= 1,
-                    PORTAL_UP_NODES, 24).complete();
+            // The walk's own search (F-25c6j5b), so "walkable" here is what the walk into the portal will find: before, a plain
+            // navigator from the feet to any cell within one of it said walkable, the walk found no route, and #733's Quarry
+            // waited out its watch in its pit.
+            portalUpWalkable = NativeGoToSkill.walkIntoPortalFinds(player, portal);
         }
-        if (portalUpWalkable) return Optional.empty();
+        if (portalUpWalkable) {
+            climbHandedOver(player, feet, portal, "the walk into it finds its route");
+            return Optional.empty();
+        }
         int dx = portal.getX() - feet.getX(), dz = portal.getZ() - feet.getZ();
         Direction heading = dx == 0 && dz == 0 ? null
                 : Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? Direction.EAST : Direction.WEST) : (dz > 0 ? Direction.SOUTH : Direction.NORTH);
         Optional<PortalRunCampaign.Task> step = campaign.climbUpToward(body, portal.getY(), heading, CLIMB_TO_PORTAL);
+        if (step.isEmpty()) climbHandedOver(player, feet, portal, "no step up (" + campaign.digRefusal() + ")");
         if (step.isPresent() && campaign.lastTick() - climbToPortalToldAt >= 20) {
             climbToPortalToldAt = campaign.lastTick();
             KindredMod.LOGGER.info("{} climbs up to the portal: at {}, the portal at {}, {} above and {} across (F-25c6r)",
@@ -1411,6 +1422,19 @@ final class StrongholdLeg {
                     String.format(java.util.Locale.ROOT, "%.1f", across));
         }
         return step;
+    }
+
+    /** When and from where F-25c6j5b's hand-over line was last said: once a second, or on new feet. */
+    private long climbHandedToldAt = Long.MIN_VALUE / 2;
+    private BlockPos climbHandedFrom;
+
+    /** Why the climb up to its portal gave the turn to the walk in (F-25c6j5b, a diagnostic that acts on nothing). */
+    private void climbHandedOver(ServerPlayerEntity player, BlockPos feet, BlockPos portal, String why) {
+        if (feet.equals(climbHandedFrom) && campaign.lastTick() - climbHandedToldAt < 20) return;
+        climbHandedFrom = feet.toImmutable();
+        climbHandedToldAt = campaign.lastTick();
+        KindredMod.LOGGER.info("F-25c6j5b: {} climb up to the portal hands over at {}, the portal at {}: {}", player.getName().getString(),
+                feet.toShortString(), portal.toShortString(), why);
     }
 
     /** The label of the steps that take a portal's one step up under a low roof (F-25c6r1). */
