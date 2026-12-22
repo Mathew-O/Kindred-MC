@@ -73,7 +73,9 @@ public final class NativeWeaponGiveUpGameTests implements FabricGameTest {
     }
 
     private static void run(TestContext context, String name, int kind, int watch, Check check) {
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true,
+                // Its runtime runs the whole watch: the Fixture's own stop (8000) ended Bladeless's 30000-tick watch early.
+                watch + 600);
         List<String> lines = new CopyOnWriteArrayList<>();
         int[] ticks = {0}, crossed = {-1}, givenUpAt = {-1};
         boolean[] sword = {false};
@@ -127,7 +129,8 @@ public final class NativeWeaponGiveUpGameTests implements FabricGameTest {
                     var player = f.player();
                     context.getWorld().setTimeOfDay(1000);
                     ticks[0]++;
-                    String progress = f.runtime.panelBots(dev.kindred.core.Actor.console()).getFirst().goalProgress();
+                    var bots = f.runtime.panelBots(dev.kindred.core.Actor.console());
+                    String progress = bots.isEmpty() ? last[0] : bots.getFirst().goalProgress();
                     if (!progress.equals(last[0]) && trail.length() < 900) {
                         last[0] = progress;
                         trail.append(" @").append(ticks[0]).append(' ').append(progress).append(';');
