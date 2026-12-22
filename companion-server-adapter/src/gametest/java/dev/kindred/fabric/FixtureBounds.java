@@ -298,12 +298,12 @@ public final class FixtureBounds {
         var elsewhere = KEPT_ELSEWHERE.get(test);
         if (elsewhere != null) {
             for (var entry : elsewhere.entrySet()) {
-                String boxes;
+                String away;
                 synchronized (entry.getValue()) {
-                    boxes = entry.getValue().stream().map(b -> (int) b.minX + ", " + (int) b.minY + ", " + (int) b.minZ + " to " + ((int) b.maxX - 1) + ", "
+                    away = entry.getValue().stream().map(b -> (int) b.minX + ", " + (int) b.minY + ", " + (int) b.minZ + " to " + ((int) b.maxX - 1) + ", "
                             + ((int) b.maxY - 1) + ", " + ((int) b.maxZ - 1)).collect(Collectors.joining("; "));
                 }
-                KindredMod.LOGGER.info("Fixture placement elsewhere: {}: {}: plot {}; kept {}", test.getTemplatePath(), entry.getKey().getValue(), plot, boxes);
+                KindredMod.LOGGER.info("Fixture placement elsewhere: {}: {}: plot {}; kept {}", test.getTemplatePath(), entry.getKey().getValue(), plot, away);
             }
         }
     }
