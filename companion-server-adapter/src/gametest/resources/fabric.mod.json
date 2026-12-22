@@ -361,7 +361,8 @@
       "dev.kindred.fabric.NativeFailurePageGameTests",
       "dev.kindred.fabric.NativeUnexpectedTaskGameTests",
       "dev.kindred.fabric.NativeCoverStaleGameTests",
-      "dev.kindred.fabric.NativeEdgeFightAirborneGameTests"
+      "dev.kindred.fabric.NativeEdgeFightAirborneGameTests",
+      "dev.kindred.fabric.NativeEdgeFightControlGameTests"
     ]
   },
   "depends": {

@@ -123,3 +123,12 @@ The proof, in place of the fixture bar:
 
 Not built: the staged blow (a given toss), which would test an airborne re-check nobody is building. The first staging
 and (b) leave the class to save CI minutes; their counts stay above.
+
+## The class for the guard's branch (2026-12-22)
+
+- `NativeEdgeFightAirborneGameTests.aPrimedHoglinWithLavaAtThePlayersBackNeverThrowsItIn` is (iii), the guard case.
+  The first staging and (b) are removed to save CI minutes; their counts stand above.
+- `NativeEdgeFightControlGameTests.onSolidGroundAllRoundItStillJumpsForCriticalsAndWins` is (ii), the control. It counts
+  a critical as a blow the hoglin takes while the player is off the ground and falling.
+- A sanity pass on main, ×3 without load (not a bar): both passed 3 of 3. The control counted 6 criticals in 6 blows each
+  time.

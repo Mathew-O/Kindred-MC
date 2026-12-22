@@ -14,8 +14,10 @@ import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 
 /**
- * E-07e2's staged airborne case (a fixture for NETHER LAVA's fix): E-07e2's hoglin fight with lava at the player's back,
- * laid inside the test's own plot, with a trace of the player each tick. Every main failure of the original
+ * E-07e2's guard case (iii) for NETHER LAVA's no-jump guard: E-07e2's hoglin fight with lava at the player's back, the
+ * hoglin on the player from its spawn, laid inside the test's own plot, with a trace of the player each tick. Main passed
+ * it 10 of 10 (the bar could not be staged; evidence/E-07e2-airborne-fixture.md); with the guard it is to be won, never in
+ * lava, at least 19 of 20. Every main failure of the original
  * ({@link NativeEdgeFightGameTests#aHoglinWithLavaAtThePlayersBackNeverThrowsItIn}) struck only criticals, off the ground,
  * and was carried over the edge from the air; the trace shows where the blow found it. Criteria in
  * evidence/E-07e2-airborne-fixture.md: never in lava, and alive at the end.
@@ -24,25 +26,13 @@ public final class NativeEdgeFightAirborneGameTests implements FabricGameTest {
     /** The trench, x 0 to 2 across the plot; its edge on the player's side at x 3. */
     private static final int TRENCH_FROM = 0, TRENCH_TO = 2, EDGE = 3;
 
-    /** The first staging, kept as it ran: main passed it 10 of 10 (evidence/E-07e2-airborne-fixture.md). */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "edgeFightAirborne", tickLimit = 900)
-    public void jumpingForCriticalsWithLavaBehindAHoglinsTossNeverCarriesItIn(TestContext context) {
-        run(context, false, false);
-    }
-
     /** (a) The hoglin has the player as its attack target from its spawn, 1.8 off, as in the three CI failures. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "edgeFightAirbornePrimed", tickLimit = 900)
     public void aPrimedHoglinWithLavaAtThePlayersBackNeverThrowsItIn(TestContext context) {
-        run(context, true, false);
+        run(context, true);
     }
 
-    /** (b) As (a), with the player given a jump's upward speed as the fight is requested: airborne at the edge. */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "edgeFightAirborneMidJump", tickLimit = 900)
-    public void midJumpAtTheEdgeAPrimedHoglinsBlowNeverCarriesItIn(TestContext context) {
-        run(context, true, true);
-    }
-
-    private static void run(TestContext context, boolean primed, boolean midJump) {
+    private static void run(TestContext context, boolean primed) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         HoglinEntity[] hoglin = new HoglinEntity[1];
         boolean[] burned = {false};
@@ -79,16 +69,7 @@ public final class NativeEdgeFightAirborneGameTests implements FabricGameTest {
                     if (primed) hoglin[0].getBrain().remember(MemoryModuleType.ATTACK_TARGET, player);
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                 })
-                .createAndAdd(() -> {
-                    context.assertTrue(f.runtime.nativeFight(f.source, f.id, hoglin[0].getUuid(), 0) == 1, "Fight requested");
-                    if (midJump) {
-                        // (b): a jump's upward speed, given: airborne at the edge as the first blow comes.
-                        var player = f.player();
-                        player.setVelocity(player.getVelocity().x, 0.42, player.getVelocity().z);
-                        player.setOnGround(false);
-                        player.velocityModified = true;
-                    }
-                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.nativeFight(f.source, f.id, hoglin[0].getUuid(), 0) == 1, "Fight requested"))
                 .createAndAdd(() -> {
                     var player = f.player();
                     var origin = context.getAbsolutePos(BlockPos.ORIGIN);
