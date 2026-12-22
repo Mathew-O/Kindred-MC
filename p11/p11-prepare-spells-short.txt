@@ -1,0 +1,333 @@
+# probe p11 (main f40904fc), seeds 303 and 707: the latched "waiting for a feasible step (Prepare)" spells (F-25c6k3f), and 707's deaths
+# Read offline from each seed's console.txt and the spell/death replays (replays/world/<player>-<tick>/replay.json). Console times are wall clock; the server ran about 3.5x real time, so 600 ticks is about 8 s of console.
+
+######## seed 303: 4 Prepare spells ########
+
+=== 303 spell 1: [00:06:54] Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -435.0 off (F-25c6k3)
+  [00:06:54] Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task (F-25c6k3)
+  [00:06:54] WAITING Echo at -37, 108, 108 tick 97799, spell 1 (its clock from 97799), End: Prepare, tried elsewhere 1, tasks set aside 0, cells blocked 1, unreachable 0; buckets lava 0 water 1 empty 1, obsidian 0, site -28, -53, 97, chosen lava -32, -55, 104; steps: the End trip's: CRAFT (A spare pickaxe): no task; the portal's: none
+  [00:06:54] Echo spell replay written to kindred/replays/world/Echo-97800 (382 KB)
+  replay Echo-97800: tick 97800, minecraft:overworld, at -36.5, 108.0, 108.4; health 20.0, food 19, saturation 0.0; time of day 10202
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -61, 108, 108; task: try elsewhere, toward -61, 108, 108
+  inventory at the spell (replay): bow 1, bucket 1, coal 6, cobbled_deepslate 3, cobblestone 624, cooked_beef 1, cooked_mutton 4, dirt 6, flint 8, flint_and_steel 1, furnace 1, gravel 8, gray_wool 2, iron_chestplate 1, lapis_lazuli 12, leather 3, light_gray_wool 1, mossy_cobblestone 1, oak_door 1, oak_fence 2, oak_stairs 1, raw_iron 4, shield 1, stone_sword 1, water_bucket 1, white_bed 1
+  memory: stuckSpells=1, legLatchedTicks=1, stuckLevel=1, setAside=[]
+  --- the ~600 ticks before (console 00:06:45..00:06:54): 41 lines of Echo's, by kind: memory kept unseen: 39, record written through: 2
+    39 x Echo memory kept unseen: LEAVES at 1, 105, 50, changed out of its sight; answered from memory (F-22c135j1)
+  --- Echo's last 12 goal, task and planner lines before the spell (from console 00:05:50) ---
+  [00:06:05] Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:06:05] Echo goal at -37 107 107: End: Prepare: no way on from here - Climb to find another way: clear -37, 108, 108
+  [00:06:05] Echo native_break COMPLETED [Climb to find another way: clear -37, 109, 107]
+  [00:06:05] Echo goal at -37 107 107: End: Prepare: no way on from here - Climb to find another way: clear -37, 109, 108
+  [00:06:05] Echo native_break COMPLETED [Climb to find another way: clear -37, 108, 108]
+  [00:06:06] Echo goal at -37 107 107: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:06:06] Echo native_break COMPLETED [Climb to find another way: clear -37, 109, 108]
+  [00:06:06] Echo goal at -37 108 108: End: Prepare: no way on from here - Climb to find another way: clear -37, 110, 108
+  [00:06:06] Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:06:06] Echo goal at -37 108 108: End: Prepare: waiting for a feasible step
+  [00:06:06] Echo native_break COMPLETED [Climb to find another way: clear -37, 110, 108]
+  [00:06:26] Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=95478 age=95478 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {broken=minecraft:grass_block, target=-37, 110, 108, pickedUp=0}.]
+
+=== 303 spell 2: [00:19:46] Kindred leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -559.0 off (F-25c6k3)
+  [00:19:46] Kindred sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task (F-25c6k3)
+  [00:19:46] WAITING Kindred at -52, 103, 112 tick 161714, spell 2 (its clock from 161714), End: Prepare, tried elsewhere 1, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 1 empty 1, obsidian 0, site -28, -53, 97, chosen lava none; steps: the End trip's: CRAFT (A spare pickaxe): no task; the portal's: none
+  [00:19:46] Kindred spell replay written to kindred/replays/world/Kindred-161720 (343 KB)
+  replay Kindred-161720: tick 161720, minecraft:overworld, at -51.5, 103.0, 112.5; health 20.0, food 20, saturation 2.8000002; time of day 6969
+  stage: End: Prepare: no progress here for a while - dig toward elsewhere: clear -52, 104, 113; task: dig toward elsewhere: clear -52, 104, 113
+  inventory at the spell (replay): andesite 25, beef 1, brown_wool 1, bucket 1, calcite 4, coal 7, cobbled_deepslate 109, cobblestone 129, cooked_beef 3, cooked_mutton 3, diorite 15, dirt 21, flint 12, furnace 1, granite 12, gravel 8, gray_wool 1, iron_chestplate 1, iron_ingot 1, iron_sword 1, leather 5, mutton 5, oak_planks 2, oak_sapling 1, rabbit_hide 2, shield 1, stick 16, stone_sword 1, torch 1, water_bucket 1, white_bed 1, white_wool 2
+  memory: stuckSpells=2, legLatchedTicks=0, stuckLevel=1, strandedAt=[16, 8, 16], setAside=[]
+  --- the ~600 ticks before (console 00:19:37..00:19:46): 39 lines of Kindred's, by kind: memory kept unseen: 39
+    39 x Kindred memory kept unseen: CAVE at -53, 100, 114, changed out of its sight; answered from memory (F-22c135j1)
+  --- Kindred's last 12 goal, task and planner lines before the spell (from console 00:19:01) ---
+  [00:19:02] Kindred goal at -53 102 112: End: Prepare: no way on from here - Climb to find another way: clear -53, 104, 112
+  [00:19:02] Kindred goal at -53 102 112: End: Prepare: no way on from here - Climb to find another way: clear -52, 103, 112
+  [00:19:02] Kindred native_break COMPLETED [Climb to find another way: clear -53, 104, 112]
+  [00:19:02] Kindred goal at -53 102 112: End: Prepare: no way on from here - Climb to find another way: clear -52, 104, 112
+  [00:19:02] Kindred native_break COMPLETED [Climb to find another way: clear -52, 103, 112]
+  [00:19:03] Kindred goal at -53 102 112: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:19:03] Kindred native_break COMPLETED [Climb to find another way: clear -52, 104, 112]
+  [00:19:03] Kindred goal at -52 103 112: End: Prepare: no way on from here - Climb to find another way: clear -52, 105, 112
+  [00:19:03] Kindred native_goto COMPLETED [Climb to find another way: step up]
+  [00:19:03] Kindred native_break COMPLETED [Climb to find another way: clear -52, 105, 112]
+  [00:19:03] Kindred goal at -52 103 112: End: Prepare: waiting for a feasible step
+  [00:19:19] Kindred has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=159606 age=159606 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {broken=minecraft:grass_block, target=-52, 105, 112, pickedUp=0}.]
+
+=== 303 spell 3: [00:21:58] Kindred leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -560.0 off (F-25c6k3)
+  [00:21:58] Kindred sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task (F-25c6k3)
+  [00:21:58] WAITING Kindred at -49, 100, 129 tick 171877, spell 3 (its clock from 171877), End: Prepare, tried elsewhere 2, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 1 empty 1, obsidian 0, site -28, -53, 97, chosen lava none; steps: the End trip's: CRAFT (A spare pickaxe): no task; the portal's: none
+  [00:21:58] Kindred spell replay written to kindred/replays/world/Kindred-171880 (447 KB)
+  replay Kindred-171880: tick 171880, minecraft:overworld, at -48.7, 100.4, 129.5; health 20.0, food 20, saturation 2.8000002; time of day 3655
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -49, 100, 105; task: try elsewhere, toward -49, 100, 105
+  inventory at the spell (replay): azure_bluet 1, beef 1, brown_wool 1, bucket 1, coal 7, cobbled_deepslate 109, cobblestone 128, cooked_beef 3, cooked_mutton 3, dandelion 1, diorite 15, dirt 1, flint 12, furnace 1, granite 12, gravel 8, gray_wool 1, iron_chestplate 1, iron_ingot 1, iron_sword 1, leather 5, mutton 5, oak_planks 2, oak_sapling 1, rabbit_hide 2, shield 1, stick 16, stone_sword 1, water_bucket 1, wheat_seeds 1, white_bed 1, white_wool 2
+  memory: stuckSpells=3, legLatchedTicks=5291, stuckLevel=2, setAside=[]
+  --- the ~600 ticks before (console 00:21:49..00:21:58): 2 lines of Kindred's, by kind: record written through: 2
+  --- Kindred's last 12 goal, task and planner lines before the spell (from console 00:21:09) ---
+  [00:21:10] Kindred F-25c6q2: below its own rim, climbing out at -49, 100, 129 - Climb to find another way: clear -49, 101, 130
+  [00:21:10] Kindred goal at -49 100 129: End: Prepare: no way on from here - Climb to find another way: clear -49, 101, 130 (tried elsewhere 1 time)
+  [00:21:10] Kindred native_discard COMPLETED [Drop surplus dirt]
+  [00:21:10] Kindred F-25c6q2: below its own rim, climbing out at -49, 100, 129 - Climb to find another way: clear -49, 101, 130
+  [00:21:10] Kindred native_break COMPLETED [Climb to find another way: clear -49, 101, 130]
+  [00:21:10] Kindred F-25c6q2: refusals from inside its pit forgotten (0), its own cuts changed the way, at -49, 100, 129
+  [00:21:10] Kindred goal at -49 100 129: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:21:10] Kindred goal at -49 100 129: End: Prepare: inventory full - Drop surplus andesite (tried elsewhere 1 time)
+  [00:21:10] Kindred goal at -49 100 129: End: Prepare: inventory full - Drop surplus diorite (tried elsewhere 1 time)
+  [00:21:10] Kindred native_discard COMPLETED [Drop surplus andesite]
+  [00:21:10] Kindred goal at -49 100 129: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:21:26] Kindred has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=169620 age=169620 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_discard: {dropped=25, slot=25}.]
+
+=== 303 spell 4: [00:23:02] Kindred leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -561.0 off (F-25c6k3)
+  [00:23:02] Kindred sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task (F-25c6k3)
+  [00:23:02] WAITING Kindred at -50, 94, 103 tick 175954, spell 4 (its clock from 175954), End: Prepare, tried elsewhere 3, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 1 empty 1, obsidian 0, site -28, -53, 97, chosen lava none; steps: the End trip's: CRAFT (A spare pickaxe): no task; the portal's: none
+  [00:23:02] Kindred spell replay written to kindred/replays/world/Kindred-175960 (544 KB)
+  replay Kindred-175960: tick 175960, minecraft:overworld, at -49.7, 95.2, 103.5; health 20.0, food 20, saturation 2.8000002; time of day 7735
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -26, 94, 103; task: try elsewhere, toward -26, 94, 103
+  inventory at the spell (replay): azure_bluet 1, beef 1, brown_wool 1, bucket 1, coal 7, cobbled_deepslate 109, cobblestone 126, cooked_beef 3, cooked_mutton 3, dandelion 1, diorite 15, dirt 2, flint 12, furnace 1, granite 12, gravel 8, gray_wool 1, iron_chestplate 1, iron_ingot 1, iron_sword 1, leather 5, mutton 5, oak_planks 2, oak_sapling 1, rabbit_hide 2, shield 1, stick 16, stone_sword 1, water_bucket 1, wheat_seeds 1, white_bed 1, white_wool 2
+  memory: stuckSpells=4, legLatchedTicks=5317, stuckLevel=3, strandedAt=[18, 8, 18], setAside=[]
+  --- the ~600 ticks before (console 00:22:53..00:23:02): 0 lines of Kindred's, by kind: 
+  --- Kindred's last 12 goal, task and planner lines before the spell (from console 00:22:02) ---
+  [00:22:04] Kindred native_goto COMPLETED [dig toward elsewhere: advance]
+  [00:22:04] Kindred goal at -49 97 100: End: Prepare: no progress here for a while - dig toward elsewhere: advance
+  [00:22:04] Kindred goal at -49 97 101: End: Prepare: no progress here for a while - make a way elsewhere: walk on
+  [00:22:04] Kindred goal at -48 97 101: End: Prepare: no progress here for a while - dig toward elsewhere: advance
+  [00:22:04] Kindred native_goto COMPLETED [make a way elsewhere: walk on]
+  [00:22:04] Kindred goal at -48 97 102: End: Prepare: no progress here for a while - make a way elsewhere: stairs up 1
+  [00:22:04] Kindred goal at -48 97 102: End: Prepare: no progress here for a while - dig toward elsewhere: advance
+  [00:22:04] Kindred goal at -48 98 103: End: Prepare: no way on from here - Jump down from the ledge (tried elsewhere 2 times)
+  [00:22:04] Kindred native_stair COMPLETED [make a way elsewhere: stairs up 1]
+  [00:22:05] Kindred goal at -50 94 103: End: Prepare: waiting for a feasible step (tried elsewhere 2 times)
+  [00:22:05] Kindred native_goto COMPLETED [Jump down from the ledge]
+  [00:22:24] Kindred has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=173515 age=173515 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_goto: {arrived=-50, 94, 103}.]
+
+######## seed 707: 10 Prepare spells ########
+
+=== 707 spell 1: [00:08:57] Sol leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -430.0 off (F-25c6k3)
+  [00:08:57] Sol sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task (F-25c6k3)
+  [00:08:57] WAITING Sol at -18, 115, 38 tick 125933, spell 2 (its clock from 125933), End: Prepare, tried elsewhere 1, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 171, 63, 36; steps: the End trip's: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task; the portal's: none
+  [00:08:57] Sol spell replay written to kindred/replays/world/Sol-125940 (576 KB)
+  replay Sol-125940: tick 125940, minecraft:overworld, at -17.5, 115.0, 38.5; health 20.0, food 18, saturation 0.0; time of day 5939
+  stage: End: Prepare: no progress here for a while - dig toward elsewhere: clear -19, 116, 38; task: dig toward elsewhere: clear -19, 116, 38
+  inventory at the spell (replay): dirt 34, flint 15, gravel 67
+  memory: stuckSpells=2, legLatchedTicks=1, stuckLevel=1, strandedAt=[16, 8, 16], setAside=[]
+  --- the ~600 ticks before (console 00:08:48..00:08:57): 0 lines of Sol's, by kind: 
+  --- Sol's last 12 goal, task and planner lines before the spell (from console 00:08:17) ---
+  [00:08:21] Sol native_break COMPLETED [Climb to find another way: clear -17, 116, 38]
+  [00:08:21] Sol goal at -17 114 38: End: Prepare: no way on from here - Climb to find another way: clear -18, 115, 38
+  [00:08:21] Sol native_break COMPLETED [Climb to find another way: clear -18, 115, 38]
+  [00:08:21] Sol goal at -17 114 38: End: Prepare: no way on from here - Climb to find another way: clear -18, 116, 38
+  [00:08:21] Sol native_break COMPLETED [Climb to find another way: clear -18, 116, 38]
+  [00:08:21] Sol goal at -17 114 38: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:08:21] Sol goal at -17 115 38: End: Prepare: no way on from here - Climb to find another way: clear -17, 117, 38
+  [00:08:21] Sol native_goto COMPLETED [Climb to find another way: step up]
+  [00:08:21] Sol goal at -18 115 38: End: Prepare: no way on from here - Climb to find another way: clear -18, 117, 38
+  [00:08:21] Sol goal at -18 115 38: End: Prepare: waiting for a feasible step
+  [00:08:21] Sol native_break COMPLETED [Climb to find another way: clear -18, 117, 38]
+  [00:08:33] Sol has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=123591 age=60957 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {pickedUp=0, broken=minecraft:grass_block, target=-18, 117, 38}.]
+
+=== 707 spell 2: [00:09:58] Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -547.0 off (F-25c6k3)
+  [00:09:58] Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task (F-25c6k3)
+  [00:09:58] WAITING Echo at -49, 115, -10 tick 131376, spell 1 (its clock from 131376), End: Prepare, tried elsewhere 1, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task; the portal's: none
+  [00:09:58] Echo spell replay written to kindred/replays/world/Echo-131380 (582 KB)
+  replay Echo-131380: tick 131380, minecraft:overworld, at -48.5, 115.0, -9.6; health 20.0, food 18, saturation 0.0; time of day 11379
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -49, 115, -34; task: try elsewhere, toward -49, 115, -34
+  inventory at the spell (replay): dirt 13, flint 20, gravel 91
+  memory: stuckSpells=1, legLatchedTicks=1, stuckLevel=1, setAside=[]
+  --- the ~600 ticks before (console 00:09:49..00:09:58): 2 lines of Echo's, by kind: record written through: 2
+  --- Echo's last 12 goal, task and planner lines before the spell (from console 00:09:14) ---
+  [00:09:16] Echo native_break COMPLETED [Climb to find another way: clear -49, 116, -11]
+  [00:09:16] Echo goal at -49 114 -11: End: Prepare: no way on from here - Climb to find another way: clear -49, 115, -10
+  [00:09:17] Echo native_break COMPLETED [Climb to find another way: clear -49, 115, -10]
+  [00:09:17] Echo goal at -49 114 -11: End: Prepare: no way on from here - Climb to find another way: clear -49, 116, -10
+  [00:09:17] Echo native_break COMPLETED [Climb to find another way: clear -49, 116, -10]
+  [00:09:17] Echo goal at -49 114 -11: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:09:17] Echo goal at -49 115 -11: End: Prepare: no way on from here - Climb to find another way: clear -49, 117, -11
+  [00:09:17] Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:09:17] Echo goal at -49 115 -10: End: Prepare: no way on from here - Climb to find another way: clear -49, 117, -10
+  [00:09:17] Echo native_break COMPLETED [Climb to find another way: clear -49, 117, -10]
+  [00:09:17] Echo goal at -49 115 -10: End: Prepare: waiting for a feasible step
+  [00:09:31] Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=128947 age=68068 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {pickedUp=0, broken=minecraft:grass_block, target=-49, 117, -10}.]
+
+=== 707 spell 3: [00:12:47] Sol leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -431.0 off (F-25c6k3)
+  [00:12:47] Sol sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task (F-25c6k3)
+  [00:12:48] WAITING Sol at -42, 118, 34 tick 147066, spell 3 (its clock from 147066), End: Prepare, tried elsewhere 2, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 171, 63, 36; steps: the End trip's: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task; the portal's: none
+  [00:12:48] Sol spell replay written to kindred/replays/world/Sol-147080 (472 KB)
+  replay Sol-147080: tick 147080, minecraft:overworld, at -42.7, 120.0, 34.2; health 20.0, food 18, saturation 0.0; time of day 3079
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -18, 118, 34; task: try elsewhere, toward -18, 118, 34
+  inventory at the spell (replay): dirt 98, flint 15, gravel 67
+  memory: stuckSpells=3, legLatchedTicks=5446, stuckLevel=2, setAside=[]
+  --- the ~600 ticks before (console 00:12:38..00:12:47): 38 lines of Sol's, by kind: memory kept unseen: 36, record written through: 2
+    36 x Sol memory kept unseen: CAVE at -37, 115, 36, changed out of its sight; answered from memory (F-22c135j1)
+  --- Sol's last 12 goal, task and planner lines before the spell (from console 00:11:56) ---
+  [00:12:00] Sol native_break COMPLETED [Climb to find another way: clear -42, 118, 34]
+  [00:12:00] Sol F-25c6q2: below its own rim, climbing out at -42, 117, 35 - Climb to find another way: clear -42, 119, 34
+  [00:12:00] Sol native_break COMPLETED [Climb to find another way: clear -42, 119, 34]
+  [00:12:00] Sol goal at -42 117 35: End: Prepare: no way on from here - Climb to find another way: step up (tried elsewhere 1 time)
+  [00:12:00] Sol goal at -42 118 35: End: Prepare: no way on from here - Climb to find another way: clear -42, 119, 36 (tried elsewhere 1 time)
+  [00:12:00] Sol native_goto COMPLETED [Climb to find another way: step up]
+  [00:12:00] Sol goal at -42 118 34: End: Prepare: no way on from here - Climb to find another way: clear -43, 119, 34 (tried elsewhere 1 time)
+  [00:12:00] Sol F-25c6q2: below its own rim, climbing out at -42, 118, 34 - Climb to find another way: clear -43, 119, 34
+  [00:12:00] Sol F-25c6q2: refusals from inside its pit forgotten (0), its own cuts changed the way, at -42, 118, 34
+  [00:12:00] Sol goal at -42 118 34: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:12:00] Sol native_break COMPLETED [Climb to find another way: clear -43, 119, 34]
+  [00:12:16] Sol has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=144822 age=82188 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {pickedUp=0, broken=minecraft:grass_block, target=-43, 119, 34}.]
+
+=== 707 spell 4: [00:12:49] Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -548.0 off (F-25c6k3)
+  [00:12:49] Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task (F-25c6k3)
+  [00:12:49] WAITING Echo at -49, 115, -33 tick 147203, spell 2 (its clock from 147203), End: Prepare, tried elsewhere 2, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task; the portal's: none
+  [00:12:50] Echo spell replay written to kindred/replays/world/Echo-147220 (382 KB)
+  replay Echo-147220: tick 147220, minecraft:overworld, at -47.4, 117.3, -32.2; health 20.0, food 18, saturation 0.0; time of day 3219
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -73, 115, -33; task: try elsewhere, toward -73, 115, -33
+  inventory at the spell (replay): dirt 65, flint 20, gravel 91
+  memory: stuckSpells=2, legLatchedTicks=265, stuckLevel=2, setAside=[]
+  --- the ~600 ticks before (console 00:12:40..00:12:49): 1 lines of Echo's, by kind: record written through: 1
+  --- Echo's last 12 goal, task and planner lines before the spell (from console 00:11:55) ---
+  [00:12:00] Echo F-25c6q2: below its own rim, climbing out at -50, 114, -33 - Climb to find another way: clear -49, 116, -33
+  [00:12:00] Echo goal at -50 114 -33: End: Prepare: no way on from here - Climb to find another way: clear -49, 116, -33 (tried elsewhere 1 time)
+  [00:12:00] Echo F-25c6q2: below its own rim, climbing out at -50, 114, -33 - Climb to find another way: step up
+  [00:12:00] Echo goal at -50 114 -33: End: Prepare: no way on from here - Climb to find another way: step up (tried elsewhere 1 time)
+  [00:12:00] Echo native_break COMPLETED [Climb to find another way: clear -49, 116, -33]
+  [00:12:00] Echo goal at -49 115 -33: End: Prepare: no way on from here - Climb to find another way: clear -48, 116, -33 (tried elsewhere 1 time)
+  [00:12:00] Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:12:00] Echo F-25c6q2: below its own rim, climbing out at -49, 115, -33 - Climb to find another way: clear -48, 116, -33
+  [00:12:00] Echo F-25c6q2: refusals from inside its pit forgotten (0), its own cuts changed the way, at -49, 115, -33
+  [00:12:00] Echo goal at -49 115 -33: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:12:00] Echo native_break COMPLETED [Climb to find another way: clear -48, 116, -33]
+  [00:12:16] Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=144780 age=83901 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {pickedUp=0, broken=minecraft:grass_block, target=-48, 116, -33}.]
+
+=== 707 spell 5: [00:22:05] Sol leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -432.0 off (F-25c6k3)
+  [00:22:05] Sol sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task (F-25c6k3)
+  [00:22:05] WAITING Sol at -23, 117, 40 tick 195314, spell 4 (its clock from 195314), End: Prepare, tried elsewhere 3, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 171, 63, 36; steps: the End trip's: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task; the portal's: none
+  [00:22:05] Sol spell replay written to kindred/replays/world/Sol-195320 (501 KB)
+  replay Sol-195320: tick 195320, minecraft:overworld, at -22.5, 118.2, 40.1; health 20.0, food 18, saturation 0.0; time of day 3319
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -47, 117, 40; task: try elsewhere, toward -47, 117, 40
+  inventory at the spell (replay): dirt 115, flint 15, gravel 67
+  memory: stuckSpells=4, legLatchedTicks=27821, stuckLevel=3, strandedAt=[21, 5, 14], setAside=[]
+  --- the ~600 ticks before (console 00:21:57..00:22:05): 0 lines of Sol's, by kind: 
+  --- Sol's last 12 goal, task and planner lines before the spell (from console 00:21:20) ---
+  [00:21:21] Sol F-25c6q2: below its own rim, climbing out at -22, 116, 40 - Climb to find another way: step up
+  [00:21:21] Sol goal at -22 116 40: End: Prepare: no way on from here - Climb to find another way: step up (tried elsewhere 2 times)
+  [00:21:21] Sol goal at -22 117 40: End: Prepare: no way on from here - Climb to find another way: clear -22, 118, 39 (tried elsewhere 2 times)
+  [00:21:21] Sol native_goto COMPLETED [Climb to find another way: step up]
+  [00:21:21] Sol goal at -23 117 40: End: Prepare: no way on from here - Climb to find another way: clear -23, 119, 40 (tried elsewhere 2 times)
+  [00:21:21] Sol native_break COMPLETED [Climb to find another way: clear -23, 119, 40]
+  [00:21:21] Sol F-25c6q2: below its own rim, climbing out at -23, 117, 40 - Climb to find another way: clear -23, 118, 39
+  [00:21:21] Sol goal at -23 117 40: End: Prepare: no way on from here - Climb to find another way: clear -23, 118, 39 (tried elsewhere 2 times)
+  [00:21:21] Sol F-25c6q2: refusals from inside its pit forgotten (0), its own cuts changed the way, at -23, 117, 40
+  [00:21:21] Sol goal at -23 117 40: End: Prepare: waiting for a feasible step (tried elsewhere 2 times)
+  [00:21:21] Sol native_break COMPLETED [Climb to find another way: clear -23, 118, 39]
+  [00:21:36] Sol has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=193022 age=130388 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {pickedUp=1, broken=minecraft:grass_block, target=-23, 118, 39}.]
+
+=== 707 spell 6: [00:27:39] Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -607.0 off (F-25c6k3)
+  [00:27:39] Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task (F-25c6k3)
+  [00:27:39] WAITING Echo at -26, 115, 27 tick 219240, spell 3 (its clock from 219240), End: Prepare, tried elsewhere 1, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task; the portal's: none
+  [00:27:39] Echo spell replay written to kindred/replays/world/Echo-219240 (500 KB)
+  replay Echo-219240: tick 219240, minecraft:overworld, at -25.3, 115.0, 27.5; health 17.0, food 16, saturation 0.0; time of day 3239
+  stage: End: Prepare: waiting for a feasible step (tried elsewhere 1 time); task: nothing
+  inventory at the spell (replay): dirt 36, flint 8, gravel 7
+  memory: stuckSpells=3, legLatchedTicks=11010, stuckLevel=1, setAside=[]
+  --- the ~600 ticks before (console 00:27:30..00:27:39): 1 lines of Echo's, by kind: record written through: 1
+  --- Echo's last 12 goal, task and planner lines before the spell (from console 00:27:05) ---
+  [00:27:07] Echo goal at -26 115 27: End: Prepare: no way on from here - Climb to find another way: clear -26, 117, 27
+  [00:27:07] Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:27:07] Echo native_break COMPLETED [Climb to find another way: clear -26, 117, 27]
+  [00:27:07] Echo F-25c6q2: below its own rim, climbing out at -26, 115, 27 - Climb to find another way: clear -26, 116, 26
+  [00:27:07] Echo goal at -26 115 27: End: Prepare: no way on from here - Climb to find another way: clear -26, 116, 26
+  [00:27:07] Echo native_break COMPLETED [Climb to find another way: clear -26, 116, 26]
+  [00:27:07] Echo F-25c6q2: below its own rim, climbing out at -26, 115, 27 - Climb to find another way: clear -26, 117, 26
+  [00:27:07] Echo goal at -26 115 27: End: Prepare: no way on from here - Climb to find another way: clear -26, 117, 26
+  [00:27:08] Echo F-25c6q2: refusals from inside its pit forgotten (0), its own cuts changed the way, at -26, 115, 27
+  [00:27:08] Echo goal at -26 115 27: End: Prepare: waiting for a feasible step
+  [00:27:08] Echo native_break COMPLETED [Climb to find another way: clear -26, 117, 26]
+  [00:27:23] Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=217799 age=58338 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {pickedUp=1, broken=minecraft:grass_block, target=-26, 117, 26}.]
+
+=== 707 spell 7: [00:28:26] Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -608.0 off (F-25c6k3)
+  [00:28:26] Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task (F-25c6k3)
+  [00:28:26] WAITING Echo at -6, 111, 28 tick 223039, spell 4 (its clock from 223039), End: Prepare, tried elsewhere 2, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task; the portal's: none
+  [00:28:26] Echo spell replay written to kindred/replays/world/Echo-223040 (261 KB)
+  replay Echo-223040: tick 223040, minecraft:overworld, at -5.3, 111.0, 28.3; health 17.0, food 16, saturation 0.0; time of day 7039
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -30, 111, 28; task: try elsewhere, toward -30, 111, 28
+  inventory at the spell (replay): dirt 34, flint 8, gravel 7
+  memory: stuckSpells=4, legLatchedTicks=11052, stuckLevel=2, strandedAt=[18, 12, 19], setAside=[]
+  --- the ~600 ticks before (console 00:28:17..00:28:26): 0 lines of Echo's, by kind: 
+  --- Echo's last 12 goal, task and planner lines before the spell (from console 00:27:07) ---
+  [00:27:39] Echo goal at -26 115 27: End: Prepare: no progress here for a while - try elsewhere, toward -2, 115, 27
+  [00:27:40] Echo walk toward -2, 115, 27: a waypoint reset averted stuck count 1 at -21, 117, 31 (F-22c131)
+  [00:27:41] Echo native_goto COMPLETED [try elsewhere, toward -2, 115, 27]
+  [00:27:42] Echo native_goto BLOCKED: No walkable route toward -2, 115, 27 [try elsewhere, toward -2, 115, 27]
+  [00:27:42] Echo goal at -4 115 31: End: Prepare: no progress here for a while - make a way elsewhere: bridge 2
+  [00:27:42] Echo goal at -4 115 30: End: Prepare: no way on from here - Jump down from the ledge (tried elsewhere 1 time)
+  [00:27:42] Echo native_bridge COMPLETED [make a way elsewhere: bridge 2]
+  [00:27:42] Echo goal at -5 112 29: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:27:42] Echo goal at -5 112 28: End: Prepare: no way on from here - Jump down from the ledge (tried elsewhere 1 time)
+  [00:27:42] Echo native_goto COMPLETED [Jump down from the ledge]
+  [00:27:42] Echo goal at -6 111 28: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:27:58] Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=220521 age=61060 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_goto: {arrived=-6, 111, 28}.]
+
+=== 707 spell 8: [00:32:50] Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -688.0 off (F-25c6k3)
+  [00:32:50] Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: HUNT (Out of food; hunt an animal in sight): no task (F-25c6k3)
+  [00:32:50] WAITING Echo at 68, 67, -123 tick 246733, spell 5 (its clock from 246733), End: Prepare, tried elsewhere 1, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: HUNT (Out of food; hunt an animal in sight): no task; the portal's: none
+  [00:32:50] Echo spell replay written to kindred/replays/world/Echo-246740 (411 KB)
+  replay Echo-246740: tick 246740, minecraft:overworld, at 68.1, 67.0, -122.5; health 10.5, food 16, saturation 0.0; time of day 6739
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward 44, 67, -123; task: try elsewhere, toward 44, 67, -123
+  inventory at the spell (replay): dirt 41, flint 8, gravel 7, rabbit_hide 1, spruce_log 2
+  memory: stuckSpells=5, legLatchedTicks=19040, stuckLevel=1, setAside=[]
+  --- the ~600 ticks before (console 00:32:41..00:32:50): 2 lines of Echo's, by kind: record written through: 2
+  --- Echo's last 12 goal, task and planner lines before the spell (from console 00:32:00) ---
+  [00:32:04] Echo goal at 65 67 -119: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 65, 68, -114
+  [00:32:04] Echo native_wait COMPLETED [Rest to heal]
+  [00:32:04] Echo goal at 65 67 -117: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 68, 66, -124
+  [00:32:04] Echo goal at 65 67 -117: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game
+  [00:32:04] Echo native_goto COMPLETED [To where it last saw game at 65, 68, -114]
+  [00:32:04] Echo goal at 65 68 -116: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 68, 66, -124
+  [00:32:04] Echo native_wait COMPLETED [Land, then back to where it saw game]
+  [00:32:04] Echo goal at 65 67 -117: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game
+  [00:32:04] Echo goal at 65 67 -118: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 68, 66, -124
+  [00:32:05] Echo goal at 67 67 -121: End: Prepare: waiting for a feasible step
+  [00:32:05] Echo native_goto COMPLETED [To where it last saw game at 68, 66, -124]
+  [00:32:21] Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=244219 age=84758 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_goto: {arrived=68, 67, -123}.]
+
+=== 707 spell 9: [00:39:31] Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -725.0 off (F-25c6k3)
+  [00:39:31] Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: HUNT (Out of food; hunt an animal in sight): no task (F-25c6k3)
+  [00:39:31] WAITING Echo at 112, 64, -113 tick 275259, spell 6 (its clock from 275259), End: Prepare, tried elsewhere 2, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: HUNT (Out of food; hunt an animal in sight): no task; the portal's: none
+  [00:39:31] Echo spell replay written to kindred/replays/world/Echo-275260 (604 KB)
+  replay Echo-275260: tick 275260, minecraft:overworld, at 112.2, 64.0, -112.3; health 10.5, food 13, saturation 0.0; time of day 11259
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward 112, 64, -137; task: try elsewhere, toward 112, 64, -137
+  inventory at the spell (replay): dirt 41, flint 8, gravel 7, rabbit_hide 1, spruce_log 2
+  memory: stuckSpells=6, legLatchedTicks=42116, stuckLevel=2, setAside=[]
+  --- the ~600 ticks before (console 00:39:22..00:39:31): 2 lines of Echo's, by kind: record written through: 2
+  --- Echo's last 12 goal, task and planner lines before the spell (from console 00:38:24) ---
+  [00:38:26] Echo goal at 98 67 -96: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 112, 64, -114 (tried elsewhere 1 time)
+  [00:38:27] Echo goal at 102 66 -100: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game (tried elsewhere 1 time)
+  [00:38:27] Echo walk toward 112, 64, -114: a waypoint reset averted stuck count 1 at 102, 66, -100 (F-22c131)
+  [00:38:27] Echo goal at 102 66 -101: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 112, 64, -114 (tried elsewhere 1 time)
+  [00:38:27] Echo goal at 106 65 -105: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game (tried elsewhere 1 time)
+  [00:38:27] Echo goal at 106 65 -105: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 112, 64, -114 (tried elsewhere 1 time)
+  [00:38:28] Echo goal at 106 64 -107: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game (tried elsewhere 1 time)
+  [00:38:28] Echo walk toward 112, 64, -114: a waypoint reset averted stuck count 2 at 106, 64, -107 (F-22c131)
+  [00:38:28] Echo goal at 109 64 -111: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 112, 64, -114 (tried elsewhere 1 time)
+  [00:38:28] Echo goal at 110 64 -111: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:38:28] Echo native_goto COMPLETED [Approach rabbit]
+  [00:38:49] Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=272736 age=113275 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_goto: {arrived=112, 64, -113}.]
+
+=== 707 spell 10: [00:42:19] Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -729.0 off (F-25c6k3)
+  [00:42:19] Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: HUNT (Out of food; hunt an animal in sight): no task (F-25c6k3)
+  [00:42:19] WAITING Echo at 134, 71, -104 tick 284533, spell 7 (its clock from 284533), End: Prepare, tried elsewhere 3, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: HUNT (Out of food; hunt an animal in sight): no task; the portal's: none
+  [00:42:20] Echo spell replay written to kindred/replays/world/Echo-284540 (448 KB)
+  replay Echo-284540: tick 284540, minecraft:overworld, at 134.1, 71.0, -103.3; health 10.5, food 12, saturation 0.0; time of day 20539
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward 110, 71, -104; task: try elsewhere, toward 110, 71, -104
+  inventory at the spell (replay): dirt 41, flint 8, gravel 7, rabbit_hide 1, spruce_log 2
+  memory: stuckSpells=7, legLatchedTicks=47493, stuckLevel=3, setAside=[]
+  --- the ~600 ticks before (console 00:42:10..00:42:19): 31 lines of Echo's, by kind: memory kept unseen: 30, record written through: 1
+    30 x Echo memory kept unseen: LOG at 143, 73, -106, changed out of its sight; answered from memory (F-22c135j1)
+  --- Echo's last 12 goal, task and planner lines before the spell (from console 00:38:28) ---
+  [00:41:17] Echo native_goto COMPLETED [Back off from zombie the way it came]
+  [00:41:18] Echo native_goto COMPLETED [Back off from zombie]
+  [00:41:18] Echo native_goto COMPLETED [Back off from zombie]
+  [00:41:19] Echo goal at 125 71 -113: End: Prepare: shelter for the night - Dig in for the night: step down (tried elsewhere 2 times)
+  [00:41:19] Echo goal at 127 70 -111: End: Prepare: waiting for a feasible step (tried elsewhere 2 times)
+  [00:41:19] Echo native_goto COMPLETED [Back off from zombie]
+  [00:41:19] Echo goal at 129 70 -109: End: Prepare: fight back - Back off from zombie (tried elsewhere 2 times)
+  [00:41:20] Echo goal at 130 70 -108: End: Prepare: shelter for the night - Dig in for the night: clear 130, 70, -107 (tried elsewhere 2 times)
+  [00:41:20] Echo goal at 130 71 -107: End: Prepare: shelter for the night - Dig in for the night: step down (tried elsewhere 2 times)
+  [00:41:20] Echo goal at 131 71 -106: End: Prepare: waiting for a feasible step (tried elsewhere 2 times)
+  [00:41:20] Echo native_goto COMPLETED [Back off from zombie]
+  [00:41:42] Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=282012 age=122551 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_goto: {arrived=134, 71, -104}.]
+

@@ -1,0 +1,154 @@
+######## seed 707: 7 deaths, each with the ~10 s of game time before it (about 3 s of console) ########
+
+=== 707 death 1: [23:49:37] Kindred died at -32, 14, 26: Kindred was shot by Skeleton (tick 32337, day, under cover, hunger 6, armour 0, holding stone_sword, a shield; doing "Fight spider" in "Iron: fight back - Fight spider"; stance PRESS_ON, focus NONE, habits [])
+  [23:49:34] Kindred goal at -27 14 31: Iron: fight back - Back off from skeleton the way it came
+  [23:49:34] Kindred fight: 2 hits, 0 critical - The fight broke off
+  [23:49:34] Kindred native_fight BLOCKED: The fight broke off [Fight skeleton]
+  [23:49:34] Kindred fight ends BLOCKED (The fight broke off): health 7.5, food 6, saturation 0.0, armour 0, weapon stone_sword; mobs within 8 {skeleton=1}; light 0 at Y 14
+  [23:49:34] Kindred goal at -27 14 33: Iron: fight back - Take cover from skeleton
+  [23:49:34] Kindred native_place COMPLETED [Take cover from skeleton]
+  [23:49:34] Kindred goal at -27 14 33: Iron: fight back - Back off from skeleton the way it came
+  [23:49:34] Kindred native_place COMPLETED [Take cover from skeleton]
+  [23:49:35] Kindred goal at -28 14 32: Iron: fight back - Take cover from skeleton
+  [23:49:35] Kindred picked up 1 minecraft:gunpowder
+  [23:49:35] Kindred walk toward -32, 13, 26: a waypoint reset averted stuck count 1 at -32, 14, 27 (F-22c131)
+  [23:49:35] Kindred goal at -32 13 27: Iron: fight back - Back off from spider
+  [23:49:35] Kindred native_goto COMPLETED [Back off from skeleton the way it came]
+  [23:49:35] Kindred goal at -32 13 27: Iron: fight back - Take cover from skeleton
+  [23:49:36] Kindred memory forgotten: CAVE at -32, 14, 28, its own break or place (F-22c135j1)
+  [23:49:36] Kindred native_place COMPLETED [Take cover from skeleton]
+  [23:49:36] Kindred native_place COMPLETED [Take cover from skeleton]
+  [23:49:36] Kindred goal at -32 13 27: Iron: fight back - Fight spider
+  [23:49:36] Kindred fight starts with spider: health 1.5, food 6, saturation 0.0, armour 0, weapon dirt; mobs within 8 {spider=1}; light 0 at Y 13; drawing stone_sword
+  [23:49:37] Kindred death replay captured in 8.5 ms on the server thread (7.6 ms of its time)
+  [23:49:37] Kindred fight: 2 hits, 0 critical - The fight was interrupted
+  [23:49:37] Kindred native_fight CANCELLED: The player died [Fight spider]
+  [23:49:37] Kindred fight ends CANCELLED (The player died): health 0.0, food 6, saturation 0.0, armour 0, weapon stone_sword; mobs within 8 {skeleton=2, spider=1}; light 0 at Y 14
+
+=== 707 death 2: [23:50:12] Kindred died at -3, 80, 45: Kindred was slain by Zombie (tick 35111, day, under cover, hunger 16, armour 0, holding rabbit_hide, no shield; doing "Fight zombie" in "Wood: fight back - Fight zombie"; stance PRESS_ON, focus NONE, habits [])
+  [23:50:09] Kindred goal at -2 80 45: Wood: fight back - Back off from zombie
+  [23:50:10] Kindred goal at -4 80 44: Wood: fight back - Back off from zombie the way it came
+  [23:50:11] Kindred fight: 12 hits, 12 critical - The fight was interrupted
+  [23:50:11] Kindred native_fight CANCELLED: Badly hurt; break off the fight [Fight zombie]
+  [23:50:11] Kindred fight ends CANCELLED (Badly hurt; break off the fight): health 4.5, food 16, saturation 0.0, armour 0, weapon rabbit_hide; mobs within 8 {zombie=1}; light 0 at Y 78
+  [23:50:11] Kindred meal held back: zombie 1.5 blocks off can get at it (health 4.5, food 16, saturation 0.0, armour 0, weapon rabbit_hide; mobs within 8 {zombie=1}; light 0 at Y 78)
+  [23:50:11] Kindred goal at -3 80 44: Wood: fight back - Back off from zombie
+  [23:50:12] Kindred native_goto COMPLETED [Back off from zombie the way it came]
+  [23:50:12] Kindred native_goto BLOCKED: No walkable route toward 5, 80, 51 [Back off from zombie]
+  [23:50:12] Kindred meal held back: zombie 2.9 blocks off can get at it (health 2.0, food 16, saturation 0.0, armour 0, weapon rabbit_hide; mobs within 8 {zombie=1}; light 0 at Y 80)
+  [23:50:12] Kindred goal at -2 80 45: Wood: fight back - Fight zombie
+  [23:50:12] Kindred fight starts with zombie: health 2.0, food 16, saturation 0.0, armour 0, weapon rabbit_hide; mobs within 8 {zombie=1}; light 0 at Y 80; drawing rabbit_hide
+  [23:50:12] Kindred death replay captured in 5.5 ms on the server thread (5.5 ms of its time)
+  [23:50:12] Kindred fight: 2 hits, 2 critical - The fight was interrupted
+  [23:50:12] Kindred native_fight CANCELLED: The player died [Fight zombie]
+  [23:50:12] Kindred fight ends CANCELLED (The player died): health 0.0, food 16, saturation 0.0, armour 0, weapon rabbit_hide; mobs within 8 {zombie=1}; light 0 at Y 80
+
+=== 707 death 3: [23:56:59] Echo died at 166, 44, 113: Echo was shot by Skeleton (tick 60979, day, under cover, hunger 3, armour 6, holding iron_sword, a shield; doing "Back off from skeleton" in "End: Fortress: fight back - Take cover from skeleton"; stance PRESS_ON, focus NONE, habits [SPARE_PICKAXE])
+  [23:56:56] Echo fight: 1 hits, 1 critical - The fight was interrupted
+  [23:56:56] Echo native_fight CANCELLED: Badly hurt; break off the fight [Fight skeleton]
+  [23:56:56] Echo fight ends CANCELLED (Badly hurt; break off the fight): health 4.8, food 3, saturation 0.0, armour 6, weapon iron_sword; mobs within 8 {skeleton=1}; light 0 at Y 44
+  [23:56:56] Echo goal at 172 44 130: End: Fortress: fight back - Back off from skeleton the way it came
+  [23:56:57] Echo goal at 171 44 130: End: Fortress: fight back - Take cover from skeleton
+  [23:56:57] Echo goal at 171 45 129: End: Fortress: fight back - Back off from skeleton the way it came
+  [23:56:57] Echo goal at 171 44 127: End: Fortress: fight back - Take cover from skeleton
+  [23:56:58] Echo native_goto COMPLETED [Back off from skeleton the way it came]
+  [23:56:58] Echo goal at 170 45 119: End: Fortress: fight back - Back off from skeleton
+  [23:56:58] Echo goal at 170 45 119: End: Fortress: fight back - Take cover from skeleton
+  [23:56:58] Echo goal at 170 45 118: End: Fortress: fight back - Back off from skeleton
+  [23:56:58] Echo goal at 170 46 117: End: Fortress: fight back - Take cover from skeleton
+  [23:56:58] Echo goal at 170 45 116: End: Fortress: fight back - Back off from skeleton
+  [23:56:59] Echo walk toward 164, 45, 111: a waypoint reset averted stuck count 1 at 167, 45, 113 (F-22c131)
+  [23:56:59] Echo goal at 167 44 114: End: Fortress: fight back - Take cover from skeleton
+  [23:56:59] Echo goal at 167 44 114: End: Fortress: fight back - Back off from skeleton
+  [23:56:59] Echo native_goto COMPLETED [Back off from skeleton]
+  [23:56:59] Echo goal at 166 44 113: End: Fortress: fight back - Take cover from skeleton
+  [23:56:59] Echo death replay captured in 3.0 ms on the server thread (3.0 ms of its time)
+  [23:56:59] Echo native_goto CANCELLED: The player died [Back off from skeleton]
+
+=== 707 death 4: [23:57:22] Sol died at 117, 64, 27: Sol was slain by Zombie (tick 62695, night, under the sky, hunger 6, armour 6, holding stone_sword, a shield; doing "Fight zombie" in "Iron: fight back - Fight zombie"; stance PRESS_ON, focus NONE, habits [])
+  [23:57:19] Sol native_goto COMPLETED [Back off from creeper]
+  [23:57:19] Sol goal at 114 64 22: Iron: fight back - Back off from zombie
+  [23:57:19] Sol native_goto COMPLETED [Back off from creeper]
+  [23:57:20] Sol goal at 110 64 18: Iron: shelter for the night - Dig in for the night: step down
+  [23:57:20] Sol goal at 108 64 16: Iron: Cast the portal frame from lava and water - Cast: walk to the lava
+  [23:57:20] Sol native_goto COMPLETED [Back off from zombie]
+  [23:57:20] Sol goal at 108 64 16: Iron: fight back - Back off from zombie
+  [23:57:20] Sol goal at 111 64 19: Iron: fight back - Back off from zombie the way it came
+  [23:57:20] Sol walk toward 171, 63, 36: a waypoint reset averted stuck count 1 at 114, 64, 22 (F-22c131)
+  [23:57:21] Sol native_goto CANCELLED: A hostile mob is attacking; fight back first [Cast: walk to the lava]
+  [23:57:21] Sol goal at 117 64 25: Iron: fight back - Fight zombie
+  [23:57:21] Sol fight starts with zombie: health 4.6, food 6, saturation 0.0, armour 6, weapon iron_pickaxe; mobs within 8 {zombie=2}; light 4 at Y 64; drawing stone_sword
+  [23:57:21] Sol fight: 4 hits, 1 critical - The target was defeated or is gone
+  [23:57:22] Sol native_fight COMPLETED [Fight zombie]
+  [23:57:22] Sol fight ends COMPLETED: health 0.6, food 6, saturation 0.0, armour 6, weapon stone_sword; mobs within 8 {zombie=3}; light 4 at Y 64
+  [23:57:22] Sol fight starts with zombie: health 0.6, food 6, saturation 0.0, armour 6, weapon stone_sword; mobs within 8 {zombie=3}; light 4 at Y 64; drawing stone_sword
+  [23:57:22] Sol picked up 1 minecraft:rotten_flesh
+  [23:57:22] Sol death replay captured in 2.3 ms on the server thread (2.3 ms of its time)
+  [23:57:22] Sol fight: 3 hits, 0 critical - The fight was interrupted
+  [23:57:22] Sol native_fight CANCELLED: The player died [Fight zombie]
+  [23:57:22] Sol fight ends CANCELLED (The player died): health 0.0, food 6, saturation 0.0, armour 6, weapon stone_sword; mobs within 8 {zombie=3}; light 4 at Y 64
+
+=== 707 death 5: [00:15:25] Echo died at -160, 120, -11: Echo was slain by Zombie (tick 159561, night, under the sky, hunger 12, armour 0, holding dirt, no shield; doing "Fight zombie" in "End: Prepare: fight back - Run from creeper (tried elsewhere 2 times)"; stance PRESS_ON, focus NONE, habits [])
+  [00:15:22] Echo goal at -161 123 -31: End: Prepare: fight back - Run from creeper (tried elsewhere 2 times)
+  [00:15:22] Echo native_goto COMPLETED [Back off from zombie]
+  [00:15:22] Echo goal at -162 123 -26: End: Prepare: fight back - Fight zombie (tried elsewhere 2 times)
+  [00:15:23] Echo native_goto COMPLETED [Run from creeper]
+  [00:15:23] Echo fight starts with zombie: health 12.5, food 12, saturation 0.0, armour 0, weapon dirt; mobs within 8 {zombie=1}; light 4 at Y 122; drawing dirt
+  [00:15:23] Echo goal at -158 121 -20: End: Prepare: fight back - Back off from creeper (tried elsewhere 2 times)
+  [00:15:23] Echo goal at -158 122 -21: End: Prepare: fight back - Run from creeper (tried elsewhere 2 times)
+  [00:15:25] Echo death replay captured in 2.6 ms on the server thread (2.6 ms of its time)
+  [00:15:25] Echo fight: 10 hits, 10 critical - The fight was interrupted
+  [00:15:25] Echo native_fight CANCELLED: The player died [Fight zombie]
+  [00:15:25] Echo fight ends CANCELLED (The player died): health 0.0, food 12, saturation 0.0, armour 0, weapon dirt; mobs within 8 {creeper=1, zombie=1}; light 4 at Y 120
+
+=== 707 death 6: [00:31:26] Kindred died at -62, -43, 31: Kindred was shot by Skeleton (tick 240641, day, under cover, hunger 7, armour 6, holding stone_pickaxe, a shield; doing "Take cover from skeleton" in "Iron: fight back - Take cover from skeleton (tried elsewhere 1 time)"; stance PRESS_ON, focus NONE, habits [SPARE_PICKAXE])
+  [00:31:23] Kindred goal at -70 -44 48: Iron: fight back - Take cover from skeleton (tried elsewhere 1 time)
+  [00:31:23] Kindred goal at -70 -44 48: Iron: fight back - Back off from skeleton (tried elsewhere 1 time)
+  [00:31:23] Kindred picked up 27 minecraft:dirt
+  [00:31:23] Kindred goal at -69 -46 47: Iron: inventory full - Drop surplus gravel (tried elsewhere 1 time)
+  [00:31:23] Kindred native_goto COMPLETED [Back off from skeleton the way it came]
+  [00:31:23] Kindred goal at -69 -47 47: Iron: fight back - Back off from skeleton (tried elsewhere 1 time)
+  [00:31:23] Kindred goal at -69 -46 47: Iron: fight back - Take cover from skeleton (tried elsewhere 1 time)
+  [00:31:23] Kindred goal at -70 -44 48: Iron: fight back - Fight skeleton (tried elsewhere 1 time)
+  [00:31:24] Kindred goal at -69 -44 45: Iron: inventory full - Drop surplus cobbled deepslate (tried elsewhere 1 time)
+  [00:31:24] Kindred native_goto COMPLETED [Back off from skeleton]
+  [00:31:24] Kindred goal at -68 -44 40: Iron: inventory full - Drop surplus dirt (tried elsewhere 1 time)
+  [00:31:24] Kindred goal at -68 -44 40: Iron: inventory full - Drop surplus cobblestone (tried elsewhere 1 time)
+  [00:31:24] Kindred native_discard COMPLETED [Drop surplus dirt]
+  [00:31:24] Kindred goal at -68 -44 40: Iron: fight back - Back off from skeleton (tried elsewhere 1 time)
+  [00:31:24] Kindred goal at -66 -44 37: Iron: fight back - Take cover from skeleton (tried elsewhere 1 time)
+  [00:31:24] Kindred goal at -66 -43 35: Iron: fight back - Back off from skeleton (tried elsewhere 1 time)
+  [00:31:25] Kindred goal at -65 -43 33: Iron: fight back - Take cover from skeleton (tried elsewhere 1 time)
+  [00:31:25] Kindred native_goto COMPLETED [Back off from skeleton]
+  [00:31:25] Kindred native_place BLOCKED: Block placement produced no effect or was obstructed [Take cover from skeleton]
+  [00:31:25] Kindred goal at -65 -43 33: Iron: fight back - Back off from skeleton (tried elsewhere 1 time)
+  [00:31:25] Kindred way up: depth 116 from its way in at -63, -42, 31; the staircase first (F-22c135)
+  [00:31:25] Kindred goal at -63 -42 31: Iron: hurt and out of food - Climb toward the surface for food: step up (tried elsewhere 1 time)
+  [00:31:25] Kindred goal at -63 -43 31: Iron: fight back - Take cover from skeleton (tried elsewhere 1 time)
+  [00:31:25] Kindred hazard spell at -63, -43, 31 in overworld: trigger fall to break; saw nothing; feet air, floor air; retreat cells: north floor air not a full top, south no room (deepslate, air above), east no room (air, deepslate above), west floor air not a full top, northeast floor air not a full top, northwest floor air not a full top, southeast no room (deepslate, air above), southwest no room (deepslate, air above); lava escape: not in lava; creepers: none; cancelling native_goto
+  [00:31:25] Kindred native_goto CANCELLED: Falling: the fall to be broken with water [Back off from skeleton]
+  [00:31:25] Kindred way up: depth 118 from its way in at -63, -44, 31; the staircase first (F-22c135)
+  [00:31:25] Kindred goal at -63 -44 31: Iron: hurt and out of food - Climb toward the surface for food: clear -62, -42, 31 (tried elsewhere 1 time)
+  [00:31:25] Kindred hazard spell over at -63, -44, 31 after 2 ticks, 1 task(s) cancelled
+  [00:31:25] Kindred native_clutch COMPLETED [from evaluateEssentialSurvivalCandidates:3945]
+  [00:31:25] Kindred memory forgotten: STONE at -62, -42, 31, its own break or place (F-22c135j1)
+  [00:31:26] Kindred native_break COMPLETED [Climb toward the surface for food: clear -62, -42, 31]
+  [00:31:26] Kindred goal at -63 -44 31: Iron: hurt and out of food - Climb toward the surface for food: step up (tried elsewhere 1 time)
+  [00:31:26] Kindred picked up 1 minecraft:cobbled_deepslate
+  [00:31:26] Kindred native_goto COMPLETED [Climb toward the surface for food: step up]
+  [00:31:26] Kindred goal at -62 -43 31: Iron: fight back - Take cover from skeleton (tried elsewhere 1 time)
+  [00:31:26] Kindred death replay captured in 5.8 ms on the server thread (5.7 ms of its time)
+  [00:31:26] Kindred native_place dropped before it ran: paid=false/false generation=true stop=false cancelling=false hazard=false connected=true ledger=KNOWN_LEDGER_CLEAR blocker=
+
+=== 707 death 7: [00:42:37] Echo died at 160, 73, -151: Echo was slain by Zombie (tick 285529, night, under the sky, hunger 9, armour 0, holding nothing, no shield; doing "Fight zombie" in "End: Prepare: fight back - Fight zombie (tried elsewhere 3 times)"; stance PRESS_ON, focus NONE, habits [])
+  [00:42:34] Echo goal at 157 73 -131: End: Prepare: fight back - Back off from zombie (tried elsewhere 3 times)
+  [00:42:34] Echo goal at 159 72 -139: End: Prepare: fight back - Fight zombie (tried elsewhere 3 times)
+  [00:42:34] Echo native_goto COMPLETED [Back off from zombie the way it came]
+  [00:42:34] Echo fight starts with zombie: health 10.5, food 9, saturation 0.0, armour 0, weapon air; mobs within 8 {zombie=1}; light 4 at Y 72; drawing an empty hand
+  [00:42:35] Echo goal at 159 72 -137: End: Prepare: fight back - Back off from zombie (tried elsewhere 3 times)
+  [00:42:35] Echo goal at 159 73 -138: End: Prepare: fight back - Fight zombie (tried elsewhere 3 times)
+  [00:42:35] Echo goal at 159 72 -139: End: Prepare: fight back - Back off from zombie the way it came (tried elsewhere 3 times)
+  [00:42:35] Echo goal at 159 73 -140: End: Prepare: fight back - Fight zombie (tried elsewhere 3 times)
+  [00:42:37] Echo fight: 14 hits, 14 critical - The fight was interrupted
+  [00:42:37] Echo native_fight CANCELLED: The player died [Fight zombie]
+  [00:42:37] Echo fight ends CANCELLED (The player died): health 0.0, food 9, saturation 0.0, armour 0, weapon air; mobs within 8 {zombie=2}; light 4 at Y 73

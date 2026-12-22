@@ -1,0 +1,739 @@
+# probe p11 (main f40904fc), seeds 303 and 707: the latched "waiting for a feasible step (Prepare)" spells (F-25c6k3f), and 707's deaths
+# Read offline from each seed's console.txt and the spell/death replays (replays/world/<player>-<tick>/replay.json). Console times are wall clock; the server ran about 3.5x real time, so 600 ticks is about 8 s of console.
+
+######## seed 303: 4 Prepare spells ########
+
+=== 303 spell 1: [00:06:54] [Server thread/INFO]: Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -435.0 off (F-25c6k3)
+  [00:06:54] [Server thread/INFO]: Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task (F-25c6k3)
+  [00:06:54] [Server thread/INFO]: WAITING Echo at -37, 108, 108 tick 97799, spell 1 (its clock from 97799), End: Prepare, tried elsewhere 1, tasks set aside 0, cells blocked 1, unreachable 0; buckets lava 0 water 1 empty 1, obsidian 0, site -28, -53, 97, chosen lava -32, -55, 104; steps: the End trip's: CRAFT (A spare pickaxe): no task; the portal's: none
+  [00:06:54] [kindred-replays/INFO]: Echo spell replay written to kindred/replays/world/Echo-97800 (382 KB)
+  replay Echo-97800: tick 97800, minecraft:overworld, at -36.5, 108.0, 108.4; health 20.0, food 19, saturation 0.0; time of day 10202
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -61, 108, 108; task: try elsewhere, toward -61, 108, 108
+  inventory at the spell (replay): bow 1, bucket 1, coal 6, cobbled_deepslate 3, cobblestone 624, cooked_beef 1, cooked_mutton 4, dirt 6, flint 8, flint_and_steel 1, furnace 1, gravel 8, gray_wool 2, iron_chestplate 1, lapis_lazuli 12, leather 3, light_gray_wool 1, mossy_cobblestone 1, oak_door 1, oak_fence 2, oak_stairs 1, raw_iron 4, shield 1, stone_sword 1, water_bucket 1, white_bed 1
+  memory: stuckSpells=1, legLatchedTicks=1, stuckLevel=1, setAside=[]
+  --- the ~600 ticks before (console 00:06:45..00:06:54): 41 lines of Echo's, by kind: memory kept unseen: 39, record written through: 2
+    39 x Echo memory kept unseen: LEAVES at 1, 105, 50, changed out of its sight; answered from memory (F-22c135j1)
+  --- Echo's last 30 goal, task and planner lines before the spell (from console 00:05:50) ---
+  [00:05:50] [Server thread/INFO]: Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:05:50] [Server thread/INFO]: Echo goal at -36 105 106: End: Prepare: no way on from here - Climb to find another way: clear -36, 107, 106 by hand
+  [00:05:53] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -36, 107, 106 by hand]
+  [00:05:53] [Server thread/INFO]: Echo goal at -36 105 106: End: Prepare: no way on from here - Climb to find another way: clear -37, 106, 106 by hand
+  [00:05:58] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -37, 106, 106 by hand]
+  [00:05:58] [Server thread/INFO]: Echo goal at -36 105 106: End: Prepare: no way on from here - Climb to find another way: clear -37, 107, 106 by hand
+  [00:06:01] [Server thread/INFO]: Echo goal at -36 105 106: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:06:01] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -37, 107, 106 by hand]
+  [00:06:01] [Server thread/INFO]: Echo goal at -36 106 106: End: Prepare: no way on from here - Climb to find another way: clear -36, 108, 106
+  [00:06:01] [Server thread/INFO]: Echo goal at -37 106 106: End: Prepare: no way on from here - Climb to find another way: clear -37, 108, 106
+  [00:06:01] [Server thread/INFO]: Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:06:01] [Server thread/INFO]: Echo goal at -37 106 106: End: Prepare: no way on from here - Climb to find another way: clear -37, 107, 107 by hand
+  [00:06:01] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -37, 108, 106]
+  [00:06:04] [Server thread/INFO]: Echo goal at -37 106 106: End: Prepare: no way on from here - Climb to find another way: clear -37, 108, 107
+  [00:06:04] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -37, 107, 107 by hand]
+  [00:06:05] [Server thread/INFO]: Echo goal at -37 106 106: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:06:05] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -37, 108, 107]
+  [00:06:05] [Server thread/INFO]: Echo goal at -37 107 107: End: Prepare: no way on from here - Climb to find another way: clear -37, 109, 107
+  [00:06:05] [Server thread/INFO]: Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:06:05] [Server thread/INFO]: Echo goal at -37 107 107: End: Prepare: no way on from here - Climb to find another way: clear -37, 108, 108
+  [00:06:05] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -37, 109, 107]
+  [00:06:05] [Server thread/INFO]: Echo goal at -37 107 107: End: Prepare: no way on from here - Climb to find another way: clear -37, 109, 108
+  [00:06:05] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -37, 108, 108]
+  [00:06:06] [Server thread/INFO]: Echo goal at -37 107 107: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:06:06] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -37, 109, 108]
+  [00:06:06] [Server thread/INFO]: Echo goal at -37 108 108: End: Prepare: no way on from here - Climb to find another way: clear -37, 110, 108
+  [00:06:06] [Server thread/INFO]: Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:06:06] [Server thread/INFO]: Echo goal at -37 108 108: End: Prepare: waiting for a feasible step
+  [00:06:06] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -37, 110, 108]
+  [00:06:26] [Server thread/INFO]: Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=95478 age=95478 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {broken=minecraft:grass_block, target=-37, 110, 108, pickedUp=0}.]
+
+=== 303 spell 2: [00:19:46] [Server thread/INFO]: Kindred leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -559.0 off (F-25c6k3)
+  [00:19:46] [Server thread/INFO]: Kindred sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task (F-25c6k3)
+  [00:19:46] [Server thread/INFO]: WAITING Kindred at -52, 103, 112 tick 161714, spell 2 (its clock from 161714), End: Prepare, tried elsewhere 1, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 1 empty 1, obsidian 0, site -28, -53, 97, chosen lava none; steps: the End trip's: CRAFT (A spare pickaxe): no task; the portal's: none
+  [00:19:46] [kindred-replays/INFO]: Kindred spell replay written to kindred/replays/world/Kindred-161720 (343 KB)
+  replay Kindred-161720: tick 161720, minecraft:overworld, at -51.5, 103.0, 112.5; health 20.0, food 20, saturation 2.8000002; time of day 6969
+  stage: End: Prepare: no progress here for a while - dig toward elsewhere: clear -52, 104, 113; task: dig toward elsewhere: clear -52, 104, 113
+  inventory at the spell (replay): andesite 25, beef 1, brown_wool 1, bucket 1, calcite 4, coal 7, cobbled_deepslate 109, cobblestone 129, cooked_beef 3, cooked_mutton 3, diorite 15, dirt 21, flint 12, furnace 1, granite 12, gravel 8, gray_wool 1, iron_chestplate 1, iron_ingot 1, iron_sword 1, leather 5, mutton 5, oak_planks 2, oak_sapling 1, rabbit_hide 2, shield 1, stick 16, stone_sword 1, torch 1, water_bucket 1, white_bed 1, white_wool 2
+  memory: stuckSpells=2, legLatchedTicks=0, stuckLevel=1, strandedAt=[16, 8, 16], setAside=[]
+  --- the ~600 ticks before (console 00:19:37..00:19:46): 39 lines of Kindred's, by kind: memory kept unseen: 39
+    39 x Kindred memory kept unseen: CAVE at -53, 100, 114, changed out of its sight; answered from memory (F-22c135j1)
+  --- Kindred's last 30 goal, task and planner lines before the spell (from console 00:19:01) ---
+  [00:19:01] [Server thread/INFO]: Kindred goal at -53 100 114: End: Prepare: no way on from here - Climb to find another way: clear -53, 102, 114
+  [00:19:01] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb to find another way: step up]
+  [00:19:01] [Server thread/INFO]: Kindred goal at -53 100 114: End: Prepare: no way on from here - Climb to find another way: clear -53, 101, 113
+  [00:19:01] [Server thread/INFO]: Kindred native_break COMPLETED [Climb to find another way: clear -53, 102, 114]
+  [00:19:01] [Server thread/INFO]: Kindred goal at -53 100 114: End: Prepare: no way on from here - Climb to find another way: clear -53, 102, 113
+  [00:19:01] [Server thread/INFO]: Kindred native_break COMPLETED [Climb to find another way: clear -53, 101, 113]
+  [00:19:01] [Server thread/INFO]: Kindred goal at -53 100 114: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:19:01] [Server thread/INFO]: Kindred native_break COMPLETED [Climb to find another way: clear -53, 102, 113]
+  [00:19:01] [Server thread/INFO]: Kindred goal at -53 101 113: End: Prepare: no way on from here - Climb to find another way: clear -53, 103, 113
+  [00:19:01] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb to find another way: step up]
+  [00:19:01] [Server thread/INFO]: Kindred goal at -53 101 113: End: Prepare: no way on from here - Climb to find another way: clear -53, 102, 112
+  [00:19:01] [Server thread/INFO]: Kindred native_break COMPLETED [Climb to find another way: clear -53, 103, 113]
+  [00:19:02] [Server thread/INFO]: Kindred goal at -53 101 113: End: Prepare: no way on from here - Climb to find another way: clear -53, 103, 112
+  [00:19:02] [Server thread/INFO]: Kindred native_break COMPLETED [Climb to find another way: clear -53, 102, 112]
+  [00:19:02] [Server thread/INFO]: Kindred goal at -53 101 113: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:19:02] [Server thread/INFO]: Kindred native_break COMPLETED [Climb to find another way: clear -53, 103, 112]
+  [00:19:02] [Server thread/INFO]: Kindred goal at -53 102 113: End: Prepare: no way on from here - Climb to find another way: clear -53, 104, 113
+  [00:19:02] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb to find another way: step up]
+  [00:19:02] [Server thread/INFO]: Kindred goal at -53 102 112: End: Prepare: no way on from here - Climb to find another way: clear -53, 104, 112
+  [00:19:02] [Server thread/INFO]: Kindred goal at -53 102 112: End: Prepare: no way on from here - Climb to find another way: clear -52, 103, 112
+  [00:19:02] [Server thread/INFO]: Kindred native_break COMPLETED [Climb to find another way: clear -53, 104, 112]
+  [00:19:02] [Server thread/INFO]: Kindred goal at -53 102 112: End: Prepare: no way on from here - Climb to find another way: clear -52, 104, 112
+  [00:19:02] [Server thread/INFO]: Kindred native_break COMPLETED [Climb to find another way: clear -52, 103, 112]
+  [00:19:03] [Server thread/INFO]: Kindred goal at -53 102 112: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:19:03] [Server thread/INFO]: Kindred native_break COMPLETED [Climb to find another way: clear -52, 104, 112]
+  [00:19:03] [Server thread/INFO]: Kindred goal at -52 103 112: End: Prepare: no way on from here - Climb to find another way: clear -52, 105, 112
+  [00:19:03] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb to find another way: step up]
+  [00:19:03] [Server thread/INFO]: Kindred native_break COMPLETED [Climb to find another way: clear -52, 105, 112]
+  [00:19:03] [Server thread/INFO]: Kindred goal at -52 103 112: End: Prepare: waiting for a feasible step
+  [00:19:19] [Server thread/INFO]: Kindred has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=159606 age=159606 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {broken=minecraft:grass_block, target=-52, 105, 112, pickedUp=0}.]
+
+=== 303 spell 3: [00:21:58] [Server thread/INFO]: Kindred leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -560.0 off (F-25c6k3)
+  [00:21:58] [Server thread/INFO]: Kindred sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task (F-25c6k3)
+  [00:21:58] [Server thread/INFO]: WAITING Kindred at -49, 100, 129 tick 171877, spell 3 (its clock from 171877), End: Prepare, tried elsewhere 2, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 1 empty 1, obsidian 0, site -28, -53, 97, chosen lava none; steps: the End trip's: CRAFT (A spare pickaxe): no task; the portal's: none
+  [00:21:58] [kindred-replays/INFO]: Kindred spell replay written to kindred/replays/world/Kindred-171880 (447 KB)
+  replay Kindred-171880: tick 171880, minecraft:overworld, at -48.7, 100.4, 129.5; health 20.0, food 20, saturation 2.8000002; time of day 3655
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -49, 100, 105; task: try elsewhere, toward -49, 100, 105
+  inventory at the spell (replay): azure_bluet 1, beef 1, brown_wool 1, bucket 1, coal 7, cobbled_deepslate 109, cobblestone 128, cooked_beef 3, cooked_mutton 3, dandelion 1, diorite 15, dirt 1, flint 12, furnace 1, granite 12, gravel 8, gray_wool 1, iron_chestplate 1, iron_ingot 1, iron_sword 1, leather 5, mutton 5, oak_planks 2, oak_sapling 1, rabbit_hide 2, shield 1, stick 16, stone_sword 1, water_bucket 1, wheat_seeds 1, white_bed 1, white_wool 2
+  memory: stuckSpells=3, legLatchedTicks=5291, stuckLevel=2, setAside=[]
+  --- the ~600 ticks before (console 00:21:49..00:21:58): 2 lines of Kindred's, by kind: record written through: 2
+  --- Kindred's last 30 goal, task and planner lines before the spell (from console 00:21:09) ---
+  [00:21:09] [Server thread/INFO]: Kindred goal at -50 98 128: End: Prepare: no way on from here - Climb to find another way: step up (tried elsewhere 1 time)
+  [00:21:09] [Server thread/INFO]: Kindred goal at -50 99 128: End: Prepare: no way on from here - Climb to find another way: clear -50, 101, 128 (tried elsewhere 1 time)
+  [00:21:09] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb to find another way: step up]
+  [00:21:09] [Server thread/INFO]: Kindred goal at -50 99 129: End: Prepare: no way on from here - Climb to find another way: clear -50, 101, 129 (tried elsewhere 1 time)
+  [00:21:09] [Server thread/INFO]: Kindred native_break COMPLETED [Climb to find another way: clear -50, 101, 129]
+  [00:21:09] [Server thread/INFO]: Kindred F-25c6q2: below its own rim, climbing out at -50, 99, 129 - Climb to find another way: clear -49, 100, 129
+  [00:21:09] [Server thread/INFO]: Kindred goal at -50 99 129: End: Prepare: no way on from here - Climb to find another way: clear -49, 100, 129 (tried elsewhere 1 time)
+  [00:21:09] [Server thread/INFO]: Kindred native_break COMPLETED [Climb to find another way: clear -49, 100, 129]
+  [00:21:09] [Server thread/INFO]: Kindred F-25c6q2: below its own rim, climbing out at -50, 99, 129 - Climb to find another way: clear -49, 101, 129
+  [00:21:09] [Server thread/INFO]: Kindred goal at -50 99 129: End: Prepare: no way on from here - Climb to find another way: clear -49, 101, 129 (tried elsewhere 1 time)
+  [00:21:10] [Server thread/INFO]: Kindred F-25c6q2: below its own rim, climbing out at -50, 99, 129 - Climb to find another way: clear -49, 101, 129
+  [00:21:10] [Server thread/INFO]: Kindred native_break COMPLETED [Climb to find another way: clear -49, 101, 129]
+  [00:21:10] [Server thread/INFO]: Kindred goal at -50 99 129: End: Prepare: no way on from here - Climb to find another way: step up (tried elsewhere 1 time)
+  [00:21:10] [Server thread/INFO]: Kindred goal at -50 100 129: End: Prepare: no way on from here - Climb to find another way: clear -50, 101, 130 (tried elsewhere 1 time)
+  [00:21:10] [Server thread/INFO]: Kindred goal at -50 100 129: End: Prepare: inventory full - Drop surplus cobbled deepslate (tried elsewhere 1 time)
+  [00:21:10] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb to find another way: step up]
+  [00:21:10] [Server thread/INFO]: Kindred goal at -49 100 129: End: Prepare: inventory full - Drop surplus cobblestone (tried elsewhere 1 time)
+  [00:21:10] [Server thread/INFO]: Kindred goal at -49 100 129: End: Prepare: inventory full - Drop surplus dirt (tried elsewhere 1 time)
+  [00:21:10] [Server thread/INFO]: Kindred F-25c6q2: below its own rim, climbing out at -49, 100, 129 - Climb to find another way: clear -49, 101, 130
+  [00:21:10] [Server thread/INFO]: Kindred goal at -49 100 129: End: Prepare: no way on from here - Climb to find another way: clear -49, 101, 130 (tried elsewhere 1 time)
+  [00:21:10] [Server thread/INFO]: Kindred native_discard COMPLETED [Drop surplus dirt]
+  [00:21:10] [Server thread/INFO]: Kindred F-25c6q2: below its own rim, climbing out at -49, 100, 129 - Climb to find another way: clear -49, 101, 130
+  [00:21:10] [Server thread/INFO]: Kindred native_break COMPLETED [Climb to find another way: clear -49, 101, 130]
+  [00:21:10] [Server thread/INFO]: Kindred F-25c6q2: refusals from inside its pit forgotten (0), its own cuts changed the way, at -49, 100, 129
+  [00:21:10] [Server thread/INFO]: Kindred goal at -49 100 129: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:21:10] [Server thread/INFO]: Kindred goal at -49 100 129: End: Prepare: inventory full - Drop surplus andesite (tried elsewhere 1 time)
+  [00:21:10] [Server thread/INFO]: Kindred goal at -49 100 129: End: Prepare: inventory full - Drop surplus diorite (tried elsewhere 1 time)
+  [00:21:10] [Server thread/INFO]: Kindred native_discard COMPLETED [Drop surplus andesite]
+  [00:21:10] [Server thread/INFO]: Kindred goal at -49 100 129: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:21:26] [Server thread/INFO]: Kindred has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=169620 age=169620 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_discard: {dropped=25, slot=25}.]
+
+=== 303 spell 4: [00:23:02] [Server thread/INFO]: Kindred leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -561.0 off (F-25c6k3)
+  [00:23:02] [Server thread/INFO]: Kindred sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task (F-25c6k3)
+  [00:23:02] [Server thread/INFO]: WAITING Kindred at -50, 94, 103 tick 175954, spell 4 (its clock from 175954), End: Prepare, tried elsewhere 3, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 1 empty 1, obsidian 0, site -28, -53, 97, chosen lava none; steps: the End trip's: CRAFT (A spare pickaxe): no task; the portal's: none
+  [00:23:02] [kindred-replays/INFO]: Kindred spell replay written to kindred/replays/world/Kindred-175960 (544 KB)
+  replay Kindred-175960: tick 175960, minecraft:overworld, at -49.7, 95.2, 103.5; health 20.0, food 20, saturation 2.8000002; time of day 7735
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -26, 94, 103; task: try elsewhere, toward -26, 94, 103
+  inventory at the spell (replay): azure_bluet 1, beef 1, brown_wool 1, bucket 1, coal 7, cobbled_deepslate 109, cobblestone 126, cooked_beef 3, cooked_mutton 3, dandelion 1, diorite 15, dirt 2, flint 12, furnace 1, granite 12, gravel 8, gray_wool 1, iron_chestplate 1, iron_ingot 1, iron_sword 1, leather 5, mutton 5, oak_planks 2, oak_sapling 1, rabbit_hide 2, shield 1, stick 16, stone_sword 1, water_bucket 1, wheat_seeds 1, white_bed 1, white_wool 2
+  memory: stuckSpells=4, legLatchedTicks=5317, stuckLevel=3, strandedAt=[18, 8, 18], setAside=[]
+  --- the ~600 ticks before (console 00:22:53..00:23:02): 0 lines of Kindred's, by kind: 
+  --- Kindred's last 30 goal, task and planner lines before the spell (from console 00:22:02) ---
+  [00:22:02] [Server thread/INFO]: Kindred walk toward -49, 100, 105: a waypoint reset averted stuck count 4 at -37, 101, 104 (F-22c131)
+  [00:22:03] [Server thread/INFO]: Kindred native_goto COMPLETED [try elsewhere, toward -49, 100, 105]
+  [00:22:03] [Server thread/INFO]: Kindred native_goto BLOCKED: No walkable route toward -49, 100, 105 [try elsewhere, toward -49, 100, 105]
+  [00:22:03] [Server thread/INFO]: Kindred goal at -48 95 105: End: Prepare: no progress here for a while - dig toward elsewhere: to the wall
+  [00:22:03] [Server thread/INFO]: Kindred native_goto COMPLETED [dig toward elsewhere: to the wall]
+  [00:22:03] [Server thread/INFO]: Kindred goal at -48 95 104: End: Prepare: no progress here for a while - dig toward elsewhere: step up
+  [00:22:03] [Server thread/INFO]: Kindred goal at -48 96 104: End: Prepare: no progress here for a while - dig toward elsewhere: to the wall
+  [00:22:03] [Server thread/INFO]: Kindred goal at -48 96 103: End: Prepare: no progress here for a while - dig toward elsewhere: step up
+  [00:22:03] [Server thread/INFO]: Kindred native_goto COMPLETED [dig toward elsewhere: step up]
+  [00:22:03] [Server thread/INFO]: Kindred native_goto COMPLETED [dig toward elsewhere: step up]
+  [00:22:03] [Server thread/INFO]: Kindred goal at -48 97 102: End: Prepare: no progress here for a while - dig toward elsewhere: to the wall
+  [00:22:03] [Server thread/INFO]: Kindred goal at -48 97 100: End: Prepare: no progress here for a while - dig toward elsewhere: step up
+  [00:22:03] [Server thread/INFO]: Kindred native_goto COMPLETED [dig toward elsewhere: to the wall]
+  [00:22:03] [Server thread/INFO]: Kindred goal at -48 98 99: End: Prepare: no progress here for a while - dig toward elsewhere: clear -49, 98, 99
+  [00:22:03] [Server thread/INFO]: Kindred native_goto COMPLETED [dig toward elsewhere: step up]
+  [00:22:04] [Server thread/INFO]: Kindred native_break COMPLETED [dig toward elsewhere: clear -49, 98, 99]
+  [00:22:04] [Server thread/INFO]: Kindred goal at -48 98 99: End: Prepare: no progress here for a while - dig toward elsewhere: advance
+  [00:22:04] [Server thread/INFO]: Kindred goal at -49 98 99: End: Prepare: no progress here for a while - make a way elsewhere: walk on
+  [00:22:04] [Server thread/INFO]: Kindred native_goto COMPLETED [dig toward elsewhere: advance]
+  [00:22:04] [Server thread/INFO]: Kindred goal at -49 97 100: End: Prepare: no progress here for a while - dig toward elsewhere: advance
+  [00:22:04] [Server thread/INFO]: Kindred goal at -49 97 101: End: Prepare: no progress here for a while - make a way elsewhere: walk on
+  [00:22:04] [Server thread/INFO]: Kindred goal at -48 97 101: End: Prepare: no progress here for a while - dig toward elsewhere: advance
+  [00:22:04] [Server thread/INFO]: Kindred native_goto COMPLETED [make a way elsewhere: walk on]
+  [00:22:04] [Server thread/INFO]: Kindred goal at -48 97 102: End: Prepare: no progress here for a while - make a way elsewhere: stairs up 1
+  [00:22:04] [Server thread/INFO]: Kindred goal at -48 97 102: End: Prepare: no progress here for a while - dig toward elsewhere: advance
+  [00:22:04] [Server thread/INFO]: Kindred goal at -48 98 103: End: Prepare: no way on from here - Jump down from the ledge (tried elsewhere 2 times)
+  [00:22:04] [Server thread/INFO]: Kindred native_stair COMPLETED [make a way elsewhere: stairs up 1]
+  [00:22:05] [Server thread/INFO]: Kindred goal at -50 94 103: End: Prepare: waiting for a feasible step (tried elsewhere 2 times)
+  [00:22:05] [Server thread/INFO]: Kindred native_goto COMPLETED [Jump down from the ledge]
+  [00:22:24] [Server thread/INFO]: Kindred has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=173515 age=173515 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_goto: {arrived=-50, 94, 103}.]
+
+######## seed 707: 10 Prepare spells ########
+
+=== 707 spell 1: [00:08:57] [Server thread/INFO]: Sol leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -430.0 off (F-25c6k3)
+  [00:08:57] [Server thread/INFO]: Sol sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task (F-25c6k3)
+  [00:08:57] [Server thread/INFO]: WAITING Sol at -18, 115, 38 tick 125933, spell 2 (its clock from 125933), End: Prepare, tried elsewhere 1, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 171, 63, 36; steps: the End trip's: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task; the portal's: none
+  [00:08:57] [kindred-replays/INFO]: Sol spell replay written to kindred/replays/world/Sol-125940 (576 KB)
+  replay Sol-125940: tick 125940, minecraft:overworld, at -17.5, 115.0, 38.5; health 20.0, food 18, saturation 0.0; time of day 5939
+  stage: End: Prepare: no progress here for a while - dig toward elsewhere: clear -19, 116, 38; task: dig toward elsewhere: clear -19, 116, 38
+  inventory at the spell (replay): dirt 34, flint 15, gravel 67
+  memory: stuckSpells=2, legLatchedTicks=1, stuckLevel=1, strandedAt=[16, 8, 16], setAside=[]
+  --- the ~600 ticks before (console 00:08:48..00:08:57): 0 lines of Sol's, by kind: 
+  --- Sol's last 30 goal, task and planner lines before the spell (from console 00:08:17) ---
+  [00:08:17] [Server thread/INFO]: Sol goal at -16 112 37: End: Prepare: no way on from here - Climb to find another way: clear -17, 113, 37 by hand
+  [00:08:17] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -16, 114, 37]
+  [00:08:18] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -17, 113, 37 by hand]
+  [00:08:18] [Server thread/INFO]: Sol goal at -16 112 37: End: Prepare: no way on from here - Climb to find another way: clear -17, 114, 37
+  [00:08:19] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -17, 114, 37]
+  [00:08:19] [Server thread/INFO]: Sol goal at -16 112 37: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:08:19] [Server thread/INFO]: Sol goal at -16 113 37: End: Prepare: no way on from here - Climb to find another way: clear -16, 115, 37
+  [00:08:19] [Server thread/INFO]: Sol native_goto COMPLETED [Climb to find another way: step up]
+  [00:08:19] [Server thread/INFO]: Sol goal at -17 113 37: End: Prepare: no way on from here - Climb to find another way: clear -17, 115, 37
+  [00:08:19] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -17, 115, 37]
+  [00:08:19] [Server thread/INFO]: Sol goal at -17 113 37: End: Prepare: no way on from here - Climb to find another way: clear -17, 114, 38 by hand
+  [00:08:20] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -17, 114, 38 by hand]
+  [00:08:20] [Server thread/INFO]: Sol goal at -17 113 37: End: Prepare: no way on from here - Climb to find another way: clear -17, 115, 38
+  [00:08:20] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -17, 115, 38]
+  [00:08:20] [Server thread/INFO]: Sol goal at -17 113 37: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:08:20] [Server thread/INFO]: Sol goal at -17 114 37: End: Prepare: no way on from here - Climb to find another way: clear -17, 116, 37
+  [00:08:20] [Server thread/INFO]: Sol native_goto COMPLETED [Climb to find another way: step up]
+  [00:08:20] [Server thread/INFO]: Sol goal at -17 114 38: End: Prepare: no way on from here - Climb to find another way: clear -17, 116, 38
+  [00:08:21] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -17, 116, 38]
+  [00:08:21] [Server thread/INFO]: Sol goal at -17 114 38: End: Prepare: no way on from here - Climb to find another way: clear -18, 115, 38
+  [00:08:21] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -18, 115, 38]
+  [00:08:21] [Server thread/INFO]: Sol goal at -17 114 38: End: Prepare: no way on from here - Climb to find another way: clear -18, 116, 38
+  [00:08:21] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -18, 116, 38]
+  [00:08:21] [Server thread/INFO]: Sol goal at -17 114 38: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:08:21] [Server thread/INFO]: Sol goal at -17 115 38: End: Prepare: no way on from here - Climb to find another way: clear -17, 117, 38
+  [00:08:21] [Server thread/INFO]: Sol native_goto COMPLETED [Climb to find another way: step up]
+  [00:08:21] [Server thread/INFO]: Sol goal at -18 115 38: End: Prepare: no way on from here - Climb to find another way: clear -18, 117, 38
+  [00:08:21] [Server thread/INFO]: Sol goal at -18 115 38: End: Prepare: waiting for a feasible step
+  [00:08:21] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -18, 117, 38]
+  [00:08:33] [Server thread/INFO]: Sol has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=123591 age=60957 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {pickedUp=0, broken=minecraft:grass_block, target=-18, 117, 38}.]
+
+=== 707 spell 2: [00:09:58] [Server thread/INFO]: Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -547.0 off (F-25c6k3)
+  [00:09:58] [Server thread/INFO]: Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task (F-25c6k3)
+  [00:09:58] [Server thread/INFO]: WAITING Echo at -49, 115, -10 tick 131376, spell 1 (its clock from 131376), End: Prepare, tried elsewhere 1, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task; the portal's: none
+  [00:09:58] [kindred-replays/INFO]: Echo spell replay written to kindred/replays/world/Echo-131380 (582 KB)
+  replay Echo-131380: tick 131380, minecraft:overworld, at -48.5, 115.0, -9.6; health 20.0, food 18, saturation 0.0; time of day 11379
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -49, 115, -34; task: try elsewhere, toward -49, 115, -34
+  inventory at the spell (replay): dirt 13, flint 20, gravel 91
+  memory: stuckSpells=1, legLatchedTicks=1, stuckLevel=1, setAside=[]
+  --- the ~600 ticks before (console 00:09:49..00:09:58): 2 lines of Echo's, by kind: record written through: 2
+  --- Echo's last 30 goal, task and planner lines before the spell (from console 00:09:14) ---
+  [00:09:14] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -48, 114, -12]
+  [00:09:14] [Server thread/INFO]: Echo goal at -48 112 -12: End: Prepare: no way on from here - Climb to find another way: clear -48, 113, -11 by hand
+  [00:09:15] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -48, 113, -11 by hand]
+  [00:09:15] [Server thread/INFO]: Echo goal at -48 112 -12: End: Prepare: no way on from here - Climb to find another way: clear -48, 114, -11
+  [00:09:15] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -48, 114, -11]
+  [00:09:15] [Server thread/INFO]: Echo goal at -48 112 -12: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:09:15] [Server thread/INFO]: Echo goal at -48 113 -12: End: Prepare: no way on from here - Climb to find another way: clear -48, 115, -12
+  [00:09:16] [Server thread/INFO]: Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:09:16] [Server thread/INFO]: Echo goal at -48 113 -11: End: Prepare: no way on from here - Climb to find another way: clear -48, 115, -11
+  [00:09:16] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -48, 115, -11]
+  [00:09:16] [Server thread/INFO]: Echo goal at -48 113 -11: End: Prepare: no way on from here - Climb to find another way: clear -49, 114, -11
+  [00:09:16] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -49, 114, -11]
+  [00:09:16] [Server thread/INFO]: Echo goal at -48 113 -11: End: Prepare: no way on from here - Climb to find another way: clear -49, 115, -11
+  [00:09:16] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -49, 115, -11]
+  [00:09:16] [Server thread/INFO]: Echo goal at -48 113 -11: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:09:16] [Server thread/INFO]: Echo goal at -48 114 -11: End: Prepare: no way on from here - Climb to find another way: clear -48, 116, -11
+  [00:09:16] [Server thread/INFO]: Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:09:16] [Server thread/INFO]: Echo goal at -49 114 -11: End: Prepare: no way on from here - Climb to find another way: clear -49, 116, -11
+  [00:09:16] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -49, 116, -11]
+  [00:09:16] [Server thread/INFO]: Echo goal at -49 114 -11: End: Prepare: no way on from here - Climb to find another way: clear -49, 115, -10
+  [00:09:17] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -49, 115, -10]
+  [00:09:17] [Server thread/INFO]: Echo goal at -49 114 -11: End: Prepare: no way on from here - Climb to find another way: clear -49, 116, -10
+  [00:09:17] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -49, 116, -10]
+  [00:09:17] [Server thread/INFO]: Echo goal at -49 114 -11: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:09:17] [Server thread/INFO]: Echo goal at -49 115 -11: End: Prepare: no way on from here - Climb to find another way: clear -49, 117, -11
+  [00:09:17] [Server thread/INFO]: Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:09:17] [Server thread/INFO]: Echo goal at -49 115 -10: End: Prepare: no way on from here - Climb to find another way: clear -49, 117, -10
+  [00:09:17] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -49, 117, -10]
+  [00:09:17] [Server thread/INFO]: Echo goal at -49 115 -10: End: Prepare: waiting for a feasible step
+  [00:09:31] [Server thread/INFO]: Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=128947 age=68068 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {pickedUp=0, broken=minecraft:grass_block, target=-49, 117, -10}.]
+
+=== 707 spell 3: [00:12:47] [Server thread/INFO]: Sol leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -431.0 off (F-25c6k3)
+  [00:12:47] [Server thread/INFO]: Sol sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task (F-25c6k3)
+  [00:12:48] [Server thread/INFO]: WAITING Sol at -42, 118, 34 tick 147066, spell 3 (its clock from 147066), End: Prepare, tried elsewhere 2, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 171, 63, 36; steps: the End trip's: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task; the portal's: none
+  [00:12:48] [kindred-replays/INFO]: Sol spell replay written to kindred/replays/world/Sol-147080 (472 KB)
+  replay Sol-147080: tick 147080, minecraft:overworld, at -42.7, 120.0, 34.2; health 20.0, food 18, saturation 0.0; time of day 3079
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -18, 118, 34; task: try elsewhere, toward -18, 118, 34
+  inventory at the spell (replay): dirt 98, flint 15, gravel 67
+  memory: stuckSpells=3, legLatchedTicks=5446, stuckLevel=2, setAside=[]
+  --- the ~600 ticks before (console 00:12:38..00:12:47): 38 lines of Sol's, by kind: memory kept unseen: 36, record written through: 2
+    36 x Sol memory kept unseen: CAVE at -37, 115, 36, changed out of its sight; answered from memory (F-22c135j1)
+  --- Sol's last 30 goal, task and planner lines before the spell (from console 00:11:56) ---
+  [00:11:56] [Server thread/INFO]: Sol native_wait COMPLETED [Wait for daylight]
+  [00:11:57] [Server thread/INFO]: Sol native_wait COMPLETED [Wait for daylight]
+  [00:11:57] [Server thread/INFO]: Sol goal at -41 116 35: End: Prepare: no way on from here - Climb to find another way: clear -41, 118, 35 (tried elsewhere 1 time)
+  [00:11:58] [Server thread/INFO]: Sol native_wait COMPLETED [Wait for daylight]
+  [00:11:58] [Server thread/INFO]: Sol goal at -41 116 35: End: Prepare: no way on from here - Climb to find another way: clear -42, 117, 35 (tried elsewhere 1 time)
+  [00:11:58] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -41, 118, 35]
+  [00:11:59] [Server thread/INFO]: Sol goal at -41 116 35: End: Prepare: no way on from here - Climb to find another way: clear -42, 118, 35 (tried elsewhere 1 time)
+  [00:11:59] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -42, 117, 35]
+  [00:11:59] [Server thread/INFO]: Sol goal at -41 116 35: End: Prepare: no way on from here - Climb to find another way: step up (tried elsewhere 1 time)
+  [00:11:59] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -42, 118, 35]
+  [00:11:59] [Server thread/INFO]: Sol goal at -41 117 35: End: Prepare: no way on from here - Climb to find another way: clear -41, 119, 35 (tried elsewhere 1 time)
+  [00:11:59] [Server thread/INFO]: Sol native_goto COMPLETED [Climb to find another way: step up]
+  [00:11:59] [Server thread/INFO]: Sol goal at -42 117 35: End: Prepare: no way on from here - Climb to find another way: clear -42, 119, 35 (tried elsewhere 1 time)
+  [00:11:59] [Server thread/INFO]: Sol F-25c6q2: below its own rim, climbing out at -42, 117, 35 - Climb to find another way: clear -42, 118, 34
+  [00:11:59] [Server thread/INFO]: Sol goal at -42 117 35: End: Prepare: no way on from here - Climb to find another way: clear -42, 118, 34 (tried elsewhere 1 time)
+  [00:11:59] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -42, 119, 35]
+  [00:12:00] [Server thread/INFO]: Sol F-25c6q2: below its own rim, climbing out at -42, 117, 35 - Climb to find another way: clear -42, 119, 34
+  [00:12:00] [Server thread/INFO]: Sol goal at -42 117 35: End: Prepare: no way on from here - Climb to find another way: clear -42, 119, 34 (tried elsewhere 1 time)
+  [00:12:00] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -42, 118, 34]
+  [00:12:00] [Server thread/INFO]: Sol F-25c6q2: below its own rim, climbing out at -42, 117, 35 - Climb to find another way: clear -42, 119, 34
+  [00:12:00] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -42, 119, 34]
+  [00:12:00] [Server thread/INFO]: Sol goal at -42 117 35: End: Prepare: no way on from here - Climb to find another way: step up (tried elsewhere 1 time)
+  [00:12:00] [Server thread/INFO]: Sol goal at -42 118 35: End: Prepare: no way on from here - Climb to find another way: clear -42, 119, 36 (tried elsewhere 1 time)
+  [00:12:00] [Server thread/INFO]: Sol native_goto COMPLETED [Climb to find another way: step up]
+  [00:12:00] [Server thread/INFO]: Sol goal at -42 118 34: End: Prepare: no way on from here - Climb to find another way: clear -43, 119, 34 (tried elsewhere 1 time)
+  [00:12:00] [Server thread/INFO]: Sol F-25c6q2: below its own rim, climbing out at -42, 118, 34 - Climb to find another way: clear -43, 119, 34
+  [00:12:00] [Server thread/INFO]: Sol F-25c6q2: refusals from inside its pit forgotten (0), its own cuts changed the way, at -42, 118, 34
+  [00:12:00] [Server thread/INFO]: Sol goal at -42 118 34: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:12:00] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -43, 119, 34]
+  [00:12:16] [Server thread/INFO]: Sol has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=144822 age=82188 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {pickedUp=0, broken=minecraft:grass_block, target=-43, 119, 34}.]
+
+=== 707 spell 4: [00:12:49] [Server thread/INFO]: Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -548.0 off (F-25c6k3)
+  [00:12:49] [Server thread/INFO]: Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task (F-25c6k3)
+  [00:12:49] [Server thread/INFO]: WAITING Echo at -49, 115, -33 tick 147203, spell 2 (its clock from 147203), End: Prepare, tried elsewhere 2, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task; the portal's: none
+  [00:12:50] [kindred-replays/INFO]: Echo spell replay written to kindred/replays/world/Echo-147220 (382 KB)
+  replay Echo-147220: tick 147220, minecraft:overworld, at -47.4, 117.3, -32.2; health 20.0, food 18, saturation 0.0; time of day 3219
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -73, 115, -33; task: try elsewhere, toward -73, 115, -33
+  inventory at the spell (replay): dirt 65, flint 20, gravel 91
+  memory: stuckSpells=2, legLatchedTicks=265, stuckLevel=2, setAside=[]
+  --- the ~600 ticks before (console 00:12:40..00:12:49): 1 lines of Echo's, by kind: record written through: 1
+  --- Echo's last 30 goal, task and planner lines before the spell (from console 00:11:55) ---
+  [00:11:55] [Server thread/INFO]: Echo native_wait COMPLETED [Wait for daylight]
+  [00:11:56] [Server thread/INFO]: Echo native_wait COMPLETED [Wait for daylight]
+  [00:11:57] [Server thread/INFO]: Echo native_wait COMPLETED [Wait for daylight]
+  [00:11:57] [Server thread/INFO]: Echo goal at -50 113 -32: End: Prepare: no way on from here - Climb to find another way: clear -50, 115, -32 (tried elsewhere 1 time)
+  [00:11:58] [Server thread/INFO]: Echo native_wait COMPLETED [Wait for daylight]
+  [00:11:58] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -50, 115, -32]
+  [00:11:58] [Server thread/INFO]: Echo goal at -50 113 -32: End: Prepare: no way on from here - Climb to find another way: clear -50, 114, -33 (tried elsewhere 1 time)
+  [00:11:59] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -50, 114, -33]
+  [00:11:59] [Server thread/INFO]: Echo goal at -50 113 -32: End: Prepare: no way on from here - Climb to find another way: clear -50, 115, -33 (tried elsewhere 1 time)
+  [00:11:59] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -50, 115, -33]
+  [00:11:59] [Server thread/INFO]: Echo goal at -50 113 -32: End: Prepare: no way on from here - Climb to find another way: step up (tried elsewhere 1 time)
+  [00:11:59] [Server thread/INFO]: Echo goal at -50 114 -32: End: Prepare: no way on from here - Climb to find another way: clear -50, 116, -32 (tried elsewhere 1 time)
+  [00:11:59] [Server thread/INFO]: Echo goal at -50 114 -33: End: Prepare: no way on from here - Climb to find another way: clear -50, 116, -33 (tried elsewhere 1 time)
+  [00:11:59] [Server thread/INFO]: Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:11:59] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -50, 116, -33]
+  [00:11:59] [Server thread/INFO]: Echo F-25c6q2: below its own rim, climbing out at -50, 114, -33 - Climb to find another way: clear -49, 115, -33
+  [00:11:59] [Server thread/INFO]: Echo goal at -50 114 -33: End: Prepare: no way on from here - Climb to find another way: clear -49, 115, -33 (tried elsewhere 1 time)
+  [00:12:00] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -49, 115, -33]
+  [00:12:00] [Server thread/INFO]: Echo F-25c6q2: below its own rim, climbing out at -50, 114, -33 - Climb to find another way: clear -49, 116, -33
+  [00:12:00] [Server thread/INFO]: Echo goal at -50 114 -33: End: Prepare: no way on from here - Climb to find another way: clear -49, 116, -33 (tried elsewhere 1 time)
+  [00:12:00] [Server thread/INFO]: Echo F-25c6q2: below its own rim, climbing out at -50, 114, -33 - Climb to find another way: step up
+  [00:12:00] [Server thread/INFO]: Echo goal at -50 114 -33: End: Prepare: no way on from here - Climb to find another way: step up (tried elsewhere 1 time)
+  [00:12:00] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -49, 116, -33]
+  [00:12:00] [Server thread/INFO]: Echo goal at -49 115 -33: End: Prepare: no way on from here - Climb to find another way: clear -48, 116, -33 (tried elsewhere 1 time)
+  [00:12:00] [Server thread/INFO]: Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:12:00] [Server thread/INFO]: Echo F-25c6q2: below its own rim, climbing out at -49, 115, -33 - Climb to find another way: clear -48, 116, -33
+  [00:12:00] [Server thread/INFO]: Echo F-25c6q2: refusals from inside its pit forgotten (0), its own cuts changed the way, at -49, 115, -33
+  [00:12:00] [Server thread/INFO]: Echo goal at -49 115 -33: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:12:00] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -48, 116, -33]
+  [00:12:16] [Server thread/INFO]: Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=144780 age=83901 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {pickedUp=0, broken=minecraft:grass_block, target=-48, 116, -33}.]
+
+=== 707 spell 5: [00:22:05] [Server thread/INFO]: Sol leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -432.0 off (F-25c6k3)
+  [00:22:05] [Server thread/INFO]: Sol sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task (F-25c6k3)
+  [00:22:05] [Server thread/INFO]: WAITING Sol at -23, 117, 40 tick 195314, spell 4 (its clock from 195314), End: Prepare, tried elsewhere 3, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 171, 63, 36; steps: the End trip's: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task; the portal's: none
+  [00:22:05] [kindred-replays/INFO]: Sol spell replay written to kindred/replays/world/Sol-195320 (501 KB)
+  replay Sol-195320: tick 195320, minecraft:overworld, at -22.5, 118.2, 40.1; health 20.0, food 18, saturation 0.0; time of day 3319
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -47, 117, 40; task: try elsewhere, toward -47, 117, 40
+  inventory at the spell (replay): dirt 115, flint 15, gravel 67
+  memory: stuckSpells=4, legLatchedTicks=27821, stuckLevel=3, strandedAt=[21, 5, 14], setAside=[]
+  --- the ~600 ticks before (console 00:21:57..00:22:05): 0 lines of Sol's, by kind: 
+  --- Sol's last 30 goal, task and planner lines before the spell (from console 00:21:20) ---
+  [00:21:20] [Server thread/INFO]: Sol goal at -21 115 39: End: Prepare: no way on from here - Climb to find another way: clear -21, 117, 39 (tried elsewhere 2 times)
+  [00:21:20] [Server thread/INFO]: Sol goal at -21 115 40: End: Prepare: no way on from here - Climb to find another way: clear -21, 117, 40 (tried elsewhere 2 times)
+  [00:21:20] [Server thread/INFO]: Sol native_goto COMPLETED [Climb to find another way: step up]
+  [00:21:20] [Server thread/INFO]: Sol goal at -21 115 40: End: Prepare: no way on from here - Climb to find another way: clear -22, 116, 40 (tried elsewhere 2 times)
+  [00:21:20] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -21, 117, 40]
+  [00:21:20] [Server thread/INFO]: Sol goal at -21 115 40: End: Prepare: no way on from here - Climb to find another way: clear -22, 117, 40 (tried elsewhere 2 times)
+  [00:21:20] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -22, 116, 40]
+  [00:21:20] [Server thread/INFO]: Sol goal at -21 115 40: End: Prepare: no way on from here - Climb to find another way: step up (tried elsewhere 2 times)
+  [00:21:20] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -22, 117, 40]
+  [00:21:20] [Server thread/INFO]: Sol goal at -22 116 40: End: Prepare: no way on from here - Climb to find another way: clear -22, 118, 40 (tried elsewhere 2 times)
+  [00:21:20] [Server thread/INFO]: Sol native_goto COMPLETED [Climb to find another way: step up]
+  [00:21:21] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -22, 118, 40]
+  [00:21:21] [Server thread/INFO]: Sol F-25c6q2: below its own rim, climbing out at -22, 116, 40 - Climb to find another way: clear -23, 117, 40
+  [00:21:21] [Server thread/INFO]: Sol goal at -22 116 40: End: Prepare: no way on from here - Climb to find another way: clear -23, 117, 40 (tried elsewhere 2 times)
+  [00:21:21] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -23, 117, 40]
+  [00:21:21] [Server thread/INFO]: Sol F-25c6q2: below its own rim, climbing out at -22, 116, 40 - Climb to find another way: clear -23, 118, 40
+  [00:21:21] [Server thread/INFO]: Sol goal at -22 116 40: End: Prepare: no way on from here - Climb to find another way: clear -23, 118, 40 (tried elsewhere 2 times)
+  [00:21:21] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -23, 118, 40]
+  [00:21:21] [Server thread/INFO]: Sol F-25c6q2: below its own rim, climbing out at -22, 116, 40 - Climb to find another way: step up
+  [00:21:21] [Server thread/INFO]: Sol goal at -22 116 40: End: Prepare: no way on from here - Climb to find another way: step up (tried elsewhere 2 times)
+  [00:21:21] [Server thread/INFO]: Sol goal at -22 117 40: End: Prepare: no way on from here - Climb to find another way: clear -22, 118, 39 (tried elsewhere 2 times)
+  [00:21:21] [Server thread/INFO]: Sol native_goto COMPLETED [Climb to find another way: step up]
+  [00:21:21] [Server thread/INFO]: Sol goal at -23 117 40: End: Prepare: no way on from here - Climb to find another way: clear -23, 119, 40 (tried elsewhere 2 times)
+  [00:21:21] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -23, 119, 40]
+  [00:21:21] [Server thread/INFO]: Sol F-25c6q2: below its own rim, climbing out at -23, 117, 40 - Climb to find another way: clear -23, 118, 39
+  [00:21:21] [Server thread/INFO]: Sol goal at -23 117 40: End: Prepare: no way on from here - Climb to find another way: clear -23, 118, 39 (tried elsewhere 2 times)
+  [00:21:21] [Server thread/INFO]: Sol F-25c6q2: refusals from inside its pit forgotten (0), its own cuts changed the way, at -23, 117, 40
+  [00:21:21] [Server thread/INFO]: Sol goal at -23 117 40: End: Prepare: waiting for a feasible step (tried elsewhere 2 times)
+  [00:21:21] [Server thread/INFO]: Sol native_break COMPLETED [Climb to find another way: clear -23, 118, 39]
+  [00:21:36] [Server thread/INFO]: Sol has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=193022 age=130388 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {pickedUp=1, broken=minecraft:grass_block, target=-23, 118, 39}.]
+
+=== 707 spell 6: [00:27:39] [Server thread/INFO]: Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -607.0 off (F-25c6k3)
+  [00:27:39] [Server thread/INFO]: Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task (F-25c6k3)
+  [00:27:39] [Server thread/INFO]: WAITING Echo at -26, 115, 27 tick 219240, spell 3 (its clock from 219240), End: Prepare, tried elsewhere 1, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task; the portal's: none
+  [00:27:39] [kindred-replays/INFO]: Echo spell replay written to kindred/replays/world/Echo-219240 (500 KB)
+  replay Echo-219240: tick 219240, minecraft:overworld, at -25.3, 115.0, 27.5; health 17.0, food 16, saturation 0.0; time of day 3239
+  stage: End: Prepare: waiting for a feasible step (tried elsewhere 1 time); task: nothing
+  inventory at the spell (replay): dirt 36, flint 8, gravel 7
+  memory: stuckSpells=3, legLatchedTicks=11010, stuckLevel=1, setAside=[]
+  --- the ~600 ticks before (console 00:27:30..00:27:39): 1 lines of Echo's, by kind: record written through: 1
+  --- Echo's last 30 goal, task and planner lines before the spell (from console 00:27:05) ---
+  [00:27:05] [Server thread/INFO]: Echo goal at -24 113 27: End: Prepare: no way on from here - Climb to find another way: clear -25, 114, 27
+  [00:27:05] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -24, 115, 27]
+  [00:27:05] [Server thread/INFO]: Echo goal at -24 113 27: End: Prepare: no way on from here - Climb to find another way: clear -25, 115, 27
+  [00:27:06] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -25, 114, 27]
+  [00:27:06] [Server thread/INFO]: Echo goal at -24 113 27: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:27:06] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -25, 115, 27]
+  [00:27:06] [Server thread/INFO]: Echo goal at -25 114 27: End: Prepare: no way on from here - Climb to find another way: clear -25, 116, 27
+  [00:27:06] [Server thread/INFO]: Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:27:06] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -25, 116, 27]
+  [00:27:06] [Server thread/INFO]: Echo F-25c6q2: below its own rim, climbing out at -25, 114, 27 - Climb to find another way: clear -26, 115, 27
+  [00:27:06] [Server thread/INFO]: Echo goal at -25 114 27: End: Prepare: no way on from here - Climb to find another way: clear -26, 115, 27
+  [00:27:06] [Server thread/INFO]: Echo F-25c6q2: below its own rim, climbing out at -25, 114, 27 - Climb to find another way: clear -26, 116, 27
+  [00:27:06] [Server thread/INFO]: Echo goal at -25 114 27: End: Prepare: no way on from here - Climb to find another way: clear -26, 116, 27
+  [00:27:06] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -26, 115, 27]
+  [00:27:07] [Server thread/INFO]: Echo F-25c6q2: below its own rim, climbing out at -25, 114, 27 - Climb to find another way: step up
+  [00:27:07] [Server thread/INFO]: Echo goal at -25 114 27: End: Prepare: no way on from here - Climb to find another way: step up
+  [00:27:07] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -26, 116, 27]
+  [00:27:07] [Server thread/INFO]: Echo goal at -25 115 27: End: Prepare: no way on from here - Climb to find another way: clear -25, 116, 26
+  [00:27:07] [Server thread/INFO]: Echo goal at -26 115 27: End: Prepare: no way on from here - Climb to find another way: clear -26, 117, 27
+  [00:27:07] [Server thread/INFO]: Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:27:07] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -26, 117, 27]
+  [00:27:07] [Server thread/INFO]: Echo F-25c6q2: below its own rim, climbing out at -26, 115, 27 - Climb to find another way: clear -26, 116, 26
+  [00:27:07] [Server thread/INFO]: Echo goal at -26 115 27: End: Prepare: no way on from here - Climb to find another way: clear -26, 116, 26
+  [00:27:07] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -26, 116, 26]
+  [00:27:07] [Server thread/INFO]: Echo F-25c6q2: below its own rim, climbing out at -26, 115, 27 - Climb to find another way: clear -26, 117, 26
+  [00:27:07] [Server thread/INFO]: Echo goal at -26 115 27: End: Prepare: no way on from here - Climb to find another way: clear -26, 117, 26
+  [00:27:08] [Server thread/INFO]: Echo F-25c6q2: refusals from inside its pit forgotten (0), its own cuts changed the way, at -26, 115, 27
+  [00:27:08] [Server thread/INFO]: Echo goal at -26 115 27: End: Prepare: waiting for a feasible step
+  [00:27:08] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -26, 117, 26]
+  [00:27:23] [Server thread/INFO]: Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=217799 age=58338 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {pickedUp=1, broken=minecraft:grass_block, target=-26, 117, 26}.]
+
+=== 707 spell 7: [00:28:26] [Server thread/INFO]: Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -608.0 off (F-25c6k3)
+  [00:28:26] [Server thread/INFO]: Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task (F-25c6k3)
+  [00:28:26] [Server thread/INFO]: WAITING Echo at -6, 111, 28 tick 223039, spell 4 (its clock from 223039), End: Prepare, tried elsewhere 2, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task; the portal's: none
+  [00:28:26] [kindred-replays/INFO]: Echo spell replay written to kindred/replays/world/Echo-223040 (261 KB)
+  replay Echo-223040: tick 223040, minecraft:overworld, at -5.3, 111.0, 28.3; health 17.0, food 16, saturation 0.0; time of day 7039
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward -30, 111, 28; task: try elsewhere, toward -30, 111, 28
+  inventory at the spell (replay): dirt 34, flint 8, gravel 7
+  memory: stuckSpells=4, legLatchedTicks=11052, stuckLevel=2, strandedAt=[18, 12, 19], setAside=[]
+  --- the ~600 ticks before (console 00:28:17..00:28:26): 0 lines of Echo's, by kind: 
+  --- Echo's last 30 goal, task and planner lines before the spell (from console 00:27:07) ---
+  [00:27:07] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -26, 116, 27]
+  [00:27:07] [Server thread/INFO]: Echo goal at -25 115 27: End: Prepare: no way on from here - Climb to find another way: clear -25, 116, 26
+  [00:27:07] [Server thread/INFO]: Echo goal at -26 115 27: End: Prepare: no way on from here - Climb to find another way: clear -26, 117, 27
+  [00:27:07] [Server thread/INFO]: Echo native_goto COMPLETED [Climb to find another way: step up]
+  [00:27:07] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -26, 117, 27]
+  [00:27:07] [Server thread/INFO]: Echo F-25c6q2: below its own rim, climbing out at -26, 115, 27 - Climb to find another way: clear -26, 116, 26
+  [00:27:07] [Server thread/INFO]: Echo goal at -26 115 27: End: Prepare: no way on from here - Climb to find another way: clear -26, 116, 26
+  [00:27:07] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -26, 116, 26]
+  [00:27:07] [Server thread/INFO]: Echo F-25c6q2: below its own rim, climbing out at -26, 115, 27 - Climb to find another way: clear -26, 117, 26
+  [00:27:07] [Server thread/INFO]: Echo goal at -26 115 27: End: Prepare: no way on from here - Climb to find another way: clear -26, 117, 26
+  [00:27:08] [Server thread/INFO]: Echo F-25c6q2: refusals from inside its pit forgotten (0), its own cuts changed the way, at -26, 115, 27
+  [00:27:08] [Server thread/INFO]: Echo goal at -26 115 27: End: Prepare: waiting for a feasible step
+  [00:27:08] [Server thread/INFO]: Echo native_break COMPLETED [Climb to find another way: clear -26, 117, 26]
+  [00:27:23] [Server thread/INFO]: Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=217799 age=58338 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_break: {pickedUp=1, broken=minecraft:grass_block, target=-26, 117, 26}.]
+  [00:27:39] [Server thread/INFO]: Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -607.0 off (F-25c6k3)
+  [00:27:39] [Server thread/INFO]: Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task (F-25c6k3)
+  [00:27:39] [Server thread/INFO]: Echo goal at -26 115 27: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:27:39] [Server thread/INFO]: WAITING Echo at -26, 115, 27 tick 219240, spell 3 (its clock from 219240), End: Prepare, tried elsewhere 1, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: CRAFT (A spare pickaxe): no task; CRAFT (A sword): no task; the portal's: none
+  [00:27:39] [Server thread/INFO]: Echo goal at -26 115 27: End: Prepare: no progress here for a while - try elsewhere, toward -2, 115, 27
+  [00:27:40] [Server thread/INFO]: Echo walk toward -2, 115, 27: a waypoint reset averted stuck count 1 at -21, 117, 31 (F-22c131)
+  [00:27:41] [Server thread/INFO]: Echo native_goto COMPLETED [try elsewhere, toward -2, 115, 27]
+  [00:27:42] [Server thread/INFO]: Echo native_goto BLOCKED: No walkable route toward -2, 115, 27 [try elsewhere, toward -2, 115, 27]
+  [00:27:42] [Server thread/INFO]: Echo goal at -4 115 31: End: Prepare: no progress here for a while - make a way elsewhere: bridge 2
+  [00:27:42] [Server thread/INFO]: Echo goal at -4 115 30: End: Prepare: no way on from here - Jump down from the ledge (tried elsewhere 1 time)
+  [00:27:42] [Server thread/INFO]: Echo native_bridge COMPLETED [make a way elsewhere: bridge 2]
+  [00:27:42] [Server thread/INFO]: Echo goal at -5 112 29: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:27:42] [Server thread/INFO]: Echo goal at -5 112 28: End: Prepare: no way on from here - Jump down from the ledge (tried elsewhere 1 time)
+  [00:27:42] [Server thread/INFO]: Echo native_goto COMPLETED [Jump down from the ledge]
+  [00:27:42] [Server thread/INFO]: Echo goal at -6 111 28: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:27:58] [Server thread/INFO]: Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=220521 age=61060 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_goto: {arrived=-6, 111, 28}.]
+
+=== 707 spell 8: [00:32:50] [Server thread/INFO]: Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -688.0 off (F-25c6k3)
+  [00:32:50] [Server thread/INFO]: Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: HUNT (Out of food; hunt an animal in sight): no task (F-25c6k3)
+  [00:32:50] [Server thread/INFO]: WAITING Echo at 68, 67, -123 tick 246733, spell 5 (its clock from 246733), End: Prepare, tried elsewhere 1, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: HUNT (Out of food; hunt an animal in sight): no task; the portal's: none
+  [00:32:50] [kindred-replays/INFO]: Echo spell replay written to kindred/replays/world/Echo-246740 (411 KB)
+  replay Echo-246740: tick 246740, minecraft:overworld, at 68.1, 67.0, -122.5; health 10.5, food 16, saturation 0.0; time of day 6739
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward 44, 67, -123; task: try elsewhere, toward 44, 67, -123
+  inventory at the spell (replay): dirt 41, flint 8, gravel 7, rabbit_hide 1, spruce_log 2
+  memory: stuckSpells=5, legLatchedTicks=19040, stuckLevel=1, setAside=[]
+  --- the ~600 ticks before (console 00:32:41..00:32:50): 2 lines of Echo's, by kind: record written through: 2
+  --- Echo's last 30 goal, task and planner lines before the spell (from console 00:32:00) ---
+  [00:32:00] [Server thread/INFO]: Echo walk toward 61, 65, -121: a waypoint reset averted stuck count 1 at 57, 66, -122 (F-22c131)
+  [00:32:00] [Server thread/INFO]: Echo native_goto COMPLETED [Approach rabbit]
+  [00:32:00] [Server thread/INFO]: Echo goal at 59 65 -121: End: Prepare: hurt and out of food - Hunt rabbit
+  [00:32:00] [Server thread/INFO]: Echo goal at 59 65 -121: End: Prepare: hurt and out of food - Approach rabbit
+  [00:32:00] [Server thread/INFO]: Echo native_attack COMPLETED [Hunt rabbit]
+  [00:32:00] [Server thread/INFO]: Echo native_goto COMPLETED [Approach rabbit]
+  [00:32:01] [Server thread/INFO]: Echo goal at 62 66 -120: End: Prepare: hurt and out of food - Hunt rabbit
+  [00:32:01] [Server thread/INFO]: Echo native_goto COMPLETED [Approach rabbit]
+  [00:32:01] [Server thread/INFO]: Echo native_attack COMPLETED [Hunt rabbit]
+  [00:32:01] [Server thread/INFO]: Echo goal at 63 66 -119: End: Prepare: hurt and out of food - Approach rabbit
+  [00:32:01] [Server thread/INFO]: Echo goal at 64 66 -120: End: Prepare: hurt and out of food - Hunt rabbit
+  [00:32:01] [Server thread/INFO]: Echo native_goto COMPLETED [Approach rabbit]
+  [00:32:01] [Server thread/INFO]: Echo native_attack COMPLETED [Hunt rabbit]
+  [00:32:01] [Server thread/INFO]: Echo goal at 65 66 -120: End: Prepare: hurt and out of food - Pick up food
+  [00:32:01] [Server thread/INFO]: Echo goal at 65 67 -119: End: Prepare: heal before going on
+  [00:32:01] [Server thread/INFO]: Echo native_goto COMPLETED [Pick up food]
+  [00:32:02] [Server thread/INFO]: Echo native_eat COMPLETED [from evaluateEssentialSurvivalCandidates:4213]
+  [00:32:03] [Server thread/INFO]: Echo native_wait COMPLETED [Rest to heal]
+  [00:32:04] [Server thread/INFO]: Echo goal at 65 67 -119: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 65, 68, -114
+  [00:32:04] [Server thread/INFO]: Echo native_wait COMPLETED [Rest to heal]
+  [00:32:04] [Server thread/INFO]: Echo goal at 65 67 -117: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 68, 66, -124
+  [00:32:04] [Server thread/INFO]: Echo goal at 65 67 -117: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game
+  [00:32:04] [Server thread/INFO]: Echo native_goto COMPLETED [To where it last saw game at 65, 68, -114]
+  [00:32:04] [Server thread/INFO]: Echo goal at 65 68 -116: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 68, 66, -124
+  [00:32:04] [Server thread/INFO]: Echo native_wait COMPLETED [Land, then back to where it saw game]
+  [00:32:04] [Server thread/INFO]: Echo goal at 65 67 -117: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game
+  [00:32:04] [Server thread/INFO]: Echo goal at 65 67 -118: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 68, 66, -124
+  [00:32:05] [Server thread/INFO]: Echo goal at 67 67 -121: End: Prepare: waiting for a feasible step
+  [00:32:05] [Server thread/INFO]: Echo native_goto COMPLETED [To where it last saw game at 68, 66, -124]
+  [00:32:21] [Server thread/INFO]: Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=244219 age=84758 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_goto: {arrived=68, 67, -123}.]
+
+=== 707 spell 9: [00:39:31] [Server thread/INFO]: Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -725.0 off (F-25c6k3)
+  [00:39:31] [Server thread/INFO]: Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: HUNT (Out of food; hunt an animal in sight): no task (F-25c6k3)
+  [00:39:31] [Server thread/INFO]: WAITING Echo at 112, 64, -113 tick 275259, spell 6 (its clock from 275259), End: Prepare, tried elsewhere 2, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: HUNT (Out of food; hunt an animal in sight): no task; the portal's: none
+  [00:39:31] [kindred-replays/INFO]: Echo spell replay written to kindred/replays/world/Echo-275260 (604 KB)
+  replay Echo-275260: tick 275260, minecraft:overworld, at 112.2, 64.0, -112.3; health 10.5, food 13, saturation 0.0; time of day 11259
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward 112, 64, -137; task: try elsewhere, toward 112, 64, -137
+  inventory at the spell (replay): dirt 41, flint 8, gravel 7, rabbit_hide 1, spruce_log 2
+  memory: stuckSpells=6, legLatchedTicks=42116, stuckLevel=2, setAside=[]
+  --- the ~600 ticks before (console 00:39:22..00:39:31): 2 lines of Echo's, by kind: record written through: 2
+  --- Echo's last 30 goal, task and planner lines before the spell (from console 00:38:24) ---
+  [00:38:24] [Server thread/INFO]: Echo goal at 120 72 -86: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 91, 67, -90 (tried elsewhere 1 time)
+  [00:38:24] [Server thread/INFO]: Echo goal at 119 71 -86: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game (tried elsewhere 1 time)
+  [00:38:24] [Server thread/INFO]: Echo goal at 119 71 -86: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 91, 67, -90 (tried elsewhere 1 time)
+  [00:38:24] [Server thread/INFO]: Echo goal at 118 72 -86: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game (tried elsewhere 1 time)
+  [00:38:24] [Server thread/INFO]: Echo goal at 110 71 -86: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 91, 67, -90 (tried elsewhere 1 time)
+  [00:38:24] [Server thread/INFO]: Echo goal at 109 70 -86: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game (tried elsewhere 1 time)
+  [00:38:24] [Server thread/INFO]: Echo goal at 108 70 -86: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 91, 67, -90 (tried elsewhere 1 time)
+  [00:38:25] [Server thread/INFO]: Echo goal at 106 69 -87: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game (tried elsewhere 1 time)
+  [00:38:25] [Server thread/INFO]: Echo goal at 105 69 -87: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 91, 67, -90 (tried elsewhere 1 time)
+  [00:38:25] [Server thread/INFO]: Echo walk toward 93, 67, -90: a waypoint reset averted stuck count 1 at 103, 69, -88 (F-22c131)
+  [00:38:25] [Server thread/INFO]: Echo goal at 101 68 -88: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game (tried elsewhere 1 time)
+  [00:38:25] [Server thread/INFO]: Echo goal at 101 68 -88: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 91, 67, -90 (tried elsewhere 1 time)
+  [00:38:25] [Server thread/INFO]: Echo goal at 97 67 -88: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game (tried elsewhere 1 time)
+  [00:38:25] [Server thread/INFO]: Echo goal at 96 67 -88: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 91, 67, -90 (tried elsewhere 1 time)
+  [00:38:26] [Server thread/INFO]: Echo goal at 94 67 -90: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 112, 64, -114 (tried elsewhere 1 time)
+  [00:38:26] [Server thread/INFO]: Echo native_goto COMPLETED [To where it last saw game at 91, 67, -90]
+  [00:38:26] [Server thread/INFO]: Echo goal at 93 67 -90: End: Prepare: Out of food; hunt an animal in sight - Approach rabbit (tried elsewhere 1 time)
+  [00:38:26] [Server thread/INFO]: Echo goal at 96 67 -94: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game (tried elsewhere 1 time)
+  [00:38:26] [Server thread/INFO]: Echo goal at 98 67 -96: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 112, 64, -114 (tried elsewhere 1 time)
+  [00:38:27] [Server thread/INFO]: Echo goal at 102 66 -100: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game (tried elsewhere 1 time)
+  [00:38:27] [Server thread/INFO]: Echo walk toward 112, 64, -114: a waypoint reset averted stuck count 1 at 102, 66, -100 (F-22c131)
+  [00:38:27] [Server thread/INFO]: Echo goal at 102 66 -101: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 112, 64, -114 (tried elsewhere 1 time)
+  [00:38:27] [Server thread/INFO]: Echo goal at 106 65 -105: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game (tried elsewhere 1 time)
+  [00:38:27] [Server thread/INFO]: Echo goal at 106 65 -105: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 112, 64, -114 (tried elsewhere 1 time)
+  [00:38:28] [Server thread/INFO]: Echo goal at 106 64 -107: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game (tried elsewhere 1 time)
+  [00:38:28] [Server thread/INFO]: Echo walk toward 112, 64, -114: a waypoint reset averted stuck count 2 at 106, 64, -107 (F-22c131)
+  [00:38:28] [Server thread/INFO]: Echo goal at 109 64 -111: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 112, 64, -114 (tried elsewhere 1 time)
+  [00:38:28] [Server thread/INFO]: Echo goal at 110 64 -111: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:38:28] [Server thread/INFO]: Echo native_goto COMPLETED [Approach rabbit]
+  [00:38:49] [Server thread/INFO]: Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=272736 age=113275 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_goto: {arrived=112, 64, -113}.]
+
+=== 707 spell 10: [00:42:19] [Server thread/INFO]: Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -729.0 off (F-25c6k3)
+  [00:42:19] [Server thread/INFO]: Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: HUNT (Out of food; hunt an animal in sight): no task (F-25c6k3)
+  [00:42:19] [Server thread/INFO]: WAITING Echo at 134, 71, -104 tick 284533, spell 7 (its clock from 284533), End: Prepare, tried elsewhere 3, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: HUNT (Out of food; hunt an animal in sight): no task; the portal's: none
+  [00:42:20] [kindred-replays/INFO]: Echo spell replay written to kindred/replays/world/Echo-284540 (448 KB)
+  replay Echo-284540: tick 284540, minecraft:overworld, at 134.1, 71.0, -103.3; health 10.5, food 12, saturation 0.0; time of day 20539
+  stage: End: Prepare: no progress here for a while - try elsewhere, toward 110, 71, -104; task: try elsewhere, toward 110, 71, -104
+  inventory at the spell (replay): dirt 41, flint 8, gravel 7, rabbit_hide 1, spruce_log 2
+  memory: stuckSpells=7, legLatchedTicks=47493, stuckLevel=3, setAside=[]
+  --- the ~600 ticks before (console 00:42:10..00:42:19): 31 lines of Echo's, by kind: memory kept unseen: 30, record written through: 1
+    30 x Echo memory kept unseen: LOG at 143, 73, -106, changed out of its sight; answered from memory (F-22c135j1)
+  --- Echo's last 30 goal, task and planner lines before the spell (from console 00:38:28) ---
+  [00:38:28] [Server thread/INFO]: Echo goal at 106 64 -107: End: Prepare: Out of food; hunt an animal in sight - Land, then back to where it saw game (tried elsewhere 1 time)
+  [00:38:28] [Server thread/INFO]: Echo walk toward 112, 64, -114: a waypoint reset averted stuck count 2 at 106, 64, -107 (F-22c131)
+  [00:38:28] [Server thread/INFO]: Echo goal at 109 64 -111: End: Prepare: Out of food; hunt an animal in sight - To where it last saw game at 112, 64, -114 (tried elsewhere 1 time)
+  [00:38:28] [Server thread/INFO]: Echo goal at 110 64 -111: End: Prepare: waiting for a feasible step (tried elsewhere 1 time)
+  [00:38:28] [Server thread/INFO]: Echo native_goto COMPLETED [Approach rabbit]
+  [00:38:49] [Server thread/INFO]: Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=272736 age=113275 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_goto: {arrived=112, 64, -113}.]
+  [00:39:31] [Server thread/INFO]: Echo leg made no headway: waiting for a feasible step (Prepare), -, 3601 ticks, best -725.0 off (F-25c6k3)
+  [00:39:31] [Server thread/INFO]: Echo sets aside nothing: no headway while waiting for a feasible step (Prepare); its steps: HUNT (Out of food; hunt an animal in sight): no task (F-25c6k3)
+  [00:39:31] [Server thread/INFO]: Echo goal at 112 64 -113: End: Prepare: waiting for a feasible step (tried elsewhere 2 times)
+  [00:39:31] [Server thread/INFO]: WAITING Echo at 112, 64, -113 tick 275259, spell 6 (its clock from 275259), End: Prepare, tried elsewhere 2, tasks set aside 0, cells blocked 0, unreachable 0; buckets lava 0 water 0 empty 0, obsidian 0, site 72, -54, 170, chosen lava 74, -55, 162; steps: the End trip's: HUNT (Out of food; hunt an animal in sight): no task; the portal's: none
+  [00:39:31] [Server thread/INFO]: Echo goal at 112 64 -113: End: Prepare: no progress here for a while - try elsewhere, toward 112, 64, -137
+  [00:39:31] [Server thread/INFO]: Echo walk toward 112, 64, -137: a waypoint reset averted stuck count 1 at 112, 66, -126 (F-22c131)
+  [00:39:32] [Server thread/INFO]: Echo goal at 112 65 -134: End: Prepare: waiting for a feasible step (tried elsewhere 2 times)
+  [00:39:32] [Server thread/INFO]: Echo native_goto COMPLETED [try elsewhere, toward 112, 64, -137]
+  [00:39:54] [Server thread/INFO]: Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=276417 age=116956 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_goto: {arrived=112, 65, -135}.]
+  [00:40:43] [Server thread/INFO]: Echo leg still without headway 3601 ticks after its spell: waiting for a feasible step (Prepare), -, best -725.0 off; one spell a stall, 45716 ticks latched in all, still stuck time (F-25c6k3)
+  [00:41:16] [Server thread/INFO]: Echo goal at 112 65 -135: End: Prepare: fight back - Back off from zombie the way it came (tried elsewhere 2 times)
+  [00:41:17] [Server thread/INFO]: Echo goal at 112 65 -123: End: Prepare: fight back - Back off from zombie (tried elsewhere 2 times)
+  [00:41:17] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from zombie the way it came]
+  [00:41:18] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from zombie]
+  [00:41:18] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from zombie]
+  [00:41:19] [Server thread/INFO]: Echo goal at 125 71 -113: End: Prepare: shelter for the night - Dig in for the night: step down (tried elsewhere 2 times)
+  [00:41:19] [Server thread/INFO]: Echo goal at 127 70 -111: End: Prepare: waiting for a feasible step (tried elsewhere 2 times)
+  [00:41:19] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from zombie]
+  [00:41:19] [Server thread/INFO]: Echo goal at 129 70 -109: End: Prepare: fight back - Back off from zombie (tried elsewhere 2 times)
+  [00:41:20] [Server thread/INFO]: Echo goal at 130 70 -108: End: Prepare: shelter for the night - Dig in for the night: clear 130, 70, -107 (tried elsewhere 2 times)
+  [00:41:20] [Server thread/INFO]: Echo goal at 130 71 -107: End: Prepare: shelter for the night - Dig in for the night: step down (tried elsewhere 2 times)
+  [00:41:20] [Server thread/INFO]: Echo goal at 131 71 -106: End: Prepare: waiting for a feasible step (tried elsewhere 2 times)
+  [00:41:20] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from zombie]
+  [00:41:42] [Server thread/INFO]: Echo has started nothing for 1201 ticks on its goal: mayDecide=true admitted=true candidates=0 decision=WAIT No executable local task; retain goals and wait for a meaningful change current=false [bodyTicks=282012 age=122551 removed=false listed=true connected=true world=overworld inWorld=true lookup=true simulated=true forced=false phase=ESTABLISHED stop=false runner=COMPLETED busy=false workPending=false setupPending=false actionPending=false activity=IDLE flushes=true/true cancelling=false hold=none edits=true/true playstyle=OPTIMAL_SURVIVAL routine=0/false build=none blocker=Completed native_goto: {arrived=134, 71, -104}.]
+
+######## seed 707: 7 deaths, each with the ~10 s of game time before it (about 3 s of console) ########
+
+=== 707 death 1: [23:49:37] [Server thread/INFO]: Kindred died at -32, 14, 26: Kindred was shot by Skeleton (tick 32337, day, under cover, hunger 6, armour 0, holding stone_sword, a shield; doing "Fight spider" in "Iron: fight back - Fight spider"; stance PRESS_ON, focus NONE, habits [])
+  [23:49:34] [Server thread/INFO]: Kindred goal at -27 14 31: Iron: fight back - Back off from skeleton the way it came
+  [23:49:34] [Server thread/INFO]: Kindred fight: 2 hits, 0 critical - The fight broke off
+  [23:49:34] [Server thread/INFO]: Kindred native_fight BLOCKED: The fight broke off [Fight skeleton]
+  [23:49:34] [Server thread/INFO]: Kindred fight ends BLOCKED (The fight broke off): health 7.5, food 6, saturation 0.0, armour 0, weapon stone_sword; mobs within 8 {skeleton=1}; light 0 at Y 14
+  [23:49:34] [Server thread/INFO]: Kindred goal at -27 14 33: Iron: fight back - Take cover from skeleton
+  [23:49:34] [Server thread/INFO]: Kindred native_place COMPLETED [Take cover from skeleton]
+  [23:49:34] [Server thread/INFO]: Kindred goal at -27 14 33: Iron: fight back - Back off from skeleton the way it came
+  [23:49:34] [Server thread/INFO]: Kindred native_place COMPLETED [Take cover from skeleton]
+  [23:49:35] [Server thread/INFO]: Kindred goal at -28 14 32: Iron: fight back - Take cover from skeleton
+  [23:49:35] [Server thread/INFO]: Kindred picked up 1 minecraft:gunpowder
+  [23:49:35] [Server thread/INFO]: Kindred walk toward -32, 13, 26: a waypoint reset averted stuck count 1 at -32, 14, 27 (F-22c131)
+  [23:49:35] [Server thread/INFO]: Kindred goal at -32 13 27: Iron: fight back - Back off from spider
+  [23:49:35] [Server thread/INFO]: Kindred native_goto COMPLETED [Back off from skeleton the way it came]
+  [23:49:35] [Server thread/INFO]: Kindred goal at -32 13 27: Iron: fight back - Take cover from skeleton
+  [23:49:36] [Server thread/INFO]: Kindred memory forgotten: CAVE at -32, 14, 28, its own break or place (F-22c135j1)
+  [23:49:36] [Server thread/INFO]: Kindred native_place COMPLETED [Take cover from skeleton]
+  [23:49:36] [Server thread/INFO]: Kindred native_place COMPLETED [Take cover from skeleton]
+  [23:49:36] [Server thread/INFO]: Kindred goal at -32 13 27: Iron: fight back - Fight spider
+  [23:49:36] [Server thread/INFO]: Kindred fight starts with spider: health 1.5, food 6, saturation 0.0, armour 0, weapon dirt; mobs within 8 {spider=1}; light 0 at Y 13; drawing stone_sword
+  [23:49:37] [Server thread/INFO]: Kindred death replay captured in 8.5 ms on the server thread (7.6 ms of its time)
+  [23:49:37] [Server thread/INFO]: Kindred fight: 2 hits, 0 critical - The fight was interrupted
+  [23:49:37] [Server thread/INFO]: Kindred native_fight CANCELLED: The player died [Fight spider]
+  [23:49:37] [Server thread/INFO]: Kindred fight ends CANCELLED (The player died): health 0.0, food 6, saturation 0.0, armour 0, weapon stone_sword; mobs within 8 {skeleton=2, spider=1}; light 0 at Y 14
+
+=== 707 death 2: [23:50:12] [Server thread/INFO]: Kindred died at -3, 80, 45: Kindred was slain by Zombie (tick 35111, day, under cover, hunger 16, armour 0, holding rabbit_hide, no shield; doing "Fight zombie" in "Wood: fight back - Fight zombie"; stance PRESS_ON, focus NONE, habits [])
+  [23:50:09] [Server thread/INFO]: Kindred goal at -2 80 45: Wood: fight back - Back off from zombie
+  [23:50:10] [Server thread/INFO]: Kindred goal at -4 80 44: Wood: fight back - Back off from zombie the way it came
+  [23:50:11] [Server thread/INFO]: Kindred fight: 12 hits, 12 critical - The fight was interrupted
+  [23:50:11] [Server thread/INFO]: Kindred native_fight CANCELLED: Badly hurt; break off the fight [Fight zombie]
+  [23:50:11] [Server thread/INFO]: Kindred fight ends CANCELLED (Badly hurt; break off the fight): health 4.5, food 16, saturation 0.0, armour 0, weapon rabbit_hide; mobs within 8 {zombie=1}; light 0 at Y 78
+  [23:50:11] [Server thread/INFO]: Kindred meal held back: zombie 1.5 blocks off can get at it (health 4.5, food 16, saturation 0.0, armour 0, weapon rabbit_hide; mobs within 8 {zombie=1}; light 0 at Y 78)
+  [23:50:11] [Server thread/INFO]: Kindred goal at -3 80 44: Wood: fight back - Back off from zombie
+  [23:50:12] [Server thread/INFO]: Kindred native_goto COMPLETED [Back off from zombie the way it came]
+  [23:50:12] [Server thread/INFO]: Kindred native_goto BLOCKED: No walkable route toward 5, 80, 51 [Back off from zombie]
+  [23:50:12] [Server thread/INFO]: Kindred meal held back: zombie 2.9 blocks off can get at it (health 2.0, food 16, saturation 0.0, armour 0, weapon rabbit_hide; mobs within 8 {zombie=1}; light 0 at Y 80)
+  [23:50:12] [Server thread/INFO]: Kindred goal at -2 80 45: Wood: fight back - Fight zombie
+  [23:50:12] [Server thread/INFO]: Kindred fight starts with zombie: health 2.0, food 16, saturation 0.0, armour 0, weapon rabbit_hide; mobs within 8 {zombie=1}; light 0 at Y 80; drawing rabbit_hide
+  [23:50:12] [Server thread/INFO]: Kindred death replay captured in 5.5 ms on the server thread (5.5 ms of its time)
+  [23:50:12] [Server thread/INFO]: Kindred fight: 2 hits, 2 critical - The fight was interrupted
+  [23:50:12] [Server thread/INFO]: Kindred native_fight CANCELLED: The player died [Fight zombie]
+  [23:50:12] [Server thread/INFO]: Kindred fight ends CANCELLED (The player died): health 0.0, food 16, saturation 0.0, armour 0, weapon rabbit_hide; mobs within 8 {zombie=1}; light 0 at Y 80
+
+=== 707 death 3: [23:56:59] [Server thread/INFO]: Echo died at 166, 44, 113: Echo was shot by Skeleton (tick 60979, day, under cover, hunger 3, armour 6, holding iron_sword, a shield; doing "Back off from skeleton" in "End: Fortress: fight back - Take cover from skeleton"; stance PRESS_ON, focus NONE, habits [SPARE_PICKAXE])
+  [23:56:56] [Server thread/INFO]: Echo fight: 1 hits, 1 critical - The fight was interrupted
+  [23:56:56] [Server thread/INFO]: Echo native_fight CANCELLED: Badly hurt; break off the fight [Fight skeleton]
+  [23:56:56] [Server thread/INFO]: Echo fight ends CANCELLED (Badly hurt; break off the fight): health 4.8, food 3, saturation 0.0, armour 6, weapon iron_sword; mobs within 8 {skeleton=1}; light 0 at Y 44
+  [23:56:56] [Server thread/INFO]: Echo goal at 172 44 130: End: Fortress: fight back - Back off from skeleton the way it came
+  [23:56:57] [Server thread/INFO]: Echo goal at 171 44 130: End: Fortress: fight back - Take cover from skeleton
+  [23:56:57] [Server thread/INFO]: Echo goal at 171 45 129: End: Fortress: fight back - Back off from skeleton the way it came
+  [23:56:57] [Server thread/INFO]: Echo goal at 171 44 127: End: Fortress: fight back - Take cover from skeleton
+  [23:56:58] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from skeleton the way it came]
+  [23:56:58] [Server thread/INFO]: Echo goal at 170 45 119: End: Fortress: fight back - Back off from skeleton
+  [23:56:58] [Server thread/INFO]: Echo goal at 170 45 119: End: Fortress: fight back - Take cover from skeleton
+  [23:56:58] [Server thread/INFO]: Echo goal at 170 45 118: End: Fortress: fight back - Back off from skeleton
+  [23:56:58] [Server thread/INFO]: Echo goal at 170 46 117: End: Fortress: fight back - Take cover from skeleton
+  [23:56:58] [Server thread/INFO]: Echo goal at 170 45 116: End: Fortress: fight back - Back off from skeleton
+  [23:56:59] [Server thread/INFO]: Echo walk toward 164, 45, 111: a waypoint reset averted stuck count 1 at 167, 45, 113 (F-22c131)
+  [23:56:59] [Server thread/INFO]: Echo goal at 167 44 114: End: Fortress: fight back - Take cover from skeleton
+  [23:56:59] [Server thread/INFO]: Echo goal at 167 44 114: End: Fortress: fight back - Back off from skeleton
+  [23:56:59] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from skeleton]
+  [23:56:59] [Server thread/INFO]: Echo goal at 166 44 113: End: Fortress: fight back - Take cover from skeleton
+  [23:56:59] [Server thread/INFO]: Echo death replay captured in 3.0 ms on the server thread (3.0 ms of its time)
+  [23:56:59] [Server thread/INFO]: Echo native_goto CANCELLED: The player died [Back off from skeleton]
+
+=== 707 death 4: [23:57:22] [Server thread/INFO]: Sol died at 117, 64, 27: Sol was slain by Zombie (tick 62695, night, under the sky, hunger 6, armour 6, holding stone_sword, a shield; doing "Fight zombie" in "Iron: fight back - Fight zombie"; stance PRESS_ON, focus NONE, habits [])
+  [23:57:19] [Server thread/INFO]: Sol native_goto COMPLETED [Back off from creeper]
+  [23:57:19] [Server thread/INFO]: Sol goal at 114 64 22: Iron: fight back - Back off from zombie
+  [23:57:19] [Server thread/INFO]: Sol native_goto COMPLETED [Back off from creeper]
+  [23:57:20] [Server thread/INFO]: Sol goal at 110 64 18: Iron: shelter for the night - Dig in for the night: step down
+  [23:57:20] [Server thread/INFO]: Sol goal at 108 64 16: Iron: Cast the portal frame from lava and water - Cast: walk to the lava
+  [23:57:20] [Server thread/INFO]: Sol native_goto COMPLETED [Back off from zombie]
+  [23:57:20] [Server thread/INFO]: Sol goal at 108 64 16: Iron: fight back - Back off from zombie
+  [23:57:20] [Server thread/INFO]: Sol goal at 111 64 19: Iron: fight back - Back off from zombie the way it came
+  [23:57:20] [Server thread/INFO]: Sol walk toward 171, 63, 36: a waypoint reset averted stuck count 1 at 114, 64, 22 (F-22c131)
+  [23:57:21] [Server thread/INFO]: Sol native_goto CANCELLED: A hostile mob is attacking; fight back first [Cast: walk to the lava]
+  [23:57:21] [Server thread/INFO]: Sol goal at 117 64 25: Iron: fight back - Fight zombie
+  [23:57:21] [Server thread/INFO]: Sol fight starts with zombie: health 4.6, food 6, saturation 0.0, armour 6, weapon iron_pickaxe; mobs within 8 {zombie=2}; light 4 at Y 64; drawing stone_sword
+  [23:57:21] [Server thread/INFO]: Sol fight: 4 hits, 1 critical - The target was defeated or is gone
+  [23:57:22] [Server thread/INFO]: Sol native_fight COMPLETED [Fight zombie]
+  [23:57:22] [Server thread/INFO]: Sol fight ends COMPLETED: health 0.6, food 6, saturation 0.0, armour 6, weapon stone_sword; mobs within 8 {zombie=3}; light 4 at Y 64
+  [23:57:22] [Server thread/INFO]: Sol fight starts with zombie: health 0.6, food 6, saturation 0.0, armour 6, weapon stone_sword; mobs within 8 {zombie=3}; light 4 at Y 64; drawing stone_sword
+  [23:57:22] [Server thread/INFO]: Sol picked up 1 minecraft:rotten_flesh
+  [23:57:22] [Server thread/INFO]: Sol death replay captured in 2.3 ms on the server thread (2.3 ms of its time)
+  [23:57:22] [Server thread/INFO]: Sol fight: 3 hits, 0 critical - The fight was interrupted
+  [23:57:22] [Server thread/INFO]: Sol native_fight CANCELLED: The player died [Fight zombie]
+  [23:57:22] [Server thread/INFO]: Sol fight ends CANCELLED (The player died): health 0.0, food 6, saturation 0.0, armour 6, weapon stone_sword; mobs within 8 {zombie=3}; light 4 at Y 64
+
+=== 707 death 5: [00:15:25] [Server thread/INFO]: Echo died at -160, 120, -11: Echo was slain by Zombie (tick 159561, night, under the sky, hunger 12, armour 0, holding dirt, no shield; doing "Fight zombie" in "End: Prepare: fight back - Run from creeper (tried elsewhere 2 times)"; stance PRESS_ON, focus NONE, habits [])
+  [00:15:22] [Server thread/INFO]: Echo goal at -161 123 -31: End: Prepare: fight back - Run from creeper (tried elsewhere 2 times)
+  [00:15:22] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from zombie]
+  [00:15:22] [Server thread/INFO]: Echo goal at -162 123 -26: End: Prepare: fight back - Fight zombie (tried elsewhere 2 times)
+  [00:15:23] [Server thread/INFO]: Echo native_goto COMPLETED [Run from creeper]
+  [00:15:23] [Server thread/INFO]: Echo fight starts with zombie: health 12.5, food 12, saturation 0.0, armour 0, weapon dirt; mobs within 8 {zombie=1}; light 4 at Y 122; drawing dirt
+  [00:15:23] [Server thread/INFO]: Echo goal at -158 121 -20: End: Prepare: fight back - Back off from creeper (tried elsewhere 2 times)
+  [00:15:23] [Server thread/INFO]: Echo goal at -158 122 -21: End: Prepare: fight back - Run from creeper (tried elsewhere 2 times)
+  [00:15:25] [Server thread/INFO]: Echo death replay captured in 2.6 ms on the server thread (2.6 ms of its time)
+  [00:15:25] [Server thread/INFO]: Echo fight: 10 hits, 10 critical - The fight was interrupted
+  [00:15:25] [Server thread/INFO]: Echo native_fight CANCELLED: The player died [Fight zombie]
+  [00:15:25] [Server thread/INFO]: Echo fight ends CANCELLED (The player died): health 0.0, food 12, saturation 0.0, armour 0, weapon dirt; mobs within 8 {creeper=1, zombie=1}; light 4 at Y 120
+
+=== 707 death 6: [00:31:26] [Server thread/INFO]: Kindred died at -62, -43, 31: Kindred was shot by Skeleton (tick 240641, day, under cover, hunger 7, armour 6, holding stone_pickaxe, a shield; doing "Take cover from skeleton" in "Iron: fight back - Take cover from skeleton (tried elsewhere 1 time)"; stance PRESS_ON, focus NONE, habits [SPARE_PICKAXE])
+  [00:31:23] [Server thread/INFO]: Kindred goal at -70 -44 48: Iron: fight back - Take cover from skeleton (tried elsewhere 1 time)
+  [00:31:23] [Server thread/INFO]: Kindred goal at -70 -44 48: Iron: fight back - Back off from skeleton (tried elsewhere 1 time)
+  [00:31:23] [Server thread/INFO]: Kindred picked up 27 minecraft:dirt
+  [00:31:23] [Server thread/INFO]: Kindred goal at -69 -46 47: Iron: inventory full - Drop surplus gravel (tried elsewhere 1 time)
+  [00:31:23] [Server thread/INFO]: Kindred native_goto COMPLETED [Back off from skeleton the way it came]
+  [00:31:23] [Server thread/INFO]: Kindred goal at -69 -47 47: Iron: fight back - Back off from skeleton (tried elsewhere 1 time)
+  [00:31:23] [Server thread/INFO]: Kindred goal at -69 -46 47: Iron: fight back - Take cover from skeleton (tried elsewhere 1 time)
+  [00:31:23] [Server thread/INFO]: Kindred goal at -70 -44 48: Iron: fight back - Fight skeleton (tried elsewhere 1 time)
+  [00:31:24] [Server thread/INFO]: Kindred goal at -69 -44 45: Iron: inventory full - Drop surplus cobbled deepslate (tried elsewhere 1 time)
+  [00:31:24] [Server thread/INFO]: Kindred native_goto COMPLETED [Back off from skeleton]
+  [00:31:24] [Server thread/INFO]: Kindred goal at -68 -44 40: Iron: inventory full - Drop surplus dirt (tried elsewhere 1 time)
+  [00:31:24] [Server thread/INFO]: Kindred goal at -68 -44 40: Iron: inventory full - Drop surplus cobblestone (tried elsewhere 1 time)
+  [00:31:24] [Server thread/INFO]: Kindred native_discard COMPLETED [Drop surplus dirt]
+  [00:31:24] [Server thread/INFO]: Kindred goal at -68 -44 40: Iron: fight back - Back off from skeleton (tried elsewhere 1 time)
+  [00:31:24] [Server thread/INFO]: Kindred goal at -66 -44 37: Iron: fight back - Take cover from skeleton (tried elsewhere 1 time)
+  [00:31:24] [Server thread/INFO]: Kindred goal at -66 -43 35: Iron: fight back - Back off from skeleton (tried elsewhere 1 time)
+  [00:31:25] [Server thread/INFO]: Kindred goal at -65 -43 33: Iron: fight back - Take cover from skeleton (tried elsewhere 1 time)
+  [00:31:25] [Server thread/INFO]: Kindred native_goto COMPLETED [Back off from skeleton]
+  [00:31:25] [Server thread/INFO]: Kindred native_place BLOCKED: Block placement produced no effect or was obstructed [Take cover from skeleton]
+  [00:31:25] [Server thread/INFO]: Kindred goal at -65 -43 33: Iron: fight back - Back off from skeleton (tried elsewhere 1 time)
+  [00:31:25] [Server thread/INFO]: Kindred way up: depth 116 from its way in at -63, -42, 31; the staircase first (F-22c135)
+  [00:31:25] [Server thread/INFO]: Kindred goal at -63 -42 31: Iron: hurt and out of food - Climb toward the surface for food: step up (tried elsewhere 1 time)
+  [00:31:25] [Server thread/INFO]: Kindred goal at -63 -43 31: Iron: fight back - Take cover from skeleton (tried elsewhere 1 time)
+  [00:31:25] [Server thread/INFO]: Kindred hazard spell at -63, -43, 31 in overworld: trigger fall to break; saw nothing; feet air, floor air; retreat cells: north floor air not a full top, south no room (deepslate, air above), east no room (air, deepslate above), west floor air not a full top, northeast floor air not a full top, northwest floor air not a full top, southeast no room (deepslate, air above), southwest no room (deepslate, air above); lava escape: not in lava; creepers: none; cancelling native_goto
+  [00:31:25] [Server thread/INFO]: Kindred native_goto CANCELLED: Falling: the fall to be broken with water [Back off from skeleton]
+  [00:31:25] [Server thread/INFO]: Kindred way up: depth 118 from its way in at -63, -44, 31; the staircase first (F-22c135)
+  [00:31:25] [Server thread/INFO]: Kindred goal at -63 -44 31: Iron: hurt and out of food - Climb toward the surface for food: clear -62, -42, 31 (tried elsewhere 1 time)
+  [00:31:25] [Server thread/INFO]: Kindred hazard spell over at -63, -44, 31 after 2 ticks, 1 task(s) cancelled
+  [00:31:25] [Server thread/INFO]: Kindred native_clutch COMPLETED [from evaluateEssentialSurvivalCandidates:3945]
+  [00:31:25] [Server thread/INFO]: Kindred memory forgotten: STONE at -62, -42, 31, its own break or place (F-22c135j1)
+  [00:31:26] [Server thread/INFO]: Kindred native_break COMPLETED [Climb toward the surface for food: clear -62, -42, 31]
+  [00:31:26] [Server thread/INFO]: Kindred goal at -63 -44 31: Iron: hurt and out of food - Climb toward the surface for food: step up (tried elsewhere 1 time)
+  [00:31:26] [Server thread/INFO]: Kindred picked up 1 minecraft:cobbled_deepslate
+  [00:31:26] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb toward the surface for food: step up]
+  [00:31:26] [Server thread/INFO]: Kindred goal at -62 -43 31: Iron: fight back - Take cover from skeleton (tried elsewhere 1 time)
+  [00:31:26] [Server thread/INFO]: Kindred death replay captured in 5.8 ms on the server thread (5.7 ms of its time)
+  [00:31:26] [Server thread/INFO]: Kindred native_place dropped before it ran: paid=false/false generation=true stop=false cancelling=false hazard=false connected=true ledger=KNOWN_LEDGER_CLEAR blocker=
+
+=== 707 death 7: [00:42:37] [Server thread/INFO]: Echo died at 160, 73, -151: Echo was slain by Zombie (tick 285529, night, under the sky, hunger 9, armour 0, holding nothing, no shield; doing "Fight zombie" in "End: Prepare: fight back - Fight zombie (tried elsewhere 3 times)"; stance PRESS_ON, focus NONE, habits [])
+  [00:42:34] [Server thread/INFO]: Echo goal at 157 73 -131: End: Prepare: fight back - Back off from zombie (tried elsewhere 3 times)
+  [00:42:34] [Server thread/INFO]: Echo goal at 159 72 -139: End: Prepare: fight back - Fight zombie (tried elsewhere 3 times)
+  [00:42:34] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from zombie the way it came]
+  [00:42:34] [Server thread/INFO]: Echo fight starts with zombie: health 10.5, food 9, saturation 0.0, armour 0, weapon air; mobs within 8 {zombie=1}; light 4 at Y 72; drawing an empty hand
+  [00:42:35] [Server thread/INFO]: Echo goal at 159 72 -137: End: Prepare: fight back - Back off from zombie (tried elsewhere 3 times)
+  [00:42:35] [Server thread/INFO]: Echo goal at 159 73 -138: End: Prepare: fight back - Fight zombie (tried elsewhere 3 times)
+  [00:42:35] [Server thread/INFO]: Echo goal at 159 72 -139: End: Prepare: fight back - Back off from zombie the way it came (tried elsewhere 3 times)
+  [00:42:35] [Server thread/INFO]: Echo goal at 159 73 -140: End: Prepare: fight back - Fight zombie (tried elsewhere 3 times)
+  [00:42:37] [Server thread/INFO]: Echo fight: 14 hits, 14 critical - The fight was interrupted
+  [00:42:37] [Server thread/INFO]: Echo native_fight CANCELLED: The player died [Fight zombie]
+  [00:42:37] [Server thread/INFO]: Echo fight ends CANCELLED (The player died): health 0.0, food 9, saturation 0.0, armour 0, weapon air; mobs within 8 {zombie=2}; light 4 at Y 73

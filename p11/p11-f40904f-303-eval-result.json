@@ -1,0 +1,62 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 303,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 18.031,
+  "items": {"windows": 14409, "gained": 12458, "paid": 12458, "lapsed": 369, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 104.6, "snapshotMicrosMax": 12155.1, "tagMicrosMean": 101.6, "tagMicrosMax": 31047.1, "bySource": {"container.take:furnace": 78, "pickup:class_2248.method_36993": 7662, "pickup:class_3222.method_7329": 4369, "pickup:class_52.method_331": 96, "screen:class_1707": 23, "screen:class_1714": 78, "screen:class_1723": 401, "use:item": 120}, "dropsByOrigin": {"class_1428.method_6007": 280, "class_1540.method_5773": 1, "class_1560.method_6099": 1, "class_2248.method_36993": 7699, "class_3222.method_7329": 311, "class_52.method_331": 223}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 17.72, "tickMsWorst": 1454.12, "tickMsWorstAt": 76492, "ticksOver50ms": 7439, "ticksOver200ms": 14, "heapMbMax": 1476, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 4540, "stone_tools": 5120, "iron_ingot": 18680, "iron_pickaxe": 89780},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 59840, "x": 124, "y": 80, "z": 78, "attempt": 1}, {"tick": 161560, "x": -52, "y": 103, "z": 112, "attempt": 1}, {"tick": 171720, "x": -49, "y": 101, "z": 129, "attempt": 2}, {"tick": 175800, "x": -50, "y": 95, "z": 103, "attempt": 3}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 93613,
+      "chunkLoads": 5043,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 9480, "stone_tools": 10160, "iron_ingot": 22120, "iron_pickaxe": 32280, "obsidian": 81431, "portal_lit": 195696, "nether_entered": 196640},
+      "deaths": [
+        {"tick": 240891, "cause": "Sol tried to swim in lava to escape Piglin", "x": -36, "y": 31, "z": -11, "light": 15, "timeOfDay": 7553, "dimension": "minecraft:the_nether", "hunger": 14, "underSky": false, "stage": "End: Fortress: waiting for a feasible step (tried elsewhere 2 times)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 190280, "x": -218, "y": -54, "z": 80, "attempt": 1}, {"tick": 194920, "x": -195, "y": -54, "z": 57, "attempt": 2}, {"tick": 202840, "x": -37, "y": 32, "z": -12, "attempt": 1}, {"tick": 206460, "x": -37, "y": 32, "z": -12, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 8428,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 11,
+      "bridgeSeconds": 3.7
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 7420, "stone_tools": 7680, "iron_ingot": 30080, "iron_pickaxe": 54520, "obsidian": 75027, "portal_lit": 76491},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 97640, "x": -37, "y": 108, "z": 108, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 1352,
+      "chunkLoads": 3159,
+      "chunkMinutes": 23958.1,
+      "bridgeBlocks": 4,
+      "bridgeSeconds": 7.0
+    }
+  }
+}
