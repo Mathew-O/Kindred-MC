@@ -30,7 +30,10 @@ import net.minecraft.world.World;
  * Criteria, fixed before any run: within {@value #UP} ticks of being set down it stands on the deck, and of the
  * {@value #HOLD} ticks after it first does it is at the deck's height or over for at least {@value #HELD}. A run whose plan never
  * reaches "Blaze rods", that dies, or that is set down with a brick's top in sight fails as not tested. Kept only if main fails
- * at least 7 of 10. Staging amended after one uncounted trial, the criteria as they were: the deck began where the hill's top
+ * at least 7 of 10. Four cases, each to that same measure (the last three added before any counted run of them, the first counted
+ * before): Lowground, as above; Pier, a brick leg of the bridge beside it from the ground to the deck, so that it is level with
+ * a brick it knows; Emptyhand, no blocks to bridge with; Strayed, its memory of having stood level with the deck taken away as it
+ * is set down (STAGED), as for a player that has only seen the fortress from elsewhere. Staging amended after one uncounted trial, the criteria as they were: the deck began where the hill's top
  * ended, and main walked up the hill onto it in 248 ticks. On the real ground no hill meets the deck. The guard, a player a few blocks under a deck, is {@code NativeFortressLeashGameTests}' Under (F-25c6n8).
  */
 public final class NativeFortressBelowGameTests implements FabricGameTest {
@@ -42,8 +45,18 @@ public final class NativeFortressBelowGameTests implements FabricGameTest {
     private static final int MIN_X = -9, MAX_X = 59, MIN_Y = -DOWN - 4, MAX_Y = 9, SIDE = 16;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fortressBelow", tickLimit = 6000)
-    public void fromFarBelowTheDeckItGetsBackUpOntoTheFortress(TestContext context) {
-        String name = "Lowground";
+    public void fromFarBelowTheDeckItGetsBackUpOntoTheFortress(TestContext context) { run(context, "Lowground", false, false, false); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fortressBelowPier", tickLimit = 6000)
+    public void besideALegOfTheBridgeFarBelowItGetsBackUp(TestContext context) { run(context, "Pier", true, false, false); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fortressBelowEmpty", tickLimit = 6000)
+    public void withNoBlocksFarBelowItGetsBackUp(TestContext context) { run(context, "Emptyhand", false, true, false); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fortressBelowStrayed", tickLimit = 6000)
+    public void neverHavingStoodLevelWithTheDeckItGetsUp(TestContext context) { run(context, "Strayed", false, false, true); }
+
+    private static void run(TestContext context, String name, boolean pier, boolean empty, boolean strayed) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] p = new BlockPos[1];
         int[] ticks = {0}, up = {-1}, high = {0};
@@ -62,9 +75,9 @@ public final class NativeFortressBelowGameTests implements FabricGameTest {
                     p[0] = NativeFortressWalkGameTests.standFor(lit);
                     BlockPos built = p[0];
                     FixtureGround.keep(context, nether, built.add(MIN_X, MIN_Y, -SIDE), built.add(MAX_X, MAX_Y, SIDE));
-                    stand(nether, built, true);
+                    stand(nether, built, true, pier);
                     NativeFortressWalkGameTests.portal(context, nether, built);
-                    FixtureGround.whenDone(context, () -> stand(nether, built, false));
+                    FixtureGround.whenDone(context, () -> stand(nether, built, false, pier));
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
@@ -77,14 +90,16 @@ public final class NativeFortressBelowGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     context.assertTrue(player.getBlockPos().isWithinDistance(p[0], 4), "Came out in the stand: at " + player.getBlockPos() + ", the stand at " + p[0]);
-                    stand(player.getServerWorld(), p[0], true);
+                    stand(player.getServerWorld(), p[0], true, pier);
                     player.refreshPositionAndAngles(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5, -90, 0);
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.panelBots(Actor.console()).getFirst().goalProgress().contains("Blaze rods"),
                         "It knows the fortress: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
                 .createAndAdd(() -> {
                     var player = f.player();
-                    BlockPos set = p[0].add(ALONG, -DOWN, ASIDE);
+                    BlockPos set = p[0].add(ALONG, -DOWN, pier ? 2 : ASIDE);
+                    if (empty) for (int slot = 0; slot < 36; slot++) if (player.getInventory().getStack(slot).isOf(net.minecraft.item.Items.COBBLESTONE)) player.getInventory().setStack(slot, net.minecraft.item.ItemStack.EMPTY);
+                    if (strayed) f.runtime.campaignForTest(f.id).stronghold().forgetLevelForTest();
                     player.refreshPositionAndAngles(set.getX() + 0.5, set.getY(), set.getZ() + 0.5, -90, 0);
                     player.fallDistance = 0;
                     top[0] = topInSight(player.getServerWorld(), player, p[0]);
@@ -137,10 +152,10 @@ public final class NativeFortressBelowGameTests implements FabricGameTest {
     /**
      * The stand round {@code p}, the player's feet as it comes out (STAGED, in the Nether), sealed in bedrock: the hill's flat top
      * west of the bridge, its side going down a block for each block east to the ground {@value #DOWN} below, over the whole
-     * width; the bridge in the air from x {@value #WEST} to {@value #EAST}, z -2..2, its parapet at z -3 and 3. With
-     * {@code build} false the chunks are let go.
+     * width; the bridge in the air from x {@value #WEST} to {@value #EAST}, z -2..2, its parapet at z -3 and 3. With {@code pier}
+     * a leg of bricks three square under it, from the deck to the ground at x {@value #ALONG}. With {@code build} false the chunks are let go.
      */
-    private static void stand(ServerWorld world, BlockPos p, boolean build) {
+    private static void stand(ServerWorld world, BlockPos p, boolean build, boolean pier) {
         for (int cx = (p.getX() + MIN_X) >> 4; cx <= (p.getX() + MAX_X) >> 4; cx++)
             for (int cz = (p.getZ() - SIDE) >> 4; cz <= (p.getZ() + SIDE) >> 4; cz++) world.setChunkForced(cx, cz, build);
         if (!build) return;
@@ -149,6 +164,7 @@ public final class NativeFortressBelowGameTests implements FabricGameTest {
             BlockState state = Blocks.AIR.getDefaultState();
             if (x == MIN_X || x == MAX_X || Math.abs(z) == SIDE || y == MIN_Y || y == MAX_Y) state = Blocks.BEDROCK.getDefaultState();
             else if (y == -1 && x >= WEST && x <= EAST && Math.abs(z) <= 2 || (y == -1 || y == 0) && x >= WEST && x <= EAST && Math.abs(z) == 3) state = Blocks.NETHER_BRICKS.getDefaultState();
+            else if (pier && y < -1 && y >= -DOWN && Math.abs(x - ALONG) <= 1 && Math.abs(z) <= 1) state = Blocks.NETHER_BRICKS.getDefaultState();
             else if (y <= -1 - Math.clamp(x - TOP, 0, DOWN)) state = Blocks.NETHERRACK.getDefaultState();
             if (world.getBlockState(at) != state) world.setBlockState(at, state);
         }

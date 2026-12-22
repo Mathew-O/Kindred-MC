@@ -3250,6 +3250,13 @@ final class PortalRunCampaign {
         return digger.vertical(dig(body), feetY, label);
     }
 
+    /** How many blocks it holds that a way of its own may be made of, as {@link #buildRoute} counts them (F-25c6n10). */
+    int wayBlocks(ServerPlayerEntity player) {
+        int blocks = 0;
+        for (int s = 0; s < 36; s++) if (SEALING.contains(player.getInventory().getStack(s).getItem())) blocks += player.getInventory().getStack(s).getCount();
+        return blocks;
+    }
+
     private Optional<Task> climbed(Optional<Task> up) {
         if (up.get().label().endsWith(": step up")) relocateFloor = Math.max(relocateFloor, lastFeet.getY() + 1);
         return up;
