@@ -298,6 +298,77 @@ class SupportToolsTest(unittest.TestCase):
         self.assertEqual('junit', (self.root / 'top' / 'ci-steps' / 'junit.json').read_text())
         self.assertEqual(0, support.main(['latest-attempts', str(downloads), 'junit-reports', '9', str(self.root / 'cli')]))
         self.assertEqual({}, support.latest_attempts(self.root / 'none', 'junit-reports', '9', self.root / 'x', False)['chosen_attempts'])
+    def test_37_reach_is_the_most_each_way_over_the_runs_and_more_where_it_varied(self):
+        line = 'x [Server thread/INFO] (Kindred) Fixture placement: {t}: plot 100, -59, 200 to 179, -28, 279; kept {k}\n'
+        one = self.put('run1.log', line.format(t='a.steady', k='90, -60, 195 to 120, -50, 210')
+                       + line.format(t='a.varies', k='70, -60, 200 to 150, -50, 290')
+                       + line.format(t='a.inside', k='100, -59, 200 to 179, -50, 279')
+                       + line.format(t='a.far', k='100, -59, 200 to 110, -50, 210; 9000000, -60, 200 to 9000010, -50, 210')
+                       + line.format(t='a.none', k='none'))
+        two = self.put('run2.log', line.format(t='a.steady', k='90, -60, 195 to 120, -50, 210')
+                       + line.format(t='a.varies', k='80, -60, 200 to 160, -50, 290'))
+        result = support.fixture_reach(self.root, [one, two], replace=True)
+        table = json.loads((self.root / support.FIXTURE_REACH).read_text())
+        self.assertEqual(table['reach']['a.steady'], [10, 0, 5, 0])
+        self.assertEqual(table['varies']['a.varies'], {'least': [20, 0, 0, 11], 'most': [30, 0, 0, 11]})
+        self.assertEqual(table['reach']['a.varies'], [30 + support.REACH_VARIES, support.REACH_VARIES, support.REACH_VARIES, 11 + support.REACH_VARIES])
+        self.assertNotIn('a.inside', table['reach'])
+        self.assertNotIn('a.far', table['reach'])
+        self.assertEqual(table['detached'], ['a.far'])
+        self.assertEqual((result['reaching'], result['varies']), (2, 1))
+        table['reasons'] = {'a.steady': 'why it reaches', 'a.none': 'gone'}
+        (self.root / support.FIXTURE_REACH).write_text(json.dumps(table))
+        support.fixture_reach(self.root, [one, two], replace=True)
+        self.assertEqual(json.loads((self.root / support.FIXTURE_REACH).read_text())['reasons'], {'a.steady': 'why it reaches'},
+                         'a reason kept for a test still in the table, dropped for one that is not')
+        # By default a run is merged in and nothing recorded changes by itself.
+        base = {'reach': {'a.other': [9, 9, 9, 9], 'a.steady': [12, 0, 1, 0]}, 'reasons': {'a.other': 'kept'}}
+        (self.root / support.FIXTURE_REACH).write_text(json.dumps(base))
+        refused = support.fixture_reach(self.root, [one])
+        self.assertEqual(json.loads((self.root / support.FIXTURE_REACH).read_text()), base, 'with problems the table is left as it is')
+        self.assertTrue(any('a.steady' in p and 'past its recorded' in p for p in refused['problems']), refused['problems'])
+        self.assertTrue(any('a.varies' in p and 'no entry' in p for p in refused['problems']), refused['problems'])
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(support.main(['--root', str(self.root), 'reach', str(one)]), 1, 'an exceeded entry fails the command')
+        # Named: the new test added with its reason, the exceeded entry raised with its reason; nothing else changes.
+        merged = support.fixture_reach(self.root, [one], reasons_for=['a.varies:kept past its plot on purpose'],
+                                       raise_for=['a.steady:its pen grew by four'])
+        after = json.loads((self.root / support.FIXTURE_REACH).read_text())
+        self.assertEqual(merged['problems'], [])
+        self.assertEqual(after['reach']['a.other'], [9, 9, 9, 9], 'an entry the run does not show is kept')
+        self.assertEqual(after['reach']['a.steady'], [12, 0, 5, 0], 'raised where the run shows more, never lowered')
+        self.assertEqual(after['reach']['a.varies'], [30, 0, 0, 11])
+        self.assertEqual(after['reasons'], {'a.other': 'kept', 'a.steady': 'its pen grew by four', 'a.varies': 'kept past its plot on purpose'})
+        self.assertEqual((merged['added'], merged['raised']), (['a.varies'], ['a.steady']))
+        with self.assertRaises(ValueError):
+            support.fixture_reach(self.root, [one], raise_for=['a.steady'])
+        with self.assertRaises(ValueError):
+            support.fixture_reach(self.root, [self.put('empty.log', 'nothing here\n')])
+
+    def test_38_reach_check_names_only_gametests_that_exist(self):
+        self.put(support.GAMETEST_SOURCES + '/dev/kindred/fabric/AGameTests.java',
+                 'package dev.kindred.fabric;\nclass AGameTests {\n    @GameTest(templateName = "x")\n    public void keepsWest(TestContext c) {}\n}\n')
+        self.put(support.FIXTURE_REACH, json.dumps({'reach': {'agametests.keepswest': [3, 0, 0, 0]}, 'detached': []}))
+        self.assertEqual(support.reach_check(self.root)['problems'], [])
+        self.put(support.FIXTURE_REACH, json.dumps({'reach': {'agametests.keepswest': [3, 0, 0], 'agametests.gone': [1, 0, 0, 0]},
+                                                    'detached': ['agametests.alsogone']}))
+        problems = support.reach_check(self.root)['problems']
+        self.assertEqual(len(problems), 3, problems)
+
+
+    def test_39_reach_check_keeps_a_detached_test_alone_in_its_batch(self):
+        self.put(support.GAMETEST_SOURCES + '/dev/kindred/fabric/FarGameTests.java',
+                 'package dev.kindred.fabric;\nclass FarGameTests {\n    @GameTest(templateName = "x", batchId = "far")\n    public void atSpawn(TestContext c) {}\n'
+                 '    @GameTest(templateName = "x", batchId = "near")\n    public void beside(TestContext c) {}\n}\n')
+        self.put(support.FIXTURE_REACH, json.dumps({'reach': {}, 'detached': ['fargametests.atspawn']}))
+        self.assertEqual(support.reach_check(self.root)['problems'], [])
+        self.put(support.GAMETEST_SOURCES + '/dev/kindred/fabric/FarGameTests.java',
+                 'package dev.kindred.fabric;\nclass FarGameTests {\n    @GameTest(templateName = "x", batchId = "far")\n    public void atSpawn(TestContext c) {}\n'
+                 '    @GameTest(templateName = "x", batchId = "far")\n    public void beside(TestContext c) {}\n}\n')
+        problems = support.reach_check(self.root)['problems']
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn('shares batch far', problems[0])
+
 
 if __name__ == '__main__':
     unittest.main()
