@@ -71,8 +71,10 @@ public final class NativeBridgeHaltGameTests implements FabricGameTest {
 
     /**
      * EDGE-FIGHT (the lead's and NETHER LAVA's review of #824, criteria committed before any run): as EDGE, but the stop is
-     * a goal's interrupt for a fight back, and a real {@code native_fight} takes over in the same tick, as Echo's did on
-     * seed 101, its target a zombie (AI off) on the far pad, out of reach as Echo's was. Counted: no fall below the bridge
+     * a goal's interrupt for a fight back, and a real {@code native_fight} takes over as soon as the runtime takes it, as
+     * Echo's did on seed 101, its target a zombie (AI off) on the far pad, out of reach as Echo's was. Amended before any
+     * valid run: the runtime takes no new task until the cancelled bridge's runner and records settle, so the fight is
+     * asked for from the interrupt's tick on, every tick, as a goal asks, until it is taken; the delay is logged. Counted: no fall below the bridge
      * within sixty ticks of the interrupt, and on the bridge at their end. Main must fail on at least 7 of 10; then x10 on
      * #824's head as it is (c88fd52a): holding on 9 of 10 or more means the hold outlasts the fight's first acts. Logged:
      * the interrupt's tick, the fight's first act (its sword drawn), and each of the ten ticks after, moved or not.
@@ -100,11 +102,13 @@ public final class NativeBridgeHaltGameTests implements FabricGameTest {
                     run.fightBack();
                 })
                 .createAndAdd(() -> {
+                    run.takeFight();
                     run.followFight();
                     run.watch();
                 })
                 .createAndAdd(() -> {
                     run.report("EDGE-FIGHT");
+                    context.assertTrue(run.fightTakenAt >= 0, "The fight taken up: " + run.fightLog);
                     context.assertTrue(!run.fell && run.onBridgeAtEnd, "F-25c6n5c EDGE-FIGHT: interrupted for a fight at the tip of its bridge, it stays on it: fell "
                             + run.fell + ", at " + run.f.player().getPos() + "; " + run.fightLog);
                     run.target.discard();
@@ -256,15 +260,25 @@ public final class NativeBridgeHaltGameTests implements FabricGameTest {
             velocityAtStop = player.getVelocity();
             sneakingAtStop = player.isSneaking();
             boolean interrupted = f.runtime.interruptForFixtures(f.id, "A mob to fight");
-            int taken = f.runtime.nativeTaskForFixtures(f.source, f.id, "native_fight",
-                    Map.of("target", target.getUuid().toString(), "slot", "-1"));
             hold.complete(null);
             lastPos = player.getPos();
-            KindredMod.LOGGER.info("F-25c6n5c bridge halt EDGE-FIGHT: interrupted {} and the fight taken up {} at tick {}, along {}, velocity ({}, {}, {}), {}, {} placed, {} off its target",
-                    interrupted, taken == 1, stoppedAt, String.format("%.3f", alongAtStop), String.format("%.3f", velocityAtStop.x),
+            takeFight();
+            KindredMod.LOGGER.info("F-25c6n5c bridge halt EDGE-FIGHT: interrupted {}, the fight taken up at once {}, at tick {}, along {}, velocity ({}, {}, {}), {}, {} placed, {} off its target",
+                    interrupted, fightTakenAt == stoppedAt, stoppedAt, String.format("%.3f", alongAtStop), String.format("%.3f", velocityAtStop.x),
                     String.format("%.3f", velocityAtStop.y), String.format("%.3f", velocityAtStop.z), sneakingAtStop ? "crouched" : "upright", placed(),
                     String.format("%.1f", Math.sqrt(player.squaredDistanceTo(target))));
-            fightLog.append("interrupted ").append(interrupted).append(", fight taken up ").append(taken == 1).append(" @").append(stoppedAt).append(';');
+            fightLog.append("interrupted ").append(interrupted).append(" @").append(stoppedAt).append(';');
+        }
+
+        long fightTakenAt = -1;
+
+        /** The fight asked for, as a goal asks each tick, until the runtime takes it. */
+        void takeFight() {
+            if (fightTakenAt >= 0 || target == null) return;
+            if (f.runtime.nativeTaskForFixtures(f.source, f.id, "native_fight", Map.of("target", target.getUuid().toString(), "slot", "-1")) == 1) {
+                fightTakenAt = context.getTick();
+                fightLog.append(" fight taken up @").append(fightTakenAt).append(" (").append(fightTakenAt - stoppedAt).append(" ticks after the interrupt);");
+            }
         }
 
         /** The fight's first act (its sword drawn) and the ten ticks after the interrupt, each moved or not. */
@@ -280,7 +294,7 @@ public final class NativeBridgeHaltGameTests implements FabricGameTest {
                         String.join("/", f.runtime.nativeTaskForTest(f.id)), t == firstActAt ? " FIRST ACT (sword drawn)" : "");
                 if (fightLog.length() < 3000) fightLog.append(line);
                 lastPos = now;
-                if (t == stoppedAt + 10) KindredMod.LOGGER.info("F-25c6n5c bridge halt EDGE-FIGHT ticks: {}; first act @{}", fightLog, firstActAt);
+                if (t == stoppedAt + 10) KindredMod.LOGGER.info("F-25c6n5c bridge halt EDGE-FIGHT ticks: {}; fight taken up @{}, first act @{}", fightLog, fightTakenAt, firstActAt);
             }
         }
 
