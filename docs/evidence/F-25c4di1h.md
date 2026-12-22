@@ -208,3 +208,64 @@ NativeNightShelter, NativeNightShelterDepth, NativeShelterSeal, NativeShelterWay
 NativeNightMeanwhile, NativeRespawn, NativeRespawnCave, NativeKitBeforeNight, NativeWakeAtBed and NativeFactionShelter:
 all 26 required tests pass. No "F-25c4di1h" line appears in the run: their players are armed, armoured, carry blocks or
 meet no mob coming, so the change does not act in them.
+
+## Corpus gate (run 50929698096, on `6d2209f1`; baseline `33e90117`)
+
+The gate's own verdict is "fails": 8 flagged, 3 confirmed. Read on the death bar (#630) and the three-part scene rule:
+
+**Death bar, actual counts** (runs 1, 2, 3; caps from #630):
+
+| Kind | Run 1 | Run 2 | Run 3 | Cap |
+| --- | --- | --- | --- | --- |
+| zombie | 31 | 36 | 37 | 42 (by-step over 41) |
+| skeleton | 21 | 17 | 20 | 22 |
+| drowned | 10 | 10 | 9 | 10 |
+| spider | 1 | 1 | 6 | 8 (by-step over 4) |
+| creeper | 5 | 5 | 4 | 5 |
+| fall | 1 | 0 | 0 | 2 |
+| other | 1 | 1 | 1 | 1 |
+| witch | 1 | 1 | 1 | 1 |
+| warden | 1 | 1 | 1 | 1 |
+| lava | 7 | 6 | 9 | mean 7.0 |
+
+- **Lava mean 7.33, over 7.0:** cleared on the marker rule. The three bodies the change acted on (below) died only by a
+  zombie and a skeleton, so no lava death had a marker from its body.
+- **Spider 6 in run 3, over 4:** checked by step for the same reason. No spider death is a marked body's, so it clears.
+- Every other kind is within its cap.
+
+**The three confirmed scenes,** each with the branch failing 2 of 3 and main passing 2 of 3:
+- e40a14-80b7150-101-echo-5557 (known intermittent)
+- e40a20-79a9aad-8675309-kindred-127220
+- factions-e40a16seeds-b7b4bec-20261030-echo-43234
+
+Each clears on all three parts of the scene rule:
+- Main failed it alone once.
+- The one-sided Fisher p is 0.5 (1 of 3 against 2 of 3).
+- No "F-25c4di1h" line appears in any branch confirm, nor are any of these the bodies the change acted on in the full
+  runs.
+
+**Reading: the death bar passes, 0 confirmed.**
+
+**Where the change acted** (7 pits in 3 bodies). The ticks are from the markers; a give-up line carries no tick, so a
+pit given up has no figure.
+
+| Run | Scene (baseline) | Pit begun (tick) | Then | Hole-up ticks | Shelter ticks after | Scene |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | factions-110-d5057a4-110-kindred-190720 (pass) | 21438 | died in its open pit, two down, to a zombie, after backing off and fighting between digs | 164, to the death | - | fail |
+| 1 | factions-110-d5057a4-110-sol-115671 (intermittent) | 92686 | given up: out of its column, 2 off | no tick | - | pass |
+| 2 | factions-110-d5057a4-110-sol-115671 | 93977 | capped; ended, no hostile seen | 415 | 85 (out of its column) | pass |
+| 2 | e40a22-d2389c9-707-kindred-136143 (intermittent) | 139952 | given up: out of its column | no tick | - | pass |
+| 3 | factions-110-d5057a4-110-sol-115671 | 91750 | two dug, the third refused "Nothing solid to break"; backed off from a skeleton, shot (hunger 0) | 388, to the death | - | fail |
+| 3 | e40a22-d2389c9-707-kindred-136143 | 137217 | given up: out of its column | no tick | - | pass |
+| 3 | e40a22-d2389c9-707-kindred-136143 | 137627 | given up: out of its column | no tick | - | pass |
+
+- **Totals with a figure:** hole-up 967 ticks (3 pits), night shelter after 85 ticks (1 pit). There are 4 give-ups
+  without a tick.
+- **Live, the pit rarely finished:**
+  - 1 of 7 was capped.
+  - 2 died in the open pit. One was a scene the baseline passes 3 of 3: factions-110-kindred-190720, failed 1 of 3,
+    not flagged by the 2-of-3 rule.
+  - 4 were given up when it was put out of its column.
+
+  In both deaths a mob was already near as the pit began, the open edge seen in the fixture's run 1. The gate's rule
+  does not flag this; it is recorded here for the lead.
