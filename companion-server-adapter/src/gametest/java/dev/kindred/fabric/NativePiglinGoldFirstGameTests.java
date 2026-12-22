@@ -129,7 +129,8 @@ public final class NativePiglinGoldFirstGameTests implements FabricGameTest {
     private static BlockPos hall(TestContext context, NativePaidSkillsGameTests.Fixture f, boolean eastSeam, boolean wearing) {
         ServerWorld nether = context.getWorld().getServer().getWorld(World.NETHER);
         BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN);
-        BlockPos c = new BlockPos(o.getX() / 8, 100, o.getZ() / 8);
+        // Its image in the Nether floored, as the reach reserves it (F-22c151a): a plain "/ 8" rounds a negative eighth up.
+        BlockPos c = new BlockPos(Math.floorDiv(o.getX(), 8), 100, Math.floorDiv(o.getZ(), 8));
         forced(nether, c, true);
         nether.getEntitiesByClass(net.minecraft.entity.mob.PiglinEntity.class, new net.minecraft.util.math.Box(c).expand(40), e -> true)
                 .forEach(net.minecraft.entity.Entity::discard);
