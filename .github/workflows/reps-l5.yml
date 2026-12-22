@@ -1,0 +1,68 @@
+# Throwaway (REFACTOR, F-25c6l5): NativeSupportHazardGameTests x20 on the branch 0c861ddb, and the hazard and lava
+# classes x3 on the branch and on main 70d70091 (its base). Runs on a push to this branch only; never merged.
+name: l5 reps
+on:
+  push:
+    branches: [claude/f25c6l5-reps-1222]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: fixture-1, ref: 0c861ddb511f3896dbc55cb077c30d5f6dd3c1d9, classes: "NativeSupportHazardGameTests", runs: 5}
+          - {name: fixture-2, ref: 0c861ddb511f3896dbc55cb077c30d5f6dd3c1d9, classes: "NativeSupportHazardGameTests", runs: 5}
+          - {name: fixture-3, ref: 0c861ddb511f3896dbc55cb077c30d5f6dd3c1d9, classes: "NativeSupportHazardGameTests", runs: 5}
+          - {name: fixture-4, ref: 0c861ddb511f3896dbc55cb077c30d5f6dd3c1d9, classes: "NativeSupportHazardGameTests", runs: 5}
+          - {name: classes-branch-1, ref: 0c861ddb511f3896dbc55cb077c30d5f6dd3c1d9, classes: "CL", runs: 1}
+          - {name: classes-branch-2, ref: 0c861ddb511f3896dbc55cb077c30d5f6dd3c1d9, classes: "CL", runs: 1}
+          - {name: classes-branch-3, ref: 0c861ddb511f3896dbc55cb077c30d5f6dd3c1d9, classes: "CL", runs: 1}
+          - {name: classes-main-1, ref: 70d7009167786411453e14f2cc59dbfd88cc1526, classes: "CL", runs: 1}
+          - {name: classes-main-2, ref: 70d7009167786411453e14f2cc59dbfd88cc1526, classes: "CL", runs: 1}
+          - {name: classes-main-3, ref: 70d7009167786411453e14f2cc59dbfd88cc1526, classes: "CL", runs: 1}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          git log -1 --format='%H %s'
+          CLS="${{ matrix.classes }}"
+          if [ "$CLS" = "CL" ]; then CLS="NativeBlazeLavaRimGameTests NativeCastApproachLavaGameTests NativeHazardEdgeGameTests NativeHazardSpellLogGameTests NativeKnockbackLavaGameTests NativeLavaProbeGameTests NativeLavafallEscapeGameTests NativeNetherGameTests NativeNetherLavaExploreGameTests NativeRetreatHeadwayGameTests NativeStairOverLavaGameTests NativeToldLavaGameTests"; fi
+          python3 - $CLS <<'PY'
+          import json, sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+c for c in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 ${{ matrix.runs }}); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            python3 - out/run-$i.xml "${{ matrix.name }} run $i" <<'PY' | tee -a out/summary.txt
+          import os, sys, xml.etree.ElementTree as ET
+          p, tag = sys.argv[1], sys.argv[2]
+          if not os.path.exists(p): print(tag, 'no xml'); sys.exit()
+          cases = list(ET.parse(p).iter('testcase')); fails = [c.get('name') for c in cases if c.find('failure') is not None or c.find('error') is not None]
+          print(tag, len(cases), 'cases', len(fails), 'failed', ','.join(fails))
+          PY
+            grep -a 'F-25c6l5 \(fixture\|control\)' out/run-$i.log | tee -a out/summary.txt || true
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: l5-${{ matrix.name }}
+          path: out/
+          retention-days: 7
