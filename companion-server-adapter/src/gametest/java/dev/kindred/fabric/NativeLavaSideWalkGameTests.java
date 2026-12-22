@@ -1,6 +1,7 @@
 package dev.kindred.fabric;
 
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.test.GameTest;
@@ -10,51 +11,131 @@ import net.minecraft.util.math.Vec3d;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * In plain terms: an AI player walking by lava keeps out of it.
+ * In plain terms: an AI player walking and jumping by lava keeps out of it, does not slow down where there is none, and where
+ * the only jump cannot be made safely, goes another way or gives the walk up.
  *
- * Technical: F-25c6n9. TRACE ONLY as yet, no criteria: the walk that took 303 Sol and Echo into the lava at 97, 68, -81
- * (e40c12r, main 6927f5d8), on that ground cut from the world the run left (x 86 to 114, y 60 to 78, z -114 to -68, in a shell
- * of bedrock), logged each tick.
+ * Technical: F-25c6n9. In e40c12r (main 6927f5d8) seven of the 39 crossings to the Nether ended within five minutes with the
+ * player's own walk going into lava. Four of them at two spots, whose ground is cut here from the worlds that batch left:
+ * <ul>
+ * <li>Lavafall, seed 303, Sol and Echo at 97, 68, -81 (x 86 to 114, y 60 to 78, z -114 to -68): west along z -80, then north
+ * by a jump over two blocks of ground with lava on both sides, which the route will not walk.</li>
+ * <li>Lavarim, seed 606, Echo twice at 47, 89, 39 (x 36 to 60, y 82 to 98, z 26 to 66): over a hole one wide to a block one
+ * wide, lava past it.</li>
+ * </ul>
+ * Not as recorded: overworld, day, no mobs, full health and food, the walk alone by its recorded target with no plan running;
+ * blocks players had put there taken out; lava on the lowest layer kept, for the sea below; a shell of bedrock.
+ *
+ * STAGED besides, on a pool of lava: Detour, the short way by a jump over a dry hole two long, which needs a sprint, onto a block
+ * one wide with lava straight on, where the way turns (at a sprint it comes to rest with its body at the block's very edge); a long way round by land. Nojump, the same with no way round. (A jump over
+ * lava itself the route refuses already.) And the pace guards, a way three wide with two bends and a dry hole one long:
+ * Lavalane over lava, Plainlane over a drop of three with none.
+ *
+ * Criteria, fixed before any counted run, over {@value #WATCH} ticks from the walk's start; none may touch lava:
+ * <ul>
+ * <li>Lavafall: through the gap (z -84 or beyond). Lavarim: the walk ends of itself. Each kept if main fails at least 7 of 10;
+ * the change at least 19 of 20.</li>
+ * <li>Detour: at the far side. Nojump: the walk ends of itself, there or given up. The change at least 19 of 20 on each; main's
+ * count reported.</li>
+ * <li>Lavalane, Plainlane: at the far end; main at least 9 of 10, the change at least 19 of 20, and no run of the change longer
+ * than main's slowest and a tenth.</li>
+ * </ul>
  */
 public final class NativeLavaSideWalkGameTests implements FabricGameTest {
+    private static final int WATCH = 600;
+
     private static BlockPos at303(int x, int y, int z) { return new BlockPos(x - 85, y - 58, z + 115); }
-
-    @GameTest(templateName = "kindred_gametest:lavafall-303", batchId = "lavaSide303a", tickLimit = 1500)
-    public void pastTheLavafallA(TestContext context) { run(context, "Lavasidea", at303(101, 68, -78)); }
-
-    @GameTest(templateName = "kindred_gametest:lavafall-303", batchId = "lavaSide303b", tickLimit = 1500)
-    public void pastTheLavafallB(TestContext context) { run(context, "Lavasideb", at303(99, 68, -80)); }
-
-    @GameTest(templateName = "kindred_gametest:lavafall-303", batchId = "lavaSide303c", tickLimit = 1500)
-    public void pastTheLavafallC(TestContext context) { run(context, "Lavasidec", at303(103, 68, -77)); }
 
     private static BlockPos at606(int x, int y, int z) { return new BlockPos(x - 35, y - 80, z - 25); }
 
-    @GameTest(templateName = "kindred_gametest:lavarim-606", batchId = "lavaSide606a", tickLimit = 1500)
-    public void ontoTheRimA(TestContext context) { run(context, "Lavarima", at606(44, 89, 38), at606(44, 89, 62), at606(0, 0, 0)); }
+    /** What a walk came to: where it was at its best, whether it had ended, and touched lava. */
 
-    @GameTest(templateName = "kindred_gametest:lavarim-606", batchId = "lavaSide606b", tickLimit = 1500)
-    public void ontoTheRimB(TestContext context) { run(context, "Lavarimb", at606(44, 89, 39), at606(46, 89, 63), at606(0, 0, 0)); }
+    private record Walked(Vec3d at, double leastZ, boolean ended, boolean lava, int ticks) { }
 
-    @GameTest(templateName = "kindred_gametest:lavarim-606", batchId = "lavaSide606c", tickLimit = 1500)
-    public void ontoTheRimC(TestContext context) { run(context, "Lavarimc", at606(43, 89, 37), at606(68, 89, 39), at606(0, 0, 0)); }
+    @GameTest(templateName = "kindred_gametest:lavafall-303", batchId = "lavaSideFall", tickLimit = WATCH + 900)
+    public void turningIntoAGapBesideALavafallItGoesThrough(TestContext context) {
+        double gap = context.getAbsolutePos(at303(97, 68, -84)).getZ() + 1;
+        run(context, "Lavafall", at303(101, 68, -78), at303(92, 71, -112), "2", true, walked -> walked.leastZ < gap);
+    }
 
-    private static void run(TestContext context, String name, BlockPos start) { run(context, name, start, at303(92, 71, -112), at303(0, 0, 0)); }
+    @GameTest(templateName = "kindred_gametest:lavarim-606", batchId = "lavaSideRim", tickLimit = WATCH + 900)
+    public void overAHoleOntoABlockWithLavaPastItItKeepsItsFooting(TestContext context) {
+        run(context, "Lavarim", at606(44, 89, 38), at606(44, 89, 62), "2", true, Walked::ended);
+    }
 
-    private static void run(TestContext context, String name, BlockPos start, BlockPos goal, BlockPos origin) {
+    /** The pool's corner in the wide plot; the ways lie on its surface, {@link #Y}. */
+    private static final int X = 30, Z = 30, Y = 4;
+
+    @GameTest(templateName = FixtureGround.WIDE, batchId = "lavaSideDetour", tickLimit = WATCH + 900)
+    public void aJumpItCannotMakeSafelyItGoesRoundByLand(TestContext context) {
+        pool(context, true, (x, z) -> x >= 0 && x <= 1 && z >= 6 && z <= 16 || x >= 0 && x <= 6 && z >= 15 && z <= 16 || x >= 4 && x <= 6 && z >= 10 && z <= 16 ? WAY : corner(x, z));
+        BlockPos to = new BlockPos(X + 5, Y + 1, Z + 12);
+        run(context, "Detour", new BlockPos(X + 1, Y + 1, Z + 7), to, "0.6", false, walked -> Vec3d.ofBottomCenter(context.getAbsolutePos(to)).distanceTo(walked.at) < 1.5);
+    }
+
+    @GameTest(templateName = FixtureGround.WIDE, batchId = "lavaSideNojump", tickLimit = WATCH + 900)
+    public void withNoOtherWayItGivesTheWalkUp(TestContext context) {
+        pool(context, true, NativeLavaSideWalkGameTests::corner);
+        run(context, "Nojump", new BlockPos(X + 1, Y + 1, Z + 7), new BlockPos(X + 5, Y + 1, Z + 12), "0.6", false, Walked::ended);
+    }
+
+    @GameTest(templateName = FixtureGround.WIDE, batchId = "lavaSideLane", tickLimit = WATCH + 900)
+    public void alongAWideWayOverLavaItKeepsItsPace(TestContext context) { lane(context, "Lavalane", true); }
+
+    @GameTest(templateName = FixtureGround.WIDE, batchId = "lavaSidePlain", tickLimit = WATCH + 900)
+    public void whereThereIsNoLavaItKeepsItsPace(TestContext context) { lane(context, "Plainlane", false); }
+
+    private static void lane(TestContext context, String name, boolean lava) {
+        pool(context, lava, (x, z) -> x == 20 ? z >= 12 && z <= 14 ? HOLE : z == 11 || z == 15 ? WALL : 0 : z >= 0 && z <= 2 && x >= 0 && x <= 14 || x >= 12 && x <= 14 && z >= 0 && z <= 14 || z >= 12 && z <= 14 && x >= 12 && x <= 26 ? WAY : 0);
+        BlockPos to = new BlockPos(X + 25, Y + 1, Z + 13);
+        run(context, name, new BlockPos(X + 1, Y + 1, Z + 1), to, "0.6", false, walked -> Vec3d.ofBottomCenter(context.getAbsolutePos(to)).distanceTo(walked.at) < 1.5);
+    }
+
+    /** What stands at a place in the pool: lava (or a dry drop), the way, a dry hole three deep to jump, a wall three high by one. */
+    private static final int WAY = 1, HOLE = 2, WALL = 3;
+
+    /**
+     * A pad, a dry hole two long east of it, a block one wide with lava straight on past it, and from that block a way one wide
+     * south to another pad: the jump needs a sprint, and the block is where it must turn.
+     */
+    private static int corner(int x, int z) {
+        if (x >= 0 && x <= 2 && z >= 6 && z <= 8 || x == 5 && z >= 7 && z <= 9 || x >= 4 && x <= 6 && z >= 10 && z <= 12) return WAY;
+        return x == 3 || x == 4 ? z == 7 ? HOLE : z == 6 || z == 8 ? WALL : 0 : 0;
+    }
+
+    private interface Way { int at(int x, int z); }
+
+    /** A pool walled round, 32 by 20, of lava or three deep and dry, and {@code way} in it, level with its surface. */
+    private static void pool(TestContext context, boolean lava, Way way) {
+        FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(X - 3, 0, Z - 3)), context.getAbsolutePos(new BlockPos(X + 30, Y + 5, Z + 18)));
+        for (int x = -3; x <= 30; x++) for (int z = -3; z <= 18; z++) for (int y = 0; y <= Y + 5; y++) {
+            boolean wall = x == -3 || x == 30 || z == -3 || z == 18;
+            int here = wall ? 0 : way.at(x, z);
+            var state = y == 0 || wall ? Blocks.BEDROCK : here == WALL && y <= Y + 3 ? Blocks.STONE : y > Y ? Blocks.AIR : here == WAY ? Blocks.STONE
+                    : here == HOLE || !lava ? Blocks.AIR : y == Y ? Blocks.LAVA : Blocks.STONE;
+            context.getWorld().setBlockState(context.getAbsolutePos(new BlockPos(X + x, y, Z + z)), state.getDefaultState());
+        }
+    }
+
+    private interface Done { boolean of(Walked walked); }
+
+    private static void run(TestContext context, String name, BlockPos start, BlockPos goal, String range, boolean partial, Done pass) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos from = context.getAbsolutePos(start), to = context.getAbsolutePos(goal);
-        BlockPos zero = context.getAbsolutePos(origin);
+        Walked[] walked = {null};
         int[] tick = {0};
-        boolean[] over = {false};
+        double[] least = {Double.MAX_VALUE};
+        boolean[] logged = {false};
+        StringBuilder trail = new StringBuilder();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> {
                     var player = f.player();
+                    context.getWorld().setTimeOfDay(1000);
                     player.refreshPositionAndAngles(from.getX() + 0.5, from.getY(), from.getZ() + 0.5, 90, 0);
                     player.setVelocity(Vec3d.ZERO);
                     player.getInventory().clear();
@@ -64,19 +145,34 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> f.runtime.nativeTaskForFixtures(f.source, f.id, "native_goto", Map.of("x", String.valueOf(to.getX()), "y", String.valueOf(to.getY()),
+                        "z", String.valueOf(to.getZ()), "range", range, "partial", String.valueOf(partial))))
                 .createAndAdd(() -> {
-                    f.runtime.nativeTaskForFixtures(f.source, f.id, "native_goto", Map.of("x", String.valueOf(to.getX()), "y", String.valueOf(to.getY()),
-                            "z", String.valueOf(to.getZ()), "range", "2", "partial", "true", "avoid", "true", "engage", "minecraft:blaze"));
-                    context.runAtEveryTick(() -> {
-                        var p = f.player();
-                        if (p == null || over[0] || tick[0] > 300) return;
-                        var v = p.getVelocity();
-                        KindredMod.LOGGER.info(String.format(Locale.ROOT, name + " t=%d x=%.2f y=%.2f z=%.2f v=(%.3f,%.3f,%.3f) ground=%s sprint=%s lava=%s fire=%d", tick[0]++,
-                                p.getX() - zero.getX(), p.getY() - zero.getY(), p.getZ() - zero.getZ(), v.x, v.y, v.z, p.isOnGround(), p.isSprinting(), p.isInLava(), p.getFireTicks()));
-                    });
+                    var player = f.player();
+                    if (walked[0] == null) {
+                        tick[0]++;
+                        boolean lava = player.isInLava() || !player.isAlive();
+                        least[0] = Math.min(least[0], player.getZ());
+                        String state = f.runtime.nativeTaskForTest(f.id)[1];
+                        boolean ended = tick[0] > 5 && player.isOnGround() && (state == null || Set.of("COMPLETED", "BLOCKED", "CANCELLED").contains(state));
+                        if (trail.length() < 1500) trail.append(String.format(Locale.ROOT, "%.2f,%.2f,%.2f%s ", player.getX() - from.getX(), player.getY() - from.getY(), player.getZ() - from.getZ(), player.isSprinting() ? "s" : ""));
+                        var now = new Walked(player.getPos(), least[0], ended, lava, tick[0]);
+                        if (lava || ended || tick[0] >= WATCH || pass.of(now)) walked[0] = now;
+                    }
+                    context.assertTrue(walked[0] != null, "Walking: " + tick[0]);
                 })
-                .createAndAdd(() -> context.assertTrue(tick[0] > 300, "Walking: " + tick[0]))
-                .createAndAdd(() -> { over[0] = true; f.runtime.stop(); })
+                .createAndAdd(() -> {
+                    boolean passed = !walked[0].lava && pass.of(walked[0]);
+                    String said = String.format(Locale.ROOT, "passed %s, lava %s, ended %s, %d ticks, at %.2f, %.2f, %.2f from its start", passed, walked[0].lava, walked[0].ended, walked[0].ticks,
+                            walked[0].at.x - from.getX(), walked[0].at.y - from.getY(), walked[0].at.z - from.getZ());
+                    if (!logged[0]) {
+                        logged[0] = true;
+                        KindredMod.LOGGER.info("Lava side ({}): {}", name, said);
+                        KindredMod.LOGGER.info("Lava side ({}) trail: {}", name, trail);
+                    }
+                    context.assertTrue(passed, GameTestMessages.cap(name + ": " + said));
+                    f.runtime.stop();
+                })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
