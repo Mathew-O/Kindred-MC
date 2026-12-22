@@ -29,7 +29,8 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
      * Technical: F-25c6k6 (a), after e40c12r's 101 and 202 Sol (one wooden pickaxe, worn out 29 levels down). STAGED: a lit
      * portal {@value #DEPTH} under the player, sealed in stone, two trees at the top; a stone sword, one wooden pickaxe and
      * the trip's food and blocks; its spare pickaxe given up, as 101 Sol's was 600 ticks after it woke, before it had wood.
-     * Passes at the portal's level, or through, with a table it set down carried again.
+     * Passes at the portal's level, or through, with a table it set down carried again; fails if it ever stands below ground
+     * with no pickaxe.
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "digBudgetWooden", tickLimit = WOODEN_WATCH + 200)
     public void withOneWoodenPickaxeItGetsWoodFirstAndReachesThePortal(TestContext context) {
@@ -53,6 +54,7 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
         BlockPos[] origin = new BlockPos[1];
         int[] ticks = new int[1], lowest = {0};
         boolean[] hadTable = new boolean[1];
+        int[] bare = {-1};
         StringBuilder trace = new StringBuilder();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -83,11 +85,12 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
                     if (!through) lowest[0] = Math.min(lowest[0], at.getY());
                     int tables = player.getInventory().count(Items.CRAFTING_TABLE);
                     hadTable[0] |= tables > 0;
+                    if (!through && bare[0] < 0 && at.getY() < -3 && StrongholdLegUses.of(player) <= 0) bare[0] = ticks[0];
                     if (ticks[0]++ % 500 == 0) trace.append(ticks[0] - 1).append(": ").append(at.toShortString()).append(" uses ").append(StrongholdLegUses.of(player)).append(' ')
                             .append(f.runtime.panelBots(Actor.console()).getFirst().goalProgress()).append("; ");
-                    context.assertTrue(ticks[0] <= watch && (through || at.getY() <= -DEPTH + 1) && (!hadTable[0] || tables > 0),
+                    context.assertTrue(ticks[0] <= watch && (through || at.getY() <= -DEPTH + 1) && (!hadTable[0] || tables > 0) && bare[0] < 0,
                             "At the portal's level, " + DEPTH + " down, in " + watch + " ticks, its table with it: lowest " + lowest[0] + ", a table had " + hadTable[0]
-                                    + " and now " + tables + "; " + trace);
+                                    + " and now " + tables + ", no pickaxe below ground from tick " + bare[0] + "; " + trace);
                 })
                 .createAndAdd(() -> {
                     KindredMod.LOGGER.info("DIGBUDGET {} there in {} ticks", name, ticks[0]);

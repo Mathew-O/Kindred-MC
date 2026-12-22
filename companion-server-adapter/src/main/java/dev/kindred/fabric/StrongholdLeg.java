@@ -1348,7 +1348,7 @@ final class StrongholdLeg {
                 madeWaysInto = 0;
                 madeWayIntoLogged = false;
             } else {
-                Optional<PortalRunCampaign.Task> next = nextPickaxe(body, below);
+                Optional<PortalRunCampaign.Task> next = nextPickaxe(body, policy, below);
                 if (next.isPresent()) return next;
                 Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), headingDown(feet, portal), DIG_TO_PORTAL);
                 if (down.isPresent()) return down;
@@ -1667,12 +1667,15 @@ final class StrongholdLeg {
      * On its way down with its last pickaxe nearly worn and the makings held (F-25c6k6): the next one made here, its table set
      * down on the staircase and taken back before the next step. Empty when there is nothing to make or take back.
      */
-    private Optional<PortalRunCampaign.Task> nextPickaxe(NativePlayerBody body, int below) {
+    private Optional<PortalRunCampaign.Task> nextPickaxe(NativePlayerBody body, EditPolicy.ServerPolicy policy, int below) {
         var player = body.entity();
         int uses = pickaxeUses(player);
         if (uses <= dev.kindred.core.survival.DigBudget.LAST_USES && player.getInventory().count(Items.COBBLESTONE) + player.getInventory().count(Items.COBBLED_DEEPSLATE) >= 3
                 && (uses < dev.kindred.core.survival.DigBudget.needed(below))) {
-            Optional<PortalRunCampaign.Task> make = campaign.craftAtTable(body, "stone_pickaxe").or(() -> campaign.craft(body, "stick"));
+            // By Prepare's own chain, its making and its table only, never a walk or a gather from here: asked of the table's
+            // craft alone, logs and no planks gave nothing, and it dug on till the last pickaxe broke.
+            Optional<PortalRunCampaign.Task> make = campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue)
+                    .filter(task -> !"native_goto".equals(task.skill()) && !"native_break".equals(task.skill()));
             if (make.isPresent()) {
                 if (!nextPickaxeSaid) KindredMod.LOGGER.info("{} makes its next pickaxe on the way down: {} uses left, {} levels to go (F-25c6k6)",
                         player.getName().getString(), uses, below);
