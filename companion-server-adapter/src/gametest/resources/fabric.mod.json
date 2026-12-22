@@ -194,6 +194,7 @@
       "dev.kindred.fabric.NativeDeepPortalGameTests",
       "dev.kindred.fabric.NativeSealedPortalGameTests",
       "dev.kindred.fabric.NativeStrongholdTravelGameTests",
+      "dev.kindred.fabric.NativeHurtPearlGameTests",
       "dev.kindred.fabric.NativeAuctionScreenGameTests",
       "dev.kindred.fabric.NativeMarketScreenGameTests",
       "dev.kindred.fabric.NativeMarketHistoryGameTests",
@@ -338,13 +339,18 @@
       "dev.kindred.fabric.NativeFightForDropGameTests",
       "dev.kindred.fabric.NativeClimbLoopGameTests",
       "dev.kindred.fabric.NativePortalAboveGameTests",
+      "dev.kindred.fabric.NativeFoodFloorGameTests",
       "dev.kindred.fabric.NativeBlazeWithdrawGameTests",
       "dev.kindred.fabric.NativeRimClimbGameTests",
       "dev.kindred.fabric.NativeCarriedTableGameTests",
+      "dev.kindred.fabric.NativePortalBoxGameTests",
       "dev.kindred.fabric.NativeBlazeWorldCoverGameTests",
       "dev.kindred.fabric.NativePiglinGoldFirstGameTests",
       "dev.kindred.fabric.NativeHungryCrossingGameTests",
-      "dev.kindred.fabric.NativeHuntDropGameTests"
+      "dev.kindred.fabric.NativeHuntDropGameTests",
+      "dev.kindred.fabric.NativeCoverCellGameTests",
+      "dev.kindred.fabric.NativeCoverBlazeCloseGameTests",
+      "dev.kindred.fabric.NativeWallInWaterGameTests"
     ]
   },
   "depends": {
