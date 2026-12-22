@@ -927,7 +927,7 @@ final class PortalRunCampaign {
         if (!task.label().equals(armSaid) && lastTick - armSaidAt >= 20) {
             armSaid = task.label();
             armSaidAt = lastTick;
-            KindredMod.LOGGER.info("{} has no weapon after its death: one first, {} of {} ticks of daylight spent: {} (F-25c6k11)",
+            KindredMod.LOGGER.info("{} has no weapon: one first, {} of {} ticks of daylight spent: {} (F-25c6k11)",
                     player.getName().getString(), armFirst.spent(), ArmFirst.BOUND_TICKS, task.label());
         }
         return Optional.of(task);
@@ -3626,7 +3626,7 @@ final class PortalRunCampaign {
         ArmFirst.Verdict arming = armFirst.pass(tick, deathCount, !bare, !night && here.getRegistryKey() == net.minecraft.world.World.OVERWORLD,
                 player.getBlockX(), player.getBlockZ());
         if (arming == ArmFirst.Verdict.WITHOUT) {
-            KindredMod.LOGGER.info("{}: no weapon in {} ticks of daylight since it woke; goes on without a weapon (F-25c6k11)",
+            KindredMod.LOGGER.info("{}: no weapon in {} ticks of daylight without one; goes on without a weapon (F-25c6k11)",
                     player.getName().getString(), ArmFirst.BOUND_TICKS);
         }
         // Woken at night just after a death, its kit lying near and nothing hostile about: back for the kit first, then
@@ -3697,7 +3697,7 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": wait for daylight before going up for logs - " + steps.getLast().why();
             return Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Wait for daylight"));
         }
-        // No weapon after a death: one before every other errand (F-25c6k11), in every stage. Not before the night's shelter
+        // No weapon after a death, or its weapon gone: one before every other errand (F-25c6k11), in every stage. Not before the night's shelter
         // or the climb and hunt for food when hurt and unfed, above.
         if (arming == ArmFirst.Verdict.FIRST) {
             Optional<Task> arm = armStep(body, policy, tick);

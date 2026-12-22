@@ -56,4 +56,14 @@ class ArmFirstTest {
         assertTrue(arm.near(100, 110, false));
         assertFalse(arm.near(100, 111, false));
     }
+
+    @Test
+    void aWeaponHadAndLostStartsItInAFirstLifeAndOnlyThen() {
+        var arm = new ArmFirst();
+        assertEquals(NONE, arm.pass(0, 0, false, true, 0, 0), "never had one: as before");
+        assertEquals(NONE, arm.pass(20, 0, true, false, 0, 0), "had one, seen by night too");
+        assertEquals(FIRST, arm.pass(40, 0, false, true, 500, 500));
+        assertTrue(arm.near(564, 500, true), "its way measured from where it lost it");
+        assertFalse(arm.near(0, 0, false));
+    }
 }

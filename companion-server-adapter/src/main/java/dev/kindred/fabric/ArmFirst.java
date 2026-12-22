@@ -1,9 +1,11 @@
 package dev.kindred.fabric;
 
 /**
- * In plain terms: after a death, a player with no weapon arms itself before any other errand, but not for ever (F-25c6k11):
- * {@link #BOUND_TICKS} of daylight in that life, then its plan goes on without. A tree it has seen or been told of is walked
+ * In plain terms: after a death, or once it has had a weapon and has none left, a player arms itself before any other errand, but not for ever (F-25c6k11):
+ * {@link #BOUND_TICKS} of daylight in a life, then its plan goes on without. A tree it has seen or been told of is walked
  * to up to {@link #KNOWN_TREE} from where it woke, ground it does not know looked over up to {@link #UNKNOWN_GROUND}.
+ *
+ * A player that has never had one, in its first life, is as before.
  *
  * Technical: the bound is about the median of the ticks from waking to a first log over 39 respawned lives (5,966); night
  * pauses it, and only a new death starts it again. {@link #KNOWN_TREE} is the lead's cap: over 26 armed lives on seeds 101, 202
@@ -17,7 +19,7 @@ final class ArmFirst {
     enum Verdict { NONE, FIRST, WITHOUT }
 
     private int deathsSeen;
-    private boolean active, over;
+    private boolean had, active, over;
     private long spent, last = -1;
     private int wokeX, wokeZ;
 
@@ -29,6 +31,13 @@ final class ArmFirst {
             over = false;
             spent = 0;
             last = -1;
+            wokeX = x;
+            wokeZ = z;
+        }
+        if (armed) had = true;
+        else if (had && !active) {
+            // Its weapon gone with no death (worn out, thrown, left behind): from here.
+            active = true;
             wokeX = x;
             wokeZ = z;
         }
