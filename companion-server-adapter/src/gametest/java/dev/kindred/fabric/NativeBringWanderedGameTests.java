@@ -32,4 +32,15 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     public void aLibrarianThatStopsBesideTheDoorsColumnIsStillBroughtHome(TestContext context) {
         NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 14);
     }
+
+    /**
+     * F-22c156a. As the first, the librarian on an open cell's bed before any bring has started, where CI's walked by itself
+     * and stayed (#777, run 51030775893, and #796, run 51091605127, both at (4.307, 1.5625, 1.5) from the hall): Hal shuts it
+     * in as one brought home, its lectern across the cell's front. On main Hal took it as home and did nothing more. Staged:
+     * the librarian (its AI off) set on that bed, once, as Hal knows it and lacks only the plain blocks to bring it.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringAlreadyIn", tickLimit = 14000)
+    public void aLibrarianThatWalksIntoAnOpenCellBeforeAnyBringIsShutInAsHome(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 15);
+    }
 }

@@ -711,7 +711,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                         inventory.setStack(2, new ItemStack(Items.MINECART));
                     }
                     inventory.setStack(3, new ItemStack(Items.LECTERN));
-                    inventory.setStack(4, new ItemStack(Items.DIRT, river ? 8 : 4));
+                    if (onBed != 15) inventory.setStack(4, new ItemStack(Items.DIRT, river ? 8 : 4));
                     if (strolling) {
                         inventory.setStack(7, new ItemStack(Items.OAK_BOAT));
                         // Staged: a trapdoor in hand, for its cell to be shut over with while the boat is broken (F-22c64). Six
@@ -763,6 +763,17 @@ public final class NativeBringGameTests implements FabricGameTest {
                         librarian[0].refreshPositionAndAngles(x, y, z, 180, 0);
                         librarian[0].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                         wanderedAt[0] = world.getTime();
+                        KindredMod.LOGGER.info("Bring: STAGED, the librarian set {}, at {}", wanderedTo[0],
+                                librarian[0].getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
+                    }
+                    // F-22c156a, STAGED before any bring starts: 15, Hal knows the librarian and lacks only the plain blocks to bring
+                    // it (as in CI on #796), and it is set on the bed CI's walked onto by itself; then Hal has its blocks.
+                    if (onBed == 15 && wanderedTo[0] == null && String.valueOf(f.runtime.bringNote(f.id)).startsWith("To bring the librarian home")) {
+                        librarian[0].refreshPositionAndAngles(origin[0].getX() + 4.3067, origin[0].getY() + 1.5625, origin[0].getZ() + 1.5, 180, 0);
+                        librarian[0].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        f.player().getInventory().setStack(4, new ItemStack(Items.DIRT, 4));
+                        wanderedTo[0] = "on an open cell's bed, no bring begun";
+                        wanderedAt[0] = context.getWorld().getTime();
                         KindredMod.LOGGER.info("Bring: STAGED, the librarian set {}, at {}", wanderedTo[0],
                                 librarian[0].getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
                     }
@@ -1312,6 +1323,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                     context.assertTrue(inFrontLoose[0] == null, "The librarian kept out of its front until the job block is in: " + inFrontLoose[0]);
                     context.assertTrue(boatOverFront[0] == null, "No boat over a cell's front as its rail comes up: " + boatOverFront[0]);
                     if (bornInBoat) context.assertTrue(stagedDrop[0] != null, "The front rail's drop staged at the front's north edge");
+                    if (onBed == 15) context.assertTrue(wanderedTo[0] != null, "Staged: the librarian set on an open cell's bed before any bring");
                     if (onBed == 13 || onBed == 14) {
                         context.assertTrue(wanderedTo[0] != null, "Staged: the librarian set off the line once the cart was down");
                         var gaveUp = f.runtime.said(f.id).stream().filter(line -> line.contains("No rail line")).toList();
