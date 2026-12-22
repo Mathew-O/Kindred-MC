@@ -106,6 +106,9 @@ The five missed here (538 minutes, 3 of them counted officially):
 | #829, F-25c6k4: digs refused for liquid | 22, all on 8675309 | 14, on six seeds | it chose a dry start 13 times (606 twelve, 505 one), and **no dig got down from one**. On 8675309 its case did not come up |
 | #800, F-22c135k1 | none | none | not tried live |
 
+**The better shield count is mostly not #819's doing.** Of the five shields, one was crafted on the Nether trip's errand (303 Sol 218692), two
+in the Iron stage, one picked up again after its death, and one picked up in the Nether after it crossed with none.
+
 On 606 Kindred came back to its dry start and left at once for "another step, FOLLOW_UP" three times, was turned away on the way there four more,
 and at last was refused the first step.
 
