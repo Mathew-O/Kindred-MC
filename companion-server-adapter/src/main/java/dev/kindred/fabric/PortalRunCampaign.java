@@ -1237,7 +1237,9 @@ final class PortalRunCampaign {
                 : "native_place".equals(task.skill()) && pos != null ? staleRetry.refused(pos.asLong(), why, tick) : StaleRetry.Verdict.OTHER;
         boolean staleRetried = stale == StaleRetry.Verdict.RETRY;
         if (stale != StaleRetry.Verdict.OTHER) {
-            KindredMod.LOGGER.info("F-25c4eg: {} at {} refused with nothing placed, its inventory changed meanwhile; {}", task.label(),
+            // Named by its player, so a read of a gate's deaths can tie it to the body that died (F-25c4ei).
+            KindredMod.LOGGER.info("F-25c4eg: {} {} at {} refused with nothing placed, its inventory changed meanwhile; {}",
+                    logHoldBody == null ? "-" : logHoldBody.entity().getName().getString(), task.label(),
                     pos == null ? "-" : pos.toShortString(), staleRetried ? "tried again, not set aside" : "refused so again, set aside");
         }
         // A walk to pick a drop up refused is not set aside at once: its next look first tries the leaves in the way, as a
