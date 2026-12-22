@@ -342,7 +342,10 @@ public final class StrongholdRunPlanner {
         // with no sticks, planks or logs no stone makes the pickaxe, and the gather only dug the ground from under the
         // way to the portal. The craft then has no task, and the spare's idle clock gives it up.
         if (s.pickaxes() < 2 && !provisions.spareGivenUp()) {
-            if (s.pickaxeStone() < 3 && spareHandle(s)) steps.add(Step.of(Action.GATHER_STONE, stage, SPARE_STONE));
+            // Nor with no pickaxe at all (F-25c6k3j): no "spare" then, and its stone cannot be mined. The craft comes first, and
+            // Prepare's makings (F-25c6k3j) make the wooden pickaxe its stone is mined with. On #747 merged with #733 the stone's
+            // search with none held took Stripped's every pass after its first log, 20 runs of 20.
+            if (s.pickaxeStone() < 3 && spareHandle(s) && s.pickaxeTier() >= 1) steps.add(Step.of(Action.GATHER_STONE, stage, SPARE_STONE));
             steps.add(Step.craft("stone_pickaxe", 1, stage, SPARE_PICKAXE));
         }
         if (s.swordTier() < 2) steps.add(Step.craft("stone_sword", 1, stage, "A sword"));

@@ -93,6 +93,19 @@ class StrongholdRunPlannerTest {
 
     /** F-25c6j5: no stone is gathered for a spare it holds no handle for; with sticks, planks or a log, it is. */
     @Test
+    void itGathersNoStoneForASpareWithNoPickaxeToMineIt() {
+        // F-25c6k3j with F-25c6j5: no pickaxe at all, a log in hand. The spare's stone cannot be mined, so the craft comes first
+        // (Prepare's makings make the wooden pickaxe); with a pickaxe, the stone first, as before.
+        for (int tier : new int[] {0, 1, 2}) {
+            var s = new StrongholdRunSnapshot(Dimension.OVERWORLD, true, 3, 20, 2, tier, tier >= 2 ? 1 : 0, 1, 0, 64, 0, 0, 0, 0, 0,
+                    false, false, false, false, 0, false, false, false, false, 0, 0, 0, 1, false, 0, 0);
+            var whys = StrongholdRunPlanner.plan(s).stream().map(StrongholdRunPlanner.Step::why).toList();
+            assertEquals(tier >= 1, whys.contains(StrongholdRunPlanner.SPARE_STONE), "pickaxe tier " + tier + ": " + whys);
+            assertTrue(whys.contains(StrongholdRunPlanner.SPARE_PICKAXE), "the craft, tier " + tier + ": " + whys);
+        }
+    }
+
+    @Test
     void itGathersNoStoneForASpareItHasNoHandleFor() {
         var bare = justLit().ready().pickaxeStone(0).build();
         var bareOne = new StrongholdRunSnapshot(bare.dimension(), true, bare.edibleFood(), bare.foodLevel(), bare.swordTier(),

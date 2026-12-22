@@ -692,7 +692,11 @@ final class StrongholdLeg {
         var player = body.entity();
         if (step.stage() != StrongholdRunPlanner.Stage.PREPARE || !overworld(player)) return Optional.empty();
         if (!step.item().equals("stone_pickaxe") && !step.item().equals("stone_sword")) return Optional.empty();
-        var makings = campaign.makingsFor(body, policy, step.item());
+        // Prepare's spare pickaxe (F-25c6j5's step): its handle first, the give-up its own with nothing to be had, and its stone
+        // only by spareStone.
+        boolean spare = step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE);
+        var makings = campaign.makingsFor(body, policy, step.item(), spare,
+                () -> campaign.spareStone(body, overworldPortal, spareFloor(player)));
         if (makings.isEmpty()) return Optional.empty();
         var toward = makings.get().getKey();
         String said = toward.action() + " " + toward.item() + " (" + toward.why() + ")";

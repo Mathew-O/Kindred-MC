@@ -859,11 +859,22 @@ final class PortalRunCampaign {
      * step has no task either.
      */
     Optional<Map.Entry<PortalRunPlanner.Step, Task>> makingsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item) {
+        return makingsFor(body, policy, item, false, null);
+    }
+
+    /**
+     * As {@link #makingsFor(NativePlayerBody, EditPolicy.ServerPolicy, String)}; for Prepare's spare pickaxe ({@code spareStone}
+     * not null), {@link PortalRunPlanner#toward}'s spare rules, and its stone only by {@code spareStone} (F-25c6j5's, kept off
+     * its portal and its floor), never the plain gather that dug below its floor.
+     */
+    Optional<Map.Entry<PortalRunPlanner.Step, Task>> makingsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String item, boolean spare,
+                                                                 java.util.function.Supplier<Optional<Task>> spareStone) {
         this.policy = policy;
         lastFeet = body.entity().getBlockPos().toImmutable();
         var snapshot = snapshot(body);
-        return PortalRunPlanner.toward(snapshot, facts(body.entity()), item)
-                .flatMap(step -> realize(step, snapshot, body, policy).map(task -> Map.entry(step, task)));
+        return PortalRunPlanner.toward(snapshot, facts(body.entity()), item, spare)
+                .flatMap(step -> (spare && step.action() == PortalRunPlanner.Action.GATHER_STONE ? spareStone.get() : realize(step, snapshot, body, policy))
+                        .map(task -> Map.entry(step, task)));
     }
 
     /** Bounded perception each tick; cheap enough to run while other work proceeds. */
