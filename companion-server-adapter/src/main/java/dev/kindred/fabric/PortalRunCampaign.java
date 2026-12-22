@@ -881,7 +881,16 @@ final class PortalRunCampaign {
 
     /** Its clock and its reach for arming itself first after a death (F-25c6k11). */
     private final ArmFirst armFirst = new ArmFirst();
-    private long armSaidAt = Long.MIN_VALUE / 2;
+    private long armSaidAt = Long.MIN_VALUE / 2, armStepAt = Long.MIN_VALUE / 2;
+    /** Why a walk on another errand is stopped for a weapon (F-25c6k11). */
+    static final String WEAPON_FIRST = "No weapon held; one first";
+
+    /** Its plan has a step toward a weapon now, and {@code running} is a walk out on another errand (F-25c6k11). */
+    private boolean weaponFirstStops(Task running) {
+        if (lastTick - armStepAt > 40) return false;
+        String label = running.label();
+        return label.startsWith("Explore ") && label.contains("animals") || label.startsWith("Walk to gravel") || label.startsWith("To where it last saw game");
+    }
     private String armSaid = "";
     /** How far its own dropped weapon may lie to be the first step toward one (F-25c6k11). */
     private static final int DROPPED_WEAPON = 24;
@@ -3716,6 +3725,7 @@ final class PortalRunCampaign {
         if (arming == ArmFirst.Verdict.FIRST) {
             Optional<Task> arm = armStep(body, policy, tick);
             if (arm.isPresent()) {
+                armStepAt = tick;
                 progress = stageLabel(stage) + ": a weapon first - " + arm.get().label();
                 return arm;
             }
@@ -12796,6 +12806,7 @@ final class PortalRunCampaign {
                 }
             }
         }
+        if (weaponFirstStops(running)) return WEAPON_FIRST;
         if (running.label().startsWith("Explore ") && running.label().endsWith(" for logs")) {
             var player = body.entity();
             if (knowledge.nearest(player.getServerWorld(), WorldKnowledge.Kind.LOG, player.getBlockPos(),
