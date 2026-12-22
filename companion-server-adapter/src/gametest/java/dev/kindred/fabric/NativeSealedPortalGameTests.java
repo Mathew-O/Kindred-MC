@@ -14,6 +14,13 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.config.Property;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * In plain terms: a GameTest of a lit portal far straight below with no way down to it (F-25c6k). The team's portal
@@ -574,6 +581,103 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
      * {@code wide}. Its staircases' heading is set to west before the goal, and must be west again once it is across: the
      * descent's ring heading is put back, never left for the stronghold's own descent or a later dig (the lead's review).
      */
+    /**
+     * F-25c6k2: the sealed scene, 48 down in the tight chamber, with only the crossing kit's two stone picks. A staircase
+     * of 48 breaks some 140 blocks, more than a stone pick's 131; on F-25c6k's check one pick wore out at Y 3 of the
+     * portal's 0, the crossing's gate ({@code prepared()}, two picks) sent the goal back to its Prepare stage for a spare,
+     * and it climbed back up the staircase. Asked of it: through to the Nether by the tick limit; once its descent is
+     * under way (four below where it began), never back above that; and the descent begun exactly once. STAGED: the
+     * crossing kit as given, the portal handed over as its own, and an oak (five logs, its leaves) on the surface four
+     * off, wood it may cut for a spare.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalStonePicks", tickLimit = 12000)
+    public void withOnlyStonePicksASealedPortalFarBelowIsDugToWithoutClimbingBack(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        BlockPos[] origin = new BlockPos[1];
+        StringBuilder trace = new StringBuilder();
+        int[] ticks = new int[1];
+        // The lowest Y it has reached since its descent began, and the first Y above start - 4 after it was under way.
+        int[] lowest = {Integer.MAX_VALUE};
+        int[] climbedTo = {Integer.MIN_VALUE};
+        String name = "Hewer";
+        List<String> begun = new CopyOnWriteArrayList<>();
+        List<String> ends = new CopyOnWriteArrayList<>();
+        watchDescent(context, name, begun, ends);
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    scene(context, f, origin, DEPTH, false);
+                    // The crossing kit's own picks back in place of the scene's iron ones.
+                    f.player().getInventory().setStack(1, new ItemStack(Items.STONE_PICKAXE));
+                    f.player().getInventory().setStack(2, new ItemStack(Items.STONE_PICKAXE));
+                    // An oak on the surface, four east and four south of the player.
+                    var world = context.getWorld();
+                    BlockPos trunk = origin[0].add(4, 0, 4);
+                    FixtureGround.keep(context, trunk.add(-2, 0, -2), trunk.add(2, 7, 2));
+                    var leaves = Blocks.OAK_LEAVES.getDefaultState().with(net.minecraft.block.LeavesBlock.PERSISTENT, true);
+                    for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) for (int y = 3; y <= 6; y++) {
+                        if (Math.abs(x) + Math.abs(z) > (y >= 5 ? 1 : 3)) continue;
+                        world.setBlockState(trunk.add(x, y, z), leaves);
+                    }
+                    for (int y = 0; y <= 4; y++) world.setBlockState(trunk.up(y), Blocks.OAK_LOG.getDefaultState());
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On the surface"))
+                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    int start = origin[0].getY();
+                    if (player.getServerWorld().getRegistryKey() != World.NETHER && !begun.isEmpty()) {
+                        lowest[0] = Math.min(lowest[0], player.getBlockY());
+                        if (lowest[0] < start - 4 && player.getBlockY() > start - 4 && climbedTo[0] == Integer.MIN_VALUE) {
+                            climbedTo[0] = player.getBlockY() - start;
+                        }
+                    }
+                    if (ticks[0]++ % 500 == 0 && player.getServerWorld().getRegistryKey() != World.NETHER) {
+                        trace.append(ticks[0] - 1).append(": ").append(player.getBlockPos().subtract(origin[0]).toShortString()).append(' ')
+                                .append(f.runtime.panelBots(Actor.console()).getFirst().goalProgress()).append("; ");
+                    }
+                    context.assertTrue(player.getServerWorld().getRegistryKey() == World.NETHER,
+                            "With stone picks, dug down to the sealed portal " + DEPTH + " down and through, to the Nether: at "
+                                    + player.getBlockPos().subtract(origin[0]).toShortString() + " - "
+                                    + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()
+                                    + (climbedTo[0] == Integer.MIN_VALUE ? "" : "; climbed back to " + climbedTo[0] + " after reaching " + (lowest[0] - start))
+                                    + "; begun " + begun.size() + ", ends " + ends + "; trace " + trace);
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(climbedTo[0] == Integer.MIN_VALUE,
+                            "Never back above its start - 4 once its descent was under way: climbed to " + climbedTo[0] + " after reaching "
+                                    + (lowest[0] - origin[0].getY()) + "; ends " + ends);
+                    context.assertTrue(begun.size() == 1, "Its descent begun exactly once: " + begun);
+                    var record = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
+                    context.assertTrue(record == null || record.state() != ActionRecord.State.UNCERTAIN, "No uncertain action: " + record);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /** {@code name}'s descent lines (F-25c6k): its "begun" lines, and its ends and F-25c6k2 lines, as logged. */
+    private static void watchDescent(TestContext context, String name, List<String> begun, List<String> ends) {
+        var appender = new AbstractAppender("watch-" + name, null, null, true, Property.EMPTY_ARRAY) {
+            @Override public void append(LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                if (!line.startsWith(name + " ") && !line.startsWith("F-25c6k2: " + name)) return;
+                if (line.startsWith(name + " dig down to the portal: begun")) begun.add(line);
+                else if (line.startsWith(name + " dig down to the portal: from Y") || line.startsWith("F-25c6k2:")) ends.add(line);
+            }
+        };
+        var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);
+        var root = logContext.getConfiguration().getRootLogger();
+        appender.start();
+        root.addAppender(appender, null, null);
+        logContext.updateLoggers();
+        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
+    }
+
     private static void sealed(TestContext context, String name, int depth, boolean wide) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] origin = new BlockPos[1];
