@@ -119,18 +119,30 @@ class SentForARead(unittest.TestCase):
         self.assertTrue(paired.KIND_P < sides.kinds()["zombie"][2] <= paired.READ_P)
         text, passed = paired.page(sides, {})
         self.assertTrue(passed)
-        self.assertIn("Read the zombie deaths, 16 against 8", text)
+        self.assertIn("To read: the zombie deaths, 16 against 8 (corrected p", text)
 
     def test_the_same_deaths_are_not_sent(self):
         text, passed = paired.page(self.kinds(3, 3), {})
         self.assertTrue(passed)
-        self.assertNotIn("Read the", text)
+        self.assertNotIn("To read", text)
         self.assertIn("no broad harm", text)
+
+    def test_zombies_over_mains_long_run_mean_are_sent_with_as_many_on_main(self):
+        rows = [{f"s{j}": "zombie" if j < 42 else "pass" for j in range(60)} for _ in range(3)]
+        text, passed = paired.page(paired.Sides(rows, rows), {})
+        self.assertTrue(passed)
+        self.assertIn("42.0 a run, read over 41.0", text)
+
+    def test_a_scene_three_worse_alone_is_named_and_two_is_not(self):
+        text, passed = paired.page(self.kinds(3, 3), {"s1": (5, 2, 0.18), "s2": (5, 3, 0.33)})
+        self.assertTrue(passed)
+        self.assertIn("To read: s1, 5 against 2 of 10 alone", text)
+        self.assertNotIn("To read: s2", text)
 
     def test_a_stopped_branch_is_stopped_and_not_only_sent(self):
         text, passed = paired.page(self.kinds(6, 0), {})
         self.assertFalse(passed)
-        self.assertNotIn("Read the", text)
+        self.assertNotIn("To read", text)
 
 
 class AgainstItself(unittest.TestCase):
