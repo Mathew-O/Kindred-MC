@@ -4282,6 +4282,15 @@ final class PortalRunCampaign {
     /** Rotten flesh kept under the food floor (F-25c4ej). */
     private static final int FLESH_KEPT = 4;
 
+    private long fleshSaidAt = Long.MIN_VALUE / 2;
+
+    /** Rotten flesh kept that would have been surplus, said at most every 200 ticks (F-25c4ej). */
+    private void fleshKeptSaid(ServerPlayerEntity player, int held, int surplus) {
+        if (lastTick - fleshSaidAt < 200) return;
+        fleshSaidAt = lastTick;
+        KindredMod.LOGGER.info("{} keeps rotten flesh, short of food: {} of {} surplus (F-25c4ej)", player.getName().getString(), Math.max(0, surplus), held);
+    }
+
     /** Stone-like blocks kept when room is made for a craft: a furnace's eight and a stone pickaxe's three, and to spare. */
     private static final int ROOM_STONE_KEEP = 16;
 
@@ -4333,6 +4342,7 @@ final class PortalRunCampaign {
                     : JUNK.contains(stack.getItem()) && !wanted.contains(stack.getItem()) ? stack.getCount()
                     : stoneLike(stack) ? Math.min(stack.getCount(), stoneTotal - stoneKeep)
                     : stack.isOf(Items.GRAVEL) ? Math.min(stack.getCount(), gravelTotal - 8) : 0;
+            if (stack.isOf(Items.ROTTEN_FLESH) && !wanted.contains(Items.ROTTEN_FLESH) && surplus != stack.getCount()) fleshKeptSaid(player, stack.getCount(), surplus);
             long[] dropped = droppedSurplus.get(stack.getItem());
             // It came back; or it is not yet known whether it will: thrown a moment ago, it lies at its feet until its
             // pickup delay is over, and another stack of it thrown meanwhile came back too (F-25c4bi's first runs).
