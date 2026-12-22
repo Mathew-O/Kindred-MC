@@ -50,10 +50,17 @@ jobs:
           mkdir -p out
           for i in 1 2 3 4 5; do
             rm -f companion-server-adapter/build/gametest-results.xml
-            # A harness limit, not a test bound: a server that never exits (seen on another ×40, the tests all passed and the
-            # stop hung at "Saving worlds") is recorded as a hang and the next run goes on.
-            timeout 3000 bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1; code=$?
-            if [ $code -eq 124 ]; then echo "part ${{ matrix.part }} run $i: HUNG (exit 124); its results file, if any, counted" | tee -a out/summary.txt; pkill -f GradleDaemon || true; pkill -f 'java.*gametest' || true; fi
+            # A harness limit, not a test bound (F-22c158): a server that never exits after its batch is recorded as HUNG, every
+            # JVM's threads dumped (jstack -l), and the next run goes on. Its results file, if written, is counted as usual.
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 &
+            gp=$!; t=0
+            while kill -0 $gp 2>/dev/null && [ $t -lt 3000 ]; do sleep 10; t=$((t+10)); done
+            if kill -0 $gp 2>/dev/null; then
+              echo "part ${{ matrix.part }} run $i: HUNG after $t s" | tee -a out/summary.txt
+              echo "{\"__hung__\": \"run $i\"}" >> out/hung.jsonl
+              for jp in $(pgrep java); do jstack -l $jp > out/jstack-$i-$jp.txt 2>&1 || true; done
+              pkill -9 java || true; wait $gp || true
+            fi
             cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
             r=$(python3 /tmp/count.py out/run-$i.xml)
             echo "part ${{ matrix.part }} run $i: $r" | tee -a out/summary.txt
