@@ -36,8 +36,45 @@ public final class NativeDryStartGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "sealedPortalUnderPool", tickLimit = 5200)
     public void aLitPortalDeepUnderAPoolIsDugToFromTheShoreItCameFrom(TestContext context) {
-        String name = "Shorer";
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 5100);
+        run(context, "Shorer", POOL_DEEP, UNDER_POOL, false, 5100);
+    }
+
+    /**
+     * In plain terms: where the sea is deep right up to its shore, a player digs down to its portal from a few steps back from
+     * the water, since at the water's edge every step down has the sea beside it.
+     *
+     * Technical: F-25c6k4b, STAGED and scaled from e40c13's 606 Kindred (build 2fc0e752). There the portal was at 285, -51,
+     * -126, the sea 13 to 26 deep to within two blocks of the shore; its start, the nearest dry cell, was the waterline, all four
+     * sides refused, for the sea or for want of a tool, in each of three tries, and it was by there to the run's end. Here a
+     * sheer sea {@link #SEA_DEEP} deep with a spit one wide run {@link #SPIT} out into it, its tip the nearest dry cell, and the
+     * portal {@link #UNDER_SEA} below. Its goal begins inland, so it has stood back from the water, and it swims out by the spit.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "dryStartDeepSea", tickLimit = SEA_WATCH + 200)
+    public void byASeaDeepToItsShoreItDigsFromAFewStepsBack(TestContext context) {
+        run(context, "Backer", SEA_DEEP, UNDER_SEA, false, SEA_WATCH);
+    }
+
+    /**
+     * In plain terms: on its way back to the shore to dig down to its portal, a player does not go off for gravel it sees there.
+     *
+     * Technical: F-25c6k4b's other half, from the same player: seven of its 12 walks back were left for gravel for flint, and
+     * it was in the sea over the portal again after each. The first scene, whose shore the dig is begun from without this change,
+     * so that only the errand can stop it; gravel along the shore, flint wanted for the End fight. Fails if a walk back is left for it.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "dryStartGravel", tickLimit = 5200)
+    public void onItsWayBackToTheShoreItTakesUpNoErrand(TestContext context) {
+        run(context, "Errander", POOL_DEEP, UNDER_POOL, true, 5100);
+    }
+
+    /** The sea's depth, sheer from its shore; the portal's foot below its surface; the watch; the spit; and how far past the pool's edge its goal begins. */
+    private static final int SEA_DEEP = 18, UNDER_SEA = 60, SEA_WATCH = 9000, SPIT = 4, INLAND = 14;
+
+    private static void run(TestContext context, String name, int deep, int under, boolean gravel, int watch) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch);
+        java.util.List<String> left = new java.util.ArrayList<>();
+        boolean[] back = {false};
+        boolean sea = deep > POOL_DEEP;
+        int from = sea ? INLAND : 7;
         BlockPos[] origin = new BlockPos[1];
         StringBuilder trace = new StringBuilder();
         int[] ticks = new int[1];
@@ -51,16 +88,16 @@ public final class NativeDryStartGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     // o: the feet's level over the pool's middle, the portal's column.
                     BlockPos o = origin[0] = context.getAbsolutePos(new BlockPos(40, 6, 40)).up(80).toImmutable();
-                    pool(context, o);
-                    BlockPos frame = o.add(0, -UNDER_POOL - 1, -1);
+                    pool(context, o, deep, under, gravel);
+                    BlockPos frame = o.add(0, -under - 1, -1);
                     NativeSealedPortalGameTests.litFrame(context.getWorld(), frame);
-                    NativeSealedPortalGameTests.stage(context, f, o.add(POOL + 7, 0, 0), new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
+                    NativeSealedPortalGameTests.stage(context, f, o.add(POOL + from, 0, 0), new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
                     f.player().getInventory().setStack(1, new ItemStack(Items.IRON_PICKAXE));
                     f.player().getInventory().setStack(2, new ItemStack(Items.IRON_PICKAXE));
                 })
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0].add(POOL + 7, 0, 0)), "On the shore"))
-                .createAndAdd(() -> context.assertTrue(f.runtime.nativeGoto(f.source, f.id, origin[0].add(POOL + 1, 0, 0), 0.4) == 1, "Its walk to the shoreline"))
-                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0].add(POOL + 1, 0, 0))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0].add(POOL + from, 0, 0)), "On the shore"))
+                .createAndAdd(() -> context.assertTrue(sea || f.runtime.nativeGoto(f.source, f.id, origin[0].add(POOL + 1, 0, 0), 0.4) == 1, "Its walk to the shoreline"))
+                .createAndAdd(() -> context.assertTrue(sea || f.player().isOnGround() && f.player().getBlockPos().equals(origin[0].add(POOL + 1, 0, 0))
                         && f.runtime.nativeActivityStatus(Actor.console(), f.id).phase().equals("IDLE"), "At the shoreline by its own walk"))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
                 .createAndAdd(() -> {
@@ -73,18 +110,24 @@ public final class NativeDryStartGameTests implements FabricGameTest {
                     // Its nearest dry cell stood in as it first comes within the dig's own ring: 18.0 is the shoreline.
                     if (!through && dry[0] < 0 && nearest[0] <= StrongholdLeg.PORTAL_BELOW_ACROSS) {
                         dry[0] = f.runtime.campaignForTest(f.id).stoodForTest().stream().map(c -> c.subtract(origin[0]))
-                                .filter(c -> Math.max(Math.abs(c.getX()), Math.abs(c.getZ())) > POOL).mapToDouble(c -> Math.hypot(c.getX(), c.getZ())).min().orElse(99);
+                                .filter(c -> Math.max(Math.abs(c.getX()), Math.abs(c.getZ())) > POOL && (!sea || c.getZ() == 0 || c.getX() > POOL + SPIT)).mapToDouble(c -> Math.hypot(c.getX(), c.getZ())).min().orElse(99);
                         KindredMod.LOGGER.info("STAGING {}: nearest dry cell stood in {} across", name, String.format(java.util.Locale.ROOT, "%.1f", dry[0]));
                     }
+                    String goal = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    // Its walk back under way, then an errand's step in its place: left for it.
+                    if (gravel && back[0] && goal.contains("flint")) left.add(ticks[0] + ": " + goal);
+                    back[0] = goal.contains("Back to dry ground to dig down");
+                    context.assertTrue(left.isEmpty(), "Its walk back left for an errand, " + left);
                     if (ticks[0]++ % 500 == 0 && !through) {
                         trace.append(ticks[0] - 1).append(": ").append(at.toShortString()).append(' ')
                                 .append(f.runtime.panelBots(Actor.console()).getFirst().goalProgress()).append("; ");
                     }
-                    context.assertTrue(through || at.getY() <= -UNDER_POOL + 1,
-                            "Dug down to the portal's level, " + UNDER_POOL + " under the pool: at " + at.toShortString() + ", nearest its column "
+                    context.assertTrue(ticks[0] <= watch && (through || at.getY() <= -under + 1),
+                            "Dug down to the portal's level, " + under + " under the pool: at " + at.toShortString() + ", nearest its column "
                                     + String.format(java.util.Locale.ROOT, "%.1f", nearest[0]) + "; trace " + trace);
                 })
                 .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("DRYSTART {} at the portal's level in {} ticks", name, ticks[0]);
                     context.assertTrue(dry[0] == POOL + 1, "STAGING: the shoreline its nearest dry cell, not " + dry[0]);
                     f.runtime.stop();
                 })
@@ -93,13 +136,18 @@ public final class NativeDryStartGameTests implements FabricGameTest {
     }
 
     /** The pool over solid stone, round {@code o}: dry ground from {@link #POOL} + 1 out, the portal's tight chamber under its middle. */
-    private static void pool(TestContext context, BlockPos o) {
+    private static void pool(TestContext context, BlockPos o, int deep, int under, boolean gravel) {
         var world = context.getWorld();
-        int out = POOL + 9, floor = -UNDER_POOL - 1;
-        FixtureGround.keep(context, o.add(-out, floor - 2, -out), o.add(out, 4, out));
-        for (int x = -out; x <= out; x++) for (int z = -out; z <= out; z++) for (int y = floor - 2; y <= 4; y++) {
-            boolean water = Math.max(Math.abs(x), Math.abs(z)) <= POOL && y >= -POOL_DEEP;
-            world.setBlockState(o.add(x, y, z), (y >= 0 ? Blocks.AIR : water ? Blocks.WATER : Blocks.STONE).getDefaultState(),
+        boolean sea = deep > POOL_DEEP;
+        // The sea's scene is wide to the east and along the shore: the way down from there runs beside the sea till it is under it.
+        int out = POOL + (sea ? 3 : 9), east = POOL + (sea ? 21 : 9), along = sea ? POOL + 20 : out, floor = -under - 1, shore = sea ? POOL + SPIT : POOL;
+        FixtureGround.keep(context, o.add(-out, floor - 2, -along), o.add(east, 4, along));
+        for (int x = -out; x <= east; x++) for (int z = -along; z <= along; z++) for (int y = floor - 2; y <= 4; y++) {
+            boolean spit = sea && z == 0 && x > POOL;
+            boolean water = x >= -POOL && x <= shore && Math.abs(z) <= (sea ? along : POOL) && y >= -deep && !spit;
+            // Gravel on the shore's top, off its way in and out, in its sight as it swims back.
+            boolean bed = gravel && y == -1 && x > shore && x <= shore + 4 && Math.abs(z) >= 4 && Math.abs(z) <= 6;
+            world.setBlockState(o.add(x, y, z), (y >= 0 ? Blocks.AIR : water ? Blocks.WATER : bed ? Blocks.GRAVEL : Blocks.STONE).getDefaultState(),
                     net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS);
         }
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 2; z++) for (int y = floor; y <= floor + 4; y++) {
