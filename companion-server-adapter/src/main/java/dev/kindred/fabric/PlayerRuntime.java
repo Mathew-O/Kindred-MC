@@ -3237,6 +3237,20 @@ final class PlayerRuntime {
         entry.hazardSpellCancels = 0;
     }
 
+    /**
+     * In the water as the faction walk's hold reads it (F-22c152): swimming or sunk ({@link #inDeepWater}), two deep at its
+     * feet and head ({@link PortalRunCampaign#wadingTwoDeep}), touching water and not on standing ground, or water in its
+     * feet's cell with more under it or over it. The last is read from the cells, not the body's flags, which are a tick
+     * behind a body just set down (CI's first walk from the water was asked on that tick).
+     */
+    static boolean inTheWater(ServerPlayerEntity player) {
+        if (inDeepWater(player) || PortalRunCampaign.wadingTwoDeep(player) || player.isTouchingWater() && !player.isOnGround()) return true;
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        return world.getFluidState(feet).isIn(FluidTags.WATER)
+                && (world.getFluidState(feet.down()).isIn(FluidTags.WATER) || world.getFluidState(feet.up()).isIn(FluidTags.WATER));
+    }
+
     /** Swimming or sunk: not wading on a shallow bottom with the head above the surface. */
     static boolean inDeepWater(ServerPlayerEntity player) {
         if (player.isSubmergedInWater()) return true;
@@ -11379,6 +11393,24 @@ final class PlayerRuntime {
         // faction walk is asked and no way made out through its seal till daylight. On Factions seed 110 (0476ee5) Echo's
         // way made out dug the seal, its goal sealed it again, round and round, 52 times (F-35h2).
         if (entry.campaign != null && entry.campaign.dugInForTheNight(player)) return null;
+        // In the water with dry ground it stood on to get back to (F-22c152): no walk but DEFEND is asked till it is out,
+        // by its own state, not by whose task happens to run. Its goal swims back or climbs out meanwhile, as a player
+        // gets ashore before it walks on to claim land. In CI (2 of 138 runs) the STOOD case's claim walk was asked from
+        // the water at the pool's rim: once on the tick a goal step from the stand ended, before the swim back was planned,
+        // and again between its turns up for air. With no dry ground remembered (never stood dry since it was in the water)
+        // its walk is asked as before, and its way made out.
+        if (move.kind() != dev.kindred.core.factions.FactionPlay.Kind.DEFEND && inTheWater(player) && entry.campaign != null) {
+            var dry = entry.campaign.dryRemembered(player);
+            if (dry.isPresent()) {
+                if (!play.waterHeldSaid) {
+                    play.waterHeldSaid = true;
+                    KindredMod.LOGGER.info("{} faction walk held: in the water at {}, the dry ground it stood on at {} (F-22c152)",
+                            player.getName().getString(), player.getBlockPos().toShortString(), dry.get().toShortString());
+                }
+                return null;
+            }
+        }
+        play.waterHeldSaid = false;
         // Deep below the surface (M-06i2c1): a walk other than to defend its land waits till it is up, as a player in its
         // mine comes up before it sets off overland; its own goal and its climbs bring it up. Asked from a tunnel, a leg ends
         // 48 blocks on at its own height, inside the rock, where no route ends: on Factions seed 20261030 (M-06i2a's
