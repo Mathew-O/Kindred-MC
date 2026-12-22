@@ -38,8 +38,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * STAGED, copied from main-3/run-5 where it can be: Blazewall's hall, wall and portal ({@link NativeBlazeWorldCoverGameTests},
  * its crossing on its own End goal, a moment in its portal, then set in the hall's middle, food {@value #FOOD} with nothing
  * to eat, a shield in the off hand). Not hurt yet, and no blaze, so the goal's own walk for blazes begins (its target the
- * goal's own, not staged; run-5's log does not record it). Once a goal walk ("Explore …" or "Walk along …") is under way
- * and has moved it a cell: health {@value #HURT}, and a blaze {@value #BLAZE_EAST} east and {@value #BLAZE_UP} up of the
+ * goal's own, not staged; run-5's log does not record it). Once a goal walk east ("Explore … east …" or "Make a way …
+ * east …", as run-5's was) is under way with at least {@value #ROOM_AHEAD} cells of the hall still ahead of it, and has moved
+ * it a cell: health {@value #HURT}, and a blaze {@value #BLAZE_EAST} east and {@value #BLAZE_UP} up of the
  * player (the offset recorded at run-5's spell: the hall's middle to the blaze's start), persistent, its AI on, set on the
  * player with {@code setTarget}. The cover is the hall's wall, as in Blazewall.
  *
@@ -54,6 +55,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class NativeBlazeWalkStopGameTests implements FabricGameTest {
     static final int HURT = 5, FOOD = 16, BLAZE_EAST = 10, BLAZE_UP = 3;
     static final int LATE = 20, CELLS = 3, WATCH = 100, WALK_WAIT = 400, SETTLE = 10;
+    /** The hall's east end from its middle (Blazewall's), and the room a walk east must still have ahead of it. */
+    static final int EAST_ROOM = 16, ROOM_AHEAD = 8;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeWalkStop", tickLimit = 3400)
     public void walkingTheHallWhenHurtByABlazeAheadItStopsTheWalkAndWithdrawsAtOnce(TestContext context) {
@@ -120,7 +123,9 @@ public final class NativeBlazeWalkStopGameTests implements FabricGameTest {
                     if (walk[0] == null) {
                         for (String s : started) {
                             String label = s.substring(s.indexOf(' ') + 1);
-                            if (label.startsWith("Explore ") || label.startsWith("Walk along ")) {
+                            // East, toward where run-5's blaze was, with the hall's length still ahead of it.
+                            if ((label.startsWith("Explore ") || label.startsWith("Make a way ")) && label.contains(" east")
+                                    && c[0].getX() + EAST_ROOM - player.getX() >= ROOM_AHEAD) {
                                 walk[0] = label;
                                 walkFrom[0] = player.getPos();
                                 break;
@@ -129,7 +134,7 @@ public final class NativeBlazeWalkStopGameTests implements FabricGameTest {
                     }
                     if (walk[0] == null || walkFrom[0].distanceTo(player.getPos()) < 1.0) {
                         if (context.getTick() - set[0] >= WALK_WAIT) {
-                            verdict[0] = "STAGING ERROR: no goal walk under way in " + WALK_WAIT + " ticks; started " + GameTestMessages.cap(String.join("; ", started));
+                            verdict[0] = "STAGING ERROR: no goal walk east under way in " + WALK_WAIT + " ticks; started " + GameTestMessages.cap(String.join("; ", started));
                             return;
                         }
                         throw new GameTestException("Waiting for its walk: " + started);
