@@ -892,8 +892,6 @@ final class PortalRunCampaign {
         return label.startsWith("Explore ") && label.contains("animals") || label.startsWith("Walk to gravel") || label.startsWith("To where it last saw game");
     }
     private String armSaid = "";
-    /** How far its own dropped weapon may lie to be the first step toward one (F-25c6k11). */
-    private static final int DROPPED_WEAPON = 24;
 
     /** A sword or an axe of stone or better held, as {@code StrongholdRunPlanner.armed} has it (F-25c6j6). */
     static boolean holdsWeapon(ServerPlayerEntity player) {
@@ -909,7 +907,7 @@ final class PortalRunCampaign {
     /**
      * The next step toward a weapon with none held after a death (F-25c6k11): game in sight first when hungry, then the run's
      * own chain to a stone sword. A tree farther from where it woke than {@link ArmFirst} allows gives nothing, and its plan
-     * goes on. What it dropped close by comes before this ({@link #ownKitNear}).
+     * goes on. What it dropped at its death comes before this, as it did.
      */
     private Optional<Task> armStep(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
         var player = body.entity();
@@ -936,18 +934,6 @@ final class PortalRunCampaign {
         if (to != null && !armFirst.near(to.getX(), to.getZ(), look)) return Optional.empty();
         armFirst.step(tick, look);
         return armSaid(player, task.get());
-    }
-
-    /**
-     * What it dropped lies close, a weapon or a pickaxe among it, and nothing hostile has it in sight: going back for it is the
-     * quickest way to a weapon, and comes next in its plan as it did (F-25c6k11).
-     */
-    private boolean ownKitNear(ServerPlayerEntity player, long tick) {
-        if (dropSite == null || tick > dropSiteUntil || !player.getServerWorld().isChunkLoaded(dropSite)
-                || player.getBlockPos().getSquaredDistance(dropSite) > DROPPED_WEAPON * DROPPED_WEAPON) return false;
-        boolean kit = !player.getServerWorld().getEntitiesByClass(ItemEntity.class, new Box(dropSite).expand(8), drop -> drop.isAlive() && !drop.isInLava()
-                && !unreachedDrops.contains(drop.getBlockPos().asLong()) && (weapon(drop.getStack()) || drop.getStack().isIn(ItemTags.PICKAXES))).isEmpty();
-        return kit && recoverDrops(player, tick).isPresent();
     }
 
     /** The step said when it changes, at most once a second. */
@@ -3729,16 +3715,6 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": wait for daylight before going up for logs - " + steps.getLast().why();
             return Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Wait for daylight"));
         }
-        // No weapon after a death, or its weapon gone: one before every other errand (F-25c6k11), in every stage. Not before the night's shelter
-        // or the climb and hunt for food when hurt and unfed, above.
-        if (arming == ArmFirst.Verdict.FIRST && !ownKitNear(player, tick)) {
-            Optional<Task> arm = armStep(body, policy, tick);
-            if (arm.isPresent()) {
-                armStepAt = tick;
-                progress = stageLabel(stage) + ": a weapon first - " + arm.get().label();
-                return arm;
-            }
-        }
         Optional<Task> recover = recoverDrops(player, tick);
         if (recover.isPresent() && distracted(player, "pickup")) {
             heldFor(recover.get());
@@ -3752,6 +3728,17 @@ final class PortalRunCampaign {
         if (loose.isPresent()) {
             progress = stageLabel(stage) + ": " + loose.get().label();
             return loose;
+        }
+        // No weapon after a death, or its weapon gone: one before every other errand (F-25c6k11), in every stage. Not before
+        // what it dropped at its death, above as it was: its weapon and pickaxe are often in it, and it lies five minutes. Nor
+        // before the night's shelter, or the climb and hunt for food when hurt and unfed, above.
+        if (arming == ArmFirst.Verdict.FIRST) {
+            Optional<Task> arm = armStep(body, policy, tick);
+            if (arm.isPresent()) {
+                armStepAt = tick;
+                progress = stageLabel(stage) + ": a weapon first - " + arm.get().label();
+                return arm;
+            }
         }
         // Valuables in sight, never walked past (E-42): by day, as the night's dangers come first.
         if (!night) {
