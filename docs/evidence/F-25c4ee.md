@@ -94,6 +94,10 @@ GitHub runners, throwaway run 51081312121 (branch `claude/movement-1222-unarmedh
 | `NativeUnarmedHeldGameTests` | fails 10 of 10, first step "Fight spider" at 5.5 off | passes 20 of 20, first step "Take cover from spider" |
 | `NativeBackOffFlipGameTests` (guard, 11 tests) | passes 10 of 10, every test | passes 20 of 20, every test |
 
+**Re-run at `99441518`** (a hold extended while it runs is the same hold; throwaway run 51085200311): the branch ×20 passes `NativeUnarmedHeldGameTests` 20 of 20 ("Take cover from spider" each time) and the guard's 11 tests 20 of 20 each. The main side is unchanged.
+- **Why the fix:** "once per hold" had been keyed on the hold's end. A1 extends that end at each turn a mob is in reach after a back-off, and F-25c4dh12's refused back-off would too, so each extension gave the ways again.
+- **Now:** only a hold begun after the last one ran out gives its ways again (`UnarmedHoldTest`).
+
 Bars: main at least 7 of 10 failing, met (10); the branch at least 19 of 20, met (20); the guard on main at least 9 of 10, met (10), and on the branch at least 19 of 20, met (20). `UnarmedHoldTest` passes.
 
 Gate and live check: pending (one corpus gate on the PR head; the live check in e40c13).
