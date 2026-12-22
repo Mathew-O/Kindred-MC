@@ -1,0 +1,60 @@
+# Throwaway (MODES, F-25c4ee (a)): NativeUnarmedHeldGameTests and the guard NativeBackOffFlipGameTests, N runs at fixed
+# refs. Never merged.
+name: F-25c4ee unarmed-held reps
+on:
+  push:
+    branches: [claude/movement-1222-unarmedheld-reps]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [main]
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'main' && 'e04dedb6bf44b141e1d1bebfbe57a4fb237b74ee' || 'BRANCHSHA' }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          git log -1 --format='%H %s'
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeUnarmedHeldGameTests','dev.kindred.fabric.NativeBackOffFlipGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 5); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            python3 - out/run-$i.xml ${{ matrix.side }} ${{ matrix.part }} $i >> out/rows.jsonl <<'PY'
+          import json, os, sys, xml.etree.ElementTree as ET
+          xml, side, part, i = sys.argv[1:]
+          row = {'side': side, 'part': part, 'run': i, 'tests': {}}
+          if os.path.exists(xml):
+              for tc in ET.parse(xml).iter('testcase'):
+                  f = tc.find('failure') if tc.find('failure') is not None else tc.find('error')
+                  row['tests'][tc.get('name', '').lower()] = 'pass' if f is None else ('fail: ' + (f.get('message') or '')[:400])
+          print(json.dumps(row))
+          PY
+            tail -1 out/rows.jsonl | cut -c1-400 | tee -a "$GITHUB_STEP_SUMMARY"
+            gzip -f out/run-$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uh-${{ matrix.side }}-${{ matrix.part }}
+          path: out/
+          retention-days: 7
