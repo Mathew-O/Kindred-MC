@@ -73,6 +73,22 @@ public final class NativeMagmaCubeGameTests implements FabricGameTest {
         run(context, "Cubesplit", 20f, 20, Items.IRON_SWORD, 4, 2, false, true);
     }
 
+    /**
+     * Report only (F-25c6w): each blow a magma cube landed on a watched player, and whether vanilla's shield blocked it
+     * ({@code ServerLivingEntityEvents.AFTER_DAMAGE}'s own flag, not inferred). Registered once; a run watches its own player.
+     */
+    private static final java.util.Map<java.util.UUID, java.util.function.Consumer<Boolean>> BLOWS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static boolean blowsRegistered;
+
+    private static synchronized void watchBlows() {
+        if (blowsRegistered) return;
+        blowsRegistered = true;
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
+            var watch = BLOWS.get(entity.getUuid());
+            if (watch != null && source.getAttacker() instanceof MagmaCubeEntity) watch.accept(blocked);
+        });
+    }
+
     private static void arena(TestContext context) {
         FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(MID - 17, 0, MID - 8)), context.getAbsolutePos(new BlockPos(MID + 17, 9, MID + 8)));
         for (int x = MID - 17; x <= MID + 17; x++) for (int z = MID - 8; z <= MID + 8; z++) {
@@ -112,6 +128,23 @@ public final class NativeMagmaCubeGameTests implements FabricGameTest {
         StringBuilder how = new StringBuilder();
         Vec3d[] prevVel = {Vec3d.ZERO};
         int[] blocking = new int[40];
+        // Report only: per fight (a run of "Fight magma_cube" steps), the shield's ticks up, the cube's blows landed and
+        // blocked, the swings and the ticks between them; and over the run, swings per cube killed.
+        StringBuilder perFight = new StringBuilder();
+        int[] fight = {0, 0, 0, 0, 0, -1, 0}; // ticks, shield up, blows taken, blows blocked, swings, last swing, gap sum
+        boolean[] inFight = {false}, swung = {false};
+        int[] swingsAll = {0};
+        watchBlows();
+        java.util.function.Consumer<Boolean> onBlow = blocked -> {
+            if (!inFight[0]) return;
+            if (blocked) fight[3]++; else fight[2]++;
+        };
+        Runnable closeFight = () -> {
+            if (fight[0] > 0) perFight.append(String.format(Locale.ROOT, " [%d ticks, shield up %d, blows %d taken %d blocked, swings %d, mean gap %.1f]",
+                    fight[0], fight[1], fight[2], fight[3], fight[4], fight[4] > 1 ? (double) fight[6] / (fight[4] - 1) : -1.0));
+            java.util.Arrays.fill(fight, 0);
+            fight[5] = -1;
+        };
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> {
@@ -177,6 +210,26 @@ public final class NativeMagmaCubeGameTests implements FabricGameTest {
                         topBack[0] = Math.max(topBack[0], Math.hypot(player.getX() - lastPos[0].x, player.getZ() - lastPos[0].z) * 20);
                     lastPos[0] = player.getPos();
                     blocking[now % blocking.length] = player.isBlocking() ? 1 : 0;
+                    BLOWS.putIfAbsent(player.getUuid(), onBlow);
+                    boolean fighting = progress.contains("Fight magma_cube");
+                    if (fighting != inFight[0]) {
+                        if (!fighting) closeFight.run();
+                        inFight[0] = fighting;
+                    }
+                    boolean swinging = player.handSwinging && player.handSwingTicks == 0;
+                    if (swinging && !swung[0]) {
+                        swingsAll[0]++;
+                        if (fighting) {
+                            fight[4]++;
+                            if (fight[5] >= 0) fight[6] += now - fight[5];
+                            fight[5] = now;
+                        }
+                    }
+                    swung[0] = swinging;
+                    if (fighting) {
+                        fight[0]++;
+                        if (player.isBlocking()) fight[1]++;
+                    }
                     boolean entering = player.isInLava() && firstLava[0] < 0 || !player.isAlive() && !died[0];
                     if (entering && how.length() == 0) {
                         var cube = cubes.stream().filter(c -> c.isAlive()).min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
@@ -200,10 +253,17 @@ public final class NativeMagmaCubeGameTests implements FabricGameTest {
                     context.assertTrue(now >= WATCH || died[0], "Watched " + WATCH + " ticks: " + now);
                 })
                 .createAndAdd(() -> {
+                    if (inFight[0]) {
+                        closeFight.run();
+                        inFight[0] = false;
+                    }
+                    BLOWS.remove(f.player().getUuid());
                     String report = String.format(Locale.ROOT, "died %s, %d ticks in lava (first at %d), fights begun %d (%d on a cube more than %.1f off; nearest at each:%s), "
                                     + "cubes killed %d, least health %.1f, top speed backing off %.2f b/s, a cube's top %.2f b/s; its steps:%s",
                             died[0], inLava[0], firstLava[0], fights[0], chases[0], CHASE, fightsAt, killed[0], least[0], topBack[0], topCube[0], steps)
-                            + (how.length() == 0 ? "" : "; how: " + how);
+                            + (how.length() == 0 ? "" : "; how: " + how)
+                            + String.format(Locale.ROOT, "; per fight:%s; swings %d, cubes killed %d, swings per kill %s", perFight, swingsAll[0], killed[0],
+                                    killed[0] > 0 ? String.format(Locale.ROOT, "%.1f", (double) swingsAll[0] / killed[0]) : "-");
                     if (!logged[0]) {
                         logged[0] = true;
                         KindredMod.LOGGER.info("Magma cube ({}): {}", name, report);
