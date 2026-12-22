@@ -372,7 +372,8 @@
       "dev.kindred.fabric.NativeFightForDropProgressGameTests",
       "dev.kindred.fabric.NativeTripKitGameTests",
       "dev.kindred.fabric.NativeDistractionGameTests",
-      "dev.kindred.fabric.NativeDragonSightGameTests"
+      "dev.kindred.fabric.NativeDragonSightGameTests",
+      "dev.kindred.fabric.NativeWeaponGiveUpGameTests"
     ]
   },
   "depends": {
