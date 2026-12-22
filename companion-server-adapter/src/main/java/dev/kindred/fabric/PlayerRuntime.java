@@ -10842,6 +10842,9 @@ final class PlayerRuntime {
                     || other.snapshot().stopLatched() || matches.active(mate.getUuid()).isPresent()) continue;
             team.add(other);
         }
+        // A teammate it can see with too little food: it leaves that one the herd (F-25c4ej).
+        entry.campaign.mateShort(team.stream().skip(1).map(member -> member.nativeBody.entity())
+                .anyMatch(mate -> PortalRunCampaign.foodPoints(mate) < dev.kindred.core.survival.FoodStock.LOW && player.canSee(mate)));
         if (team.size() < 2 || matches.active(player.getUuid()).isPresent()) {
             entry.campaign.team(dev.kindred.core.survival.PortalRunPlanner.Team.ALONE);
             entry.runPart = null;
