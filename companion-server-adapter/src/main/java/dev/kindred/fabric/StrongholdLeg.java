@@ -1132,29 +1132,34 @@ final class StrongholdLeg {
                     int needed = tripBlocksNeeded();
                     java.util.function.Predicate<net.minecraft.item.Item> first = item -> !TRIP_BLOCKS.contains(item);
                     java.util.function.Predicate<net.minecraft.item.Item> never = item -> !climbOut.mayFillWith(TRIP_BLOCKS.contains(item), held, needed);
-                    BlockPos fill = trenchFill(player, feet, portal);
+                    BlockPos fill = trenchFill(player, feet, portal, campaign.breakInFlight());
+                    String refusal;
                     if (fill != null) {
                         Optional<PortalRunCampaign.Task> placed = campaign.fillForClimb(body, fill, CLIMB_TO_PORTAL + ": fill " + fill.toShortString(), first, never);
                         if (placed.isPresent()) {
+                            climbOut.given();
                             String from = "";
                             if ("native_place".equals(placed.get().skill())) {
                                 var item = player.getInventory().getStack(Integer.parseInt(placed.get().args().getOrDefault("slot", "-1"))).getItem();
                                 boolean dip = dev.kindred.core.survival.ClimbOut.dipsIntoReserve(TRIP_BLOCKS.contains(item), held, needed);
-                                climbOut.filled(dip);
-                                if (dip) from = ", from the trip's reserve (" + (held - 1) + " left)";
+                                fillDips.put(fill.asLong(), dip);
+                                if (dip) from = ", from the trip's reserve (" + (held - 1) + " left once placed)";
                             }
-                            KindredMod.LOGGER.info("F-25c6j7: {} fills {} to climb out, try {}{}: {}", player.getName().getString(), fill.toShortString(),
-                                    climbOut.tries(), from, why);
+                            KindredMod.LOGGER.info("F-25c6j7: {} fills {} to climb out, given {}{}: {}", player.getName().getString(), fill.toShortString(),
+                                    climbOut.refusedCount() + climbOut.tries() + 1, from, why);
                             return placed;
                         }
-                        why = why + "; no fill at " + fill.toShortString() + " (" + held + " trip blocks of " + needed + ", "
-                                + climbOut.fromReserve() + " from the reserve; no other block, or its edit guard or reach)";
+                        refusal = "no fill at " + fill.toShortString() + " (" + held + " trip blocks of " + needed + ", "
+                                + climbOut.fromReserve() + " from the reserve; no block it may spend, or its guard, reach or support)";
                     } else {
-                        why = why + "; no open side to fill outside the portal's surround, cells and walk in";
+                        refusal = "no cell beside it takes a fill (open, outside the portal's surround, cells and walk in, on a solid support not being dug)";
                     }
+                    climbOut.refused(refusal);
+                    why = why + "; " + refusal;
+                    KindredMod.LOGGER.info("F-25c6j7: {} fill refused before it was given, refusal {}: {}", player.getName().getString(), climbOut.refusedCount(), refusal);
                 }
-                case GIVE_UP -> KindredMod.LOGGER.info("F-25c6j7: {} cannot climb out to its portal from {}: {}; {} fills tried, the walk and the leg's clock from here",
-                        player.getName().getString(), feet.toShortString(), why, dev.kindred.core.survival.ClimbOut.MAX_TRIES);
+                case GIVE_UP -> KindredMod.LOGGER.info("F-25c6j7: {} cannot climb out to its portal from {}: {}; {} fills placed, {} refused {}, the walk and the leg's clock from here",
+                        player.getName().getString(), feet.toShortString(), why, climbOut.tries(), climbOut.refusedCount(), climbOut.refusals());
                 case NOTHING -> { }
             }
             climbHandedOver(player, feet, portal, why);
@@ -1166,6 +1171,28 @@ final class StrongholdLeg {
                     String.format(java.util.Locale.ROOT, "%.1f", across));
         }
         return step;
+    }
+
+    /** Whether each fill handed out, by its cell, takes its block from the trip's reserve (F-25c6j7), for its outcome. */
+    private final Map<Long, Boolean> fillDips = new java.util.HashMap<>();
+
+    /**
+     * A fill's outcome (F-25c6j7), counted on what happened, not on its being handed out: placed, a try and, from the trip's
+     * reserve, a dip; refused where it was to go, a refusal and why, no try, no dip.
+     */
+    void fillOutcome(PortalRunCampaign.Task task, boolean completed, String why) {
+        if (!"native_place".equals(task.skill()) || !task.label().startsWith(CLIMB_TO_PORTAL + ": fill ")) return;
+        var at = PortalRunCampaign.position(task.args());
+        boolean dip = at != null && Boolean.TRUE.equals(fillDips.remove(at.asLong()));
+        if (completed) {
+            climbOut.placed(dip);
+            KindredMod.LOGGER.info("F-25c6j7: fill at {} placed, try {}{}", at == null ? "?" : at.toShortString(), climbOut.tries(),
+                    dip ? ", from the trip's reserve (" + climbOut.fromReserve() + " of " + dev.kindred.core.survival.ClimbOut.MAX_TRIES + " a portal)" : "");
+        } else {
+            String reason = "refused where it was to go: " + (why == null || why.isBlank() ? "no reason given" : why);
+            climbOut.refused(reason);
+            KindredMod.LOGGER.info("F-25c6j7: fill at {} {}, refusal {}", at == null ? "?" : at.toShortString(), reason, climbOut.refusedCount());
+        }
     }
 
     /** Its fills out of a pit toward its portal, counted for the same feet and portal (F-25c6j7). */
@@ -1185,7 +1212,7 @@ final class StrongholdLeg {
      * portal's protected surround, not one of its cells, not on the walk in (the stand beside each of its foot cells); null
      * for none.
      */
-    private static BlockPos trenchFill(ServerPlayerEntity player, BlockPos feet, BlockPos portal) {
+    private static BlockPos trenchFill(ServerPlayerEntity player, BlockPos feet, BlockPos portal, BlockPos breaking) {
         var world = player.getServerWorld();
         var box = PortalRunCampaign.portalSurround(world, portal);
         var surround = new dev.kindred.core.survival.ClimbOut.Box(box.getMinX(), box.getMinY(), box.getMinZ(), box.getMaxX(), box.getMaxY(), box.getMaxZ());
@@ -1196,12 +1223,20 @@ final class StrongholdLeg {
             if (world.getBlockState(near.down()).isOf(Blocks.NETHER_PORTAL)) continue;
             for (Direction side : Direction.Type.HORIZONTAL) approach.add(near.offset(side).asLong());
         }
+        var sides = new ArrayList<BlockPos>();
+        var candidates = new ArrayList<dev.kindred.core.survival.ClimbOut.Candidate>();
         for (Direction side : Direction.Type.HORIZONTAL) {
-            BlockPos next = feet.offset(side);
-            if (!PortalRunCampaign.passable(world, next) || !PortalRunCampaign.passable(world, next.up())) continue;
-            if (dev.kindred.core.survival.ClimbOut.mayFill(next.getX(), next.getY(), next.getZ(), surround, cells, approach)) return next.toImmutable();
+            BlockPos next = feet.offset(side).toImmutable();
+            BlockPos under = next.down();
+            sides.add(next);
+            candidates.add(new dev.kindred.core.survival.ClimbOut.Candidate(
+                    PortalRunCampaign.passable(world, next) && PortalRunCampaign.passable(world, next.up()),
+                    dev.kindred.core.survival.ClimbOut.mayFill(next.getX(), next.getY(), next.getZ(), surround, cells, approach),
+                    !world.getBlockState(under).getCollisionShape(world, under).isEmpty(),
+                    under.equals(breaking)));
         }
-        return null;
+        int chosen = dev.kindred.core.survival.ClimbOut.choose(candidates);
+        return chosen < 0 ? null : sides.get(chosen);
     }
 
     /** The blocks the Nether trip asks for ({@code MinecraftGuide}'s requirement), the trip's reserve. */

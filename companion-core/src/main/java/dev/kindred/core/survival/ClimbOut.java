@@ -12,31 +12,36 @@ package dev.kindred.core.survival;
  * trip's reserve itself: at most {@link #MAX_TRIES} blocks for one portal.
  */
 public final class ClimbOut {
-    /** Fills asked for the same feet and portal before it gives up; and the most it takes from the trip's reserve, a portal. */
+    /** Fills placed, and fills refused, for the same feet and portal before it gives up; the most taken from the reserve a portal. */
     public static final int MAX_TRIES = 3;
+    /** Fills handed out for the same feet and portal, placed, refused or never begun, before it gives up. */
+    public static final int MAX_GIVEN = 2 * MAX_TRIES;
 
     private long feet = Long.MIN_VALUE, portal = Long.MIN_VALUE;
-    private int tries;
+    private int placed, refused, given;
     private boolean saidGiveUp;
     /** Blocks taken from the trip's reserve for the current portal. */
     private int fromReserve;
+    private final java.util.List<String> refusals = new java.util.ArrayList<>();
 
     /** What to do for {@code feet} and {@code portal} (packed positions): a fill, the one give-up line, or nothing. */
     public enum Turn { WAY_OUT, GIVE_UP, NOTHING }
 
-    /** The turn for these feet and this portal; new feet or a new portal start the count again (a new portal, the reserve's). */
+    /**
+     * The turn for these feet and this portal; new feet or a new portal start the count again (a new portal, the reserve's).
+     * A fill while fewer than {@link #MAX_TRIES} were placed, fewer than {@link #MAX_TRIES} refused, and fewer than
+     * {@link #MAX_GIVEN} handed out here; then the one give-up, then nothing: never a loop.
+     */
     public Turn next(long feet, long portal) {
         if (portal != this.portal) fromReserve = 0;
         if (feet != this.feet || portal != this.portal) {
             this.feet = feet;
             this.portal = portal;
-            tries = 0;
+            placed = refused = given = 0;
+            refusals.clear();
             saidGiveUp = false;
         }
-        if (tries < MAX_TRIES) {
-            tries++;
-            return Turn.WAY_OUT;
-        }
+        if (placed < MAX_TRIES && refused < MAX_TRIES && given < MAX_GIVEN) return Turn.WAY_OUT;
         if (!saidGiveUp) {
             saidGiveUp = true;
             return Turn.GIVE_UP;
@@ -44,8 +49,29 @@ public final class ClimbOut {
         return Turn.NOTHING;
     }
 
-    /** Fills asked so far for the current feet and portal. */
-    public int tries() { return tries; }
+    /** A fill handed out (its outcome to come). */
+    public void given() { given++; }
+
+    /** A fill placed; {@code fromTheReserve} when its block came out of the trip's reserve: a try, and then a dip. */
+    public void placed(boolean fromTheReserve) {
+        placed++;
+        if (fromTheReserve) fromReserve++;
+    }
+
+    /** A fill refused, before it was handed out or where it was to go, and why: no try, no dip, but its own count. */
+    public void refused(String why) {
+        refused++;
+        refusals.add(why);
+    }
+
+    /** Fills placed here so far (the tries). */
+    public int tries() { return placed; }
+
+    /** Fills refused here so far. */
+    public int refusedCount() { return refused; }
+
+    /** Why each fill here was refused, in order. */
+    public java.util.List<String> refusals() { return java.util.List.copyOf(refusals); }
 
     /** Blocks taken from the trip's reserve for the current portal. */
     public int fromReserve() { return fromReserve; }
@@ -64,9 +90,20 @@ public final class ClimbOut {
         return tripBlock && tripBlocksHeld <= tripBlocksNeeded;
     }
 
-    /** A fill was placed; {@code fromTheReserve} when its block came out of the trip's reserve. */
-    public void filled(boolean fromTheReserve) {
-        if (fromTheReserve) fromReserve++;
+    /**
+     * A cell beside its feet that might take the fill: open at its height and over it, allowed by {@link #mayFill}, its
+     * support (the block under it, what the fill is placed against) solid now, and that support the target of a break in
+     * flight or not.
+     */
+    public record Candidate(boolean open, boolean allowed, boolean supportSolid, boolean supportBreaking) {
+        /** Whether the fill may go here: open, allowed, on a support that is solid and not being dug out. */
+        public boolean takes() { return open && allowed && supportSolid && !supportBreaking; }
+    }
+
+    /** The first candidate that takes the fill, or -1 for none. */
+    public static int choose(java.util.List<Candidate> candidates) {
+        for (int i = 0; i < candidates.size(); i++) if (candidates.get(i).takes()) return i;
+        return -1;
     }
 
     /** A box of cells, inclusive on every side. */

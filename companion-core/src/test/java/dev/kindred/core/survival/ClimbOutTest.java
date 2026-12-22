@@ -2,38 +2,65 @@ package dev.kindred.core.survival;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** F-25c6j7: the step fill out of a pit toward the portal, bounded, its block and its cell. */
+/** F-25c6j7: the step fill out of a pit toward the portal, counted on its outcome and bounded, its block and its cell. */
 class ClimbOutTest {
     private static final long PORTAL = ClimbOut.pack(10, 64, 10);
+    private static final long FEET = ClimbOut.pack(10, 61, 14);
 
     @Test
-    void threeFillsForTheSameFeetThenOneGiveUpThenNothing() {
+    void threePlacedFillsAtTheSameFeetThenOneGiveUpThenNothing() {
         var out = new ClimbOut();
-        long feet = ClimbOut.pack(10, 61, 14);
         for (int i = 1; i <= ClimbOut.MAX_TRIES; i++) {
-            assertEquals(ClimbOut.Turn.WAY_OUT, out.next(feet, PORTAL));
+            assertEquals(ClimbOut.Turn.WAY_OUT, out.next(FEET, PORTAL));
+            out.given();
+            out.placed(false);
             assertEquals(i, out.tries());
         }
-        assertEquals(ClimbOut.Turn.GIVE_UP, out.next(feet, PORTAL));
-        assertEquals(ClimbOut.Turn.NOTHING, out.next(feet, PORTAL));
-        assertEquals(ClimbOut.Turn.NOTHING, out.next(feet, PORTAL));
+        assertEquals(ClimbOut.Turn.GIVE_UP, out.next(FEET, PORTAL));
+        assertEquals(ClimbOut.Turn.NOTHING, out.next(FEET, PORTAL));
+    }
+
+    @Test
+    void threeRefusedFillsAtTheSameFeetGiveUpWithTheirReasonsAndSpendNoReserve() {
+        var out = new ClimbOut();
+        for (int i = 1; i <= ClimbOut.MAX_TRIES; i++) {
+            assertEquals(ClimbOut.Turn.WAY_OUT, out.next(FEET, PORTAL));
+            out.given();
+            out.refused("refused " + i);
+        }
+        assertEquals(0, out.tries(), "a refusal is not a try");
+        assertEquals(0, out.fromReserve(), "nor a dip");
+        assertEquals(ClimbOut.MAX_TRIES, out.refusedCount());
+        assertEquals(List.of("refused 1", "refused 2", "refused 3"), out.refusals());
+        assertEquals(ClimbOut.Turn.GIVE_UP, out.next(FEET, PORTAL));
+        assertEquals(ClimbOut.Turn.NOTHING, out.next(FEET, PORTAL));
+    }
+
+    @Test
+    void fillsHandedOutAndNeverBegunAreBoundedToo() {
+        var out = new ClimbOut();
+        for (int i = 0; i < ClimbOut.MAX_GIVEN; i++) {
+            assertEquals(ClimbOut.Turn.WAY_OUT, out.next(FEET, PORTAL));
+            out.given();
+        }
+        assertEquals(ClimbOut.Turn.GIVE_UP, out.next(FEET, PORTAL), "no outcome ever came: still bounded");
     }
 
     @Test
     void newFeetOrANewPortalCountAgain() {
         var out = new ClimbOut();
-        long feet = ClimbOut.pack(10, 61, 14);
-        for (int i = 0; i < 4; i++) out.next(feet, PORTAL);
+        for (int i = 0; i < 3; i++) { out.next(FEET, PORTAL); out.given(); out.refused("x"); }
+        assertEquals(ClimbOut.Turn.GIVE_UP, out.next(FEET, PORTAL));
         assertEquals(ClimbOut.Turn.WAY_OUT, out.next(ClimbOut.pack(10, 62, 14), PORTAL), "a step up: new feet");
-        assertEquals(1, out.tries());
-        for (int i = 0; i < 4; i++) out.next(feet, PORTAL);
-        assertEquals(ClimbOut.Turn.WAY_OUT, out.next(feet, ClimbOut.pack(40, 64, 10)), "a new portal");
+        assertEquals(0, out.refusedCount());
+        assertEquals(ClimbOut.Turn.WAY_OUT, out.next(FEET, ClimbOut.pack(40, 64, 10)), "a new portal");
     }
 
     @Test
@@ -46,26 +73,41 @@ class ClimbOutTest {
     }
 
     @Test
-    void belowTheReserveAtMostThreeBlocksAPortal() {
+    void belowTheReserveAtMostThreePlacedBlocksAPortal() {
         // Bladeless held 4 cobblestone of the trip's 48: every fill dips into the reserve, and the fill still acts.
         var out = new ClimbOut();
-        out.next(ClimbOut.pack(10, 61, 14), PORTAL);
+        out.next(FEET, PORTAL);
         for (int i = 0; i < ClimbOut.MAX_TRIES; i++) {
             assertTrue(ClimbOut.dipsIntoReserve(true, 4 - i, 48));
             assertTrue(out.mayFillWith(true, 4 - i, 48), "fill " + (i + 1) + " from the reserve");
-            out.filled(true);
+            out.placed(true);
             assertEquals(i + 1, out.fromReserve());
         }
         assertFalse(out.mayFillWith(true, 1, 48), "a fourth from the reserve: no");
         assertTrue(out.mayFillWith(false, 1, 48), "a block not the trip's: still");
-        // New feet for the same portal keep the reserve's count; a new portal starts it again.
         out.next(ClimbOut.pack(10, 62, 14), PORTAL);
-        assertFalse(out.mayFillWith(true, 1, 48));
+        assertFalse(out.mayFillWith(true, 1, 48), "new feet, the same portal: the reserve's count kept");
         out.next(ClimbOut.pack(10, 62, 14), ClimbOut.pack(40, 64, 10));
-        assertTrue(out.mayFillWith(true, 1, 48));
-        // A fill from above the reserve is not counted against it.
-        out.filled(false);
-        assertEquals(0, out.fromReserve());
+        assertTrue(out.mayFillWith(true, 1, 48), "a new portal");
+        out.placed(false);
+        assertEquals(0, out.fromReserve(), "a fill from above the reserve is not counted against it");
+    }
+
+    @Test
+    void aFillOverTheBreakInFlightIsRefusedAndTheNextCellChosen() {
+        var overTheBreak = new ClimbOut.Candidate(true, true, true, true);
+        var next = new ClimbOut.Candidate(true, true, true, false);
+        assertFalse(overTheBreak.takes());
+        assertEquals(1, ClimbOut.choose(List.of(overTheBreak, next)));
+    }
+
+    @Test
+    void aFillNeedsASolidSupportAnOpenCellAndAnAllowedOne() {
+        assertFalse(new ClimbOut.Candidate(true, true, false, false).takes(), "nothing under it");
+        assertFalse(new ClimbOut.Candidate(false, true, true, false).takes(), "not open");
+        assertFalse(new ClimbOut.Candidate(true, false, true, false).takes(), "not allowed");
+        assertTrue(new ClimbOut.Candidate(true, true, true, false).takes());
+        assertEquals(-1, ClimbOut.choose(List.of(new ClimbOut.Candidate(true, true, false, false))));
     }
 
     @Test
