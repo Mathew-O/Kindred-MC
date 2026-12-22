@@ -364,6 +364,24 @@
    2,
    1
   ],
+  "nativebridgehaltgametests.interruptedatthetipofitsbridgeforafightitstaysonit": [
+   1,
+   15,
+   2,
+   1
+  ],
+  "nativebridgehaltgametests.stoppedcrouchedatthetipofitsbridgeitstaysonit": [
+   1,
+   15,
+   2,
+   1
+  ],
+  "nativebridgehaltgametests.stoppeduprightawayfromtheedgeitstandsupasbefore": [
+   1,
+   15,
+   2,
+   1
+  ],
   "nativebucketgametests.treadingwaterbesideasourceitfillsitsbucketthereratherthanbesentashore": [
    0,
    3,
