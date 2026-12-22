@@ -13522,7 +13522,9 @@ final class PortalRunCampaign {
      * tunnelled and walked caves, its home, and its stranding, exploring and stuck counts. Only its own fields are copied,
      * never the world: a replay knows no more than the player did. Positions are relative to the box, times are ticks
      * left; what lies outside the box is left out (the replay's world has nothing there), at most {@link #MEMORY_CAP} of
-     * each kind. Taken only when a replay is written.
+     * each kind. The stronghold leg's places go with it, in the box or out (F-27a13, {@link StrongholdLeg#memoryIn}); its own
+     * portal site only when its whole frame and stand are in the box, since the goal works on those blocks. Taken only when a
+     * replay is written.
      */
     com.google.gson.JsonObject memoryIn(BlockPos origin, int width, int height, long tick) {
         var memory = new com.google.gson.JsonObject();
@@ -13604,6 +13606,22 @@ final class PortalRunCampaign {
         memory.addProperty("stuckSpells", stuckSpells);
         memory.addProperty("legLatchedTicks", legLatchedTicks);
         memory.addProperty("stuckLevel", stuckLevel);
+        var leg = stronghold.memoryIn(origin);
+        if (leg != null) memory.add("leg", leg);
+        if (portalSite != null) {
+            int[] first = inBox(portalSite.at(0, 0), origin, width, height), last = inBox(portalSite.at(3, 4), origin, width, height);
+            int[] stand = inBox(portalSite.stand(), origin, width, height);
+            if (first == null || last == null || stand == null) left[0]++;
+            else {
+                var site = new com.google.gson.JsonObject();
+                site.add("origin", array(first));
+                site.addProperty("along", portalSite.along().asString());
+                site.addProperty("toward", portalSite.toward().asString());
+                site.add("stand", array(stand));
+                site.addProperty("adopted", portalAdopted);
+                memory.add("portalSite", site);
+            }
+        }
         memory.addProperty("leftOut", left[0]);
         return memory;
     }
@@ -13660,7 +13678,7 @@ final class PortalRunCampaign {
         }
         var known = Set.of("version", "blocked", "failures", "approaches", "unreachable", "coverHeld", "treesGivenUp", "dug",
                 "tunnelled", "visitedCaves", "setAside", "known", "home", "strandedAt", "strandedWalks", "strandedAgo",
-                "exploreHeading", "exploreStalls", "exploreFailures", "stuckSpells", "stuckLevel", "leftOut", "legLatchedTicks");
+                "exploreHeading", "exploreStalls", "exploreFailures", "stuckSpells", "stuckLevel", "leftOut", "legLatchedTicks", "leg", "portalSite");
         for (String key : memory.keySet()) if (!known.contains(key)) dropped.add(key + ": not known");
         java.util.function.Function<com.google.gson.JsonElement, BlockPos> at = element -> {
             try {
@@ -13746,6 +13764,18 @@ final class PortalRunCampaign {
                     if (pos == null) dropped.add("known " + kind + ": " + element);
                     else knowledge.remember(kind, pos);
                 }
+            }
+        }
+        if (memory.has("leg")) stronghold.restoreMemory(memory.getAsJsonObject("leg"), origin, dropped);
+        if (memory.has("portalSite")) {
+            var site = memory.getAsJsonObject("portalSite");
+            BlockPos first = at.apply(site.get("origin")), stand = at.apply(site.get("stand"));
+            Direction along = site.has("along") ? Direction.byName(site.get("along").getAsString()) : null;
+            Direction toward = site.has("toward") ? Direction.byName(site.get("toward").getAsString()) : null;
+            if (first == null || stand == null || along == null || toward == null) dropped.add("portalSite: " + site);
+            else {
+                portalSite = new PortalSite(first, along, toward, stand);
+                portalAdopted = site.has("adopted") && site.get("adopted").getAsBoolean();
             }
         }
         if (memory.has("home")) {

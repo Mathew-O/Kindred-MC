@@ -340,6 +340,92 @@ final class StrongholdLeg {
         }
     }
 
+    // ------------------------------------------------------------------ what a replay keeps (F-27a13)
+
+    /**
+     * What the leg knows, for a replay whose box stands at {@code origin}: its own places, its eye flights and where it reckons
+     * the stronghold, nothing read from the world. Without them a player recorded in "End: Prepare" was replayed as if its
+     * portal had never been lit. A place in the scene's own dimension is kept from the box's corner, in or out of the box: it is
+     * remembered, not walked on. One in another dimension is kept as it is; the box moves only in its own. Null when it knows nothing.
+     */
+    com.google.gson.JsonObject memoryIn(BlockPos origin) {
+        if (overworldPortal == null && netherPortal == null && fortress == null && endPortal == null && flights.isEmpty() && estimate == null) return null;
+        var memory = new com.google.gson.JsonObject();
+        memory.addProperty("dimension", dimension);
+        keep(memory, "overworldPortal", overworldPortal, OVERWORLD, origin);
+        keep(memory, "netherPortal", netherPortal, NETHER, origin);
+        keep(memory, "fortress", fortress, NETHER, origin);
+        keep(memory, "endPortal", endPortal, OVERWORLD, origin);
+        int x = dimension.equals(OVERWORLD) ? origin.getX() : 0, z = dimension.equals(OVERWORLD) ? origin.getZ() : 0;
+        if (!flights.isEmpty()) {
+            var list = new com.google.gson.JsonArray();
+            for (var f : flights) list.add(numbers(f.x() - x, f.z() - z, f.dx(), f.dz()));
+            memory.add("flights", list);
+        }
+        if (estimate != null) {
+            memory.add("stronghold", numbers(estimate[0] - x, estimate[1] - z));
+            memory.addProperty("pinned", pinned);
+        }
+        if (endFight.dragonKilled()) memory.addProperty("dragonKilled", true);
+        return memory;
+    }
+
+    /** Puts back what {@link #memoryIn} kept, the box now at {@code origin}; what does not read is dropped and noted. */
+    void restoreMemory(com.google.gson.JsonObject memory, BlockPos origin, List<String> dropped) {
+        for (String key : memory.keySet()) if (!REPLAY_KEYS.contains(key)) dropped.add("leg " + key + ": not known");
+        // The dimension with them: a leg that thinks it has just arrived takes where it stands for its portal home (observe).
+        dimension = memory.has("dimension") ? memory.get("dimension").getAsString() : "";
+        overworldPortal = kept(memory, "overworldPortal", OVERWORLD, origin, dropped);
+        netherPortal = kept(memory, "netherPortal", NETHER, origin, dropped);
+        fortress = kept(memory, "fortress", NETHER, origin, dropped);
+        endPortal = kept(memory, "endPortal", OVERWORLD, origin, dropped);
+        int x = dimension.equals(OVERWORLD) ? origin.getX() : 0, z = dimension.equals(OVERWORLD) ? origin.getZ() : 0;
+        try {
+            if (memory.has("flights")) for (var one : memory.getAsJsonArray("flights")) {
+                var f = one.getAsJsonArray();
+                flights.add(new EyeFlights.Flight(f.get(0).getAsDouble() + x, f.get(1).getAsDouble() + z, f.get(2).getAsDouble(), f.get(3).getAsDouble()));
+            }
+            if (memory.has("stronghold")) {
+                var at = memory.getAsJsonArray("stronghold");
+                estimate = new double[] {at.get(0).getAsDouble() + x, at.get(1).getAsDouble() + z};
+                pinned = memory.has("pinned") && memory.get("pinned").getAsBoolean();
+            }
+        } catch (RuntimeException malformed) {
+            dropped.add("leg flights or stronghold: " + malformed.getMessage());
+        }
+        if (memory.has("dragonKilled")) endFight.dragonKilled(memory.get("dragonKilled").getAsBoolean());
+        KindredMod.LOGGER.info("Replay: its leg's memory put back: portals {} / {}, fortress {}, end portal {}, {} eye flights (F-27a13)",
+                overworldPortal, netherPortal, fortress, endPortal, flights.size());
+    }
+
+    private static final String OVERWORLD = "minecraft:overworld", NETHER = "minecraft:the_nether";
+    private static final java.util.Set<String> REPLAY_KEYS = java.util.Set.of("dimension", "overworldPortal", "netherPortal", "fortress",
+            "endPortal", "flights", "stronghold", "pinned", "dragonKilled");
+
+    private void keep(com.google.gson.JsonObject memory, String key, BlockPos pos, String in, BlockPos origin) {
+        if (pos == null) return;
+        BlockPos at = in.equals(dimension) ? pos.subtract(origin) : pos;
+        memory.add(key, numbers(at.getX(), at.getY(), at.getZ()));
+    }
+
+    private BlockPos kept(com.google.gson.JsonObject memory, String key, String in, BlockPos origin, List<String> dropped) {
+        if (!memory.has(key)) return null;
+        try {
+            var at = memory.getAsJsonArray(key);
+            BlockPos pos = new BlockPos(at.get(0).getAsInt(), at.get(1).getAsInt(), at.get(2).getAsInt());
+            return in.equals(dimension) ? pos.add(origin) : pos;
+        } catch (RuntimeException malformed) {
+            dropped.add("leg " + key + ": " + memory.get(key));
+            return null;
+        }
+    }
+
+    private static com.google.gson.JsonArray numbers(Number... all) {
+        var list = new com.google.gson.JsonArray();
+        for (Number one : all) list.add(one);
+        return list;
+    }
+
     private static PlayerMemoryStore.Place place(String dimension, BlockPos pos) {
         return pos == null ? null : new PlayerMemoryStore.Place(dimension, pos.getX(), pos.getY(), pos.getZ());
     }
