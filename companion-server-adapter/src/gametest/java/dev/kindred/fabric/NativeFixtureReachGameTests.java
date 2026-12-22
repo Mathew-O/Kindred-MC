@@ -37,7 +37,8 @@ public final class NativeFixtureReachGameTests implements FabricGameTest {
 
     /**
      * The arithmetic, with no world: a plot's reserved box with its reach round it; how far a kept box reaches outside a
-     * plot; that ground within the recorded reach is kept and a block past it refused, naming the side; and that boxes
+     * plot; that ground within the recorded reach, or 2 past it (the placer's gap), is kept and 3 past it refused, naming
+     * the side; and that boxes
      * touching at an edge do not overlap.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fixtureReachA")
@@ -52,10 +53,12 @@ public final class NativeFixtureReachGameTests implements FabricGameTest {
         context.assertTrue(java.util.Arrays.equals(FixtureReach.of(REACHING), new int[]{24, 0, 12, 0}), "Recorded: "
                 + java.util.Arrays.toString(FixtureReach.of(REACHING)));
         context.assertTrue(FixtureReach.beyond(REACHING, plot, new Box(76, 0, 188, 120, 4, 220)) == null, "At its reach: kept");
-        String west = FixtureReach.beyond(REACHING, plot, new Box(75, 0, 200, 120, 4, 220));
-        context.assertTrue(west != null && west.contains("west 25 (recorded 24)"), "A block past it west: " + west);
-        String east = FixtureReach.beyond(REACHING, plot, new Box(150, 0, 200, 181, 4, 220));
-        context.assertTrue(east != null && east.contains("east 1 (recorded 0)"), "A block east, none recorded: " + east);
+        context.assertTrue(FixtureReach.beyond(REACHING, plot, new Box(74, 0, 186, 182, 4, 220)) == null,
+                "Two past it each way, in the placer's empty gap: kept");
+        String west = FixtureReach.beyond(REACHING, plot, new Box(73, 0, 200, 120, 4, 220));
+        context.assertTrue(west != null && west.contains("west 27 (recorded 24)"), "Three past it west: " + west);
+        String east = FixtureReach.beyond(REACHING, plot, new Box(150, 0, 200, 183, 4, 220));
+        context.assertTrue(east != null && east.contains("east 3 (recorded 0)"), "Three east, none recorded: " + east);
         context.assertTrue(FixtureReach.beyond("nativefixturereachgametests.nosuchtest", plot, new Box(100, 0, 200, 180, 4, 280)) == null,
                 "Inside its plot: kept, with or without an entry");
         context.assertTrue(!FixtureReach.overlapXZ(new Box(0, 0, 0, 10, 1, 10), new Box(10, 0, 0, 20, 1, 10)), "Touching at an edge: apart");

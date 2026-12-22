@@ -38,6 +38,13 @@ public final class FixtureReach {
     static final String TABLE = "kindred_gametest/fixture-reach.json";
     /** A kept box this far or more from its plot, in x or z, is detached: at a fixed place, not ground round the plot. */
     static final int DETACHED = 10_000;
+    /**
+     * How far past its recorded reach, each way, ground may be kept before it is refused. The placer leaves 5 empty blocks
+     * between one reserved box and the next in a row, and 6 between rows; ground 2 past a reservation, even meeting a
+     * neighbour's 2 past its own, lies in that gap and on nothing of anyone's. A chunk border that falls one block
+     * differently from run to run (NativeMobGriefGameTests' floor, from 6 to 21 then less 7) moves a box by a block.
+     */
+    static final int MARGIN = 2;
 
     private static final int[] NONE = {0, 0, 0, 0};
     private static volatile Table table;
@@ -123,13 +130,13 @@ public final class FixtureReach {
         String[] names = {"west", "east", "north", "south"};
         StringBuilder over = new StringBuilder();
         for (int i = 0; i < 4; i++) {
-            if (out[i] > reach[i]) {
+            if (out[i] > reach[i] + MARGIN) {
                 if (!over.isEmpty()) over.append(", ");
                 over.append(names[i]).append(' ').append(out[i]).append(" (recorded ").append(reach[i]).append(')');
             }
         }
         if (over.isEmpty()) return null;
-        return "Ground kept beyond its recorded reach (F-22c151): " + over + "; record it in " + TABLE
+        return "Ground kept beyond its recorded reach (F-22c151): " + over + ", " + MARGIN + " allowed past it; record it in " + TABLE
                 + " (support.py reach) and say why in the change";
     }
 
