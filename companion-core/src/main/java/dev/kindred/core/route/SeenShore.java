@@ -14,12 +14,17 @@ import java.util.Optional;
  *
  * As {@link DryMemory}'s swim back: a swim for a stand that set out from no nearer than the last one for it, or that did not
  * get there, gives that stand up, so that it cannot loop; at most {@value #GIVEN_UP} stands are kept given up, the oldest
- * forgotten first. Everything is forgotten when it stands dry again, and at a death or a respawn. Its own sight only: the
- * stands handed in are what its eyes reached, nothing else is read.
+ * forgotten first. A stand is the same as another within {@value #SAME} blocks aside and one up or down ({@link #same}): what
+ * its eyes reach of one shore moves a block or two from one look to the next as it swims, and a give-up or a set-out keyed
+ * to the one cell would never meet it again (in the first branch runs a swim for one shore was re-picked a dozen times).
+ * Everything is forgotten when it stands dry again, and at a death or a respawn. Its own sight only: the stands handed in
+ * are what its eyes reached, nothing else is read.
  */
 public final class SeenShore {
     /** How many stands given up are kept. */
     static final int GIVEN_UP = 16;
+    /** Within this many blocks aside (and one up or down) a stand is the same shore as another. */
+    static final int SAME = 2;
 
     private final ArrayDeque<Cell> givenUp = new ArrayDeque<>();
     private Cell target;
@@ -38,26 +43,48 @@ public final class SeenShore {
     public Optional<Cell> choose(Collection<Cell> seen, Cell feet, int waterTopY) {
         Objects.requireNonNull(seen, "seen");
         Objects.requireNonNull(feet, "feet");
-        if (target != null && from >= 0 && seen.contains(target) && squared(target, feet) >= from) giveUp(target);
+        var best = nearest(seen, feet, waterTopY);
+        if (best != null && target != null && from >= 0 && same(best, target) && squared(target, feet) >= from) {
+            giveUp(target);
+            best = nearest(seen, feet, waterTopY);
+        }
+        return Optional.ofNullable(best);
+    }
+
+    /** Whether {@code a} and {@code b} are the same shore: within {@value #SAME} blocks aside and one up or down. */
+    public static boolean same(Cell a, Cell b) {
+        return a != null && b != null && Math.abs(a.x() - b.x()) <= SAME && Math.abs(a.z() - b.z()) <= SAME && Math.abs(a.y() - b.y()) <= 1;
+    }
+
+    private Cell nearest(Collection<Cell> seen, Cell feet, int waterTopY) {
         Cell best = null;
         long bestFar = Long.MAX_VALUE;
         for (Cell stand : seen) {
-            if (stand == null || !climbable(stand.y(), waterTopY) || givenUp.contains(stand)) continue;
+            if (stand == null || !climbable(stand.y(), waterTopY) || givenUpNear(stand)) continue;
             long far = squared(stand, feet);
             if (far < bestFar) {
                 best = stand;
                 bestFar = far;
             }
         }
-        return Optional.ofNullable(best);
+        return best;
     }
 
-    /** A swim for {@code stand} dispatched from {@code feet}: the next one for it must set out nearer. */
+    private boolean givenUpNear(Cell stand) {
+        for (Cell gone : givenUp) if (same(gone, stand)) return true;
+        return false;
+    }
+
+    /**
+     * A swim for {@code stand} dispatched from {@code feet}: the next one for the same shore must set out nearer. The distance
+     * is kept from the first stand of that shore it set out for, so that a stand a block nearer picked on the way is no new
+     * start.
+     */
     public void setOut(Cell stand, Cell feet) {
         Objects.requireNonNull(stand, "stand");
         Objects.requireNonNull(feet, "feet");
-        if (!stand.equals(target)) target = stand;
-        from = squared(stand, feet);
+        if (!same(stand, target)) target = stand;
+        from = squared(target, feet);
     }
 
     /** The swim for the stand it last set out for did not get there: that stand given up. */
@@ -78,11 +105,11 @@ public final class SeenShore {
     }
 
     private void giveUp(Cell stand) {
-        if (!givenUp.contains(stand)) {
+        if (!givenUpNear(stand)) {
             if (givenUp.size() >= GIVEN_UP) givenUp.removeFirst();
             givenUp.addLast(stand);
         }
-        if (stand.equals(target)) {
+        if (same(stand, target)) {
             target = null;
             from = -1;
         }

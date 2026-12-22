@@ -3745,7 +3745,8 @@ final class PortalRunCampaign {
             var shore = shoreInSight(world, player, feet, above.getY());
             if (shore.isPresent()) {
                 BlockPos stand = shore.get();
-                if (!stand.equals(shoreSaid)) {
+                // Once a shore: the stand its eyes reach on the same shore moves a block or two from one look to the next.
+                if (shoreSaid == null || !dev.kindred.core.route.SeenShore.same(cell(stand), cell(shoreSaid))) {
                     shoreSaid = stand;
                     KindredMod.LOGGER.info("F-25c4ec: swims for the shore seen at {} ({} off) ({})", stand.toShortString(),
                             Math.round(Math.sqrt(stand.getSquaredDistance(feet))), player.getName().getString());

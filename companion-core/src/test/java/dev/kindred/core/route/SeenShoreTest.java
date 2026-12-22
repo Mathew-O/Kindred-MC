@@ -70,11 +70,29 @@ class SeenShoreTest {
     void theStandsGivenUpAreBounded() {
         var shore = new SeenShore();
         for (int i = 0; i < SeenShore.GIVEN_UP + 1; i++) {
-            shore.setOut(new Cell(20 + i, 4, 0), AFLOAT);
+            shore.setOut(new Cell(0, 4, 20 + 5 * i), AFLOAT);
             shore.swimFailed();
         }
-        assertEquals(Optional.of(new Cell(20, 4, 0)), shore.choose(List.of(new Cell(20, 4, 0)), AFLOAT, WATER_TOP),
+        assertEquals(Optional.of(new Cell(0, 4, 20)), shore.choose(List.of(new Cell(0, 4, 20)), AFLOAT, WATER_TOP),
                 "the oldest given up is forgotten past the bound");
-        assertTrue(shore.choose(List.of(new Cell(21, 4, 0)), AFLOAT, WATER_TOP).isEmpty(), "the rest still given up");
+        assertTrue(shore.choose(List.of(new Cell(0, 4, 25)), AFLOAT, WATER_TOP).isEmpty(), "the rest still given up");
+    }
+
+    @Test
+    void aStandABlockOrTwoAlongTheSameShoreIsTheSameForItsGiveUp() {
+        var shore = new SeenShore();
+        assertTrue(SeenShore.same(EAST, new Cell(25, 4, 2)) && SeenShore.same(EAST, new Cell(24, 4, -2)), "two along: the same shore");
+        assertFalse(SeenShore.same(EAST, new Cell(25, 4, 3)), "three along: another");
+        shore.setOut(EAST, AFLOAT);
+        Cell nearer = new Cell(10, 3, 0);
+        Cell along = new Cell(25, 4, 1);
+        assertEquals(Optional.of(along), shore.choose(List.of(along, FAR_EAST), nearer, WATER_TOP), "nearer: on for that shore");
+        shore.setOut(along, nearer);
+        assertEquals(Optional.of(EAST), shore.target(), "a stand along the same shore is no new start");
+        // Carried back to where it set out: no nearer, though the stand its eyes reach this time is another block along.
+        Cell another = new Cell(25, 4, -2);
+        assertEquals(Optional.of(FAR_EAST), shore.choose(List.of(another, FAR_EAST), new Cell(5, 3, 0), WATER_TOP),
+                "that shore given up, the stands along it with it");
+        assertTrue(shore.choose(List.of(new Cell(24, 4, 2)), AFLOAT, WATER_TOP).isEmpty(), "and still given up from anywhere");
     }
 }
