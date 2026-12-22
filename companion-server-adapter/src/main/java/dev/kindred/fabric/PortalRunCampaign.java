@@ -1342,6 +1342,7 @@ final class PortalRunCampaign {
                     facts.food(), facts.how(), true);
         }
         deathCount++;
+        floorLookTrouble("a death", tick);
         // A dig down to its portal open ends with the death, its heading put back (F-25c6k; the lead's review).
         stronghold.leaveDescent(pos, "a death");
         // Dead with its own bed standing where it set it down: it wakes there, and takes the bed up first (F-25c4di1).
@@ -6064,6 +6065,11 @@ final class PortalRunCampaign {
     static final float FLOOR_HEALTH = 12;
     /** F-25c4ea: the one look for animals of this floor spell, its target; whether it was walked and found none. */
     private BlockPos floorLook;
+    /** The way that look goes, from where it was taken; and the ways that have just led one to a fight or a death (F-25c6k10). */
+    private FoodLook.Way floorLookWay;
+    private final FoodLook floorLooks = new FoodLook();
+    /** For fixtures: the food floor's look now, null with none (F-25c6k10). */
+    BlockPos floorLookForTest() { return floorLook; }
     private boolean floorSpent, floorOn;
     private int floorHeld = -1;
     private long floorToldAt = Long.MIN_VALUE / 2;
@@ -6109,6 +6115,7 @@ final class PortalRunCampaign {
             floorLook = null;
         }
         floorHeld = s.edibleFood();
+        who = player.getName().getString();
         floorOn = true;
         boolean look = !step.why().equals(dev.kindred.core.survival.StrongholdRunPlanner.FLOOR_THROUGH_HUNT);
         String before = step.why().equals(PortalRunPlanner.FLOOR_BELOW) ? "going below" : "going through";
@@ -6123,10 +6130,16 @@ final class PortalRunCampaign {
                 floorLook = null;
             } else if (floorLook != null) {
                 task = Optional.of(go(floorLook, 3, true, "Explore for animals, food before " + before));
+            } else if (floorLooks.spent(lastTick)) {
+                KindredMod.LOGGER.info("{} food floor: every way it looked led to a fight; no look, on with {} on {} of {} (F-25c6k10)",
+                        player.getName().getString(), before, s.edibleFood(), PortalRunPlanner.FOOD_FLOOR);
+                floorSpent = true;
             } else {
-                task = explore(player, "animals");
-                task.ifPresent(t -> floorLook = new BlockPos(Integer.parseInt(t.args().get("x")), Integer.parseInt(t.args().get("y")),
-                        Integer.parseInt(t.args().get("z"))));
+                task = explore(player, "animals", floorLooks.passedOver(lastTick));
+                task.ifPresent(t -> {
+                    floorLook = new BlockPos(Integer.parseInt(t.args().get("x")), Integer.parseInt(t.args().get("y")), Integer.parseInt(t.args().get("z")));
+                    floorLookWay = FoodLook.way(feet.getX(), feet.getZ(), floorLook.getX(), floorLook.getZ());
+                });
             }
         }
         if (lastTick - floorToldAt >= 20) {
@@ -6138,6 +6151,19 @@ final class PortalRunCampaign {
                     PortalRunPlanner.FOOD_FLOOR, before, what);
         }
         return task;
+    }
+
+    /**
+     * Its look for animals ended by {@code what}, a fight or a death (F-25c6k10): forgotten, and that way passed over by the
+     * next, from where it then stands. Kept, it was taken up again after every fight and in every life.
+     */
+    private void floorLookTrouble(String what, long tick) {
+        if (floorLook == null) return;
+        floorLooks.trouble(floorLookWay, tick);
+        KindredMod.LOGGER.info("{} food floor: its look {} to {} ended by {}; the next goes another way (F-25c6k10)", who,
+                floorLookWay.name().toLowerCase(java.util.Locale.ROOT), floorLook.toShortString(), what);
+        floorLook = null;
+        floorLookWay = null;
     }
 
     /** The food floor held again (F-25c4ea): said once, and its look forgotten. */
@@ -6826,6 +6852,11 @@ final class PortalRunCampaign {
      * the area around home, or ends on open water.
      */
     private Optional<Task> explore(ServerPlayerEntity player, String what) {
+        return explore(player, what, Set.of());
+    }
+
+    /** As {@link #explore(ServerPlayerEntity, String)}, never one of the ways {@code not} (F-25c6k10). */
+    private Optional<Task> explore(ServerPlayerEntity player, String what, Set<FoodLook.Way> not) {
         var world = player.getServerWorld();
         if (exploreHeading == null) {
             Direction[] headings = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
@@ -6836,6 +6867,7 @@ final class PortalRunCampaign {
         // for the route to find the way, as under the ground; the heightmap of a column it cannot see is never used.
         var looks = WorldKnowledge.looks(player, 8);
         for (int turn = 0; turn < 4; turn++, exploreHeading = exploreHeading.rotateYClockwise()) {
+            if (not.contains(FoodLook.Way.valueOf(exploreHeading.name()))) continue;
             BlockPos ahead = player.getBlockPos().offset(exploreHeading, 28);
             if (!world.isChunkLoaded(ahead)) ahead = player.getBlockPos().offset(exploreHeading, 12);
             if (!world.isChunkLoaded(ahead)) continue;
@@ -12916,7 +12948,7 @@ final class PortalRunCampaign {
         }
         var hoglin = hoglinAfter(player);
         if (hoglin != null && !outOfReach(player, hoglin) && !running.label().startsWith("Fight hoglin") && !running.label().startsWith("Fight zoglin")) {
-            return "A hoglin is after it; out of its reach first";
+            return HOGLIN_AFTER_IT;
         }
         // Badly hurt, the goal starts no fight (threats() is empty below six health), but a mob on foot in reach still stops
         // its work: defend() backs off from it, takes cover or, cornered, fights it. In ReplayGameTests' echo-73670 on main
@@ -12937,8 +12969,12 @@ final class PortalRunCampaign {
                     String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)));
             return null;
         }
-        return "A hostile mob is attacking; fight back first";
+        return FIGHT_BACK_FIRST;
     }
+
+    /** Why a task is stopped for a mob that attacks. */
+    static final String HOGLIN_AFTER_IT = "A hoglin is after it; out of its reach first";
+    static final String FIGHT_BACK_FIRST = "A hostile mob is attacking; fight back first";
 
     /** The hurt spell's steps out of a blaze's sight and behind cover from it, which a blaze in reach does not stop (F-25c6i3f). */
     static final List<String> BLAZE_WITHDRAW_STEPS = List.of("Withdraw out of the blaze's sight", "Keep behind cover from blaze", "Out of the blaze's sight");
@@ -12983,6 +13019,13 @@ final class PortalRunCampaign {
     }
 
     /** Work stopped for a fight is not a failed target; plan again without counting it. */
+    void taskInterrupted(Task task, String why) {
+        // Its look for animals broken off by a mob: not taken up again that way (F-25c6k10).
+        if (task != null && floorLook != null && "native_goto".equals(task.skill()) && floorLook.equals(position(task.args()))
+                && (FIGHT_BACK_FIRST.equals(why) || HOGLIN_AFTER_IT.equals(why) || HISS_HEARD_STOP.equals(why))) floorLookTrouble("a fight", lastTick);
+        taskInterrupted(task);
+    }
+
     void taskInterrupted(Task task) {
         answers.bump(); // Interrupted: a new decision due (F-25c6j8).
         leg.elsewhere();
