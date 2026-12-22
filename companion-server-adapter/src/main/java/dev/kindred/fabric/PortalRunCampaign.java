@@ -21,6 +21,7 @@ import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.mob.CreeperEntity;
 import net.minecraft.entity.mob.EndermanEntity;
+import net.minecraft.entity.mob.MagmaCubeEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.passive.ChickenEntity;
 import net.minecraft.entity.passive.CowEntity;
@@ -3305,7 +3306,10 @@ final class PortalRunCampaign {
         // Not while a mob attacks: the drop is refused until it has fought back, and asked for again and again it kept the
         // plan from the fight. On 404 in E-40's iteration 6 (`e40a6-cb4a545`) Echo's drop of surplus was refused 17 times
         // running while a zombie killed it, and Kindred died so too (F-25c4bk).
-        Optional<Task> room = threats(player).isEmpty() && creeperAfter(player) == null ? makeRoom(player) : Optional.empty();
+        // Nor while a magma cube is after it within eight (F-25c6w): threats() is empty below six health, and in e40c11
+        // 20261030 Kindred's back-off from a cube went by turns with "Drop surplus cobbled deepslate" until it was caught.
+        Optional<Task> room = threats(player).isEmpty() && creeperAfter(player) == null && cubesAfter(player, CUBE_NEAR).isEmpty()
+                ? makeRoom(player) : Optional.empty();
         if (room.isPresent()) {
             progress = stageLabel(stage) + ": inventory full - " + room.get().label();
             return room;
@@ -9893,6 +9897,9 @@ final class PortalRunCampaign {
             Task strike = strike(player, last, "Fight " + Registries.ENTITY_TYPE.getId(last.getType()).getPath());
             return Optional.of(new Task("native_fight", strike.args(), strike.label()));
         }
+        // Magma cubes it would not outlast: kept away from before they reach it, not fought (F-25c6w).
+        Optional<Task> keepAway = keepAwayFromCubes(player);
+        if (keepAway.isPresent()) return keepAway;
         // Two or more after it down a passage in the dark, none in reach yet: seal it, rather than meet them one by one.
         Optional<Task> seal = sealPassage(body, close);
         if (seal.isPresent()) return seal;
@@ -12249,6 +12256,9 @@ final class PortalRunCampaign {
                 mob -> mob.isAlive() && mob.getTarget() == player && !(mob instanceof CreeperEntity) && Threats.reachable(mob) && player.canSee(mob)
                         // An enderman is not chased (it out-teleports and out-hits early gear); it is struck when it comes close.
                         && !(mob instanceof EndermanEntity && player.squaredDistanceTo(mob) > 3.5 * 3.5)
+                        // Nor a magma cube (F-25c6w): chased across basalt from 12 and 16 off, the fight broke off and began
+                        // again at four, and the cube's blows took what was left (e40c11 101 Sol, 20261030 Sol).
+                        && !(mob instanceof MagmaCubeEntity && player.squaredDistanceTo(mob) > CUBE_REACH * CUBE_REACH)
                         && (ignoredFoes.getOrDefault(mob.getUuid(), Long.MIN_VALUE) < lastTick || player.squaredDistanceTo(mob) < 4 * 4), player, "threats");
     }
 
@@ -12504,6 +12514,48 @@ final class PortalRunCampaign {
                         mob -> mob.isAlive() && mob.getTarget() == player && Threats.melee(mob) && player.distanceTo(mob) < reach
                                 && player.canSee(mob) && NativePlayerBody.believedHealth(player, mob) <= 2 * damage, player, "finishable")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+    }
+
+    /** A magma cube nearer than this is fought, as an enderman is; one farther is not chased (F-25c6w). */
+    static final double CUBE_REACH = 3.5;
+    /** A magma cube after the player this near is weighed, and kept away from if the exchange would be lost (F-25c6w). */
+    static final double CUBE_NEAR = 8.0;
+    /** Cubes this near one another are weighed as one: a split's children land together (F-25c6w). */
+    static final double CUBE_GROUP = 4.0;
+    /** When F-25c6w's keep-away line was last said, so it is said at most once a second. */
+    private long cubeToldAt = Long.MIN_VALUE / 2;
+
+    /** The magma cubes after the player within {@code range}, alive and in sight (F-25c6w). */
+    private static List<MagmaCubeEntity> cubesAfter(ServerPlayerEntity player, double range) {
+        return player.getServerWorld().getEntitiesByClass(MagmaCubeEntity.class, player.getBoundingBox().expand(range, 4, range),
+                cube -> cube.isAlive() && cube.getTarget() == player && player.distanceTo(cube) <= range && player.canSee(cube));
+    }
+
+    /**
+     * Keep away from magma cubes it would not outlast (F-25c6w): with one after it within {@link #CUBE_NEAR}, the cubes
+     * within {@link #CUBE_GROUP} of the nearest weighed together ({@link CubeExchange#lost}); lost, it backs off
+     * ({@link #backOff}, with F-25c6h1's lava check) before they are in reach. Won, or none: empty, and the rules after it
+     * as before (one in reach fought; none chased). One it can finish in reach is fought before this is asked.
+     */
+    private Optional<Task> keepAwayFromCubes(ServerPlayerEntity player) {
+        var cubes = cubesAfter(player, CUBE_NEAR);
+        if (cubes.isEmpty()) return Optional.empty();
+        var nearest = cubes.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
+        var group = new java.util.ArrayList<int[]>();
+        for (var cube : player.getServerWorld().getEntitiesByClass(MagmaCubeEntity.class, nearest.getBoundingBox().expand(CUBE_GROUP),
+                c -> c.isAlive() && c.distanceTo(nearest) <= CUBE_GROUP && player.canSee(c))) {
+            group.add(new int[]{cube.getSize(), (int) Math.ceil(NativePlayerBody.believedHealth(player, cube))});
+        }
+        float sword = armed(player) ? swordDamage(swordTier(player)) : 1;
+        if (!CubeExchange.lost(player.getHealth(), player.getArmor(), sword, group)) return Optional.empty();
+        Optional<Task> away = backOff(player);
+        if (lastTick - cubeToldAt >= 20) {
+            cubeToldAt = lastTick;
+            KindredMod.LOGGER.info("{} keeps away from {} magma cube(s), the nearest {} off: at {} health a fight would leave it under 6; {} (F-25c6w)",
+                    player.getName().getString(), group.size(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(nearest)),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), away.isPresent() ? "backs off" : "no way off, as before");
+        }
+        return away;
     }
 
     /** Closer than this, a shooter is a mob in reach (see {@link #onFootInReach}). */
