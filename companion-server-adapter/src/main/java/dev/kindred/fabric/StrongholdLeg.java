@@ -593,7 +593,7 @@ final class StrongholdLeg {
             case HUNT -> shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy);
             case SEEK_FOOD -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy);
             case GATHER_STONE -> overworld(player) ? shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy) : Optional.empty();
-            case CRAFT -> campaign.craft(body, step.item());
+            case CRAFT -> campaign.craftOrPlaceTable(body, step.item());
             case ENTER_PORTAL -> crossingFood(step, s, p, body, policy).or(() -> enterPortal(body));
             case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
@@ -814,10 +814,13 @@ final class StrongholdLeg {
     static boolean fightStage(String stage) {
         return FIGHT_FOR_RODS.equals(stage) || FIGHT_FOR_PEARLS.equals(stage);
     }
-    /** Its stages whose spell is one a stall: the clock spent until headway (F-25c6k3, slices e and f). */
+
+    /** Its stages whose spell is one a stall: the clock spent until headway (F-25c6k3, slices e and f; F-25c6k3a1). */
     static boolean oneSpellAStall(String stage) {
+        // The walk to its portal, near and far (F-25c6k3a1): within reach and unable to step in, it earned a spell every
+        // clock, 21 for one stall on 303 in e40c9.
         return TRAVEL_TO_STRONGHOLD.equals(stage) || DIG_TO_STRONGHOLD.equals(stage) || SEARCH_FOR_ROOM.equals(stage)
-                || stage.startsWith(WAITING_FOR_A_STEP);
+                || stage.startsWith(WAITING_FOR_A_STEP) || WALK_TO_PORTAL.equals(stage);
     }
 
     /** The step's headway on this pass, or null when the step given out has none (F-25c6k3). */
@@ -1189,7 +1192,7 @@ final class StrongholdLeg {
             // the cell over its head cleared (F-25c6r1). Before, the walk in was refused there and nothing else was asked.
             Optional<PortalRunCampaign.Task> stepUp = stepUpInto(body, portal);
             if (stepUp.isPresent()) return stepUp;
-            return Optional.of(PortalRunCampaign.go(portal, 0.4, false, PortalRunCampaign.INTO_PORTAL));
+            return Optional.of(PortalRunCampaign.goInto(portal, 0.4, PortalRunCampaign.INTO_PORTAL));
         }
         boolean stalled = portalWalkFrom >= 0 && off > portalWalkFrom - 2;
         portalWalkFrom = -1;
