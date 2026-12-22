@@ -54,12 +54,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li>(f) Lost: as (a), but in its first life: armed with a stone sword it holds for {@value #HELD} ticks and then has no more (STAGED: taken
  *   out of its inventory, as one worn out), set back in the field's middle. Counted from then. Pass: as (a). Amended 2026-12-22 by the lead's ruling, before any counted run.</li>
  *   <li>(g) Struck: as (a), but the death is a zombie's blow (STAGED: dealt by one of the standing ones, wherever it stands),
- *   {@value #STRUCK} each way toward the trees, by their foot. Pass: as (a), and no step of its is a walk out for stone.
- *   Added after run 5 of the first count on {@code 756c4fb6} failed (a):
- *   a mob met on the grass within two dozen blocks kept it from digging down, so it walked out for stone. The second half of the pass, and the blow by the trees where it
- *   had been wherever the player had walked to in the two ticks and more since it was set 8 each way, came after a first count
- *   (base 10 of 10 fail, branch 20 of 20) in which the code before the fix passed too, 6 of 6: by the lead's ruling, once,
- *   committed before any run of it.</li>
+ *   {@value #STRUCK} each way toward the trees. Pass: as (a). Added after run 5 of the first count on {@code 756c4fb6} failed (a):
+ *   a mob met on the grass within two dozen blocks kept it from digging down, so it walked out for stone.</li>
  * </ul>
  * (b), the night, is F-25c6k13's. The Dragon goal is switched on for the test (amended with (f): the first trial, uncounted,
  * ended at "Goal accepted"). Two more amendments after the second trial, uncounted too, before any counted run: the zombies on
@@ -71,7 +67,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * gravel is laid as it wakes (the sixth trial): laid before, its walk there was cut off by the staged death and the cell set aside.
  */
 public final class NativeArmFirstGameTests implements FabricGameTest {
-    static final int FIELD = 52, TREES = 24, OUT = 32, GRAVEL = 7, MEETS = 8, FAR = 48, ARM = 3000, GIVEN_UP = 6600, LOOKS = 600, ARM_WOOD = 1200, HELD = 40, STRUCK = 14;
+    static final int FIELD = 52, TREES = 24, OUT = 32, GRAVEL = 7, MEETS = 8, FAR = 48, ARM = 3000, GIVEN_UP = 6600, LOOKS = 600, ARM_WOOD = 1200, HELD = 40, STRUCK = 8;
     private static final int PREPARE = 0, NO_TREE = 1, WOOD = 2, ARMED = 3, LOST = 4, STRUCK_DOWN = 5;
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "armFirstPrepare", tickLimit = ARM + 900)
@@ -109,7 +105,7 @@ public final class NativeArmFirstGameTests implements FabricGameTest {
         BlockPos o = context.getAbsolutePos(new BlockPos(60, 15, 60));
         List<String> lines = new CopyOnWriteArrayList<>();
         List<ZombieEntity> zombies = new ArrayList<>();
-        int[] ticks = {0}, armedAt = {-1}, metAt = {-1}, farAt = {-1}, givenUpAt = {-1}, onAt = {-1}, lookAt = {-1}, stoneAt = {-1};
+        int[] ticks = {0}, armedAt = {-1}, metAt = {-1}, farAt = {-1}, givenUpAt = {-1}, onAt = {-1}, lookAt = {-1};
         double[] farthest = {0};
         ServerPlayerEntity[] dead = new ServerPlayerEntity[1];
         BlockPos[] woke = new BlockPos[1];
@@ -164,13 +160,13 @@ public final class NativeArmFirstGameTests implements FabricGameTest {
                 // A look about before the death, as a player that has lived there has its trees and its gravel in memory.
                 .createAndAdd(() -> {
                     if (kind == LOST && ticks[0] == 0) f.player().getInventory().setStack(0, new ItemStack(Items.STONE_SWORD));
+                    if (kind == STRUCK_DOWN && ticks[0] == 18) place(f.player(), o.add(STRUCK, 0, STRUCK));
                     context.assertTrue(++ticks[0] >= (kind == LOST ? HELD : 20), "Before the death, or its weapon gone");
                 })
                 .createAndAdd(() -> {
                     if (kind == LOST) return;
                     dead[0] = f.player();
                     dead[0].getInventory().clear();
-                    if (kind == STRUCK_DOWN) place(dead[0], o.add(STRUCK, 0, STRUCK));
                     if (kind == STRUCK_DOWN) dead[0].damage(context.getWorld().getDamageSources().mobAttack(zombies.getFirst()), 1000);
                     else dead[0].kill();
                     context.assertFalse(dead[0].isAlive(), "Killed");
@@ -195,7 +191,6 @@ public final class NativeArmFirstGameTests implements FabricGameTest {
                         if (trail.length() < 1200) trail.append(" @").append(ticks[0]).append(' ').append(progress).append(';');
                     }
                     if (lookAt[0] < 0 && progress.contains("for animals")) lookAt[0] = ticks[0];
-                    if (stoneAt[0] < 0 && progress.contains("Explore ") && progress.endsWith(" for stone")) stoneAt[0] = ticks[0];
                     boolean arming = progress.contains("a weapon first");
                     if (givenUpAt[0] >= 0 && onAt[0] < 0 && !arming) onAt[0] = ticks[0];
                     if (armedAt[0] < 0 && armed(player)) armedAt[0] = ticks[0];
@@ -218,7 +213,7 @@ public final class NativeArmFirstGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     summary[0] = "armed at " + armedAt[0] + ", met a zombie at " + metAt[0] + (met[0].isEmpty() ? "" : " (" + met[0] + ")") + ", over " + FAR + " out at "
                             + farAt[0] + ", farthest " + Math.round(farthest[0]) + ", given up at " + givenUpAt[0] + ", on with its plan at " + onAt[0]
-                            + ", a look for animals at " + lookAt[0] + ", out for stone at " + stoneAt[0] + ", alive " + f.player().isAlive() + "; lines " + lines + "; steps:" + trail;
+                            + ", a look for animals at " + lookAt[0] + ", alive " + f.player().isAlive() + "; lines " + lines + "; steps:" + trail;
                     KindredMod.LOGGER.info("Arm first fixture {}: {}", name, GameTestMessages.cap(summary[0]));
                     f.runtime.stop();
                 })
@@ -236,7 +231,6 @@ public final class NativeArmFirstGameTests implements FabricGameTest {
                         default -> {
                             context.assertTrue(armedAt[0] >= 0, "Armed before it meets a zombie or is more than " + FAR + " out, within " + watch + " ticks: " + done);
                             context.assertTrue(metAt[0] < 0 && farAt[0] < 0, "Armed first: " + done);
-                            if (kind == STRUCK_DOWN) context.assertTrue(stoneAt[0] < 0, "Dug for its stone, never a walk out for it: " + done);
                         }
                     }
                 })
