@@ -67,4 +67,18 @@ class FightHoldTest {
         // An earlier, longer hold is not shortened.
         assertEquals(until, FightHold.afterRefusal(until, t - 100, true));
     }
+
+    @Test
+    void heldTheUnarmedBranchGivesNoBackOffAndUnheldItDoesAsBefore() {
+        long t = 3_000, until = FightHold.afterRefusal(NONE, t, true);
+        // Within the hold, past the refusal's own window (Sealed's run 3 on bffecd82): no back-off from the mob it is held to.
+        boolean held = FightHold.held(t + REFUSAL_WINDOW + 5, until, false, true);
+        assertTrue(held);
+        assertFalse(FightHold.unarmedBacksOff(held, false));
+        // No hold: as today, a back-off unless something has closed right in.
+        assertTrue(FightHold.unarmedBacksOff(false, false));
+        assertFalse(FightHold.unarmedBacksOff(false, true));
+        // The hold over: as today again.
+        assertTrue(FightHold.unarmedBacksOff(FightHold.held(until, until, false, true), false));
+    }
 }

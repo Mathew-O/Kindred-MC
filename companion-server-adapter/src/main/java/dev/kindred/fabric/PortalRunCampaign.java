@@ -9944,7 +9944,17 @@ final class PortalRunCampaign {
             boolean closeIn = close != null || threats(player).stream().anyMatch(mob -> player.squaredDistanceTo(mob) < 2.5 * 2.5);
             // Walking away from a skeleton stays in its line of fire; a block between them does not.
             Optional<Task> away = closeIn || shooter == null ? Optional.empty() : cover(body, shooter);
-            if (away.isEmpty() && !closeIn) away = backOff(player);
+            // Held to fight (F-25c4dh7, F-25c4dh12), no back-off from the mob it is held to: in Sealed's run 3 on bffecd82 the
+            // refusal's 100 ticks ran out within the hold, a back-off was given here, refused with the zombie knocked out of
+            // reach, and the loop came back once the hold ended.
+            if (away.isEmpty() && dev.kindred.core.tactics.FightHold.unarmedBacksOff(gainless, closeIn)) away = backOff(player);
+            else if (away.isEmpty() && gainless && !closeIn && unarmedWithheldTold != backOffGainlessUntil && backOff(player).isPresent()) {
+                unarmedWithheldTold = backOffGainlessUntil;
+                var held = nearestHunterOnFoot(player, 4);
+                KindredMod.LOGGER.info("F-25c4dh12: {} held to fight {}: back-off withheld (unarmed)", player.getName().getString(),
+                        held == null ? "?" : Registries.ENTITY_TYPE.getId(held.getType()).getPath() + " "
+                                + String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(held)) + " off");
+            }
             if (away.isPresent()) return away;
         }
         var threats = threats(player);
@@ -10062,6 +10072,9 @@ final class PortalRunCampaign {
     private Optional<Task> insteadOfTheFight(NativePlayerBody body, MobEntity inReach) {
         return Optional.empty();
     }
+
+    /** The hold whose unarmed back-off withheld was last told (F-25c4dh12), so it is told once a hold. */
+    private long unarmedWithheldTold = Long.MIN_VALUE;
 
     /** The hold whose fight going on was last told, so it is told once a hold. */
     private long heldToFightTold = Long.MIN_VALUE;
