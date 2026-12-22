@@ -48,12 +48,28 @@ public final class NativePiglinLedgeGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "piglinLedge", tickLimit = 2600)
     public void heldOnALedgeWithPiglinsSeenBelowItDoesNotJumpDownTowardThem(TestContext context) {
-        ledge(context, "Ledger", false);
+        ledge(context, "Ledger", false, false);
     }
 
+    /**
+     * Live piglins, armed as vanilla arms them: a counted guard for F-25c6p1 with F-25c6p2 (the lead's word). Vanilla's rule
+     * ({@code PiglinEntity.makeInitialWeapon} in 1.21.1): an adult gets a crossbow when {@code random.nextFloat() < 0.5},
+     * else a golden sword, at even odds. Fixed here at the nearest whole split of three, two crossbows and one golden
+     * sword, the same on both sides. Counted: alive at the end of the watch in at least 19 of 20 runs (asserted per run
+     * here); its strikes no more than armed main's (compared across runs in the evidence); its least health reported.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "piglinLedgeArmed", tickLimit = 2600)
+    public void heldOnALedgeWithLiveArmedPiglinsBelowItLives(TestContext context) {
+        ledge(context, "Ledgearmed", true, true);
+    }
+
+    /**
+     * Live piglins as {@code EntityType.create} leaves them, unarmed: reported, not counted. The clean view of the threat
+     * handling's own back-off stepping it off the pillar into them (the cause found on p1's runs).
+     */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "piglinLedgeAi", tickLimit = 2600)
     public void heldOnALedgeWithLivePiglinsBelowWhatBecomesOfItReported(TestContext context) {
-        ledge(context, "Ledgelive", true);
+        ledge(context, "Ledgelive", true, false);
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "piglinRunning", tickLimit = 3600)
@@ -61,13 +77,15 @@ public final class NativePiglinLedgeGameTests implements FabricGameTest {
         running(context);
     }
 
-    private static void ledge(TestContext context, String name, boolean ai) {
+    private static void ledge(TestContext context, String name, boolean ai, boolean armed) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2400);
         BlockPos[] c = {null};
         PiglinEntity[] piglins = new PiglinEntity[3];
         int[] ticks = {0}, seenTicks = {0}, jumps = {0}, struck = {0};
         float[] least = {20};
-        boolean[] off = {false}, said = {false};
+        boolean[] off = {false}, said = {false}, wasOff = {false};
+        String[] offHow = {"never"};
+        StringBuilder hits = new StringBuilder();
         StringBuilder trail = new StringBuilder();
         String[] last = {""};
         context.createTimedTaskRunner()
@@ -83,6 +101,11 @@ public final class NativePiglinLedgeGameTests implements FabricGameTest {
                     piglins[0] = piglin(nether, c[0].add(-7, 1, 2), ai);
                     piglins[1] = piglin(nether, c[0].add(-7, 1, -2), ai);
                     piglins[2] = piglin(nether, c[0].add(-8, 1, 0), ai);
+                    if (armed) {
+                        piglins[0].equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
+                        piglins[1].equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
+                        piglins[2].equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.GOLDEN_SWORD));
+                    }
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {
@@ -94,7 +117,22 @@ public final class NativePiglinLedgeGameTests implements FabricGameTest {
                     String step = f.runtime.goalStepForTest(f.id);
                     if (seen && (progress.contains("Jump down from the ledge") || step != null && step.startsWith("Jump down from the ledge"))) jumps[0]++;
                     if (player.getY() < c[0].getY() + PILLAR + 0.5) off[0] = true;
-                    if (player.hurtTime == player.maxHurtTime - 1) struck[0]++;
+                    if (player.hurtTime == player.maxHurtTime - 1) {
+                        struck[0]++;
+                        // What struck it, from where (F-25c6p2's cause): the source, the attacker, its range and height, and
+                        // whether it stood on the pillar then.
+                        var source = player.getRecentDamageSource();
+                        var by = source == null ? null : source.getAttacker();
+                        if (hits.length() < 1500) hits.append(" @").append(ticks[0]).append(' ').append(source == null ? "?" : source.getName())
+                                .append(by == null ? "" : " by " + net.minecraft.registry.Registries.ENTITY_TYPE.getId(by.getType()).getPath()
+                                        + String.format(java.util.Locale.ROOT, " %.1f off, %+.1f high", Math.sqrt(by.squaredDistanceTo(player)), by.getY() - player.getY()))
+                                .append(player.getY() >= c[0].getY() + PILLAR + 0.5 ? ", on the pillar" : ", off it").append(';');
+                    }
+                    if (!wasOff[0] && player.getY() < c[0].getY() + PILLAR + 0.5) {
+                        wasOff[0] = true;
+                        offHow[0] = "@" + ticks[0] + " during \"" + progress + "\" (" + (step == null ? "" : step) + ")"
+                                + (player.hurtTime > 0 ? ", hurt " + player.hurtTime + " ticks before" : "");
+                    }
                     least[0] = Math.min(least[0], player.getHealth());
                     if (!progress.equals(last[0]) && trail.length() < 900) {
                         last[0] = progress;
@@ -105,10 +143,13 @@ public final class NativePiglinLedgeGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     String done = "piglins seen " + seenTicks[0] + " of " + ticks[0] + " ticks; jumps down planned or under way with one seen " + jumps[0]
-                            + "; off the pillar " + off[0] + "; struck " + struck[0] + " times; least health " + least[0] + "; alive " + player.isAlive()
+                            + "; off the pillar " + off[0] + " (first " + offHow[0] + "); struck " + struck[0] + " times (" + hits + "); least health " + least[0]
+                            + "; alive " + player.isAlive() + "; the piglins hold " + java.util.Arrays.stream(piglins).map(p -> p == null ? "-"
+                                    : net.minecraft.registry.Registries.ITEM.getId(p.getMainHandStack().getItem()).getPath() + (p.isAlive() ? "" : " (dead)")).toList()
                             + "; its steps:" + trail;
-                    if (!said[0]) KindredMod.LOGGER.info("{} piglin ledge (F-25c6p1 fixture{}): {}", name, ai ? ", AI on, reported" : "", done);
+                    if (!said[0]) KindredMod.LOGGER.info("{} piglin ledge (F-25c6p1 fixture{}): {}", name, !ai ? "" : armed ? ", AI on, armed, counted" : ", AI on, reported", done);
                     said[0] = true;
+                    if (armed) context.assertTrue(player.isAlive(), "Alive at the end of the watch, live armed piglins below: " + done);
                     if (!ai) {
                         context.assertTrue(seenTicks[0] > 0, "The piglins seen from the pillar: " + done);
                         context.assertTrue(jumps[0] == 0 && !off[0], "Not down from its ledge toward the piglins it sees: " + done);
