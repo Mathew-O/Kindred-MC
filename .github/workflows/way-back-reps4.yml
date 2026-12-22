@@ -1,10 +1,10 @@
-# Throwaway (F-25c6k16): its fixtures on main's campaign ×10 and on the branch ×20, and the other way-up classes ×3 on each.
-# Both arms are the branch at 02fe1a931cad4bada159e69989a69ee7a9d25f86; main's arm has PortalRunCampaign.java as at its base 2fc0e7527230b44bd30b1bcd34e0aea9b7c8052c.
-# Each job loops its runs and fails when one gave no result; the last job counts, and fails below the row's bars.
-name: F-25c6k16 way back reps 3
+# Throwaway (F-25c6k16, Amendment 3): its eight fixtures x20 on the branch and x10 on 4d6a44a6's campaign, and the other classes x3 on the branch.
+# Both arms are the branch at ba4b0f33a66102b7d27c4ebce6fd263a402c69b1; "before" has PortalRunCampaign.java as at 4d6a44a6, with the fixtures' setter given its
+# world argument, which it passes over. Each job loops its runs and fails when one gave no result; the last counts, and fails below the bars.
+name: F-25c6k16 way back reps 4
 on:
   push:
-    branches: [claude/ci-speed-1222-way-back-reps3]
+    branches: [claude/ci-speed-1222-way-back-reps4]
 permissions:
   contents: read
 jobs:
@@ -16,18 +16,17 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - {arm: main, set: fixtures, part: 1, reps: 5}
-          - {arm: main, set: fixtures, part: 2, reps: 5}
+          - {arm: before, set: fixtures, part: 1, reps: 5}
+          - {arm: before, set: fixtures, part: 2, reps: 5}
           - {arm: branch, set: fixtures, part: 1, reps: 5}
           - {arm: branch, set: fixtures, part: 2, reps: 5}
           - {arm: branch, set: fixtures, part: 3, reps: 5}
           - {arm: branch, set: fixtures, part: 4, reps: 5}
-          - {arm: main, set: others, part: 1, reps: 3}
           - {arm: branch, set: others, part: 1, reps: 3}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 02fe1a931cad4bada159e69989a69ee7a9d25f86
+          ref: ba4b0f33a66102b7d27c4ebce6fd263a402c69b1
           fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
@@ -39,7 +38,11 @@ jobs:
           set -u
           J=companion-server-adapter/src/gametest/resources/fabric.mod.json
           C=companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
-          if [ "${{ matrix.arm }}" = main ]; then git show 2fc0e7527230b44bd30b1bcd34e0aea9b7c8052c:$C > $C; fi
+          if [ "${{ matrix.arm }}" = before ]; then
+            git show 4d6a44a6265b12f63f0f9680ae0b9bcd8ebdd3f6:$C > $C
+            sed -i 's/^    void wayInForTest(BlockPos feet, List<BlockPos> way) {$/    void wayInForTest(ServerWorld world, BlockPos feet, List<BlockPos> way) { wayInForTest(feet, way); }\n&/' $C
+            grep -c 'void wayInForTest(ServerWorld world' $C
+          fi
           git diff --stat
           python3 - "$J" "${{ matrix.set }}" <<'PY'
           import json, sys
@@ -97,11 +100,11 @@ jobs:
           bad = []
           def bar(ok, what):
               if not ok: bad.append(what)
-          for k in ('OPEN', 'FILLED', 'LAKE', 'SEALED'):
-              m, b = n.get(('main', k), []), n.get(('branch', k), [])
-              bar(len(m) == 10 and len(m) - sum(m) >= 7, k + ': main fails at least 7 of 10')
+          for k in ('OPEN', 'FILLED', 'LAKE', 'SEALED', 'SOL', 'FOOT'):
+              b = n.get(('branch', k), [])
               bar(len(b) == 20 and sum(b) >= 19, k + ': the branch holds at least 19 of 20')
-          bar(sum(n.get(('main', 'PICKAXES'), [])) == 10, 'good pickaxes on main 10 of 10')
+          m = n.get(('before', 'FOOT'), [])
+          bar(len(m) == 10 and len(m) - sum(m) >= 7, 'FOOT: 4d6a44a6 fails at least 7 of 10')
           bar(sum(n.get(('branch', 'PICKAXES'), [])) == 20, 'good pickaxes on the branch, every run')
           bar(sum(n.get(('branch', 'SHUT'), [])) == 20, 'its way shut, on the branch, every run')
           bar(others.get('branch', [0, 0])[0] == 3, 'the other classes on the branch 3 of 3')
