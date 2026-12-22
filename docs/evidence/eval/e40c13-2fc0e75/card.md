@@ -9,7 +9,7 @@ before both,** for two changes taken out of the train; neither is in this build,
 
 | | |
 | --- | --- |
-| Build | main at train 59's merge commit (#845, its head `fa09ee33`, 17 members). The batch is named `e40c13-<that commit>` |
+| Build | main `2fc0e7527230b44bd30b1bcd34e0aea9b7c8052c`, train 59's merge commit (#845, 17 members). The batch is `e40c13-2fc0e75` |
 | Compared with | `e40c12r-6927f5d` (main `6927f5d8`, train 53), the same ten seeds, scenario and runners |
 | Seeds | 101, 202, 20261030, 303, 31102026, 404, 505, 606, 707, 8675309 |
 | Length | 288,000 ticks each (four game hours; 40 seed-hours in all) |
