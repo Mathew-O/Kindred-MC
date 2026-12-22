@@ -39,6 +39,8 @@ import java.util.function.BiConsumer;
  * {@value #WATCH}. Kept if main fails at least 7 of 10; the change at least 19 of 20.</li>
  * <li>Nearby, the guard: in the middle of the same cell, no fire touching it. No hazard spell and not alight while it stands
  * in that cell, over at most {@value #WATCH} ticks. Main at least 9 of 10, the change at least 19 of 20.</li>
+ * <li>Cornered, asked for by the lead: Fireside with walls two high to the east and north-east, so no cell of the eight to step to.
+ * Judged as Fireside. The change at least 19 of 20; main's count reported.</li>
  * </ul>
  */
 public final class NativeFireEdgeGameTests implements FabricGameTest {
@@ -125,8 +127,18 @@ public final class NativeFireEdgeGameTests implements FabricGameTest {
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fireEdge", tickLimit = 1400)
-    public void inTheEdgeOfAFireItStepsOutOfIt(TestContext context) {
-        var s = stage(context, "Fireside", NativeFireEdgeGameTests::fires, 0.2, 0.2);
+    public void inTheEdgeOfAFireItStepsOutOfIt(TestContext context) { inTheEdge(context, "Fireside", NativeFireEdgeGameTests::fires); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fireEdgeCornered", tickLimit = 1400)
+    public void inTheEdgeOfAFireWithNowhereToStepItPutsItOut(TestContext context) {
+        inTheEdge(context, "Cornered", (nether, feet) -> {
+            fires(nether, feet);
+            for (int dz = -1; dz <= 0; dz++) for (int dy = 0; dy <= 1; dy++) nether.setBlockState(feet.add(1, dy, dz), Blocks.NETHERRACK.getDefaultState());
+        });
+    }
+
+    private static void inTheEdge(TestContext context, String name, BiConsumer<ServerWorld, BlockPos> ground) {
+        var s = stage(context, name, ground, 0.2, 0.2);
         int[] watched = {0}, out = {-1};
         boolean[] dead = {false}, told = {false};
         float[] health = {0};
@@ -141,7 +153,7 @@ public final class NativeFireEdgeGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     String said = "out of the fire at " + out[0] + " ticks, dead " + dead[0] + " by " + watched[0] + ", health " + health[0];
-                    if (!told[0]) KindredMod.LOGGER.info("Fire edge (Fireside): {}", said);
+                    if (!told[0]) KindredMod.LOGGER.info("Fire edge ({}): {}", name, said);
                     told[0] = true;
                     context.assertTrue(out[0] >= 0 && out[0] <= OUT && !dead[0], said + "; " + s.lines());
                 });
