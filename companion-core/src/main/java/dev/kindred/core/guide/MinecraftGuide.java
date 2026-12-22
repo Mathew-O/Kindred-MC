@@ -54,7 +54,7 @@ public final class MinecraftGuide {
             // putting it there would have the planner queue sticks for every iron sword.
             Need.IRON_SWORD, new Recipe(Need.IRON_SWORD, 1, Map.of(), true, Map.of(dev.kindred.core.VanillaIds.IRON_INGOT, 2)),
             Need.BED, new Recipe(Need.BED, 1, Map.of(Need.WOOL, 3), true, Map.of(PLANKS, 3)),
-            // A golden helmet: five ingots, and as good as an iron one, so wearing it costs no protection.
+            // A piece of gold armour: golden boots at four ingots (F-25c6p4), a helmet at five, which guards as well as iron's.
             Need.GOLD_ARMOR, new Recipe(Need.GOLD_ARMOR, 1, Map.of(Need.GOLD, 4), true)));
 
     private static final Map<Need, String> SOURCES = ordered(Map.ofEntries(

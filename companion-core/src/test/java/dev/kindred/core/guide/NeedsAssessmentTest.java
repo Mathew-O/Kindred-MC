@@ -76,7 +76,7 @@ class NeedsAssessmentTest {
     }
 
     @Test
-    void aPieceOfGoldArmourIsFiveIngotsAndOneCraft() {
+    void aPieceOfGoldArmourIsFourIngotsAndOneCraft() {
         var wants = List.of(new Want(Need.GOLD_ARMOR, 1, Objective.SURVIVAL, "piglins leave a player in gold alone"));
         assertEquals(List.of(new Chunk(Need.GOLD, Kind.GATHER, 2, Objective.SURVIVAL, "for the piece of gold armour"),
                 new Chunk(Need.GOLD_ARMOR, Kind.CRAFT, 1, Objective.SURVIVAL, "piglins leave a player in gold alone")),
