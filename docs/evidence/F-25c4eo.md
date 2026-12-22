@@ -46,31 +46,8 @@ At z = 45, beside the fall, every cell from Y 23 up to at least Y 40 is air.
 | --- | --- | --- | --- |
 | 202 Kindred, container | none at its height: rock to the east and south, open air to the west and north; the floor 13 to 15 below | cobblestone 100, gravel 23 (in its hands at its death there) | two stone pickaxes, a wooden one |
 | 202 Echo, runner | the same cell | cobbled deepslate 57, dirt 27, gravel 7 (at its death there) | none seen |
-| 31102026 Kindred, runner | sand cliffs 8 to 11 above the water, and a sand ledge level with it (Y 62 to 63) on the west side | sand 18 (tick 58340) | none, ever |
 
-## The second shape: out of the water and straight back in
-
-Added 2026-12-22 at the lead's word, from REFACTOR's reading. Seed 31102026, e40c12r, Kindred, near 161, 62, 75, ticks 3938 to
-74176 (58 game minutes in and around the cove). It is **not** the waterfall's shape: the walk out works, and a second step undoes it.
-
-At 15:51:20 to 15:51:22, about two seconds, the goal went back and forth some thirty times:
-
-```text
-161 62 76  Get out of the water: to dry ground
-161 62 75  Gather logs ... - Explore east for logs
-161 62 74  Get out of the water: to dry ground
-163 63 73  Gather logs ... - Explore south for logs
-163 62 73  Get out of the water: to dry ground
-165 63 71  Gather logs ... - Explore north for logs
-168 63 68  Gather logs ... - Climb toward the surface for logs: back the way it came
-168 62 68  Get out of the water: to dry ground
-```
-
-- "Get out of the water: to dry ground" was given 1,257 times to tick 76000. At 15:51:21 it completed, on the ledge at 159, 63, 75.
-- Then "Climb toward the surface for logs: back the way it came" and "Explore ... for logs" walk back through the water.
-- The way up it tried by hand was a notch in the sand cliff.
-
-A bank and not a waterfall, so it may be a different fault: whoever takes the row can split it.
+A third stay was first filed here and is now its own row, [F-25c4ep](F-25c4ep.md): out of the water and straight back in.
 
 ## What is not known
 
@@ -83,9 +60,7 @@ fixture should show which.
 - Runner: `claude/corpus-data-e40c12r-consoles-1222` at `fdda545e`, `e40c12r/e40c12r-6927f5d-202-console.txt.gz`; the ground
   `e40c12r/portal-doorstep/202/r.-1.0.mca` (the same region holds both places).
 
-- The second shape: the same branch and folder, `e40c12r-6927f5d-31102026-console.txt.gz`; the ground `e40c12r/water-31102026/r.0.0.mca`
-  (as the run left it: some of the ledge was dug by the player).
-- Snapshots: `e40c12r/snapshots/`.
+- Snapshots: `e40c12r/snapshots/202-Echo-273878/` (its death there).
 
 ## Remaining
 
