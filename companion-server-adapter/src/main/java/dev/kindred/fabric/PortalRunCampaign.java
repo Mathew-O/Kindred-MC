@@ -250,8 +250,11 @@ final class PortalRunCampaign {
     private long backOffFailedUntil;
     /** When a back-off last ended as walked; and until when one that ended with a mob on foot still in reach holds (e40a22's A1). */
     private long backOffEndedAt = Long.MIN_VALUE, backOffGainlessUntil = Long.MIN_VALUE;
+    /** A back-off refused since the last turn, and why (F-25c4dh12): read once, at that turn, for a mob on foot in reach. */
+    private boolean backOffRefusedPending;
+    private String backOffRefusedWhy = "";
     /** How long a back-off that opened no distance keeps the player from backing off or holing up again, in ticks. */
-    static final int GAINLESS_HOLD = 200;
+    static final int GAINLESS_HOLD = (int) dev.kindred.core.tactics.FightHold.HOLD;
     /**
      * How long after a back-off ends a mob on foot coming into reach still counts it as gainless, in ticks: a zombie a few
      * blocks behind when the walk ended is on the player again while it eats or rests (the fixture's second zombie).
@@ -1256,7 +1259,12 @@ final class PortalRunCampaign {
             exploreHeading = null;
         }
         if (task.label().equals("Run from creeper")) runFailedUntil = tick + 200;
-        if (task.label().startsWith("Back off")) backOffFailedUntil = tick + 100; // No way off: cover instead, for now.
+        if (task.label().startsWith("Back off")) {
+            backOffFailedUntil = tick + 100; // No way off: cover instead, for now.
+            // The one record of a refused back-off; its hold, if a mob on foot is in reach, is set at the next turn (F-25c4dh12).
+            backOffRefusedPending = true;
+            backOffRefusedWhy = why == null || why.isBlank() ? "no reason given" : why;
+        }
         if (task.label().startsWith("Cut through")) exploreStalls = 0; // That way is closed too; walk and look again.
         // A foe in a hole or across a ravine cannot be reached; leave it be for a while rather than try forever.
         if ((task.label().startsWith("Close in") || task.label().startsWith("Fight")) && foe != null) {
@@ -3330,6 +3338,23 @@ final class PortalRunCampaign {
         // Before the held choices are read (F-22c104): read after, the retreat it ends still held for this decision, and
         // the fight it falls through to was turned back into a back-off below, which held the retreat again. Caught so as it
         // backed off again, the player backed off with the zombie at its back until it was killed (CI on #385, #416, main).
+        // A back-off refused (no way off, for whatever reason) with a mob on foot in reach holds the player to the fight, as a
+        // back-off that gained nothing does (F-25c4dh12). Before, the fight defend() fell through to was broken off "Badly
+        // hurt" whenever the mob stood past 3.0 (its own punch's knockback, the top of its jump for a critical) or the
+        // refusal's 100 ticks ran out, and given again once the mob was back in reach: e40c11 31102026 Kindred, sealed in
+        // its night shelter, 16 fights given and broken off in 6 s, and dead. A refusal with none in reach holds nothing.
+        if (backOffRefusedPending) {
+            backOffRefusedPending = false;
+            var inReach = onFootInReach(player);
+            long was = backOffGainlessUntil;
+            backOffGainlessUntil = dev.kindred.core.tactics.FightHold.afterRefusal(backOffGainlessUntil, lastTick, inReach != null);
+            if (backOffGainlessUntil != was) {
+                retreatHeldUntil = Math.min(retreatHeldUntil, lastTick);
+                KindredMod.LOGGER.info("F-25c4dh12: {} back-off refused ({}) with {} {} off in reach: held to fight until {}",
+                        player.getName().getString(), backOffRefusedWhy, Registries.ENTITY_TYPE.getId(inReach.getType()).getPath(),
+                        String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)), backOffGainlessUntil);
+            }
+        }
         if (onFootInReach(player) != null && backOffEndedAt > Long.MIN_VALUE && lastTick - backOffEndedAt <= GAINLESS_CATCH) {
             backOffGainlessUntil = Math.max(backOffGainlessUntil, lastTick + GAINLESS_HOLD);
             retreatHeldUntil = Math.min(retreatHeldUntil, lastTick);
@@ -10011,7 +10036,7 @@ final class PortalRunCampaign {
     private boolean heldToFight(ServerPlayerEntity player, boolean breakOff) {
         if (lastTick >= backOffGainlessUntil) return false;
         var close = onFootInReach(player);
-        boolean held = close != null || huntedOnFootWithin(player, 4);
+        boolean held = dev.kindred.core.tactics.FightHold.held(lastTick, backOffGainlessUntil, close != null, close != null || huntedOnFootWithin(player, 4));
         // Once a hold: the fight goes on where it would have been broken off, with no mob in reach yet.
         if (held && breakOff && close == null && heldToFightTold != backOffGainlessUntil) {
             heldToFightTold = backOffGainlessUntil;
