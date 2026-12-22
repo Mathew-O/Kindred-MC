@@ -1,6 +1,6 @@
 # F-25c4di1h — Woken with nothing at night in the open, mobs coming: it holes up in its own column before they reach it
 
-Date: 2026-12-21
+Date: 2026-12-21 (closed 2026-12-22)
 Agent / branch: Claude, LOOPS / `claude/respawn-spiral-1221`, from main `0b9c79d3`, at the lead's word
 Build: the definition and criteria are committed first, before any run
 Design parent: F-25c4di1 (the respawn loop's deaths: what it does on waking)
@@ -801,3 +801,14 @@ One-sided Fisher, branch worse: creeper deaths p = 0.50, scene failures p = 1.0.
 - run 8: 152 ticks after.
 
 All three are zombie deaths, and zombie is under its cap in the gate (34, 34, 35 against 42). Run 10's creeper death came 310 ticks after its marker. The run 1 gate's creeper death is not reproduced in this scene alone: main 0, branch 1, and that one outside the window. Read as cleared by measurement. **The row goes back to the lead for its close.**
+
+## Closed 2026-12-22 (the lead's ruling)
+
+The bar is met: creeper deaths 1 against 0 (p 0.50), scene failures 7 of 10 against 10 of 10 (p 1.0), no pit deaths and
+no "stands on" refusals. Every marker-window death was a zombie, under its cap. The one creeper death came 310 ticks after
+its marker. The record: gate 51005438609 on `ed60b896`; the targeted check's criteria at `4e346657` and its results at
+`64173bf6`; the replay's air gap above, which the lead ruled goes into a row of its own (filed separately, next on this queue).
+
+**On #750's CI at `4e346657`:** `gametests (2)` failed on
+`NativeObsidianSiteSeenGameTests.aPoolWhoseDropItSawLostIsSetAsideAndItsObsidianMadeElsewhere`. That is F-22c153's test,
+an open intermittent. The shard has 0 F-25c4di1h lines. The head was superseded before a re-run.
