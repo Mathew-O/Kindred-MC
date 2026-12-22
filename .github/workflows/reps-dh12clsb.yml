@@ -1,10 +1,10 @@
-# Throwaway (STRONGHOLD, F-25c4dh12): the head 703f2a77 x3, every gametest class that spawns a hostile mob and runs the
+# Throwaway (STRONGHOLD, F-25c4dh12): the head 2b2652d6 x3, every gametest class that spawns a hostile mob and runs the
 # campaign goal (defend() and stopFor's fight branch), and the retreat-headway guard: 39 classes. The last job lists every
 # test short of 3 of 3 and fails on any. Never merged.
-name: dh12 classes x3 703f2a77
+name: dh12 classes x3 2b2652d6
 on:
   push:
-    branches: [claude/f25c4dh12-classes3-1222]
+    branches: [claude/f25c4dh12-classes3b-1222]
 permissions:
   contents: read
 jobs:
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 703f2a771f97f1659cfd4d4e7c4e51e9b6514916
+          ref: 2b2652d6faccd744d6cbb9d92de901abaa41c56a
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
