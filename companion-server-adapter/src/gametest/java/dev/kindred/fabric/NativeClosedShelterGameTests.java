@@ -30,6 +30,10 @@ import net.minecraft.util.math.Vec3d;
  *   one side at most, none over its head.</li>
  *   <li>Blocks: 16 dirt held and no pickaxe (with one it mines on through the night, by design), the ground stone. Closed as
  *   Dirt is. (The seal leaves a spot with more than four ways in as it is; this one has five.)</li>
+ *   <li>Refused: as Blocks, and the two cells of the ledge it stands in set aside from the start for the length of the night, as
+ *   a cover block refused there for its own body in the way sets them aside. Closed as Blocks is. Added after the first count
+ *   of the change, from a local run that stood with one side open for some 2,000 ticks; its bar is the branch's, and that the
+ *   change without its answer to this fails it.</li>
  * </ul>
  * A closed shelter is allowed to open for as long as it digs or steps on: up to {@value #MOVING} ticks at a time. Main has to
  * fail a case at least 7 of 10 for it to count for the change.
@@ -44,7 +48,7 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
     private static final double NEAR = 8;
     private static final long FROM = 18_000, DAWN = 23_460;
 
-    private enum Ground { DIRT, STONE, BLOCKS }
+    private enum Ground { DIRT, STONE, BLOCKS, REFUSED }
 
     private static boolean open(TestContext context, BlockPos cell) {
         return context.getWorld().getBlockState(cell).getCollisionShape(context.getWorld(), cell).isEmpty();
@@ -65,7 +69,7 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
     private static void night(TestContext context, String name, Ground ground) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, (int) (DAWN - FROM) + 800);
         BlockPos o = context.getAbsolutePos(new BlockPos(30, 12, 40));
-        int limit = ground == Ground.STONE ? CLOSED_STONE : ground == Ground.BLOCKS ? CLOSED_BLOCKS : CLOSED;
+        int limit = ground == Ground.STONE ? CLOSED_STONE : ground == Ground.BLOCKS || ground == Ground.REFUSED ? CLOSED_BLOCKS : CLOSED;
         BlockPos low = o.add(-14, -12, -10), high = o.add(12, 19, 10);
         int[] ticks = new int[3];
         String[] failed = new String[1];
@@ -96,7 +100,7 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
                     var player = f.player();
                     player.getInventory().clear();
                     for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND) player.equipStack(slot, ItemStack.EMPTY);
-                    if (ground == Ground.BLOCKS) player.getInventory().setStack(0, new ItemStack(Items.DIRT, 16));
+                    if (ground == Ground.BLOCKS || ground == Ground.REFUSED) player.getInventory().setStack(0, new ItemStack(Items.DIRT, 16));
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
                     world.setWeather(12_000, 0, false, false);
@@ -106,6 +110,7 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
                     context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
                     context.assertTrue(f.runtime.nativeLifecycle(f.source, "resume", f.id) == 1, "Its own play resumed");
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                    if (ground == Ground.REFUSED) for (BlockPos cell : new BlockPos[] {o, o.up()}) f.runtime.setAsideForTest(f.id, cell, DAWN - FROM);
                 })
                 .createAndAdd(() -> {
                     int t = ticks[0]++;
@@ -168,5 +173,15 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, batchId = "closedShelterBlocks", tickLimit = 6_600)
     public void withBlocksOnAnOpenLedgeItShutsItselfIn(TestContext context) {
         night(context, "Blockledge", Ground.BLOCKS);
+    }
+
+    /**
+     * In plain terms: the same with blocks to hand, after a block was refused where it had been standing: it still shuts that side.
+     *
+     * Technical: F-25c6k13, Refused above.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "closedShelterRefused", tickLimit = 6_600)
+    public void withItsOldCellSetAsideItStillShutsThatSide(TestContext context) {
+        night(context, "Refusedledge", Ground.REFUSED);
     }
 }
