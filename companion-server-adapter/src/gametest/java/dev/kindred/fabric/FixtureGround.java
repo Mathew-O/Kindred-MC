@@ -124,9 +124,11 @@ final class FixtureGround {
         var shellNow = shell(world, min, max);
         boxes.add(new Kept(world, min.toImmutable(), max.toImmutable(), states, shellNow));
         held(world, min, max, true);
+        // Its putting back hooked first, on the test's own end, passed, failed, timed out or retried: a keep the reach
+        // refuses below (F-22c151) throws, and the box already kept and its chunks held must still be put back.
+        if (boxes.size() == 1) whenDone(context, () -> restore(context));
         if (world == context.getWorld()) FixtureBounds.kept(stateOf(context), min, max);
         else FixtureBounds.kept(stateOf(context), world.getRegistryKey(), min, max);
-        if (boxes.size() == 1) whenDone(context, () -> restore(context));
     }
 
     /**

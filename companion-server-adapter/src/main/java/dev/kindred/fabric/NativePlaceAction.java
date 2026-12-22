@@ -186,7 +186,7 @@ final class NativePlaceAction extends NativeRecordedAction {
         }
         if (admission.phase() != ActionAdmission.Phase.READY) return waiting();
         if (!validAuthorityAndPreconditions()) {
-            result = Step.blocked("Placement preconditions, claim, or policy no longer valid; no block placed", true);
+            result = Step.blocked(StaleRetry.PLACE + "; no block placed", true);
             flush = admission.close();
             return waiting();
         }
