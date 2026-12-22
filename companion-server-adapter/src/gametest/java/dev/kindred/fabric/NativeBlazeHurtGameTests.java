@@ -48,7 +48,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class NativeBlazeHurtGameTests implements FabricGameTest {
     static final int HURT = 5, FOOD = 16, OFF = 10, WATCH = 600, MAX_BREAKS = 5;
     /** The hall round the stand: this far west, east, north and south, and up to its roof. */
-    private static final int WEST = 10, EAST = 16, SIDE = 9, ROOF = 9;
+    static final int WEST = 10, EAST = 16, SIDE = 9, ROOF = 9;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHurt", tickLimit = 3400)
     public void badlyHurtByABlazeItIsNotSentBackIntoTheFightAgainAndAgain(TestContext context) {
@@ -155,7 +155,7 @@ public final class NativeBlazeHurtGameTests implements FabricGameTest {
      * to its roof, from {@value #WEST} west to {@value #EAST} east and {@value #SIDE} either side, sealed in bedrock one
      * round. With {@code build} false the chunks are let go.
      */
-    private static void hall(ServerWorld world, BlockPos p, boolean build) {
+    static void hall(ServerWorld world, BlockPos p, boolean build) {
         for (int cx = (p.getX() - WEST - 1) >> 4; cx <= (p.getX() + EAST + 1) >> 4; cx++)
             for (int cz = (p.getZ() - SIDE - 1) >> 4; cz <= (p.getZ() + SIDE + 1) >> 4; cz++) world.setChunkForced(cx, cz, build);
         if (!build) return;
