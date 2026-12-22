@@ -1,0 +1,97 @@
+# Throwaway (REFACTOR, F-25c6x): NativeDistractionGameTests x20 on the branch ae7b20d9 (bar: every case passing), and 23
+# combat, lava and pickup classes x3 on the branch and on main e15023a3 (bar: every case passing; counts in the summary).
+# Runs on a push to this branch only; never merged.
+name: 6x reps 2
+on:
+  push:
+    branches: [claude/f25c6x-reps2-1222]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: fixture-1, ref: ae7b20d9977bf62b6c52240b50431a6d33a58fbc, runs: 10, bar: branch, classes: F}
+          - {name: fixture-2, ref: ae7b20d9977bf62b6c52240b50431a6d33a58fbc, runs: 10, bar: branch, classes: F}
+          - {name: classes-branch-1, ref: ae7b20d9977bf62b6c52240b50431a6d33a58fbc, runs: 1, bar: classes, classes: CL}
+          - {name: classes-branch-2, ref: ae7b20d9977bf62b6c52240b50431a6d33a58fbc, runs: 1, bar: classes, classes: CL}
+          - {name: classes-branch-3, ref: ae7b20d9977bf62b6c52240b50431a6d33a58fbc, runs: 1, bar: classes, classes: CL}
+          - {name: classes-main-1, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, runs: 1, bar: classes, classes: CL}
+          - {name: classes-main-2, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, runs: 1, bar: classes, classes: CL}
+          - {name: classes-main-3, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, runs: 1, bar: classes, classes: CL}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          git log -1 --format='%H %s'
+          CLS=NativeDistractionGameTests
+          if [ "${{ matrix.classes }}" = "CL" ]; then CLS="NativeBackOffFlipGameTests NativeCombatGameTests NativeEdgeFightGameTests NativeFightForDropGameTests NativeFightLogGameTests NativeHeldToFightGameTests NativeStruckBackOffGameTests NativeWaterFightGameTests NativeCoverCellGameTests NativeCoverStaleGameTests NativeBlazePointBlankGameTests NativeMobRhythmGameTests NativeKnockbackLavaGameTests NativeHazardEdgeGameTests NativeLavafallEscapeGameTests NativeToldLavaGameTests NativeCastApproachLavaGameTests NativeHuntDropGameTests NativePitPocketGameTests NativeStrandedPickupGameTests NativeBucketGameTests NativeTripDownGameTests NativeAtlasGameTests"; fi
+          python3 - $CLS <<'PY'
+          import json, sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+c for c in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 ${{ matrix.runs }}); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            python3 - out/run-$i.xml "${{ matrix.name }} run $i" <<'PY' | tee -a out/summary.txt
+          import os, sys, xml.etree.ElementTree as ET
+          p, tag = sys.argv[1], sys.argv[2]
+          if not os.path.exists(p): print(tag, 'no xml'); sys.exit()
+          cases = list(ET.parse(p).iter('testcase'))
+          fails = []
+          for c in cases:
+              f = c.find('failure') if c.find('failure') is not None else c.find('error')
+              if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:160].replace('\n', ' ') + '}')
+          print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
+          PY
+            grep -a 'F-25c6x' out/run-$i.log | sed -E 's/^.*\(Kindred\) //' | cut -c1-400 | tee -a out/summary.txt || true
+            gzip -f out/run-$i.log
+          done
+          python3 - ${{ matrix.bar }} <<'PY' | tee -a out/summary.txt
+          import re, sys
+          lines = [l for l in open('out/summary.txt') if ' cases ' in l]
+          reasons = {
+              'afullinventorywithamagmacubefouroffdropsnothinguntilitisgone': 'A surplus drop with a magma cube 4 off',
+              'adropwithamagmacubefouroffisnotwalkedtountilitisgone': 'A walk to the diamonds with a magma cube 4 off',
+              'aplacethatendswithamagmacubeinreachleavestheswordinhand': 'in hand: cobblestone',
+          }
+          controls = ['afullinventorywithnothingneardropsitssurplus', 'adropwithnothingnearispickedup']
+          ok = True
+          print('BAR', sys.argv[1], 'over', len(lines), 'runs')
+          for name, why in list(reasons.items()) + [(c, None) for c in controls]:
+              failed = sum(1 for l in lines if name + '{' in l)
+              for_reason = sum(1 for l in lines if why and re.search(re.escape(name) + r'\{[^}]*' + re.escape(why), l))
+              print(f'  {name}: failed {failed} of {len(lines)}' + (f', for the stated reason {for_reason}' if why else ''))
+              if sys.argv[1] == 'main' and why and for_reason < 7: ok = False
+              if sys.argv[1] == 'branch' and failed: ok = False
+          if sys.argv[1] == 'classes':
+              ok = bool(lines) and all(' 0 failed' in l for l in lines)
+              print('  classes:', ' / '.join(l.split(' failed')[0].split(' ', 2)[-1] + ' failed' for l in lines))
+          elif len(lines) < 10: ok = False
+          print('BAR', 'met' if ok else 'NOT met')
+          open('out/bar', 'w').write('met' if ok else 'not')
+          PY
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Bar
+        run: test "$(cat out/bar)" = met
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 6x-${{ matrix.name }}
+          path: out/
+          retention-days: 7
