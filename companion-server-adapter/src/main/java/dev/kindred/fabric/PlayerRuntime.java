@@ -3035,25 +3035,43 @@ final class PlayerRuntime {
                 || feetState.isOf(Blocks.LAVA) || feetState.isOf(Blocks.SWEET_BERRY_BUSH)
                 || feetState.isOf(Blocks.POWDER_SNOW) || world.getFluidState(feetPos).isIn(FluidTags.LAVA)
                 || player.isInLava() || drowning;
-        // Its floor is what it stands on (F-25c6l5): on a partial block (soul sand, a bottom slab) that is its feet's own cell,
-        // and the cell under it is not its floor. Before, lava under soul sand read as its floor: p11 303 Sol, 41,614 ticks.
-        boolean onPartial = SupportLevel.supportIsFeetCell(player.getY())
-                && SupportLevel.partialStand(feetState.getCollisionShape(world, feetPos).getMax(Direction.Axis.Y));
-        boolean onHazard = !onPartial && (groundState.isOf(Blocks.MAGMA_BLOCK) || groundState.isOf(Blocks.CACTUS) || groundState.isOf(Blocks.LAVA));
-        if (onPartial && groundState.isOf(Blocks.LAVA)) tellPartialOverLava(player, feetState);
+        // Its floor is the block it stands on (F-25c6l5): vanilla's supporting block under its box (Entity#getLandingPos), on a
+        // partial block (soul sand, a bottom slab) its own feet's cell, on a block's edge the block under the edge; under its
+        // centre only when nothing holds it up. Before, the cell under its feet's cell: lava under soul sand read as its floor
+        // (p11 303 Sol, 41,614 ticks), and a lava cell beside the block it stood on the edge of.
+        BlockPos supportPos = supportOf(player);
+        var supportState = world.getBlockState(supportPos);
+        boolean onHazard = SupportLevel.onHazard(supportState.isOf(Blocks.MAGMA_BLOCK) || supportState.isOf(Blocks.CACTUS), supportState.isOf(Blocks.LAVA));
+        if (groundState.isOf(Blocks.LAVA) && !supportState.isOf(Blocks.LAVA)) tellLavaNotFloor(player, supportState, supportPos);
         return inHazard || onHazard || burning && player.isOnFire();
+    }
+
+    /**
+     * The block holding it up (F-25c6l5): vanilla's supporting block when it is on the ground and that block is under its box
+     * (within half a block and its own half-width of its centre, at its support level), else the cell at its centre a fifth of
+     * a block under its feet. Vanilla's is kept from its last move: after a teleport it still named a cell of the world it
+     * left until it moved again (the fixture's first ticks in the Nether named an overworld cell).
+     */
+    static BlockPos supportOf(ServerPlayerEntity player) {
+        BlockPos centre = BlockPos.ofFloored(player.getX(), player.getY() - 0.2, player.getZ());
+        var held = player.supportingBlockPos;
+        if (!player.isOnGround() || held == null || held.isEmpty()) return centre;
+        BlockPos h = held.get();
+        double reach = 0.5 + player.getWidth() / 2 + 0.01;
+        if (h.getY() != centre.getY() || Math.abs(h.getX() + 0.5 - player.getX()) > reach || Math.abs(h.getZ() + 0.5 - player.getZ()) > reach) return centre;
+        return h;
     }
 
     /** When each player's F-25c6l5 line was last said, in server ticks: at most once a second. */
     private static final java.util.Map<java.util.UUID, Integer> PARTIAL_TOLD = new java.util.concurrent.ConcurrentHashMap<>();
 
-    private static void tellPartialOverLava(ServerPlayerEntity player, net.minecraft.block.BlockState feet) {
+    private static void tellLavaNotFloor(ServerPlayerEntity player, net.minecraft.block.BlockState support, BlockPos at) {
         int now = player.getServer().getTicks();
         Integer last = PARTIAL_TOLD.get(player.getUuid());
         if (last != null && now - last < 20) return;
         PARTIAL_TOLD.put(player.getUuid(), now);
-        KindredMod.LOGGER.info("F-25c6l5: {} on {} at {}; lava below it not counted", player.getName().getString(), blockName(feet),
-                player.getBlockPos().toShortString());
+        KindredMod.LOGGER.info("F-25c6l5: {} on {} at {} (its feet at {}); lava below its feet's cell not counted", player.getName().getString(),
+                blockName(support), at.toShortString(), player.getBlockPos().toShortString());
     }
 
     /**

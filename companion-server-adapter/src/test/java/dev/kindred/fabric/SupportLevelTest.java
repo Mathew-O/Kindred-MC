@@ -7,36 +7,33 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * F-25c6l5: the floor a standing player is judged on, before and after. Only a partial block over lava changes verdict;
- * a real lava floor, lava at its feet and a full block are as before.
+ * F-25c6l5: "on lava" before (the cell under its feet's cell) and after (its supporting block), for each case: whether its
+ * feet's cell is lava, the cell under its centre is lava, and the block holding it up is lava. Only the cases where it is
+ * held up by something other than lava over a lava cell change: soul sand, a bottom slab, a block's edge.
  */
 class SupportLevelTest {
-    /** Old and new "on lava" for a player standing at {@code y} (its feet's cell at floor(y)). */
-    private static boolean[] verdicts(double y, boolean feetLava, boolean underFeetCellLava) {
-        return new boolean[] {SupportLevel.onLavaBefore(feetLava, underFeetCellLava),
-                SupportLevel.onLava(feetLava, SupportLevel.supportIsFeetCell(y), underFeetCellLava)};
+    private static boolean[] verdicts(boolean feetLava, boolean underCentreLava, boolean supportLava) {
+        return new boolean[] {SupportLevel.onLavaBefore(feetLava, underCentreLava), SupportLevel.onLava(feetLava, supportLava)};
     }
 
     @Test
     void lavaAtSupportLevelIsLavaBeforeAndAfter() {
-        // Feet in air at a block's top (y = 32.0), lava in the cell under: its floor is lava.
-        var v = verdicts(32.0, false, true);
+        // Nothing holds it up but the lava's surface (in the air over it, landing): the support read falls back to under its centre.
+        var v = verdicts(false, true, true);
         assertTrue(v[0]);
         assertTrue(v[1]);
     }
 
     @Test
     void airOverLavaIsLavaBeforeAndAfter() {
-        // Hanging over a lava cell at the edge (y = 32.0001, still a block's top): its floor is lava.
-        var v = verdicts(32.0001, false, true);
-        assertTrue(v[0]);
-        assertTrue(v[1]);
+        var v = verdicts(false, true, true);
+        assertTrue(v[0] && v[1]);
     }
 
     @Test
     void soulSandOverLavaWasLavaAndIsNot() {
-        // Soul sand's top is 14/16: standing on it, y = 32.875, its feet's cell is the soul sand.
-        var v = verdicts(32.875, false, true);
+        // Its supporting block is the soul sand, its feet's own cell (top 14/16); under that, lava.
+        var v = verdicts(false, true, false);
         assertTrue(v[0], "before: lava under the soul sand read as its floor");
         assertFalse(v[1], "after: it stands on the soul sand");
         assertTrue(SupportLevel.partialStand(0.875));
@@ -44,16 +41,23 @@ class SupportLevelTest {
 
     @Test
     void bottomSlabOverLavaWasLavaAndIsNot() {
-        var v = verdicts(32.5, false, true);
+        var v = verdicts(false, true, false);
         assertTrue(v[0]);
         assertFalse(v[1]);
         assertTrue(SupportLevel.partialStand(0.5));
     }
 
     @Test
+    void aBlocksEdgeWithItsCentreOverLavaWasLavaAndIsNot() {
+        // Held up by the block whose edge its box is on; lava under its centre.
+        var v = verdicts(false, true, false);
+        assertTrue(v[0]);
+        assertFalse(v[1]);
+    }
+
+    @Test
     void aFullBlockIsNoLavaBeforeOrAfter() {
-        // On a full block (y = 33.0, its feet's cell air at 33, the block at 32): no lava under its feet's cell.
-        var v = verdicts(33.0, false, false);
+        var v = verdicts(false, false, false);
         assertFalse(v[0]);
         assertFalse(v[1]);
         assertFalse(SupportLevel.partialStand(1.0));
@@ -62,14 +66,21 @@ class SupportLevelTest {
 
     @Test
     void swimmingInLavaIsLavaBeforeAndAfter() {
-        var v = verdicts(31.4, true, true);
+        var v = verdicts(true, true, true);
         assertTrue(v[0]);
         assertTrue(v[1]);
     }
 
     @Test
-    void onlyThePartialBlockCasesChange() {
-        assertEquals(2, java.util.stream.Stream.of(verdicts(32.875, false, true), verdicts(32.5, false, true), verdicts(32.0, false, true),
-                verdicts(33.0, false, false), verdicts(31.4, true, true)).filter(v -> v[0] != v[1]).count());
+    void onlyTheHeldUpOverLavaCasesChange() {
+        assertEquals(1, java.util.stream.Stream.of(verdicts(false, true, true), verdicts(false, true, false), verdicts(false, false, false),
+                verdicts(true, true, true)).filter(v -> v[0] != v[1]).count());
+    }
+
+    @Test
+    void magmaOrCactusHeldUpOnIsAHazard() {
+        assertTrue(SupportLevel.onHazard(true, false));
+        assertTrue(SupportLevel.onHazard(false, true));
+        assertFalse(SupportLevel.onHazard(false, false));
     }
 }
