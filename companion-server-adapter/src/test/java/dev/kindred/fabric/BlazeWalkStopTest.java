@@ -44,4 +44,30 @@ class BlazeWalkStopTest {
         }
         assertFalse(BlazeWalkStop.stops(true, true, WITHDRAW, "Take cover from blaze", false));
     }
+
+    /** The walk home for food, and the trip's own way back with its rods, whose tasks carry the portal walk's labels. */
+    static final String[] HOME = {"Back through the portal for food", "Back through the portal with rods and pearls", StrongholdLeg.TO_PORTAL,
+            "Make a way to the portal: advance", "Make a way into the portal: advance", StrongholdLeg.CLIMB_TO_PORTAL + ": step up", StrongholdLeg.STEP_UP_INTO,
+            PortalRunCampaign.INTO_PORTAL, PortalRunCampaign.IN_PORTAL, "Step out of the portal to cross back"};
+
+    @Test
+    void aWayHomeThroughThePortalIsNeverStoppedForAWithdraw() {
+        for (String home : HOME) for (String away : new String[] {WITHDRAW, "Out of the blaze's sight: a moment", "Keep behind cover from blaze", "Take cover from blaze"}) {
+            assertFalse(BlazeWalkStop.stops(true, true, away, home, false), home + " for " + away);
+        }
+    }
+
+    @Test
+    void onceGoingHomeAWalkTowardTheBlazeStops() {
+        for (String home : HOME) {
+            assertTrue(BlazeWalkStop.stops(true, true, home, WALK, false), home);
+            assertTrue(BlazeWalkStop.stops(true, true, home, "Walk along the fortress for blazes", false), home);
+            assertFalse(BlazeWalkStop.stops(true, false, home, WALK, false), home);
+        }
+    }
+
+    @Test
+    void oneStepHomeNeverStopsAnother() {
+        for (String latest : HOME) for (String running : HOME) assertFalse(BlazeWalkStop.stops(true, true, latest, running, false), latest + ", " + running);
+    }
 }
