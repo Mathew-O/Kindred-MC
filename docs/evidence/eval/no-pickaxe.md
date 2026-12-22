@@ -17,12 +17,17 @@ the official figure gave the container's nine such stays (312 minutes) no stuck 
 | | 20261030 | 85.0% | 45.4% | 8.8% |
 | | 303 | 79.4% | 47.4% | 5.4% |
 | | **all four** | | **39.2%** | 8.8% |
-| e40c12r, runner, first five | 101 | 140.1% | 64.7% | 14.7% |
+| e40c12r, runner, ten | 101 | 140.1% | 64.7% | 14.7% |
 | | 202 | 80.2% | 34.7% | 10.7% |
 | | 20261030 | 15.6% | 29.7% | 14.7% |
 | | 303 | 15.0% | 41.7% | 21.9% |
 | | 31102026 | 25.9% | 57.0% | 21.0% |
-| | **all five** | | **45.6%** | 16.6% |
+| | 404 | 112.4% | 44.3% | 6.2% |
+| | 505 | 182.0% | 65.9% | 4.4% |
+| | 606 | 54.4% | 40.9% | 15.6% |
+| | 707 | 3.8% | 24.8% | 10.9% |
+| | 8675309 | 85.5% | 17.3% | 3.8% |
+| | **all ten** | | **42.1%** | 12.4% |
 
 - **The two figures are not on one scale.** The official one is the three players' stuck minutes added together, over the length
   of one game (240 minutes), so it can pass 100%; it is not a share of the players' time, which would be a third of it. Every
