@@ -30,8 +30,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * the plot (its own memory as it would have it): a crafting table at (7, 2, 6) and two iron ore at (0, 2, 5) and (0, 2, 6),
  * the ore to be mined, smelted and made into a shield: iron is earned. STAGED in the body after the respawn, what Kindred
  * had re-made by its re-crossing on main less any armour: a stone sword, two stone pickaxes (so the spare is met), 12
- * cooked beef (the trip's food), 56 cobblestone (the trip's 48 blocks and a furnace's 8), and three oak logs (a shield's
- * planks and fuel). Criteria (committed before any run; this commit is named in F-25c6k7's evidence):
+ * cooked beef (the trip's food), 56 cobblestone (the trip's 48 blocks and a furnace's 8), and four oak logs (a shield's
+ * planks and fuel; the End fight's sticks, a follow-up at hand, take six planks first, and the gametest world has no trees).
+ * The table is its own (only a table it set down counts as one at hand), as one set down before its death. Staging
+ * amended after the criteria (the criteria unchanged): the first staging's three logs and a table not its own left no
+ * planks for the shield in a dev run on the branch, so base was run again on this staging. Criteria (committed before any run; this commit is named in F-25c6k7's evidence):
  * <ul>
  *   <li>(a) Respawned: killed with nothing held, respawned on the plot, then staged. Pass: through to the Nether within
  *   {@value #WATCH} ticks holding a shield, or with a line "goes on without, for the Nether trip: ... a shield ...
@@ -77,7 +80,8 @@ public final class NativeTripKitGameTests implements FabricGameTest {
         inventory.setStack(2, new ItemStack(Items.STONE_PICKAXE));
         inventory.setStack(3, new ItemStack(Items.COOKED_BEEF, 12));
         inventory.setStack(4, new ItemStack(Items.COBBLESTONE, 56));
-        inventory.setStack(5, new ItemStack(Items.OAK_LOG, 3));
+        // Four logs: the gametest world has no trees, and the End fight's sticks (a follow-up at hand) take six planks first.
+        inventory.setStack(5, new ItemStack(Items.OAK_LOG, 4));
         player.setHealth(20);
         player.getHungerManager().setFoodLevel(20);
     }
@@ -125,6 +129,8 @@ public final class NativeTripKitGameTests implements FabricGameTest {
                     if (respawned) player.getInventory().clear();
                     else stage(player);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                    // STAGED: the table is its own, as one it set down before its death (only its own count as a table at hand).
+                    f.runtime.campaignForTest(f.id).placedWorkstation(context.getAbsolutePos(new BlockPos(7, 2, 6)));
                 })
                 // A look at the plot before the death, as Kindred had its portal and its ore in memory.
                 .createAndAdd(() -> context.assertTrue(++ticks[0] >= 20, "Twenty ticks before the death"))
