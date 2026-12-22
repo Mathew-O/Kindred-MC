@@ -1,0 +1,86 @@
+# Throwaway (STRONGHOLD, F-25c6j7 gap check): criteria in 37c42464. A measure: the last job fails only if a count is missing. Never merged.
+name: j7 gap check
+on:
+  push:
+    branches: [claude/f25c6j7-gapreps-1222]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [main-filled, bladeless-filled, bladeless-control]
+        half: [1, 2]
+        include:
+          - {side: main-filled, ref: 37c42464ee686f47dda905622ac634448efe3adc, cls: NativePrepareSpareGameTests}
+          - {side: bladeless-filled, ref: dcee7344d56353f23b2c1e95e3abcc66142299b1, cls: NativeWeaponGiveUpGameTests}
+          - {side: bladeless-control, ref: cebc2f2024ccbe6760dadc5f67458555cead493b, cls: NativeWeaponGiveUpGameTests}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          python3 - ${{ matrix.cls }} <<'PY'
+          import json, sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+sys.argv[1]]; json.dump(d,open(p,'w'),indent=2)
+          PY
+          cat > /tmp/count.py <<'PY'
+          import json, os, sys, xml.etree.ElementTree as ET
+          keys={'trenched':'inatrenchbelow','quarry':'withnostoneheld','bladeless':'withnothingtomakeaweaponfrom'}
+          log=open(sys.argv[2],errors='replace').read().splitlines(); out={}
+          if os.path.exists(sys.argv[1]):
+              for tc in ET.parse(sys.argv[1]).iter('testcase'):
+                  for k,v in keys.items():
+                      if v in tc.get('name','').lower():
+                          name=k.capitalize()
+                          out[k]={'r':'pass' if tc.find('failure') is None and tc.find('error') is None else 'fail',
+                                  'nostep':sum(name in l and 'no step up' in l for l in log),
+                                  'pit60':sum(name+' goal at' in l and ' -60 ' in l for l in log)}
+          out['fill']=sorted({l.split('GAP CHECK: ')[1] for l in log if 'GAP CHECK: ' in l})
+          print(json.dumps(out))
+          PY
+          mkdir -p out
+          for i in 1 2 3 4 5; do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            python3 /tmp/count.py out/run-$i.xml out/run-$i.log | tee -a out/counts.jsonl
+            gzip -f out/run-$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gap-${{ matrix.side }}-${{ matrix.half }}
+          path: out/
+          retention-days: 7
+  bar:
+    needs: reps
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - run: |
+          python3 - <<'PY'
+          import glob, json, os
+          ok=True; T=['| side | case | failed | runs | failed with "no step up" | runs with feet at -60 |','| --- | --- | --- | --- | --- | --- |']; fills=set()
+          for side,cases in [('main-filled',['trenched','quarry']),('bladeless-filled',['bladeless']),('bladeless-control',['bladeless'])]:
+              rs=[json.loads(l) for f in glob.glob(f'all/gap-{side}-*/counts.jsonl') for l in open(f) if l.strip()]
+              for r in rs: fills|={(side,x) for x in r['fill']}
+              for c in cases:
+                  v=[r[c] for r in rs if c in r]; ok&=len(v)==10; bad=[x for x in v if x['r']=='fail']
+                  T.append(f"| {side} | {c} | {len(bad)} | {len(v)} | {sum(x['nostep']>0 for x in bad)} | {sum(x['pit60']>0 for x in v)} |")
+          s='\n'.join(T+['']+[f'- {a}: {b}' for a,b in sorted(fills)]); print(s)
+          open(os.environ['GITHUB_STEP_SUMMARY'],'a').write(s+'\n'); raise SystemExit(0 if ok else 1)
+          PY
