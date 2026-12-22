@@ -12167,14 +12167,16 @@ final class PortalRunCampaign {
         // By what it can see (the lead's ruling): the block it stands on, dirt of a kind a hand digs quickly and that gives a
         // block to cap with. The cells under that are seen only as each is laid open, and checked then (pitDigFor).
         if (!pitDiggable(player, feet.down())) return false;
-        // Only with no hostile seen within PIT_CLEAR: one nearer can be on it before the cap, and in the gate both pits that
-        // ended in a death began with a mob already near (the lead's ruling). With one there it does as before, no pit.
-        MobEntity near = nearestHostileSeen(player, PIT_CLEAR);
+        // Only with no hostile seen within its own R: one nearer can be on it before the cap, and in the gate both pits that
+        // ended in a death began with a mob already near (the lead's ruling). With one there it does as before, no pit. R is
+        // each seen hostile's own, from its speed and width (PitClear): a zombie's 12.6, a spider's about 20.9 (the lead's
+        // bounded fix after the targeted spider run, where one zombie constant let a spider reach an open pit).
+        MobEntity near = nearestHostileSeen(player);
         if (near != null) {
             if (lastTick - pitNearSaid >= 100) {
                 pitNearSaid = lastTick;
                 KindredMod.LOGGER.info("F-25c4di1h: {} a hostile seen within {} ({} at {}): no pit, as before (tick {})", player.getName().getString(),
-                        PIT_CLEAR, Registries.ENTITY_TYPE.getId(near.getType()).getPath(),
+                        String.format(java.util.Locale.ROOT, "%.1f", pitClearOf(near)), Registries.ENTITY_TYPE.getId(near.getType()).getPath(),
                         String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(near)), lastTick);
             }
             return false;
@@ -12182,20 +12184,20 @@ final class PortalRunCampaign {
         return true;
     }
 
-    /**
-     * How far off a hostile it can see must be for a pit to be begun (F-25c4di1h), from the design, not the runs: the dig
-     * to the cap takes 95 to 96 ticks (its own markers, the staged fixture ×3 at the change's head); a zombie on the ground
-     * makes 0.23 × 0.23 = 0.0529 a tick of headway against a friction of 0.546, so 0.0529 / 0.454 ≈ 0.1165 blocks a tick,
-     * 96 × 0.1165 ≈ 11.2 blocks in that time; and it strikes from 0.3 + (√2.04 − 0.6) + 0.3 ≈ 1.43 between centres. 11.2 +
-     * 1.43 ≈ 12.6, straight-line, by sight.
-     */
-    static final double PIT_CLEAR = 12.6;
     private long pitNearSaid = Long.MIN_VALUE / 2;
 
-    /** The nearest hostile within {@code range} blocks, straight-line, that the player can see; null when none. */
-    private static MobEntity nearestHostileSeen(ServerPlayerEntity player, double range) {
-        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 4, range),
-                        mob -> mob.isAlive() && !Threats.airborne(mob) && player.distanceTo(mob) <= range && player.canSee(mob), player, "seen near")
+    /** A seen hostile's own R (F-25c4di1h): from its movement-speed attribute and width, as {@link PitClear#radius}. */
+    static double pitClearOf(MobEntity mob) {
+        return PitClear.radius(mob.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED), mob.getWidth());
+    }
+
+    /** The widest R looked for: a search box, nothing more; each mob is held to its own R. */
+    private static final double PIT_CLEAR_SEARCH = 32;
+
+    /** The nearest hostile the player can see within its own R ({@link #pitClearOf}), straight-line; null when none. */
+    private static MobEntity nearestHostileSeen(ServerPlayerEntity player) {
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(PIT_CLEAR_SEARCH, 4, PIT_CLEAR_SEARCH),
+                        mob -> mob.isAlive() && !Threats.airborne(mob) && player.distanceTo(mob) <= pitClearOf(mob) && player.canSee(mob), player, "seen near")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
