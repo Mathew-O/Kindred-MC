@@ -10500,13 +10500,16 @@ final class PortalRunCampaign {
         // lead, on F-25c6h1's gate: one way off from a warden was withheld there). With one, the back-off is as before.
         // A magma cube among them, at any distance (F-25c6w (A2)): maa8 backed off along the rim with the cube 3.7 off, past
         // MELEE_CLOSE, so its way was never looked at, and it went in. Withheld, the keep-away stands off the edge instead.
-        boolean meleeClose = hunters.stream().allMatch(Threats::melee)
-                && hunters.stream().noneMatch(mob -> mob instanceof net.minecraft.entity.mob.WardenEntity)
-                && hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE
-                        || mob instanceof MagmaCubeEntity);
+        // With only a cube beyond MELEE_CLOSE, only the way's own edge is looked at (a step a cell from lava): at F-25c6h1's
+        // two across, the magma arena's back-offs from a cube 7 to 10 off were all withheld, and the player stood until it came.
+        boolean meleeOnly = hunters.stream().allMatch(Threats::melee)
+                && hunters.stream().noneMatch(mob -> mob instanceof net.minecraft.entity.mob.WardenEntity);
+        boolean close = hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE);
+        boolean meleeClose = meleeOnly && (close || hunters.stream().anyMatch(mob -> mob instanceof MagmaCubeEntity));
+        int by = close ? LAVA_BY_WAY : CUBE_RIM_BY;
         Optional<BlockPos> back = trailAwayFrom(hunters);
         if (back.isPresent()) {
-            if (meleeClose && lavaSeenBy(player, back.get(), name)) return Optional.empty();
+            if (meleeClose && lavaSeenBy(player, back.get(), name, by)) return Optional.empty();
             return Optional.of(new Task("native_goto", coords(back.get(), Map.of("range", "1", "partial", "true", "sprint", "true")),
                     "Back off from " + name + " the way it came"));
         }
@@ -10516,7 +10519,7 @@ final class PortalRunCampaign {
         boolean turned = wayOffTurned;
         away = away.multiply(turned ? TURNED_REACH : 10);
         BlockPos target = BlockPos.ofFloored(player.getX() + away.x, player.getY(), player.getZ() + away.z);
-        if (meleeClose && lavaSeenBy(player, target, name)) return Optional.empty();
+        if (meleeClose && lavaSeenBy(player, target, name, by)) return Optional.empty();
         // At a sprint: walking, a zombie keeps pace and strikes the player's back all the way.
         return Optional.of(new Task("native_goto", coords(target, Map.of("range", turned ? "1" : "3", "partial", "true", "sprint", "true")), "Back off from " + name));
     }
@@ -10525,6 +10528,10 @@ final class PortalRunCampaign {
     static final double MELEE_CLOSE = 3.0;
     /** How near the way off, or its end, lava the player sees withholds it (F-25c6h1). */
     static final int LAVA_BY_WAY = 2;
+    /** With only a magma cube beyond {@link #MELEE_CLOSE}, how near: the way's own edge, a cell (F-25c6w (A2)). */
+    static final int CUBE_RIM_BY = 1;
+    /** The {@code by} the last verdict was judged at. */
+    private int lavaWayBy = LAVA_BY_WAY;
     /** When F-25c6h1's line was last said, so it is said at most once a second. */
     private long lavaWayToldAt = Long.MIN_VALUE / 2;
 
@@ -10555,16 +10562,17 @@ final class PortalRunCampaign {
      * fixture toward the lava. Says so each time, at most once a second; and once a minute how many route searches it made
      * and their time.
      */
-    private boolean lavaSeenBy(ServerPlayerEntity player, BlockPos end, String name) {
-        if (end.equals(lavaWayEnd) && lastTick - lavaWayAt < LAVA_WAY_HOLD) return lavaWayVerdict;
+    private boolean lavaSeenBy(ServerPlayerEntity player, BlockPos end, String name, int by) {
+        if (end.equals(lavaWayEnd) && by == lavaWayBy && lastTick - lavaWayAt < LAVA_WAY_HOLD) return lavaWayVerdict;
         lavaWayEnd = end.toImmutable();
+        lavaWayBy = by;
         lavaWayAt = lastTick;
         lavaWayVerdict = false;
         long started = System.nanoTime();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         Vec3d eye = player.getEyePos();
-        int reach = (int) Math.ceil(Math.sqrt(feet.getSquaredDistance(end))) + LAVA_BY_WAY + 3;
+        int reach = (int) Math.ceil(Math.sqrt(feet.getSquaredDistance(end))) + by + 3;
         // The lava tops within reach, open above, in scan order; their sight lines are cast only as a step comes near one
         // (F-25c6h1c): all of them, nine lines each, cost up to 6 ms in e40a20-79a9aad-505-kindred-60851's pool. Down to the
         // lava under a drop off the way's edge (F-25c6w (A2)).
@@ -10584,13 +10592,13 @@ final class PortalRunCampaign {
             expanded = route.expanded();
             // Stopped at the cap short of the way's end: the ground past it unknown, so any lava seen withholds (F-25c6h1c).
             boolean cutShort = !route.complete() && route.expanded() >= LAVA_WAY_NODES;
-            verdict = LavaWayJudge.judge(route.nodes(), feet, lava, cell -> seesLavaTop(world, player, eye, cell), cutShort, LAVA_BY_WAY);
+            verdict = LavaWayJudge.judge(route.nodes(), feet, lava, cell -> seesLavaTop(world, player, eye, cell), cutShort, by);
             if (verdict != null) {
                 // Each time, at most once a second: a death the withheld way led to has a line within the seconds before it.
                 if (lastTick - lavaWayToldAt >= 20) {
                     lavaWayToldAt = lastTick;
                     KindredMod.LOGGER.info("{} does not back off from {} toward the lava it sees at {} (its way off, {} steps, passes within {} of it); fights it where it stands (F-25c6h1)",
-                            player.getName().getString(), name, verdict.lava().toShortString(), Math.max(1, route.nodes().size()), LAVA_BY_WAY);
+                            player.getName().getString(), name, verdict.lava().toShortString(), Math.max(1, route.nodes().size()), by);
                     if (verdict.cutShort()) KindredMod.LOGGER.info("{} way off's search cut short at {} nodes short of its end; the ground past it counted near the lava it sees (F-25c6h1c)",
                             player.getName().getString(), route.expanded());
                 }
@@ -12752,7 +12760,7 @@ final class PortalRunCampaign {
             int[] pick = CubeExchange.standClearOfLava(here, tierOne, lava, at);
             if (pick == null) break;
             BlockPos end = new BlockPos(pick[0], pick[1], pick[2]);
-            if (navigator.find(feet, end, end::equals, 200, RIM_LOOK + 2).complete()) {
+            if (clearWayOffRim(navigator, feet, end, lava, world, player, eye)) {
                 return Optional.of(new Task("native_goto", coords(end, Map.of("range", "0", "sprint", "true")), "Keep away from magma_cube: off the rim"));
             }
             tierOne.removeIf(c -> c == pick);
@@ -12764,7 +12772,7 @@ final class PortalRunCampaign {
             int[] pick = CubeExchange.standOffTheEdge(here, tierTwo, lava, at);
             if (pick == null) return Optional.empty();
             BlockPos end = new BlockPos(pick[0], pick[1], pick[2]);
-            if (navigator.find(feet, end, end::equals, 200, RIM_LOOK + 2).complete()) {
+            if (clearWayOffRim(navigator, feet, end, lava, world, player, eye)) {
                 if (lastTick - edgeToldAt >= 20) {
                     edgeToldAt = lastTick;
                     KindredMod.LOGGER.info("F-25c6w: {} steps off the lava's edge to {}, {} off, none three clear of it within {} (F-25c6w (A2))",
@@ -12775,6 +12783,21 @@ final class PortalRunCampaign {
             tierTwo.removeIf(c -> c == pick);
         }
         return Optional.empty();
+    }
+
+    /**
+     * A walk off the rim it can take (F-25c6w (A2)): a route the navigator completes, none of whose steps passes a cell from
+     * seen lava ({@link LavaWayJudge}, {@link #CUBE_RIM_BY} across, its own cell left out). In the magma arena a walk off
+     * the rim taken with the cube in reach went along the lava's edge and was knocked in.
+     */
+    private boolean clearWayOffRim(NativeNavigator navigator, BlockPos feet, BlockPos end, List<int[]> seen, ServerWorld world,
+                                   ServerPlayerEntity player, Vec3d eye) {
+        var route = navigator.find(feet, end, end::equals, 200, RIM_LOOK + 2);
+        if (!route.complete()) return false;
+        var lava = new java.util.ArrayList<BlockPos>();
+        for (int[] l : seen) lava.add(new BlockPos(l[0], l[1], l[2]));
+        var steps = route.nodes().stream().filter(step -> !step.equals(feet)).toList();
+        return steps.isEmpty() || LavaWayJudge.judge(steps, feet, lava, cell -> true, false, CUBE_RIM_BY) == null;
     }
 
     /** When F-25c6w (A2)'s off-the-edge line was last said, so it is said at most once a second. */
