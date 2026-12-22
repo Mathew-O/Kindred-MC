@@ -16,8 +16,7 @@ Recorded counted a scene slain by a zombie as a fall when its recording was a fa
 F-25c6n's gate, run 2), so the bar's kinds were the recordings', not what died.
 
 The kind of a death message: lava first ("tried to swim in lava to escape Zombie" is lava), then the first of KINDS whose
-word it holds, else "other". A magma block's "discovered the floor was lava" is lava by that rule; "drowned" is both the water
-and the mob of that name. A warden's sonic boom kills with "was obliterated by a sonically-charged shriek", which names
+word it holds, else "other". A magma block's "discovered the floor was lava" is lava by that rule. A warden's sonic boom kills with "was obliterated by a sonically-charged shriek", which names
 no warden: that is a warden death (F-27a10, the lead's ruling; it had been counted other).
 
 Usage: python3 -I death_count.py RUN.xml [RUN.xml ...]
@@ -31,6 +30,7 @@ The bar on F-27a10's replay (stone under an Overworld scene's lowest layer; for 
 by the same rule as the 2026-12-21 bar below, from ACTUAL counts over six Actions runs, all on main 5395c9f0 plus F-27a10
 (runs 51054637434 and 51079454790, three each):
   zombie 42, skeleton 25, drowned 13, spider 3, creeper 3, fall 3, other 4, warden 1, witch 2, slime 0, lava mean 7.67.
+Drowned's 13 is the mob's deaths and water's added together, which were one kind when it was made: read their sum against it.
 Fall's 3, other's 4 and witch's 2 each rest on one run of the six: a gate whose fall count is over 1, other over 3 or witch
 over 1 (the next-highest runs) still gets the 10 s by-step check, even under the cap. No other kind does: zombie's 42 is now
 reached by two runs.
@@ -53,11 +53,13 @@ import xml.etree.ElementTree as ET
 # - wither: a wither skeleton, and what its blow leaves ("withered away"), one danger; the Wither and its skulls too.
 # - zombified piglin: neither a zombie nor a piglin; it fights only once provoked, with every other near it.
 # - piglin, the brute with it; hoglin, the zoglin with it; magma cube, not a slime.
+# - drowned, the mob, and water, which had been one: a message names the mob after by, due to, escape or fighting. They need
+#   different fixes, and either could hide a rise in the other (F-27a12).
 # - fire, last, so a player that burned while fighting a zombie is still a zombie's: flames, and a blaze's or a ghast's fireball.
 KINDS = [("wither", ["wither"]), ("zombified piglin", ["zombified piglin"]), ("piglin", ["piglin"]), ("hoglin", ["hoglin", "zoglin"]),
          ("magma cube", ["magma cube"]),
          ("creeper", ["creeper"]), ("skeleton", ["skeleton", "stray"]), ("zombie", ["zombie"]),
-         ("spider", ["spider"]), ("drowned", ["drowned"]), ("fall", ["fell", "hit the ground"]),
+         ("spider", ["spider"]), ("drowned", ["by drowned", "to drowned", "escape drowned", "fighting drowned"]), ("water", ["drowned"]), ("fall", ["fell", "hit the ground"]),
          ("slime", ["slime"]), ("warden", ["warden", "sonically-charged shriek"]), ("witch", ["witch"]),
          ("fire", ["burned to", "went up in flames", "walked into fire", "fireballed", "blaze", "ghast"])]
 DEATH = re.compile(r"died again, as it did \((.*)\)")

@@ -116,5 +116,14 @@ class DeathCount(unittest.TestCase):
             self.assertEqual(death_count.kind(message), kind, message)
 
 
+    def test_the_water_and_the_mob_called_drowned_are_two_kinds(self):
+        for message, kind in {
+            "Sol drowned": "water", "Sol drowned while trying to escape Zombie": "zombie", "Sol drowned while trying to escape Drowned": "drowned",
+            "Sol was slain by Drowned": "drowned", "Sol was impaled by Drowned": "drowned", "Sol walked into the danger zone due to Drowned": "drowned",
+            "Sol hit the ground too hard while trying to escape Drowned": "drowned",
+        }.items():
+            self.assertEqual(death_count.kind(message), kind, message)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -128,7 +128,7 @@ def judged(t):
 
 
 HARMS = [("none",)] + [(w, x) for w in ("spread", "tenth") for x in (3, 4, 5, 7, 8, 9, 10, 12)] + \
-        [("kind", x, k) for k in ("drowned", "zombie") for x in (4, 5, 6, 8)] + [("scene", x) for x in (0.5, 0.7, 0.9, 1.0)]
+        [("kind", x, k) for k in ("water", "zombie") for x in (4, 5, 6, 8)] + [("scene", x) for x in (0.5, 0.7, 0.9, 1.0)]
 
 
 def main():
