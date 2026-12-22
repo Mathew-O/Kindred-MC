@@ -123,6 +123,7 @@
       "dev.kindred.fabric.NativeCraftRoomGameTests",
       "dev.kindred.fabric.NativeHandPillarAsideGameTests",
       "dev.kindred.fabric.NativeRetraceLowerGameTests",
+      "dev.kindred.fabric.NativeNightMobsGameTests",
       "dev.kindred.fabric.NativeNightClimbGameTests",
       "dev.kindred.fabric.NativeWayBackGameTests",
       "dev.kindred.fabric.NativeWayUpDepthGameTests",
