@@ -62,6 +62,87 @@ public final class NativeFactionWalkFromWaterGameTests implements FabricGameTest
         run(context, Case.RIM);
     }
 
+    /** The crossing's corridor, east of the stand, relative to the pool's middle: its start, the channel, its far land. */
+    private static final int CROSS_START = 88, CHANNEL_FROM = 104, CHANNEL_TO = 113, CROSS_END = 140;
+
+    /**
+     * A guard for F-22c152's hold (the lead's case): a faction walk whose own way crosses water still gets there. STAGED,
+     * east of the stand: a corridor seven wide between bedrock walls, stone ground, and across it a channel ten wide and
+     * two deep. It stands dry on the near side, its goal on (so it remembers the dry ground it stood on), and its faction's
+     * claim walk is due to a chunk beyond the channel. Asserted: on dry ground on the far side within {@value #CROSS_WITHIN}
+     * ticks of its move; the hold asks no new walk while it is in the water, and neither stops the walk under way nor
+     * leaves it treading water there.
+     */
+    @GameTest(templateName = NativeSwimBackGameTests.SEA, skyAccess = true, batchId = "factionWaterCross", tickLimit = 1800)
+    public void aFactionWalkWhoseWayCrossesAChannelStillGetsThere(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1700);
+        BlockPos[] at = new BlockPos[1];
+        long[] staged = {-1};
+        boolean[] wet = {false};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Floater"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    world.setTimeOfDay(1000);
+                    BlockPos p = context.getAbsolutePos(NativeSwimBackGameTests.MIDDLE);
+                    at[0] = p;
+                    FixtureGround.keep(context, p.add(CROSS_START - 2, -4, -5), p.add(CROSS_END + 2, 5, 5));
+                    for (int x = CROSS_START - 2; x <= CROSS_END + 2; x++) for (int z = -5; z <= 5; z++) for (int y = -4; y <= 5; y++) {
+                        boolean wall = Math.abs(z) >= 4 || x < CROSS_START - 1 || x > CROSS_END + 1;
+                        boolean channel = x >= CHANNEL_FROM && x <= CHANNEL_TO;
+                        var state = y <= -3 ? Blocks.BEDROCK
+                                : wall ? (y <= 3 ? Blocks.BEDROCK : Blocks.AIR)
+                                : y <= 0 ? (channel ? (y >= -1 ? Blocks.WATER : Blocks.BEDROCK) : Blocks.STONE)
+                                : Blocks.AIR;
+                        world.setBlockState(p.add(x, y, z), state.getDefaultState());
+                    }
+                    var player = f.player();
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    inventory.setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                    inventory.setStack(1, new ItemStack(Items.BREAD, 8));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                    place(player, p.add(CROSS_START + 2, 1, 0), false);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    staged[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    context.assertTrue(context.getTick() - staged[0] >= 60 && player.isOnGround() && !player.isTouchingWater()
+                            && player.getX() < at[0].getX() + CHANNEL_FROM, "Dry on the near side a while");
+                    f.runtime.factionsWorldForTest(PACK);
+                    f.runtime.factionsTickForTest();
+                    f.runtime.factions().clockForTest(-50 * 3_600_000L);
+                    context.assertTrue(f.runtime.faction(f.source, player.getUuid(), "create", List.of("Red", "RED")).accepted(), "Floater founds Red");
+                    f.runtime.factions().clockForTest(0);
+                    BlockPos far = at[0].add(CROSS_END - 6, 0, 0);
+                    String chunk = player.getServerWorld().getRegistryKey().getValue() + ":" + (far.getX() >> 4) + ":" + (far.getZ() >> 4);
+                    f.runtime.factionMoveSetForTest(f.id, new FactionPlay.Choice(FactionPlay.Kind.CLAIM, chunk, 0, "Claim land across the channel"));
+                    staged[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    if (PlayerRuntime.inTheWater(player)) wet[0] = true;
+                    long since = context.getTick() - staged[0];
+                    boolean across = player.getX() > at[0].getX() + CHANNEL_TO + 1 && player.isOnGround() && !player.isTouchingWater();
+                    context.assertTrue(across && since <= CROSS_WITHIN, "On dry ground across the channel within " + CROSS_WITHIN + " ticks: at "
+                            + player.getBlockPos().subtract(at[0]).toShortString() + " from the pool's middle, " + since + " ticks, in the water on the way "
+                            + wet[0] + ", walks refused " + f.runtime.factionBlockedForTest(f.id)[0] + ", ended " + f.runtime.factionWalksEndedForTest(f.id).size()
+                            + ", move " + f.runtime.factionMoveForTest(f.id) + ", last " + f.runtime.nativeLastResult(f.id));
+                    KindredMod.LOGGER.info("Water-yield fixture (CROSS): across the channel {} ticks after its move, in the water on the way {}", since, wet[0]);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    /** Ticks a walk across the channel gets. */
+    static final int CROSS_WITHIN = 1200;
+
     enum Case { STOOD, NEVER, LAND, RIM }
 
     private static void run(TestContext context, Case which) {
