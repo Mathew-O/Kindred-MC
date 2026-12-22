@@ -2613,6 +2613,13 @@ final class StrongholdLeg {
     /** The room cells walked to, for the fixtures (F-25c6k3, slice f). */
     int roomCellsForTest() { return roomCells.size(); }
 
+    /** A fixture's own portal (F-25c6j7), STAGED: known by this cell of it, as the player that lit or came through it knows one. */
+    void ownPortalForTest(BlockPos cell) {
+        overworldPortal = cell.toImmutable();
+        dimension = "minecraft:overworld"; // Not newly arrived: the first look would take the portal cell nearest it.
+        memoryRevision++;
+    }
+
     /** A fixture's lost way home (F-25c6k3, slice f), STAGED: the portals it knew forgotten, as after a portal broken unseen. */
     void forgetPortalsForTest() {
         if (overworldPortal == null && netherPortal == null) return;
