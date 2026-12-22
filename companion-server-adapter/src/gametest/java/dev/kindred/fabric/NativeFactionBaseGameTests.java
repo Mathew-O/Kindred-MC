@@ -62,6 +62,68 @@ public final class NativeFactionBaseGameTests implements FabricGameTest {
     }
 
     /**
+     * Its base's anchor far from its land (M-06i2b): it begins its cabin on its own land all the same. On Factions seed 109
+     * (bases on, the spawn exclusion at its default 500) Kindred's anchor stood at 327, -311, some 441 blocks from spawn,
+     * and its three claims a chunk past 500, about 80 blocks north; every site within 24 blocks of the anchor was off its
+     * land, so it found "no flat open ground" at every look and never built. Staged: the same nine chunks of Red's land and
+     * flat ground round where it stands, its anchor set 80 blocks west of there, off its land.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "factionBaseFarAnchor", tickLimit = 4400)
+    public void itsAnchorFarFromItsLandItBeginsItsCabinOnItsLand(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 4300);
+        BlockPos o = NativeBaseGameTests.origin(context);
+        BlockPos home = o.add(16, 7, 16);
+        BlockPos[] trunks = {o.add(34, 7, 10), o.add(34, 7, 22)};
+        String[] red = new String[1];
+        long[] start = {-1}, stood = {-1};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Mason"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> context.assertTrue(f.runtime.basesLoadedForTest(f.id), "Its bases read"))
+                .createAndAdd(() -> {
+                    stage(context, f, home, trunks);
+                    var centre = Territory.Chunk.at(W, home.getX(), home.getZ());
+                    f.runtime.factionsWorldForTest(WIDE);
+                    f.runtime.factionsTickForTest();
+                    f.runtime.factions().clockForTest(-50 * 3_600_000L);
+                    context.assertTrue(f.runtime.faction(f.source, f.player().getUuid(), "create", List.of("Red", "RED")).accepted(), "Mason founds Red");
+                    f.runtime.factions().clockForTest(0);
+                    red[0] = f.runtime.projected().factions().named("Red").orElseThrow().id().toString();
+                    for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                        f.runtime.record(WorldEvent.recorded(0, System.currentTimeMillis(), W, ClaimLedger.CLAIM, f.player().getUuid(), red[0],
+                                centre.offset(dx, dz).key(), Map.of()));
+                    }
+                    context.assertTrue(f.runtime.baseAnchorSetForTest(f.id, new PlayerMemoryStore.Place(W, home.getX() - 80, home.getY(), home.getZ())),
+                            "Its anchor set off its land");
+                    stood[0] = context.getWorld().getServer().getTicks();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.recordWritten(), "Its land written"))
+                .createAndAdd(() -> context.assertTrue(context.getWorld().getServer().getTicks() - stood[0] >= LOOK_ROUND, "Stood looking round"))
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    start[0] = context.getWorld().getServer().getTicks();
+                })
+                .createAndAdd(() -> {
+                    long now = context.getWorld().getServer().getTicks();
+                    var base = f.runtime.currentBase(f.id);
+                    context.assertTrue(base.isPresent() && base.get().stage().equals("cabin") && placed(context, base.get()) > 0,
+                            "Its cabin begun, its first blocks placed, within " + BEGIN + " ticks: " + base + " / " + f.runtime.baseNote(f.id)
+                                    + " / " + f.runtime.nativeLastResult(f.id) + " (" + (now - start[0]) + " ticks)");
+                    for (BlockPos at : placedAt(context, base.get())) {
+                        context.assertTrue(red[0].equals(f.runtime.projected().claims().get(Territory.Chunk.at(W, at.getX(), at.getZ()).key())),
+                                "Its cabin's blocks on Red's land: " + at.toShortString());
+                    }
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    /**
      * The cabin begun and a faction walk east asked while it goes up; with {@code claimEast} above 0 its faction also holds
      * the chunk that many east of the centre, and with {@code standEast} above 0 it is set down that many chunks east of the
      * centre as the walk is asked.

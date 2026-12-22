@@ -11834,6 +11834,15 @@ final class PlayerRuntime {
         return entry == null || entry.bases == null ? null : entry.bases.anchor;
     }
 
+    /** For fixtures: its bases' anchor set, as a setup home far from its land would leave it (M-06i2b); whether it was. */
+    boolean baseAnchorSetForTest(UUID player, PlayerMemoryStore.Place anchor) {
+        requireThread();
+        var entry = entries.get(player);
+        if (entry == null || !basesLoaded(entry)) return false;
+        entry.bases.anchor = anchor;
+        return true;
+    }
+
     /** What the fixture's AI player is walking to in the faction world, if anything. */
     dev.kindred.core.factions.FactionPlay.Choice factionMoveForTest(UUID player) {
         requireThread();
