@@ -193,6 +193,7 @@
       "dev.kindred.fabric.NativeCaveLedgeGameTests",
       "dev.kindred.fabric.NativeDeepPortalGameTests",
       "dev.kindred.fabric.NativeSealedPortalGameTests",
+      "dev.kindred.fabric.NativePrepareMakingsGameTests",
       "dev.kindred.fabric.NativeStrongholdTravelGameTests",
       "dev.kindred.fabric.NativeHurtPearlGameTests",
       "dev.kindred.fabric.NativeAuctionScreenGameTests",
@@ -357,6 +358,7 @@
       "dev.kindred.fabric.NativeBlazePointBlankGameTests",
       "dev.kindred.fabric.NativeFailurePageGameTests",
       "dev.kindred.fabric.NativeUnexpectedTaskGameTests",
+      "dev.kindred.fabric.NativeCoverStaleGameTests",
       "dev.kindred.fabric.NativeAskedTwiceGameTests",
       "dev.kindred.fabric.NativeOnceATickGameTests"
     ]
