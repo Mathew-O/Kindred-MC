@@ -50,11 +50,14 @@ import java.util.function.Consumer;
  * FOOD, STAGED: open netherrack ground round the portal it comes out by ({@value #OPEN} each way, {@value #OPEN_HIGH}
  * high inside, bedrock shell); its food two bread; at {@value #FOOD_OUT} out one bread taken away (as one eaten would be).
  * Asked: within {@value #FOOD_WATCH} ticks of that, a turn back logged for food, after which its distance across to the
- * portal is never more than it was at the turn and comes to within {@value #HOME_NEAR}.
+ * portal, taken in the Nether only, is never more than it was at the turn and its coast's bound ({@link #turnAllowance}) and
+ * comes to within {@value #HOME_NEAR}; no search walk runs to its end after the turn; it crosses its portal out; and for
+ * {@value #REENTRY_WATCH} ticks after, never back in with no more food than the turn's threshold (amended after smoke br5
+ * and ruling b).
  *
  * CLOCK, STAGED: the sealed room of F-25c6t1 ({@link NativeEndLegWatchdogGameTests#sealedRoom}), the watchdog's clock
  * {@value #CLOCK_TICKS} ticks ({@code stuckTicksForTest}). Asked: within {@value #CLOCK_WATCH} ticks, a turn back logged
- * for its clock, after two watchdog spells of its own.
+ * for its clock, after the watchdog's own three moves and two quiet spells more (amended, ruling (e)).
  *
  * Every case: its End goal and kit, its crossing (a lit portal and ground to come out on), its place, and the mobs
  * (taken away each second).
@@ -67,7 +70,27 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
     /** Walking more than this far into an arm it has walked to the end, from the middle, is re-entering it. */
     static final int REENTRY = 16;
     static final int OPEN = 120, OPEN_HIGH = 6, FOOD_OUT = 48, FOOD_WATCH = 6000, HOME_NEAR = 16;
+    /** FOOD's watch on after it crosses out, for a crossing back in (amendment, ruling b): two minutes of game time. */
+    static final int REENTRY_WATCH = 2400;
+    /**
+     * FOOD's allowance past where it turned, per run from the body's own state (amended after smoke br5: momentum; after
+     * br8's cancel mid-jump: the body's own speed): its horizontal speed v, read at the tick its walk is cancelled (else at
+     * the turn line), carries it on for {@value #DECISION_TICKS} ticks, the turn's structural latency (taken in the
+     * ROUTINE_GOALS slice, {@code executeOptionalSlice} then {@code evaluateScheduledRoutineCandidates}, and the walk ended
+     * at the next tick's interrupt check; br6 measured 0.91), then coasts v f/(1-f) with vanilla's friction f,
+     * {@value #GROUND_KEEP} a tick on the ground and {@value #AIR_KEEP} in the air. The air series is an upper bound:
+     * landing switches it to the ground's.
+     */
+    static final int DECISION_TICKS = 2;
+    static final double GROUND_KEEP = 0.546, AIR_KEEP = 0.91;
+
+    static double turnAllowance(double speed, boolean onGround) {
+        double keep = onGround ? GROUND_KEEP : AIR_KEEP;
+        return speed * DECISION_TICKS + speed * keep / (1 - keep);
+    }
     static final int CLOCK_TICKS = 300, CLOCK_WATCH = 4800;
+    /** CLOCK's spells before its turn (amended, ruling (e)): the watchdog's own three moves, and two quiet spells after. */
+    static final int CLOCK_SPELLS = 3 + 2;
     /** The turn back's line. */
     static final String TURNS_BACK = " turns back toward its Nether entry";
 
@@ -234,16 +257,22 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
 
     // ---------------------------------------------------------------- FOOD
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherCoverageFood", tickLimit = FOOD_WATCH + 4800)
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherCoverageFood", tickLimit = FOOD_WATCH + REENTRY_WATCH + 4800)
     public void withTooLittleFoodForTheWayHomeAndAMealItTurnsBackToItsPortal(TestContext context) {
         String name = "Hungerer";
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, FOOD_WATCH + 4700);
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, FOOD_WATCH + REENTRY_WATCH + 4700);
         BlockPos[] portal = new BlockPos[1];
-        long[] staged = {-1};
+        long[] staged = {-1}, crossedOut = {-1};
         double[] atTurn = {-1}, worst = {0}, nearest = {Double.MAX_VALUE};
         Integer[] turnedAt = {null};
-        boolean[] logged = {false};
+        boolean[] logged = {false}, inNether = {true};
+        // Its crossings after the turn: out of the Nether, back in, and back in with no more food than turned it.
+        int[] outs = {0}, ins = {0}, loopIns = {0};
         var turns = Turns.watch(context, name, "food");
+        var walks = SearchWalkEnds.watch(context, name);
+        // The body's state where its coast starts: at its walk's cancel for the turn, else at the turn line.
+        var coast = BodyAt.watch(context, "coast-" + name, f::player, line -> line.startsWith(name + " native_goto CANCELLED: Turned back toward its portal"));
+        var atTurnLine = BodyAt.watch(context, "turnBody-" + name, f::player, line -> line.startsWith(name + TURNS_BACK) && line.contains(": food"));
         crossed(context, f, name, (stand) -> {
             // Its ground: open netherrack round the portal it comes out by.
             portal[0] = stand;
@@ -261,6 +290,21 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
             context.runAtEveryTick(() -> {
                 var pl = f.player();
                 if (pl == null) return;
+                boolean here = pl.getServerWorld().getRegistryKey() == World.NETHER;
+                if (here != inNether[0]) {
+                    inNether[0] = here;
+                    if (turnedAt[0] != null && !here) {
+                        outs[0]++;
+                        if (crossedOut[0] < 0) crossedOut[0] = context.getTick();
+                    }
+                    if (turnedAt[0] != null && here) {
+                        ins[0]++;
+                        // Back in with no more food than the turn's threshold: a crossing loop (amendment, ruling b).
+                        if (carriedFood(pl) <= turns.threshold()) loopIns[0]++;
+                    }
+                }
+                // Samples in the Nether only (amended after smoke br5: dimension): the overworld's coordinates are not its distance.
+                if (!here) return;
                 double off = Math.hypot(pl.getX() - (portal[0].getX() + 0.5), pl.getZ() - (portal[0].getZ() + 0.5));
                 // STAGED: at its distance out, one bread taken away, as one eaten would be.
                 if (staged[0] < 0 && off >= FOOD_OUT) {
@@ -274,7 +318,7 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
                     turnedAt[0] = turns.first();
                     atTurn[0] = off;
                 }
-                if (turnedAt[0] != null) {
+                if (turnedAt[0] != null && crossedOut[0] < 0) {
                     worst[0] = Math.max(worst[0], off);
                     nearest[0] = Math.min(nearest[0], off);
                 }
@@ -284,17 +328,35 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
             var player = f.player();
             context.assertTrue(player != null && player.isAlive(), name + " died");
             long since = staged[0] < 0 ? -1 : context.getTick() - staged[0];
-            boolean home = turnedAt[0] != null && nearest[0] <= HOME_NEAR;
-            if (!home && (staged[0] < 0 || since < FOOD_WATCH)) throw new GameTestException("Watching: " + progress(f));
+            boolean out = crossedOut[0] >= 0;
+            // Watched on for its crossings once out: a run that never gets out is watched to its end.
+            if (out ? context.getTick() - crossedOut[0] < REENTRY_WATCH : (staged[0] < 0 || since < FOOD_WATCH)) {
+                throw new GameTestException("Watching: " + progress(f));
+            }
+            int walksAfter = turnedAt[0] == null ? 0 : walks.since(turnedAt[0]);
+            long[] body = coast.first() != null ? coast.first() : atTurnLine.first();
+            double speed = body == null ? 0 : body[1] / 1e6;
+            boolean ground = body != null && body[2] == 1;
+            double allowance = turnAllowance(speed, ground);
             if (!logged[0]) {
-                KindredMod.LOGGER.info("Nether coverage (FOOD): staged at {}, turned back {}, {} off at the turn, farthest after {}, nearest after {}; {}",
-                        staged[0], turnedAt[0] == null ? "never" : turnedAt[0] - staged[0], Math.round(atTurn[0]), Math.round(worst[0]),
-                        nearest[0] == Double.MAX_VALUE ? "-" : Math.round(nearest[0]), progress(f));
+                KindredMod.LOGGER.info("Nether coverage (FOOD): staged at {}, turned back {}, {} off at the turn, farthest after {} (+{}), nearest after {}, "
+                        + "search walks ended after the turn {}, threshold {}, crossings after the turn {} out {} in ({} with no more food), turn lines {}; "
+                        + "coast from {} at tick {} (turn {}): speed {}, {}, bound {}; {}",
+                        staged[0], turnedAt[0] == null ? "never" : turnedAt[0] - staged[0], String.format(java.util.Locale.ROOT, "%.2f", atTurn[0]),
+                        String.format(java.util.Locale.ROOT, "%.2f", worst[0]), String.format(java.util.Locale.ROOT, "%.2f", worst[0] - atTurn[0]),
+                        nearest[0] == Double.MAX_VALUE ? "-" : Math.round(nearest[0]), walksAfter, turns.threshold(), outs[0], ins[0], loopIns[0],
+                        turns.count(), coast.first() != null ? "the cancel" : atTurnLine.first() != null ? "the turn line" : "-",
+                        body == null ? "-" : body[0], turnedAt[0], String.format(java.util.Locale.ROOT, "%.3f", speed), ground ? "on the ground" : "in the air",
+                        String.format(java.util.Locale.ROOT, "%.2f", allowance), progress(f));
                 logged[0] = true;
             }
             context.assertTrue(turnedAt[0] != null, GameTestMessages.cap("FOOD: no turn back for food in " + FOOD_WATCH + " ticks of its bread taken; " + progress(f)));
-            context.assertTrue(worst[0] <= atTurn[0], "FOOD: farther from its portal after the turn (" + Math.round(worst[0]) + ") than at it (" + Math.round(atTurn[0]) + ")");
+            context.assertTrue(worst[0] <= atTurn[0] + allowance, "FOOD: farther from its portal after the turn (" + String.format(java.util.Locale.ROOT, "%.2f", worst[0])
+                    + ") than at it (" + String.format(java.util.Locale.ROOT, "%.2f", atTurn[0]) + ") and its coast's bound " + String.format(java.util.Locale.ROOT, "%.2f", allowance));
+            context.assertTrue(walksAfter == 0, "FOOD: " + walksAfter + " search walk(s) ran to their end after the turn");
             context.assertTrue(nearest[0] <= HOME_NEAR, "FOOD: not back within " + HOME_NEAR + " of its portal: nearest " + Math.round(nearest[0]));
+            context.assertTrue(out, "FOOD: never crossed its portal out of the Nether after the turn");
+            context.assertTrue(loopIns[0] == 0, "FOOD: back into the Nether " + loopIns[0] + " time(s) with no more food than turned it back");
             f.runtime.stop();
         });
     }
@@ -322,7 +384,9 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
         long[] set = {-1};
         int[] ticks = {-1};
         boolean[] logged = {false};
-        var turns = Turns.watch(context, name, "clock");
+        // The turn stamped with the spells' own clock (amended after smoke br7: one clock for both, the spells' count
+        // ran a tick behind the test's in the same server tick).
+        var turns = Turns.watch(context, name, "clock", () -> ticks[0]);
         var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0], () -> f.player());
         crossed(context, f, name, null, (stand) -> {
             var player = f.player();
@@ -346,15 +410,17 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
             Integer turned = turns.first();
             if (turned == null && watched < CLOCK_WATCH) throw new GameTestException("Watching: " + progress(f));
             var spells = watchdog.spells();
-            long before = turned == null ? spells.size() : spells.stream().filter(s -> s.tick() <= turned - set[0]).count();
+            long before = turned == null ? spells.size() : spells.stream().filter(s -> s.tick() <= turned).count();
             if (!logged[0]) {
                 KindredMod.LOGGER.info("Nether coverage (CLOCK): turned back {}, {} watchdog spell(s) before it; spells {}; {}",
-                        turned == null ? "never" : turned - set[0], before, WatchdogSpells.describe(spells), progress(f));
+                        turned == null ? "never" : turned, before, WatchdogSpells.describe(spells), progress(f));
                 logged[0] = true;
             }
             context.assertTrue(turned != null, GameTestMessages.cap("CLOCK: no turn back for its clock in " + CLOCK_WATCH + " ticks; spells "
                     + WatchdogSpells.describe(spells) + "; " + progress(f)));
-            context.assertTrue(before >= 2, "CLOCK: turned back after " + before + " watchdog spell(s), two wanted");
+            // Amended (ruling (e): escalation after F-25c6t1's moves): two quiet spells counted after the watchdog's third.
+            int wanted = CLOCK_SPELLS;
+            context.assertTrue(before >= wanted, "CLOCK: turned back after " + before + " watchdog spell(s), " + wanted + " wanted");
             f.runtime.stop();
         });
     }
@@ -441,13 +507,15 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
     /** A logged line, its case's tick when logged. */
     private abstract static class Lines {
         final List<long[]> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        /** What each line is stamped with; the test's tick when null. */
+        java.util.function.IntSupplier stamp;
 
         void listen(TestContext context, String id, java.util.function.Function<String, long[]> parse) {
             var appender = new org.apache.logging.log4j.core.appender.AbstractAppender(id, null, null, true,
                     org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
                 @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
                     long[] hit = parse.apply(event.getMessage().getFormattedMessage());
-                    if (hit != null) { hit[0] = context.getTick(); seen.add(hit); }
+                    if (hit != null) { hit[0] = stamp != null ? stamp.getAsInt() : context.getTick(); seen.add(hit); }
                 }
             };
             var logContext = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
@@ -482,16 +550,99 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
 
     /** {@code name}'s turn-back lines whose why begins {@code why}. */
     static final class Turns extends Lines {
+        private static final java.util.regex.Pattern FOOD_NEED = java.util.regex.Pattern.compile(" is (\\d+\\.\\d), and a meal (\\d+)");
+
         static Turns watch(TestContext context, String name, String why) {
+            return watch(context, name, why, null);
+        }
+
+        /** As {@link #watch(TestContext, String, String)}, each line stamped with {@code tick} instead of the test's tick. */
+        static Turns watch(TestContext context, String name, String why, java.util.function.IntSupplier tick) {
             var watched = new Turns();
+            watched.stamp = tick;
             String head = name + TURNS_BACK;
-            watched.listen(context, "turnsBack-" + name, line -> line.startsWith(head) && line.contains(": " + why) ? new long[] {0} : null);
+            watched.listen(context, "turnsBack-" + name, line -> {
+                if (!line.startsWith(head) || !line.contains(": " + why)) return null;
+                // A food turn's threshold, in tenths: the walk back's cost and the meal it keeps.
+                var m = FOOD_NEED.matcher(line);
+                long tenths = m.find() ? Math.round((Double.parseDouble(m.group(1)) + Integer.parseInt(m.group(2))) * 10) : -1;
+                return new long[] {0, tenths};
+            });
             return watched;
         }
 
         /** The tick of the first, or null. */
         Integer first() {
             return seen.isEmpty() ? null : (int) seen.getFirst()[0];
+        }
+
+        /** The first food turn's threshold in hunger points, or -1. */
+        double threshold() {
+            return seen.isEmpty() || seen.getFirst()[1] < 0 ? -1 : seen.getFirst()[1] / 10.0;
+        }
+
+        int count() { return seen.size(); }
+    }
+
+    /** The body's horizontal speed (millionths) and on-ground flag (1 or 0) at each matching line, by tick. */
+    static final class BodyAt extends Lines {
+        static BodyAt watch(TestContext context, String id, java.util.function.Supplier<net.minecraft.server.network.ServerPlayerEntity> body,
+                            java.util.function.Predicate<String> match) {
+            var watched = new BodyAt();
+            watched.listen(context, id, line -> {
+                if (!match.test(line)) return null;
+                var pl = body.get();
+                if (pl == null) return null;
+                var v = pl.getVelocity();
+                return new long[] {0, Math.round(Math.hypot(v.x, v.z) * 1e6), pl.isOnGround() ? 1 : 0};
+            });
+            return watched;
+        }
+
+        long[] first() {
+            return seen.isEmpty() ? null : seen.getFirst();
+        }
+    }
+
+    /**
+     * Whether a walk's label is the fortress search's own walk out: its explore, made way or cut through, "for a fortress",
+     * or a step of one. The fixture's own reading, so it runs on main as well; the code's is pinned by its unit test.
+     */
+    static boolean searchWalk(String label) {
+        return (label.startsWith("Explore ") || label.startsWith("Make a way ") || label.startsWith("Cut through "))
+                && (label.endsWith(" for a fortress") || label.contains(" for a fortress: "));
+    }
+
+    /** The nourishment of the food {@code player} carries, in hunger points. */
+    static int carriedFood(net.minecraft.server.network.ServerPlayerEntity player) {
+        int carried = 0;
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            var stack = inventory.getStack(slot);
+            var nourishing = stack.get(net.minecraft.component.DataComponentTypes.FOOD);
+            if (nourishing != null) carried += nourishing.nutrition() * stack.getCount();
+        }
+        return carried;
+    }
+
+    /** {@code name}'s fortress search walks that ran to their end ({@link #searchWalk}), by tick. */
+    static final class SearchWalkEnds extends Lines {
+        static SearchWalkEnds watch(TestContext context, String name) {
+            var watched = new SearchWalkEnds();
+            String head = name + " native_goto COMPLETED [";
+            watched.listen(context, "searchWalkEnds-" + name, line -> {
+                if (!line.startsWith(head) || !line.endsWith("]")) return null;
+                String label = line.substring(head.length(), line.length() - 1);
+                return searchWalk(label) ? new long[] {0} : null;
+            });
+            return watched;
+        }
+
+        /** How many ended at or after {@code tick}. */
+        int since(long tick) {
+            int n = 0;
+            for (long[] s : seen) if (s[0] >= tick) n++;
+            return n;
         }
     }
 }
