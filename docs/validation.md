@@ -25,7 +25,8 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   names the one used). It blocks only if the branch fails it 2 of 3
   or more and main passes it 2 of 3 or more; otherwise it is cleared, and the report lists both. The baseline is main's own
   whole runs, recorded with their sha and number: pass is every run, fail is none, anything else intermittent. It is
-  six runs since F-27a10, three before, and is renewed when the lead says so, not daily. The daily number is the baseline's pass rate: passing, failing and intermittent, an intermittent
+  six runs since F-27a10 (the two before it were three), and is renewed when the lead says so, not daily. The daily number
+  is the baseline's pass rate: passing, failing and intermittent, an intermittent
   scene never a pass, and staged scenes and each game mode listed apart. A scene is never removed or loosened to pass
   the gate.
 - **Replay ground (F-27a10; it lands 2026-12-22, and this line's date moves if its train merges later).** An Overworld
