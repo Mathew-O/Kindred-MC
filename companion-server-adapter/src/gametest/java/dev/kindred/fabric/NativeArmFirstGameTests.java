@@ -48,12 +48,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   (a).</li>
  *   <li>(e) Armed, a guard: as (a) with a stone sword held as it wakes. Pass: its first look for animals comes within
  *   {@value #LOOKS} ticks, and no line with "(F-25c6k11)". It must pass on main too.</li>
+ *   <li>(f) Lost: as (a), but in its first life: armed with a stone sword it holds for {@value #HELD} ticks and then has no more (STAGED: taken
+ *   out of its inventory, as one worn out), set back in the field's middle. Counted from then. Pass: as (a). Amended 2026-12-22 by the lead's ruling, before any counted run.</li>
  * </ul>
- * (b), the night, is F-25c6k13's.
+ * (b), the night, is F-25c6k13's. The Dragon goal is switched on for the test (amended with (f): the first trial, uncounted,
+ * ended at "Goal accepted").
  */
 public final class NativeArmFirstGameTests implements FabricGameTest {
-    static final int FIELD = 52, TREES = 24, OUT = 20, GRAVEL = 9, MEETS = 8, FAR = 48, ARM = 3000, GIVEN_UP = 6600, LOOKS = 600;
-    private static final int PREPARE = 0, NO_TREE = 1, WOOD = 2, ARMED = 3;
+    static final int FIELD = 52, TREES = 24, OUT = 20, GRAVEL = 9, MEETS = 8, FAR = 48, ARM = 3000, GIVEN_UP = 6600, LOOKS = 600, HELD = 40;
+    private static final int PREPARE = 0, NO_TREE = 1, WOOD = 2, ARMED = 3, LOST = 4;
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "armFirstPrepare", tickLimit = ARM + 900)
     public void inPrepareWithNothingItArmsItselfBeforeAnyErrand(TestContext context) {
@@ -73,6 +76,11 @@ public final class NativeArmFirstGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "armFirstArmed", tickLimit = LOOKS + 900)
     public void armedItsErrandsAreAsBefore(TestContext context) {
         run(context, "Swordbearer", ARMED, LOOKS);
+    }
+
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "armFirstLost", tickLimit = ARM + 900)
+    public void withItsWeaponGoneItArmsItselfBeforeAnyErrand(TestContext context) {
+        run(context, "Bladelost", LOST, ARM);
     }
 
     private static void run(TestContext context, String name, int kind, int watch) {
@@ -131,10 +139,15 @@ public final class NativeArmFirstGameTests implements FabricGameTest {
                     player.setSpawnPoint(world.getRegistryKey(), o, 0, true, false);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Set in place"))
+                .createAndAdd(() -> f.runtime.setDragonFightForTest(true))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.DRAGON) == 1, "Goal accepted"))
                 // A look about before the death, as a player that has lived there has its trees and its gravel in memory.
-                .createAndAdd(() -> context.assertTrue(++ticks[0] >= 20, "Twenty ticks before the death"))
                 .createAndAdd(() -> {
+                    if (kind == LOST && ticks[0] == 0) f.player().getInventory().setStack(0, new ItemStack(Items.STONE_SWORD));
+                    context.assertTrue(++ticks[0] >= (kind == LOST ? HELD : 20), "Before the death, or its weapon gone");
+                })
+                .createAndAdd(() -> {
+                    if (kind == LOST) return;
                     dead[0] = f.player();
                     dead[0].getInventory().clear();
                     dead[0].kill();
