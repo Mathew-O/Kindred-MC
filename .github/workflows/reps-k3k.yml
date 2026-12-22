@@ -1,0 +1,85 @@
+# Throwaway (REFACTOR, F-25c6k3k, at the lead's word): NativeFightForDropGameTests x40 on the branch 63b3780a (8 jobs x 5),
+# its bar every run 0 failed (a per-PR flake fix, x40 with 0 failures); the last job counts all 40. Never merged.
+name: k3k reps
+on:
+  push:
+    branches: [claude/f25c6k3k-reps-1222]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: k3k-1, ref: 63b3780a60e0df682cf7224852fa068d149a330f, runs: 5}
+          - {name: k3k-2, ref: 63b3780a60e0df682cf7224852fa068d149a330f, runs: 5}
+          - {name: k3k-3, ref: 63b3780a60e0df682cf7224852fa068d149a330f, runs: 5}
+          - {name: k3k-4, ref: 63b3780a60e0df682cf7224852fa068d149a330f, runs: 5}
+          - {name: k3k-5, ref: 63b3780a60e0df682cf7224852fa068d149a330f, runs: 5}
+          - {name: k3k-6, ref: 63b3780a60e0df682cf7224852fa068d149a330f, runs: 5}
+          - {name: k3k-7, ref: 63b3780a60e0df682cf7224852fa068d149a330f, runs: 5}
+          - {name: k3k-8, ref: 63b3780a60e0df682cf7224852fa068d149a330f, runs: 5}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          git log -1 --format='%H %s'
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeFightForDropGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 ${{ matrix.runs }}); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            python3 - out/run-$i.xml "${{ matrix.name }} run $i" <<'PY' | tee -a out/summary.txt
+          import os, sys, xml.etree.ElementTree as ET
+          p, tag = sys.argv[1], sys.argv[2]
+          if not os.path.exists(p): print(tag, 'no xml'); sys.exit()
+          cases = list(ET.parse(p).iter('testcase'))
+          fails = []
+          for c in cases:
+              f = c.find('failure') if c.find('failure') is not None else c.find('error')
+              if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
+          print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
+          PY
+            grep -a 'Spawner spells (Capped)' out/run-$i.log | tail -1 | sed -E 's/^.*\(Kindred\) //' | cut -c1-300 | tee -a out/summary.txt || true
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Bar (every run with 0 failed)
+        run: test "$(grep -c ' cases ' out/summary.txt)" -eq "$(grep -c ' 0 failed' out/summary.txt)"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k3k-${{ matrix.name }}
+          path: out/
+          retention-days: 7
+  bar:
+    needs: reps
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: k3k-*
+          path: all
+      - name: All 40
+        run: |
+          cat all/*/summary.txt | grep ' cases ' > lines.txt || true
+          total=$(wc -l < lines.txt); ok=$(grep -c ' 0 failed' lines.txt || true)
+          echo "runs $total, with 0 failed $ok" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -v ' 0 failed' lines.txt | tee -a "$GITHUB_STEP_SUMMARY" || true
+          test "$total" -ge 40 && test "$total" = "$ok"
