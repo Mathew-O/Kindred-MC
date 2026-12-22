@@ -17712,6 +17712,7 @@ final class PlayerRuntime {
             entry.pendingConnection = null;
             entry.nativePending = false;
             if (entry.arbiter != null) halt(entry, Actor.console(), "Server stopped; manual resume required.");
+            if (entry.campaign != null) entry.campaign.auditSaid(entry.data.displayName());
             if (entry.nativeBody != null) entry.nativeBody.disconnect("its runtime stopping");
             closeNativeActivity(entry);
             closeNativeAction(entry);

@@ -1328,6 +1328,7 @@ final class PortalRunCampaign {
                     facts.food(), facts.how(), true);
         }
         deathCount++;
+        if (floorLook != null) count("DIFFERS died with a look on");
         floorLookTrouble("a death", tick);
         // A dig down to its portal open ends with the death, its heading put back (F-25c6k; the lead's review).
         stronghold.leaveDescent(pos, "a death");
@@ -3278,6 +3279,8 @@ final class PortalRunCampaign {
         noteHappenings(player);
         foodFloorHeld(player, snapshot.edibleFood());
         foodHeldSaid(player, snapshot.edibleFood());
+        count("plan asked");
+        if ((snapshot.foodPoints() < FoodStock.LOW) != (snapshot.edibleFood() < PortalRunPlanner.FOOD_FLOOR)) count("DIFFERS floor condition");
         var steps = new java.util.ArrayList<>(PortalRunPlanner.plan(snapshot, facts, preferences(), team));
         boundReserve(player, snapshot, facts, steps);
         // On the way to the End the portal's plan has nothing left to say, in the Nether least of all: none of the
@@ -3644,8 +3647,10 @@ final class PortalRunCampaign {
             return loose;
         }
         // Food for the work ahead while animals are at hand (F-25c4ej), before anything takes it away from them.
+        count(night ? "stock not asked: night" : "stock asked");
         if (!night) {
             Optional<Task> stocking = stockFood(body, snapshot, tick);
+            if (stocking.isPresent()) count("DIFFERS stock step given");
             if (stocking.isPresent()) {
                 progress = stageLabel(stage) + ": food for the work ahead - " + stocking.get().label();
                 return stocking;
@@ -4283,6 +4288,10 @@ final class PortalRunCampaign {
     private static final int FLESH_KEPT = 4;
 
     private long fleshSaidAt = Long.MIN_VALUE / 2;
+    /** Throwaway: how often each changed line was asked, and how often its answer differs from main's. */
+    final java.util.TreeMap<String, Integer> audit = new java.util.TreeMap<>();
+    void count(String what) { audit.merge(what, 1, Integer::sum); }
+    void auditSaid(String who) { KindredMod.LOGGER.info("AUDIT {} {}", who, audit); }
 
     /** Rotten flesh kept that would have been surplus, said at most every 200 ticks (F-25c4ej). */
     private void fleshKeptSaid(ServerPlayerEntity player, int held, int surplus) {
@@ -4321,6 +4330,7 @@ final class PortalRunCampaign {
 
     private Optional<Task> makeRoom(ServerPlayerEntity player, int wantFree, int stoneKeep, String forWhat) {
         var inventory = player.getInventory();
+        count("room asked");
         BlockPos feet = player.getBlockPos();
         droppedSurplus.values().removeIf(d -> lastTick - d[0] > 1200);
         int free = 0, stoneTotal = 0, gravelTotal = 0;
@@ -4342,6 +4352,7 @@ final class PortalRunCampaign {
                     : JUNK.contains(stack.getItem()) && !wanted.contains(stack.getItem()) ? stack.getCount()
                     : stoneLike(stack) ? Math.min(stack.getCount(), stoneTotal - stoneKeep)
                     : stack.isOf(Items.GRAVEL) ? Math.min(stack.getCount(), gravelTotal - 8) : 0;
+            if (stack.isOf(Items.ROTTEN_FLESH) && !wanted.contains(Items.ROTTEN_FLESH) && surplus != stack.getCount()) count("DIFFERS flesh kept");
             if (stack.isOf(Items.ROTTEN_FLESH) && !wanted.contains(Items.ROTTEN_FLESH) && surplus != stack.getCount()) fleshKeptSaid(player, stack.getCount(), surplus);
             long[] dropped = droppedSurplus.get(stack.getItem());
             // It came back; or it is not yet known whether it will: thrown a moment ago, it lies at its feet until its
@@ -6081,6 +6092,7 @@ final class PortalRunCampaign {
                 : !step.why().equals(PortalRunPlanner.FLOOR_BELOW) && s.edibleFood() == 0
                         && player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING ? "its crossing held for food (F-25c6j1)"
                 : null;
+        count("floor asked" + (not == null ? "" : ", no: " + not));
         if (not != null) {
             if (lastTick - floorToldAt >= 20) {
                 floorToldAt = lastTick;
@@ -6089,6 +6101,7 @@ final class PortalRunCampaign {
             }
             return Optional.empty();
         }
+        count("DIFFERS floor past its guard");
         boolean iron = s.pickaxeTier() >= 3;
         if (s.edibleFood() > floorHeld && floorHeld >= 0
                 || floorSpent && (lastTick - floorSpentAt >= FoodStock.LOOK_EVERY || iron && !floorSpentIron)) floorLookAfresh();
@@ -6254,6 +6267,7 @@ final class PortalRunCampaign {
         if (!armed(player) || player.getHealth() < FLOOR_HEALTH || !player.getServerWorld().getDimension().hasSkyLight() || !groundBelow(player)
                 || underground(player) || inPit(player) || obsidianSite != null || generator != null || generatorPlan != null
                 || s.portalLit() && !endGoal()) {
+            count("stock no: " + (!armed(player) ? "unarmed" : player.getHealth() < FLOOR_HEALTH ? "health under 12" : underground(player) ? "below ground" : inPit(player) ? "in a pit" : "other"));
             return stockEnds(player, points, "not here");
         }
         // The last two of a kind left, by what is in sight now.
@@ -6261,6 +6275,8 @@ final class PortalRunCampaign {
         for (PassiveEntity animal : gameInSight(player, animal -> false)) kinds.merge(animal.getType(), 1, Integer::sum);
         java.util.function.Predicate<PassiveEntity> spare = animal -> FoodStock.spared(points, kinds.getOrDefault(animal.getType(), 0));
         // Only what is in sight: a walk back to where game was last seen is the plan's own, for the food it needs.
+        if (foodDrops(player).isEmpty() && gameInSight(player, spare).isEmpty()) count("stock no: nothing in sight");
+        else count("DIFFERS stock asked the hunt");
         if (foodDrops(player).isEmpty() && gameInSight(player, spare).isEmpty()) return stockEnds(player, points, kinds.isEmpty() ? "no game in sight" : "the last two left");
         Optional<Task> task = hunt(body, spare).filter(t -> setAside.getOrDefault(t, Long.MIN_VALUE) <= tick);
         if (task.isEmpty()) return stockEnds(player, points, "no way to it");
@@ -6984,6 +7000,7 @@ final class PortalRunCampaign {
 
     /** As {@link #explore(ServerPlayerEntity, String)}, never one of the ways {@code not} (F-25c6k10). */
     private Optional<Task> explore(ServerPlayerEntity player, String what, Set<FoodLook.Way> not) {
+        count(not.isEmpty() ? "explore as main" : "DIFFERS explore with ways left out");
         var world = player.getServerWorld();
         if (exploreHeading == null) {
             Direction[] headings = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
@@ -13072,6 +13089,7 @@ final class PortalRunCampaign {
 
     /** Work stopped for a fight is not a failed target; plan again without counting it. */
     void taskInterrupted(Task task, String why) {
+        count("interrupted"); if (floorLook != null) count("DIFFERS interrupted with a look on");
         // Its look for animals broken off by a mob: not taken up again that way (F-25c6k10).
         if (task != null && floorLook != null && "native_goto".equals(task.skill()) && floorLook.equals(position(task.args()))
                 && (FIGHT_BACK_FIRST.equals(why) || HOGLIN_AFTER_IT.equals(why) || HISS_HEARD_STOP.equals(why))) floorLookTrouble("a fight", lastTick);
