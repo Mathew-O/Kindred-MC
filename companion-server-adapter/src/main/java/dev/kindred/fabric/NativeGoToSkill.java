@@ -659,7 +659,7 @@ final class NativeGoToSkill implements SkillBody {
         int span = from == null ? 0 : Math.abs(next.getX() - from.getX()) + Math.abs(next.getZ() - from.getZ());
         if (!inWater && from != null && next.getY() == from.getY() && span >= 2 && span <= 3
                 && (next.getX() == from.getX() || next.getZ() == from.getZ()) && !navigator.standable(from.add(Integer.signum(next.getX() - from.getX()), 0, Integer.signum(next.getZ() - from.getZ())))) {
-            if (settling || lining || harmBy(from, next)) return jumpByHarm(from, next, pos, span);
+            if (settling || lining || harmBy(from, next, navigator)) return jumpByHarm(from, next, pos, span);
             double gx = next.getX() + 0.5 - pos.x, gz = next.getZ() + 0.5 - pos.z;
             float yaw = (float) Math.toDegrees(Math.atan2(-gx, gz));
             body.turnLeft(yaw);
@@ -722,7 +722,7 @@ final class NativeGoToSkill implements SkillBody {
         if (sprintJump) leapt = true;
         // Touching a wall at its side is no reason to jump beside lava, on the level (F-25c6n9) or on the way down (F-25c6n11): the
         // hop took it off the edge.
-        boolean brushes = player.horizontalCollision && !stepUp && (above || next.getY() <= Math.floor(pos.y + 0.01)) && harmBy(next, next);
+        boolean brushes = player.horizontalCollision && !stepUp && (above || next.getY() <= Math.floor(pos.y + 0.01)) && harmBy(next, next, null);
         if (brushes && grounded) sayJump("does not hop", from == null ? next : from, next, "beside a wall, its next step no higher");
         boolean jump = (grounded && (stepUp || player.horizontalCollision && !brushes || sprintJump))
                 || (inWater && (next.getY() >= Math.floor(pos.y) || player.isSubmergedInWater()));
@@ -770,31 +770,34 @@ final class NativeGoToSkill implements SkillBody {
     /** Whether the last harm found was a deep drop alone, for {@link #sayJump}. */
     private boolean byDrop;
 
-    /** Whether lava, fire or a deep drop is where a body jumping from one to the other could come: a block round, two past the landing. */
-    private boolean harmBy(BlockPos from, BlockPos to) {
+    /**
+     * Whether lava or fire is where a body jumping from one to the other could come: a block round, two past the landing. With {@code drops}, asked for
+     * a gap's jump alone, whether a deep drop is too (F-25c6n12).
+     */
+    private boolean harmBy(BlockPos from, BlockPos to, NativeNavigator drops) {
         long began = System.nanoTime();
         int sx = Integer.signum(to.getX() - from.getX()), sz = Integer.signum(to.getZ() - from.getZ());
         BlockPos end = to.add(sx * 2, 0, sz * 2);
-        boolean harm = false;
+        boolean harm = byDrop = false;
         for (BlockPos cell : BlockPos.iterate(Math.min(from.getX(), end.getX()) - 1, to.getY() - 1, Math.min(from.getZ(), end.getZ()) - 1,
                 Math.max(from.getX(), end.getX()) + 1, to.getY() + 2, Math.max(from.getZ(), end.getZ()) + 1)) {
             if (burns(cell)) { harm = true; byDrop = false; break; }
-            if (!harm && cell.getY() == to.getY() && deep(cell)) harm = byDrop = true;
+            if (drops != null && !harm && cell.getY() == to.getY() && deep(drops, cell)) harm = byDrop = true;
         }
         timed(began);
         return harm;
     }
 
     /**
-     * Whether a body in this open cell would fall more than {@value #FALL_BORNE}, or into lava or fire, as far as it can see (F-25c6n12): three of
+     * Whether a body in this open cell would fall more than {@value #FALL_BORNE}, or into lava or fire, as far as it can see; into water it would not (F-25c6n12). Three of
      * e40c13's players missed such a jump high over the lava sea, where F-25c6n9 looked for lava only by the gap itself.
      */
-    private boolean deep(BlockPos cell) {
-        var navigator = new NativeNavigator(body.entity().getServerWorld());
+    private boolean deep(NativeNavigator navigator, BlockPos cell) {
+        var world = body.entity().getServerWorld();
         for (int down = 0; down <= FALL_BORNE + 1; down++) {
             BlockPos at = cell.down(down);
             if (burns(at)) return true;
-            if (!navigator.passable(at)) return false;
+            if (!world.getFluidState(at).isEmpty() || !navigator.passable(at)) return false;
         }
         return true;
     }
