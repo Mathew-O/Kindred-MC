@@ -37,6 +37,21 @@ final class FoodLook {
         return passedOver(now).size() == Way.values().length;
     }
 
+    /** The way back from {@code way}. */
+    static Way back(Way way) { return Way.values()[(way.ordinal() + 2) % 4]; }
+
+    /** Of the ways not in {@code not}, the one with the fewest places it has stood, north first among equals; null with none (F-25c4ej). */
+    static Way freshest(Set<Way> not, java.util.function.ToIntFunction<Way> stood) {
+        Way best = null;
+        int least = Integer.MAX_VALUE;
+        for (Way way : Way.values()) {
+            if (not.contains(way)) continue;
+            int n = stood.applyAsInt(way);
+            if (n < least) { least = n; best = way; }
+        }
+        return best;
+    }
+
     /** The way from {@code (x, z)} toward {@code (toX, toZ)}, by its longer side. */
     static Way way(int x, int z, int toX, int toZ) {
         int dx = toX - x, dz = toZ - z;

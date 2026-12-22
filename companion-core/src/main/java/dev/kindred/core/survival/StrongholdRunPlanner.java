@@ -255,9 +255,9 @@ public final class StrongholdRunPlanner {
         // The queue's chunks the chance has come for: a detour of a few seconds, not a stop to the route.
         // Under the food floor in the Overworld, before its work below for the trip or the crossing itself (F-25c4ea): food in
         // sight first, then a look for some. Offered by the adapter only out of the ground, by day and not hurt.
-        if (!nether && s.edibleFood() < PortalRunPlanner.FOOD_FLOOR && (stage == Stage.PREPARE || stage == Stage.NETHER)) {
-            steps.add(new Step(Action.HUNT, "", PortalRunPlanner.FOOD_FLOOR - s.edibleFood(), stage, FLOOR_THROUGH_HUNT));
-            steps.add(new Step(Action.SEEK_FOOD, "", PortalRunPlanner.FOOD_FLOOR - s.edibleFood(), stage, FLOOR_THROUGH));
+        if (!nether && s.foodPoints() < FoodStock.LOW && (stage == Stage.PREPARE || stage == Stage.NETHER)) {
+            steps.add(new Step(Action.HUNT, "", Math.max(1, PortalRunPlanner.FOOD_FLOOR - s.edibleFood()), stage, FLOOR_THROUGH_HUNT));
+            steps.add(new Step(Action.SEEK_FOOD, "", Math.max(1, PortalRunPlanner.FOOD_FLOOR - s.edibleFood()), stage, FLOOR_THROUGH));
         }
         for (var chunk : provisions.chunks()) if (provisions.now(chunk)) steps.add(Step.followUp(chunk, stage));
         switch (stage) {

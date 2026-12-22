@@ -43,4 +43,14 @@ class FoodLookTest {
         assertEquals(FoodLook.Way.SOUTH, FoodLook.way(0, 0, 3, 28));
         assertEquals(FoodLook.Way.NORTH, FoodLook.way(0, 0, 3, -28));
     }
+
+    /** F-25c4ej: the next way is the one it has stood least, never one passed over. */
+    @Test
+    void theFreshestWayIsTheOneStoodLeast() {
+        java.util.function.ToIntFunction<FoodLook.Way> stood = way -> way == FoodLook.Way.WEST ? 0 : way == FoodLook.Way.SOUTH ? 1 : 5;
+        org.junit.jupiter.api.Assertions.assertEquals(FoodLook.Way.WEST, FoodLook.freshest(java.util.Set.of(), stood));
+        org.junit.jupiter.api.Assertions.assertEquals(FoodLook.Way.SOUTH, FoodLook.freshest(java.util.Set.of(FoodLook.Way.WEST), stood));
+        org.junit.jupiter.api.Assertions.assertNull(FoodLook.freshest(java.util.EnumSet.allOf(FoodLook.Way.class), stood));
+        org.junit.jupiter.api.Assertions.assertEquals(FoodLook.Way.EAST, FoodLook.back(FoodLook.Way.WEST));
+    }
 }
