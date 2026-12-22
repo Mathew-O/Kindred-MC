@@ -1,8 +1,8 @@
 # Throwaway (MODES, MODES): blaze walk-stop. Never merged.
-name: MODES blaze walk-stop, own class
+name: MODES blaze walk-stop, ways home
 on:
   push:
-    branches: [claude/movement-1222-food-reps-k]
+    branches: [claude/movement-1222-food-reps-l]
 permissions:
   contents: read
 jobs:
@@ -13,8 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: branch, part: 1, n: 10, classes: "NativeBlazeWalkStopGameTests", sha: d10b271e65dd5332eb1c25dfa0bb2a9076c154f4}
-          - {side: branch, part: 2, n: 10, classes: "NativeBlazeWalkStopGameTests", sha: d10b271e65dd5332eb1c25dfa0bb2a9076c154f4}
+          - {side: branch, part: 1, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
+          - {side: branch, part: 2, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
+          - {side: branch, part: 3, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
+          - {side: branch, part: 4, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
     steps:
       - uses: actions/checkout@v4
         with:
