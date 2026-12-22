@@ -133,6 +133,82 @@ public final class NativeCoverClimbGameTests implements FabricGameTest {
      * where, the sky three blocks off, it still counted as up: north, south, north, south, the climb never taken again
      * (F-22c65). Staged: as the first, the zombie left out.
      */
+    /** How long "In reach" is watched, in ticks after its scene is set: the half-minute Covered's cover is held for. */
+    static final int IN_REACH_WATCH = 600;
+
+    /**
+     * In plain terms: the same cut, at the moment its climb for food has brought the player out beside the passage with the
+     * zombie in reach on the diagonal and no way off: it lives through it.
+     *
+     * Technical: F-25c4dh12, "In reach", copied from CoverClimb's recorded moment on 2b2652d6 (Actions 51049304786, half 2,
+     * run 2), relative to that plot (10599188, -60, -1453257): its cover put up at (2, 3, 3) ("Take cover from zombie"); its
+     * climb for food cleared (1, 4, 3), (1, 4, 2), (2, 3, 2), (2, 4, 2), (2, 5, 2) and (3, 4, 2), stepped up to (2, 3, 2), and
+     * was clearing (3, 5, 2) when "Back off from zombie" was refused ("No walkable route") with the zombie 1.8 off in reach
+     * ("F-25c4eb: Covered passed over (3, 4, 3): zombie"), at 4.0 health, food 8, saturation 5.0, a stone pickaxe in hand
+     * ("fight starts with zombie: health 4.0, food 8, saturation 5.0, armour 0, weapon stone_pickaxe"). STAGED: that cut, that
+     * cover and those cleared cells; the player at (2, 3, 2), the stone pickaxe and 32 cobblestone (Covered's 32, one put up,
+     * one picked up), health 4, food 8, saturation 5, day; a zombie, its own AI on, its target the player, at (4.0, 3, 3.5),
+     * 1.8 off on the diagonal; the goal started. Passes if the player is alive {@value #IN_REACH_WATCH} ticks on; fails on
+     * its death. The zombie is not removed.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "coverClimbInReach", tickLimit = 1200)
+    public void outOfItsCutWithTheZombieInReachAndNoWayOffItLives(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        net.minecraft.entity.mob.ZombieEntity[] zombie = new net.minecraft.entity.mob.ZombieEntity[1];
+        long[] setAt = {-1};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Reached"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    context.assertTrue(player != null, "Its body");
+                    for (int x = 0; x <= 7; x++) for (int z = 0; z <= 6; z++) for (int y = 1; y <= 6; y++) {
+                        boolean open = x == 1 && (z == 3 || z == 2) && (y == 2 || y == 3)
+                                || x >= 2 && z == 3 && (y == 3 || y == 4);
+                        boolean hard = x <= 1 && (y <= 3 || y == 5);
+                        context.setBlockState(x, y, z, open ? Blocks.AIR : hard ? Blocks.OBSIDIAN : Blocks.STONE);
+                    }
+                    // As recorded: its cover, and the cells its climb for food had cleared.
+                    context.setBlockState(2, 3, 3, Blocks.COBBLESTONE);
+                    for (int[] c : new int[][] {{1, 4, 3}, {1, 4, 2}, {2, 3, 2}, {2, 4, 2}, {2, 5, 2}, {3, 4, 2}}) context.setBlockState(c[0], c[1], c[2], Blocks.AIR);
+                    var at = context.getAbsolute(new net.minecraft.util.math.Vec3d(2.5, 3, 2.5));
+                    player.refreshPositionAndAngles(at.x, at.y, at.z, 90, 0);
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    inventory.setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                    inventory.setStack(1, new ItemStack(Items.COBBLESTONE, 32));
+                    inventory.selectedSlot = 0;
+                    player.setHealth(4);
+                    player.getHungerManager().setFoodLevel(8);
+                    player.getHungerManager().setSaturationLevel(5);
+                    context.getWorld().setTimeOfDay(1000);
+                    zombie[0] = FixtureGround.hostile(context, net.minecraft.entity.EntityType.ZOMBIE, new net.minecraft.util.math.Vec3d(4.0, 3, 3.5));
+                    zombie[0].setTarget(player);
+                    setAt[0] = context.getWorld().getTime();
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    long ticks = context.getWorld().getTime() - setAt[0];
+                    context.assertTrue(player != null && player.isAlive(), "Alive through the zombie in reach: dead at " + ticks + " ticks; "
+                            + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                    context.assertTrue(ticks >= IN_REACH_WATCH, "Watching: " + ticks);
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("In reach fixture: alive at {} health after {} ticks, the zombie {}", f.player().getHealth(), IN_REACH_WATCH,
+                            zombie[0].isAlive() ? "alive" : "dead");
+                    if (zombie[0].isAlive()) zombie[0].discard();
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "cutHungryUp", tickLimit = 2400)
     public void upOutOfTheCutForFoodItDoesNotWalkBackDownToItsFloor(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
