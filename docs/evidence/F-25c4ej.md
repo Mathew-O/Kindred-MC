@@ -269,5 +269,5 @@ The estimate's two limits pull opposite ways: no climb is credited with the food
 **Any later version keeps to these:**
 - The lead's guards: never in a fight, never at night, not where a look has just found nothing.
 - The portal's stages and End: Prepare only; the crossing is F-25c6j1's.
-- Never once a dig down to a portal has begun (F-25c6k6): food first, then the dig. The exact border is being agreed with REFACTOR.
+- Never once a dig down to a portal has begun. The border, agreed with REFACTOR (F-25c6k6) on 2026-12-22 and worded alike in both rows: "While the dig down to the portal is open (`StrongholdLeg.descentOpen()`), no climb for food starts; before it begins, the food floor comes first; eating what is held and today's climb when hurt and unfed are as on main." `descentOpen()` comes with F-25c6k6. The dig begins only at the crossing, but it can be left part-way (the night, a death, hurt and unfed); the player is not digging then, and a climb may start.
 - Only if it can get back up: a pickaxe with uses enough for the height, or its own way it can walk (F-25c6k16). Not built or tested.
