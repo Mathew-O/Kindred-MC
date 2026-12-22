@@ -6,6 +6,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -50,5 +51,50 @@ class CubeExchangeTest {
     @Test
     void unarmedIsAlwaysLost() {
         assertTrue(CubeExchange.lost(20, ARMOUR, 0, List.of(new int[]{1, 1})));
+    }
+
+    @Test
+    void offTheRimItTakesTheNearestCellClearOfLavaNeverNearerTheCube() {
+        int[] feet = {0, 64, 0};
+        var lava = List.of(new int[]{-1, 63, 0}, new int[]{-1, 63, 1}, new int[]{-1, 63, -1});
+        double[] cube = {6.5, 0.5};
+        // Nearest first: one east, and north three, are within 3 across of the lava (z 1's cell); north four is the first clear
+        // of it and no nearer the cube (east); the cells farther east come after it.
+        var candidates = List.of(new int[]{1, 64, 0}, new int[]{0, 64, 3}, new int[]{0, 64, 4}, new int[]{3, 64, 0});
+        int[] pick = CubeExchange.standClearOfLava(feet, candidates, lava, cube);
+        assertTrue(pick != null && pick[0] == 0 && pick[2] == 4, "north four, clear of the lava and no nearer the cube: " + java.util.Arrays.toString(pick));
+    }
+
+    @Test
+    void noCellClearOfLavaOfferedMeansItStandsWhereItIs() {
+        int[] feet = {0, 64, 0};
+        var lava = List.of(new int[]{-1, 63, 0});
+        double[] cube = {6.5, 0.5};
+        var candidates = List.of(new int[]{1, 64, 0}, new int[]{0, 64, 1}, new int[]{0, 64, -1});
+        assertNull(CubeExchange.standClearOfLava(feet, candidates, lava, cube), "none clear within reach: it stands, as before");
+    }
+
+    @Test
+    void itNeverWalksIntoTheCubeToGetOffTheRim() {
+        int[] feet = {0, 64, 0};
+        var lava = List.of(new int[]{-1, 63, 0});
+        double[] cube = {4.5, 0.5};
+        // The only cell clear of the lava is toward the cube: not taken.
+        var candidates = List.of(new int[]{3, 64, 0});
+        assertNull(CubeExchange.standClearOfLava(feet, candidates, lava, cube));
+    }
+
+    @Test
+    void theHoldEndsWhenNoCubeIsSeenWithinItsReach() {
+        assertEquals(CubeExchange.Keep.STAND, CubeExchange.keep(true, false, Double.NaN, false), "held, none seen: it stands");
+        assertEquals(CubeExchange.Keep.NONE, CubeExchange.keep(false, false, Double.NaN, false), "the hold over, none seen: nothing, the goal goes on");
+        assertEquals(CubeExchange.Keep.NONE, CubeExchange.keep(false, true, 12.0, true), "not held, the nearest beyond 8: not weighed");
+    }
+
+    @Test
+    void aCubeComingIntoReachWhileItStandsIsFoughtAtOnce() {
+        assertEquals(CubeExchange.Keep.NONE, CubeExchange.keep(true, true, 3.0, true), "in reach: nothing from the keep-away, so the fight rule meets it");
+        assertEquals(CubeExchange.Keep.AWAY, CubeExchange.keep(true, true, 6.0, true), "beyond reach, the exchange lost: away");
+        assertEquals(CubeExchange.Keep.NONE, CubeExchange.keep(true, true, 6.0, false), "the exchange won: nothing, met in reach");
     }
 }
