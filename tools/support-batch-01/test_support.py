@@ -298,6 +298,37 @@ class SupportToolsTest(unittest.TestCase):
         self.assertEqual('junit', (self.root / 'top' / 'ci-steps' / 'junit.json').read_text())
         self.assertEqual(0, support.main(['latest-attempts', str(downloads), 'junit-reports', '9', str(self.root / 'cli')]))
         self.assertEqual({}, support.latest_attempts(self.root / 'none', 'junit-reports', '9', self.root / 'x', False)['chosen_attempts'])
+    def test_37_reach_is_the_most_each_way_over_the_runs_and_more_where_it_varied(self):
+        line = 'x [Server thread/INFO] (Kindred) Fixture placement: {t}: plot 100, -59, 200 to 179, -28, 279; kept {k}\n'
+        one = self.put('run1.log', line.format(t='a.steady', k='90, -60, 195 to 120, -50, 210')
+                       + line.format(t='a.varies', k='70, -60, 200 to 150, -50, 290')
+                       + line.format(t='a.inside', k='100, -59, 200 to 179, -50, 279')
+                       + line.format(t='a.far', k='100, -59, 200 to 110, -50, 210; 9000000, -60, 200 to 9000010, -50, 210')
+                       + line.format(t='a.none', k='none'))
+        two = self.put('run2.log', line.format(t='a.steady', k='90, -60, 195 to 120, -50, 210')
+                       + line.format(t='a.varies', k='80, -60, 200 to 160, -50, 290'))
+        result = support.fixture_reach(self.root, [one, two])
+        table = json.loads((self.root / support.FIXTURE_REACH).read_text())
+        self.assertEqual(table['reach']['a.steady'], [10, 0, 5, 0])
+        self.assertEqual(table['varies']['a.varies'], {'least': [20, 0, 0, 11], 'most': [30, 0, 0, 11]})
+        self.assertEqual(table['reach']['a.varies'], [30 + support.REACH_VARIES, support.REACH_VARIES, support.REACH_VARIES, 11 + support.REACH_VARIES])
+        self.assertNotIn('a.inside', table['reach'])
+        self.assertNotIn('a.far', table['reach'])
+        self.assertEqual(table['detached'], ['a.far'])
+        self.assertEqual((result['reaching'], result['varies']), (2, 1))
+        with self.assertRaises(ValueError):
+            support.fixture_reach(self.root, [self.put('empty.log', 'nothing here\n')])
+
+    def test_38_reach_check_names_only_gametests_that_exist(self):
+        self.put(support.GAMETEST_SOURCES + '/dev/kindred/fabric/AGameTests.java',
+                 'package dev.kindred.fabric;\nclass AGameTests {\n    @GameTest(templateName = "x")\n    public void keepsWest(TestContext c) {}\n}\n')
+        self.put(support.FIXTURE_REACH, json.dumps({'reach': {'agametests.keepswest': [3, 0, 0, 0]}, 'detached': []}))
+        self.assertEqual(support.reach_check(self.root)['problems'], [])
+        self.put(support.FIXTURE_REACH, json.dumps({'reach': {'agametests.keepswest': [3, 0, 0], 'agametests.gone': [1, 0, 0, 0]},
+                                                    'detached': ['agametests.alsogone']}))
+        problems = support.reach_check(self.root)['problems']
+        self.assertEqual(len(problems), 3, problems)
+
 
 if __name__ == '__main__':
     unittest.main()

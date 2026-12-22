@@ -123,8 +123,23 @@ public final class FixtureBounds {
     /** {@code test} keeps the box from {@code min} to {@code max}, to put back as it ends. */
     static void kept(GameTestState test, BlockPos min, BlockPos max) {
         if (test == null) return;
-        KEPT.computeIfAbsent(test, t -> Collections.synchronizedList(new java.util.ArrayList<>()))
-                .add(new Box(min.getX(), min.getY(), min.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1));
+        var box = new Box(min.getX(), min.getY(), min.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1);
+        KEPT.computeIfAbsent(test, t -> Collections.synchronizedList(new java.util.ArrayList<>())).add(box);
+        // Ground kept past its recorded reach lies where the placement left no room: it fails the test at once, named,
+        // rather than landing on a neighbour whichever ran beside it (F-22c151).
+        Box plot;
+        try {
+            plot = test.getBoundingBox();
+        } catch (RuntimeException unplaced) {
+            return;
+        }
+        String beyond = FixtureReach.beyond(test.getTemplatePath(), plot, box);
+        if (beyond != null) {
+            var failure = new net.minecraft.test.GameTestException(beyond + ": kept " + min.toShortString() + " to " + max.toShortString()
+                    + ", plot " + (int) plot.minX + ", " + (int) plot.minZ + " to " + ((int) plot.maxX - 1) + ", " + ((int) plot.maxZ - 1));
+            test.fail(failure);
+            throw failure;
+        }
     }
 
     /** {@code test} keeps the box from {@code min} to {@code max} in {@code dimension}, another world than its own. */

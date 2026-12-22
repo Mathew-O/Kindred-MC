@@ -312,6 +312,108 @@ def entrypoints(root: Path) -> dict:
             'scope': 'Static: the GameTest classes under the gametest sources against fabric.mod.json, and no thread sleep or park in them; runs nothing.'}
 
 
+# Fixture ground kept outside a test's plot (F-22c151): each test's reach past its plot, west, east, north and south, in
+# FIXTURE_REACH, which the gametest placement reserves round the plot and FixtureBounds enforces (ground kept past it
+# fails the test). Measured from CI's "Fixture placement: <test>: plot A to B; kept C to D" lines, one file per run (a
+# run's shards' logs together). A test whose reach differed between the runs read gets REACH_VARIES more each way, its
+# range kept beside it: chunk-aligned faction ground trades west for east as the plot falls in its chunk, and a few
+# tests keep ground where an event happens. A box DETACHED or more from its plot is at a fixed place (the faction world's
+# spawn): its test is listed as detached, not reserved.
+FIXTURE_REACH = 'companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json'
+REACH_VARIES = 16
+DETACHED = 10_000
+_PLACEMENT = re.compile(r'Fixture placement: (\S+): plot (-?\d+), (-?\d+), (-?\d+) to (-?\d+), (-?\d+), (-?\d+); kept (.*)$')
+_BOX = re.compile(r'(-?\d+), (-?\d+), (-?\d+) to (-?\d+), (-?\d+), (-?\d+)')
+
+
+def _open_text(path: Path):
+    data = read_bytes(path)
+    if path.suffix == '.gz':
+        import gzip
+        data = gzip.decompress(data)
+    return data.decode('utf-8', errors='replace').splitlines()
+
+
+def placements(path: Path) -> tuple[dict, set]:
+    """One run's reach by test, [west, east, north, south], from its placement lines; and the tests with a detached box."""
+    reach, detached = {}, set()
+    for line in _open_text(path):
+        m = _PLACEMENT.search(line.strip())
+        if not m:
+            continue
+        test = m.group(1)
+        px0, _, pz0, px1, _, pz1 = map(int, m.groups()[1:7])
+        r = reach.get(test, [0, 0, 0, 0])
+        for box in _BOX.findall(m.group(8)):
+            x0, _, z0, x1, _, z1 = map(int, box)
+            side = [max(0, px0 - x0), max(0, x1 - px1), max(0, pz0 - z0), max(0, z1 - pz1)]
+            if max(side) >= DETACHED:
+                detached.add(test)
+                continue
+            r = [max(a, b) for a, b in zip(r, side)]
+        reach[test] = r
+    return reach, detached
+
+
+def fixture_reach(root: Path, runs: list[Path], write: bool = True) -> dict:
+    """The reach table from one or more runs' logs: the most each test reached each way, more for one that varied."""
+    if not runs:
+        raise ValueError('reach needs at least one run log')
+    read = [placements(p) for p in runs]
+    if not any(r for r, _ in read):
+        raise ValueError('no "Fixture placement" lines in the logs given')
+    tests = sorted(set().union(*(r.keys() for r, _ in read)))
+    table, varies = {}, {}
+    for test in tests:
+        seen = [r[test] for r, _ in read if test in r]
+        most = [max(v[i] for v in seen) for i in range(4)]
+        if len({tuple(v) for v in seen}) > 1:
+            least = [min(v[i] for v in seen) for i in range(4)]
+            varies[test] = {'least': least, 'most': most}
+            most = [m + REACH_VARIES for m in most]
+        if any(most):
+            table[test] = most
+    detached = sorted(set().union(*(d for _, d in read)))
+    out = {'reach': table, 'varies': varies, 'detached': detached, 'runs': len(runs),
+           'note': 'F-22c151: support.py reach <run logs>; west, east, north, south in blocks past the plot; varies: +'
+                   + str(REACH_VARIES) + ' each way over the most seen. Never widen an entry without saying why in the change.'}
+    if write:
+        (root / FIXTURE_REACH).parent.mkdir(parents=True, exist_ok=True)
+        (root / FIXTURE_REACH).write_text(json.dumps(out, indent=1, sort_keys=True) + '\n')
+    return {'tests': len(tests), 'reaching': len(table), 'varies': len(varies), 'detached': detached, 'runs': len(runs),
+            'table': FIXTURE_REACH if write else None, 'problems': []}
+
+
+def _gametest_names(root: Path) -> set:
+    names = set()
+    for path in sorted((root / GAMETEST_SOURCES).rglob('*.java')):
+        text = read_bytes(path).decode()
+        for m in re.finditer(r'@(?:net\.minecraft\.test\.)?GameTest\b[^\n]*\n(?:\s*@[^\n]*\n)*\s*public\s+void\s+(\w+)\s*\(', text):
+            names.add(f'{path.stem}.{m.group(1)}'.lower())
+    return names
+
+
+def reach_check(root: Path) -> dict:
+    """The reach table is well formed and names only tests that exist: a renamed or removed test leaves no stale room."""
+    path = root / FIXTURE_REACH
+    data = json.loads(read_bytes(path))
+    names = _gametest_names(root)
+    problems = []
+    reach = data.get('reach')
+    if not isinstance(reach, dict):
+        raise ValueError(f'{FIXTURE_REACH}: "reach" must be an object')
+    for test, value in sorted(reach.items()):
+        if not (isinstance(value, list) and len(value) == 4 and all(isinstance(v, int) and v >= 0 for v in value)):
+            problems.append(f'{test}: reach must be four whole blocks, west, east, north, south')
+        if test not in names:
+            problems.append(f'{test} has a recorded reach but no such GameTest')
+    for test in data.get('detached', []):
+        if test not in names:
+            problems.append(f'{test} is listed as detached but no such GameTest')
+    return {'recorded': len(reach), 'detached': len(data.get('detached', [])), 'gametests': len(names), 'problems': problems,
+            'scope': 'Static: the fixture reach table against the GameTest sources; the reach itself is enforced as tests keep ground.'}
+
+
 # The native suite split across parallel CI jobs (F-22c69): each shard runs a share of the registered GameTest classes,
 # chosen here, and CI's `build` job checks that every class ran in exactly one shard. Each class's seconds come from a
 # main run's gametest-results.xml (GAMETEST_TIMES, refreshed with `support.py shard-times <xml>`); a class not yet timed
@@ -505,6 +607,8 @@ def main(argv=None) -> int:
     p = sub.add_parser('shard'); p.add_argument('index', type=int); p.add_argument('count', type=int); p.add_argument('output', type=Path)
     p = sub.add_parser('shards-check'); p.add_argument('count', type=int); p.add_argument('shard_dir', type=Path)
     p = sub.add_parser('shard-times'); p.add_argument('report', type=Path)
+    p = sub.add_parser('reach'); p.add_argument('runs', type=Path, nargs='+')
+    sub.add_parser('reach-check')
     p = sub.add_parser('latest-attempts'); p.add_argument('downloads', type=Path); p.add_argument('prefix'); p.add_argument('run_id'); p.add_argument('dest', type=Path); p.add_argument('--by-shard', action='store_true')
     args = parser.parse_args(argv); root = args.root.resolve()
     try:
@@ -520,6 +624,8 @@ def main(argv=None) -> int:
         elif args.command == 'shard': result = shard(root, args.index, args.count, args.output)
         elif args.command == 'shards-check': result = shards_check(root, args.count, args.shard_dir)
         elif args.command == 'shard-times': result = shard_times(root, args.report)
+        elif args.command == 'reach': result = fixture_reach(root, args.runs)
+        elif args.command == 'reach-check': result = reach_check(root)
         elif args.command == 'latest-attempts': result = latest_attempts(args.downloads, args.prefix, args.run_id, args.dest, args.by_shard)
         else: result = preflight(root)
         print(json.dumps(result, indent=2, sort_keys=True))

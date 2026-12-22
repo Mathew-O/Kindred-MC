@@ -9,7 +9,8 @@
     "PlayerInteractionMixin",
     "ItemLeaveMixin",
     "ItemEntityAccess",
-    "LecternGoneMixin"
+    "LecternGoneMixin",
+    "TestStructurePlacerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
