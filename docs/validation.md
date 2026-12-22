@@ -36,6 +36,13 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   A replay is committed only if it played its death again in at least two of three runs before its fix, and only
   with the fix that makes it pass three of three; one over a megabyte is not committed. A replay is staged by
   definition: the ground, the mobs and the player's state are copied, and its personality is the fixtures' own.
+- **Fixture ground past a test's plot (F-22c151).** A GameTest that keeps ground outside its own plot (`FixtureGround.keep`
+  past the plot's edge) needs an entry in `companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json`,
+  west, east, north and south, added in the same PR with its reason. Measure it from that PR's own CI log with
+  `python3 tools/support-batch-01/support.py reach <log> --reason TEST:WHY`; `--raise TEST:WHY` widens an entry. Once F-22c151
+  is on main, the placement reserves that much room round the plot, and ground kept more than 2 blocks past the entry fails
+  the test at once ("Ground kept beyond its recorded reach (F-22c151)"), whatever ran beside it. `support.py reach-check` (CI's
+  support job) refuses entries naming no test. Nether and End ground follows with F-22c151a.
 
 - F-35f, the simulator sees, digs toward lava and finds ore as the game does: [evidence](evidence/F-35f.md).
 - F-35e, the campaign's climb, dig down, tunnel and giving up, in core: [evidence](evidence/F-35e.md).
