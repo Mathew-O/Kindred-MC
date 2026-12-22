@@ -1,3 +1,4 @@
+# Throwaway push copy of e40-probe.yml (E-40c13), its inputs filled in; never merged.
 # An evaluation batch (tools/eval/run.py) on GitHub's runners, one seed a job, started by hand for one ref (E-40p):
 #   1. plan: the ref named once as a full sha, the inputs checked, and the batch's one jar built (or taken from an earlier
 #      batch, jar_run): every seed runs the same bytes, so a world one batch kept can be started again by another;
@@ -9,59 +10,10 @@
 # 32 minutes against 93). What is counted in real time therefore differs from a container's batch, the players' daily
 # activity allowance above all: compare a batch from here with another from here.
 name: E-40 probe
-run-name: "E-40 probe ${{ inputs.batch || inputs.ref }}: ${{ inputs.seeds }}"
+run-name: "E-40 probe stagetrial-6927f5d (push copy)"
 on:
-  workflow_dispatch:
-    inputs:
-      ref:
-        description: The branch, tag or commit to run
-        required: true
-        default: main
-      batch:
-        description: The batch's name, its folder's and its summary's (empty names it e40r-<commit>; r for runner)
-        required: false
-        default: ''
-      seeds:
-        description: The seeds, comma-separated, one job each (at most 20)
-        required: true
-        default: '8675309,20261030,31102026,101,202,303,404,505,606,707'
-      scenario:
-        description: The scenario line, as KINDRED_EVAL takes it (the default is e40c10's and e40c11's)
-        required: true
-        default: 'starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on'
-      ticks:
-        description: Ticks in place of the line's own (empty keeps the line as it is)
-        required: false
-        default: ''
-      at_once:
-        description: Seeds running at once, so a batch leaves runners for everything else
-        type: choice
-        options: ['5', '1', '2', '3', '10', '20']
-        default: '5'
-      jar_run:
-        description: The run ID of an earlier batch whose jar to use, built from the same commit (empty builds it)
-        required: false
-        default: ''
-      keep_world:
-        description: Keep each seed's world (run.py --keep-world), as an artifact of its own
-        type: boolean
-        default: false
-      stop_on:
-        description: 'A stage batch (diagnosis only, never qualifying): stop each seed when a console line matches this regular expression, and keep its whole world'
-        required: false
-        default: ''
-      stop_wait:
-        description: With stop_on, the seconds between the line and the stop
-        required: false
-        default: ''
-      stage_run:
-        description: 'A stage batch: start from the worlds the stop_on batch with this run ID kept, for the seeds given (jar_run must be the same run)'
-        required: false
-        default: ''
-      repeat:
-        description: With stage_run, how many runs from each world, one after another in its seed's job
-        required: false
-        default: ''
+  push:
+    branches: [claude/ci-speed-1222-stage-trial]
 permissions:
   contents: read
   actions: read
@@ -79,23 +31,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ '6927f5d808e9068a0aec32febfef0a2b727e7051' }}
           path: asked
       - uses: actions/checkout@v4
         with:
           path: tools
       - id: plan
         env:
-          REF: ${{ inputs.ref }}
-          BATCH: ${{ inputs.batch }}
-          SEEDS: ${{ inputs.seeds }}
-          SCENARIO: ${{ inputs.scenario }}
-          TICKS: ${{ inputs.ticks }}
-          STOP_ON: ${{ inputs.stop_on }}
-          STOP_WAIT: ${{ inputs.stop_wait }}
-          STAGE_RUN: ${{ inputs.stage_run }}
-          REPEAT: ${{ inputs.repeat }}
-          JAR_RUN: ${{ inputs.jar_run }}
+          REF: ${{ '6927f5d808e9068a0aec32febfef0a2b727e7051' }}
+          BATCH: ${{ 'stagetrial-6927f5d' }}
+          SEEDS: ${{ '101' }}
+          SCENARIO: ${{ 'goal=dragon; ticks=24000; cap=24' }}
+          TICKS: ${{ '' }}
+          STOP_ON: ${{ '\]: \w+ goal at .*: Iron: ' }}
+          STOP_WAIT: ${{ '5' }}
+          STAGE_RUN: ${{ '' }}
+          REPEAT: ${{ '' }}
+          JAR_RUN: ${{ '51097414666' }}
         run: |
           set -euo pipefail
           sha=$(git -C asked rev-parse HEAD)
@@ -119,22 +71,22 @@ jobs:
           overwrite: true
           retention-days: 30
       - name: An earlier batch's jar
-        if: inputs.jar_run != ''
+        if: ${{ '51097414666' != '' }}
         uses: actions/download-artifact@v4
         with:
           name: e40-jar
           path: jar
-          run-id: ${{ inputs.jar_run }}
+          run-id: ${{ '51097414666' }}
           github-token: ${{ github.token }}
-      - if: inputs.jar_run == ''
+      - if: ${{ '51097414666' == '' }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - if: inputs.jar_run == ''
+      - if: ${{ '51097414666' == '' }}
         uses: gradle/actions/setup-gradle@v4
       - name: Build the jar, with the Fabric API it runs beside
-        if: inputs.jar_run == ''
+        if: ${{ '51097414666' == '' }}
         working-directory: asked
         run: |
           set -uo pipefail
@@ -170,7 +122,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: ${{ fromJSON(inputs.at_once) }}
+      max-parallel: ${{ fromJSON('1') }}
       matrix:
         seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
     env:
@@ -189,15 +141,15 @@ jobs:
           name: e40-jar
           path: jar
       - name: The world it starts from
-        if: inputs.stage_run != ''
+        if: ${{ '' != '' }}
         uses: actions/download-artifact@v4
         with:
           pattern: e40-stage-${{ matrix.seed }}-*
           path: kept
-          run-id: ${{ inputs.stage_run }}
+          run-id: ${{ '' }}
           github-token: ${{ github.token }}
       - name: Put it back as it was kept
-        if: inputs.stage_run != ''
+        if: ${{ '' != '' }}
         run: |
           set -euo pipefail
           kept=$(ls kept/e40-stage-"$SEED"-*/stage-world-"$SEED".tar.gz | sort -V | tail -1) || { echo "Seed $SEED: no kept world in that run" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
@@ -206,11 +158,11 @@ jobs:
       - name: Run the seed
         env:
           SCENARIO: ${{ needs.plan.outputs.scenario }}
-          STOP_ON: ${{ inputs.stop_on }}
-          STOP_WAIT: ${{ inputs.stop_wait }}
-          STAGE_RUN: ${{ inputs.stage_run }}
-          REPEAT: ${{ inputs.repeat }}
-          KEEP: ${{ inputs.keep_world && '--keep-world' || '' }}
+          STOP_ON: ${{ '\]: \w+ goal at .*: Iron: ' }}
+          STOP_WAIT: ${{ '5' }}
+          STAGE_RUN: ${{ '' }}
+          REPEAT: ${{ '' }}
+          KEEP: ${{ false && '--keep-world' || '' }}
         run: |
           set -euo pipefail
           # The Fabric API where run.py looks for it: Gradle's cache, which this job has not filled.
@@ -222,10 +174,10 @@ jobs:
           [ -z "$STOP_ON" ] || which+=(--stop-on="$STOP_ON" --stop-wait "${STOP_WAIT:-0}")
           python3 tools/eval/run.py --jar jar/kindred-mc-*.jar --name "$BUILD" "${which[@]}" --scenario "$SCENARIO" --timeout 19800 $KEEP
       - name: Its pace, and whether it ran all its ticks
-        if: always()
+        if: ${{ always() }}
         env:
           TICKS: ${{ needs.plan.outputs.ticks }}
-          STOPPED: ${{ inputs.stop_on != '' && '--stop-on' || '' }}
+          STOPPED: ${{ '\]: \w+ goal at .*: Iron: ' != '' && '--stop-on' || '' }}
         run: |
           bad=0
           for run in $RUNS; do
@@ -242,7 +194,7 @@ jobs:
       # and a stage batch's stage-world/ (the whole world, to be started again), where run.py kept one. That one as a tar:
       # an artifact leaves out dot files and empty folders, and a world that is not whole is refused at its next start.
       - name: Set the kept worlds apart
-        if: always()
+        if: ${{ always() }}
         run: |
           for run in $RUNS; do
             for kept in world-kept stage-world; do
@@ -254,21 +206,21 @@ jobs:
               echo "its stage world is the artifact e40-stage-$SEED, stage-world-$run.tar.gz" > "run/eval/$BUILD/$run/stage-world-apart.txt"
             done
           done
-      - if: always()
+      - if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: e40-world-${{ matrix.seed }}-${{ github.run_attempt }}
           path: apart/world-kept/
           if-no-files-found: ignore
           retention-days: 14
-      - if: always()
+      - if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: e40-stage-${{ matrix.seed }}-${{ github.run_attempt }}
           path: apart/stage-world-*.tar.gz
           if-no-files-found: ignore
           retention-days: 30
-      - if: always()
+      - if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: e40-seed-${{ matrix.seed }}-${{ github.run_attempt }}
@@ -278,7 +230,7 @@ jobs:
           retention-days: 30
   score:
     needs: [plan, probe]
-    if: always() && needs.plan.result == 'success'
+    if: ${{ always() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -307,7 +259,7 @@ jobs:
           python3 tools/eval/score.py "run/eval/$BUILD"
           python3 tools/eval/probe.py note "run/eval/$BUILD"
           head -c 900000 "run/eval/$BUILD/summary.md" >> "$GITHUB_STEP_SUMMARY"
-      - if: always()
+      - if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: e40-summary-${{ github.run_attempt }}
@@ -320,7 +272,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
       - name: Every seed asked for ran whole
-        if: always()
+        if: ${{ always() }}
         run: |
           [ -f missing.txt ] && [ ! -s missing.txt ] && exit 0
           echo "Not scored: $(paste -sd', ' missing.txt 2>/dev/null)" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1
