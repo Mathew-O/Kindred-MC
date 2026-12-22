@@ -112,6 +112,7 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
         Direction[] arm = new Direction[1], own = new Direction[1];
         long[] set = {-1};
         boolean[] logged = {false};
+        var decided = new Decided();
         double[] farthest = {0};
         // Its runs into the arms: arm, tick in (since set), farthest along, tick out (-1 while in it), a re-entry (1).
         List<long[]> runs = new ArrayList<>();
@@ -180,10 +181,12 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
                         Math.round(farthest[0]), watched, progress(f));
                 logged[0] = true;
             }
-            context.assertTrue(seenAt != null, GameTestMessages.cap(kase + ": the fortress down the " + arm[0] + " arm not seen in " + FAR_WATCH
-                    + " ticks; own side " + own[0] + ", runs " + path + ", farthest " + Math.round(farthest[0]) + "; " + progress(f)));
-            context.assertTrue(reentered[0] == null, GameTestMessages.cap(kase + ": an arm walked to its end entered again while an arm it had not walked remained: "
-                    + reentered[0] + "; runs " + path));
+            decided.once(() -> {
+                context.assertTrue(seenAt != null && seenAt - set[0] <= FAR_WATCH, GameTestMessages.cap(kase + ": the fortress down the " + arm[0] + " arm not seen in " + FAR_WATCH
+                        + " ticks; own side " + own[0] + ", runs " + path + ", farthest " + Math.round(farthest[0]) + "; " + progress(f)));
+                context.assertTrue(reentered[0] == null, GameTestMessages.cap(kase + ": an arm walked to its end entered again while an arm it had not walked remained: "
+                        + reentered[0] + "; runs " + path));
+            });
             f.runtime.stop();
         });
     }
@@ -266,6 +269,7 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
         double[] atTurn = {-1}, worst = {0}, nearest = {Double.MAX_VALUE};
         Integer[] turnedAt = {null};
         boolean[] logged = {false}, inNether = {true};
+        var decided = new Decided();
         // Its crossings after the turn: out of the Nether, back in, and back in with no more food than turned it.
         int[] outs = {0}, ins = {0}, loopIns = {0};
         var turns = Turns.watch(context, name, "food");
@@ -350,6 +354,7 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
                         String.format(java.util.Locale.ROOT, "%.2f", allowance), progress(f));
                 logged[0] = true;
             }
+            decided.once(() -> {
             context.assertTrue(turnedAt[0] != null, GameTestMessages.cap("FOOD: no turn back for food in " + FOOD_WATCH + " ticks of its bread taken; " + progress(f)));
             context.assertTrue(worst[0] <= atTurn[0] + allowance, "FOOD: farther from its portal after the turn (" + String.format(java.util.Locale.ROOT, "%.2f", worst[0])
                     + ") than at it (" + String.format(java.util.Locale.ROOT, "%.2f", atTurn[0]) + ") and its coast's bound " + String.format(java.util.Locale.ROOT, "%.2f", allowance));
@@ -357,6 +362,7 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
             context.assertTrue(nearest[0] <= HOME_NEAR, "FOOD: not back within " + HOME_NEAR + " of its portal: nearest " + Math.round(nearest[0]));
             context.assertTrue(out, "FOOD: never crossed its portal out of the Nether after the turn");
             context.assertTrue(loopIns[0] == 0, "FOOD: back into the Nether " + loopIns[0] + " time(s) with no more food than turned it back");
+            });
             f.runtime.stop();
         });
     }
@@ -384,6 +390,7 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
         long[] set = {-1};
         int[] ticks = {-1};
         boolean[] logged = {false};
+        var decided = new Decided();
         // The turn stamped with the spells' own clock (amended after smoke br7: one clock for both, the spells' count
         // ran a tick behind the test's in the same server tick).
         var turns = Turns.watch(context, name, "clock", () -> ticks[0]);
@@ -416,11 +423,13 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
                         turned == null ? "never" : turned, before, WatchdogSpells.describe(spells), progress(f));
                 logged[0] = true;
             }
+            decided.once(() -> {
             context.assertTrue(turned != null, GameTestMessages.cap("CLOCK: no turn back for its clock in " + CLOCK_WATCH + " ticks; spells "
                     + WatchdogSpells.describe(spells) + "; " + progress(f)));
             // Amended (ruling (e): escalation after F-25c6t1's moves): two quiet spells counted after the watchdog's third.
             int wanted = CLOCK_SPELLS;
             context.assertTrue(before >= wanted, "CLOCK: turned back after " + before + " watchdog spell(s), " + wanted + " wanted");
+            });
             f.runtime.stop();
         });
     }
@@ -505,6 +514,28 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
     }
 
     /** A logged line, its case's tick when logged. */
+    /**
+     * A case scored once, at its own decision point (amended after the branch's first x20: FAR's run A4 failed at N and
+     * passed on a later retry, its fortress seen after the watch). The first call runs the asserts and keeps the outcome;
+     * every later call gives that outcome again, a failure as the same failure.
+     */
+    static final class Decided {
+        private boolean done;
+        private RuntimeException failure;
+
+        void once(Runnable asserts) {
+            if (!done) {
+                done = true;
+                try {
+                    asserts.run();
+                } catch (RuntimeException e) {
+                    failure = e;
+                }
+            }
+            if (failure != null) throw failure;
+        }
+    }
+
     private abstract static class Lines {
         final List<long[]> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
         /** What each line is stamped with; the test's tick when null. */

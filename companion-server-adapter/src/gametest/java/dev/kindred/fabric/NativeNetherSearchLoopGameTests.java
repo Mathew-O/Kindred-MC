@@ -130,6 +130,7 @@ public final class NativeNetherSearchLoopGameTests implements FabricGameTest {
         long[] set = {-1};
         int[] spellsAt = {-1};
         List<String> headings = new ArrayList<>();
+        var decided = new NativeNetherCoverageGameTests.Decided();
         double[] best = {0};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -188,11 +189,15 @@ public final class NativeNetherSearchLoopGameTests implements FabricGameTest {
                     if (!done && watched < WATCH) throw new GameTestException("Watching: " + doing);
                     KindredMod.LOGGER.info("Nether search loop ({}): best net {} blocks, spell {}, {} heading changes {}, {} ticks; {}",
                             kase, Math.round(best[0]), spell, Math.max(0, headings.size() - 1), headings.size() <= 12 ? headings : headings.subList(0, 12), watched, doing);
-                    context.assertTrue(done, GameTestMessages.cap(kase + ": in " + WATCH + " ticks best net " + Math.round(best[0])
-                            + " blocks (" + (kase == Case.LOOP ? LOOP_GAIN : CONTROL_GAIN) + " needed), spell " + spell + ", headings " + headings + "; " + doing));
-                    if (kase == Case.CONTROL) {
-                        context.assertTrue(headings.size() <= 2, GameTestMessages.cap("CONTROL turned more than once: " + headings));
-                    }
+                    // Scored once, at its decision point (F-25c6v's amendment: decide once).
+                    var headingsNow = List.copyOf(headings);
+                    decided.once(() -> {
+                        context.assertTrue(done, GameTestMessages.cap(kase + ": in " + WATCH + " ticks best net " + Math.round(best[0])
+                                + " blocks (" + (kase == Case.LOOP ? LOOP_GAIN : CONTROL_GAIN) + " needed), spell " + spell + ", headings " + headingsNow + "; " + doing));
+                        if (kase == Case.CONTROL) {
+                            context.assertTrue(headingsNow.size() <= 2, GameTestMessages.cap("CONTROL turned more than once: " + headingsNow));
+                        }
+                    });
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
