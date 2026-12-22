@@ -47,6 +47,8 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   `Math.floorDiv(plot, 8)`) gets a span, x and z, under `nether`, by the same command. A test that keeps End ground, or
   Nether ground 1,250 blocks or more from its image, goes under `detached` and must be the only test in its batch. Without
   the entry the test fails the first time it keeps that ground.
+  A test that stages its crossing with `NativeFortressWalkGameTests.portal` also keeps any other portal that takes away, so its
+  span is at least 32 each way, whatever its log shows; reach-check refuses less (F-22c151c).
 
 - F-35f, the simulator sees, digs toward lava and finds ore as the game does: [evidence](evidence/F-35f.md).
 - F-35e, the campaign's climb, dig down, tunnel and giving up, in core: [evidence](evidence/F-35e.md).
