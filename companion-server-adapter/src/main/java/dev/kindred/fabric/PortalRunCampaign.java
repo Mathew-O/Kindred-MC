@@ -1672,9 +1672,12 @@ final class PortalRunCampaign {
             // The watchdog's spell is still three minutes: a move begun early for a rescue is counted as one only then.
             if (relocate != null && relocateEarly && stuckClock > stuckTicks) countSpell();
             else if (relocate == null && stuckClock > stuckTicks) {
-                startRelocating(groundBelow(body.entity()));
+                // On the End leg its move elsewhere is along where it is, never home, as the leg's own is (F-25c6t1): home is
+                // in another world there, every third spell (relocateFor's level % 3).
+                boolean endLeg = endGoal() && stronghold.active(body.entity());
+                startRelocating(groundBelow(body.entity()), !endLeg);
                 // On the End leg its move elsewhere is the leg's to carry on (legHeadway clears any other), in this world.
-                if (endGoal() && stronghold.active(body.entity()) && relocate != null) {
+                if (endLeg && relocate != null) {
                     legRelocate = true;
                     legRelocateWorld = body.entity().getServerWorld().getRegistryKey();
                 }
@@ -1748,9 +1751,10 @@ final class PortalRunCampaign {
     /**
      * Pick somewhere else to work from: a new heading two dozen blocks off, and every third time home. A sky island
      * has no somewhere else, and a tunnel across it only spends the ground it stands on (sky-island run 1 dug its
-     * top layer away): there, everything set aside is looked at again from where the player stands.
+     * top layer away): there, everything set aside is looked at again from where the player stands. Without
+     * {@code homeward} (the End leg, F-25c6t1) its move is along where it is, never home nor up, as the leg's own is.
      */
-    private void startRelocating(boolean elsewhere) {
+    private void startRelocating(boolean elsewhere, boolean homeward) {
         stuckSpells++;
         logHold.clear(); // F-25c4cr3: nothing held into a new spell.
         event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
@@ -1769,7 +1773,8 @@ final class PortalRunCampaign {
                     stuckTicks, lastFeet.toShortString(), stuckLevel);
             return;
         }
-        relocateFor(stuckLevel);
+        if (homeward) relocateFor(stuckLevel);
+        else relocateFor(stuckLevel, false);
         KindredMod.LOGGER.info("Goal made no progress for {} ticks near {}; trying {} (attempt {})", stuckTicks,
                 lastFeet.toShortString(), relocate.toShortString(), stuckLevel);
     }
