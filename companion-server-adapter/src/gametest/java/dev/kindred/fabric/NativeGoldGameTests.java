@@ -47,8 +47,9 @@ public final class NativeGoldGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     context.assertTrue(player.getServerWorld().getRegistryKey() == World.NETHER, "In the Nether");
-                    // A golden piece worn (F-25c6p4: boots at four ingots, the helmet at five).
-                    context.assertTrue(StrongholdLeg.wearsGold(player), "A golden piece worn: "
+                    // Golden boots worn and the iron helmet still worn (F-25c6p4: boots at four ingots; the helmet kept on).
+                    context.assertTrue(player.getEquippedStack(EquipmentSlot.FEET).isOf(Items.GOLDEN_BOOTS)
+                            && player.getEquippedStack(EquipmentSlot.HEAD).isOf(Items.IRON_HELMET), "Golden boots and the iron helmet worn: "
                             + player.getEquippedStack(EquipmentSlot.HEAD) + ", " + player.getEquippedStack(EquipmentSlot.FEET) + "; nuggets " + player.getInventory().count(Items.GOLD_NUGGET)
                             + ", ingots " + player.getInventory().count(Items.GOLD_INGOT) + " / "
                             + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
@@ -221,8 +222,9 @@ public final class NativeGoldGameTests implements FabricGameTest {
                             f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                     piglin[0].discard();
                 })
-                .createAndAdd(() -> context.assertTrue(StrongholdLeg.wearsGold(f.player()),
-                        "With the piglin gone, a golden piece worn (F-25c6p4: boots at four, the helmet at five): " + f.player().getEquippedStack(EquipmentSlot.HEAD) + ", "
+                .createAndAdd(() -> context.assertTrue(f.player().getEquippedStack(EquipmentSlot.FEET).isOf(Items.GOLDEN_BOOTS)
+                        && f.player().getEquippedStack(EquipmentSlot.HEAD).isOf(Items.IRON_HELMET),
+                        "With the piglin gone, golden boots and the iron helmet worn (F-25c6p4): " + f.player().getEquippedStack(EquipmentSlot.HEAD) + ", "
                         + f.player().getEquippedStack(EquipmentSlot.FEET) + " / "
                                 + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
                 .createAndAdd(() -> {
