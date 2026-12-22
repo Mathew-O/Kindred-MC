@@ -361,6 +361,7 @@
       "dev.kindred.fabric.NativePortalBoxGameTests",
       "dev.kindred.fabric.NativeSeaShoreGameTests",
       "dev.kindred.fabric.NativeBlazeWorldCoverGameTests",
+      "dev.kindred.fabric.NativeBlazeWalkStopGameTests",
       "dev.kindred.fabric.NativePiglinGoldFirstGameTests",
       "dev.kindred.fabric.NativePiglinLedgeGameTests",
       "dev.kindred.fabric.NativeHungryCrossingGameTests",
