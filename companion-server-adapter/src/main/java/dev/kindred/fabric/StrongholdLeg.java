@@ -1661,6 +1661,11 @@ final class StrongholdLeg {
     /** When it was last said to search on past the first brick's reach: at most once a second (F-25c6n6). */
     private long searchedOnSaid = Long.MIN_VALUE / 2;
 
+    /** The brick its walk along the fortress is making for, and since when; given up after {@link #ALONG_TICKS} (F-25c6n8). */
+    private BlockPos alongTo;
+    private long alongSince;
+    static final int ALONG_TICKS = 600;
+
     /** By the fortress's spawner, where blazes keep coming; otherwise along the fortress for one. */
     private Optional<PortalRunCampaign.Task> seekBlaze(NativePlayerBody body) {
         var player = body.entity();
@@ -1692,18 +1697,41 @@ final class StrongholdLeg {
             return Optional.of(wait);
         }
         // Along the fortress to bricks not yet walked to, a couple of dozen blocks on.
+        // F-25c6n8: the brick picked is kept till it is come to or given up, and only then is walked to. This is asked while
+        // another step still runs: marked as it was picked, a brick was used up unwalked.
+        long tick = campaign.lastTick();
+        if (alongTo != null) {
+            boolean come = alongTo.up().isWithinDistance(feet, 3);
+            if (come || campaign.blocked(alongTo) || campaign.unreachable(alongTo) || tick - alongSince > ALONG_TICKS
+                    || alongTo.getSquaredDistance(feet) > 4 * ABOUT * ABOUT) {
+                KindredMod.LOGGER.info("{} {} the brick at {}, {} ticks on (F-25c6n8)", player.getName().getString(), come ? "came along the fortress to" : "gives up",
+                        alongTo.toShortString(), tick - alongSince);
+                visited.add(cell(alongTo));
+                alongTo = null;
+            }
+        }
         // F-25c6n2: room over a brick counts only as seen open from its eyes ({@link #seenOpen}), never read from the world.
-        var on = seenOpenOver(player, keep -> campaign.knowledge().best(world, WorldKnowledge.Kind.NETHER_BRICK,
-                b -> Math.abs(Math.sqrt(b.getSquaredDistance(feet)) - 24),
-                b -> keep.test(b) && !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b)), 1);
-        if (on.isPresent()) {
-            visited.add(cell(on.get()));
-            brickPickForTest = new BrickPick(on.get().toImmutable(), "Walk along the fortress for blazes", 1);
-            return Optional.of(PortalRunCampaign.goWary(on.get().up(), 2, true, "Walk along the fortress for blazes", wanted()));
+        // F-25c6n8: a brick with one it knows on top of it is not asked: beside a wall, all of a search's tries went on those.
+        var knowledge = campaign.knowledge();
+        if (alongTo == null) {
+            seenOpenOver(player, keep -> knowledge.best(world, WorldKnowledge.Kind.NETHER_BRICK,
+                    b -> Math.abs(Math.sqrt(b.getSquaredDistance(feet)) - ABOUT),
+                    b -> !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && keep.test(b) && !visited.contains(cell(b))
+                            && !campaign.blocked(b) && !campaign.unreachable(b)), 1).ifPresent(b -> {
+                                alongTo = b.toImmutable();
+                                alongSince = tick;
+                                KindredMod.LOGGER.info("{} walks along the fortress to the brick at {}, {} off (F-25c6n8)", player.getName().getString(),
+                                        alongTo.toShortString(), Math.round(Math.sqrt(alongTo.getSquaredDistance(feet))));
+                            });
+        }
+        if (alongTo != null) {
+            brickPickForTest = new BrickPick(alongTo, "Walk along the fortress for blazes", 1);
+            return Optional.of(PortalRunCampaign.goWary(alongTo.up(), 2, true, "Walk along the fortress for blazes", wanted()));
         }
         // By the fortress with no brick walk left from here (it stands below, across lava): a way made onto it.
-        var onto = seenOpenOver(player, keep -> campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet,
-                b -> keep.test(b) && !campaign.blocked(b.up())), 2);
+        var onto = seenOpenOver(player, keep -> knowledge.nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet,
+                b -> !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up(2))
+                        && keep.test(b) && !campaign.blocked(b.up())), 2);
         if (onto.isPresent() && onto.get().up().getSquaredDistance(feet) > 3 * 3) {
             BlockPos stand = onto.get().up();
             Optional<PortalRunCampaign.Task> made = campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 2 * 2, false,
