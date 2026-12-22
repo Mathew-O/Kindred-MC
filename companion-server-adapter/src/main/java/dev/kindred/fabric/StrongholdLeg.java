@@ -1717,8 +1717,19 @@ final class StrongholdLeg {
         // the way it would make out over the sea is not made, the heading over ground taken instead. On the fixture's west
         // ground, its later turns brought it back east to the cliff and it bridged out over the sea. Seen once a stand.
         if (turns == 0 && nether(player) && seaAhead(player)) {
-            Direction other = openest(player, Set.of(heading));
-            if (other != heading && seaSeen(player, other) < SEA_WIDE) {
+            // Never into a heading it has turned away from over the sea here: on its own bridge out over the sea the
+            // bridge behind it is ground it sees, and it turned back along it and out again (the Seabound control). The
+            // memory goes once it stands 24 blocks from where it last turned.
+            if (seaTurnedAt != null && !feet.isWithinDistance(seaTurnedAt, 24)) seaTurnedFrom.clear();
+            var skip = java.util.EnumSet.of(heading);
+            skip.addAll(seaTurnedFrom);
+            Direction other = openest(player, skip);
+            // Only to a heading over ground it sees: unseen is unknown, not ground. From its platform's corner the lines
+            // toward one side met its own rim, too few sea columns, and it turned there and back, never leaving it
+            // (the Seabound control, 20 of 20, on the first form of this part).
+            if (!skip.contains(other) && seaSeen(player, other) < SEA_WIDE && groundSeen(player, other) >= SEA_WIDE) {
+                seaTurnedFrom.add(heading);
+                seaTurnedAt = feet;
                 KindredMod.LOGGER.info("{} keeps off the lava sea: its way {} over {} columns of open lava (seen) from {}; takes {} (F-25c6n5b)",
                         player.getName().getString(), heading.asString(), seaAheadCount, feet.toShortString(), other.asString());
                 heading = other;
@@ -1877,6 +1888,9 @@ final class StrongholdLeg {
     private long seaAheadAt = Long.MIN_VALUE;
     private Direction seaAheadHeading;
     private int seaAheadCount;
+    /** F-25c6n5b: the headings it has turned away from over the sea, and where it last did; forgotten 24 blocks on. */
+    private final java.util.EnumSet<Direction> seaTurnedFrom = java.util.EnumSet.noneOf(Direction.class);
+    private BlockPos seaTurnedAt;
 
     /** Its heading out over the lava sea it sees from where it stands ({@link #seaSeen}), judged once a stand and heading. */
     private boolean seaAhead(ServerPlayerEntity player) {
@@ -1895,10 +1909,24 @@ final class StrongholdLeg {
      * counts nothing: unseen is unknown, not ground and not sea.
      */
     private int seaSeen(ServerPlayerEntity player, Direction side) {
+        return seen(player, side)[0];
+    }
+
+    /**
+     * Columns toward {@code side}'s next 24 whose own top it sees, from one up to {@link #SEA_DROP_MIN} below its feet, a
+     * line to the column's top meeting that top (F-25c6n5b): ground it sees it could walk on. Rock above its feet, liquid,
+     * and lines that meet another block or nothing, count nothing.
+     */
+    private int groundSeen(ServerPlayerEntity player, Direction side) {
+        return seen(player, side)[1];
+    }
+
+    /** {@link #seaSeen} and {@link #groundSeen} from the same sight lines: {sea columns, ground columns}. */
+    private int[] seen(ServerPlayerEntity player, Direction side) {
         var world = player.getServerWorld();
         var eye = player.getEyePos();
         BlockPos feet = player.getBlockPos();
-        java.util.Set<Long> columns = new java.util.HashSet<>();
+        java.util.Set<Long> columns = new java.util.HashSet<>(), ground = new java.util.HashSet<>();
         // One sight line a column, down past the shore's depth toward it and on (three times as far): from back on a ledge
         // the nearer lines meet its own rim, and the sea is seen where the lines clear it, as a player sees it.
         for (int ahead = 2; ahead <= 24; ahead++) {
@@ -1914,8 +1942,19 @@ final class StrongholdLeg {
             if (below > SEA_DROP_MIN && below <= SEA_DROP && out <= 32 && world.getFluidState(at).isIn(net.minecraft.registry.tag.FluidTags.LAVA)) {
                 columns.add(net.minecraft.util.math.ChunkPos.toLong(at.getX(), at.getZ()));
             }
+            // Ground: a second line to the column's own top at its feet's level, as a player looks along the ground.
+            var top = new net.minecraft.util.math.Vec3d(column.getX() + 0.5, feet.getY() + 0.05, column.getZ() + 0.5);
+            var floor = world.raycast(new net.minecraft.world.RaycastContext(eye, top.add(top.subtract(eye).normalize().multiply(0.5)),
+                    net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.ANY, player));
+            if (floor.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && floor.getSide() == net.minecraft.util.math.Direction.UP) {
+                BlockPos on = floor.getBlockPos();
+                int drop = feet.getY() - on.getY();
+                if (drop >= 1 && drop <= SEA_DROP_MIN && world.getFluidState(on).isEmpty() && Math.abs(on.getX() - column.getX()) + Math.abs(on.getZ() - column.getZ()) <= 1) {
+                    ground.add(net.minecraft.util.math.ChunkPos.toLong(on.getX(), on.getZ()));
+                }
+            }
         }
-        return columns.size();
+        return new int[] {columns.size(), ground.size()};
     }
 
     private static long cell(BlockPos pos) {
