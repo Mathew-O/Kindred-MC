@@ -7248,8 +7248,10 @@ final class PortalRunCampaign {
         }
         // A cell just ahead filled in, or its headroom: opened, as far as it reaches.
         for (int i = at; i <= Math.min(at + 2, ownWayBack.size() - 1); i++) {
-            // The room over its head for the step up from it, too.
-            boolean stepUp = i + 1 < ownWayBack.size() && ownWayBack.get(i + 1).y() > ownWayBack.get(i).y();
+            // The room over its head for the step up from it, too, where it stands on something: a cell it only fell through on
+            // its way down a stair is stepped past, and the rock over that is left alone.
+            boolean stepUp = i + 1 < ownWayBack.size() && ownWayBack.get(i + 1).y() > ownWayBack.get(i).y()
+                    && !passable(world, pos(ownWayBack.get(i)).down());
             for (BlockPos open : stepUp ? new BlockPos[]{pos(ownWayBack.get(i)).up(2), pos(ownWayBack.get(i)).up(), pos(ownWayBack.get(i))}
                     : new BlockPos[]{pos(ownWayBack.get(i)).up(), pos(ownWayBack.get(i))}) {
                 if (passable(world, open) || wayClears >= 8) continue;
