@@ -3350,6 +3350,10 @@ final class PortalRunCampaign {
         // plan from the fight. On 404 in E-40's iteration 6 (`e40a6-cb4a545`) Echo's drop of surplus was refused 17 times
         // running while a zombie killed it, and Kindred died so too (F-25c4bk).
         Optional<Task> room = threats(player).isEmpty() && creeperAfter(player) == null ? makeRoom(player) : Optional.empty();
+        // Nor with a hostile it sees within six, whatever it is after and however hurt (F-25c6y): threats() is empty below six
+        // health and wants the mob after it, and on 20261030 in e40c11 Kindred ran twenty drops backing off at 3.2 health
+        // beside the magma cube that killed it.
+        if (room.isPresent() && distracted(player, "drop")) room = Optional.empty();
         if (room.isPresent()) {
             progress = stageLabel(stage) + ": inventory full - " + room.get().label();
             return room;
@@ -3590,7 +3594,7 @@ final class PortalRunCampaign {
         }
         // On an island the saplings its tree's leaves drop are picked up at night too: a night outlasts a drop.
         if (night && !groundBelow(player)) {
-            Optional<Task> loose = pickUpLoose(body);
+            Optional<Task> loose = heldNear(player, pickUpLoose(body));
             if (loose.isPresent()) {
                 progress = stageLabel(stage) + ": " + loose.get().label();
                 return loose;
@@ -3618,11 +3622,15 @@ final class PortalRunCampaign {
             return Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Wait for daylight"));
         }
         Optional<Task> recover = recoverDrops(player, tick);
+        if (recover.isPresent() && distracted(player, "pickup")) {
+            heldFor(recover.get());
+            recover = Optional.empty();
+        }
         if (recover.isPresent()) {
             progress = stageLabel(stage) + ": pick up what was dropped at death - " + recover.get().label();
             return recover;
         }
-        Optional<Task> loose = pickUpLoose(body);
+        Optional<Task> loose = heldNear(player, pickUpLoose(body));
         if (loose.isPresent()) {
             progress = stageLabel(stage) + ": " + loose.get().label();
             return loose;
@@ -4702,7 +4710,7 @@ final class PortalRunCampaign {
                     });
             case CRAFT -> craft(body, step.item());
             // Not while a mob attacks, as the inventory-full drop (F-25c4bk).
-            case MAKE_ROOM -> threats(player).isEmpty() && creeperAfter(player) == null ? makeRoomFor(player, step.item()) : Optional.empty();
+            case MAKE_ROOM -> threats(player).isEmpty() && creeperAfter(player) == null && !distracted(player, "drop") ? makeRoomFor(player, step.item()) : Optional.empty();
             case PLACE_TABLE -> placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table");
             case PLACE_FURNACE -> placeItem(body, Items.FURNACE, "Place a furnace");
             case SMELT -> "log".equals(step.item()) ? charcoal(body) : smelt(body);
@@ -12578,6 +12586,51 @@ final class PortalRunCampaign {
         steps.set(steps.size() - 1, PortalRunPlanner.castStep(snapshot));
     }
 
+    /** Within this of a hostile it sees, no surplus is dropped and no drop is walked to (F-25c6y). */
+    static final double DISTRACTION_CLEAR = 6;
+
+    private long distractionSaidAt = Long.MIN_VALUE / 2;
+
+    /** Where a drop it held for a hostile close by lies, until {@link #heldPickupUntil}, or null (F-25c6y). */
+    private BlockPos heldPickupAt;
+    private long heldPickupUntil;
+
+    /** Ticks a held drop is kept in mind for: a walk begun meanwhile ends once nothing is close, within this. */
+    static final int HELD_PICKUP_TICKS = 400;
+
+    /**
+     * Whether a hostile it sees within {@link #DISTRACTION_CLEAR} holds {@code what} (a surplus drop, a walk to a drop): said at
+     * most once a second. e40c11 (97a9e8f), seed 20261030, both deaths to a magma cube at the fortress: Sol, a fight broken
+     * off at 9.6 health with the cube within eight, chose "Pick up lapis lazuli" and "Drop surplus …" and walked toward it;
+     * Kindred ran twenty drops backing off at 3.2. Once none is that close, both are chosen as before.
+     */
+    private boolean distracted(ServerPlayerEntity player, String what) {
+        MobEntity mob = Threats.closeBy(player, DISTRACTION_CLEAR);
+        if (mob == null) return false;
+        if (lastTick - distractionSaidAt >= 20) {
+            distractionSaidAt = lastTick;
+            KindredMod.LOGGER.info("F-25c6y: {} {} held: {} {} off", player.getName().getString(), what,
+                    Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), String.format("%.1f", Math.sqrt(player.squaredDistanceTo(mob))));
+        }
+        return true;
+    }
+
+    /** A walk to a drop, held while a hostile it sees is close (F-25c6y); its other steps (a wait for a drop to settle) as given. */
+    private Optional<Task> heldNear(ServerPlayerEntity player, Optional<Task> pickup) {
+        if (pickup.isPresent() && pickup.get().label().startsWith("Pick up ") && distracted(player, "pickup")) {
+            heldFor(pickup.get());
+            return Optional.empty();
+        }
+        return pickup;
+    }
+
+    private void heldFor(Task pickup) {
+        BlockPos at = position(pickup.args());
+        if (at == null) return;
+        heldPickupAt = at;
+        heldPickupUntil = lastTick + HELD_PICKUP_TICKS;
+    }
+
     private List<MobEntity> threats(ServerPlayerEntity player) {
         if (player.getHealth() < 6) return List.of();
         return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
@@ -12598,6 +12651,21 @@ final class PortalRunCampaign {
     String stopFor(NativePlayerBody body, Task running) {
         String stop = stopFor(body.entity(), running);
         if (stop != null || running == null || !"native_goto".equals(running.skill())) return stop;
+        // A drop it held for a hostile close by (F-25c6y), now clear: a walk begun meanwhile ends, so it is not walked away
+        // from and lost for good. In the fixture the walk out to look for logs went on past it once the cube was gone.
+        if (heldPickupAt != null && !running.label().startsWith("Pick up ")) {
+            var player = body.entity();
+            if (lastTick > heldPickupUntil) heldPickupAt = null;
+            else if (Threats.closeBy(player, DISTRACTION_CLEAR) == null) {
+                BlockPos at = heldPickupAt;
+                heldPickupAt = null;
+                if (player.getBlockPos().getSquaredDistance(at) <= 12 * 12) {
+                    KindredMod.LOGGER.info("F-25c6y: {} pickup clear: the drop at {} held for a mob close by; the walk ends for it",
+                            player.getName().getString(), at.toShortString());
+                    return "A drop held for a mob close by is clear to take";
+                }
+            }
+        }
         if (running.label().startsWith("Explore ") && running.label().endsWith(" for logs")) {
             var player = body.entity();
             if (knowledge.nearest(player.getServerWorld(), WorldKnowledge.Kind.LOG, player.getBlockPos(),
