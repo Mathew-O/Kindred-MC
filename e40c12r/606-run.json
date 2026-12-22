@@ -1,0 +1,1 @@
+{"exit": 0, "seconds": 2776, "result": true, "ticksRun": 288000, "jar": "kindred-mc-0.1.0-SNAPSHOT.jar", "host": {"kind": "GitHub runner", "cores": 4, "memoryGB": 15.6, "cpu": "AMD EPYC 9V74 80-Core Processor", "run": "51097414666", "attempt": "1"}, "ticksASecond": 103.7, "jarSha256": "4932ff0874b2cbb972fb80b28b93364e114041f0ca883b3ebbd705b307c8be15"}

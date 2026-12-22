@@ -1,0 +1,77 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 606,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.000,
+  "items": {"windows": 14409, "gained": 12872, "paid": 12872, "lapsed": 687, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 64.0, "snapshotMicrosMax": 393.5, "tagMicrosMean": 79.8, "tagMicrosMax": 5952.9, "bySource": {"container.take:furnace": 62, "pickup:class_1308.method_6099": 1, "pickup:class_1428.method_6007": 3, "pickup:class_2248.method_36993": 7663, "pickup:class_3222.method_7329": 4760, "pickup:class_52.method_331": 112, "screen:class_1707": 15, "screen:class_1714": 138, "screen:class_1723": 762, "use:item": 43}, "dropsByOrigin": {"class_1308.method_6099": 1, "class_1428.method_6007": 478, "class_1481.method_5619": 1, "class_1540.method_5773": 7, "class_2248.method_36993": 7762, "class_3222.method_7329": 502, "class_52.method_331": 210}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 9.45, "tickMsWorst": 2931.87, "tickMsWorstAt": 64602, "ticksOver50ms": 799, "ticksOver200ms": 40, "heapMbMax": 1099, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 380, "stone_tools": 2280, "iron_ingot": 7500, "iron_pickaxe": 21900},
+      "deaths": [
+        {"tick": 222749, "cause": "Kindred was slain by Spider", "x": 98, "y": 64, "z": 67, "light": 14, "timeOfDay": 6911, "dimension": "minecraft:overworld", "hunger": 6, "underSky": false, "stage": "End: Nether: fight back - Fight spider (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 227621, "cause": "Kindred suffocated in a wall", "x": 256, "y": 25, "z": 2, "light": 0, "timeOfDay": 11783, "dimension": "minecraft:overworld", "hunger": 13, "underSky": false, "stage": "End: Nether: stuck in a wall - Dig out of the wall at 256, 26, 2", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 107640, "x": 340, "y": -46, "z": 99, "attempt": 1}, {"tick": 212660, "x": 156, "y": 112, "z": 129, "attempt": 1}, {"tick": 277640, "x": 316, "y": 5, "z": 6, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 5604,
+      "chunkLoads": 8255,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 1,
+      "bridgeSeconds": 0.8
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 220, "stone_tools": 2960, "iron_ingot": 10800, "iron_pickaxe": 39980, "nether_entered": 82740},
+      "deaths": [
+        {"tick": 95417, "cause": "Sol tried to swim in lava", "x": 47, "y": 88, "z": 39, "light": 15, "timeOfDay": 23579, "dimension": "minecraft:the_nether", "hunger": 17, "underSky": false, "stage": "End: Fortress: Back through the portal for food - Walk to the portal", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 174052, "cause": "Sol was blown up by Creeper", "x": 278, "y": 28, "z": 9, "light": 0, "timeOfDay": 6214, "dimension": "minecraft:overworld", "hunger": 9, "underSky": false, "stage": "End: Nether: fight back - Run from creeper", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "Run from creeper"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 134820, "x": 324, "y": 55, "z": 113, "attempt": 1}, {"tick": 207520, "x": 331, "y": -48, "z": 105, "attempt": 1}, {"tick": 223440, "x": 332, "y": -48, "z": 105, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 81484,
+      "chunkLoads": 9095,
+      "chunkMinutes": 69350.4,
+      "bridgeBlocks": 7,
+      "bridgeSeconds": 3.5
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 1360, "stone_tools": 3320, "iron_ingot": 13060, "iron_pickaxe": 20220, "obsidian": 48826, "portal_lit": 52018, "nether_entered": 64620},
+      "deaths": [
+        {"tick": 90483, "cause": "Echo burned to death", "x": 58, "y": 87, "z": 37, "light": 13, "timeOfDay": 18645, "dimension": "minecraft:the_nether", "hunger": 0, "underSky": false, "stage": "End: Fortress: waiting for a feasible step (tried elsewhere 3 times)", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 120495, "cause": "Echo was slain by Zombie", "x": 271, "y": 28, "z": 8, "light": 0, "timeOfDay": 657, "dimension": "minecraft:overworld", "hunger": 16, "underSky": false, "stage": "End: Nether: fight back - Fight zombie", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 131361, "cause": "Echo was slain by Cave Spider", "x": 311, "y": -15, "z": 15, "light": 0, "timeOfDay": 11523, "dimension": "minecraft:overworld", "hunger": 14, "underSky": false, "stage": "End: Nether: fight back - Fight cave_spider", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO]", "task": "nothing"},
+        {"tick": 152120, "cause": "Echo burned to death", "x": 46, "y": 89, "z": 39, "light": 13, "timeOfDay": 8282, "dimension": "minecraft:the_nether", "hunger": 17, "underSky": false, "stage": "End: Fortress: waiting for a feasible step", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO]", "task": "nothing"},
+        {"tick": 183852, "cause": "Echo burned to death", "x": 46, "y": 89, "z": 39, "light": 13, "timeOfDay": 16014, "dimension": "minecraft:the_nether", "hunger": 16, "underSky": false, "stage": "End: Fortress: waiting for a feasible step", "stance": "PRESS_ON", "habits": "[TORCH_AS_YOU_GO]", "task": "nothing"},
+        {"tick": 203414, "cause": "Echo tried to swim in lava", "x": 55, "y": 86, "z": 36, "light": 15, "timeOfDay": 11576, "dimension": "minecraft:the_nether", "hunger": 9, "underSky": false, "stage": "End: Fortress: Back through the portal for food - Walk to the portal", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"},
+        {"tick": 227135, "cause": "Echo was doomed to fall by Spider", "x": 319, "y": -35, "z": 118, "light": 4, "timeOfDay": 11297, "dimension": "minecraft:overworld", "hunger": 17, "underSky": false, "stage": "End: Nether: fight back - Fight spider", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 71160, "x": 61, "y": 90, "z": 17, "attempt": 1}, {"tick": 82520, "x": 61, "y": 90, "z": 9, "attempt": 2}, {"tick": 90400, "x": 58, "y": 89, "z": 37, "attempt": 3}, {"tick": 246120, "x": 323, "y": 27, "z": 114, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 33545,
+      "chunkLoads": 16212,
+      "chunkMinutes": 69326.3,
+      "bridgeBlocks": 6,
+      "bridgeSeconds": 4.5
+    }
+  }
+}
