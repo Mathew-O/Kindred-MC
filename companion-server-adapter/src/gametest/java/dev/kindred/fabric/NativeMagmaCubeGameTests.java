@@ -133,9 +133,13 @@ public final class NativeMagmaCubeGameTests implements FabricGameTest {
         StringBuilder perFight = new StringBuilder();
         int[] fight = {0, 0, 0, 0, 0, -1, 0}; // ticks, shield up, blows taken, blows blocked, swings, last swing, gap sum
         boolean[] inFight = {false}, swung = {false};
-        int[] swingsAll = {0};
+        int[] swingsAll = {0}, lastKill = {-1}, killedBefore = {0};
         watchBlows();
+        // Report only: the player's speed over the ground on the tick after each cube blow, blocked or not (any step).
+        int[] pendingBlow = {0}; // 0 none, 1 blocked, 2 taken
+        java.util.List<String> afterBlocked = new java.util.ArrayList<>(), afterTaken = new java.util.ArrayList<>();
         java.util.function.Consumer<Boolean> onBlow = blocked -> {
+            pendingBlow[0] = blocked ? 1 : 2;
             if (!inFight[0]) return;
             if (blocked) fight[3]++; else fight[2]++;
         };
@@ -193,6 +197,10 @@ public final class NativeMagmaCubeGameTests implements FabricGameTest {
                     }
                     for (var c : cubes) cubeLast.put(c.getUuid(), c.getPos());
                     killed[0] = (int) seen.stream().filter(id -> cubes.stream().noneMatch(c -> c.getUuid().equals(id))).count();
+                    if (killed[0] > killedBefore[0]) {
+                        killedBefore[0] = killed[0];
+                        lastKill[0] = (int) (context.getTick() - since[0]);
+                    }
                     double nearest = cubes.stream().filter(c -> c.isAlive()).mapToDouble(player::distanceTo).min().orElse(-1);
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (!progress.equals(last[0])) {
@@ -209,6 +217,11 @@ public final class NativeMagmaCubeGameTests implements FabricGameTest {
                     if (progress.contains("Back off") && lastPos[0] != null && player.isOnGround())
                         topBack[0] = Math.max(topBack[0], Math.hypot(player.getX() - lastPos[0].x, player.getZ() - lastPos[0].z) * 20);
                     lastPos[0] = player.getPos();
+                    if (pendingBlow[0] != 0) {
+                        String speed = String.format(Locale.ROOT, "%.2f", Math.hypot(player.getVelocity().x, player.getVelocity().z));
+                        (pendingBlow[0] == 1 ? afterBlocked : afterTaken).add(speed);
+                        pendingBlow[0] = 0;
+                    }
                     blocking[now % blocking.length] = player.isBlocking() ? 1 : 0;
                     BLOWS.putIfAbsent(player.getUuid(), onBlow);
                     boolean fighting = progress.contains("Fight magma_cube");
@@ -262,8 +275,9 @@ public final class NativeMagmaCubeGameTests implements FabricGameTest {
                                     + "cubes killed %d, least health %.1f, top speed backing off %.2f b/s, a cube's top %.2f b/s; its steps:%s",
                             died[0], inLava[0], firstLava[0], fights[0], chases[0], CHASE, fightsAt, killed[0], least[0], topBack[0], topCube[0], steps)
                             + (how.length() == 0 ? "" : "; how: " + how)
-                            + String.format(Locale.ROOT, "; per fight:%s; swings %d, cubes killed %d, swings per kill %s", perFight, swingsAll[0], killed[0],
-                                    killed[0] > 0 ? String.format(Locale.ROOT, "%.1f", (double) swingsAll[0] / killed[0]) : "-");
+                            + String.format(Locale.ROOT, "; per fight:%s; swings %d, cubes killed %d, swings per kill %s, ticks to the last kill %d", perFight, swingsAll[0], killed[0],
+                                    killed[0] > 0 ? String.format(Locale.ROOT, "%.1f", (double) swingsAll[0] / killed[0]) : "-", lastKill[0])
+                            + "; speed the tick after a blow, blocked " + afterBlocked + ", taken " + afterTaken;
                     if (!logged[0]) {
                         logged[0] = true;
                         KindredMod.LOGGER.info("Magma cube ({}): {}", name, report);

@@ -12602,7 +12602,7 @@ final class PortalRunCampaign {
         // meets it at once (a back-off from a cube already in reach was caught within a second, e40c11 20261030 Sol, and a
         // staged full-health player backing off from a big cube at two died where fighting it lived).
         if (cubes.isEmpty()) return CubeExchange.keep(holding, false, Double.NaN, false) == CubeExchange.Keep.STAND
-                ? Optional.of(holdFromCubes()) : Optional.empty();
+                ? Optional.of(holdFromCubes(player)) : Optional.empty();
         var nearest = cubes.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
         // In reach, the fight rule meets it, unless its way off is withheld and the exchange is lost: then a step off the
         // lava's edge within reach first, if there is one (F-25c6w (A2)). Hurt9's five failures of six began with F-25c6h1
@@ -12618,7 +12618,7 @@ final class PortalRunCampaign {
         // is fought, the shield up between swings. First, if it stands on a rim, off it: to the nearest cell it can walk to
         // three or more across from any lava it sees, never nearer the cube (in the staged arena every death so cornered was
         // a blow into the rim's lava).
-        Optional<Task> keep = away.isPresent() ? away : offTheRim(player, nearest).or(() -> Optional.of(holdFromCubes()));
+        Optional<Task> keep = away.isPresent() ? away : offTheRim(player, nearest).or(() -> Optional.of(holdFromCubes(player)));
         if (lastTick - cubeToldAt >= 20) {
             cubeToldAt = lastTick;
             KindredMod.LOGGER.info("{} keeps away from {} magma cube(s), the nearest {} off: at {} health a fight would leave it under 6; {} (F-25c6w)",
@@ -12684,7 +12684,7 @@ final class PortalRunCampaign {
                     player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(nearest)), given.get().label());
         }
         progress = stageLabel(stage) + ": fight back - Keep away from magma_cube: stand";
-        return Optional.of(holdFromCubes());
+        return Optional.of(holdFromCubes(player));
     }
 
     /** When the not-toward-cubes line was last said, so it is said at most once a second. */
@@ -12773,10 +12773,29 @@ final class PortalRunCampaign {
     /** When F-25c6w (A2)'s off-the-edge line was last said, so it is said at most once a second. */
     private long edgeToldAt = Long.MIN_VALUE / 2;
 
-    /** Standing a moment while keeping away from magma cubes (F-25c6w). */
-    private static Task holdFromCubes() {
+    /**
+     * Standing a moment while keeping away from magma cubes (F-25c6w): with a shield it holds in its off hand and a cube in
+     * sight, the shield up toward the nearest (F-25c6w (A2), design (ii)): on the stand a cube's blow knocked maa3 and h9a4
+     * into the lava, the shield never up. With none, a plain wait, as before.
+     */
+    private Task holdFromCubes(ServerPlayerEntity player) {
+        var cubes = cubesAfter(player, CUBE_FAR);
+        var nearest = cubes.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        if (nearest != null && CubeExchange.guards(player.getOffHandStack().isOf(Items.SHIELD),
+                player.getItemCooldownManager().isCoolingDown(Items.SHIELD), player.distanceTo(nearest), CUBE_FAR)) {
+            if (lastTick - guardToldAt >= 20) {
+                guardToldAt = lastTick;
+                KindredMod.LOGGER.info("F-25c6w: {} guards with its shield toward magma_cube, {} off", player.getName().getString(),
+                        String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(nearest)));
+            }
+            return new Task("native_block", Map.of("ticks", "20", "faceX", String.format(java.util.Locale.ROOT, "%.2f", nearest.getX()),
+                    "faceZ", String.format(java.util.Locale.ROOT, "%.2f", nearest.getZ())), "Keep away from magma_cube: stand");
+        }
         return new Task("native_wait", Map.of("seconds", "1"), "Keep away from magma_cube: stand");
     }
+
+    /** When the stand's guard line was last said, so it is said at most once a second. */
+    private long guardToldAt = Long.MIN_VALUE / 2;
 
     /** Closer than this, a shooter is a mob in reach (see {@link #onFootInReach}). */
     static final double POINT_BLANK = 2.0;
