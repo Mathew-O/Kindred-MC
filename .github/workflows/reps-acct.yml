@@ -1,0 +1,98 @@
+# Throwaway (CI GREEN, F-22c101a / #777): the lead's bar for the staging fix. On GitHub runners, #777's head af3ea466:
+#   NativeAccountingGameTests x40 (8 jobs of 5); bar: aBreakRunningAtItsPeriodsEndStopsThere passes 40 of 40, and the
+#   class's other cases are recorded. Runs on a push to this branch only; never merged.
+name: F-22c101a period bars
+on:
+  push:
+    branches: [claude/ci-green-1222-acctreps]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: af3ea466340a2339d41e9e527b1337249b499662
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          git log -1 --format='%H %s'
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeAccountingGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          cat > /tmp/count.py <<'PY'
+          import os, sys, json, xml.etree.ElementTree as ET
+          out = {}
+          p = sys.argv[1]
+          if os.path.exists(p):
+              for tc in ET.parse(p).iter('testcase'):
+                  n = tc.get('name', '').lower()
+                  if n.startswith('nativeaccountinggametests.'):
+                      bad = tc.find('failure') is not None or tc.find('error') is not None
+                      out[n.split('.', 1)[1]] = 'fail' if bad else 'pass'
+          print(json.dumps(out))
+          PY
+          mkdir -p out
+          for i in 1 2 3 4 5; do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            r=$(python3 /tmp/count.py out/run-$i.xml)
+            echo "part ${{ matrix.part }} run $i: $r" | tee -a out/summary.txt
+            echo "$r" >> out/counts.jsonl
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: acct-${{ matrix.part }}
+          path: out/
+          retention-days: 7
+  bar:
+    needs: reps
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - name: Counts against the bar
+        run: |
+          python3 - <<'PY'
+          import json, glob, os, collections
+          runs = []
+          for f in glob.glob('all/acct-*/counts.jsonl'):
+              for line in open(f):
+                  line = line.strip()
+                  if line: runs.append(json.loads(line))
+          cases = collections.Counter(); passes = collections.Counter()
+          for r in runs:
+              for k, v in r.items():
+                  cases[k] += 1; passes[k] += v == 'pass'
+          key = 'abreakrunningatitsperiodsendstopsthere'
+          lines = ['| case | passed | runs | bar | met |', '| --- | --- | --- | --- | --- |']
+          ok = cases[key] == 40 and passes[key] == 40
+          for k in sorted(cases):
+              bar = 'pass 40 of 40' if k == key else 'record only'
+              met = ('yes' if ok else 'NO') if k == key else '-'
+              lines.append(f'| {k} | {passes[k]} | {cases[k]} | {bar} | {met} |')
+          text = '\n'.join(lines)
+          print(text)
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(text + '\n')
+          raise SystemExit(0 if ok else 1)
+          PY
