@@ -2,7 +2,7 @@
 
 Date: 2026-12-22
 Agent / branch: Claude (MODES on MOVEMENT), `claude/movement-1222-food-design`, at the lead's word
-Status: design for the lead's ruling. No code, no fixture yet.
+Status: design approved by the lead with the rulings at the end, 2026-12-22. Fixtures and criteria for A and B written; no code yet. Where a ruling differs from the text above it, the ruling holds.
 
 **The proposal in one line:** take 24 food points while it is cheap, don't start work below with under 12, look for game properly when there is none in sight, and start back up while one meal is still in the bag.
 
@@ -113,7 +113,54 @@ So on the poorest seed it all rests on B's look, and that is the part I am least
 
 Each gets its own criteria first, its own runs and its own gate. Slice 1 is the cheapest and helps the most common start; slice 2 matters most on the poor ones.
 
-## Questions for the lead
+## The lead's rulings (2026-12-22)
 
-1. **The cap before the first work below: 3 minutes, or 2?** I lean to 2, for the cost line.
-2. **Slice order:** 1, 2, 3 as above, or 2 first because eight of the fifteen started with no meat?
+1. **The cap is 2 minutes** for A and B together before the first iron pickaxe. The first time a player that has its pickaxe is on the surface by day with under 12 points, B may look for up to 5 minutes, on both headings. After that, 2 minutes in any 20.
+2. **Order: A, then B with C, then D.** B's main runs start with A's.
+3. **A shared herd:** with a teammate in sight who is under 12 points, a player stops at 12 and leaves the rest. Leaving two adults applies only once its own 12 is met.
+4. **D also:** never during a fight, never out of a dug-in shelter at night; and when B's looks found nothing near, it logs that it stays down and why.
+5. **A player with nothing** (settled with CENSUS 2, F-25c6k11): hurt and out of food first; then arming itself, at most 6,000 ticks of daylight; then the rest, this row's stocking up included. While arming it still takes game in sight at food 14 or less. So A and B start once it has a weapon or that time is up.
+
+**CENSUS 2's F-25c6k10 lands first.** It changes `floorLook`; B is built on it. The hungry-and-hurt repeat deaths are this row's now. Read against the design, the six:
+
+| Death | Stage | Hunger | Weapon |
+|---|---|---|---|
+| 202 Kindred #2 | Iron | 17 | stone sword, crossbow |
+| 20261030 Sol #2 (fell) | End: Nether | 2 | iron sword, bow |
+| 20261030 Echo #2 | End: Nether | 3 | iron sword, bow |
+| r Kindred #3 | End: Nether | 10 | stone sword |
+| r Kindred #6 | End: Prepare | 10 | none |
+| r Echo #6 (a phantom; borderline) | End: Prepare | 8 | stone sword |
+
+Five of the six were past the portal, so **B's floor has to hold in the End's stages as well as before the iron.** Kindred #6 had no weapon, so F-25c6k11 comes first for it. Whether food would have saved any of them is not known.
+
+## What is measured live
+
+Committed before any batch has the change. Read on **e40c14**, with e40c13 as the "before". e40c12's numbers (main `6927f5d8`, its four container seeds, 12 players):
+
+| Measure | e40c12 |
+|---|---|
+| Share of play with no food at all (by ticks) | **23.2%** |
+| The same, Sol / Echo / Kindred | 101: 0 / 5 / 11%. 202: 17 / 2 / 31%. 303: 37 / 4 / 27%. 20261030: 50 / 40 / 54% |
+| Food points at the first descent below Y 50 (picked up by then, meals not taken off, so an upper bound) | 101: 9 / 18 / 9. 202: 8 / 12 / 10. 303: 0 / 15 / 19. 20261030: 0 / 0 / 0 |
+| Food at the first descent after the iron pickaxe (the floor's last reading, in items: points were not logged) | 101: Sol 0. 202: Sol 0, Kindred 2. 303: Sol 0, Echo 1. 20261030: 0 / 0 / 0. No reading for the other four |
+| Deaths with an empty bag in the 2 minutes before | 6 of 41, an undercount: the line shows only when the floor is considered |
+| Median minutes to an iron pickaxe | 20.7 (the lead's figure) |
+
+**If the share with no food does not at least halve (11.6% or less), it has not worked, whatever the deaths do.** The floor's line keeps its item count, so the share is read the same way on both sides; the points go beside it. F-25c4ea's cost line applies too: a median pickaxe over 23.8 minutes, or the portal lit in under 7 of 10.
+
+## The fixtures for A and B (STAGED), and their bars
+
+`NativeFoodStockGameTests`; the staging is in its class comment. Every player in them holds a stone sword, so ruling 5's arming is behind it.
+
+| Case | Slice | It fails if | Main ×10 | Branch ×20 |
+|---|---|---|---|---|
+| Herd: one player, 8 cows within 20 | A | it leaves getting food with under 24 points, or takes 1,800 ticks or more, or dies | fails at least 7 | passes at least 19 |
+| Shared: two teammates, the same 8 cows | A | either leaves with under 12, or either holds 24 or more while the other is under 12, or one dies | fails at least 7 | passes at least 19 |
+| Far: the iron's kit, no food, cows 100 off down a walled strip | B | its iron's work begins with under 12 points, or it dies | fails at least 7 | passes at least 19 |
+| None: Far without the cows | B, a guard | its iron's work has not begun in 2,640 ticks, or it dies | passes at least 9 | passes at least 19 |
+
+- **NOT TESTED** (the judged step never came in 6,000 ticks) counts against the branch and does not count as a failure of main.
+- **The strip is walled close behind the player,** and main's look went that way in the one local trial: 6 blocks, then blocked. So Far does not show how far main's look goes on open ground; the consoles do (median 13 blocks). For the branch, a heading with no ground to walk is not one of its two.
+- **None says nothing about main's cap:** main goes to work at once. It is there to hold the branch to its cap.
+- One local trial on main, not counted: Herd left at 70 ticks with 9 points; Shared at 108 and 69 with 9 each; Far went to work at 32 ticks with 0; None passed.
