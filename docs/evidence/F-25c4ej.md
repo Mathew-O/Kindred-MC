@@ -198,6 +198,39 @@ So at a herd it takes about 6 to 10 s to get there. These are still cows on a fl
 - **Shared, 2 of 8 left:** by rule. From 12 points it leaves the last two of a kind in sight, and 32 of the stops ended with "the last two left".
 - **The rule does not protect a herd in general.** It holds in this stop only. Under 12 points a player takes the last two. So do the plan's own hunts, which spare none: with a stone pickaxe the plan wants 6 *items*, so a player that stops at 4 raw beef (12 points) hunts on into the last two. And "in sight" is 24 blocks, counted by each player for itself. Filed as F-25c4en.
 
+### Slice A: related classes and the gate
+
+**Related classes ×3** (18 classes with farm animals in them, `e0698b70`, run 51114473193): 187 of 188 tests passed all three. `goalExploresACaveAndMinesIronItCouldNotSeeAtFirst` failed 1 of 3: the player dug a branch mine instead of walking round the corner. It held 25 points and logged no stock line. Compared ×20 a side (run 51121404947): main fails it 1 of 20 the same way, slice A 0 of 20. Not slice A's.
+
+**The gate** (run 51116571208, `e0698b70`): its verdict is **"fails"**, on two confirmed scenes.
+
+| Confirmed scene | Branch failed | Main failed | Slice A's stock lines in it |
+|---|---|---|---|
+| e40a15-dbf4e5c-8675309-kindred-69308 | 2 of 3 | 0 of 3 | none, in the gate's three runs or the confirms |
+| e40a20-79a9aad-505-kindred-8833 | 2 of 3 | 1 of 3 | none, in the gate's three runs or the confirms |
+
+**Slice A acted in 2 of the 472 scenes, 4 scene-runs of 1,416, and in none of them did it hunt an animal.** Each time it was a piece of food lying close by, never above 2 points.
+
+| The two scenes it acted in | Slice A, 3 runs | Main, 6 runs |
+|---|---|---|
+| Deaths | 0 of 6 | 0 of 12 |
+| Stuck | 3 of 6 | 6 of 12 |
+
+So the gate shows neither harm nor good from stocking up. The corpus hardly has the case: about 3 of 469 players a run take any hunting step, on main and on slice A alike. What it does show is that the change stays quiet where there is no game.
+
+Deaths by kind, the mean of the three runs (`death_count.py`, actual), all within their caps:
+
+| Kind | Runs 1/2/3 | Mean | Cap |
+|---|---|---|---|
+| zombie | 36/33/33 | 34 | 42 |
+| skeleton | 22/17/18 | 19 | 22 |
+| drowned | 10/10/10 | 10 | 10 |
+| lava | 6/6/7 | 6.3 | 7.0 |
+| spider | 2/2/6 | 3.3 | 8 |
+| creeper | 3/5/4 | 4 | 5 |
+| warden, witch | 1 each | 1 | 1 |
+| fall | 1/0/0 | 0.3 | 2 |
+
 ## Slice B: F-25c6k10's guard, changed
 
 **Before:** an undisturbed look goes to one target, is walked to its end once, and no other target is ever set. **Now:** one whole look goes along up to two headings, then stops. The design's look has two headings, so the old expectation no longer described the right behaviour (the lead's ruling, 2026-12-22). F-25c6k10's own change keeps the old one.
@@ -221,3 +254,14 @@ Written before the runs. B is on F-25c6k10 at `95419f21` (#834), whose own Java 
 - **×20:** Far and None at the bars above (19 of 20 each); Herd and Shared again (19 of 20 each); F-25c6k10's three cases, (c) as changed here, at 19 of 20 each.
 - **×3:** the classes with farm animals in them, as for slice A, all to pass; a failure is read, and compared with main if B could have reached it.
 - Main's ×10 for Far and None is from `7d893a0c`, before train 58.
+
+**Results** (run 51122500000, `242b9082`): every bar met.
+
+| Case | Main ×10 (`7d893a0c`) | Slice B ×20 |
+|---|---|---|
+| Far | fails 10/10, with 0 points at 31 to 75 ticks | passes 20/20: 21 or 24 points, 102 blocks out, at work by 507 to 550 ticks |
+| None | passes 10/10 | passes 20/20: at work by 468 to 473 ticks, after going 109 blocks out |
+| Herd, Shared | fail 10/10, 9/10 | pass 20/20 each |
+| F-25c6k10's death and fight cases, and the changed guard (c) | not run here | pass 20/20 each |
+
+The related classes ×3: 188 of 188 pass. If the game is not there, the look costs about 22 s here: 109 blocks on a flat walled strip, only one heading long enough to count. On open ground it can take its full 2 minutes.
