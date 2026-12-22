@@ -5,13 +5,28 @@ Agent / branch: Claude (CI SPEED), `claude/ci-speed-1222-f25c4ec`, off main `7c2
 Build:
 - `dfb6bad9`: the criteria first, the first staging.
 - The re-staging (this change): the criteria again, before any run on it.
-Status: in progress. The fixture is re-staged once at the lead's word; main fails it 10 of 10 (`d93b3ed8`). The fix is next, after the lead's word.
+Status: in progress. Re-staged once at the lead's word; main fails it 10 of 10 (`d93b3ed8`). The fix (`f7a24179`, `2ad14a7b`) passes 20 of 20 on all three cases. Its corpus gate is running.
 
 ## Scope and implementation
 
 **What a player does differently (wanted):** afloat in water wider than its dry-ground search reaches (16), with the shore in sight, it swims for the shore it has seen. It no longer goes "up for air" and "waiting for a feasible step" by turns. The fix uses perception only, with no reads of hidden world data. Marker: "F-25c4ec: swims for the shore seen at … (d off)".
 
-**Changed so far:** gametest `NativeSeaShoreGameTests` (STAGED and CONTROL, new) and its entrypoint. No production code yet.
+**Changed (approved by the lead, 2026-12-22, with four conditions; how each is met):**
+- **Core, `route/SeenShore` (new, pure):**
+  - It chooses the nearest stand it was shown that it can climb onto from a swim. Climbable means the stand's feet are at most one over the water's top cell. A stand more than one up (a cliff's top, or a rim one over the water) is passed over (condition 3).
+  - A swim for a stand that set out from no nearer than the last one for the same shore gives that shore up. So does a swim that did not get there. This mirrors `DryMemory` (condition 4).
+  - A stand within 2 blocks along and one up or down counts as the same shore. What its eyes reach of one shore moves a block or two between looks.
+  - At most 16 stands are kept given up. Everything is forgotten when it stands dry, dies or respawns.
+- **Adapter, `PortalRunCampaign.surface`:** after both dry searches and the swim back give nothing, and with its head out, `shoreInSight` looks for the shore.
+  - **The sight lines:** from its eyes, 32 bearings all round, two lines each. Each dips to the water's top cell at 16 and at `Sight.HORIZONTAL_RADIUS` (32), the range its perception remembers blocks it sees in (condition 1). Each line goes through the water (`FluidHandling.NONE`) and stops at the first solid block.
+  - **A stand:** the cell over a block so hit, with a full top, out of any fluid, feet and head free, and not set aside.
+  - **The swim:** `go(stand, 1.0, partial, "Get out of the water: to the shore it sees")`.
+  - **Cost (condition 2):** asked only on this branch of `surface()`, once a plan: at most 64 sight lines of at most 32 blocks. A look that saw nothing is not taken again from the same cell for `DRY_MISS_TICKS` (20), as the dry searches are not.
+  - **Hooks:** `taskStarted` sets out, `taskFinished` gives a failed swim up, `noteDry` forgets when dry, `forgetDry` forgets at a death or respawn.
+- **Marker:** "F-25c4ec: swims for the shore seen at x, y, z (d off) (name)", logged when the shore is not the same as the one last named.
+- **Tests:**
+  - `SeenShoreTest` (7, pure);
+  - gametest `NativeSeaShoreGameTests`: STAGED, CONTROL, and CLIFF, the lead's condition 3, committed before the fix at `bb297f96`. CLIFF has the land west, north and south as a cliff 4 over the water, the player 6 west of the middle with the west cliff 19 off, and the low east shore 31 off. It must stand on the east land within 1200 ticks.
 
 ## The first staging, and why it was replaced
 
@@ -98,6 +113,43 @@ Castaway, main job 1, run 1. Repeated lines are folded and counted:
 
 The step here was "Mine iron ore (2/9) - Look around", where dzA1's was "Head back up toward home". Both are steps the deep-water rule stops or that can't be walked afloat. In both, the swim back to the floor under the water was blocked, and the loop is the row's loop.
 
+## The branch
+
+**×20** on `2ad14a7b`, Actions run 50949907843: the class alone, four jobs of five fresh runs.
+
+| Case | Result | Ticks to shore |
+| --- | --- | --- |
+| STAGED | **20 of 20** | 455 to 470 |
+| CLIFF | **20 of 20** | 506 to 524, every one on the east land |
+| CONTROL | **20 of 20** | 108 to 123 |
+
+- "No way out it can reach": 0. "Up for air": 2 a run.
+- JUnit `SeenShoreTest` 7/7, `DryMemoryTest` 6/6, `SightTest` 10/10.
+- The first build (`f7a24179`, run 50948518131) also passed 20 of 20 on all three cases. But a swim for one shore was re-picked a dozen times as the stand its eyes reached moved, so the one-cell give-up would never have met it again. `2ad14a7b` makes stands within two along the same shore count as one.
+
+**Marker volume:** 15 to 27 a run across STAGED and CLIFF, about 8 to 13 a case. The stands picked along a 49-wide shore span more than 2 blocks from look to look. The marker is bounded by the plans in the water, not once a stay.
+
+STAGED, `f7a24179` job 1, run 1 (Castaway):
+```
+F-25c4ec: swims for the shore seen at -7406150, -48, -1443283 (25 off) (Castaway)
+Castaway native_goto BLOCKED: Route to -7406175, -52, -1443283 is blocked [Get out of the water: back to dry ground it stood on]
+F-25c4ec: swims for the shore seen at … (23 off) … (21 off) …
+Castaway native_goto COMPLETED [Get out of the water: to the shore it sees]
+Sea shore (Castaway): ashore after 455 ticks
+```
+CLIFF (Cliffwatch): every stand it named was on the east shore, 31 off at first ("-7406235, -48, …" with its home at -7406266).
+
+**Classes ×3 a side** (Actions run 50949908051): 26 water, swim, bucket and faction-water classes, plus `NativePortalCampaignGameTests` and `NativeSurvivalGameTests`.
+
+| Side | Rounds | Result |
+| --- | --- | --- |
+| Base, main `7c273078` | 3 | 159 of 159 each |
+| Change, `2ad14a7b` | 3 | 162 of 162 each (the base's 159 and `NativeSeaShoreGameTests`' 3) |
+
+- 0 red on either side.
+- The change acted outside its own fixture too: Floater in `NativeSwimBackGameTests` (4 times a round) and Ada in the faction water classes (7 and 16 times in two rounds). Those tests pass.
+- Route JUnit: all pass.
+
 ## Acceptance evidence
 
 | Criterion | Check | Result | Evidence |
@@ -105,12 +157,13 @@ The step here was "Mine iron ore (2/9) - Look around", where dzA1's was "Head ba
 | Main fails STAGED at least 7 of 10 | first staging, `dfb6bad9` | **not met: 10 of 10 pass** | run 50943914848; above |
 | Main fails STAGED at least 7 of 10 | the re-staging, `d93b3ed8` | **met: fails 10 of 10** | run 50946778910 |
 | CONTROL passes at least 19 of 20 on main and the branch | main, `dfb6bad9` and `d93b3ed8` | 20 of 20 on main | runs 50943914848, 50946778910 |
-| The branch passes STAGED at least 19 of 20 | — | not run (no fix yet) | — |
-| Water and swim classes ×3 a side; one gate with its death check (drowned ≤10) | — | not run | — |
+| The branch passes STAGED, CONTROL and CLIFF at least 19 of 20 | `2ad14a7b` | **20 of 20 each** | run 50949907843 |
+| Water and swim classes ×3 a side, 0 red | base `7c273078`, change `2ad14a7b` | **159/159 and 162/162 ×3** | run 50949908051 |
+| One gate with its death check (drowned ≤10; no same-player marker within 10 s before a death) | `2ad14a7b` | running | run 50949923850 |
 
 Environment: GitHub Actions `ubuntu-latest`, Temurin 21, the wrapper, `:companion-server-adapter:runGametest` with the class alone.
 
 ## Remaining limitations and handoff
 
-- **Next:** the fix, after the lead's word; then the branch ×20, the classes, and the gate.
+- **Next:** the gate's verdict and death check, then main merged in and the PR.
 - No user docs or manifest change so far.
