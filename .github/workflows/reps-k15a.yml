@@ -1,5 +1,5 @@
-# Throwaway (REFACTOR, F-25c6k15a): the follow-up, flint, wood and Prepare classes x3 on the branch and on main. Runs on a push to this branch only; never merged.
-name: k15a reps
+# Throwaway (REFACTOR, F-25c6k15a): one corpus scene, in its own batch and alone, x10 a side on the branch and its merge-base. Never merged.
+name: k15a scene reps
 on:
   push:
     branches: [claude/f25c6k15a-reps-1222]
@@ -12,74 +12,42 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {name: classes-branch-1, ref: 39b066015f2169f014aea2bc5c731999034db386, runs: 1, kind: CL}
-          - {name: classes-branch-2, ref: 39b066015f2169f014aea2bc5c731999034db386, runs: 1, kind: CL}
-          - {name: classes-branch-3, ref: 39b066015f2169f014aea2bc5c731999034db386, runs: 1, kind: CL}
-          - {name: classes-main-1, ref: 1cd7b50b0d1a9cefad65711e32fc3d69c5f7e944, runs: 1, kind: CL}
-          - {name: classes-main-2, ref: 1cd7b50b0d1a9cefad65711e32fc3d69c5f7e944, runs: 1, kind: CL}
-          - {name: classes-main-3, ref: 1cd7b50b0d1a9cefad65711e32fc3d69c5f7e944, runs: 1, kind: CL}
+        side: [{name: branch, ref: 56408baa265fdaf73c8736ae95388aa86a5ac363}, {name: main, ref: 3d40d3417d2443dd50ec68823b255404692fa5d6}]
+        how: [{name: batch, only: "e40c4-b23acc0-303-kindred-234510,diag-holepit-079bdc2-404-echo-28260,diag-holepit-079bdc2-606-sol-52260,e40a15-dbf4e5c-8675309-kindred-52281,f29e-on-4h-404-echo-52354,f29e-on-303-kindred-124357,factions-e40a16seeds-b7b4bec-303-sol-76362,e40a16-922f4fd-505-kindred-76363,e40a20-79a9aad-707-sol-28380,e40a15-dbf4e5c-8675309-kindred-76433"}, {name: alone, only: "e40c4-b23acc0-303-kindred-234510"}]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.ref }}
+          ref: ${{ matrix.side.ref }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - name: Runs
+        env:
+          KINDRED_CORPUS_ONLY: ${{ matrix.how.only }}
         run: |
-          git log -1 --format='%H %s'
-          CLS=NativeDryStartGameTests
-          if [ "${{ matrix.kind }}" = "CL" ]; then CLS="NativeFollowUpGameTests NativeStaleRetryGameTests NativeRespawnCaveGameTests NativePrepareMakingsGameTests NativePrepareSpareGameTests NativeStrongholdGameTests NativeCarriedTableGameTests NativeGoldGameTests NativeHuntDropGameTests NativeClimbLoopGameTests NativeRimClimbGameTests NativeAskedTwiceGameTests NativeOnceATickGameTests NativePeerLedgerGameTests"; fi
-          python3 - $CLS <<'PY'
-          import json, sys
-          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
-          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+c for c in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
-          PY
-          mkdir -p out
-          for i in $(seq 1 ${{ matrix.runs }}); do
-            rm -f companion-server-adapter/build/gametest-results.xml
-            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
-            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
-            python3 - out/run-$i.xml "${{ matrix.name }} run $i" <<'PY' | tee -a out/summary.txt
+          git log -1 --format='%H %s'; mkdir -p out
+          for i in $(seq 1 10); do
+            rm -rf companion-server-adapter/build/corpus companion-server-adapter/build/corpus-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/corpus-results.xml out/run-$i.xml 2>/dev/null || true
+            python3 - out/run-$i.xml "${{ matrix.side.name }} ${{ matrix.how.name }} run $i" <<'PY' | tee -a out/summary.txt
           import os, sys, xml.etree.ElementTree as ET
           p, tag = sys.argv[1], sys.argv[2]
           if not os.path.exists(p): print(tag, 'no xml'); sys.exit()
-          cases = list(ET.parse(p).iter('testcase'))
-          fails = []
-          for c in cases:
-              f = c.find('failure') if c.find('failure') is not None else c.find('error')
-              if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
-          print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
+          for c in ET.parse(p).iter('testcase'):
+              if (c.get('classname') or '').startswith('kindred_corpus') and 'e40c4-b23acc0-303-kindred-234510' in c.get('name'):
+                  f = c.find('failure') if c.find('failure') is not None else c.find('error')
+                  print(tag, 'PASS' if f is None else 'FAIL ' + (f.get('message') or '')[:160].replace('\n', ' '))
           PY
-            grep -a 'F-25c6k15a)\|STAGING' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+          [ "$(grep -c 'PASS\|FAIL' out/summary.txt)" = 10 ]
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: k15a-${{ matrix.name }}
+          name: k15s-${{ matrix.side.name }}-${{ matrix.how.name }}
           path: out/
           retention-days: 7
-  count:
-    needs: reps
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: all
-      - run: |
-          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
-          import glob, sys
-          def runs(k): return [l.strip() for p in sorted(glob.glob(f'all/k15a-{k}-*/summary.txt')) for l in open(p) if ' run ' in l]
-          for s in ('branch', 'main'):
-              print('CLASSES', s, len(runs('classes-'+s)), 'runs')
-              for l in runs('classes-'+s): print('  ', l)
-          open('ok', 'w').write('met' if len(runs('classes-branch')) == 3 and all(' 0 failed' in l for l in runs('classes-branch')) else 'not')
-          PY
-      - name: Bar
-        run: test "$(cat ok)" = met
