@@ -94,6 +94,7 @@ final class EndFightLeg {
             deathWatched = false;
             // Out of the End: the crystals it saw there are forgotten (F-22c135k1).
             knownCrystals.clear();
+            crystalAt.clear();
         }
         if (inEnd(player)) {
             wentIn = true;
@@ -222,18 +223,19 @@ final class EndFightLeg {
         var world = player.getServerWorld();
         if (player.getId() != knownCrystalsFor || !player.isAlive()) {
             knownCrystals.clear();
+            crystalAt.clear();
             knownCrystalsFor = player.getId();
         }
         var seenNow = new HashSet<UUID>();
         for (EndCrystalEntity crystal : crystals(world)) {
-            if (!player.canSee(crystal)) continue;
+            if (!crystalSeen(player, crystal)) continue;
             seenNow.add(crystal.getUuid());
             knownCrystals.seen(crystal.getUuid(), new KnownCrystals.Place(crystal.getX(), crystal.getY(), crystal.getZ()));
         }
         for (var entry : List.copyOf(knownCrystals.known().entrySet())) {
             if (seenNow.contains(entry.getKey())) continue;
-            // Its place in sight, the same sight line canSee would draw to a crystal there, and none seen: gone.
-            if (player.canSee(crystalAt(world, entry.getKey(), entry.getValue()))) {
+            // Its place in sight, the same crystal sight line drawn to a crystal there, and none seen: gone.
+            if (crystalSeen(player, crystalAt(world, entry.getKey(), entry.getValue()))) {
                 knownCrystals.seenEmpty(entry.getKey());
                 crystalAt.remove(entry.getKey());
                 var at = entry.getValue();
@@ -248,6 +250,26 @@ final class EndFightLeg {
             KindredMod.LOGGER.info("{}: {} crystals known out of its sight, of {} known (F-22c135k1)", player.getName().getString(), unseen,
                     knownCrystals.size());
         }
+    }
+
+    /**
+     * The crystal sight (F-22c135k1, the lead's rule): vanilla {@code canSee}'s line (its eyes to the crystal's, collision
+     * shapes, at most 128 off) that passes iron bars, at most {@link CrystalSight#MAX_BARS}; anything else stops it. A
+     * caged crystal is seen through its bars, as a human sees it. For crystals only.
+     */
+    private static boolean crystalSeen(ServerPlayerEntity player, EndCrystalEntity crystal) {
+        if (crystal.getWorld() != player.getWorld()) return false;
+        Vec3d from = player.getEyePos(), to = crystal.getEyePos();
+        if (to.distanceTo(from) > 128) return false;
+        var world = player.getServerWorld();
+        return CrystalSight.reaches(from.x, from.y, from.z, to.x, to.y, to.z, (fx, fy, fz, tx, ty, tz) -> {
+            var hit = world.raycast(new RaycastContext(new Vec3d(fx, fy, fz), new Vec3d(tx, ty, tz), RaycastContext.ShapeType.COLLIDER,
+                    RaycastContext.FluidHandling.NONE, player));
+            if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return null;
+            BlockPos at = hit.getBlockPos();
+            return new CrystalSight.Hit(world.getBlockState(at).isOf(Blocks.IRON_BARS) ? CrystalSight.Kind.BARS : CrystalSight.Kind.OTHER,
+                    at.getX(), at.getY(), at.getZ());
+        });
     }
 
     /** The known crystals, each as a stand-in at its place (F-22c135k1): what its decisions read. */
