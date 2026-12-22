@@ -293,6 +293,19 @@ public final class FixtureBounds {
             }
         }
         KindredMod.LOGGER.info("Fixture placement: {}: plot {}; kept {}", test.getTemplatePath(), plot, kept);
+        // Its ground in other dimensions, by dimension, as it ends: log only, to measure whether different tests' Nether and
+        // End ground meets (F-22c151; a Nether hall stands at its overworld plot / 8, where the placer's gaps shrink under a block).
+        var elsewhere = KEPT_ELSEWHERE.get(test);
+        if (elsewhere != null) {
+            for (var entry : elsewhere.entrySet()) {
+                String boxes;
+                synchronized (entry.getValue()) {
+                    boxes = entry.getValue().stream().map(b -> (int) b.minX + ", " + (int) b.minY + ", " + (int) b.minZ + " to " + ((int) b.maxX - 1) + ", "
+                            + ((int) b.maxY - 1) + ", " + ((int) b.maxZ - 1)).collect(Collectors.joining("; "));
+                }
+                KindredMod.LOGGER.info("Fixture placement elsewhere: {}: {}: plot {}; kept {}", test.getTemplatePath(), entry.getKey().getValue(), plot, boxes);
+            }
+        }
     }
 
     private static void report(GameTestState test, Outside outside, String who) {
