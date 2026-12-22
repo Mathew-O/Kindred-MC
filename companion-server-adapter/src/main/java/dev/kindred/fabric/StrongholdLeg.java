@@ -385,11 +385,41 @@ final class StrongholdLeg {
         return Optional.empty();
     }
 
+    /** The craft a table was just made for, and until when (F-25c6j5): that table goes down with craftAtTable's hold. */
+    private String tableMadeFor;
+    private long tableMadeUntil;
+    private static final long TABLE_MADE_TICKS = 200;
+
+    /**
+     * The End trip's CRAFT. F-25c6q3's path first, unchanged whenever it acts: the craft, or a carried table put down. Else
+     * craftAtTable (F-25c6j5): its crafts asked for a table within 16 and never made one, and on e40c9 its spare pickaxe and
+     * Sol's sword waited to the run's end. A table craftAtTable has just made is set down by craftAtTable, with its hold
+     * against "take workstations along" (F-25c7a): q3's {@code CarriedTable.placeIt} keeps no such hold, so q3's path
+     * sees only tables that were carried already.
+     */
+    private Optional<PortalRunCampaign.Task> craftStep(NativePlayerBody body, String item) {
+        long now = body.entity().getServerWorld().getTime();
+        // Not cleared here: the leg is asked twice in a tick and the first answer can be dropped (on 77681695 q3's path set
+        // every Maker table down). It ends with its window, or with no table carried.
+        if (item.equals(tableMadeFor) && now <= tableMadeUntil && body.entity().getInventory().count(Items.CRAFTING_TABLE) > 0) {
+            Optional<PortalRunCampaign.Task> set = campaign.craftAtTable(body, item);
+            if (set.isPresent()) return set;
+        }
+        Optional<PortalRunCampaign.Task> q3 = campaign.craftOrPlaceTable(body, item);
+        if (q3.isPresent()) return q3;
+        Optional<PortalRunCampaign.Task> task = campaign.craftAtTable(body, item);
+        if (task.isPresent() && "crafting_table".equals(task.get().args().get("recipe"))) {
+            tableMadeFor = item;
+            tableMadeUntil = now + TABLE_MADE_TICKS;
+        }
+        return task;
+    }
+
     /**
      * Where the trip stands now: what the player carries for it, where it is, and what it has found and seen.
      */
     StrongholdRunSnapshot snapshot(ServerPlayerEntity player, PortalRunSnapshot p) {
-        int rods = 0, powder = 0, pearls = 0, eyes = 0, blocks = 0, armor = 0, boats = 0, planks = 0, logs = 0;
+        int rods = 0, powder = 0, pearls = 0, eyes = 0, blocks = 0, armor = 0, boats = 0, planks = 0, logs = 0, pickaxeStone = 0, sticks = 0;
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack stack = inventory.getStack(slot);
@@ -400,10 +430,12 @@ final class StrongholdLeg {
             else if (stack.isOf(Items.ENDER_PEARL)) pearls += n;
             else if (stack.isOf(Items.ENDER_EYE)) eyes += n;
             else if (stack.isOf(Items.COBBLESTONE) || stack.isOf(Items.COBBLED_DEEPSLATE) || stack.isOf(Items.NETHERRACK)) blocks += n;
+            if (stack.isOf(Items.COBBLESTONE) || stack.isOf(Items.COBBLED_DEEPSLATE) || stack.isOf(Items.BLACKSTONE)) pickaxeStone += n;
             else if (armorPiece(stack)) armor++; // Worn (the inventory's armor slots) or carried.
             else if (stack.getItem() instanceof net.minecraft.item.BoatItem) boats += n;
             else if (stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS)) planks += n;
             else if (stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS)) logs += n;
+            else if (stack.isOf(Items.STICK)) sticks += n;
         }
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
@@ -433,7 +465,7 @@ final class StrongholdLeg {
                 p.edibleFood(), p.foodLevel(), p.swordTier(), p.pickaxeTier(), p.pickaxes(), armor, p.shields(), blocks, p.ironIngots(),
                 rods, powder, pearls, eyes, inNether && fortress != null, inNether && inSight(player, BlazeEntity.class, 32) != null,
                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
-                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player));
+                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks);
     }
 
     /** In a boat now: it has one, on the water. */
@@ -505,6 +537,7 @@ final class StrongholdLeg {
         if (nether(player)) followUps.reopen(Objective.NETHER_TRIP);
         provisions = followUps.assess(player, p, ahead(s), atGate(s), s.swordTier(), false);
         stage = StrongholdRunPlanner.stage(s, provisions);
+        if (s.pickaxes() >= 2 || provisions.spareGivenUp() || !overworld(player)) spareGatherFloor = null;
         if (stage == StrongholdRunPlanner.Stage.DESCEND) followUps.end(Objective.END_FIGHT, player, "going down to the stronghold");
         if (stage == StrongholdRunPlanner.Stage.NETHER && overworld(player)) followUps.end(Objective.NETHER_TRIP, player, "going through to the Nether");
         Objective gate = stage == StrongholdRunPlanner.Stage.PREPARE ? Objective.NETHER_TRIP
@@ -518,6 +551,7 @@ final class StrongholdLeg {
             KindredMod.LOGGER.info("F-25c6k3i: {} badly hurt ({} health), the enderman in sight not fought: {}", player.getName().getString(),
                     String.format(Locale.ROOT, "%.1f", player.getHealth()), steps.isEmpty() ? "nothing else" : steps.getFirst().why());
         }
+        boolean spareTried = false, spareGot = false;
         // Its descent to the portal is the portal step's alone (the lead's review of F-25c6k): a stage with no such step ends
         // it, and another step given out ahead of it (a hunt, a fight, a follow-up) ends it once given. The campaign put the
         // heading back before this pass, so no such step digs along the descent's.
@@ -543,6 +577,13 @@ final class StrongholdLeg {
                 continue;
             }
             Optional<PortalRunCampaign.Task> task = realize(step, s, p, body, policy);
+            boolean spare = step.why().equals(StrongholdRunPlanner.SPARE_STONE) || step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE);
+            if (spare) {
+                spareTried = true;
+                spareGot |= task.isPresent();
+            }
+            // The spare pickaxe's own clocks (F-25c6j5): judged only on a pass that came to its steps.
+            if (task.isPresent() && spareTried) followUps.spare(player, s.pickaxes(), s.pickaxeStone(), spareGot);
             if (task.isPresent() && step.action() != StrongholdRunPlanner.Action.ENTER_PORTAL) {
                 leaveDescent(player.getBlockPos(), "another step, " + step.action());
             }
@@ -553,6 +594,7 @@ final class StrongholdLeg {
                 return task;
             }
         }
+        if (spareTried) followUps.spare(player, s.pickaxes(), s.pickaxeStone(), spareGot);
         if (gate != null) followUps.idle(gate, player, false);
         progress = stage == StrongholdRunPlanner.Stage.DONE ? "End: found the End portal" : "End: " + label(stage) + ": waiting for a feasible step";
         // Nothing to do and no step of its own judged (F-25c6k3, slice f): the campaign's fallbacks run, judged by its own
@@ -599,8 +641,11 @@ final class StrongholdLeg {
             case DONE -> standBy(player);
             case HUNT -> shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy);
             case SEEK_FOOD -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy);
-            case GATHER_STONE -> overworld(player) ? shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy) : Optional.empty();
-            case CRAFT -> campaign.craftOrPlaceTable(body, step.item());
+            case GATHER_STONE -> !overworld(player) ? Optional.empty()
+                    // The spare pickaxe's stone, kept off its portal and its feet (F-25c6j5).
+                    : step.why().equals(StrongholdRunPlanner.SPARE_STONE) ? campaign.spareStone(body, overworldPortal, spareFloor(player))
+                    : shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy);
+            case CRAFT -> craftStep(body, step.item());
             case ENTER_PORTAL -> crossingFood(step, s, p, body, policy).or(() -> enterPortal(body));
             case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
@@ -623,6 +668,14 @@ final class StrongholdLeg {
 
     /** SEEK_FOOD's climb out, by its label (F-25c6j1). */
     private static final String CLIMB_FOR_FOOD = "Climb out to look for animals";
+    /** The feet's Y when the spare pickaxe's stone began to be gathered, held for the whole gather; null for none (F-25c6j5). */
+    private Integer spareGatherFloor;
+
+    private int spareFloor(ServerPlayerEntity player) {
+        if (spareGatherFloor == null) spareGatherFloor = player.getBlockY();
+        return spareGatherFloor;
+    }
+
     /** At or below this food, with nothing to eat, the crossing to the Nether is held for food (F-25c6j1). */
     static final int HUNGRY_CROSSING = 6;
     /** The hold's clocks, on the trip's own (F-25c6j1). */
