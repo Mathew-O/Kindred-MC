@@ -92,6 +92,8 @@ final class EndFightLeg {
         if (!inEnd(player)) {
             exitSeen = null;
             deathWatched = false;
+            // Out of the End: the crystals it saw there are forgotten (F-22c135k1).
+            knownCrystals.clear();
         }
         if (inEnd(player)) {
             wentIn = true;
@@ -169,7 +171,8 @@ final class EndFightLeg {
                     false, 0, 0, 0, true, false, false, false, bow, arrows, blocks, melee, player.getHealth(),
                     bedSlot(player) >= 0, spawnByPortal(player));
         }
-        var crystals = crystals(world);
+        noteCrystals(player);
+        var crystals = knownCrystals(world);
         int caged = (int) crystals.stream().filter(c -> caged(player, c) && !givenUp(world, c.getUuid())).count();
         int shootable = (int) crystals.stream().filter(c -> !caged(player, c) && !givenUp(world, c.getUuid())).count();
         EnderDragonEntity dragon = dragon(world);
@@ -201,7 +204,74 @@ final class EndFightLeg {
                 + inventory.count(Items.END_STONE) + inventory.count(Items.DIRT) + inventory.count(Items.STONE);
     }
 
-    /** The crystals on the main island's pillars, alive, in loaded ground: not those on the exit portal. */
+    /** The End crystals it has seen this visit (F-22c135k1): the one source of its crystal decisions. */
+    private final KnownCrystals knownCrystals = new KnownCrystals();
+    /** The body the store was kept for: a new body (a death and respawn) forgets them. */
+    private int knownCrystalsFor = -1;
+    /** A stand-in at each known crystal's place, by uuid: what its decisions are asked about, never the live entity. */
+    private final Map<UUID, EndCrystalEntity> crystalAt = new HashMap<>();
+    /** When F-22c135k1's "out of its sight" line was last said: at most once a second. */
+    private long crystalsToldAt = Long.MIN_VALUE / 2;
+
+    /**
+     * What it sees of the crystals this pass (F-22c135k1): each a sight line from its eyes reaches (the vanilla
+     * {@code canSee}) is known, with its place; each known one whose place a sight line reaches with no crystal seen there
+     * is forgotten. A new body (a death) or a dead one forgets them all, as leaving the End does ({@link #noteWhere}).
+     */
+    private void noteCrystals(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        if (player.getId() != knownCrystalsFor || !player.isAlive()) {
+            knownCrystals.clear();
+            knownCrystalsFor = player.getId();
+        }
+        var seenNow = new HashSet<UUID>();
+        for (EndCrystalEntity crystal : crystals(world)) {
+            if (!player.canSee(crystal)) continue;
+            seenNow.add(crystal.getUuid());
+            knownCrystals.seen(crystal.getUuid(), new KnownCrystals.Place(crystal.getX(), crystal.getY(), crystal.getZ()));
+        }
+        for (var entry : List.copyOf(knownCrystals.known().entrySet())) {
+            if (seenNow.contains(entry.getKey())) continue;
+            // Its place in sight, the same sight line canSee would draw to a crystal there, and none seen: gone.
+            if (player.canSee(crystalAt(world, entry.getKey(), entry.getValue()))) {
+                knownCrystals.seenEmpty(entry.getKey());
+                crystalAt.remove(entry.getKey());
+                var at = entry.getValue();
+                KindredMod.LOGGER.info("{}: a crystal's place seen empty at {}, {}, {}; forgotten (F-22c135k1)", player.getName().getString(),
+                        (int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z()));
+            }
+        }
+        int unseen = knownCrystals.size() - (int) knownCrystals.known().keySet().stream().filter(seenNow::contains).count();
+        long now = world.getTime();
+        if (unseen > 0 && now - crystalsToldAt >= 20) {
+            crystalsToldAt = now;
+            KindredMod.LOGGER.info("{}: {} crystals known out of its sight, of {} known (F-22c135k1)", player.getName().getString(), unseen,
+                    knownCrystals.size());
+        }
+    }
+
+    /** The known crystals, each as a stand-in at its place (F-22c135k1): what its decisions read. */
+    private List<EndCrystalEntity> knownCrystals(ServerWorld world) {
+        var list = new ArrayList<EndCrystalEntity>();
+        for (var entry : knownCrystals.known().entrySet()) list.add(crystalAt(world, entry.getKey(), entry.getValue()));
+        return list;
+    }
+
+    /** A stand-in crystal, never spawned, with the known one's uuid at its known place. */
+    private EndCrystalEntity crystalAt(ServerWorld world, UUID id, KnownCrystals.Place at) {
+        var ghost = crystalAt.get(id);
+        if (ghost == null || ghost.getWorld() != world || ghost.getX() != at.x() || ghost.getY() != at.y() || ghost.getZ() != at.z()) {
+            ghost = new EndCrystalEntity(world, at.x(), at.y(), at.z());
+            ghost.setUuid(id);
+            crystalAt.put(id, ghost);
+        }
+        return ghost;
+    }
+
+    /**
+     * The crystals on the main island's pillars, alive, in loaded ground: not those on the exit portal. Only the candidates
+     * for a sight line (F-22c135k1): no decision reads it.
+     */
     private static List<EndCrystalEntity> crystals(ServerWorld world) {
         return world.getEntitiesByClass(EndCrystalEntity.class, new Box(-90, world.getBottomY(), -90, 90, world.getTopY(), 90),
                 crystal -> crystal.isAlive() && Math.hypot(crystal.getX(), crystal.getZ()) > 12);
@@ -322,7 +392,7 @@ final class EndFightLeg {
     /** For fixtures (F-22c135k1): the snapshot as the next pass reads it, then the crystals its decisions read, by uuid. */
     List<UUID> crystalsForTest(NativePlayerBody body) {
         snapshot(body.entity(), campaign.snapshot(body));
-        return crystals(body.entity().getServerWorld()).stream().map(EndCrystalEntity::getUuid).toList();
+        return knownCrystals(body.entity().getServerWorld()).stream().map(EndCrystalEntity::getUuid).toList();
     }
 
     /** On the main island's end stone (or blocks it put down on it), within the fight's reach of the middle. */
@@ -578,7 +648,7 @@ final class EndFightLeg {
         var world = player.getServerWorld();
         // The crystal it set out for first, until it is down or given up: the nearest changes on the walk between two
         // (staged dragon run 2 turned back and forth between two pillars for a minute).
-        var targets = crystals(world).stream().filter(c -> !caged(player, c) && !givenUp(world, c.getUuid()))
+        var targets = knownCrystals(world).stream().filter(c -> !caged(player, c) && !givenUp(world, c.getUuid()))
                 .sorted(java.util.Comparator.<EndCrystalEntity>comparingInt(c -> c.getUuid().equals(target) ? 0 : 1)
                         .thenComparingDouble(player::squaredDistanceTo)).toList();
         for (EndCrystalEntity crystal : targets) {
@@ -627,7 +697,7 @@ final class EndFightLeg {
     private Optional<PortalRunCampaign.Task> openCage(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
-        var cages = crystals(world).stream().filter(c -> caged(player, c) && !givenUp(world, c.getUuid()))
+        var cages = knownCrystals(world).stream().filter(c -> caged(player, c) && !givenUp(world, c.getUuid()))
                 .sorted(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).toList();
         // Coming down from a cage already opened: a block at a time, down to the ground it started from.
         if (caging == null && onTower(player)) return Optional.of(down(player));
