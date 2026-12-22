@@ -8623,6 +8623,14 @@ final class PortalRunCampaign {
         closeInHealth = player.getHealth();
         if (closeInFrom != null && !closeInFrom.equals(feet)) {
             closeInSteps++;
+            // A block refused in the cell it has just left was refused for its own body there (a cover tried on the ledge): set
+            // aside for it, that cell was passed over by the seal, and its one open side stood open for some 2,000 ticks.
+            for (BlockPos left : List.of(closeInFrom, closeInFrom.up())) {
+                if (!cellsAside.blocked(left.asLong(), lastTick) || !passable(world, left)) continue;
+                cellsAside.put(left.asLong(), lastTick);
+                KindredMod.LOGGER.info("F-25c6k13: {} has left {}, set aside while it stood there: to be shut (tick {})", player.getName().getString(),
+                        left.toShortString(), lastTick);
+            }
             closeInFrom = null;
             closeInWay = null;
             closeInHit = false;
