@@ -65,6 +65,41 @@ class StrongholdRunPlannerTest {
         return StrongholdRunPlanner.plan(s).stream().map(StrongholdRunPlanner.Step::action).toList();
     }
 
+    /**
+     * F-25c6k3j1: {@code prepared()} through {@code gate()} is the same expression as before, term for term, on every
+     * combination of its inputs; and the line names each term.
+     */
+    @Test
+    void theGatesTermsAreThePreparedExpressionAndItsLineNamesEach() {
+        var trip = List.of(new dev.kindred.core.guide.NeedsAssessment.Chunk(Need.FOOD, dev.kindred.core.guide.NeedsAssessment.Kind.GATHER,
+                12, Objective.NETHER_TRIP, "food"));
+        int checked = 0;
+        for (boolean portal : new boolean[] {false, true}) for (int pickaxes : new int[] {1, 2}) for (boolean givenUp : new boolean[] {false, true})
+            for (int sword : new int[] {1, 2}) for (boolean due : new boolean[] {false, true}) {
+                Builder b = justLit();
+                b.portalKnown = portal;
+                b.pickaxes = pickaxes;
+                b.sword = sword;
+                var s = b.build();
+                var provisions = new StrongholdRunPlanner.Provisions(List.of(), due ? Map.of(Objective.NETHER_TRIP, trip) : Map.of(), Set.of(), Map.of(), givenUp);
+                boolean before = s.portalKnown() && (s.pickaxes() >= 2 || provisions.spareGivenUp()) && s.swordTier() >= 2
+                        && !provisions.due(Objective.NETHER_TRIP);
+                var gate = StrongholdRunPlanner.gate(s, provisions);
+                String at = "portal " + portal + " pickaxes " + pickaxes + " given up " + givenUp + " sword " + sword + " due " + due;
+                assertEquals(before, StrongholdRunPlanner.prepared(s, provisions), at);
+                assertEquals(before, gate.open(), at);
+                assertEquals(portal, gate.portal(), at);
+                assertEquals(pickaxes >= 2 || givenUp, gate.spare(), at);
+                assertEquals(sword >= 2, gate.sword(), at);
+                assertEquals(due, gate.tripDue(), at);
+                checked++;
+            }
+        assertEquals(32, checked);
+        var held = StrongholdRunPlanner.gate(justLit().build(),
+                new StrongholdRunPlanner.Provisions(List.of(), Map.of(Objective.NETHER_TRIP, trip), Set.of(), Map.of(), false));
+        assertEquals("gate: portal t, spare f (pickaxes 1, given up f), sword t (tier 2), trip due t", held.text());
+    }
+
     /** F-25c6j5: the spare pickaxe's stone first when too little is held, and the spare given up lets it go through. */
     @Test
     void itGetsStoneForItsSparePickaxeAndGoesWithoutItOnceItIsGivenUp() {

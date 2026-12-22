@@ -339,6 +339,7 @@ def score(build_dir, use_metrics=True):
     missing = sorted(p.name for p in build_dir.iterdir() if p.is_dir() and p.name not in ("src", "cache") and not (p / "eval-result.json").is_file())
     metrics = metrics_for([log_of(p) for p in seeds if log_of(p)]) if use_metrics else {}
     per_seed, kinds, scenarios, short, other_jars, hung = {}, set(), set(), {}, {}, {}
+    caps = set()
     build_info = build_dir / "build.json"
     build_jar = json.loads(build_info.read_text(encoding="utf-8")).get("jar") if build_info.is_file() else None
     free_runs = {}
@@ -364,6 +365,7 @@ def score(build_dir, use_metrics=True):
             free_runs[folder.name] = free
         kinds.add("staged" if free else result["kind"])
         scenarios.add(result["scenario"])
+        caps.add(activity_cap(result))
         hours = max(result["ticksRun"], 1) / TICKS_PER_HOUR
         players, best = {}, -1
         for name, p in result["players"].items():
@@ -495,8 +497,23 @@ def score(build_dir, use_metrics=True):
                 causes[cause] = causes.get(cause, 0) + n
     return {"build": build_dir.name, "jar": build_jar, "otherJars": other_jars, "stopHung": hung, "seeds": sorted(per_seed), "missing": missing, "short": short,
             "freeSwitches": free_runs, "kinds": sorted(kinds), "scenarios": sorted(scenarios),
+            "activityCaps": sorted(caps),
             "team": team, "deathCauses": dict(sorted(causes.items(), key=lambda kv: -kv[1])),
             "stuckKinds": stuck_kinds, "deathKinds": death_kinds, "perSeed": per_seed}
+
+
+def activity_cap(result):
+    """E-40c12a: the players' daily activity cap the run played under, as one line: the scenario's cap (the eval's operator
+    policy, set openly) with the caps read back from the store, or the product's default when the scenario set none. A
+    run record from before the field says so."""
+    if "activityCap" not in result:
+        return "not recorded (a run from before E-40c12a; the product default of 2 h unless set by hand)"
+    hours = result.get("activityCapHours")
+    stored = result.get("activityCapsStoredHours") or {}
+    read = (", stored " + ", ".join("%s %g h" % (name, h) for name, h in sorted(stored.items()))) if stored else ", not read back"
+    if hours is None:
+        return "default 2 h, not set" + read
+    return "%d h, set by the scenario (the eval's operator policy)%s" % (hours, read)
 
 
 def stuck_minutes(spells, latched_ticks=0):
@@ -531,6 +548,8 @@ def markdown(summary):
     kind = " and ".join(summary["kinds"]) or "none"
     lines.append("Runs: %d seeds (%s), %s. Scenario: %s." % (len(summary["seeds"]), ", ".join(summary["seeds"]), kind.upper(),
                                                            "; ".join(summary["scenarios"]) or "none"))
+    if summary.get("activityCaps"):
+        lines.append("Daily activity cap: %s." % "; ".join(summary["activityCaps"]))
     if "staged" in summary["kinds"]:
         lines.append("These runs are staged (something was kept or edits were off): they are not earned progress.")
     for seed, free in summary.get("freeSwitches", {}).items():
