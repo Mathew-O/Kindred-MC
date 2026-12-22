@@ -27,8 +27,8 @@ import java.util.List;
  *
  * STAGED: {@link NativeBlazeWithdrawGameTests}' crossing, hall, passage, hurt, hunger and blaze; but its portal is not in the
  * passage's north arm: a level corridor {@value #WIDE} wide runs west from there, and the portal it came out by stands lit
- * near its far end, {@value #HOME} west of the hall's middle, so about 175 from where it gets out of the blaze's sight, as Echo
- * was. {@value #SETTLE} ticks after it comes out there it is set in the hall. Once the blaze has not seen it for {@value #GONE}
+ * near its far end: {@value #ECHO} west of the hall's middle, so about 174 from where it gets out of the blaze's sight, as Echo
+ * was; or {@value #SOL}, about 331, as Sol was. {@value #SETTLE} ticks after it comes out there it is set in the hall. Once the blaze has not seen it for {@value #GONE}
  * ticks the blaze is taken away, so what is judged is the walk and not the chase.
  *
  * Passes when it is in the Overworld again within {@value #WATCH} ticks of that. Fails when it is not, or dies; and, once a step
@@ -39,13 +39,21 @@ import java.util.List;
 public final class NativeHomeFarGameTests implements FabricGameTest {
     static final int HURT = 5, FOOD = 16, OFF = 10, SETTLE = 10, GONE = 20, OUT_BY = 400, WATCH = 2400;
     /** The portal from the hall's middle, and the corridor: how far it runs past the portal, its width and its height. */
-    static final int HOME = 190, PAST = 4, WIDE = 7, HIGH = 5;
+    static final int ECHO = 190, SOL = 347, PAST = 4, WIDE = 7, HIGH = 5;
     /** Where the corridor leaves the withdraw's hall: that hall's west shell, and the north arm's far end. */
     private static final int HALL_WEST = 18, PORTAL_Z = -7;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "homeFar", tickLimit = WATCH + 2400)
     public void hurtAndUnfedFarFromItsPortalItWalksAllTheWayHome(TestContext context) {
-        String name = "Farhome";
+        run(context, "Farhome", ECHO);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "homeFarther", tickLimit = WATCH + 2400)
+    public void hurtAndUnfedTwiceAsFarItWalksAllTheWayHomeToo(TestContext context) {
+        run(context, "Fartherhome", SOL);
+    }
+
+    private static void run(TestContext context, String name, int far) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 2000);
         List<String> lines = NativeBlazeHurtGameTests.watch(context, name);
         BlockPos[] p = new BlockPos[1], c = new BlockPos[1];
@@ -62,12 +70,12 @@ public final class NativeHomeFarGameTests implements FabricGameTest {
                     BlockPos lit = NativeStrongholdGameTests.litPortal(context);
                     var nether = context.getWorld().getServer().getWorld(World.NETHER);
                     p[0] = NativeFortressWalkGameTests.standFor(lit);
-                    c[0] = p[0].add(HOME, 0, -PORTAL_Z);
-                    FixtureGround.keep(context, nether, c[0].add(-HOME - PAST - 1, -4, -10), c[0].add(17, 10, 10));
-                    build(nether, c[0], true);
+                    c[0] = p[0].add(far, 0, -PORTAL_Z);
+                    FixtureGround.keep(context, nether, c[0].add(-far - PAST - 1, -4, -10), c[0].add(17, 10, 10));
+                    build(nether, c[0], far, true);
                     NativeFortressWalkGameTests.portal(context, nether, p[0]);
                     BlockPos built = c[0];
-                    FixtureGround.whenDone(context, () -> build(nether, built, false));
+                    FixtureGround.whenDone(context, () -> build(nether, built, far, false));
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
@@ -88,7 +96,7 @@ public final class NativeHomeFarGameTests implements FabricGameTest {
                     var player = f.player();
                     ServerWorld nether = player.getServerWorld();
                     context.assertTrue(player.getBlockPos().isWithinDistance(p[0], 4), "Came out in the corridor: at " + player.getBlockPos() + ", the portal at " + p[0]);
-                    build(nether, c[0], true);
+                    build(nether, c[0], far, true);
                     NativeFortressWalkGameTests.portal(context, nether, p[0]);
                     player.refreshPositionAndAngles(c[0].getX() + 0.5, c[0].getY(), c[0].getZ() + 0.5, -90, 0);
                     player.fallDistance = 0;
@@ -154,9 +162,9 @@ public final class NativeHomeFarGameTests implements FabricGameTest {
      * The withdraw's hall round {@code c}, and the corridor west from its passage's north arm (STAGED, in the Nether): bricks
      * for its floor, air over it, sealed in bedrock one round. With {@code build} false the chunks are let go.
      */
-    private static void build(ServerWorld world, BlockPos c, boolean build) {
+    private static void build(ServerWorld world, BlockPos c, int far, boolean build) {
         NativeBlazeWithdrawGameTests.hall(world, c, build);
-        int west = -HOME - PAST - 1, z0 = PORTAL_Z - WIDE / 2, z1 = PORTAL_Z + WIDE / 2;
+        int west = -far - PAST - 1, z0 = PORTAL_Z - WIDE / 2, z1 = PORTAL_Z + WIDE / 2;
         for (int cx = (c.getX() + west) >> 4; cx <= (c.getX() - HALL_WEST) >> 4; cx++)
             for (int cz = (c.getZ() + z0 - 1) >> 4; cz <= (c.getZ() + z1 + 1) >> 4; cz++) world.setChunkForced(cx, cz, build);
         if (!build) return;
