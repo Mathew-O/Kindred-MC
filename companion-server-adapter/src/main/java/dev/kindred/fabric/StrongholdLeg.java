@@ -1120,7 +1120,45 @@ final class StrongholdLeg {
         Direction heading = dx == 0 && dz == 0 ? null
                 : Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? Direction.EAST : Direction.WEST) : (dz > 0 ? Direction.SOUTH : Direction.NORTH);
         Optional<PortalRunCampaign.Task> step = campaign.climbUpToward(body, portal.getY(), heading, CLIMB_TO_PORTAL);
-        if (step.isEmpty()) climbHandedOver(player, feet, portal, "no step up (" + campaign.digRefusal() + ")");
+        if (step.isEmpty()) {
+            String why = "no step up (" + campaign.digRefusal() + ")";
+            // Nothing to step onto (F-25c6j7): a block on an open side beside its feet, so the staircase has a step, at most
+            // three times from these feet toward this portal; then one line, and the turn back to the walk and the leg's own
+            // clock, never a loop. Only the step fill: no pillar. Its block: none of the trip's own first, then the trip's above
+            // its need, then from the trip's reserve, at most three for this portal (getting in comes before the trip's stock).
+            switch (climbOut.next(feet.asLong(), portal.asLong())) {
+                case WAY_OUT -> {
+                    int held = tripBlocks(player);
+                    int needed = tripBlocksNeeded();
+                    java.util.function.Predicate<net.minecraft.item.Item> first = item -> !TRIP_BLOCKS.contains(item);
+                    java.util.function.Predicate<net.minecraft.item.Item> never = item -> !climbOut.mayFillWith(TRIP_BLOCKS.contains(item), held, needed);
+                    BlockPos fill = trenchFill(player, feet, portal);
+                    if (fill != null) {
+                        Optional<PortalRunCampaign.Task> placed = campaign.fillForClimb(body, fill, CLIMB_TO_PORTAL + ": fill " + fill.toShortString(), first, never);
+                        if (placed.isPresent()) {
+                            String from = "";
+                            if ("native_place".equals(placed.get().skill())) {
+                                var item = player.getInventory().getStack(Integer.parseInt(placed.get().args().getOrDefault("slot", "-1"))).getItem();
+                                boolean dip = dev.kindred.core.survival.ClimbOut.dipsIntoReserve(TRIP_BLOCKS.contains(item), held, needed);
+                                climbOut.filled(dip);
+                                if (dip) from = ", from the trip's reserve (" + (held - 1) + " left)";
+                            }
+                            KindredMod.LOGGER.info("F-25c6j7: {} fills {} to climb out, try {}{}: {}", player.getName().getString(), fill.toShortString(),
+                                    climbOut.tries(), from, why);
+                            return placed;
+                        }
+                        why = why + "; no fill at " + fill.toShortString() + " (" + held + " trip blocks of " + needed + ", "
+                                + climbOut.fromReserve() + " from the reserve; no other block, or its edit guard or reach)";
+                    } else {
+                        why = why + "; no open side to fill outside the portal's surround, cells and walk in";
+                    }
+                }
+                case GIVE_UP -> KindredMod.LOGGER.info("F-25c6j7: {} cannot climb out to its portal from {}: {}; {} fills tried, the walk and the leg's clock from here",
+                        player.getName().getString(), feet.toShortString(), why, dev.kindred.core.survival.ClimbOut.MAX_TRIES);
+                case NOTHING -> { }
+            }
+            climbHandedOver(player, feet, portal, why);
+        }
         if (step.isPresent() && campaign.lastTick() - climbToPortalToldAt >= 20) {
             climbToPortalToldAt = campaign.lastTick();
             KindredMod.LOGGER.info("{} climbs up to the portal: at {}, the portal at {}, {} above and {} across (F-25c6r)",
@@ -1128,6 +1166,48 @@ final class StrongholdLeg {
                     String.format(java.util.Locale.ROOT, "%.1f", across));
         }
         return step;
+    }
+
+    /** Its fills out of a pit toward its portal, counted for the same feet and portal (F-25c6j7). */
+    private final dev.kindred.core.survival.ClimbOut climbOut = new dev.kindred.core.survival.ClimbOut();
+    /** The trip's own blocks, as its gathering counts them ({@code FollowUps}: cobblestone, cobbled deepslate, netherrack). */
+    private static final Set<net.minecraft.item.Item> TRIP_BLOCKS = Set.of(Items.COBBLESTONE, Items.COBBLED_DEEPSLATE, Items.NETHERRACK);
+
+    private static int tripBlocks(ServerPlayerEntity player) {
+        int n = 0;
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) if (TRIP_BLOCKS.contains(inventory.getStack(slot).getItem())) n += inventory.getStack(slot).getCount();
+        return n;
+    }
+
+    /**
+     * The open side beside its feet to fill (F-25c6j7): a cell beside the feet open at their height and over it, not in the
+     * portal's protected surround, not one of its cells, not on the walk in (the stand beside each of its foot cells); null
+     * for none.
+     */
+    private static BlockPos trenchFill(ServerPlayerEntity player, BlockPos feet, BlockPos portal) {
+        var world = player.getServerWorld();
+        var box = PortalRunCampaign.portalSurround(world, portal);
+        var surround = new dev.kindred.core.survival.ClimbOut.Box(box.getMinX(), box.getMinY(), box.getMinZ(), box.getMaxX(), box.getMaxY(), box.getMaxZ());
+        Set<Long> cells = new HashSet<>(), approach = new HashSet<>();
+        for (BlockPos near : BlockPos.iterate(portal.add(-3, -3, -3), portal.add(3, 3, 3))) {
+            if (!world.getBlockState(near).isOf(Blocks.NETHER_PORTAL)) continue;
+            cells.add(near.asLong());
+            if (world.getBlockState(near.down()).isOf(Blocks.NETHER_PORTAL)) continue;
+            for (Direction side : Direction.Type.HORIZONTAL) approach.add(near.offset(side).asLong());
+        }
+        for (Direction side : Direction.Type.HORIZONTAL) {
+            BlockPos next = feet.offset(side);
+            if (!PortalRunCampaign.passable(world, next) || !PortalRunCampaign.passable(world, next.up())) continue;
+            if (dev.kindred.core.survival.ClimbOut.mayFill(next.getX(), next.getY(), next.getZ(), surround, cells, approach)) return next.toImmutable();
+        }
+        return null;
+    }
+
+    /** The blocks the Nether trip asks for ({@code MinecraftGuide}'s requirement), the trip's reserve. */
+    private static int tripBlocksNeeded() {
+        return dev.kindred.core.guide.MinecraftGuide.requirements(Objective.NETHER_TRIP).stream()
+                .filter(r -> r.need() == Need.BLOCKS).mapToInt(dev.kindred.core.guide.MinecraftGuide.Requirement::count).sum();
     }
 
     /** When and from where F-25c6j5b's hand-over line was last said: once a second, or on new feet. */

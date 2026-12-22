@@ -795,11 +795,14 @@ public final class Digger {
         // cobweb is not. In E-40's iteration 14 (`e40a14-80b7150`) on 8675309 Sol, in a mineshaft's corridor with a cobweb
         // over its head, had every step up refused for "no walkable route", and walked "to the wall" 1,141 times (F-25c4cm).
         var walk = new Navigator(world);
+        // Each way's refusal, for the line that hands the climb over (F-25c6j7: an empty climb said "no step up ()").
+        StringBuilder why = new StringBuilder("climb:");
         for (int turn = 0; turn < 4; turn++) {
             Cell step = feet.offset(heading);
             Cell landing = step.up();
             // Nothing to climb onto this way, or a landing it already failed to reach (live run 49 tried one 232 times).
             boolean refused = passable(world, step) || body.blocked(landing);
+            String refusal = passable(world, step) ? "nothing to step onto" : refused ? "its landing set aside or guarded" : null;
             for (Cell cell : List.of(feet.up(2), landing, landing.up())) {
                 if (refused || passable(world, cell) && walk.passable(cell)) continue;
                 // The climb for water (F-25c4dz): a cell of its own step refused only for water above or beside it is dug
@@ -815,6 +818,8 @@ public final class Digger {
                     if (body.handClearable(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand" + INTO_THE_WATER));
                 }
                 if (body.blocked(cell) || liquidNear(world, cell) || body.islandEdge(cell)) {
+                    refusal = (cell.equals(feet.up(2)) ? "its head room" : cell.equals(landing) ? "its landing" : "over its landing")
+                            + (body.blocked(cell) ? " guarded" : liquidNear(world, cell) ? " by a liquid" : " at an island's edge");
                     // Over the sand or gravel resting on it, if any: a lake's bed over the ceiling (F-25c4bg).
                     waterOver |= fluid(world, columnTop(world, cell)) == Terrain.Fluid.WATER;
                     headRoomRefused |= cell.equals(feet.up(2)) && !body.blocked(cell) && liquidNear(world, cell);
@@ -825,6 +830,7 @@ public final class Digger {
                 // Not the block over its head with sand or gravel resting on it: dug out, that falls onto the player, one
                 // block after another as each is dug out of its head room (Kindred suffocated twice so in B7's second pairs).
                 if (cell.equals(feet.up(2)) && falls(world, cell.up())) {
+                    refusal = "sand or gravel over its head";
                     waterOver |= fluid(world, cell.up(2)) == Terrain.Fluid.WATER;
                     headRoomRefused = true;
                     refused = true;
@@ -836,6 +842,7 @@ public final class Digger {
                 if (body.handClearable(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand"));
                 if (body.snareClearable(cell)) return Optional.of(body.clear(cell, label + ": clear " + at(cell) + " by hand"));
                 headRoomHard |= cell.equals(feet.up(2));
+                refusal = (cell.equals(feet.up(2)) ? "its head room" : cell.equals(landing) ? "its landing" : "over its landing") + " not to be dug";
                 refused = true;
             }
             // The block over its head once up there, sand or gravel resting on it, dug from here first: what rests on it
@@ -852,6 +859,7 @@ public final class Digger {
                         if (body.handClearable(over)) return Optional.of(body.clear(over, label + ": clear " + at(over) + " by hand"));
                     }
                     waterOver |= fluid(world, columnTop(world, over)) == Terrain.Fluid.WATER;
+                    refusal = "what falls over its landing";
                     refused = true;
                 } else if (settling(over, now)) {
                     return Optional.of(body.settle(label + ": let what falls settle"));
@@ -865,8 +873,10 @@ public final class Digger {
                 underWaterFrom = null;
                 return Optional.of(body.go(landing, 0.4, false, label + ": step up"));
             }
+            why.append(' ').append(heading.name().toLowerCase(java.util.Locale.ROOT)).append(' ').append(refusal == null ? "refused" : refusal).append(';');
             heading = heading.clockwise();
         }
+        lastEmpty = why.toString();
         // Under water: not over to a wall, whose steps the same water refuses, but along under it, one way, until the
         // ground over its head is dry. In the live pair on 41f9de9 Kindred, under a lake whose floor of gravel lay on its
         // corridor's ceiling, went round once a second for eighteen minutes between a step up with no way on, the wall

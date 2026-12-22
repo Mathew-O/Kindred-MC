@@ -137,6 +137,27 @@ class DiggerTest {
         assertFalse(again.isPresent() && again.get().endsWith("to the wall"), "not over again to the wall it found no step up at: " + again);
     }
 
+    /**
+     * F-25c6j7: in a trench along the floor (Bladeless's and Trenched's shape), air to step onto on every side, no wall within
+     * four along it: no step, and its refusal says why for each way, where it said nothing ("no step up ()").
+     */
+    @Test
+    void aClimbWithNothingToStepOntoSaysWhyEachWay() {
+        var scene = new Scene();
+        for (int x = -6; x <= 6; x++) scene.set(x, 0, 0, Block.AIR).set(x, 1, 0, Block.AIR);
+        scene.set(0, 0, -1, Block.AIR).set(0, 0, 1, Block.AIR);
+        var digger = new Digger();
+        var body = new Body(scene, new Cell(0, 0, 0));
+        assertEquals(Optional.empty(), digger.climb(body, "Up"));
+        String why = digger.lastEmpty();
+        for (String side : new String[] {"north", "east", "south", "west"}) {
+            assertTrue(why.contains(side + " nothing to step onto"), side + ": " + why);
+        }
+        // A step to climb onto again: a step, and the reason is not read.
+        scene.set(1, 0, 0, Block.STONE);
+        assertTrue(digger.climb(body, "Up").isPresent());
+    }
+
     @Test
     void aClimbTurnsFromWaterOverTheStepAndDigsAnotherWay() {
         var scene = pocket().set(0, 2, -1, Block.WATER).set(0, 2, 0, Block.AIR);
