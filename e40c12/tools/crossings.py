@@ -28,13 +28,13 @@ def edible(held):
     return sum(int(m) for m in re.findall(r'(\d+) [a-z]', held))
 rows = []
 for s in seeds:
-    health, hurt, hold, looked, last_cross, floor, light = {}, {}, {}, {}, {}, {}, None
+    health, hurt, hold, looked, last_cross, floor, light, lastdeath = {}, {}, {}, {}, {}, {}, None, {}
     for line in open(run / s / 'console.txt', errors='replace'):
         for pat in HEALTH:
             m = pat.search(line)
             if m: health[m.group(2)] = (m.group(1), float(m.group(3)))
         m = DIED.search(line)
-        if m: health[m.group(2)] = (m.group(1), 20.0, 'respawned at full health after a death at'); hurt[m.group(2)] = False
+        if m: health[m.group(2)] = (m.group(1), 20.0, 'respawned at full health after a death at'); hurt[m.group(2)] = False; lastdeath[m.group(2)] = m.group(1)
         m = HURT_ON.search(line)
         if m: hurt[m.group(1)] = True
         m = HURT_OFF.search(line)
@@ -58,9 +58,11 @@ for s in seeds:
             look = looked.pop(who, None)
             flag = n < 3 and look is None
             k = last_cross.get(who, 0) + 1; last_cross[who] = k
+            ld = lastdeath.get(who)
+            since = ('first' if k == 1 else 're-crossing') + (f", {int((T(t) - T(ld)).total_seconds())} s after its last death" if ld else ', no death before it')
             fl = floor.get(who)
             lt = f"{light[1]} ({int((T(t) - T(light[0])).total_seconds())} s before: {light[2]})" if light and 0 <= (T(t) - T(light[0])).total_seconds() <= 30 else 'not logged within 30 s'
-            rows.append((s, who, str(k), t, food, sat, held, str(n), f'{h[1]:.1f} ({age})' if h else 'not logged',
+            rows.append((s, who, f'{k} ({since})', t, food, sat, held, str(n), f'{h[1]:.1f} ({age})' if h else 'not logged',
                          'yes' if hurt.get(who) else 'no', (hd[0] + ' ' + hd[1][:70]) if hd else 'none',
                          'yes (' + look + ')' if look else 'no', (f'{fl[0]} "{fl[1][:110]}"' if fl else 'none logged'), lt, 'FLAG' if flag else ''))
             hold.pop(who, None)

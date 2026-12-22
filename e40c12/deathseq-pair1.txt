@@ -1,0 +1,28 @@
+101 Echo tick 31179: first; armour 6; Zombie
+101 Echo tick 36392: repeat, 4.3 game min after its last; armour 0; Zombie
+101 Echo tick 112337: repeat, 63.3 game min after its last; armour 6; Zombie
+101 Echo tick 220495: repeat, 90.1 game min after its last; armour 6; tried to swim in lava
+101 Echo tick 247183: repeat, 22.2 game min after its last; armour 0; Magma Cube
+101 Echo tick 259465: repeat, 10.2 game min after its last; armour 0; Creeper
+101 Kindred tick 64983: first; armour 6; Magma Cube
+101 Kindred tick 88959: repeat, 20.0 game min after its last; armour 0; Skeleton
+101 Kindred tick 127717: repeat, 32.3 game min after its last; armour 0; Drowned
+101 Sol tick 24563: first; armour 6; Creeper
+202 Echo tick 122737: first; armour 6; Zombie
+202 Echo tick 166928: repeat, 36.8 game min after its last; armour 0; Zombie
+202 Echo tick 208974: repeat, 35.0 game min after its last; armour 0; Skeleton
+202 Echo tick 235477: repeat, 22.1 game min after its last; armour 0; Zombie
+202 Echo tick 239858: repeat, 3.7 game min after its last; armour 0; Zombie
+202 Kindred tick 94623: first; armour 1; Skeleton
+202 Kindred tick 107208: repeat, 10.5 game min after its last; armour 0; Zombie
+202 Kindred tick 111632: repeat, 3.7 game min after its last; armour 0; Skeleton
+202 Kindred tick 192858: repeat, 67.7 game min after its last; armour 6; Hoglin
+202 Kindred tick 212013: repeat, 16.0 game min after its last; armour 0; Hoglin
+202 Kindred tick 236651: repeat, 20.5 game min after its last; armour 0; Piglin
+202 Kindred tick 265419: repeat, 24.0 game min after its last; armour 0; Piglin
+202 Sol tick 101930: first; armour 6; Zombie
+202 Sol tick 147110: repeat, 37.6 game min after its last; armour 6; tried to swim in lava
+202 Sol tick 216492: repeat, 57.8 game min after its last; armour 6; Piglin
+202 Sol tick 243424: repeat, 22.4 game min after its last; armour 0; Hoglin
+202 Sol tick 255137: repeat, 9.8 game min after its last; armour 0; Creeper
+first 6, repeat 21 (at armour 0: 16)
