@@ -123,16 +123,93 @@ public final class FixtureBounds {
     /** {@code test} keeps the box from {@code min} to {@code max}, to put back as it ends. */
     static void kept(GameTestState test, BlockPos min, BlockPos max) {
         if (test == null) return;
-        KEPT.computeIfAbsent(test, t -> Collections.synchronizedList(new java.util.ArrayList<>()))
-                .add(new Box(min.getX(), min.getY(), min.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1));
+        var box = new Box(min.getX(), min.getY(), min.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1);
+        KEPT.computeIfAbsent(test, t -> Collections.synchronizedList(new java.util.ArrayList<>())).add(box);
+        // Ground kept past its recorded reach lies where the placement left no room: it fails the test at once, named,
+        // rather than landing on a neighbour whichever ran beside it (F-22c151).
+        Box plot;
+        try {
+            plot = test.getBoundingBox();
+        } catch (RuntimeException unplaced) {
+            return;
+        }
+        String beyond = FixtureReach.beyond(test.getTemplatePath(), plot, box);
+        // Ground kept at a fixed place far from any plot (the faction world's spawn) is where every such test keeps it:
+        // safe only while no other test running keeps ground there too (F-22c151; reach-check keeps each alone in its batch).
+        if (beyond == null && FixtureReach.far(plot, box)) {
+            synchronized (LIVE) {
+                for (var other : LIVE) {
+                    if (other == test || other.isCompleted()) continue;
+                    var theirs = KEPT.get(other);
+                    if (theirs == null) continue;
+                    synchronized (theirs) {
+                        for (var kept : theirs) {
+                            if (kept.intersects(box)) {
+                                beyond = "Ground kept at a fixed place far from its plot meets " + other.getTemplatePath()
+                                        + "'s, running beside it (F-22c151): a test keeping ground there must run alone in its batch";
+                                break;
+                            }
+                        }
+                    }
+                    if (beyond != null) break;
+                }
+            }
+        }
+        if (beyond != null) {
+            var failure = new net.minecraft.test.GameTestException(beyond + ": kept " + min.toShortString() + " to " + max.toShortString()
+                    + ", plot " + (int) plot.minX + ", " + (int) plot.minZ + " to " + ((int) plot.maxX - 1) + ", " + ((int) plot.maxZ - 1));
+            test.fail(failure);
+            throw failure;
+        }
     }
 
     /** {@code test} keeps the box from {@code min} to {@code max} in {@code dimension}, another world than its own. */
     static void kept(GameTestState test, net.minecraft.registry.RegistryKey<net.minecraft.world.World> dimension, BlockPos min, BlockPos max) {
         if (test == null) return;
+        var box = new Box(min.getX(), min.getY(), min.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1);
         KEPT_ELSEWHERE.computeIfAbsent(test, t -> new java.util.concurrent.ConcurrentHashMap<>())
                 .computeIfAbsent(dimension, d -> Collections.synchronizedList(new java.util.ArrayList<>()))
-                .add(new Box(min.getX(), min.getY(), min.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1));
+                .add(box);
+        // Nether ground near its plot's image within its recorded span, which the placement reserves (scaled) round the
+        // plot; ground at a fixed place (the End, or the Nether far off) only by a test listed as detached, and then never
+        // where a test running beside it keeps ground in the same dimension (F-22c151a).
+        Box plot;
+        try {
+            plot = test.getBoundingBox();
+        } catch (RuntimeException unplaced) {
+            return;
+        }
+        boolean nether = dimension == net.minecraft.world.World.NETHER;
+        String name = test.getTemplatePath();
+        String beyond = FixtureReach.beyondElsewhere(name, nether, plot, box);
+        // An unanchored hall (F-22c151b) past its span is only noted: its span is what runs have shown, not its geometry.
+        boolean unanchored = nether && FixtureReach.present() && FixtureReach.unanchored(name);
+        if (beyond == null && unanchored) {
+            String past = FixtureReach.pastSpan(name, plot, box);
+            if (past != null) KindredMod.LOGGER.warn("Fixture reach unanchored (F-22c151b), noted: {}: {}", name, past);
+        }
+        if (beyond == null && FixtureReach.present() && (unanchored || FixtureReach.detached(name))) {
+            for (var theirs : othersKept(test, dimension)) {
+                if (theirs.intersects(box)) {
+                    beyond = unanchored
+                            ? "Nether ground of an unanchored hall meets ground a test running beside it keeps there (F-22c151b)"
+                            : "Ground kept in " + dimension.getValue() + " at a fixed place meets ground a test running beside it keeps there"
+                            + " (F-22c151a): a test keeping ground there must run alone in its batch";
+                    break;
+                }
+            }
+        }
+        if (beyond == null) return;
+        String where = beyond + ": kept in " + dimension.getValue() + " " + min.toShortString() + " to " + max.toShortString()
+                + ", plot " + (int) plot.minX + ", " + (int) plot.minZ + " to " + ((int) plot.maxX - 1) + ", " + ((int) plot.maxZ - 1);
+        if (!FixtureReach.elsewhereEnforced()) {
+            // Report only, until three full suites on CI show none (F-22c151a): then the table turns it on.
+            KindredMod.LOGGER.warn("Fixture reach elsewhere (F-22c151a), not yet enforced: {}: {}", test.getTemplatePath(), where);
+            return;
+        }
+        var failure = new net.minecraft.test.GameTestException(where);
+        test.fail(failure);
+        throw failure;
     }
 
     /** The ground the live tests other than {@code self} keep in {@code dimension}, another world than theirs. */
@@ -257,6 +334,19 @@ public final class FixtureBounds {
             }
         }
         KindredMod.LOGGER.info("Fixture placement: {}: plot {}; kept {}", test.getTemplatePath(), plot, kept);
+        // Its ground in other dimensions, by dimension, as it ends: log only, to measure whether different tests' Nether and
+        // End ground meets (F-22c151; a Nether hall stands at its overworld plot / 8, where the placer's gaps shrink under a block).
+        var elsewhere = KEPT_ELSEWHERE.get(test);
+        if (elsewhere != null) {
+            for (var entry : elsewhere.entrySet()) {
+                String away;
+                synchronized (entry.getValue()) {
+                    away = entry.getValue().stream().map(b -> (int) b.minX + ", " + (int) b.minY + ", " + (int) b.minZ + " to " + ((int) b.maxX - 1) + ", "
+                            + ((int) b.maxY - 1) + ", " + ((int) b.maxZ - 1)).collect(Collectors.joining("; "));
+                }
+                KindredMod.LOGGER.info("Fixture placement elsewhere: {}: {}: plot {}; kept {}", test.getTemplatePath(), entry.getKey().getValue(), plot, away);
+            }
+        }
     }
 
     private static void report(GameTestState test, Outside outside, String who) {

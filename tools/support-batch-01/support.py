@@ -312,6 +312,272 @@ def entrypoints(root: Path) -> dict:
             'scope': 'Static: the GameTest classes under the gametest sources against fabric.mod.json, and no thread sleep or park in them; runs nothing.'}
 
 
+# Fixture ground kept outside a test's plot (F-22c151): each test's reach past its plot, west, east, north and south, in
+# FIXTURE_REACH, which the gametest placement reserves round the plot and FixtureBounds enforces (ground kept past it
+# fails the test). Measured from CI's "Fixture placement: <test>: plot A to B; kept C to D" lines, one file per run (a
+# run's shards' logs together). A test whose reach differed between the runs read gets REACH_VARIES more each way, its
+# range kept beside it: chunk-aligned faction ground trades west for east as the plot falls in its chunk, and a few
+# tests keep ground where an event happens. A box DETACHED or more from its plot is at a fixed place (the faction world's
+# spawn): its test is listed as detached, not reserved.
+FIXTURE_REACH = 'companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json'
+REACH_VARIES = 16
+DETACHED = 10_000
+# Ground a test keeps in the Nether near its plot (F-22c151a): measured against the plot's image there, floored by eight, as
+# a span each axis, the most a box was wide outside the image west and east together, north and south together. The hall
+# slides with its chunk or its portal's landing from run to run while its size holds, so the span, reserved each way round
+# the image, holds it wherever it falls. Ground in the End, or in the Nether NETHER_DETACHED or more from the image, is at
+# a fixed place: its test is detached.
+NETHER_SCALE = 8
+NETHER_DETACHED = DETACHED // NETHER_SCALE
+_ELSEWHERE = re.compile(r'Fixture placement elsewhere: (\S+): (\S+): plot (-?\d+), (-?\d+), (-?\d+) to (-?\d+), (-?\d+), (-?\d+); kept (.*)$')
+_PLACEMENT = re.compile(r'Fixture placement: (\S+): plot (-?\d+), (-?\d+), (-?\d+) to (-?\d+), (-?\d+), (-?\d+); kept (.*)$')
+_BOX = re.compile(r'(-?\d+), (-?\d+), (-?\d+) to (-?\d+), (-?\d+), (-?\d+)')
+
+
+def _open_text(path: Path):
+    data = read_bytes(path)
+    if path.suffix == '.gz':
+        import gzip
+        data = gzip.decompress(data)
+    return data.decode('utf-8', errors='replace').splitlines()
+
+
+def placements(path: Path) -> tuple[dict, set]:
+    """One run's reach by test, [west, east, north, south], from its placement lines; and the tests with a detached box."""
+    reach, detached = {}, set()
+    for line in _open_text(path):
+        m = _PLACEMENT.search(line.strip())
+        if not m:
+            continue
+        test = m.group(1)
+        px0, _, pz0, px1, _, pz1 = map(int, m.groups()[1:7])
+        r = reach.get(test, [0, 0, 0, 0])
+        for box in _BOX.findall(m.group(8)):
+            x0, _, z0, x1, _, z1 = map(int, box)
+            side = [max(0, px0 - x0), max(0, x1 - px1), max(0, pz0 - z0), max(0, z1 - pz1)]
+            if max(side) >= DETACHED:
+                detached.add(test)
+                continue
+            r = [max(a, b) for a, b in zip(r, side)]
+        reach[test] = r
+    return reach, detached
+
+
+def elsewhere_placements(path: Path) -> tuple[dict, dict, set]:
+    """One run's Nether ground by test: its span [x, z] and its most each side past the image [west, east, north, south];
+    and the tests with ground at a fixed place (the End, or the Nether far off)."""
+    spans, sides, detached = {}, {}, set()
+    for line in _open_text(path):
+        m = _ELSEWHERE.search(line.strip())
+        if not m:
+            continue
+        test, dimension = m.group(1), m.group(2)
+        px0, _, pz0, px1, _, pz1 = map(int, m.groups()[2:8])
+        ix0, ix1, iz0, iz1 = px0 // NETHER_SCALE, px1 // NETHER_SCALE, pz0 // NETHER_SCALE, pz1 // NETHER_SCALE
+        for box in _BOX.findall(m.group(9)):
+            x0, _, z0, x1, _, z1 = map(int, box)
+            side = [max(0, ix0 - x0), max(0, x1 - ix1), max(0, iz0 - z0), max(0, z1 - iz1)]
+            if dimension != 'minecraft:the_nether' or max(side) >= NETHER_DETACHED:
+                detached.add(test)
+                continue
+            sides[test] = [max(a, b) for a, b in zip(sides.get(test, [0, 0, 0, 0]), side)]
+            span = [side[0] + side[1], side[2] + side[3]]
+            spans[test] = [max(a, b) for a, b in zip(spans.get(test, [0, 0]), span)]
+    return spans, sides, detached
+
+
+def _named(pairs: list[str] | None, flag: str) -> dict:
+    """TEST:REASON pairs, by test."""
+    named = {}
+    for pair in pairs or []:
+        test, sep, reason = pair.partition(':')
+        if not sep or not test.strip() or not reason.strip():
+            raise ValueError(f'{flag} takes TEST:REASON, with a reason: {pair!r}')
+        named[test.strip()] = reason.strip()
+    return named
+
+
+def fixture_reach(root: Path, runs: list[Path], write: bool = True, replace: bool = False,
+                  reasons_for: list[str] | None = None, raise_for: list[str] | None = None) -> dict:
+    """The reach table from one or more runs' logs: the most each test reached each way, more for one that varied.
+
+    By default the runs are merged into the table there is, and nothing recorded changes by itself: a test the table
+    lacks is added only with its reason (--reason TEST:REASON); an entry the runs exceed is reported, and the command
+    fails, unless it is named to be raised with its reason (--raise TEST:REASON), for a raise is how a real overreach
+    would otherwise be recorded away. Nothing is lowered or dropped: a run of a few classes must not wipe the rest. With
+    replace, the table is rebuilt from the runs alone, as it was first built.
+    """
+    if not runs:
+        raise ValueError('reach needs at least one run log')
+    read = [placements(p) for p in runs]
+    if not any(r for r, _ in read):
+        raise ValueError('no "Fixture placement" lines in the logs given')
+    tests = sorted(set().union(*(r.keys() for r, _ in read)))
+    table, varies = {}, {}
+    for test in tests:
+        seen = [r[test] for r, _ in read if test in r]
+        most = [max(v[i] for v in seen) for i in range(4)]
+        if len({tuple(v) for v in seen}) > 1:
+            least = [min(v[i] for v in seen) for i in range(4)]
+            varies[test] = {'least': least, 'most': most}
+            most = [m + REACH_VARIES for m in most]
+        if any(most):
+            table[test] = most
+    detached = sorted(set().union(*(d for _, d in read)))
+    away = [elsewhere_placements(p) for p in runs]
+    spans, sides = {}, {}
+    for s_, d_, far in away:
+        for test, v in s_.items():
+            spans[test] = [max(a, b) for a, b in zip(spans.get(test, [0, 0]), v)]
+        for test, v in d_.items():
+            sides[test] = [max(a, b) for a, b in zip(sides.get(test, [0, 0, 0, 0]), v)]
+        detached = sorted(set(detached) | far)
+    nether = dict(spans)
+    old = json.loads(read_bytes(root / FIXTURE_REACH)) if (root / FIXTURE_REACH).exists() else {}
+    reasons = dict(old.get('reasons', {}))
+    given, raising = _named(reasons_for, '--reason'), _named(raise_for, '--raise')
+    added, raised, problems = [], [], []
+    if not replace and old:
+        merged = {t: list(v) for t, v in old.get('reach', {}).items()}
+        for test, most in table.items():
+            if test not in merged:
+                if test in given:
+                    merged[test] = most
+                    reasons[test] = given[test]
+                    added.append(test)
+                else:
+                    problems.append(f'{test} reaches {most} with no entry: add it with --reason {test}:<why it reaches>')
+            elif any(m > r for m, r in zip(most, merged[test])):
+                if test in raising:
+                    merged[test] = [max(m, r) for m, r in zip(most, merged[test])]
+                    reasons[test] = raising[test]
+                    raised.append(test)
+                else:
+                    problems.append(f'{test} reaches {most} past its recorded {merged[test]}: left as it is; '
+                                    f'raise it only with --raise {test}:<why>, or find the overreach')
+        table = merged
+        varies = {**old.get('varies', {}), **{t: v for t, v in varies.items() if t in added or t in raised}}
+        detached = sorted(set(old.get('detached', [])) | set(detached))
+        # The Nether spans the same way: a new one only with its reason; one a box passes, on either side, only raised.
+        held = {t: list(v) for t, v in old.get('nether', {}).items()}
+        for test, span in spans.items():
+            if test not in held:
+                if test in given:
+                    held[test] = span
+                    reasons[test] = given[test]
+                    if test not in added: added.append(test)
+                else:
+                    problems.append(f'{test} keeps Nether ground spanning {span} with no entry: add it with --reason {test}:<why>')
+            elif any(sides[test][i] > held[test][i // 2] for i in range(4)):
+                if test in raising:
+                    held[test] = [max(held[test][0], span[0], sides[test][0], sides[test][1]),
+                                  max(held[test][1], span[1], sides[test][2], sides[test][3])]
+                    reasons[test] = raising[test]
+                    if test not in raised: raised.append(test)
+                else:
+                    problems.append(f'{test} keeps Nether ground {sides[test]} past its image, beyond its span {held[test]}: '
+                                    f'left as it is; raise it only with --raise {test}:<why>, or find the overreach')
+        for test in sorted(set(given) - set(added)):
+            problems.append(f'--reason {test}: no new entry for it in these runs')
+        for test in sorted(set(raising) - set(raised)):
+            problems.append(f'--raise {test}: the runs do not exceed its entry')
+        nether = held
+    reasons = {t: r for t, r in reasons.items() if t in table or t in nether}
+    out = {'reach': table, 'nether': nether, 'elsewhere_enforced': bool(old.get('elsewhere_enforced', False)),
+           'unanchored': sorted(t for t in old.get('unanchored', []) if t in nether),
+           'varies': varies, 'detached': detached, 'reasons': reasons, 'runs': len(runs),
+           'note': 'F-22c151: support.py reach <run logs> [--reason TEST:WHY] [--raise TEST:WHY] [--replace]; west, east, '
+                   'north, south in blocks past the plot; varies: +' + str(REACH_VARIES) + ' each way over the most seen. '
+                   'Never widen an entry without saying why in the change. nether (F-22c151a): span x, z in Nether '
+                   'blocks round the plot\'s image (floored by 8), reserved each way scaled; elsewhere_enforced: refuse, not '
+                   'only log, Nether and End ground past it.'}
+    if write and not problems:
+        (root / FIXTURE_REACH).parent.mkdir(parents=True, exist_ok=True)
+        (root / FIXTURE_REACH).write_text(json.dumps(out, indent=1, sort_keys=True) + '\n')
+    return {'tests': len(tests), 'reaching': len(table), 'nether': len(nether), 'varies': len(varies), 'detached': detached, 'runs': len(runs),
+            'added': sorted(added), 'raised': sorted(raised), 'replaced': replace, 'problems': problems,
+            'table': FIXTURE_REACH if write and not problems else None}
+
+
+def _gametest_batches(root: Path) -> dict:
+    """Each GameTest's template path and its batch: its batchId, or fabric's default batch for one with none."""
+    batches = {}
+    for path in sorted((root / GAMETEST_SOURCES).rglob('*.java')):
+        text = read_bytes(path).decode()
+        for m in re.finditer(r'@(?:net\.minecraft\.test\.)?GameTest\b([^\n]*)\n(?:\s*@[^\n]*\n)*\s*public\s+void\s+(\w+)\s*\(', text):
+            batch = re.search(r'batchId\s*=\s*"([^"]*)"', m.group(1))
+            batches[f'{path.stem}.{m.group(2)}'.lower()] = batch.group(1) if batch else 'defaultBatch'
+    return batches
+
+
+def _gametest_names(root: Path) -> set:
+    return set(_gametest_batches(root))
+
+
+CROSSING_REACH = 32   # NativeFortressWalkGameTests.PORTAL_SEARCH (24), and the most its stand lies off the image (8)
+
+
+def _crossing_classes(root: Path) -> set[str]:
+    """The GameTest classes, lower case, that stage a Nether crossing by NativeFortressWalkGameTests.portal."""
+    found = set()
+    for path in (root / GAMETEST_SOURCES).rglob('*GameTests.java'):
+        text = path.read_text(encoding='utf-8')
+        if 'NativeFortressWalkGameTests.portal(' in text or 'FixtureGround.otherPortalsCleared(' in text:
+            found.add(path.stem.lower())
+    return found
+
+
+def reach_check(root: Path) -> dict:
+    """The reach table is well formed and names only tests that exist: a renamed or removed test leaves no stale room."""
+    path = root / FIXTURE_REACH
+    data = json.loads(read_bytes(path))
+    batches = _gametest_batches(root)
+    names = set(batches)
+    problems = []
+    reach = data.get('reach')
+    if not isinstance(reach, dict):
+        raise ValueError(f'{FIXTURE_REACH}: "reach" must be an object')
+    for test, value in sorted(reach.items()):
+        if not (isinstance(value, list) and len(value) == 4 and all(isinstance(v, int) and v >= 0 for v in value)):
+            problems.append(f'{test}: reach must be four whole blocks, west, east, north, south')
+        if test not in names:
+            problems.append(f'{test} has a recorded reach but no such GameTest')
+    nether = data.get('nether', {})
+    if not isinstance(nether, dict):
+        raise ValueError(f'{FIXTURE_REACH}: "nether" must be an object')
+    for test, value in sorted(nether.items()):
+        if not (isinstance(value, list) and len(value) == 2 and all(isinstance(v, int) and v >= 0 for v in value)):
+            problems.append(f'{test}: a Nether span must be two whole Nether blocks, x and z')
+        if test not in names:
+            problems.append(f'{test} has a recorded Nether span but no such GameTest')
+    # An unanchored hall (F-22c151b) stands where its player or portal came out, not round its plot's image: its span is
+    # noted past, not refused, until its fixture anchors it. Each must have a span, so it is reserved.
+    for test in data.get('unanchored', []):
+        if test not in nether:
+            problems.append(f'{test} is listed as unanchored but has no Nether span')
+    # A staged crossing (NativeFortressWalkGameTests.portal) keeps every other portal it takes away, up to 24 from a stand
+    # up to 8 from the image: a span under 32 is refused only in the runs where such a portal was left (F-22c151c).
+    callers = _crossing_classes(root)
+    for test, value in sorted(nether.items()):
+        if test.split('.')[0] in callers and test not in data.get('unanchored', []) and test in names and min(value) < CROSSING_REACH:
+            problems.append(f'{test} stages a crossing by NativeFortressWalkGameTests.portal, which keeps portals up to {CROSSING_REACH} '
+                            f'from the image, but its Nether span is {value}: at least {CROSSING_REACH} each way (F-22c151c)')
+    if not isinstance(data.get('elsewhere_enforced', False), bool):
+        problems.append('elsewhere_enforced must be true or false')
+    # A detached test keeps ground at a fixed place (the faction world's spawn), where every detached test keeps it: the
+    # five overlap one another. Batches run one after another and each puts its ground back as it ends, so a detached
+    # test is safe only alone in its batch, never beside another test (F-22c151).
+    for test in data.get('detached', []):
+        if test not in names:
+            problems.append(f'{test} is listed as detached but no such GameTest')
+            continue
+        beside = sorted(t for t, b in batches.items() if b == batches[test] and t != test)
+        if beside:
+            problems.append(f'{test} keeps ground at a fixed place but shares batch {batches[test]} with {beside[:3]}')
+    return {'recorded': len(reach), 'nether': len(nether), 'unanchored': len(data.get('unanchored', [])), 'elsewhere_enforced': data.get('elsewhere_enforced', False), 'detached': len(data.get('detached', [])), 'gametests': len(names), 'problems': problems,
+            'scope': 'Static: the fixture reach table against the GameTest sources; the reach itself is enforced as tests keep ground.'}
+
+
 # The native suite split across parallel CI jobs (F-22c69): each shard runs a share of the registered GameTest classes,
 # chosen here, and CI's `build` job checks that every class ran in exactly one shard. Each class's seconds come from a
 # main run's gametest-results.xml (GAMETEST_TIMES, refreshed with `support.py shard-times <xml>`); a class not yet timed
@@ -505,6 +771,9 @@ def main(argv=None) -> int:
     p = sub.add_parser('shard'); p.add_argument('index', type=int); p.add_argument('count', type=int); p.add_argument('output', type=Path)
     p = sub.add_parser('shards-check'); p.add_argument('count', type=int); p.add_argument('shard_dir', type=Path)
     p = sub.add_parser('shard-times'); p.add_argument('report', type=Path)
+    p = sub.add_parser('reach'); p.add_argument('runs', type=Path, nargs='+'); p.add_argument('--replace', action='store_true')
+    p.add_argument('--reason', action='append', metavar='TEST:WHY'); p.add_argument('--raise', dest='raise_', action='append', metavar='TEST:WHY')
+    sub.add_parser('reach-check')
     p = sub.add_parser('latest-attempts'); p.add_argument('downloads', type=Path); p.add_argument('prefix'); p.add_argument('run_id'); p.add_argument('dest', type=Path); p.add_argument('--by-shard', action='store_true')
     args = parser.parse_args(argv); root = args.root.resolve()
     try:
@@ -520,6 +789,8 @@ def main(argv=None) -> int:
         elif args.command == 'shard': result = shard(root, args.index, args.count, args.output)
         elif args.command == 'shards-check': result = shards_check(root, args.count, args.shard_dir)
         elif args.command == 'shard-times': result = shard_times(root, args.report)
+        elif args.command == 'reach': result = fixture_reach(root, args.runs, replace=args.replace, reasons_for=args.reason, raise_for=args.raise_)
+        elif args.command == 'reach-check': result = reach_check(root)
         elif args.command == 'latest-attempts': result = latest_attempts(args.downloads, args.prefix, args.run_id, args.dest, args.by_shard)
         else: result = preflight(root)
         print(json.dumps(result, indent=2, sort_keys=True))
