@@ -16,7 +16,8 @@ Recorded counted a scene slain by a zombie as a fall when its recording was a fa
 F-25c6n's gate, run 2), so the bar's kinds were the recordings', not what died.
 
 The kind of a death message: lava first ("tried to swim in lava to escape Zombie" is lava), then the first of KINDS whose
-word it holds, else "other".
+word it holds, else "other". A warden's sonic boom kills with "was obliterated by a sonically-charged shriek", which names
+no warden: that is a warden death (F-27a10, the lead's ruling; it had been counted other).
 
 Usage: python3 -I death_count.py RUN.xml [RUN.xml ...]
   prints, for each run, its recorded and actual counts; then a table of each kind by run, recorded and actual; then the
@@ -25,8 +26,16 @@ Usage: python3 -I death_count.py RUN.xml [RUN.xml ...]
 Bar (as LEAD set it): lava mean <= main's mean; every other kind's mean <= main's worst run. Until LEAD refreshes the bar
 from actual counts, a gate is judged on recorded and reports both.
 
-The bar from 2026-12-21 (F-22c69; for gates started after it landed; gates in flight report both bars), from ACTUAL counts
-over six Actions runs of main (bf66596f, run 50688132713, and 33e90117, run 50699725093, three each): each kind's cap is
+The bar on F-27a10's replay (stone under an Overworld scene's lowest layer; for gates whose branch and main both have it),
+by the same rule as the 2026-12-21 bar below, from ACTUAL counts over six Actions runs, all on main 5395c9f0 plus F-27a10
+(runs 51054637434 and 51079454790, three each):
+  zombie 42, skeleton 25, drowned 13, spider 3, creeper 3, fall 3, other 4, warden 1, witch 2, slime 0, lava mean 7.67.
+Fall's 3, other's 4 and witch's 2 each rest on one run of the six: a gate whose fall count is over 1, other over 3 or witch
+over 1 (the next-highest runs) still gets the 10 s by-step check, even under the cap. No other kind does: zombie's 42 is now
+reached by two runs.
+
+The bar from 2026-12-21, for the replay before F-27a10 (F-22c69; for gates started after it landed; gates in flight report
+both bars), from ACTUAL counts over six Actions runs of main (bf66596f, run 50688132713, and 33e90117, run 50699725093, three each): each kind's cap is
 its worst run of the six, lava the higher of the two three-run means, a kind seen in none of the six 0:
   zombie 42, skeleton 22, drowned 10, spider 8, creeper 5, fall 2, other 1, warden 1, witch 1, slime 1, lava mean 7.0.
 Spider's 8 and zombie's 42 each rest on one run of the six: a gate whose spider count is over 4, or zombie count over 41
@@ -41,7 +50,7 @@ import xml.etree.ElementTree as ET
 
 KINDS = [("creeper", ["creeper"]), ("skeleton", ["skeleton", "stray"]), ("zombie", ["zombie"]),
          ("spider", ["spider"]), ("drowned", ["drowned"]), ("fall", ["fell", "hit the ground"]),
-         ("slime", ["slime"]), ("warden", ["warden"]), ("witch", ["witch"])]
+         ("slime", ["slime"]), ("warden", ["warden", "sonically-charged shriek"]), ("witch", ["witch"])]
 DEATH = re.compile(r"died again, as it did \((.*)\)")
 AT = re.compile(r"^\((-?\d+), (-?\d+), (-?\d+)\)")
 PLACED = re.compile(r"Corpus scene (\S+) placed at (-?\d+), (-?\d+), (-?\d+)")
