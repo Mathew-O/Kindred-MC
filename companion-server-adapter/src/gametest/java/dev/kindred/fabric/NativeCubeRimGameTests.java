@@ -32,10 +32,11 @@ import java.util.Locale;
  * in the off hand, an iron sword; 9 health, food 17, saturation 0 (nothing healing it); goal NETHER_PORTAL (the goal's own
  * steps are not this test's). A big magma cube (size 4), after it.
  * <ul>
- * <li>Spit (maa3's shape, no way off): ground at y 1 west of x = MID - 8; east of it a lava field at y 1, and in it a basalt
- * island 3 by 3 (x = MID - 1 to MID + 1, z = MID - 1 to MID + 1) with a one-wide spit off its east side at z = MID, from
- * x = MID + 2 to MID + 4. The player on the spit at MID + 3; the cube in the lava 6 south of it (its blows come from the
- * side, as maa3's did).</li>
+ * <li>Spit (maa3's recorded cells; restaged from the first stage, an island with no way off, at the lead's word): the
+ * magma arena of {@code NativeMagmaCubeGameTests} (basalt, its floor at y 1, lava along its north and south rims and its
+ * east end, its one-block steps), the player in maa3's cell, its north-east floor corner (MID + 14, MID - 5), and the cell
+ * west of it lava too, as maa3's hazard line read its cells: lava north, east, west, north-east, north-west and south-east;
+ * south and south-west free. The cube 6 south of it, the side maa3's blow came from (it went in to the north).</li>
  * <li>Rimwalk (maa8's shape): a corridor 3 wide (z = MID - 1 to MID + 1) at y 1, basalt wall on its south side (z = MID + 2),
  * lava along its north side (z = MID - 2), from x = MID - 16 to MID + 16. The player at MID; the cube 6 east.</li>
  * <li>Ledge (101 Sol's shape): a lava sea at y 1; over it, a basalt ledge 3 wide (z = MID - 1 to MID + 1), its floor at
@@ -83,9 +84,11 @@ public final class NativeCubeRimGameTests implements FabricGameTest {
             if (wall) continue;
             switch (scene) {
                 case SPIT -> {
-                    boolean island = Math.abs(x - MID) <= 1 && Math.abs(z - MID) <= 1;
-                    boolean spit = z == MID && x >= MID + 2 && x <= MID + 4;
-                    context.setBlockState(x, 1, z, x < MID - 8 || island || spit ? Blocks.BASALT : Blocks.LAVA);
+                    // The magma arena (NativeMagmaCubeGameTests.arena), its walls at 17 and 8 out, and maa3's west cell.
+                    boolean arenaWall = Math.abs(z - MID) >= 8 || Math.abs(x - MID) >= 17;
+                    boolean rim = Math.abs(z - MID) >= 6 || x >= MID + 15 || x == MID + 13 && z == MID - 5;
+                    if (arenaWall) for (int y = 1; y <= 3; y++) context.setBlockState(x, y, z, Blocks.BASALT);
+                    else context.setBlockState(x, 1, z, rim ? Blocks.LAVA : Blocks.BASALT);
                 }
                 case RIMWALK -> {
                     if (z <= MID - 2) context.setBlockState(x, 1, z, z == MID - 2 ? Blocks.LAVA : Blocks.BASALT);
@@ -103,7 +106,12 @@ public final class NativeCubeRimGameTests implements FabricGameTest {
                 }
             }
         }
+        if (scene == Scene.SPIT) for (int[] step : STEPS) context.setBlockState(step[0], 2, step[1], Blocks.BASALT);
     }
+
+    /** The magma arena's one-block steps (NativeMagmaCubeGameTests.arena), for the Spit's copy of it. */
+    private static final int[][] STEPS = {{MID - 9, MID - 2}, {MID - 9, MID - 1}, {MID - 5, MID + 3}, {MID - 4, MID + 3}, {MID + 4, MID - 3},
+            {MID + 5, MID - 3}, {MID + 8, MID + 1}, {MID + 8, MID + 2}, {MID - 13, MID + 1}, {MID + 11, MID - 1}};
 
     private void run(TestContext context, String name, Scene scene) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
@@ -112,8 +120,8 @@ public final class NativeCubeRimGameTests implements FabricGameTest {
         FixtureGround.whenDone(context, () -> server.setDifficulty(difficulty, true));
         server.setDifficulty(Difficulty.NORMAL, true);
         int feetY = floor(scene) + 1;
-        int startX = scene == Scene.SPIT ? MID + 3 : MID;
-        int startZ = scene == Scene.LEDGE ? MID - 1 : MID;
+        int startX = scene == Scene.SPIT ? MID + 14 : MID;
+        int startZ = scene == Scene.LEDGE ? MID - 1 : scene == Scene.SPIT ? MID - 5 : MID;
         // The cube's offset from the player: east, or (Spit) south in the lava, or (Ledge) east on the ledge's south row.
         Vec3d cubeOff = scene == Scene.SPIT ? new Vec3d(0, 0, 6) : scene == Scene.LEDGE ? new Vec3d(6, 0, 2) : new Vec3d(6, 0, 0);
         long[] since = {-1};
