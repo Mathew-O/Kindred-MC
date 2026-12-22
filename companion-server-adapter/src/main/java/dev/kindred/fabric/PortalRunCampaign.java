@@ -10345,8 +10345,60 @@ final class PortalRunCampaign {
     private BlockPos outOfSight(ServerPlayerEntity player, Vec3d blazeEye) {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
-        return WithdrawSearch.first(WithdrawOffsets.round(feet), cell -> standable(world, cell), cell -> !withdrawSeenFrom.contains(cell.asLong())
-                && seenOpenFrom(player, cell) && seenOpenFrom(player, cell.up()) && hidden(player, blazeEye, cell));
+        // Nearest first, a cell hidden also from where the blaze could be next round the ends of the wall that hides it
+        // (F-25c6i3f1); with none such within the look's cap, the nearest hidden from it now, as before.
+        var found = WithdrawSearch.firstDeep(WithdrawOffsets.round(feet), cell -> standable(world, cell), cell -> !withdrawSeenFrom.contains(cell.asLong())
+                && seenOpenFrom(player, cell) && seenOpenFrom(player, cell.up()) && hidden(player, blazeEye, cell),
+                cell -> hiddenPastEnds(player, blazeEye, cell));
+        if (found.deep() && (coverPastEndsSaidAt == Long.MIN_VALUE || lastTick - coverPastEndsSaidAt >= 20)) {
+            coverPastEndsSaidAt = lastTick;
+            KindredMod.LOGGER.info("F-25c6i3f1: {} takes cover past both ends at {}", player.getName().getString(), found.cell().toShortString());
+        }
+        return found.cell();
+    }
+
+    /** When it last said it took cover past both ends (F-25c6i3f1): at most once a second. */
+    private long coverPastEndsSaidAt = Long.MIN_VALUE;
+
+    /**
+     * Whether a player at {@code cell}, hidden from eyes at {@code blazeEye}, is hidden also from where those eyes could be
+     * next round the ends of the wall that hides it (F-25c6i3f1): the wall is the block the line to the cell meets, followed
+     * along its face over blocks it has seen ({@link #seenWall}), at most {@value #WALL_FOLLOW} each way; its two end corners
+     * give {@link CoverEnds}' points. A blaze set on it came round such a wall's end and saw it again while it stood just
+     * behind the wall, and the one-instant check of NativeBlazeWorldCoverGameTests caught it there before it moved (4 of 5
+     * CI failures). False with no wall face to follow (a line met from above or below).
+     */
+    private boolean hiddenPastEnds(ServerPlayerEntity player, Vec3d blazeEye, BlockPos cell) {
+        var world = player.getServerWorld();
+        Vec3d to = new Vec3d(cell.getX() + 0.5, cell.getY() + player.getStandingEyeHeight(), cell.getZ() + 0.5);
+        var hit = world.raycast(new net.minecraft.world.RaycastContext(blazeEye, to, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
+        Direction normal = hit.getSide();
+        if (normal.getAxis() == Direction.Axis.Y) return false;
+        BlockPos wall = hit.getBlockPos();
+        Direction along = normal.rotateYClockwise();
+        for (Direction way : new Direction[] {along, along.getOpposite()}) {
+            BlockPos end = wall;
+            for (int k = 0; k < WALL_FOLLOW && seenWall(player, end.offset(way)); k++) end = end.offset(way);
+            double cx = end.getX() + 0.5 + 0.5 * way.getOffsetX() + 0.5 * normal.getOffsetX();
+            double cz = end.getZ() + 0.5 + 0.5 * way.getOffsetZ() + 0.5 * normal.getOffsetZ();
+            for (double[] p : CoverEnds.round(new double[] {blazeEye.x, blazeEye.y, blazeEye.z}, cx, cz, way.getOffsetX(), way.getOffsetZ())) {
+                if (!hidden(player, new Vec3d(p[0], p[1], p[2]), cell)) return false;
+            }
+        }
+        return true;
+    }
+
+    /** How far along its face a wall is followed to its end, each way (F-25c6i3f1). */
+    static final int WALL_FOLLOW = 8;
+
+    /** A block of the wall it has seen: solid, and seen from its eyes now or a nether brick its sight remembers near it. */
+    private boolean seenWall(ServerPlayerEntity player, BlockPos block) {
+        var world = player.getServerWorld();
+        if (!world.getBlockState(block).isSolidBlock(world, block)) return false;
+        if (sees(player, player.getEyePos(), block)) return true;
+        return knowledge.nearest(world, WorldKnowledge.Kind.NETHER_BRICK, block, b -> b.getSquaredDistance(block) <= REMEMBERED_WALL * REMEMBERED_WALL).isPresent();
     }
 
     /**

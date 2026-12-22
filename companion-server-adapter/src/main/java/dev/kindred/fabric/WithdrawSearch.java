@@ -27,4 +27,25 @@ final class WithdrawSearch {
         }
         return null;
     }
+
+    /** A look's cell, and whether it is hidden past the occluder's ends too (F-25c6i3f1); {@code cell} null when none passed. */
+    record Found(BlockPos cell, boolean deep) {}
+
+    /**
+     * As {@link #first}, preferring a cell that also {@code passesDeep} (F-25c6i3f1): the first standable cell, nearest first,
+     * that {@code passes} and {@code passesDeep}; with none such within {@value #TRIES} standable tries, the first that
+     * {@code passes}, as before. {@code passesDeep} is asked only of a cell that {@code passes}.
+     */
+    static Found firstDeep(List<BlockPos> nearestFirst, Predicate<BlockPos> standable, Predicate<BlockPos> passes, Predicate<BlockPos> passesDeep) {
+        int tries = 0;
+        BlockPos fallback = null;
+        for (BlockPos cell : nearestFirst) {
+            if (!standable.test(cell)) continue;
+            if (++tries > TRIES) break;
+            if (!passes.test(cell)) continue;
+            if (passesDeep.test(cell)) return new Found(cell, true);
+            if (fallback == null) fallback = cell;
+        }
+        return new Found(fallback, false);
+    }
 }
