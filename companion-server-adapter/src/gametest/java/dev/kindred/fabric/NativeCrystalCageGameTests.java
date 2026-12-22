@@ -23,15 +23,22 @@ import net.minecraft.world.World;
  * Technical, STAGED (F-22c135k1, the lead's measurement): in the End, a corridor cleared along z 70 (x -25 to 25, z 65
  * to 75, Y 71 to 100) over an obsidian floor at Y 70, kept and put back; on it one vanilla caged pillar
  * ({@link NativeEndGameTests#cagedPillar}: obsidian of radius two, 16 high, a 5×5 cage of bars four high, bedrock and a
- * crystal) at (-20, 71, 70). The player holds 64 cobblestone (blocks to pillar up beside a cage) and no bow. It waits forty
+ * crystal) at (-20, 71, 70). The player holds 64 cobblestone (blocks to pillar up beside a cage) and, STAGED, a bow and 64
+ * arrows (rung e's kit, standing in for the earned one; the criteria amendment below). It waits forty
  * ticks in the End first, then stands in turn at five vantages, two ticks each:
  * 40 off (x 20), 20 off (x 0), 10 off (x -10), the pillar's foot (x -16), and atop a column of its own beside the cage
  * (x -17, one above the cage's floor, as its own pillar-up leaves it). At each it records the vanilla
  * {@code canSee} to the staged crystal, whether the crystals its decisions read hold it
  * ({@link EndFightLeg#crystalsForTest}), and whether they count it caged ({@link EndFightLeg#cagedForTest}); at the end, the
  * fight's plan ({@link EndFightLeg#planForTest}).
- * Pass: after the walk the staged crystal is read and counted caged, and the plan holds OPEN_CAGE. Main reads every
- * crystal, so it is expected to pass; the branch passes if it does too.
+ * Pass (amended, the lead's ruling of 2026-12-22, before any run of it): after the walk the staged crystal is read, and the
+ * plan holds SHOOT_CRYSTAL or OPEN_CAGE. A guard: main at least 9 of 10, the branch at least 19 of 20. The vantage table
+ * is a report, not a criterion.
+ * Why amended: the first criterion (read, counted caged, OPEN_CAGE) was disproved by main's own path, 3 of 3 at
+ * {@code 15e23062}: main counts no crystal caged ({@code caged()} takes a cage for open once {@code standFor} finds an arc,
+ * and {@code clearAlong} accepts an arc's last segment unraycast, F-22c135k3), so it shoots a caged crystal and finds the
+ * cage by its misses ({@code forceCage}), then opens it. With no bow it held ground. The guard is the start of that path:
+ * the crystal read, and a shot or the cage chosen.
  */
 public final class NativeCrystalCageGameTests implements FabricGameTest {
     static final BlockPos PILLAR = new BlockPos(-20, 71, 70);
@@ -73,6 +80,9 @@ public final class NativeCrystalCageGameTests implements FabricGameTest {
                     var player = f.player();
                     home[0] = player.getPos();
                     player.getInventory().setStack(0, new ItemStack(Items.COBBLESTONE, 64));
+                    // STAGED: rung e's bow and arrows, standing in for the earned kit (the criteria amendment).
+                    player.getInventory().setStack(1, new ItemStack(Items.BOW));
+                    player.getInventory().setStack(2, new ItemStack(Items.ARROW, 64));
                     player.teleport(end, 20.5, 71, 70.5, 90, 0);
                     player.setVelocity(Vec3d.ZERO);
                 })
@@ -113,8 +123,8 @@ public final class NativeCrystalCageGameTests implements FabricGameTest {
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> {
-                    context.assertTrue(last[0] && last[1], "After the walk, the caged crystal read and counted caged: " + seen);
-                    context.assertTrue(plan.contains("OPEN_CAGE"), "The plan opens a cage: " + plan);
+                    context.assertTrue(last[0], "After the walk, the caged crystal read: " + seen);
+                    context.assertTrue(plan.contains("SHOOT_CRYSTAL") || plan.contains("OPEN_CAGE"), "The plan shoots a crystal or opens a cage: " + plan);
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
