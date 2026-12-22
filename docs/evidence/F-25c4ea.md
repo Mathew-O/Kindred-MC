@@ -110,6 +110,31 @@ FoodFloor, PortalCampaign, Stronghold, SealedPortal, CoopPace, FollowUp, BranchM
   - Lava mean 7.0. Over the bar: other 2 (run 1); zombie 41 (run 3) meets the safeguard's by-step check.
   - **By step:** in each run one death had an F-25c4ea line within 10 s before it, the same scene (`Rab431d7_1`, drowned). The line is a refusal, "2 of 3 edible, not offered (below ground)": the step gave nothing, and the death is the scene's own drowning. No other death has a line within 10 s.
 
+### #723's CI: the crossing conflict with F-25c6j1 (run 50918307227)
+
+**The failure.** `NativeHungryCrossingGameTests.hungryWithAnAnimalUpItsStairItEatsBeforeGoingThrough` (Forager, job 157180318673) failed with "Ate before going through". The floor acted in it.
+- Its crossing steps come ahead of ENTER_PORTAL, so they ran alongside the trip's own hungry hold (F-25c6j1: no food held, food 6 or less).
+- The floor's one look ("Explore for animals, food before going through") was offered whenever the player read as out of the pit. The hold's "Climb out to look for animals: back the way it came" ran whenever the rim check (F-22c135c) flipped it back to "in a pit".
+- Each walked it back from the other's way at its stair top, from 22:59:36 to 22:59:40. The hold then gave up ("600 climbing ticks without gain") and it went through at food 6.
+
+**The fix (`5848e970`).** The floor's crossing steps are not offered while the hold has the crossing (no food held and food at `StrongholdLeg.HUNGRY_CROSSING` or less). This is logged "not offered (its crossing held for food (F-25c6j1))". The floor before going below is unchanged.
+
+**The support check.** F-25c4ea's checklist item now follows F-25c4e's (`support.py tracker`: out_of_order []).
+
+**The counts.** `NativeHungryCrossingGameTests` ×20, run three at a time (so under load):
+
+| Head | All 4 passed | Forager's floor acts a run |
+| --- | --- | --- |
+| `ab34c17a` (before) | 20 of 20 | 8–16 |
+| main `406749ef` | 20 of 20 | 0 |
+| `5848e970` (the fix) | 20 of 20 | 5–10 |
+
+- CI's failure did not repeat here on `ab34c17a`; its cause was read from CI's own log, above.
+- On `5848e970` the floor's crossing offer was refused 63 times across the 20 runs, wherever the hold had the crossing. Its remaining offers came once Forager had eaten past food 6, when the hold no longer has the crossing.
+- `NativeFoodFloorGameTests` ×20 on `5848e970`: (a), (b) and (c) 0 fails each.
+
+**The old gate stands by equivalence.** The new branch acts only where the floor's crossing offer and the hold meet. In gate 50875079540's three run logs, the bodies that logged a floor "before going through" line and an F-25c6j1 "crossing held: hungry" line were 0, 0 and 0, with 0 of each kind on its own. So no new gate.
+
 ### The cost line
 
 The corpus gate records no stage times. The iron-pickaxe and portal-lit times are e40's eval-result stages; e40c11, which waits on this row, measures them.
