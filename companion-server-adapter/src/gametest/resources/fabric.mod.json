@@ -293,6 +293,7 @@
       "dev.kindred.fabric.NativeRerollStepOffGameTests",
       "dev.kindred.fabric.NativeTradingHallGameTests",
       "dev.kindred.fabric.NativeBringGameTests",
+      "dev.kindred.fabric.NativeBringWanderedGameTests",
       "dev.kindred.fabric.NativeCartGameTests",
       "dev.kindred.fabric.NativeKitNameGameTests",
       "dev.kindred.fabric.NativeStorageGameTests",
