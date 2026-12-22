@@ -82,7 +82,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
     }
 
     /** A 4x5 obsidian frame along Z from {@code frame}, its portal lit. */
-    private static void litFrame(net.minecraft.server.world.ServerWorld world, BlockPos frame) {
+    static void litFrame(net.minecraft.server.world.ServerWorld world, BlockPos frame) {
         for (int a = 0; a <= 3; a++) {
             world.setBlockState(frame.south(a), Blocks.OBSIDIAN.getDefaultState());
             world.setBlockState(frame.south(a).up(4), Blocks.OBSIDIAN.getDefaultState());
@@ -98,7 +98,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
     }
 
     /** The player on the surface at {@code o}, the crossing kit, the portal handed over as its own. */
-    private static void stage(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos o, PortalRunCampaign.PortalSite site) {
+    static void stage(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos o, PortalRunCampaign.PortalSite site) {
         context.getWorld().setTimeOfDay(1000);
         var player = f.player();
         player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, -90, 0);

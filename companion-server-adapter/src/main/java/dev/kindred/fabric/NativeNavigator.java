@@ -247,17 +247,7 @@ final class NativeNavigator {
 
     /** As {@link #safeKnockback(net.minecraft.entity.Entity, float, double)}, for a body standing at x, y, z. */
     boolean safeKnockback(double x, double y, double z, float yaw, double reach) {
-        double radians = Math.toRadians(yaw);
-        double sx = -Math.sin(radians), sz = Math.cos(radians);
-        BlockPos feet = BlockPos.ofFloored(x, y + 0.2, z);
-        for (double r = 0.6; r <= reach + 0.01; r += 0.5) {
-            BlockPos ahead = BlockPos.ofFloored(x + sx * r, y + 0.2, z + sz * r);
-            if (ahead.getX() == feet.getX() && ahead.getZ() == feet.getZ()) continue;
-            Cell cell = cell(ahead);
-            if (!core.clear(cell)) return !core.hazard(cell.up()); // A wall stops the push.
-            if (!core.safeToEnter(cell)) return false;
-        }
-        return true;
+        return core.safeKnockback(x, y, z, yaw, reach);
     }
 
     /** Feet and head positions are both free of collision and hazards. */

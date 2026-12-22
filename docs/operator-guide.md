@@ -1001,8 +1001,29 @@ Set before the first start, and leave:
 - **The dragon fight off** (the default; `/aiplayer dragonfight on` turns it on). The standing goal is then the End portal.
 - **Memory:** `-Xms8G -Xmx10G` on the 12 GB host (the pack's README).
 - **Backups:** Textile Backup every 3 hours and at each stop, the last 16 kept (`config/textile_backup.json5`).
+  A scheduled backup, and `/backup start`, save the whole world on the running server first. If that save hung, as a stop
+  can, nothing would end it: see "If a backup freezes the server" below (M-06k4a; from the code, never seen).
 - **The locked rules** (power from PvP deaths and online hours, raids only on overclaimed land, protected territory)
   are not settings. Nothing to set.
+
+**If a backup freezes the server.** The risk is low, not zero: none has been seen, and 210 saves of the same kind, made to
+provoke it on a test server, all came back. But if it happened, the server would not recover or restart by itself: Textile Backup
+turns the server's watchdog off while it saves, so `max-tick-time` does not apply.
+
+- **How to tell.** A normal backup prints `Saving server...`, then `Starting backup`, then `Done!`. The world stands
+  still only between the first two, usually for seconds. `Saving server...` with no `Starting backup` 5 minutes
+  later, and nobody able to move or run a command, means it is hung. After `Starting backup` the world runs on, however long the
+  compressing takes.
+- **How to end it.** `stop` and an ordinary `kill` wait for the frozen server and do nothing. If you can, first save a
+  thread dump for the report: `jstack <pid> > hang.txt`. Then force it: `kill -9 <pid>` on Linux, End task on the Java
+  process on Windows. Start the server again and treat the start as after a crash.
+- **What a forced kill costs.** Everything since the last finished save: normally up to about 5 minutes, as the server
+  saves itself every 5 minutes. That backup was not made; the one before it stands.
+- **Nobody watching.** Have something outside the server check it, with whatever tool you like:
+  - the newest file in the `backup` folder (each world has its own folder in it) is less than 3 hours 30 minutes old;
+  - every `Saving server...` in `logs/latest.log` has a `Starting backup` within 5 minutes.
+
+  Do not rely on the server list or a ping: a frozen server still answers them.
 
 **Every day, read the pre-flight report.** It reads the console's `Kindred cost:` lines (one a game day, and one at
 each stop) and, with the server stopped, a copy of the Record. It tells the two forms apart by the word `world`: a
@@ -1166,15 +1187,23 @@ The factions themselves, from the console (an operator acts as a player):
 
 ### Stopping
 
-First `save-all flush` at the console, and wait for `Saved the game`; then `stop`. Kindred writes its records and the
-players' memory first, then vanilla saves the world: two seconds on the walk. Wait for `All dimensions are saved` before
-you take a backup.
+**Do not use `save-all flush`** (M-06k4a, 2026-12-22): it runs the same vanilla step a hung stop hangs in, on the live server.
 
-The save first is in place until a hang is understood (M-06k4a). Twice an evaluation run's own stop (not a console
-`stop`) logged `Saving worlds` and then never saved, vanilla waiting on a chunk that would not unload: 20 minutes on the
-walk (M-06k4's evidence), and until it was killed in one of 73 evaluation runs (M-06k4a's). Kindred had written
-everything both times. Saved just before, a stop that hangs loses nothing built since the last autosave. If a stop ever
-hangs past `Saving worlds`, kill it and treat the next start as after a crash.
+0. If anything is pre-generating the world (`chunky`), pause it (`chunky pause`) and give the server a minute to settle. A
+   stop with some 20,000 chunks or more still loading can go round for ever (F-22c158b).
+1. `save-all` at the console, and wait for `Saved the game`.
+2. Wait 15 seconds, then `save-all` again and wait for `Saved the game`. Plain `save-all` skips a chunk saved in the 10
+   seconds before; the second one takes those.
+3. Wait 10 seconds: `Saved the game` comes before the last writes reach the disk.
+4. `stop`. Kindred writes its records and the players' memory first, then vanilla saves the world: two seconds on the
+   walk. Wait for `All dimensions are saved` before you take a backup.
+
+The saves first are in place until the hang is fixed (M-06k4a). Twice an evaluation run's own stop (not a console `stop`)
+logged `Saving worlds` and then never saved, vanilla going round without end on a chunk that would not unload: 20 minutes
+on the walk (M-06k4's evidence), and until it was killed in one of 73 evaluation runs (M-06k4a's). Kindred had written
+everything both times. Vanilla's last save of the world comes after the place it hangs, so what a hung stop can lose is
+what changed after the second `save-all`, and any chunk still being loaded at both. If a stop ever hangs past `Saving
+worlds`, kill it and treat the next start as after a crash.
 
 ## A month-long run: what grows on disk
 
