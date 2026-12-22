@@ -9995,7 +9995,7 @@ final class PortalRunCampaign {
         if (unarmedHeld) {
             Optional<Task> away = shooter == null ? Optional.empty() : cover(body, shooter).filter(step -> unarmedWay(player, step));
             if (away.isEmpty()) away = backOff(player).filter(step -> unarmedWay(player, step));
-            if (away.isEmpty()) away = coverFromHunters(body).filter(step -> unarmedWay(player, step));
+            if (away.isEmpty()) away = coverFromAnyHunter(body).filter(step -> unarmedWay(player, step));
             if (away.isEmpty()) away = holdPinched(player).filter(step -> unarmedWay(player, step));
             if (away.isPresent()) return away;
             if (unarmedHold.first(backOffGainlessUntil, SPENT)) {
@@ -10948,6 +10948,21 @@ final class PortalRunCampaign {
         return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
                         mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "cover")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).flatMap(mob -> cover(body, mob));
+    }
+
+    /**
+     * Cover from the nearest mob after it whose line to it a block can still close, nearest first (F-25c4ee (a)): the
+     * nearest may already be behind a wall, its line closed, as the skeleton in e40c12 #8 was, and the spider coming on.
+     */
+    private Optional<Task> coverFromAnyHunter(NativePlayerBody body) {
+        var player = body.entity();
+        for (MobEntity mob : Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
+                        m -> m.isAlive() && m.getTarget() == player && !Threats.airborne(m), player, "cover")
+                .stream().sorted(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).toList()) {
+            Optional<Task> wall = cover(body, mob);
+            if (wall.isPresent()) return wall;
+        }
+        return Optional.empty();
     }
 
     private Optional<Task> cover(NativePlayerBody body, net.minecraft.entity.LivingEntity shooter) {
