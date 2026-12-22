@@ -50,14 +50,27 @@ public final class NativeFactionWalkFromWaterGameTests implements FabricGameTest
         run(context, Case.LAND);
     }
 
-    enum Case { STOOD, NEVER, LAND }
+    /**
+     * STOOD again, set down at the pool's east rim instead of its middle (F-22c152): deep water still there, the stand it
+     * stood on behind the rim, three over the water, which no swim climbs. In CI (main `ee2fcd13`'s run 50823864780 and
+     * #746's run 50959347798, 2 of 138 runs) the STOOD case asked its claim walk from there, at 40, -1, 0 from the pool's
+     * middle: nothing in the faction walk's turn looked at the player in the water, only whose task happened to run. Set
+     * down there with no task of its goal's still running from the stand, the first decision is in the water.
+     */
+    @GameTest(templateName = NativeSwimBackGameTests.SEA, skyAccess = true, batchId = "factionWaterYieldRim", tickLimit = 1400)
+    public void atTheRimInDeepWaterWithDryGroundBehindItAsksNoFactionWalk(TestContext context) {
+        run(context, Case.RIM);
+    }
+
+    enum Case { STOOD, NEVER, LAND, RIM }
 
     private static void run(TestContext context, Case which) {
-        boolean water = which != Case.LAND, held = which == Case.STOOD;
+        boolean water = which != Case.LAND, held = which == Case.STOOD || which == Case.RIM;
         int r = NativeSwimBackGameTests.R, home = NativeSwimBackGameTests.HOME;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1100);
         BlockPos[] at = new BlockPos[1];
         long[] staged = {-1};
+        boolean[] stopped = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Floater"))
@@ -97,7 +110,20 @@ public final class NativeFactionWalkFromWaterGameTests implements FabricGameTest
                         // Its goal stopped, so that no task of its own runs on into the water, as when a faction walk has
                         // carried it out to sea; then into the pool, and its goal started again on the same tick.
                         context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NONE) == 1, "Goal stopped");
-                        place(player, at[0], true);
+                        // RIM: no task of its goal's from the stand left running into the water (F-22c152). In CI's two failures
+                        // the step from the stand ended on the tick it was set in the water, and the walk was asked then; with
+                        // one still running, its turn was held by that task alone. Stopped and resumed, as its owner may: the
+                        // task aborted, what it remembers (the dry ground it stood on) kept, and resumed once it is in the water.
+                        if (which == Case.RIM) {
+                            if (!stopped[0]) context.assertTrue(f.runtime.nativeLifecycle(f.source, "stop", f.id) == 1, "Stopped on the stand");
+                            stopped[0] = true;
+                            // Its abort settles on a later tick: this step is tried again until no task runs.
+                            String state = f.runtime.nativeTaskForTest(f.id)[1];
+                            context.assertTrue(!state.equals("RUNNING") && !state.equals("PAUSING") && !state.equals("COMPLETING"),
+                                    "No task running: " + f.runtime.nativeSkillForTest(f.id) + " " + state);
+                        }
+                        place(player, which == Case.RIM ? at[0].add(r, 0, 0) : at[0], true);
+                        if (which == Case.RIM) context.assertTrue(f.runtime.nativeLifecycle(f.source, "resume", f.id) == 1, "Resumed in the water");
                         context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal started again");
                     }
                     // Its faction founded and its claim walk due on the same tick it is set where it is, as when a faction
