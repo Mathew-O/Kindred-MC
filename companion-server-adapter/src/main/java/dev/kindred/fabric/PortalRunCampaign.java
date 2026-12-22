@@ -1689,6 +1689,7 @@ final class PortalRunCampaign {
                 if (endLeg && relocate != null) {
                     legRelocate = true;
                     legRelocateWorld = body.entity().getServerWorld().getRegistryKey();
+                    legRelocateSince = tick;
                 }
             }
             if (relocate == null && stuckClock <= stuckTicks && pacing()) {
