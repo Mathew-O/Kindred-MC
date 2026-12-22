@@ -321,16 +321,27 @@ class SupportToolsTest(unittest.TestCase):
         support.fixture_reach(self.root, [one, two], replace=True)
         self.assertEqual(json.loads((self.root / support.FIXTURE_REACH).read_text())['reasons'], {'a.steady': 'why it reaches'},
                          'a reason kept for a test still in the table, dropped for one that is not')
-        # By default a run is merged in: nothing recorded is lowered or dropped, a new test is added, an exceeded one raised.
-        (self.root / support.FIXTURE_REACH).write_text(json.dumps({'reach': {'a.other': [9, 9, 9, 9], 'a.steady': [12, 0, 1, 0]},
-                                                                    'reasons': {'a.other': 'kept'}}))
-        merged = support.fixture_reach(self.root, [one])
+        # By default a run is merged in and nothing recorded changes by itself.
+        base = {'reach': {'a.other': [9, 9, 9, 9], 'a.steady': [12, 0, 1, 0]}, 'reasons': {'a.other': 'kept'}}
+        (self.root / support.FIXTURE_REACH).write_text(json.dumps(base))
+        refused = support.fixture_reach(self.root, [one])
+        self.assertEqual(json.loads((self.root / support.FIXTURE_REACH).read_text()), base, 'with problems the table is left as it is')
+        self.assertTrue(any('a.steady' in p and 'past its recorded' in p for p in refused['problems']), refused['problems'])
+        self.assertTrue(any('a.varies' in p and 'no entry' in p for p in refused['problems']), refused['problems'])
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(support.main(['--root', str(self.root), 'reach', str(one)]), 1, 'an exceeded entry fails the command')
+        # Named: the new test added with its reason, the exceeded entry raised with its reason; nothing else changes.
+        merged = support.fixture_reach(self.root, [one], reasons_for=['a.varies:kept past its plot on purpose'],
+                                       raise_for=['a.steady:its pen grew by four'])
         after = json.loads((self.root / support.FIXTURE_REACH).read_text())
+        self.assertEqual(merged['problems'], [])
         self.assertEqual(after['reach']['a.other'], [9, 9, 9, 9], 'an entry the run does not show is kept')
         self.assertEqual(after['reach']['a.steady'], [12, 0, 5, 0], 'raised where the run shows more, never lowered')
-        self.assertIn('a.varies', after['reach'])
-        self.assertEqual(after['reasons'], {'a.other': 'kept'})
+        self.assertEqual(after['reach']['a.varies'], [30, 0, 0, 11])
+        self.assertEqual(after['reasons'], {'a.other': 'kept', 'a.steady': 'its pen grew by four', 'a.varies': 'kept past its plot on purpose'})
         self.assertEqual((merged['added'], merged['raised']), (['a.varies'], ['a.steady']))
+        with self.assertRaises(ValueError):
+            support.fixture_reach(self.root, [one], raise_for=['a.steady'])
         with self.assertRaises(ValueError):
             support.fixture_reach(self.root, [self.put('empty.log', 'nothing here\n')])
 
