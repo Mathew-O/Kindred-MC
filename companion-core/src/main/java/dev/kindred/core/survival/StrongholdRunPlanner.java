@@ -304,8 +304,38 @@ public final class StrongholdRunPlanner {
      * better, and nothing the trip is due.
      */
     static boolean prepared(StrongholdRunSnapshot s, Provisions provisions) {
-        return s.portalKnown() && (s.pickaxes() >= 2 || provisions.spareGivenUp()) && (armed(s) || provisions.weaponGivenUp())
-                && !provisions.due(Objective.NETHER_TRIP);
+        return gate(s, provisions).open();
+    }
+
+    /**
+     * {@link #prepared}'s terms, each as read (F-25c6k3j1): the one computation behind both the gate and its log, so the
+     * line that says which term holds Prepare cannot disagree with the gate it describes.
+     */
+    public record Gate(boolean portal, boolean spare, int pickaxes, boolean spareGivenUp, boolean sword, int swordTier, boolean weaponGivenUp,
+                       boolean tripDue) {
+        /** Ready to go through: every term met. */
+        public boolean open() {
+            return portal && spare && sword && !tripDue;
+        }
+
+        /** "gate: portal t, spare f (pickaxes 1, given up f), sword t (tier 2, given up f), trip due f"; the sword's tier is its weapon's (F-25c6j6). */
+        public String text() {
+            return "gate: portal " + tf(portal) + ", spare " + tf(spare) + " (pickaxes " + pickaxes + ", given up " + tf(spareGivenUp)
+                    + "), sword " + tf(sword) + " (tier " + swordTier + ", given up " + tf(weaponGivenUp) + "), trip due " + tf(tripDue);
+        }
+
+        private static String tf(boolean b) {
+            return b ? "t" : "f";
+        }
+    }
+
+    /** {@link #prepared}'s terms for {@code s} and {@code provisions} (F-25c6k3j1). */
+    public static Gate gate(StrongholdRunSnapshot s, Provisions provisions) {
+        Objects.requireNonNull(s);
+        Objects.requireNonNull(provisions);
+        return new Gate(s.portalKnown(), s.pickaxes() >= 2 || provisions.spareGivenUp(), s.pickaxes(), provisions.spareGivenUp(),
+                // F-25c6j6: a sword or an axe of stone or better, or its weapon given up for this trip.
+                armed(s) || provisions.weaponGivenUp(), s.weaponTier(), provisions.weaponGivenUp(), provisions.due(Objective.NETHER_TRIP));
     }
 
     /** What the task at its gate still lacks, each chunk a step, after those already taken as the chance came. */

@@ -167,6 +167,19 @@ final class EvalBootstrap implements RunObserver {
                     }
                     if (runtime.factionsHub(server.getCommandSource(), false) != 1) note += (note.isEmpty() ? "" : "; ") + "the hub was not set";
                 }
+                // The daily activity cap the scenario sets (E-40c12a), through the operator's own command path (the store's
+                // ordered writer), before any goal is set; the cap is read from the store at each dispatch. Not given, no cap
+                // is touched and the players keep the product's default.
+                if (scenario.capSet()) {
+                    for (var status : here) {
+                        if (scenario.everyone().stream().noneMatch(n -> n.equalsIgnoreCase(status.name()))) continue;
+                        KindredMod.LOGGER.info("Evaluation run: daily activity cap {} h for {} (the eval's operator policy)", scenario.capHours(), status.name());
+                        if (runtime.nativeSetCap(server.getCommandSource(), status.id(), scenario.capHours()) != 1) {
+                            KindredMod.LOGGER.warn("Evaluation run: daily activity cap refused for {}", status.name());
+                            note += (note.isEmpty() ? "" : "; ") + "activity cap refused for " + status.name();
+                        }
+                    }
+                }
                 if (scenario.goal() != EvalScenario.Goal.NONE) {
                     var goal = switch (scenario.goal()) {
                         case NETHER -> dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL;
@@ -201,6 +214,7 @@ final class EvalBootstrap implements RunObserver {
                     chunks(server);
                 }
                 if (run % ATTENTION_REPORT == 0) attention(runtime, run);
+                if (run == Math.min(CAPS_READ_AT, scenario.ticks() / 2)) readCaps(server, runtime);
                 if (run >= scenario.ticks()) {
                     if (scenario.mode() == EvalScenario.Mode.FACTIONS) audit(server, runtime);
                     else end(server, true);
@@ -208,6 +222,29 @@ final class EvalBootstrap implements RunObserver {
             }
             default -> { }
         }
+    }
+
+    /**
+     * When the players' caps are read back from the store: a game minute in, the scenario's cap long since saved, or
+     * halfway through a shorter run so that the read is back before its file is written.
+     */
+    private static final long CAPS_READ_AT = 1200;
+
+    /**
+     * Each player's daily activity cap as the store now holds it, logged and put in the record (E-40c12a): what the run
+     * actually played under. Read off the server thread; the record is written back on it.
+     */
+    private void readCaps(MinecraftServer server, PlayerRuntime runtime) {
+        var names = new HashMap<java.util.UUID, String>();
+        for (var status : runtime.nativeStatuses(Actor.console())) {
+            if (scenario.everyone().stream().anyMatch(n -> n.equalsIgnoreCase(status.name()))) names.put(status.id(), status.name());
+        }
+        runtime.nativeCaps(names.keySet()).thenAccept(caps -> server.execute(() -> {
+            var byName = new java.util.TreeMap<String, Long>();
+            caps.forEach((id, millis) -> byName.put(names.get(id), millis));
+            KindredMod.LOGGER.info("Evaluation run: daily activity caps in the store, ms: {}", byName);
+            record.capsStored(byName);
+        }));
     }
 
     /** How often the shared thinking budget's use is put in the console: every ten game minutes. */
