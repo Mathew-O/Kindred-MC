@@ -1655,11 +1655,14 @@ final class StrongholdLeg {
     /**
      * The brick a blaze search's walk along the fortress, or way made onto it, last picked, its label and how many cells over
      * it were asked seen open (F-25c6n2a). Test-only, as {@code PlayerRuntime.nativeTaskForTest}: no decision reads it and
-     * it is never logged; a fixture judges the pick by what is over the brick.
+     * it is never logged; a fixture judges the pick by what is over the brick, from where its eyes were as it picked it
+     * ({@code eyes}, F-25c6n2b).
      */
-    record BrickPick(BlockPos brick, String label, int cells) {}
+    record BrickPick(BlockPos brick, String label, int cells, net.minecraft.util.math.Vec3d eyes) {}
 
     private BrickPick brickPickForTest;
+    /** The picks its walk along the fortress and its way up onto it keep to, as they were made (F-25c6n8). Test-only too. */
+    private BrickPick alongPick, upPick;
 
     /** The last {@link BrickPick}, or null (fixtures only, F-25c6n2a). */
     BrickPick brickPickForTest() { return brickPickForTest; }
@@ -1748,6 +1751,7 @@ final class StrongholdLeg {
                     BlockPos under = alongTo;
                     if (sidesRefused.keySet().stream().noneMatch(side -> side.isWithinDistance(under, SIDE))) {
                         upTo = alongTo;
+                        upPick = new BrickPick(upTo, "Make a way onto the fortress", 1, alongPick.eyes()); // Its cell seen open then.
                         KindredMod.LOGGER.info("{} makes its way up onto the fortress, to the brick at {} from {} (F-25c6n8)", player.getName().getString(),
                                 upTo.toShortString(), feet.toShortString());
                     }
@@ -1778,12 +1782,13 @@ final class StrongholdLeg {
                             && !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b)), 1, refused).ifPresent(b -> {
                                 alongTo = b.toImmutable();
                                 alongSince = tick;
+                                alongPick = new BrickPick(alongTo, "Walk along the fortress for blazes", 1, player.getEyePos());
                                 KindredMod.LOGGER.info("{} walks along the fortress to the brick at {}, {} off (F-25c6n8)", player.getName().getString(),
                                         alongTo.toShortString(), Math.round(Math.sqrt(alongTo.getSquaredDistance(feet))));
                             });
         }
         if (alongTo != null) {
-            brickPickForTest = new BrickPick(alongTo, "Walk along the fortress for blazes", 1);
+            brickPickForTest = alongPick;
             return Optional.of(alongWalk());
         }
         // By the fortress with no brick walk left from here (it stands below, across lava): a way made onto it.
@@ -1795,7 +1800,7 @@ final class StrongholdLeg {
             Optional<PortalRunCampaign.Task> made = campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 2 * 2, false,
                     "Make a way onto the fortress");
             if (made.isPresent()) {
-                brickPickForTest = new BrickPick(onto.get().toImmutable(), "Make a way onto the fortress", 2);
+                brickPickForTest = new BrickPick(onto.get().toImmutable(), "Make a way onto the fortress", 2, player.getEyePos());
                 return made;
             }
         }
@@ -1831,6 +1836,7 @@ final class StrongholdLeg {
                             && !refusedUntil.containsKey(b) && keep.test(b) && !campaign.blocked(b.up())
                             && sidesRefused.keySet().stream().noneMatch(side -> side.isWithinDistance(b, SIDE))), 2, refused).ifPresent(b -> {
                                 upTo = b.toImmutable();
+                                upPick = new BrickPick(upTo, "Make a way onto the fortress", 2, player.getEyePos());
                                 KindredMod.LOGGER.info("{} makes its way up onto the fortress, to the brick at {} from {} (F-25c6n8)", player.getName().getString(),
                                         upTo.toShortString(), feet.toShortString());
                             });
@@ -1839,7 +1845,7 @@ final class StrongholdLeg {
             BlockPos stand = upTo.up();
             var made = campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 1, false, "Make a way onto the fortress");
             if (made.isPresent()) {
-                brickPickForTest = new BrickPick(upTo, "Make a way onto the fortress", 2);
+                brickPickForTest = upPick;
                 return made;
             }
         }

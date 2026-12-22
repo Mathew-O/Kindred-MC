@@ -30,6 +30,8 @@ import net.minecraft.world.World;
  * Criteria, fixed before any counted run: within {@value #REACH} ticks of being set on the stand it stands within
  * {@value #NEAR} of the spawner, and of the {@value #HOLD} ticks after it first does, it is within {@value #NEAR} of the
  * spawner for at least {@value #HELD}. In Under, only at the deck's height or over it: the ground beside the spawner is not by it.
+ * And no brick picked whose top it cannot have seen, by {@link NativeBlazeSeekSeenGameTests#judge} (added after the counted
+ * runs, at the lead's word).
  * A run whose plan never reaches "Blaze rods", or that dies, fails as not tested.
  */
 public final class NativeFortressLeashGameTests implements FabricGameTest {
@@ -57,7 +59,9 @@ public final class NativeFortressLeashGameTests implements FabricGameTest {
         int[] ticks = {0}, arrived = {-1}, by = {0}, turnedBack = {0};
         double[] farthest = {0};
         boolean[] rods = {false}, died = {false}, said = {false};
-        String[] last = {""};
+        String[] last = {""}, breach = {null};
+        int[] picks = {0};
+        StrongholdLeg.BrickPick[] judged = {null};
         StringBuilder steps = new StringBuilder();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -99,6 +103,14 @@ public final class NativeFortressLeashGameTests implements FabricGameTest {
                         if (!pl.isAlive()) died[0] = true;
                         String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                         if (progress.contains("Blaze rods")) rods[0] = true;
+                        // Each brick picked judged as it is given out, by the fixture's own sight line from the eyes at the pick.
+                        var pick = f.runtime.campaignForTest(f.id).stronghold().brickPickForTest();
+                        if (pick != null && pick != judged[0] && progress.contains(pick.label())) {
+                            judged[0] = pick;
+                            picks[0]++;
+                            String why = NativeBlazeSeekSeenGameTests.judge(pl.getServerWorld(), pick);
+                            if (why != null && breach[0] == null) breach[0] = pick.label() + ", " + ticks[0] + " ticks in: " + why;
+                        }
                         if (!progress.equals(last[0])) {
                             last[0] = progress;
                             if (progress.contains(" to the fortress") && farthest[0] > 24) turnedBack[0]++;
@@ -118,9 +130,11 @@ public final class NativeFortressLeashGameTests implements FabricGameTest {
                     if (!said[0]) {
                         said[0] = true;
                         KindredMod.LOGGER.info("Fortress leash ({}): {}", name, told);
+                        KindredMod.LOGGER.info("Fortress leash ({}) picks: {} judged, {}", name, picks[0], breach[0] == null ? "each seen" : "a breach: " + breach[0]);
                         KindredMod.LOGGER.info("Fortress leash ({}) steps: {}", name, steps);
                     }
                     context.assertTrue(rods[0] && !died[0], GameTestMessages.cap(name + " not tested: Blaze rods " + rods[0] + ", died " + died[0] + "; " + steps));
+                    context.assertTrue(breach[0] == null, GameTestMessages.cap(name + " asked for a brick's top it cannot have seen: " + breach[0]));
                     context.assertTrue(arrived[0] >= 0 && arrived[0] <= REACH && by[0] >= HELD, GameTestMessages.cap(name + " " + told + ": " + steps));
                     f.runtime.stop();
                 })
