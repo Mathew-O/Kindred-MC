@@ -816,6 +816,8 @@ class StageBatchTest(unittest.TestCase):
                 players = {'Sol': {'stages': stages, 'deaths': [], 'deathsNotListed': 0, 'stuck': [], 'tokens': 0}}
                 result = {'scenario': 'goal=dragon; ticks=72000', 'kind': 'earned', 'build': 'x', 'seed': 101, 'ticks': 72000,
                           'ticksRun': 72000, 'complete': True, 'policy': {}, 'players': players}
+                result['items'] = {'violationCount': 1 if name == '101-r1' else 2, 'violations': [
+                    'tick 61: Sol started with {minecraft:dirt=9}', 'tick 90: Sol gained 1 minecraft:diamond from nothing'][:1 if name == '101-r1' else 2]}
                 (build / name / 'eval-result.json').write_text(json.dumps(result), encoding='utf-8')
             batch = {'label': run.STAGE_LABEL, 'stopOn': None, 'restartLoses': run.RESTART_LOSES, 'worlds': {
                 '101': {'line': '[1] [x]: Sol stands in the fortress', 'sha256': 'a', 'runs': ['101-r1', '101-r2']}}}
@@ -825,7 +827,7 @@ class StageBatchTest(unittest.TestCase):
             self.assertEqual(['stage batch, non-qualifying'], s['kinds'])
             self.assertIn('STAGE BATCH, NON-QUALIFYING', text)
             self.assertNotIn(', EARNED', text)
-            self.assertIn('| 101 | Sol stands in the fortress | 2 of 2 | 0, 0 | 1 of 2 | nether_entered, blaze_rods |', text)
+            self.assertIn('| 101 | Sol stands in the fortress | 2 of 2 | 0, 0 | 1 of 2 | nether_entered, blaze_rods | 1 + 0, 1 + 1 |', text)
             self.assertIn("each player's goal", text)
             path = build / 'summary.json'
             path.write_text(json.dumps(s), encoding='utf-8')

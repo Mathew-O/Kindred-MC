@@ -435,6 +435,7 @@ def score(build_dir, use_metrics=True):
         factions = result.get("factions")
         per_seed[folder.name] = {"complete": result["complete"], "ticksRun": result["ticksRun"], "hours": round(hours, 2), "chatter": chatter,
                                  "factions": factions, "server": result.get("server"),
+                                 **({"itemViolations": carried_in(result.get("items"))} if stage_batch else {}),
                                  "teamFurthest": STAGES[best] if best >= 0 else "none", "teamFurthestIndex": best,
                                  "teamDeathsPerHour": round(sum(p["deaths"] for p in players.values()) / hours, 2), "players": players}
         # E-70a: a night slept through passes in moments, so a run's ticks cover more of the world's days. The same counts
@@ -506,6 +507,15 @@ def score(build_dir, use_metrics=True):
             "stuckKinds": stuck_kinds, "deathKinds": death_kinds, "perSeed": per_seed}
 
 
+def carried_in(items):
+    """(started with, other) violations of a run's item ledger: what a player already held when it was started from a kept
+    world, which the ledger counts since an earned run starts empty, and every other. None without a ledger."""
+    if not items or "violationCount" not in items:
+        return None
+    started = sum(" started with " in v for v in items.get("violations", []))
+    return started, items["violationCount"] - started
+
+
 def stage_lines(summary):
     """A stage batch's own words in the summary (E-40s): what it is, what its restart lost, and a table by world. Runs from
     one world are not independent, so they are counted within it and never pooled into one rate."""
@@ -514,16 +524,19 @@ def stage_lines(summary):
     if batch.get("stopOn"):
         lines.append("Each run was stopped on the first console line matching `%s`, or ran to its end." % batch["stopOn"])
     if batch.get("worlds"):
-        lines += ["Each run started from a kept world. Not carried over: %s." % batch["restartLoses"],
-                  "The tables over all runs below pool runs from the same world: read them by world, here.", "",
-                  "| World (seed) | Its stage line | Runs | Deaths, each run | Runs with blaze rods | Furthest stage, each run |", "| --- | --- | --- | --- | --- | --- |"]
+        lines += ["Each run started from a kept world. What that restart cost: %s." % batch["restartLoses"],
+                  "The tables over all runs below pool runs from the same world: read them by world, here.",
+                  "The item ledger counts one violation for each player that starts with items, as every player here does; those are said apart from any other.", "",
+                  "| World (seed) | Its stage line | Runs | Deaths, each run | Runs with blaze rods | Furthest stage, each run | Item violations, each run (carried in + other) |", "| --- | --- | --- | --- | --- | --- | --- |"]
         for seed, world in batch["worlds"].items():
             ran = [summary["perSeed"][r] for r in world["runs"] if r in summary["perSeed"]]
             deaths = [sum(p["deaths"] for p in s["players"].values()) for s in ran]
             furthest = [s["teamFurthestIndex"] for s in ran]
-            lines.append("| %s | %s | %d of %d | %s | %d of %d | %s |" % (
+            found = [s.get("itemViolations") for s in ran]
+            lines.append("| %s | %s | %d of %d | %s | %d of %d | %s | %s |" % (
                 seed, world["line"].split("]: ", 1)[-1].replace("|", "/"), len(ran), len(world["runs"]), ", ".join(map(str, deaths)) or "-",
-                sum(f >= STAGES.index("blaze_rods") for f in furthest), len(ran), ", ".join(STAGES[f] if f >= 0 else "none" for f in furthest) or "-"))
+                sum(f >= STAGES.index("blaze_rods") for f in furthest), len(ran), ", ".join(STAGES[f] if f >= 0 else "none" for f in furthest) or "-",
+                ", ".join("%d + %d" % tuple(v) if v else "not recorded" for v in found) or "-"))
         lines.append("")
     return lines
 
