@@ -464,7 +464,10 @@ final class NativeFightAction extends NativeRecordedAction {
         // recovers, down for each swing, as a player fights; no jump for a critical, which needs it down. In the kept
         // replay kindred-43985-707, three zombies on Kindred in a dead end, its shield never once came up (F-25c4db).
         boolean shielding = player.getOffHandStack().isOf(Items.SHIELD) && !player.getItemCooldownManager().isCoolingDown(Items.SHIELD)
-                && !(target instanceof CreeperEntity) && target instanceof net.minecraft.entity.mob.HostileEntity;
+                && !(target instanceof CreeperEntity) && (target instanceof net.minecraft.entity.mob.HostileEntity
+                        // A magma cube or slime strikes in reach too, but is no HostileEntity: its blows met the shield
+                        // never raised (F-25c6w; e40c11's Nether deaths each held a shield).
+                        || target instanceof net.minecraft.entity.mob.SlimeEntity);
         boolean jumping = jumps(player, target) && !target.isBlocking() && !shielding;
         boolean airborne = !player.isOnGround();
         boolean jump = jumping && !airborne && player.getAttackCooldownProgress(0.5f) >= JUMP_AT;

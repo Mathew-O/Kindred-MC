@@ -44,7 +44,7 @@ import java.util.Locale;
  * <li>Full: the medium cube killed;</li>
  * <li>Split: no fight begun on a cube more than {@link #CHASE} blocks off (one is not chased).</li>
  * </ul>
- * Reported, not asserted: the fights begun (with the nearest cube's distance), the cubes killed, the least health, the
+ * Reported, not asserted: the fights begun (with the nearest cube's distance then and the tick before), the cubes killed, the least health, the
  * player's top speed over the ground while backing off, and the cubes' (the keep-away against a cube's hop).
  */
 public final class NativeMagmaCubeGameTests implements FabricGameTest {
@@ -104,6 +104,8 @@ public final class NativeMagmaCubeGameTests implements FabricGameTest {
         java.util.Map<java.util.UUID, Vec3d> cubeLast = new java.util.HashMap<>();
         java.util.Set<java.util.UUID> seen = new java.util.HashSet<>();
         int[] killed = {0};
+        double[] nearestBefore = {-1};
+        StringBuilder fightsAt = new StringBuilder();
         String[] last = {""};
         StringBuilder steps = new StringBuilder();
         context.createTimedTaskRunner()
@@ -160,10 +162,13 @@ public final class NativeMagmaCubeGameTests implements FabricGameTest {
                         last[0] = progress;
                         if (progress.contains("Fight magma_cube")) {
                             fights[0]++;
+                            // Reported, not asserted: the nearest cube now and the tick before (a one-hit kill removes it).
+                            fightsAt.append(String.format(Locale.ROOT, " @%d %.1f (%.1f before);", now, nearest, nearestBefore[0]));
                             if (nearest > CHASE) chases[0]++;
                         }
                         steps.append(String.format(Locale.ROOT, " @%d %s (%.1f hp, nearest cube %.1f);", now, progress, player.getHealth(), nearest));
                     }
+                    nearestBefore[0] = nearest;
                     if (progress.contains("Back off") && lastPos[0] != null && player.isOnGround())
                         topBack[0] = Math.max(topBack[0], Math.hypot(player.getX() - lastPos[0].x, player.getZ() - lastPos[0].z) * 20);
                     lastPos[0] = player.getPos();
@@ -176,9 +181,9 @@ public final class NativeMagmaCubeGameTests implements FabricGameTest {
                     context.assertTrue(now >= WATCH || died[0], "Watched " + WATCH + " ticks: " + now);
                 })
                 .createAndAdd(() -> {
-                    String report = String.format(Locale.ROOT, "died %s, %d ticks in lava (first at %d), fights begun %d (%d on a cube more than %.1f off), "
+                    String report = String.format(Locale.ROOT, "died %s, %d ticks in lava (first at %d), fights begun %d (%d on a cube more than %.1f off; nearest at each:%s), "
                                     + "cubes killed %d, least health %.1f, top speed backing off %.2f b/s, a cube's top %.2f b/s; its steps:%s",
-                            died[0], inLava[0], firstLava[0], fights[0], chases[0], CHASE, killed[0], least[0], topBack[0], topCube[0], steps);
+                            died[0], inLava[0], firstLava[0], fights[0], chases[0], CHASE, fightsAt, killed[0], least[0], topBack[0], topCube[0], steps);
                     if (!logged[0]) {
                         logged[0] = true;
                         KindredMod.LOGGER.info("Magma cube ({}): {}", name, report);
