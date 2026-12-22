@@ -3038,7 +3038,17 @@ final class PlayerRuntime {
     static final int ALIGHT_MARGIN = 2;
 
     static boolean alightOnly(ServerPlayerEntity player) {
-        return player.isOnFire() && !player.isInLava() && !isHazardousSituation(player, false);
+        return player.isOnFire() && !player.isInLava() && !isHazardousSituation(player, false) && !inFire(player);
+    }
+
+    /**
+     * Whether its body is in a fire's cell, its feet's own or one its side reaches into, as vanilla asks before it burns one
+     * (F-25c6n5d). In the edge of a fire beside it, e40c12r's 303 Sol was taken for alight and nothing more, and stood there until
+     * it died, twice.
+     */
+    private static boolean inFire(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        return BlockPos.stream(player.getBoundingBox().contract(1.0E-5)).anyMatch(cell -> world.getBlockState(cell).isIn(BlockTags.FIRE));
     }
 
     /** As {@link #isHazardousSituation(ServerPlayerEntity)}, counting being alight only when {@code burning} says so. */
@@ -4130,6 +4140,12 @@ final class PlayerRuntime {
         // it kept the meal that would outlast the fire from ever being eaten. RUNNER 2's run 2 on b05fe5d1, out of the lava
         // on ten health after a fall, made 23 such steps in a second and burned to death holding 16 bread (F-25c6n5).
         boolean alightAlone = alightOnly(player);
+        if (!alightAlone && player.isOnFire() && !player.isInLava() && !world.getBlockState(feetPos).isIn(BlockTags.FIRE) && inFire(player)
+                && server.getTicks() - entry.fireEdgeToldAt >= 20) {
+            entry.fireEdgeToldAt = server.getTicks();
+            KindredMod.LOGGER.info("{} in the edge of a fire beside {}, {} fire ticks: steps out of it, not a burn to outlast (F-25c6n5d)",
+                    entry.data.displayName(), feetPos.toShortString(), player.getFireTicks());
+        }
         if (!alightAlone) entry.alightSpellLine = 0;
         // Its health will not outlast the fire left (one a second, two to spare): a meal, whose saturation heals faster
         // than the fire burns, if it holds one it can eat in its hotbar; with none, it goes on with what it was doing.
@@ -21002,6 +21018,8 @@ final class PlayerRuntime {
         private long waterEscapeRetryTick;
         /** When it last logged being in lava with no dry ground in sight to make for (F-25c6a), at most once a minute. */
         private long lavaEscapeLoggedTick = -1200;
+        /** When F-25c6n5d's line was last said, in server ticks: at most once a second. */
+        private long fireEdgeToldAt = Long.MIN_VALUE / 2;
         /** F-25c6n5's "alight out of the lava" line in this spell of being alight: 0 none, 1 with health to outlast it, 2 short. */
         private int alightSpellLine;
         /** When F-25c6l4's "lava escape: … refused" or "off the lava beside it" line was last logged, at most every 10 s. */
