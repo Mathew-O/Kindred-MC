@@ -245,6 +245,19 @@ final class PortalRunCampaign {
     /** Cells the player has stood in, oldest first, this life: the way back out it knows is walkable. */
     private final java.util.ArrayDeque<BlockPos> trail = new java.util.ArrayDeque<>();
     private static final int TRAIL_LENGTH = 4096;
+
+    /** The dimension it is in as {@link #trail} grows, and how many of its last cells were stood in since it came there (F-25c6k4). */
+    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> trailDimension;
+    private int trailHere;
+
+    /** The cells it has stood in this life since it last came into this dimension (F-25c6k4): its own memory, no block read. */
+    List<Cell> stoodHere() {
+        int skip = Math.max(0, trail.size() - trailHere);
+        return trail.stream().skip(skip).map(PortalRunCampaign::cell).toList();
+    }
+
+    /** The cells it has stood in this life, oldest first (fixtures only). */
+    List<BlockPos> stoodForTest() { return List.copyOf(trail); }
     /** A run from a creeper found no way out: until then, wall it off or fight it instead. */
     private long runFailedUntil;
     private long backOffFailedUntil;
@@ -912,6 +925,8 @@ final class PortalRunCampaign {
                     new dev.kindred.core.route.Cell(at.getX(), at.getY(), at.getZ()));
             return;
         }
+        // Back to the dry ground its dig down to the portal is to begin from, set out from here (F-25c6k4).
+        if (task != null && StrongholdLeg.TO_DRY_START.equals(task.label())) stronghold.dryStartSetOut(player.getBlockPos());
         if (task == null || !BACK_TO_DRY_LABEL.equals(task.label())) return;
         BlockPos feet = player.getBlockPos();
         String dim = player.getServerWorld().getRegistryKey().getValue().toString();
@@ -947,6 +962,7 @@ final class PortalRunCampaign {
         if (task != null && !completed && BACK_TO_DRY_LABEL.equals(task.label())) dryMemory.swimFailed();
         // A swim for the shore it saw that did not get there: that stand given up until it stands dry again (F-25c4ec).
         if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
+        if (task != null && !completed && StrongholdLeg.TO_DRY_START.equals(task.label())) stronghold.dryStartMissed(); // F-25c6k4
         roomDropEnded(task, completed);
         if (task != null && completed) {
             completedForTest.add(task.label());
@@ -1237,7 +1253,9 @@ final class PortalRunCampaign {
                 : "native_place".equals(task.skill()) && pos != null ? staleRetry.refused(pos.asLong(), why, tick) : StaleRetry.Verdict.OTHER;
         boolean staleRetried = stale == StaleRetry.Verdict.RETRY;
         if (stale != StaleRetry.Verdict.OTHER) {
-            KindredMod.LOGGER.info("F-25c4eg: {} at {} refused with nothing placed, its inventory changed meanwhile; {}", task.label(),
+            // Named by its player, so a read of a gate's deaths can tie it to the body that died (F-25c4ei).
+            KindredMod.LOGGER.info("F-25c4eg: {} {} at {} refused with nothing placed, its inventory changed meanwhile; {}",
+                    logHoldBody == null ? "-" : logHoldBody.entity().getName().getString(), task.label(),
                     pos == null ? "-" : pos.toShortString(), staleRetried ? "tried again, not set aside" : "refused so again, set aside");
         }
         // A walk to pick a drop up refused is not set aside at once: its next look first tries the leaves in the way, as a
@@ -2147,6 +2165,14 @@ final class PortalRunCampaign {
     void backOffGainlessForTest() {
         backOffEndedAt = lastTick;
         backOffGainlessUntil = lastTick + GAINLESS_HOLD;
+    }
+
+    /**
+     * A back-off that just failed, as a blocked walk marks one in {@link #taskFinished} (fixtures only, F-25c4ee): no way off
+     * is tried again for 100 ticks from its last turn.
+     */
+    void backOffFailedForTest() {
+        backOffFailedUntil = lastTick + 100;
     }
 
     /** The watchdog's move elsewhere chosen now as if its feet were at {@code feet}, attempt 1 (fixtures only, F-25c4do1a). */
@@ -3255,6 +3281,9 @@ final class PortalRunCampaign {
         if (trail.isEmpty() || !trail.peekLast().equals(lastFeet)) {
             if (trail.size() >= TRAIL_LENGTH) trail.removeFirst();
             trail.addLast(lastFeet);
+            var here = body.entity().getServerWorld().getRegistryKey();
+            trailHere = here == trailDimension ? Math.min(trailHere + 1, trail.size()) : 1;
+            trailDimension = here;
         }
         if (exploredFrom != null) {
             exploreStalls = exploredFrom.getSquaredDistance(lastFeet) < 4 * 4 ? exploreStalls + 1 : 0;
@@ -3393,7 +3422,13 @@ final class PortalRunCampaign {
         // Only while a mob on foot after it is still close: a passage sealed behind it (F-25c4dc) and a hole-up once it is
         // gone are as before.
         boolean gainless = lastTick < backOffGainlessUntil && huntedOnFootWithin(player, 8);
-        Optional<Task> hole = fighting || gainless ? Optional.empty() : holeUp(body, snapshot);
+        // Unarmed with nothing on it yet, its passage is still a way out, each step once a hold (F-25c4ee (a)).
+        boolean unarmedHeld = gainless && !fighting && UnarmedHold.applies(true, armed(player), onFootInReach(player) != null);
+        Optional<Task> hole = fighting || gainless && !unarmedHeld ? Optional.empty() : holeUp(body, snapshot);
+        if (unarmedHeld) {
+            unarmedEntered(player, "hole-up");
+            hole = hole.filter(step -> unarmedWay(player, step, "hole-up"));
+        }
         if (hole.isPresent()) {
             retreatHeldUntil = Math.max(retreatHeldUntil, lastTick + RETREAT_HOLD);
             progress = stageLabel(stage) + ": outmatched - " + hole.get().label();
@@ -9982,6 +10017,23 @@ final class PortalRunCampaign {
         // One close behind it counts as well as one in reach: it strikes again at the end of each walk (the staged second
         // zombie's player backed off four times so, two of them already gainless, and was killed backing off).
         boolean gainless = heldToFight(player);
+        // Held so with no weapon and no mob on foot in reach yet (F-25c4ee (a)): in e40c12 #8 the player fought a spider
+        // 5.5 off with gravel at 1.0 health once its back-off had failed, and was shot by the skeleton. The ways it has
+        // without the hold come first (cover from a shooter, a back-off, cover from the nearest hunter, a pinched hold),
+        // each at most once a hold; with every way spent it fights, as the hold means. Armed, or with one in reach, as before.
+        boolean unarmedHeld = gainless && UnarmedHold.applies(true, armed(player), close != null);
+        if (unarmedHeld) {
+            unarmedEntered(player, "defend");
+            Optional<Task> away = shooter == null ? Optional.empty() : cover(body, shooter).filter(step -> unarmedWay(player, step, "cover from the shooter"));
+            if (away.isEmpty()) away = backOff(player).filter(step -> unarmedWay(player, step, "back-off"));
+            if (away.isEmpty()) away = coverFromAnyHunter(body).filter(step -> unarmedWay(player, step, "cover from any hunter"));
+            if (away.isEmpty()) away = holdPinched(player).filter(step -> unarmedWay(player, step, "pinched hold"));
+            if (away.isPresent()) return away;
+            if (unarmedHold.first(lastTick, backOffGainlessUntil, SPENT)) {
+                KindredMod.LOGGER.info("F-25c4ee: {} unarmed and held at {} health: every way spent, it fights",
+                        player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+            }
+        }
         if (!gainless && (player.getHealth() < 6 || player.getHealth() < 14 && hunters(player) >= 3)) {
             Optional<Task> away = backOff(player).or(() -> close == null ? coverFromHunters(body) : Optional.empty());
             if (away.isEmpty() && close == null) away = holdPinched(player);
@@ -9989,7 +10041,7 @@ final class PortalRunCampaign {
         }
         // No weapon in hand (just respawned, say): a fist fight with a zombie or a skeleton is lost, so keep away, as
         // a player with nothing does. Something that has closed right in is still struck below.
-        if (!armed(player)) {
+        if (!armed(player) && !unarmedHeld) {
             boolean closeIn = close != null || threats(player).stream().anyMatch(mob -> player.squaredDistanceTo(mob) < 2.5 * 2.5);
             // Walking away from a skeleton stays in its line of fire; a block between them does not.
             Optional<Task> away = closeIn || shooter == null ? Optional.empty() : cover(body, shooter);
@@ -10086,6 +10138,34 @@ final class PortalRunCampaign {
      */
     private boolean heldToFight(ServerPlayerEntity player) {
         return heldToFight(player, false);
+    }
+
+    /** Each way out given an unarmed player held to fight, at most once a hold (F-25c4ee (a)). */
+    private final UnarmedHold unarmedHold = new UnarmedHold();
+    /** Not a step's label: the hold's ways all spent, told once a hold. */
+    private static final String SPENT = "\0spent";
+
+    /** Whether {@code step} is new to this hold; if so it is given, and told. */
+    private boolean unarmedWay(ServerPlayerEntity player, Task step, String way) {
+        if (!unarmedHold.first(lastTick, backOffGainlessUntil, step.label())) return false;
+        KindredMod.LOGGER.info("F-25c4ee: {} unarmed and held at {} health, nothing in reach: {} first ({})",
+                player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), step.label(), way);
+        return true;
+    }
+
+    /** When each unarmed-held branch last said it was entered, by its name. */
+    private final Map<String, Long> unarmedEnteredTold = new HashMap<>();
+
+    /**
+     * Log only: an unarmed-held branch entered, whether or not it gives a step, at most once a second each while it lasts, so
+     * a gate can read from the seconds before a death that none of (a)'s lines acted (a way given is said by unarmedWay).
+     */
+    private void unarmedEntered(ServerPlayerEntity player, String branch) {
+        Long told = unarmedEnteredTold.get(branch);
+        if (told != null && lastTick - told < 20) return;
+        unarmedEnteredTold.put(branch, lastTick);
+        KindredMod.LOGGER.info("F-25c4ee: {} enters the unarmed hold's {} at {} health, held {} ticks more",
+                player.getName().getString(), branch, String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), backOffGainlessUntil - lastTick);
     }
 
     private boolean heldToFight(ServerPlayerEntity player, boolean breakOff) {
@@ -10914,6 +10994,21 @@ final class PortalRunCampaign {
         return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
                         mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "cover")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).flatMap(mob -> cover(body, mob));
+    }
+
+    /**
+     * Cover from the nearest mob after it whose line to it a block can still close, nearest first (F-25c4ee (a)): the
+     * nearest may already be behind a wall, its line closed, as the skeleton in e40c12 #8 was, and the spider coming on.
+     */
+    private Optional<Task> coverFromAnyHunter(NativePlayerBody body) {
+        var player = body.entity();
+        for (MobEntity mob : Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
+                        m -> m.isAlive() && m.getTarget() == player && !Threats.airborne(m), player, "cover")
+                .stream().sorted(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).toList()) {
+            Optional<Task> wall = cover(body, mob);
+            if (wall.isPresent()) return wall;
+        }
+        return Optional.empty();
     }
 
     private Optional<Task> cover(NativePlayerBody body, net.minecraft.entity.LivingEntity shooter) {

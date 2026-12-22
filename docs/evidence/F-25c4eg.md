@@ -92,3 +92,7 @@ On #757's gate 50973836406 one skeleton death (run 3, `Rca3c3d_1`, scene `f29e-o
 Gate 51033148764 on `b954d40e` (main `db0152fc` merged in): **passes**, 0 confirmed. 4 flagged, all cleared by the three-part rule: e40a15-dbf4e5c-8675309-kindred-69308 (branch failed 0 of 3), and three where main passed 0 or 1 of 3. Death bar, actual deaths per run (`tools/corpus/death_count.py`): zombie 30/37/37, skeleton 19/13/19, drowned 10/10/10, lava 7/7/6 (mean 6.7), creeper 4/2/3, spider 4/0/3, fall 3/0/1, warden 1/1/1, witch 1/1/1, other 0/0/0. Only fall in run 1 (3, cap 2) is over its cap, and it clears: no F-25c4eg line from any body in the 10 s before any of its three falls (the line does not name the player, so this was read by time, any body).
 
 After the gate, main `5395c9f0` was merged in (`e20d30b1`): the Java patch-id is unchanged (bc1aa475), and `NativeStaleRetryGameTests` and the three guard classes pass once on the merged head.
+
+## F-25c4ei: the line names its player (2026-12-22, #822)
+
+Log only. The "F-25c4eg: … refused with nothing placed" line starts with the player's name, so a gate's deaths can be read by player. On the branch merged with main `1cd7b50b`, `NativeStaleRetryGameTests` and `NativeCoverStaleGameTests` pass 5 of 5 (1 run, local), each line carrying its player's name ("F-25c4eg: Stalesealer Hole up: seal …"). No gate, at the lead's word: no behaviour changes.

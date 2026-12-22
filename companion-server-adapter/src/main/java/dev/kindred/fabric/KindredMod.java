@@ -258,7 +258,9 @@ public final class KindredMod implements ModInitializer {
             if (eval != null) eval.stopping(server);
             if (runtime != null) runtime.stop();
         });
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> StaleUnloads.started());
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            StaleUnloads.stopped();
             if (watch != null) {
                 watch.close();
                 watch = null;
