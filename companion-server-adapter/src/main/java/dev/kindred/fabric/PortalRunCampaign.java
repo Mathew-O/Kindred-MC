@@ -111,6 +111,26 @@ final class PortalRunCampaign {
     /** Cells and columns given up on for now (F-35e: the core's ledger). */
     private final dev.kindred.core.route.SetAside cellsAside = new dev.kindred.core.route.SetAside();
     /**
+     * Who last set each cell aside, and until when (F-22c135i1, log only): the call into the set-aside and the campaign's
+     * method and line that made it, the last 512 cells. Said where a drop is left lying in a cell set aside.
+     */
+    /** What happened at each drop's cell it went for, said once where the drop is set aside or left lying (F-22c135i1, log only). */
+    private final DropHistory dropHistory = new DropHistory();
+    private final java.util.LinkedHashMap<Long, String> asideBy = new java.util.LinkedHashMap<>(16, 0.75f, false) {
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<Long, String> eldest) { return size() > 512; }
+    };
+    {
+        cellsAside.onWrite((key, until, how) -> asideBy.put(key, how + " by " + asideCaller() + " at tick " + this.lastTick + " until " + until));
+    }
+
+    /** The campaign's own method and line that set a cell aside, past the set-aside's wrappers (F-22c135i1, log only). */
+    private static String asideCaller() {
+        return StackWalker.getInstance().walk(frames -> frames
+                .filter(f -> f.getClassName().equals(PortalRunCampaign.class.getName()) && !f.getMethodName().startsWith("lambda$")
+                        && !f.getMethodName().equals("asideCaller") && !f.getMethodName().equals("setAside") && !f.getMethodName().equals("avoid"))
+                .findFirst().map(f -> f.getMethodName() + ":" + f.getLineNumber()).orElse("unknown"));
+    }
+    /**
      * Walks to logs refused from under its own roof, held until it is up rather than set aside (F-25c4cr3); the name its
      * marker says, and the tick it was last said, at most once a second.
      */
@@ -1081,12 +1101,23 @@ final class PortalRunCampaign {
         }
         if (task != null && completed && "native_goto".equals(task.skill()) && task.label().startsWith("Walk to")) {
             BlockPos reached = position(task.args());
-            if (reached != null) approaches.merge(reached.asLong(), 1, Integer::sum);
+            if (reached != null) dropHistory.approach(reached.asLong(), tick, "Walk to", approaches.merge(reached.asLong(), 1, Integer::sum));
         }
-        if (task != null && completed && "native_goto".equals(task.skill()) && task.label().startsWith("Pick up ")
+        if (task != null && "native_goto".equals(task.skill()) && task.label().startsWith("Pick up ")
                 && !task.label().equals("Pick up food") && position(task.args()) != null) {
-            BlockPos at = position(task.args()); // A drop that keeps drifting off is let go after a few tries.
-            if (approaches.merge(at.asLong(), 1, Integer::sum) >= 3) cellsAside.put(at.asLong(), tick + 1200);
+            BlockPos at = position(task.args());
+            // Log only (F-22c135i1): where each pick-up walk to the drop's cell ended.
+            if (lastFeet != null) dropHistory.walkEnded(at.asLong(), tick, completed, lastFeet.equals(at), lastFeet.toShortString());
+            if (completed) {
+                // A drop that keeps drifting off is let go after a few tries.
+                int count = approaches.merge(at.asLong(), 1, Integer::sum);
+                dropHistory.approach(at.asLong(), tick, "Pick up", count);
+                if (count >= 3) {
+                    cellsAside.put(at.asLong(), tick + 1200);
+                    KindredMod.LOGGER.info("{} sets aside the drop's cell at {} after {} pick-up walks ended there, until {}: {} (F-22c135i1)",
+                            forgetsAs == null ? "It" : forgetsAs, at.toShortString(), count, tick + 1200, dropHistory.take(at.asLong()));
+                }
+            }
         }
         if (task != null && completed && task.label().startsWith("Explore the cave") && position(task.args()) != null) {
             BlockPos at = position(task.args());
@@ -12415,8 +12446,8 @@ final class PortalRunCampaign {
         Optional<Task> leaves = leavesToDrop(body, at, label);
         if (leaves.isPresent()) return leaves;
         setAside(at, lastTick + DROP_NO_WAY);
-        KindredMod.LOGGER.info("{} sets aside the drop at {}: no way into its cell, and its head room not to be opened ({})",
-                body.entity().getName().getString(), at.toShortString(), label);
+        KindredMod.LOGGER.info("{} sets aside the drop at {}: no way into its cell, and its head room not to be opened ({}); its history: {} (F-22c135i1)",
+                body.entity().getName().getString(), at.toShortString(), label, dropHistory.take(at.asLong()));
         return Optional.empty();
     }
 
@@ -12436,13 +12467,16 @@ final class PortalRunCampaign {
             if (!toldLeft.add(drop.getUuid())) continue;
             var fluid = world.getFluidState(drop.getBlockPos());
             Long since = dropWaits.get(drop.getUuid());
-            KindredMod.LOGGER.info("{} leaves {} lying at {} ({}): in sight {}, blocked {}, watched {}, in water {}{}, settle wait {}, within the wait's reach {}; the obsidian site {}; the player at {}",
+            long dropKey = drop.getBlockPos().asLong();
+            String why = coverHeld.contains(dropKey) ? " (cover held)"
+                    : cellsAside.blocked(dropKey, lastTick) ? " (set aside: " + asideBy.getOrDefault(dropKey, "by an earlier goal or a replay's memory") + ")" : "";
+            KindredMod.LOGGER.info("{} leaves {} lying at {} ({}): in sight {}, blocked {}{}, watched {}, in water {}{}, settle wait {}, within the wait's reach {}; the obsidian site {}; the player at {}; its history: {}",
                     player.getName().getString(), drop.getStack(), drop.getBlockPos().toShortString(),
                     String.format(java.util.Locale.ROOT, "%.2f, %.2f, %.2f", drop.getX(), drop.getY(), drop.getZ()),
-                    player.canSee(drop), blocked(drop.getBlockPos()), watched(world, drop), !fluid.isEmpty(), fluid.isEmpty() ? "" : fluid.isStill() ? " (still)" : " (flowing)",
+                    player.canSee(drop), blocked(drop.getBlockPos()), why, watched(world, drop), !fluid.isEmpty(), fluid.isEmpty() ? "" : fluid.isStill() ? " (still)" : " (flowing)",
                     since == null ? "none" : (lastTick - since) + " ticks", player.getBoundingBox().expand(5, 3, 5).contains(drop.getPos()),
                     obsidianSite == null ? "none" : obsidianSite.lava().toShortString(),
-                    String.format(java.util.Locale.ROOT, "%.2f, %.2f, %.2f", player.getX(), player.getY(), player.getZ()));
+                    String.format(java.util.Locale.ROOT, "%.2f, %.2f, %.2f", player.getX(), player.getY(), player.getZ()), dropHistory.take(dropKey));
         }
     }
 
