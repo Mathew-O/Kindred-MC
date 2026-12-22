@@ -892,6 +892,25 @@ final class PortalRunCampaign {
                         .map(task -> Map.entry(step, task)));
     }
 
+    /** Logs for the pickaxes its dig down to the portal lacks (F-25c6k6), by this run's own step for them. */
+    Optional<Task> logsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String why) {
+        this.policy = policy;
+        lastFeet = body.entity().getBlockPos().toImmutable();
+        return realize(new PortalRunPlanner.Step(PortalRunPlanner.Action.GATHER_LOGS, "", 2, PortalRunPlanner.Stage.WOOD, why), snapshot(body), body, policy);
+    }
+
+    /** A tree it remembers within {@code reach}, or sees from afar within it (F-25c6k6): its own knowledge only. */
+    boolean treeWithin(ServerPlayerEntity player, int reach) {
+        BlockPos feet = player.getBlockPos();
+        return knowledge.nearest(player.getServerWorld(), WorldKnowledge.Kind.LOG, feet, p -> p.getSquaredDistance(feet) <= (double) reach * reach).isPresent()
+                || treeSeen != null && treeSeen.isWithinDistance(feet, reach) || toldTrees != null && toldTrees.isWithinDistance(feet, reach);
+    }
+
+    /** Its own table, set down for a pickaxe on the way down, back in hand (F-25c6k6); empty with one carried, or none of its own in reach. */
+    Optional<Task> tableBack(NativePlayerBody body) {
+        return pickUpWorkstation(body, snapshot(body)).filter(task -> task.label().equals("Pick up the crafting table"));
+    }
+
     /** Bounded perception each tick; cheap enough to run while other work proceeds. */
     void observe(ServerPlayerEntity player) {
         if (forgetsAs == null) {

@@ -661,7 +661,7 @@ final class StrongholdLeg {
                     : step.why().equals(StrongholdRunPlanner.SPARE_STONE) ? campaign.spareStone(body, overworldPortal, spareFloor(player))
                     : shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy);
             case CRAFT -> craftStep(body, step.item()).or(() -> prepareMakings(step, body, policy));
-            case ENTER_PORTAL -> crossingFood(step, s, p, body, policy).or(() -> enterPortal(body));
+            case ENTER_PORTAL -> crossingFood(step, s, p, body, policy).or(() -> enterPortal(body, policy));
             case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
             case SEEK_BLAZE -> seekBlaze(body);
@@ -828,6 +828,10 @@ final class StrongholdLeg {
     private double dryStartFrom;
     private int dryStartMisses;
     private boolean descentFromDry;
+    /** The portal it fetches wood for, before its dig down to it (F-25c6k6), or null; since when; and what its budget said last. */
+    private BlockPos woodFor;
+    private long woodSince;
+    private String budgetSaid = "";
     /** The portal it has said it makes for at its own height, once an approach (F-25c6k5, log only). */
     private BlockPos aimedAtHeight;
     /** Dry starts tried for {@link #approachPortal}, never chosen again for it (F-25c6k4). */
@@ -1221,7 +1225,7 @@ final class StrongholdLeg {
     /** Its step out of the portal it came through has been told, once a stay in it (F-25c6k3i). */
     private boolean steppedOutLogged;
 
-    private Optional<PortalRunCampaign.Task> enterPortal(NativePlayerBody body) {
+    private Optional<PortalRunCampaign.Task> enterPortal(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
@@ -1287,6 +1291,7 @@ final class StrongholdLeg {
             dryStart = null;
             dryStartsSpent.clear();
             aimedAtHeight = null;
+            woodFor = null;
         }
         // Its portal above it with no walkable way up to it (F-25c6r): up to its level by the staircase up, as the dig down
         // goes down to one below. e40c9's 303 Sol, dug in beside its portal for the night, stood 4 to 7 below and 3 to 5
@@ -1316,6 +1321,8 @@ final class StrongholdLeg {
                 madeWaysInto = 0;
                 madeWayIntoLogged = false;
             } else {
+                Optional<PortalRunCampaign.Task> next = nextPickaxe(body, below);
+                if (next.isPresent()) return next;
                 Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), headingDown(feet, portal), DIG_TO_PORTAL);
                 if (down.isPresent()) return down;
                 String why = campaign.digRefusal();
@@ -1374,6 +1381,11 @@ final class StrongholdLeg {
             if (stepUp.isPresent()) return stepUp;
             return Optional.of(PortalRunCampaign.goInto(portal, 0.4, PortalRunCampaign.INTO_PORTAL));
         }
+        // Fetching the wood its dig down lacks (F-25c6k6): until it has enough, not back to the portal between two trees.
+        if (woodFor != null) {
+            Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below);
+            if (wood.isPresent()) return wood;
+        }
         // On its way back to dry ground to dig down from there (F-25c6k4).
         if (dryStart != null) {
             Optional<PortalRunCampaign.Task> fromDry = fromDryStart(body, portal, feet, below, across);
@@ -1399,6 +1411,9 @@ final class StrongholdLeg {
         boolean wayFutile = madeWayFrom >= 0 && off > madeWayFrom - 2;
         madeWayFrom = off;
         if (wayFutile && overworld(player) && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && !descentGivenUp) {
+            // Not begun with too little pickaxe to finish it (F-25c6k6): the wood for more first.
+            Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below);
+            if (wood.isPresent()) return wood;
             // Afloat over it, with dry ground it stood on further out and none near: back there first (F-25c6k4).
             if (chooseDryStart(player, portal, feet)) {
                 Optional<PortalRunCampaign.Task> fromDry = fromDryStart(body, portal, feet, below, across);
@@ -1562,6 +1577,88 @@ final class StrongholdLeg {
         return across >= DOWN_RING_OUTER ? toward : across >= DOWN_RING_INNER ? toward.rotateYClockwise() : toward.getOpposite();
     }
 
+    /** The uses left on every pickaxe it holds (F-25c6k6). */
+    static int pickaxeUses(ServerPlayerEntity player) {
+        int uses = 0;
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            ItemStack stack = inventory.getStack(slot);
+            if (stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES)) uses += stack.getMaxDamage() - stack.getDamage();
+        }
+        return uses;
+    }
+
+    /** What its pickaxes and its wood dig (F-25c6k6, {@link dev.kindred.core.survival.DigBudget}). */
+    private static int digUses(ServerPlayerEntity player) {
+        int sticks = 0, planks = 0, logs = 0, tables = 0;
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            ItemStack stack = inventory.getStack(slot);
+            if (stack.isOf(Items.STICK)) sticks += stack.getCount();
+            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS)) planks += stack.getCount();
+            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS)) logs += stack.getCount();
+            else if (stack.isOf(Items.CRAFTING_TABLE)) tables += stack.getCount();
+        }
+        return dev.kindred.core.survival.DigBudget.has(pickaxeUses(player), sticks, planks, logs, tables > 0);
+    }
+
+    /**
+     * Before its dig down to {@code portal}, {@code below} it (F-25c6k6): a step toward the wood for the stone pickaxes it lacks,
+     * or empty once it may begin. With none at all, a pickaxe by Prepare's own chain. A near miss fetches wood only with a tree
+     * near. On e40c12r six players wore out the one pickaxe they had part-way down and stood there for the rest of the run.
+     */
+    private Optional<PortalRunCampaign.Task> woodForDig(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos portal, int below) {
+        var player = body.entity();
+        int has = digUses(player);
+        var verdict = dev.kindred.core.survival.DigBudget.verdict(below, has);
+        boolean near = verdict == dev.kindred.core.survival.DigBudget.Verdict.WOOD_IF_NEAR
+                && campaign.treeWithin(player, dev.kindred.core.survival.DigBudget.TREE_NEAR);
+        String said = verdict + (near ? " near" : "") + " " + portal.toShortString();
+        if (!said.equals(budgetSaid)) {
+            budgetSaid = said;
+            KindredMod.LOGGER.info("{} dig budget: {} uses for {} levels, {} needed: {}{} (F-25c6k6)", player.getName().getString(), has, below,
+                    dev.kindred.core.survival.DigBudget.needed(below), verdict, near ? ", a tree near" : "");
+        }
+        long now = player.getServerWorld().getTime();
+        if (verdict == dev.kindred.core.survival.DigBudget.Verdict.BEGIN || verdict == dev.kindred.core.survival.DigBudget.Verdict.WOOD_IF_NEAR && !near) {
+            if (woodFor != null) {
+                KindredMod.LOGGER.info("{} looked for wood before a dig: {} ticks, {} uses for {} levels now (F-25c6k6)", player.getName().getString(),
+                        now - woodSince, has, below);
+                woodFor = null;
+            }
+            return Optional.empty();
+        }
+        if (woodFor == null) {
+            woodFor = portal;
+            woodSince = now;
+        }
+        return pickaxeUses(player) <= 0 ? campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue)
+                : campaign.logsFor(body, policy, "Wood for the pickaxes its dig down lacks");
+    }
+
+    /**
+     * On its way down with its last pickaxe nearly worn and the makings held (F-25c6k6): the next one made here, its table set
+     * down on the staircase and taken back before the next step. Empty when there is nothing to make or take back.
+     */
+    private Optional<PortalRunCampaign.Task> nextPickaxe(NativePlayerBody body, int below) {
+        var player = body.entity();
+        int uses = pickaxeUses(player);
+        if (uses <= dev.kindred.core.survival.DigBudget.LAST_USES && player.getInventory().count(Items.COBBLESTONE) + player.getInventory().count(Items.COBBLED_DEEPSLATE) >= 3
+                && (uses < dev.kindred.core.survival.DigBudget.needed(below))) {
+            Optional<PortalRunCampaign.Task> make = campaign.craftAtTable(body, "stone_pickaxe").or(() -> campaign.craft(body, "stick"));
+            if (make.isPresent()) {
+                if (!nextPickaxeSaid) KindredMod.LOGGER.info("{} makes its next pickaxe on the way down: {} uses left, {} levels to go (F-25c6k6)",
+                        player.getName().getString(), uses, below);
+                nextPickaxeSaid = true;
+                return make;
+            }
+        }
+        nextPickaxeSaid = false;
+        return campaign.tableBack(body);
+    }
+
+    private boolean nextPickaxeSaid;
+
     /**
      * What its walk and its made way toward {@code portal} aim at (F-25c6k5): in the Overworld, with the portal
      * {@link #PORTAL_FAR_BELOW} or more below and more than {@link #PORTAL_BELOW_ACROSS} across, its column at the player's
@@ -1679,6 +1776,11 @@ final class StrongholdLeg {
 
     /** A dig down to {@code portal} refused (F-25c6k): after {@link #MAX_DESCENT_REFUSALS} it is given up for that portal. */
     private void descentRefused(ServerPlayerEntity player, BlockPos portal) {
+        // For want of a tool it says nothing of the place (F-25c6k6): not one of its tries.
+        if (pickaxeUses(player) <= 0) {
+            KindredMod.LOGGER.info("{} dig down to the portal: refused with no pickaxe, not counted (F-25c6k6)", player.getName().getString());
+            return;
+        }
         if (++descentRefusals >= MAX_DESCENT_REFUSALS && !descentGivenUp) {
             descentGivenUp = true;
             KindredMod.LOGGER.info("{} dig down to the portal: given up for the portal at {} after {} refusals (F-25c6k)",
