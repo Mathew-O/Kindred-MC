@@ -20,7 +20,7 @@ final class WeaponHold {
 
     private final long idleTicks;
     private int deathsSeen, moves;
-    private long since = -1, idleSince = -1;
+    private long since = -1, idleAt = -1, idle;
     private boolean over;
 
     WeaponHold(long idleTicks) {
@@ -45,16 +45,20 @@ final class WeaponHold {
 
     /**
      * A pass that came to the weapon's step: {@code nothingToDo}, its makings chain gave no task. True when it should move
-     * elsewhere for them now: idle here for the gate's idle clock, with a move left.
+     * elsewhere for them now: with nothing to do for more than the gate's idle clock in
+     * all since the last move, with a move left. In all, not on end: its makings chain looks again every half minute and
+     * finds nothing, and each look would start a clock counted on end afresh, so no move ever came (the fixture's Bladeless).
      */
     boolean move(long now, boolean nothingToDo) {
         if (over || since < 0 || moves >= MOVES || !nothingToDo) {
-            idleSince = -1;
+            idleAt = -1;
             return false;
         }
-        if (idleSince < 0) idleSince = now;
-        if (now - idleSince <= idleTicks) return false;
-        idleSince = -1;
+        if (idleAt >= 0) idle += now - idleAt;
+        idleAt = now;
+        if (idle <= idleTicks) return false;
+        idleAt = -1;
+        idle = 0;
         moves++;
         return true;
     }
@@ -71,7 +75,8 @@ final class WeaponHold {
     /** The trip begun, or a new life: no clock runs. */
     void reset() {
         since = -1;
-        idleSince = -1;
+        idleAt = -1;
+        idle = 0;
         moves = 0;
         over = false;
     }

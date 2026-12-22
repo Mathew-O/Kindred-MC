@@ -276,7 +276,7 @@ final class FollowUps {
 
     /**
      * A pass that came to Prepare's sword step (F-25c6j6): {@code nothingToDo}, neither it nor any step after it gave a task.
-     * Idle so for {@link #IDLE_TICKS}, a move elsewhere for a weapon's makings, inside the weapon's own bound.
+     * Idle so for {@link #IDLE_TICKS} in all, a move elsewhere for a weapon's makings, inside the weapon's own bound.
      */
     void weapon(ServerPlayerEntity player, boolean nothingToDo) {
         if (!clocks.weapon.move(campaign.lastTick(), nothingToDo)) return;

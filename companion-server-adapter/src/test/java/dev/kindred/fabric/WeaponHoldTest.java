@@ -68,4 +68,13 @@ class WeaponHoldTest {
         assertFalse(hold.move(20_000, true), "no third");
         assertEquals(WeaponHold.Verdict.THROUGH, hold.pass(100 + BOUND, 0, false), "the moves cost the bound nothing");
     }
+
+    @Test
+    void aLookThatFindsNothingDoesNotStartItsIdleTimeAfresh() {
+        var hold = started();
+        int moved = 0;
+        // Idle 580 of every 600 ticks, then a look that gives a task: counted on end it never passes 600.
+        for (long t = 200; t < 5_000; t += 20) if (hold.move(t, t % 600 != 0)) moved++;
+        assertEquals(WeaponHold.MOVES, moved);
+    }
 }
