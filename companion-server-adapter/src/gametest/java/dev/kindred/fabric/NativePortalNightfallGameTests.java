@@ -28,6 +28,9 @@ import java.util.List;
  * Criteria, fixed before any counted run: through to the Nether within {@value #WATCH} ticks of its plan first going for it
  * ("End: Nether"), the night held. Nightbed carries a bed; Nightbare none. Kept where main fails at least 7 of 10, and the
  * change needs 19 of 20 on it; one that main passes at least 9 of 10 is a guard, with the same 19 of 20.
+ *
+ * Nightopen, added after main's count of those two and before any run of its own, by the same criteria: STAGED ground, not
+ * recorded. Its portal on open ground under the sky, no bed: the night's dig in is asked before the crossing as the bed is.
  */
 public final class NativePortalNightfallGameTests implements FabricGameTest {
     static final int WATCH = 1200;
@@ -37,15 +40,42 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
 
     @GameTest(templateName = "kindred_gametest:doorstep-202", batchId = "portalNightfallBed", tickLimit = WATCH + 1800)
     public void atNightWithABedItGoesThroughItsPortalAndMakesNoShelterInIt(TestContext context) {
-        run(context, "Nightbed", PORTAL.add(0, -1, 2), PORTAL.add(2, -1, 0), Direction.WEST, Direction.NORTH, true);
+        run(context, "Nightbed", PORTAL.add(0, -1, 2), PORTAL.add(2, -1, 0), Direction.WEST, Direction.NORTH, true, false);
     }
 
     @GameTest(templateName = "kindred_gametest:doorstep-202", batchId = "portalNightfallBare", tickLimit = WATCH + 1800)
     public void atNightWithNoBedItGoesThroughItsPortal(TestContext context) {
-        run(context, "Nightbare", PORTAL.add(0, -1, 2), PORTAL.add(2, -1, 0), Direction.WEST, Direction.NORTH, false);
+        run(context, "Nightbare", PORTAL.add(0, -1, 2), PORTAL.add(2, -1, 0), Direction.WEST, Direction.NORTH, false, false);
     }
 
-    private static void run(TestContext context, String name, BlockPos stand, BlockPos corner, Direction along, Direction toward, boolean bed) {
+    /** The floor its portal stands on in the open, five deep, so there is ground to dig in to. */
+    private static final int OPEN = 20, TOP = 5;
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "portalNightfallOpen", tickLimit = WATCH + 1800)
+    public void atNightInTheOpenItGoesThroughItsPortalAndDigsNoShelterBesideIt(TestContext context) {
+        BlockPos corner = new BlockPos(OPEN - 1, TOP, OPEN);
+        run(context, "Nightopen", corner.add(1, 1, -2), corner, Direction.EAST, Direction.SOUTH, false, true);
+    }
+
+    /** Open ground under the sky, 17 by 17, its lit portal across the middle, standing on it. */
+    private static void openGround(TestContext context) {
+        var world = context.getWorld();
+        FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(OPEN - 8, 1, OPEN - 8)), context.getAbsolutePos(new BlockPos(OPEN + 8, TOP + 8, OPEN + 8)));
+        for (int x = OPEN - 8; x <= OPEN + 8; x++) for (int z = OPEN - 8; z <= OPEN + 8; z++) for (int y = 1; y <= TOP + 8; y++) {
+            world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), y <= TOP ? Blocks.STONE.getDefaultState() : Blocks.AIR.getDefaultState());
+        }
+        BlockPos corner = context.getAbsolutePos(new BlockPos(OPEN - 1, TOP, OPEN));
+        for (int a = 0; a <= 3; a++) for (int up = 0; up <= 4; up++) {
+            boolean inside = a >= 1 && a <= 2 && up >= 1 && up <= 3;
+            world.setBlockState(corner.add(a, up, 0), inside ? Blocks.AIR.getDefaultState() : Blocks.OBSIDIAN.getDefaultState());
+        }
+        var lit = Blocks.NETHER_PORTAL.getDefaultState().with(net.minecraft.block.NetherPortalBlock.AXIS, Direction.Axis.X);
+        for (int a = 1; a <= 2; a++) for (int up = 1; up <= 3; up++) {
+            world.setBlockState(corner.add(a, up, 0), lit, net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.NOTIFY_LISTENERS);
+        }
+    }
+
+    private static void run(TestContext context, String name, BlockPos stand, BlockPos corner, Direction along, Direction toward, boolean bed, boolean open) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos feet = context.getAbsolutePos(stand), frame = context.getAbsolutePos(corner);
         var site = new PortalRunCampaign.PortalSite(frame, along, toward, feet);
@@ -63,6 +93,7 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(NIGHT);
+                    if (open) openGround(context);
                     context.assertTrue(context.getWorld().getBlockState(site.at(1, 1)).isOf(Blocks.NETHER_PORTAL), "Its portal stands lit in the scene");
                     var player = f.player();
                     player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 180, 0);
@@ -78,7 +109,7 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
                     f.runtime.campaignForTest(f.id).portalSiteForTest(site);
                     f.runtime.campaignForTest(f.id).followUps().spareGivenUpForTest();
                     // Its own shelter's blocks, put there after the moment staged, taken away again.
-                    for (BlockPos own : List.of(PORTAL.add(1, 0, 1), PORTAL.add(0, 0, 1), PORTAL.add(0, 1, 1))) {
+                    if (!open) for (BlockPos own : List.of(PORTAL.add(1, 0, 1), PORTAL.add(0, 0, 1), PORTAL.add(0, 1, 1))) {
                         context.getWorld().setBlockState(context.getAbsolutePos(own), Blocks.AIR.getDefaultState());
                     }
                 })
