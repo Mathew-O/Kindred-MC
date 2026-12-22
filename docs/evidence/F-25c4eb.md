@@ -111,8 +111,24 @@ Bar: each side 19 of 20. Met.
 
 ## The gate on the final head
 
-To come.
+Gate 50923747157 on `eb5249ef`: passes. 5 flagged, 0 confirmed, 5 cleared (37265 among them: branch failed 0 of 3); 31 newly passing.
 
-## Remaining
+Death bar, actual counts by run:
 
-The gate on the final head.
+| Kind | Run 1 | Run 2 | Run 3 | Cap |
+|---|---|---|---|---|
+| zombie | 34 | 37 | 37 | 42 |
+| skeleton | 19 | 15 | 22 | 22 |
+| spider | 4 | 4 | 0 | 8 |
+| drowned | 10 | 10 | **11** | 10 |
+| other | **4** | **2** | 1 | 1 |
+| lava | 8 | 7 | 6 | mean 7.0 |
+| creeper, fall, warden, witch | 2, 1, 1, 1 | 3, 0, 1, 1 | 4, 2, 1, 1 | 5, 2, 1, 1 |
+
+The over-cap deaths (other: endermen, suffocation, a bogged; drowned) were checked by step: no F-25c4eb line from the same body in the 10 s before any of them. F-25c4eb lines per run: cover refused 5, 3, 3; passed over 125, 44, 63.
+
+`1c815ab9` merged main `f40904fc` (a tracker conflict only). Its code diff against main has the same `git patch-id` as `eb5249ef`'s (d7b9b276), so the gate stands for it. CI at `1c815ab9`: green on all 8 after one re-run of gametests (2); the red was `NativeBlazeHurtGameTests`' NO FOOD, F-25c6i3g's hold, which fails on main too.
+
+## Done
+
+Merged as #713 in train 45 (#737), main `70d70091`.
