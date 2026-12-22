@@ -549,7 +549,7 @@ final class StrongholdLeg {
             if (s.pickaxes() < 2 && !spareHeldSaid) KindredMod.LOGGER.info("{} on its way down to the portal at {} with {} pickaxe(s): not back up for a spare (F-25c6k6)",
                     player.getName().getString(), descentPortal.toShortString(), s.pickaxes());
             spareHeldSaid |= s.pickaxes() < 2;
-            provisions = new StrongholdRunPlanner.Provisions(provisions.chunks(), provisions.gated(), provisions.atHand(), provisions.held(), true);
+            provisions = provisions.withSpareGivenUp();
         }
         stage = StrongholdRunPlanner.stage(s, provisions);
         // Which of the gate's terms holds Prepare, for its lines (F-25c6k3j1): the step list cannot show it, cut short when starving.
@@ -870,6 +870,10 @@ final class StrongholdLeg {
     /** The portal it fetches wood for, before its dig down to it (F-25c6k6), or null; since when; and what its budget said last. */
     private BlockPos woodFor;
     private long woodSince;
+    /** Its bound: no wood to be found, it digs with the pickaxe it has. */
+    private final dev.kindred.core.survival.WoodSearch woodSearch = new dev.kindred.core.survival.WoodSearch();
+    /** The portal that search is for. Not {@link #approachPortal}, which {@link #noHeadway} forgets every 3,600 ticks: with it the bound was never come to. */
+    private BlockPos woodSearchFor;
     private String budgetSaid = "";
     /** Dry starts tried for {@link #approachPortal}, never chosen again for it (F-25c6k4). */
     private final Set<dev.kindred.core.route.Cell> dryStartsSpent = new HashSet<>();
@@ -1626,6 +1630,18 @@ final class StrongholdLeg {
         return uses;
     }
 
+    /** The wood it holds by one measure, in sticks' worth: any gain of it reopens a search given up (F-25c6k6). */
+    private static int woodHeld(ServerPlayerEntity player) {
+        int wood = 0;
+        for (int slot = 0; slot < player.getInventory().size(); slot++) {
+            ItemStack stack = player.getInventory().getStack(slot);
+            if (stack.isOf(Items.STICK)) wood += stack.getCount();
+            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS)) wood += 2 * stack.getCount();
+            else if (stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS)) wood += 8 * stack.getCount();
+        }
+        return wood;
+    }
+
     /** What its pickaxes and its wood dig (F-25c6k6, {@link dev.kindred.core.survival.DigBudget}). */
     private static int digUses(ServerPlayerEntity player) {
         int sticks = 0, planks = 0, logs = 0, tables = 0;
@@ -1662,6 +1678,18 @@ final class StrongholdLeg {
             if (woodFor != null) {
                 KindredMod.LOGGER.info("{} looked for wood before a dig: {} ticks, {} uses for {} levels now (F-25c6k6)", player.getName().getString(),
                         now - woodSince, has, below);
+                woodFor = null;
+            }
+            return Optional.empty();
+        }
+        if (!portal.equals(woodSearchFor)) {
+            woodSearchFor = portal;
+            woodSearch.reset();
+        }
+        if (woodSearch.givenUp(now, has, woodHeld(player), pickaxeUses(player) > 0)) {
+            if (woodFor != null) {
+                KindredMod.LOGGER.info("{} looked for wood before a dig: none in {} ticks of looking; digs with what it has, {} uses for {} levels (F-25c6k6)",
+                        player.getName().getString(), woodSearch.spent(), has, below);
                 woodFor = null;
             }
             return Optional.empty();

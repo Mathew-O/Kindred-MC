@@ -424,4 +424,21 @@ class StrongholdRunPlannerTest {
         assertTrue(needs.contains(new dev.kindred.core.guide.MinecraftGuide.Requirement(Need.FOOD, StrongholdRunPlanner.PREP_FOOD, "the Nether has little to eat")));
         assertEquals(StrongholdRunPlanner.PREP_BLOCKS, needs.stream().filter(r -> r.need() == Need.BLOCKS).findFirst().orElseThrow().count());
     }
+
+    /** Every part of the provisions but the spare comes through its giving up (F-25c6k6), one added later too. */
+    @Test void theSpareGivenUpChangesNothingElse() throws Exception {
+        var trip = TaskQueue.EMPTY.chunks(Set.of(Objective.NETHER_TRIP), Map.of());
+        var before = new StrongholdRunPlanner.Provisions(trip, Map.of(Objective.NETHER_TRIP, trip), Set.of(Need.FLINT), Map.of(Need.FOOD, 3), false, List.of("shield"));
+        var after = before.withSpareGivenUp();
+        var empty = StrongholdRunPlanner.Provisions.NONE;
+        for (var part : StrongholdRunPlanner.Provisions.class.getRecordComponents()) {
+            Object was = part.getAccessor().invoke(before), now = part.getAccessor().invoke(after);
+            if (part.getName().equals("spareGivenUp")) {
+                assertEquals(true, now);
+                continue;
+            }
+            assertEquals(was, now, part.getName());
+            org.junit.jupiter.api.Assertions.assertNotEquals(part.getAccessor().invoke(empty), was, part.getName() + " is set in this case, so that its loss shows");
+        }
+    }
 }

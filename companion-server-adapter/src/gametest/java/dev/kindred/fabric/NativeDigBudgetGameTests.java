@@ -16,11 +16,11 @@ import net.minecraft.world.World;
 /** A dig down to its portal with pickaxe enough to finish it, or not (F-25c6k6). */
 public final class NativeDigBudgetGameTests implements FabricGameTest {
     /** The portal's foot below the surface: more than twice what one wooden pickaxe digs. */
-    private static final int DEPTH = 60;
+    static final int DEPTH = 60;
     /** Deeper than one stone pickaxe digs, and less than two; and how far back up is going back up. */
     private static final int DEEP = 85, BACK_UP = 8, PAIR_WATCH = 9000;
     /** The stone's half width: the dig's ring of 12 across, and room for the trees. */
-    private static final int WIDE = 14;
+    static final int WIDE = 14;
     /** The watches, in ticks. */
     private static final int WOODEN_WATCH = 6000, GUARD_WATCH = 6000, GRAVEL_WATCH = 14000;
 
@@ -148,7 +148,7 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
     }
 
     /** STAGED: the spare pickaxe given up, by its own flag; nothing in the game's code is there for this. */
-    private static void spareGivenUp(FollowUps followUps) {
+    static void spareGivenUp(FollowUps followUps) {
         try {
             var over = FollowUps.class.getDeclaredField("spareOver");
             over.setAccessible(true);
@@ -159,8 +159,13 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
     }
 
     private static void lay(TestContext context, BlockPos o, boolean gravel, int depth) {
-        var world = context.getWorld();
         FixtureGround.keep(context, o.add(-WIDE, -depth - 3, -WIDE), o.add(WIDE, 8, WIDE));
+        ground(context, o, gravel, depth);
+    }
+
+    /** The same ground, for a scene that puts its own away. */
+    static void ground(TestContext context, BlockPos o, boolean gravel, int depth) {
+        var world = context.getWorld();
         int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
         for (int x = -WIDE; x <= WIDE; x++) for (int z = -WIDE; z <= WIDE; z++) for (int y = -depth - 3; y <= 8; y++) {
             // Two of gravel deep on the dig's ring, at every fifth level.
