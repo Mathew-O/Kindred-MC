@@ -8,10 +8,15 @@
 # Scenes are never split across servers: a run holds the whole corpus in its clock batches, as gate.sh's does.
 # With `baseline_only`, steps 3 and 4 are skipped and the three runs are written as a candidate baseline.json
 # (an artifact; never committed by this workflow).
+# With `paired` (F-27a12, on trial; without it this is the gate as it was), the branch and its merge-base with main are run
+# side by side and judged against each other by tools/corpus/paired.py, with no baseline and no stored caps:
+#   1. three whole-corpus runs of each side, together; 2. three more of each when those are unclear; 3. each single scene
+#   that failed enough more on the branch, alone, ten times a side; 4. the verdict. The judge is this workflow's own commit's,
+#   whichever commits the sides are. A run whose server hangs before its scenes end is made again, never counted as failures.
 # No model key: the strategist is off unless KINDRED_STRATEGIST=on and a key are set, and this workflow sets neither.
 name: Corpus gate
 # The run's name shows what it gates, so a dispatcher can find its run from the API before any job has a log.
-run-name: "Corpus gate ${{ inputs.ref }}${{ inputs.baseline_only && ' (baseline)' || '' }}"
+run-name: "Corpus gate ${{ inputs.ref }}${{ inputs.baseline_only && ' (baseline)' || inputs.paired && ' (paired)' || '' }}"
 on:
   workflow_dispatch:
     inputs:
@@ -20,17 +25,25 @@ on:
         required: true
         default: main
       confirm_ref:
-        description: Confirm flagged scenes on this commit instead of the merge-base with main
+        description: Confirm flagged scenes on this commit (paired, the other side) instead of the merge-base with main
         required: false
         default: ''
       baseline_only:
         description: Only the three runs and a candidate baseline (no confirming runs)
         type: boolean
         default: false
+      paired:
+        description: Judge the ref against its merge-base with main in this same gate (F-27a12)
+        type: boolean
+        default: false
+      paired_runs:
+        description: Paired, whole-corpus runs a side at the start; three more are made when unclear only if this is 3
+        required: false
+        default: '3'
 permissions:
   contents: read
 concurrency:
-  group: corpus-gate-${{ inputs.ref }}
+  group: corpus-gate-${{ inputs.ref }}${{ inputs.paired && '-paired' || '' }}
   cancel-in-progress: false
 jobs:
   # The ref named once as a full sha, which every job then checks out: a branch name moving while the gate runs (main
@@ -40,10 +53,13 @@ jobs:
     timeout-minutes: 5
     outputs:
       sha: ${{ steps.sha.outputs.sha }}
+      main: ${{ steps.pair.outputs.main }}
+      runs: ${{ steps.pair.outputs.runs }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
+          fetch-depth: ${{ inputs.paired && '0' || '1' }}
       - id: sha
         env:
           REF: ${{ inputs.ref }}
@@ -51,7 +67,20 @@ jobs:
           sha=$(git rev-parse HEAD)
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "Gating $REF as $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+      - id: pair
+        if: ${{ inputs.paired }}
+        env:
+          OTHER: ${{ inputs.confirm_ref }}
+          RUNS: ${{ inputs.paired_runs }}
+        run: |
+          case "$RUNS" in [1-9]|1[0-9]|20) ;; *) echo "paired_runs is 1 to 20" >&2; exit 1 ;; esac
+          if [ -n "$OTHER" ]; then git fetch -q origin "$OTHER" 2>/dev/null || true; main=$(git rev-parse --verify "$OTHER^{commit}" 2>/dev/null || git rev-parse --verify FETCH_HEAD)
+          else main=$(git merge-base HEAD origin/main); fi
+          echo "main=$main" >> "$GITHUB_OUTPUT"
+          echo "runs=$(seq -s, 1 "$RUNS" | sed 's/.*/[&]/')" >> "$GITHUB_OUTPUT"
+          echo "Against $main, $RUNS runs a side" | tee -a "$GITHUB_STEP_SUMMARY"
   runs:
+    if: ${{ !inputs.paired }}
     needs: resolve
     runs-on: ubuntu-latest
     # The job's wall-clock limit, not a game-side timeout: a whole-corpus run took 59 to 63 minutes on a 4-core container.
@@ -223,7 +252,7 @@ jobs:
           retention-days: 14
   verdict:
     needs: [resolve, report, confirm]
-    if: ${{ always() && !inputs.baseline_only && needs.report.result == 'success' }}
+    if: ${{ always() && !inputs.paired && !inputs.baseline_only && needs.report.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -267,4 +296,184 @@ jobs:
           name: corpus-verdict-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/corpus-gate/verdict.md
           if-no-files-found: ignore
+          retention-days: 30
+  paired_runs:
+    needs: resolve
+    if: ${{ inputs.paired }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [branch, main]
+        run: ${{ fromJSON(needs.resolve.outputs.runs) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'branch' && needs.resolve.outputs.sha || needs.resolve.outputs.main }}
+      - uses: actions/checkout@v4
+        with:
+          path: judge
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run the whole corpus once, from an empty corpus world
+        run: bash judge/tools/corpus/paired_run.sh build/pair/results-${{ matrix.run }} 60m
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paired-run-${{ matrix.side }}-${{ matrix.run }}-${{ github.run_id }}
+          path: build/pair/
+          overwrite: true
+          retention-days: 14
+  paired_first:
+    needs: [resolve, paired_runs]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      more: ${{ steps.first.outputs.more }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: paired-*-${{ github.run_id }}
+          path: build/pair
+      - id: first
+        env:
+          RUNS: ${{ inputs.paired_runs }}
+        run: |
+          python3 tools/corpus/paired.py first --branch build/pair/paired-run-branch-*/*.xml --main build/pair/paired-run-main-*/*.xml --out first.json
+          more=$(python3 -c 'import json; print(str(json.load(open("first.json"))["more"]).lower())')
+          [ "$RUNS" = 3 ] || more=false
+          echo "more=$more" >> "$GITHUB_OUTPUT"
+          echo "After $RUNS a side: $(cat first.json) Three more a side: $more" | tee -a "$GITHUB_STEP_SUMMARY"
+  paired_more:
+    needs: [resolve, paired_first]
+    if: ${{ needs.paired_first.outputs.more == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [branch, main]
+        run: [4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'branch' && needs.resolve.outputs.sha || needs.resolve.outputs.main }}
+      - uses: actions/checkout@v4
+        with:
+          path: judge
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run the whole corpus once, from an empty corpus world
+        run: bash judge/tools/corpus/paired_run.sh build/pair/results-${{ matrix.run }} 60m
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paired-run-${{ matrix.side }}-${{ matrix.run }}-${{ github.run_id }}
+          path: build/pair/
+          overwrite: true
+          retention-days: 14
+  paired_look:
+    needs: [paired_first, paired_more]
+    if: ${{ always() && needs.paired_first.result == 'success' && (needs.paired_more.result == 'success' || needs.paired_more.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      scenes: ${{ steps.look.outputs.scenes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: paired-*-${{ github.run_id }}
+          path: build/pair
+      - id: look
+        run: |
+          python3 tools/corpus/paired.py look --branch build/pair/paired-run-branch-*/*.xml --main build/pair/paired-run-main-*/*.xml --out scenes.json
+          echo "scenes=$(cat scenes.json)" >> "$GITHUB_OUTPUT"
+          echo "To run alone: $(cat scenes.json)" >> "$GITHUB_STEP_SUMMARY"
+  paired_alone:
+    needs: [resolve, paired_look]
+    if: ${{ always() && needs.paired_look.result == 'success' && needs.paired_look.outputs.scenes != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [branch, main]
+        rounds: ['1 2 3 4 5', '6 7 8 9 10']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'branch' && needs.resolve.outputs.sha || needs.resolve.outputs.main }}
+      - uses: actions/checkout@v4
+        with:
+          path: judge
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run each single scene alone, five times
+        env:
+          SCENES: ${{ needs.paired_look.outputs.scenes }}
+          ROUNDS: ${{ matrix.rounds }}
+        run: |
+          for round in $ROUNDS; do
+            for scene in $(python3 -c 'import json,os; print("\n".join(json.loads(os.environ["SCENES"])))'); do
+              KINDRED_CORPUS_ONLY=$scene bash judge/tools/corpus/paired_run.sh "build/pair/$scene.$round" 10m
+            done
+          done
+          echo "part=${ROUNDS%% *}" >> "$GITHUB_ENV"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paired-alone-${{ matrix.side }}-${{ env.part || 'lost' }}-${{ github.run_id }}
+          path: build/pair/
+          overwrite: true
+          retention-days: 14
+  paired_verdict:
+    needs: [resolve, paired_look, paired_alone]
+    if: ${{ always() && needs.paired_look.result == 'success' && (needs.paired_alone.result == 'success' || needs.paired_alone.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: paired-*-${{ github.run_id }}
+          path: build/pair
+      - name: The paired gate's verdict
+        env:
+          BRANCH: ${{ needs.resolve.outputs.sha }}
+          MAIN: ${{ needs.resolve.outputs.main }}
+        run: |
+          shopt -s nullglob
+          status=0
+          python3 tools/corpus/paired.py verdict --branch build/pair/paired-run-branch-*/*.xml --main build/pair/paired-run-main-*/*.xml \
+            --alone-branch build/pair/paired-alone-branch-*/*.xml --alone-main build/pair/paired-alone-main-*/*.xml --out verdict.md || status=$?
+          echo "Branch $BRANCH against main $MAIN" >> verdict.md
+          cat verdict.md >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paired-verdict-${{ github.run_id }}
+          path: verdict.md
+          overwrite: true
           retention-days: 30
