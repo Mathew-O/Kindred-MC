@@ -6,7 +6,8 @@ package dev.kindred.core.route;
  *
  * Technical: F-25c6n9. Vanilla's own movement on plain ground, tick by tick: a jump's 0.42 up and, sprinting, 0.2 along the
  * way it faces; its input's push (0.98 of its speed on the ground, 0.02 in the air, 1.3 times each at a sprint); 0.546 of its
- * speed kept a tick on the ground and 0.91 in the air; gravity 0.08 and 0.98. It faces the landing's middle, turning as the
+ * speed kept a tick on the ground and 0.91 in the air; gravity 0.08 and 0.98. Up and down come before across in a tick, so what
+ * holds a body up is asked where it was before its last move; and a ceiling its head meets ends its rise there. It faces the landing's middle, turning as the
  * walk turns a body, and by it no longer turns. Its push may be let go in the air, as a player lets go of the key so as not to fly
  * past; landed, it is, and it slides. Pure: the caller says which cells harm.
  */
@@ -26,9 +27,9 @@ public final class GapJump {
 
     private GapJump() { }
 
-    /** Whether something that harms a body is in this cell. */
+    /** What is in a cell: something that harms a body, or something its head cannot pass. */
     @FunctionalInterface
-    public interface Harm { boolean at(int x, int y, int z); }
+    public interface Cells { boolean at(int x, int y, int z); }
 
     public enum Answer { LANDS, SHORT, PAST, HARMED }
 
@@ -45,9 +46,9 @@ public final class GapJump {
      *
      * @param maySprint whether it has the food to
      */
-    public static Jump choose(double x, double y, double z, double vx, double vz, float yaw, double tx, double tz, boolean maySprint, double speed, Harm harm) {
+    public static Jump choose(double x, double y, double z, double vx, double vz, float yaw, double tx, double tz, boolean maySprint, double speed, Cells harm, Cells solid) {
         for (int gait = 0; gait <= (maySprint ? 1 : 0); gait++) for (int letGo : LET_GO) {
-            if (fly(x, y, z, vx, vz, yaw, tx, tz, gait == 1, letGo, speed, harm).lands()) return new Jump(gait == 1, letGo);
+            if (fly(x, y, z, vx, vz, yaw, tx, tz, gait == 1, letGo, speed, harm, solid).lands()) return new Jump(gait == 1, letGo);
         }
         return null;
     }
@@ -59,7 +60,7 @@ public final class GapJump {
      * @param letGo the ticks after which its push is let go, {@link #HELD} for never
      * @param speed its walking speed (0.1 for a player with nothing on it)
      */
-    public static Flight fly(double x, double y, double z, double vx, double vz, float yaw, double tx, double tz, boolean sprint, int letGo, double speed, Harm harm) {
+    public static Flight fly(double x, double y, double z, double vx, double vz, float yaw, double tx, double tz, boolean sprint, int letGo, double speed, Cells harm, Cells solid) {
         double fromX = x, fromZ = z, vy = 0.42, level = y;
         double gait = sprint ? 1.3 : 1;
         float facing = yaw;
@@ -75,12 +76,22 @@ public final class GapJump {
             double push = t >= letGo ? 0 : (first ? speed : 0.02) * gait * 0.98;
             vx += sin * push;
             vz += cos * push;
+            double wasX = x, wasZ = z, roof = vy > 0 ? roof(x, z, y + TALL, y + vy + TALL, solid) : Double.NaN;
+            if (Double.isNaN(roof)) {
+                y += vy;
+            } else {
+                y = roof - TALL;
+                vy = 0;
+            }
             x += vx;
             z += vz;
-            y += vy;
             t++;
             boolean down = vy < 0 && y <= level;
-            if (down) y = level;
+            if (down) {
+                y = level;
+                // Held up where it was as it came down, or it is past that level before it moves on over the block.
+                if (!over(wasX, wasZ, tx, tz)) return new Flight(missed(fromX, fromZ, x, z, tx, tz), x, z, t);
+            }
             if (touches(x, y, z, harm)) return new Flight(Answer.HARMED, x, z, t);
             vy = (vy - 0.08) * 0.98;
             double kept = first ? 0.546 : 0.91;
@@ -89,8 +100,7 @@ public final class GapJump {
             if (down) break;
             if (t >= LONGEST) return new Flight(Answer.SHORT, x, z, t);
         }
-        // Held up by the block it came for: any of its body over it.
-        if (Math.abs(x - tx) >= 0.5 + HALF || Math.abs(z - tz) >= 0.5 + HALF) return new Flight(missed(fromX, fromZ, x, z, tx, tz), x, z, t);
+        if (!over(x, z, tx, tz)) return new Flight(missed(fromX, fromZ, x, z, tx, tz), x, z, t);
         while (Math.hypot(vx, vz) > 0.003) {
             x += vx;
             z += vz;
@@ -102,6 +112,21 @@ public final class GapJump {
         // At rest with its middle over the block, not hung on its edge.
         if (Math.abs(x - tx) > 0.5 || Math.abs(z - tz) > 0.5) return new Flight(missed(fromX, fromZ, x, z, tx, tz), x, z, t);
         return new Flight(Answer.LANDS, x, z, t);
+    }
+
+    /** Whether enough of a body here is over the block it came for to hold it up. */
+    private static boolean over(double x, double z, double tx, double tz) {
+        return Math.abs(x - tx) < 0.5 + HALF - SPARE && Math.abs(z - tz) < 0.5 + HALF - SPARE;
+    }
+
+    /** The underside a head going up from {@code top} to {@code to} meets, or NaN. */
+    private static double roof(double x, double z, double top, double to, Cells solid) {
+        for (int cy = floor(top - 1e-6) + 1; cy <= floor(to); cy++) {
+            for (int cx = floor(x - HALF); cx <= floor(x + HALF); cx++) for (int cz = floor(z - HALF); cz <= floor(z + HALF); cz++) {
+                if (solid.at(cx, cy, cz)) return cy;
+            }
+        }
+        return Double.NaN;
     }
 
     private static Answer missed(double fromX, double fromZ, double x, double z, double tx, double tz) {
@@ -117,7 +142,7 @@ public final class GapJump {
         return from + Math.signum(turn) * step;
     }
 
-    private static boolean touches(double x, double y, double z, Harm harm) {
+    private static boolean touches(double x, double y, double z, Cells harm) {
         double side = HALF + SPARE;
         for (int cx = floor(x - side); cx <= floor(x + side); cx++) for (int cz = floor(z - side); cz <= floor(z + side); cz++) {
             for (int cy = floor(y + 1e-3); cy <= floor(y + TALL); cy++) if (harm.at(cx, cy, cz)) return true;

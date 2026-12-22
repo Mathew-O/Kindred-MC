@@ -793,12 +793,14 @@ final class NativeGoToSkill implements SkillBody {
             return body.walk(lease.get(), ++inAir < chosen.letGo() ? 1 : 0, 0, false, chosen.sprint(), yaw, 10f);
         }
         chosen = null;
+        var navigator = new NativeNavigator(player.getServerWorld());
         if (!reckons(from, next)) return refuseJump(from, next, "its flight or slide there is not one it can reckon");
         long began = System.nanoTime();
         var v = player.getVelocity();
         double speed = player.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED) / (player.isSprinting() ? 1.3 : 1);
         boolean mayRun = player.getHungerManager().getFoodLevel() >= SPRINT_FOOD;
-        var jump = dev.kindred.core.route.GapJump.choose(pos.x, pos.y, pos.z, v.x, v.z, player.getYaw(), tx, tz, mayRun, speed, (x, y, z) -> burns(new BlockPos(x, y, z)));
+        var jump = dev.kindred.core.route.GapJump.choose(pos.x, pos.y, pos.z, v.x, v.z, player.getYaw(), tx, tz, mayRun, speed, (x, y, z) -> burns(new BlockPos(x, y, z)),
+                (x, y, z) -> !navigator.passable(new BlockPos(x, y, z)));
         timed(began);
         if (jump != null) {
             chosen = jump;
