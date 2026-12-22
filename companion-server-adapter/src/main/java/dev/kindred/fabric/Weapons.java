@@ -74,6 +74,52 @@ final class Weapons {
         return best;
     }
 
+    /**
+     * The hotbar slot of its best true weapon (a sword, an axe, a mace; F-25c6y), by item id path ({@code "stone_sword"}),
+     * or -1 when the hotbar has none: a pickaxe or a block is no weapon. The higher tier first, a sword before an axe of the
+     * same tier, a mace first of all. In the gate on d47f1f51 the re-hold took an iron pickaxe as the hardest-hitting thing
+     * at 4.3 health beside a zombie (R7f91529_1, its sword not on the hotbar).
+     */
+    static int weaponSlot(List<String> hotbar) {
+        int best = -1, bestRank = -1;
+        for (int slot = 0; slot < hotbar.size() && slot < 9; slot++) {
+            int rank = weaponRank(hotbar.get(slot));
+            if (rank > bestRank) {
+                bestRank = rank;
+                best = slot;
+            }
+        }
+        return best;
+    }
+
+    /** A true weapon's rank by its id path, higher is better; -1 for anything else. */
+    static int weaponRank(String path) {
+        if (path == null) return -1;
+        if (path.equals("mace")) return 100;
+        boolean sword = path.endsWith("_sword"), axe = path.endsWith("_axe") && !path.endsWith("pickaxe");
+        if (!sword && !axe) return -1;
+        int tier = switch (path.substring(0, path.indexOf('_'))) {
+            case "wooden" -> 0;
+            case "golden" -> 1;
+            case "stone" -> 2;
+            case "iron" -> 3;
+            case "diamond" -> 4;
+            case "netherite" -> 5;
+            default -> -1;
+        };
+        return tier < 0 ? -1 : tier * 2 + (sword ? 1 : 0);
+    }
+
+    /** {@link #weaponSlot(List)} for the player's own hotbar. */
+    static int weaponSlot(ServerPlayerEntity player) {
+        List<String> hotbar = new ArrayList<>(9);
+        for (int slot = 0; slot < 9; slot++) {
+            var stack = player.getInventory().getStack(slot);
+            hotbar.add(stack.isEmpty() ? "" : Registries.ITEM.getId(stack.getItem()).getPath());
+        }
+        return weaponSlot(hotbar);
+    }
+
     /** A weapon the player holds, and the inventory slot it is in. */
     record Held(int slot, DamageModel.Weapon weapon) { }
 

@@ -925,14 +925,16 @@ final class PortalRunCampaign {
     }
 
     /** As {@link #taskFinished(Task, boolean, long)}, with why a task that did not go did not: the runtime's word for it. */
-    /** The refusal of a placement whose inventory changed between its note of it and its turn ({@code NativePlaceAction}). */
-    static final String STALE_PLACEMENT = "Placement preconditions, claim, or policy no longer valid";
-    /** When the last cover tried again after such a refusal was said (F-25c6i3g): at most once a second. */
-    private long coverStaleSaidAt = Long.MIN_VALUE;
+    /**
+     * Placements and beds refused with nothing placed because the player's inventory changed between their note of it and
+     * their turn (a drop picked up meanwhile): tried again at once a couple of times a cell, then set aside as any other
+     * refusal (F-25c4eg, which took in F-25c4ct's frame and F-25c6i3g's cover, each tried again without bound before).
+     */
+    private final StaleRetry staleRetry = new StaleRetry();
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
-        bedTaskEnded(task, completed);
+        StaleRetry.Verdict bedStale = bedTaskEnded(task, completed, why);
         // A dig in its pit in the open that did not go: the pit given up at once, not stood in open (F-25c4di1h, the lead's
         // ruling). In the gate one dig was refused "Nothing solid to break" and it stood in its open pit 388 ticks until shot.
         if (task != null && !completed && task.label().startsWith(PIT_DIG) && pitTop != null) {
@@ -947,8 +949,7 @@ final class PortalRunCampaign {
         if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
         roomDropEnded(task, completed);
         if (task != null && completed) {
-            if (completedForTest.size() >= 64) completedForTest.removeFirst();
-            completedForTest.addLast(task.label());
+            completedForTest.add(task.label());
         }
         // The water fetch's halves (F-35o): a step of its search's tunnel for water, or of its walk to look cutting a way
         // through for water, and its climb or way back for water. In a staged pit the walk's cut went a block into the rock
@@ -1202,6 +1203,9 @@ final class PortalRunCampaign {
             cellsAside.until(position(task.args()).asLong(), tick + CAVE_DANGER_TICKS); // Leave the wall standing.
         }
         if (task != null && completed) repeatFailures.remove(task);
+        if (task != null && completed && ("native_place".equals(task.skill()) || "native_bed".equals(task.skill())) && position(task.args()) != null) {
+            staleRetry.completed(position(task.args()).asLong());
+        }
         if (task != null && completed && task.label().startsWith("Back off")) backOffEndedAt = tick;
         if (task != null && completed && ("native_cast".equals(task.skill()) || task.label().startsWith("Cast: fill"))) {
             castFailedFrom = null;
@@ -1223,26 +1227,18 @@ final class PortalRunCampaign {
         // it from here has no route to the next cell of it either: live run 61, below a lake, tried 1,200 of its cells.
         boolean walk = "native_goto".equals(task.skill()) && task.label().startsWith("Walk to");
         boolean pool = walk && (task.label().startsWith("Walk to water") || task.label().startsWith("Walk to lava"));
-        // A frame's own mould or corner refused with nothing placed (its inventory changed as the placement was recorded, a
-        // drop coming in, say) is tried again, not set aside. Set aside, it was passed over for two minutes, and meanwhile
-        // the cast stepped from one stand to another for it, 267 times; on a CI run of #51 its watchdog then moved it away
-        // from the frame, and it found no way back (F-25c4ct).
-        // A refusal that lasts is set aside as the same task failing again and again, above.
-        boolean framePlacement = "native_place".equals(task.skill()) && (task.label().startsWith("Cast: mould at")
-                || task.label().startsWith("Cast: corner at"));
-        // So is cover refused so: its inventory changed between the placement's note of it and its turn (a drop picked up
-        // meanwhile), nothing placed. Set aside, the cell under the line was passed over a minute, the cell above it had
-        // nothing to place against, and the hold went on behind no block: on main 97a9e8f7's CI the NO FOOD player, a drop
-        // picked up as its cover went in, was fireballed 83 ticks in with no fight (F-25c6i3g). Any other refusal of cover
-        // is set aside as before; one that lasts is the same task failing again and again, above.
-        boolean coverStale = "native_place".equals(task.skill()) && task.label().startsWith("Take cover from") && why != null
-                && why.startsWith(STALE_PLACEMENT);
-        if (coverStale) {
-            if (coverStaleSaidAt == Long.MIN_VALUE || tick - coverStaleSaidAt >= 20) {
-                coverStaleSaidAt = tick;
-                KindredMod.LOGGER.info("F-25c6i3g: cover at {} refused, its inventory changed meanwhile; tried again, not set aside ({})",
-                        pos == null ? "-" : pos.toShortString(), task.label());
-            }
+        // A placement refused with nothing placed, its inventory changed meanwhile, is tried again at once, not set aside:
+        // a frame's mould or corner set aside was passed over for two minutes while the cast stepped from stand to stand for
+        // it, 267 times, and its watchdog moved it off with no way back (F-25c4ct); cover set aside left the hold behind no
+        // block, fireballed (F-25c6i3g); a seal, a bed or a build's block set aside left a pocket open, a night without its
+        // bed, or a build waiting at its only stance (F-25c4eg). A cell refused so again and again is set aside after
+        // StaleRetry's few, as any other refusal.
+        StaleRetry.Verdict stale = bedStale != StaleRetry.Verdict.OTHER ? bedStale
+                : "native_place".equals(task.skill()) && pos != null ? staleRetry.refused(pos.asLong(), why, tick) : StaleRetry.Verdict.OTHER;
+        boolean staleRetried = stale == StaleRetry.Verdict.RETRY;
+        if (stale != StaleRetry.Verdict.OTHER) {
+            KindredMod.LOGGER.info("F-25c4eg: {} at {} refused with nothing placed, its inventory changed meanwhile; {}", task.label(),
+                    pos == null ? "-" : pos.toShortString(), staleRetried ? "tried again, not set aside" : "refused so again, set aside");
         }
         // A walk to pick a drop up refused is not set aside at once: its next look first tries the leaves in the way, as a
         // player breaks a tree's leaves by hand to reach the log it cut (F-22c114); with none, the drop is set aside then.
@@ -1253,7 +1249,7 @@ final class PortalRunCampaign {
         // the top, under its roof, the walks to all three trees it knew were refused in one tick, each set aside with its
         // column, and at the top it explored away from them (F-25c4cr2's fixture, 11 of 20 runs). Up, as before.
         boolean logWalk = walk && pos != null && logWalk(task.label());
-        if (logWalk && !firstRefusedFill && !framePlacement && !coverStale && !pickupRefused) {
+        if (logWalk && !firstRefusedFill && !staleRetried && !pickupRefused) {
             var holder = logHoldBody == null ? null : logHoldBody.entity();
             boolean covered = holder != null && logCovered(holder);
             if (logHold.refused(cell(pos), covered, cellsAside, tick, cell(lastFeet)) == CoveredWalkHold.Outcome.HELD
@@ -1262,7 +1258,7 @@ final class PortalRunCampaign {
                 KindredMod.LOGGER.info("F-25c4cr3: a walk to logs refused under cover at {}, held until it is up ({}: {})",
                         lastFeet.toShortString(), holder.getName().getString(), task.label());
             }
-        } else if (pos != null && !firstRefusedFill && !framePlacement && !coverStale && !pickupRefused) avoid(pos, walk, pool, tick);
+        } else if (pos != null && !firstRefusedFill && !staleRetried && !pickupRefused) avoid(pos, walk, pool, tick);
         if ("native_goto".equals(task.skill()) && task.label().startsWith("Explore")) {
             exploreFailures++;
             exploreHeading = null;
@@ -2359,9 +2355,10 @@ final class PortalRunCampaign {
 
     /** For fixtures (F-29b): whether a move elsewhere is under way, and whether it was begun early for a rescue. */
     /** Its last steps that completed, by label, oldest first, at most 64 (F-35n's fixture). */
-    private final java.util.ArrayDeque<String> completedForTest = new java.util.ArrayDeque<>();
+    /** Test-only (F-22c150): indexed by a total that only grows; the last 4096 labels kept, far past any fixture's watch. */
+    private final CompletedLog completedForTest = new CompletedLog(4096);
 
-    java.util.List<String> completedForTest() { return java.util.List.copyOf(completedForTest); }
+    java.util.List<String> completedForTest() { return completedForTest.list(); }
 
     /** The pickup's next step for a fixture (F-22c74): what {@code pickUpLoose} would do now. */
     Optional<Task> pickUpLooseForTest(NativePlayerBody body) { return pickUpLoose(body); }
@@ -3353,6 +3350,10 @@ final class PortalRunCampaign {
         // plan from the fight. On 404 in E-40's iteration 6 (`e40a6-cb4a545`) Echo's drop of surplus was refused 17 times
         // running while a zombie killed it, and Kindred died so too (F-25c4bk).
         Optional<Task> room = threats(player).isEmpty() && creeperAfter(player) == null ? makeRoom(player) : Optional.empty();
+        // Nor with a hostile it sees within six, whatever it is after and however hurt (F-25c6y): threats() is empty below six
+        // health and wants the mob after it, and on 20261030 in e40c11 Kindred ran twenty drops backing off at 3.2 health
+        // beside the magma cube that killed it.
+        if (room.isPresent() && distracted(player, "drop")) room = Optional.empty();
         if (room.isPresent()) {
             progress = stageLabel(stage) + ": inventory full - " + room.get().label();
             return room;
@@ -3593,7 +3594,7 @@ final class PortalRunCampaign {
         }
         // On an island the saplings its tree's leaves drop are picked up at night too: a night outlasts a drop.
         if (night && !groundBelow(player)) {
-            Optional<Task> loose = pickUpLoose(body);
+            Optional<Task> loose = heldNear(player, pickUpLoose(body));
             if (loose.isPresent()) {
                 progress = stageLabel(stage) + ": " + loose.get().label();
                 return loose;
@@ -3621,11 +3622,15 @@ final class PortalRunCampaign {
             return Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Wait for daylight"));
         }
         Optional<Task> recover = recoverDrops(player, tick);
+        if (recover.isPresent() && distracted(player, "pickup")) {
+            heldFor(recover.get());
+            recover = Optional.empty();
+        }
         if (recover.isPresent()) {
             progress = stageLabel(stage) + ": pick up what was dropped at death - " + recover.get().label();
             return recover;
         }
-        Optional<Task> loose = pickUpLoose(body);
+        Optional<Task> loose = heldNear(player, pickUpLoose(body));
         if (loose.isPresent()) {
             progress = stageLabel(stage) + ": " + loose.get().label();
             return loose;
@@ -4705,7 +4710,7 @@ final class PortalRunCampaign {
                     });
             case CRAFT -> craft(body, step.item());
             // Not while a mob attacks, as the inventory-full drop (F-25c4bk).
-            case MAKE_ROOM -> threats(player).isEmpty() && creeperAfter(player) == null ? makeRoomFor(player, step.item()) : Optional.empty();
+            case MAKE_ROOM -> threats(player).isEmpty() && creeperAfter(player) == null && !distracted(player, "drop") ? makeRoomFor(player, step.item()) : Optional.empty();
             case PLACE_TABLE -> placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table");
             case PLACE_FURNACE -> placeItem(body, Items.FURNACE, "Place a furnace");
             case SMELT -> "log".equals(step.item()) ? charcoal(body) : smelt(body);
@@ -11101,7 +11106,17 @@ final class PortalRunCampaign {
      * entity stands in its cells, and says nothing, so the spot refuses it again and again while nothing about it changes.
      */
     void bedTaskEnded(Task task, boolean completed) {
-        if (task == null) return;
+        bedTaskEnded(task, completed, "");
+    }
+
+    /**
+     * As {@link #bedTaskEnded(Task, boolean)}, with why a step that did not go did not. A set-down refused with nothing
+     * placed, its inventory changed meanwhile, is offered again at once and not counted, a couple of times a night's cell
+     * (F-25c4eg): counted, it waited {@value #BED_DOWN_BACKOFF} ticks, and three such gave the night up. Its verdict, for
+     * {@link #taskFinished}.
+     */
+    StaleRetry.Verdict bedTaskEnded(Task task, boolean completed, String why) {
+        if (task == null) return StaleRetry.Verdict.OTHER;
         if (WAKE_BED_LABEL.equals(task.label())) wakeBedAt = null;
         if (OPEN_BED_WAY_LABEL.equals(task.label())) {
             if (completed) bedOpenings++;
@@ -11116,12 +11131,18 @@ final class PortalRunCampaign {
         if ((MORNING_BED_LABEL.equals(task.label()) || OPEN_BED_WAY_LABEL.equals(task.label())) && !completed && carriedBedAt != null) {
             setBedAside("its take-up refused");
         }
-        if (BED_DOWN_LABEL.equals(task.label()) && !completed) {
+        StaleRetry.Verdict stale = StaleRetry.Verdict.OTHER;
+        if (BED_DOWN_LABEL.equals(task.label()) && !completed && position(task.args()) != null) {
+            stale = staleRetry.refused(position(task.args()).asLong(), why, lastTick);
+        }
+        if (stale == StaleRetry.Verdict.RETRY) event("its bed refused with nothing placed, its inventory changed meanwhile; tried again at once");
+        else if (BED_DOWN_LABEL.equals(task.label()) && !completed) {
             bedDownRefusals++;
             bedDownAgainAt = lastTick + BED_DOWN_BACKOFF;
             event(bedDownRefusals >= BED_DOWN_REFUSALS ? "gives up setting its bed down tonight: refused " + bedDownRefusals + " times"
                     : "its bed refused where it would set it down; tried again in a while");
         }
+        return stale;
     }
     /** How long after a death its waking at its bed counts as just after it: the respawn, and a few seconds. */
     private static final long WAKE_BED_WINDOW = 600;
@@ -12565,6 +12586,51 @@ final class PortalRunCampaign {
         steps.set(steps.size() - 1, PortalRunPlanner.castStep(snapshot));
     }
 
+    /** Within this of a hostile it sees, no surplus is dropped and no drop is walked to (F-25c6y). */
+    static final double DISTRACTION_CLEAR = 6;
+
+    private long distractionSaidAt = Long.MIN_VALUE / 2;
+
+    /** Where a drop it held for a hostile close by lies, until {@link #heldPickupUntil}, or null (F-25c6y). */
+    private BlockPos heldPickupAt;
+    private long heldPickupUntil;
+
+    /** Ticks a held drop is kept in mind for: a walk begun meanwhile ends once nothing is close, within this. */
+    static final int HELD_PICKUP_TICKS = 400;
+
+    /**
+     * Whether a hostile it sees within {@link #DISTRACTION_CLEAR} holds {@code what} (a surplus drop, a walk to a drop): said at
+     * most once a second. e40c11 (97a9e8f), seed 20261030, both deaths to a magma cube at the fortress: Sol, a fight broken
+     * off at 9.6 health with the cube within eight, chose "Pick up lapis lazuli" and "Drop surplus …" and walked toward it;
+     * Kindred ran twenty drops backing off at 3.2. Once none is that close, both are chosen as before.
+     */
+    private boolean distracted(ServerPlayerEntity player, String what) {
+        MobEntity mob = Threats.closeBy(player, DISTRACTION_CLEAR);
+        if (mob == null) return false;
+        if (lastTick - distractionSaidAt >= 20) {
+            distractionSaidAt = lastTick;
+            KindredMod.LOGGER.info("F-25c6y: {} {} held: {} {} off", player.getName().getString(), what,
+                    Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), String.format("%.1f", Math.sqrt(player.squaredDistanceTo(mob))));
+        }
+        return true;
+    }
+
+    /** A walk to a drop, held while a hostile it sees is close (F-25c6y); its other steps (a wait for a drop to settle) as given. */
+    private Optional<Task> heldNear(ServerPlayerEntity player, Optional<Task> pickup) {
+        if (pickup.isPresent() && pickup.get().label().startsWith("Pick up ") && distracted(player, "pickup")) {
+            heldFor(pickup.get());
+            return Optional.empty();
+        }
+        return pickup;
+    }
+
+    private void heldFor(Task pickup) {
+        BlockPos at = position(pickup.args());
+        if (at == null) return;
+        heldPickupAt = at;
+        heldPickupUntil = lastTick + HELD_PICKUP_TICKS;
+    }
+
     private List<MobEntity> threats(ServerPlayerEntity player) {
         if (player.getHealth() < 6) return List.of();
         return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
@@ -12585,6 +12651,21 @@ final class PortalRunCampaign {
     String stopFor(NativePlayerBody body, Task running) {
         String stop = stopFor(body.entity(), running);
         if (stop != null || running == null || !"native_goto".equals(running.skill())) return stop;
+        // A drop it held for a hostile close by (F-25c6y), now clear: a walk begun meanwhile ends, so it is not walked away
+        // from and lost for good. In the fixture the walk out to look for logs went on past it once the cube was gone.
+        if (heldPickupAt != null && !running.label().startsWith("Pick up ")) {
+            var player = body.entity();
+            if (lastTick > heldPickupUntil) heldPickupAt = null;
+            else if (Threats.closeBy(player, DISTRACTION_CLEAR) == null) {
+                BlockPos at = heldPickupAt;
+                heldPickupAt = null;
+                if (player.getBlockPos().getSquaredDistance(at) <= 12 * 12) {
+                    KindredMod.LOGGER.info("F-25c6y: {} pickup clear: the drop at {} held for a mob close by; the walk ends for it",
+                            player.getName().getString(), at.toShortString());
+                    return "A drop held for a mob close by is clear to take";
+                }
+            }
+        }
         if (running.label().startsWith("Explore ") && running.label().endsWith(" for logs")) {
             var player = body.entity();
             if (knowledge.nearest(player.getServerWorld(), WorldKnowledge.Kind.LOG, player.getBlockPos(),
