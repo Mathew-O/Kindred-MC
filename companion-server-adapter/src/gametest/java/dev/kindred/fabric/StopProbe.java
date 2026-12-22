@@ -21,7 +21,20 @@ public final class StopProbe {
     private static final Map<Object, Loader> LOADERS = new ConcurrentHashMap<>();
     private static final Map<Long, Asked> ASKED = new ConcurrentHashMap<>();
 
+    private static final Map<String, String> REVIVED = new ConcurrentHashMap<>();
+    private static final Map<String, Long> REVIVED_AT = new ConcurrentHashMap<>();
+
     private StopProbe() { }
+
+    public static void revived(String dimension, long pos, int level) {
+        REVIVED.merge(dimension + pos, "to level " + level, (a, b) -> b);
+        REVIVED_AT.put(dimension + pos, System.currentTimeMillis());
+    }
+
+    public static String revivedAt(String dimension, long pos) {
+        Long at = REVIVED_AT.get(dimension + pos);
+        return at == null ? "never" : (System.currentTimeMillis() - at) + " ms ago " + REVIVED.get(dimension + pos) + " (" + REVIVED.size() + " chunks in all)";
+    }
 
     public static void loaderBegan(Object loader, String dimension, ChunkPos pos, Object target) {
         LOADERS.put(loader, new Loader(dimension, pos, target, System.currentTimeMillis()));

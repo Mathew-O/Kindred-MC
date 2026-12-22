@@ -89,6 +89,16 @@ abstract class StopProbeMixin {
 
     @Unique private long kindred$requeuedFrom = -1, kindred$requeues;
     @Unique private boolean kindred$requeueSaid;
+    /** The one chunk watched from pass to pass: its saving future last seen, its passes, and how often that was another. */
+    @Unique private ChunkHolder kindred$watched;
+    @Unique private Object kindred$future;
+    @Unique private long kindred$passes, kindred$renewed;
+
+    /** A chunk waiting to be unloaded that is asked for again: put back on the live map, its unload task still waiting. */
+    @Inject(method = "setLevel", at = @At("HEAD"))
+    private void kindred$revived(long pos, int level, ChunkHolder live, int was, CallbackInfoReturnable<ChunkHolder> made) {
+        if (live == null && chunksToUnload.containsKey(pos)) StopProbe.revived(world.getRegistryKey().getValue().toString(), pos, level);
+    }
 
     @Inject(method = "createLoader", at = @At("RETURN"))
     private void kindred$loaderBegan(ChunkStatus target, ChunkPos pos, CallbackInfoReturnable<ChunkLoader> made) {
@@ -108,13 +118,23 @@ abstract class StopProbeMixin {
             return;
         }
         kindred$requeues++;
+        if (kindred$watched == null || kindred$watched.isSavable()) {
+            kindred$watched = holder;
+            kindred$future = holder.getSavingFuture();
+            kindred$passes = kindred$renewed = 0;
+        } else if (kindred$watched == holder) {
+            kindred$passes++;
+            if (holder.getSavingFuture() != kindred$future) kindred$renewed++;
+            kindred$future = holder.getSavingFuture();
+        }
         long now = System.currentTimeMillis();
         if (kindred$requeuedFrom < 0) kindred$requeuedFrom = now;
-        if (now - kindred$requeuedFrom < FIRST_MS) return;
+        if (now - kindred$requeuedFrom < FIRST_MS || holder != kindred$watched) return;
         kindred$requeueSaid = true;
-        KindredMod.LOGGER.info("Stop requeue (F-22c158), {}: chunk {} put back {} times in {} ms; refs {}, save done {}, level {}, status {}; queue {}; to unload {}{}",
+        KindredMod.LOGGER.info("Stop requeue (F-22c158), {}: chunk {} put back {} times in {} ms; refs {}, save done {}, level {}, status {}; saving future another {} times in {} passes; on the live map {}, waiting to unload {}; revived {}; queue {}; to unload {}{}",
                 world.getRegistryKey().getValue(), holder.getPos(), kindred$requeues, now - kindred$requeuedFrom, holder.getRefCount(),
-                holder.getSavingFuture().isDone(), holder.getLevel(), holder.getLatestStatus(), unloadTaskQueue.size(), chunksToUnload.size(),
+                holder.getSavingFuture().isDone(), holder.getLevel(), holder.getLatestStatus(), kindred$renewed, kindred$passes,
+                currentChunkHolders.get(pos) == holder, chunksToUnload.get(pos) == holder, StopProbe.revivedAt(world.getRegistryKey().getValue().toString(), pos), unloadTaskQueue.size(), chunksToUnload.size(),
                 StopProbe.near(world.getRegistryKey().getValue().toString(), holder.getPos()));
     }
 }
