@@ -1147,20 +1147,20 @@ final class NativePlayerBody implements BodyAdapter {
         player.closeHandledScreen();
     }
 
-    /** When it last said a search was cut short (F-22c161): at most once a second a player. */
+    /** When it last said a search was cut short (F-22c162): at most once a second a player. */
     private long cutShortSaid = Long.MIN_VALUE / 2;
     /** Searches cut short with nothing found since the last line. */
     private int cutShort;
 
     /**
-     * A search that stopped because the tick's scan budget ran out, with nothing found (F-22c161, a count, no change in what
+     * A search that stopped because the tick's scan budget ran out, with nothing found (F-22c162, a count, no change in what
      * it answers): its callers read the empty answer as nothing being there.
      */
     private void searchCutShort(double maxReach) {
         cutShort++;
         long now = player.getServerWorld().getServer().getTicks();
         if (now - cutShortSaid < 20) return;
-        KindredMod.LOGGER.info("{} F-22c161: a block search {} about it cut short by the tick's scan budget, nothing found yet ({} since last said)",
+        KindredMod.LOGGER.info("{} F-22c162: a block search {} about it cut short by the tick's scan budget, nothing found yet ({} since last said)",
                 player.getName().getString(), maxReach, cutShort);
         cutShortSaid = now;
         cutShort = 0;
