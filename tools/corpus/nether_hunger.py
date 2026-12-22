@@ -129,9 +129,9 @@ def hit(v, rule):
 def main(paths):
     games = [visits(p) for p in paths]
     every, play = [v for g, _ in games for v in g], sum(3 * end for _, end in games) / MINUTE
-    print(f"{len(every)} visits, {sum(v['t1'] - v['t0'] for v in every) / MINUTE:.0f} of {play:.0f} minutes of play")
     empty = [v for v in every if v['bags'][0][1] == 0]
-    print(f"came in with an empty bag: {len(empty)}; with bar and bag 12 or less together: {sum(v['bar0'] + v['bags'][0][1] <= 12 for v in every)}; "
+    print(f"came in with an empty bag: {len(empty)} of {len(every)} visits")
+    print(f"{sum(v['t1'] - v['t0'] for v in every) / MINUTE:.0f} of {play:.0f} minutes of play in the Nether; came in with bar and bag 12 or less together: {sum(v['bar0'] + v['bags'][0][1] <= 12 for v in every)}; "
           f"with an empty bag and 6 or less: {sum(v['bar0'] <= 6 for v in empty)}")
     search = [v for v in every if v['at'] and 'ortress' in v['at'][0][2] and v['bags'][0][1] <= 6]
     print(f"came in looking for a fortress with 6 points or less in the bag: {len(search)}, their bar {sorted(v['bar0'] for v in search)}")

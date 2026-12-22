@@ -2,7 +2,7 @@
 
 Date: 2026-12-22
 Agent / branch: Claude (MODES on MOVEMENT), `claude/movement-1222-nether-hunger`, at the lead's word
-Status: a read of e40c12r (main `6927f5d8`, ten seeds, all ten consoles) and an outline. **No code, no test, no fixture.** Nothing here is approved to build.
+Status: a read of e40c12r (main `6927f5d8`, ten seeds, all ten consoles) and an outline. **No code, no test, no fixture.** The lead accepted the advice (section 6): no turn-back now.
 
 ## In short
 
@@ -89,6 +89,13 @@ Nether time after each rule's line, given up if it turned there. Nothing is cred
 1. **e40c14 first** (F-25c4ej's A and B in it). Run `tools/corpus/nether_hunger.py` on it. Two numbers decide: how many still come in at 12 or less, and how soon a player that goes home hungry has food.
 2. **If home feeds them:** A with C, then B in one method with F-25c6v's.
 3. **If it does not:** food at home is the row to work on, and a turn-back waits for it.
+
+## 6. The lead's rulings (2026-12-22)
+
+- **No turn-back now.** The order in section 5 stands.
+- **F-25c6v's food turn-back comes here.** COMMS takes it and its hold out of the fortress search; its code and its FOOD fixture are on `claude/f25c6v-coverage-code-1222` at `62c81529`, to be used again. The coverage search and the clock's turn-back stay with F-25c6v.
+- **At home with no food found:** let in if the bar is over 6, else it looks on. How long it is held is taken from what e40c14 shows a look for food takes at home, not from the hour suggested above.
+- **On e40c14, first of all: how many came in with an empty bag.** 20 of 41 here. Slice A is meant to bring it down.
 
 ## Limits
 
