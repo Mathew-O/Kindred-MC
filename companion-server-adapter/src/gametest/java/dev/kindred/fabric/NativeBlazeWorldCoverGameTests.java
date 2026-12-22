@@ -76,8 +76,10 @@ public final class NativeBlazeWorldCoverGameTests implements FabricGameTest {
      * {@value #MOVE_CHECK} is under the shortest recorded window (7 ticks): one seen and stepping again is still in line
      * then; one whose cover held against that place never was. Its precondition is out of the blaze's sight once before
      * the move: a STAGING ERROR (a death before its first withdraw, F-25c6i3f3's shape, 2 of 23 locally) is reported, not
-     * counted and replaced, the same on main and the branch, more than 4 on the branch going to the lead. Bar: main fails at
-     * least 7 of 10 counted runs; the branch passes at least 19 of 20.
+     * counted and replaced, the same on main and the branch, more than 4 on the branch going to the lead. Its bar (main
+     * failing at least 7 of 10) was missed, 6 of 10 at 3a38c27f, the split at (1,0,4) by where the body stood in the cell; so
+     * it is parked as a bar and reported only, on main and the branch; not restaged (the lead's ruling). The counted proof is
+     * the case above ×40, branch against main (F-25c6i3f1's evidence).
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeWorldCoverMove", tickLimit = 3400)
     public void outOfTheBlazesSightBehindAWallItStaysHiddenWhenTheBlazeComesRoundTheWallsEnd(TestContext context) {
@@ -86,6 +88,8 @@ public final class NativeBlazeWorldCoverGameTests implements FabricGameTest {
 
     /** The move (F-25c6i3f1): ticks after it is first out of sight, the blaze's place from the hall's middle in tenths, the check. */
     static final int MOVE_AFTER = 186, MOVE_X_TENTHS = 80, MOVE_Z_TENTHS = -26, MOVE_CHECK = 5;
+    /** The exposure measure's check (F-25c6i3f1): MOVE's, on every real re-view. */
+    static final int EXPOSURE_CHECK = MOVE_CHECK;
 
     private static void run(TestContext context, String name, boolean move) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
@@ -93,7 +97,9 @@ public final class NativeBlazeWorldCoverGameTests implements FabricGameTest {
         // p: where it comes out, its own portal (kept, in the open hall, in the blaze's sight); c: the hall's centre.
         BlockPos[] p = new BlockPos[1], c = new BlockPos[1];
         BlazeEntity[] blaze = new BlazeEntity[1];
-        long[] set = {-1}, outAt = {-1}, arrived = {-1}, movedAt = {-1};
+        long[] set = {-1}, outAt = {-1}, arrived = {-1}, movedAt = {-1}, reviewAt = {-1};
+        int[] reviews = {0}, stillInLine = {0};
+        boolean[] wasInLine = {false};
         int[] waiting = {0};
         boolean[] died = {false};
         String[] verdict = {null}, progressAtOut = {null};
@@ -202,6 +208,13 @@ public final class NativeBlazeWorldCoverGameTests implements FabricGameTest {
                         if (outAt[0] < 0 && mob.isAlive() && (player.getServerWorld() != mob.getWorld() || !seen(mob, player))) {
                             outAt[0] = t;
                             progressAtOut[0] = progress;
+                        } else if (outAt[0] >= 0 && mob.isAlive() && player.getServerWorld() == mob.getWorld()) {
+                            // Exposure (F-25c6i3f1, measured only): each time the blaze sees it again after its first withdraw,
+                            // whether it is still in the blaze's line EXPOSURE_CHECK ticks on (MOVE's check, on every real re-view).
+                            boolean inLine = seen(mob, player);
+                            if (inLine && !wasInLine[0]) { reviews[0]++; reviewAt[0] = t; }
+                            if (reviewAt[0] >= 0 && t == reviewAt[0] + EXPOSURE_CHECK && inLine) stillInLine[0]++;
+                            wasInLine[0] = inLine;
                         }
                         throw new net.minecraft.test.GameTestException("Watching: " + t);
                     }
@@ -218,6 +231,8 @@ public final class NativeBlazeWorldCoverGameTests implements FabricGameTest {
                                         + "waiting %d ticks; first out of its sight at %d (%s); in %s; the blaze %s", name, t, died[0], player.getHealth(), inSight, off, stopped, waiting[0], outAt[0],
                                 progressAtOut[0], player.getServerWorld().getRegistryKey().getValue().getPath(), mob.isAlive() ? "alive" : "dead");
                         KindredMod.LOGGER.info("Blaze-world-cover fixture: {}; its steps: {}", counts, GameTestMessages.cap(steps));
+                        KindredMod.LOGGER.info("Blaze-world-cover exposure (F-25c6i3f1): {}: re-seen {} times after its first withdraw, still in the blaze's line {} ticks on {} times",
+                                name, reviews[0], EXPOSURE_CHECK, stillInLine[0]);
                         String failure = died[0] ? "Died"
                                 : inSight ? "Still in the blaze's sight"
                                 : ownBlock ? "Hidden from the blaze only by a block it put up" : "";
