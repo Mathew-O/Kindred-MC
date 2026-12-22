@@ -185,6 +185,22 @@
    43,
    12
   ],
+  "nativepiglinledgegametests.awalkontowardthefortressstopswhenpiglinscomeintosight": [
+   83,
+   13
+  ],
+  "nativepiglinledgegametests.heldonaledgewithlivearmedpiglinsbelowitlives": [
+   28,
+   32
+  ],
+  "nativepiglinledgegametests.heldonaledgewithlivepiglinsbelowwhatbecomesofitreported": [
+   28,
+   32
+  ],
+  "nativepiglinledgegametests.heldonaledgewithpiglinsseenbelowitdoesnotjumpdowntowardthem": [
+   28,
+   32
+  ],
   "nativeportalreturngametests.throughtothenetherandbackoutthroughtheportalthere": [
    8,
    7
@@ -2149,6 +2165,10 @@
   "nativepiglingoldfirstgametests.seeingpiglinswearinggolditpressesonasbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativepiglingoldfirstgametests.seeingpiglinswithgoldoreclearofthemitwearsgoldbeforepressingon": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativepiglingoldfirstgametests.seeingpiglinswithnogoldtobehaditdoesnotpressontowardthefortress": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativepiglinledgegametests.awalkontowardthefortressstopswhenpiglinscomeintosight": "F-25c6p1's sealed Nether corridor for the walk on; runs 51116779145 and 51141912966 both 83, 13",
+  "nativepiglinledgegametests.heldonaledgewithlivearmedpiglinsbelowitlives": "F-25c6p1's sealed Nether hall round a five-high pillar; the most seen over runs 51116779145 (CI SPEED: 27, 31) and 51141912966 (27, 32 and 28, 31): the hall's place by its chunk moves it a block",
+  "nativepiglinledgegametests.heldonaledgewithlivepiglinsbelowwhatbecomesofitreported": "F-25c6p1's sealed Nether hall round a five-high pillar; the most seen over runs 51116779145 (CI SPEED: 27, 31) and 51141912966 (27, 32 and 28, 31): the hall's place by its chunk moves it a block",
+  "nativepiglinledgegametests.heldonaledgewithpiglinsseenbelowitdoesnotjumpdowntowardthem": "F-25c6p1's sealed Nether hall round a five-high pillar; the most seen over runs 51116779145 (CI SPEED: 27, 31) and 51141912966 (27, 32 and 28, 31): the hall's place by its chunk moves it a block",
   "nativeportalreturngametests.throughtothenetherandbackoutthroughtheportalthere": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativepreparemakingsgametests.heldinpreparewithtwoingotsitmakestheironswordsstickandtable": "#772 (main, train 52): the same Prepare scene as its four siblings, its ground -10..+16 x and -10..+10 z round the player over its spawn, past its EMPTY_STRUCTURE plot; refused at [6, 13, 7, 6] in train 53 (#785, run 51022130836, gametests (1)); not padded.",
   "nativepreparemakingsgametests.strippedwithitsportallititearnspreparestoolsfromthetreeandstone": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
