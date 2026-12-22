@@ -39,8 +39,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Amended 2026-12-22, before any run of the new clock (the lead's ruling): the give-up is one elapsed bound from the gate
  * opening with no weapon, never restarted by a stall or by progress, in place of the first design's idle and stall clocks;
  * so (a) also asks when it came. The bound is e40c12's p90 from that moment to a weapon in hand (24,783 ticks, corrected for
- * those that died first), 24,000 by the lead's rule. (b) and (c) are unchanged. Base: main with F-25c6k7 and F-25c6j7, whose
- * climb takes (a)'s player out of the pit its own stone gather digs.
+ * those that died first), 24,000 by the lead's rule. (b) and (c) are unchanged.
+ * Staging amended 2026-12-22, the criteria unchanged: the plot's floor is one block of stone over a layer of air the harness
+ * leaves, and (a)'s and base (b)'s players dug through it into that layer, which no real ground has (STRONGHOLD's finding on
+ * F-25c6j7's fixtures). Now solid stone, two deep over the world's own ground, {@value #GROUND} each way, so its moves
+ * elsewhere stay on it. Base: main with F-25c6k7 alone, no F-25c6j7; the seven base runs on the first staging are not counted.
  */
 public final class NativeWeaponGiveUpGameTests implements FabricGameTest {
     /** (b) and (c): the j5 fixture's watch. */
@@ -49,6 +52,8 @@ public final class NativeWeaponGiveUpGameTests implements FabricGameTest {
     static final int BARE_WATCH = 30000;
     /** (a): the bound, and how near it the give-up must come. */
     static final int BOUND = 24000, SLACK = 100;
+    /** Solid ground laid each way from the plot: two moves elsewhere of 24. */
+    static final int GROUND = 52;
     private static final int BARE = 0, AXE = 1, MAKINGS = 2;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "weaponGiveUpBare", tickLimit = BARE_WATCH + 1200)
@@ -113,6 +118,11 @@ public final class NativeWeaponGiveUpGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
+                    // STAGED: solid ground under and round the floor, before the frame.
+                    BlockPos low = context.getAbsolutePos(new BlockPos(-GROUND, 0, -GROUND)), high = context.getAbsolutePos(new BlockPos(7 + GROUND, 1, 7 + GROUND));
+                    BlockPos min = BlockPos.min(low, high), max = BlockPos.max(low, high);
+                    FixtureGround.keep(context, min.down(3), max.up(8));
+                    for (BlockPos at : BlockPos.iterate(min, max)) world.setBlockState(at, net.minecraft.block.Blocks.STONE.getDefaultState(), net.minecraft.block.Block.NOTIFY_LISTENERS);
                     NativeStrongholdGameTests.litPortal(context);
                     world.setTimeOfDay(1000);
                     var player = f.player();

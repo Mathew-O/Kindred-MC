@@ -1868,6 +1868,24 @@
    24,
    23
   ],
+  "nativeweapongiveupgametests.astoneaxeisaweaponanditgoesthrough": [
+   52,
+   52,
+   52,
+   52
+  ],
+  "nativeweapongiveupgametests.withnothingtomakeaweaponfromitgivesitupandgoesthrough": [
+   52,
+   52,
+   52,
+   52
+  ],
+  "nativeweapongiveupgametests.withthemakingsitmakesastoneswordandgoesthrough": [
+   52,
+   52,
+   52,
+   52
+  ],
   "nativeworkrestartgametests.ahutinterruptedbyarestartistakenupagainandfinished": [
    8,
    9,
