@@ -1,5 +1,5 @@
 # Throwaway (CI GREEN, F-22c158): catch a gametest server that never exits, with the stop probe (claude/ci-green-1222-
-#   stopprobe, 0db2dfd8) logging what holds the stop. NativeAccountingGameTests, 16 jobs of 5 runs on one Gradle daemon each
+#   stopprobe, d4aa8eff) logging what holds the stop. NativeAccountingGameTests, 16 jobs of 5 runs on one Gradle daemon each
 #   (the harness the hangs were seen under; about 1 run in 40 hangs), each run limited and a hang recorded with every JVM's
 #   threads dumped. Runs on a push to this branch only; never merged.
 name: F-22c158 stop hunt
@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0db2dfd85ea14cc4ba902aecb8edeb363748445b
+          ref: d4aa8effce83c21c7aab6d163f419b467d82732e
           fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
@@ -48,13 +48,13 @@ jobs:
           print(json.dumps(out))
           PY
           mkdir -p out
-          for i in 1 2 3 4 5; do
+          for i in 1 2 3 4 5 6 7 8; do
             rm -f companion-server-adapter/build/gametest-results.xml
             # A harness limit, not a test bound (F-22c158): a server that never exits after its batch is recorded as HUNG, every
             # JVM's threads dumped (jstack -l), and the next run goes on. Its results file, if written, is counted as usual.
             bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 &
             gp=$!; t=0
-            while kill -0 $gp 2>/dev/null && [ $t -lt 3000 ]; do sleep 10; t=$((t+10)); done
+            while kill -0 $gp 2>/dev/null && [ $t -lt 240 ]; do sleep 10; t=$((t+10)); done
             if kill -0 $gp 2>/dev/null; then
               echo "part ${{ matrix.part }} run $i: HUNG after $t s" | tee -a out/summary.txt
               echo "{\"__hung__\": \"run $i\"}" >> out/hung.jsonl
@@ -65,7 +65,7 @@ jobs:
             r=$(python3 /tmp/count.py out/run-$i.xml)
             echo "part ${{ matrix.part }} run $i: $r" | tee -a out/summary.txt
             echo "$r" >> out/counts.jsonl
-            grep -A30 "Stop held (F-22c158)" out/run-$i.log > out/stopheld-$i.txt || rm -f out/stopheld-$i.txt
+            grep -A30 "F-22c158), " out/run-$i.log > out/stopheld-$i.txt || rm -f out/stopheld-$i.txt
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
