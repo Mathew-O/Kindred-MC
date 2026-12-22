@@ -1,0 +1,1610 @@
+[
+ {
+  "height": [
+   24,
+   36
+  ],
+  "counts": null,
+  "seed": "101",
+  "player": "Kindred",
+  "start": 143327,
+  "end": 288000,
+  "minutes": 120.6,
+  "at": [
+   -368,
+   34,
+   -60
+  ],
+  "stages": [
+   [
+    "End: Nether",
+    1.0
+   ]
+  ],
+  "steps": [
+   [
+    "End: Nether: waiting for a feasible step",
+    0.54
+   ],
+   [
+    "End: Nether: its shelter sealed for the night - Wait for daylight",
+    0.11
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Walk to the portal",
+    0.08
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: step up",
+    0.08
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Make a way to the portal",
+    0.06
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: to the wall",
+    0.05
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: clear N by hand",
+    0.03
+   ],
+   [
+    "End: Nether: no progress here for a while - climb away from here: clear N by hand",
+    0.02
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: clear N",
+    0.02
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Make a way to the portal: dig N",
+    0.0
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Make a way to the portal: walk on",
+    0.0
+   ],
+   [
+    "End: Nether: Seal the shelter at N",
+    0.0
+   ]
+  ],
+  "spellMinutes": 6.0,
+  "latchedMinutes": 99.8,
+  "kit": "stone_sword",
+  "food": [
+   20,
+   20
+  ],
+  "ended": "run over"
+ },
+ {
+  "height": [
+   -48,
+   64
+  ],
+  "counts": null,
+  "seed": "101",
+  "player": "Sol",
+  "start": 66077,
+  "end": 107378,
+  "minutes": 34.4,
+  "at": [
+   -389,
+   21,
+   -76
+  ],
+  "stages": [
+   [
+    "Wood",
+    1.0
+   ]
+  ],
+  "steps": [
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: clear N by hand",
+    0.63
+   ],
+   [
+    "Wood: wait for daylight before going up for logs - Gather logs for sticks",
+    0.33
+   ],
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: pillar up",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: back the way it came",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: dig a pocket beside it: clear N by hand",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: clear N",
+    0.0
+   ],
+   [
+    "Wood: shelter for the night - Seal the shelter at N",
+    0.0
+   ],
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: dig a pocket beside it: clear N",
+    0.0
+   ],
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: let what falls settle",
+    0.0
+   ],
+   [
+    "Wood: Gather logs for sticks - Walk toward the trees seen at N",
+    0.0
+   ],
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: step up",
+    0.0
+   ],
+   [
+    "Wood: Pick up flint: let what falls settle",
+    0.0
+   ]
+  ],
+  "spellMinutes": 0.0,
+  "latchedMinutes": 0.0,
+  "kit": "no snapshot",
+  "food": [],
+  "ended": "walked off"
+ },
+ {
+  "height": [
+   -54,
+   67
+  ],
+  "counts": null,
+  "seed": "101",
+  "player": "Sol",
+  "start": 195241,
+  "end": 242343,
+  "minutes": 39.3,
+  "at": [
+   -431,
+   1,
+   -360
+  ],
+  "stages": [
+   [
+    "Wood",
+    0.86
+   ],
+   [
+    "Iron",
+    0.14
+   ]
+  ],
+  "steps": [
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: clear N by hand",
+    0.76
+   ],
+   [
+    "Iron: Up for wood while its last pickaxe still digs - Climb toward the surface for logs: clear N",
+    0.07
+   ],
+   [
+    "Wood: Room for its bed at N",
+    0.05
+   ],
+   [
+    "Iron: Cast the portal frame from lava and water - Branch mine for lava: clear N",
+    0.03
+   ],
+   [
+    "Iron: wait for daylight before going up for logs - Up for wood while its last pickaxe still digs",
+    0.02
+   ],
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: step up",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: clear N",
+    0.01
+   ],
+   [
+    "Wood: Seal the shelter at N",
+    0.01
+   ],
+   [
+    "Iron: Up for wood while its last pickaxe still digs - Climb toward the surface for logs: step up",
+    0.01
+   ],
+   [
+    "Wood: Sleep in the bed it carries",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for sticks - Walk to logs at N",
+    0.0
+   ],
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: let what falls settle",
+    0.0
+   ]
+  ],
+  "spellMinutes": 0.0,
+  "latchedMinutes": 0.0,
+  "kit": "no snapshot",
+  "food": [],
+  "ended": "walked off"
+ },
+ {
+  "height": [
+   -54,
+   66
+  ],
+  "counts": null,
+  "seed": "101",
+  "player": "Echo",
+  "start": 147914,
+  "end": 198717,
+  "minutes": 42.3,
+  "at": [
+   -470,
+   -1,
+   -252
+  ],
+  "stages": [
+   [
+    "Wood",
+    0.65
+   ],
+   [
+    "Iron",
+    0.3
+   ],
+   [
+    "Stone",
+    0.05
+   ]
+  ],
+  "steps": [
+   [
+    "Wood: Gather logs for a crafting table - Climb toward the surface for logs: clear N by hand",
+    0.6
+   ],
+   [
+    "Iron: wait for daylight before going up for logs - Gather logs for a crafting table",
+    0.21
+   ],
+   [
+    "Iron: Gather logs for a crafting table - Climb toward the surface for logs: clear N",
+    0.07
+   ],
+   [
+    "Stone: Gather logs for a crafting table - Climb toward the surface for logs: clear N",
+    0.05
+   ],
+   [
+    "Wood: Room for its bed at N",
+    0.02
+   ],
+   [
+    "Wood: Gather logs for a crafting table - Climb toward the surface for logs: clear N",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for a crafting table - Climb toward the surface for logs: step up",
+    0.01
+   ],
+   [
+    "Wood: Seal the shelter at N",
+    0.01
+   ],
+   [
+    "Iron: Gather logs for a crafting table - Climb toward the surface for logs: step up",
+    0.0
+   ],
+   [
+    "Wood: Sleep in the bed it carries",
+    0.0
+   ],
+   [
+    "Iron: Cast the portal frame from lava and water - Branch mine for lava: clear N",
+    0.0
+   ],
+   [
+    "Stone: Gather logs for a crafting table - Climb toward the surface for logs: step up",
+    0.0
+   ]
+  ],
+  "spellMinutes": 0.0,
+  "latchedMinutes": 0.0,
+  "kit": "no snapshot",
+  "food": [],
+  "ended": "walked off"
+ },
+ {
+  "height": [
+   20,
+   23
+  ],
+  "counts": [
+   "7",
+   "7"
+  ],
+  "seed": "202",
+  "player": "Kindred",
+  "start": 36520,
+  "end": 94461,
+  "minutes": 48.3,
+  "at": [
+   -85,
+   22,
+   43
+  ],
+  "stages": [
+   [
+    "Iron",
+    1.0
+   ]
+  ],
+  "steps": [
+   [
+    "Iron: Get out of the water: to dry ground",
+    1.0
+   ],
+   [
+    "Iron: Mine iron ore (N/N) - Walk to iron ore at N",
+    0.0
+   ],
+   [
+    "Iron: on the way, for what comes later - Walk to cobweb at N",
+    0.0
+   ],
+   [
+    "Iron: Mine iron ore (N/N) - Back to where it saw iron ore at N",
+    0.0
+   ]
+  ],
+  "spellMinutes": 0.0,
+  "latchedMinutes": 0.0,
+  "kit": "no snapshot",
+  "food": [],
+  "ended": "death"
+ },
+ {
+  "height": [
+   -14,
+   26
+  ],
+  "counts": null,
+  "seed": "202",
+  "player": "Sol",
+  "start": 34203,
+  "end": 58979,
+  "minutes": 20.6,
+  "at": [
+   -167,
+   25,
+   -45
+  ],
+  "stages": [
+   [
+    "Iron",
+    1.0
+   ]
+  ],
+  "steps": [
+   [
+    "Iron: Stock some food while animals are around - Fish for food",
+    0.4
+   ],
+   [
+    "Iron: Cast the portal frame from lava and water - Dig down toward lava: clear N",
+    0.15
+   ],
+   [
+    "Iron: no progress here for a while - dig toward elsewhere: clear N",
+    0.14
+   ],
+   [
+    "Iron: its shelter sealed for the night - Wait for daylight",
+    0.08
+   ],
+   [
+    "Iron: fight back - Fight cave_spider",
+    0.06
+   ],
+   [
+    "Iron: Cast the portal frame from lava and water - Dig down toward lava: step down",
+    0.04
+   ],
+   [
+    "Iron: Seal the shelter at N",
+    0.04
+   ],
+   [
+    "Iron: no progress here for a while - try elsewhere, toward N",
+    0.02
+   ],
+   [
+    "Iron: Stock some food while animals are around - To the water to fish",
+    0.02
+   ],
+   [
+    "Iron: no progress here for a while - dig toward elsewhere: advance",
+    0.01
+   ],
+   [
+    "Iron: light the way - Ready a torch",
+    0.01
+   ],
+   [
+    "Iron: light the way - Place a torch at N",
+    0.01
+   ]
+  ],
+  "spellMinutes": 6.0,
+  "latchedMinutes": 0.0,
+  "kit": "bucket iron_chestplate iron_pickaxe shield stone_pickaxe stone_sword water_bucket wooden_pickaxe",
+  "food": [
+   20,
+   20
+  ],
+  "ended": "walked off"
+ },
+ {
+  "height": [
+   -55,
+   -39
+  ],
+  "counts": null,
+  "seed": "202",
+  "player": "Echo",
+  "start": 61161,
+  "end": 106153,
+  "minutes": 37.5,
+  "at": [
+   -103,
+   -51,
+   59
+  ],
+  "stages": [
+   [
+    "Iron",
+    0.99
+   ],
+   [
+    "Wood",
+    0.01
+   ]
+  ],
+  "steps": [
+   [
+    "Iron: its shelter sealed for the night - Wait for daylight",
+    0.39
+   ],
+   [
+    "Iron: Cast the portal frame from lava and water - Cast: clear N",
+    0.11
+   ],
+   [
+    "Iron: Cast the portal frame from lava and water - Cast: dig toward the lava at N: clear N",
+    0.07
+   ],
+   [
+    "Iron: no progress here for a while - dig toward elsewhere: clear N",
+    0.06
+   ],
+   [
+    "Iron: Cast the portal frame from lava and water - Cast: dig along to the frame: clear N",
+    0.05
+   ],
+   [
+    "Iron: no way on from here - Climb to find another way: clear N",
+    0.04
+   ],
+   [
+    "Iron: Cast the portal frame from lava and water - Cast: step up to the frame's floor",
+    0.03
+   ],
+   [
+    "Iron: Cast the portal frame from lava and water - Cast: walk to the lava",
+    0.03
+   ],
+   [
+    "Iron: Cast the portal frame from lava and water - Branch mine for lava: clear N",
+    0.03
+   ],
+   [
+    "Iron: Seal the shelter at N",
+    0.02
+   ],
+   [
+    "Iron: Cast the portal frame from lava and water - Cast: step closer",
+    0.02
+   ],
+   [
+    "Iron: Cast the portal frame from lava and water - Cast: dig back up to the frame: clear N",
+    0.02
+   ]
+  ],
+  "spellMinutes": 6.0,
+  "latchedMinutes": 0.0,
+  "kit": "iron_chestplate lava_bucket shield stone_pickaxe stone_sword water_bucket",
+  "food": [
+   13,
+   8
+  ],
+  "ended": "walked off"
+ },
+ {
+  "height": [
+   -22,
+   34
+  ],
+  "counts": null,
+  "seed": "202",
+  "player": "Echo",
+  "start": 134038,
+  "end": 166766,
+  "minutes": 27.3,
+  "at": [
+   -108,
+   -8,
+   67
+  ],
+  "stages": [
+   [
+    "Wood",
+    1.0
+   ]
+  ],
+  "steps": [
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: clear N by hand",
+    0.5
+   ],
+   [
+    "Wood: wait for daylight before going up for logs - Gather logs for a table and a wooden pickaxe",
+    0.33
+   ],
+   [
+    "Wood: on the way, for what comes later - Dig gravel for flint",
+    0.07
+   ],
+   [
+    "Wood: on the way, for what comes later - Set down gravel to dig for flint",
+    0.03
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: back the way it came",
+    0.02
+   ],
+   [
+    "Wood: on the way, for what comes later - Mine gravel at N",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Walk to logs at N",
+    0.01
+   ],
+   [
+    "Wood: on the way, for what comes later - Walk to gravel at N",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: step up",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Head back up toward home",
+    0.0
+   ],
+   [
+    "Wood: fight back - Fight zombie",
+    0.0
+   ],
+   [
+    "Wood: Pick up flint",
+    0.0
+   ]
+  ],
+  "spellMinutes": 0.0,
+  "latchedMinutes": 0.0,
+  "kit": "no snapshot",
+  "food": [],
+  "ended": "death"
+ },
+ {
+  "height": [
+   -22,
+   34
+  ],
+  "counts": null,
+  "seed": "202",
+  "player": "Echo",
+  "start": 166810,
+  "end": 208812,
+  "minutes": 35.0,
+  "at": [
+   -100,
+   3,
+   74
+  ],
+  "stages": [
+   [
+    "Wood",
+    1.0
+   ]
+  ],
+  "steps": [
+   [
+    "Wood: wait for daylight before going up for logs - Gather logs for a table and a wooden pickaxe",
+    0.53
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: clear N by hand",
+    0.41
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: back the way it came",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: clear N",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: step up",
+    0.01
+   ],
+   [
+    "Wood: on the way, for what comes later - Set down gravel to dig for flint",
+    0.01
+   ],
+   [
+    "Wood: shelter for the night - Seal the shelter at N",
+    0.0
+   ],
+   [
+    "Wood: on the way, for what comes later - Mine gravel at N",
+    0.0
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Head back up toward home",
+    0.0
+   ],
+   [
+    "Wood: pick up what was dropped at death - Recover dropped items near N",
+    0.0
+   ],
+   [
+    "Wood: fight back - Run from creeper",
+    0.0
+   ],
+   [
+    "Wood: on the way, for what comes later - Walk to room for a workstation",
+    0.0
+   ]
+  ],
+  "spellMinutes": 0.0,
+  "latchedMinutes": 0.0,
+  "kit": "none",
+  "food": [
+   20,
+   20
+  ],
+  "ended": "death"
+ },
+ {
+  "height": [
+   -22,
+   27
+  ],
+  "counts": null,
+  "seed": "202",
+  "player": "Echo",
+  "start": 208831,
+  "end": 235315,
+  "minutes": 22.1,
+  "at": [
+   -109,
+   -10,
+   66
+  ],
+  "stages": [
+   [
+    "Wood",
+    1.0
+   ]
+  ],
+  "steps": [
+   [
+    "Wood: wait for daylight before going up for logs - Gather logs for a table and a wooden pickaxe",
+    0.43
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: clear N by hand",
+    0.39
+   ],
+   [
+    "Wood: on the way, for what comes later - Dig gravel for flint",
+    0.07
+   ],
+   [
+    "Wood: on the way, for what comes later - Set down gravel to dig for flint",
+    0.04
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: back the way it came",
+    0.02
+   ],
+   [
+    "Wood: pick up what was dropped at death - Recover dropped items near N",
+    0.01
+   ],
+   [
+    "Wood: on the way, for what comes later - Walk to gravel at N",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: step up",
+    0.0
+   ],
+   [
+    "Wood: hurt and out of food - Climb toward the surface for food: step up",
+    0.0
+   ],
+   [
+    "Wood: on the way, for what comes later - Mine gravel at N",
+    0.0
+   ],
+   [
+    "Wood: on the way, for what comes later - Walk to room for a workstation",
+    0.0
+   ],
+   [
+    "Wood: outmatched - Hole up: recover behind the wall",
+    0.0
+   ]
+  ],
+  "spellMinutes": 0.0,
+  "latchedMinutes": 0.0,
+  "kit": "none",
+  "food": [
+   20,
+   20
+  ],
+  "ended": "death"
+ },
+ {
+  "height": [
+   -22,
+   29
+  ],
+  "counts": null,
+  "seed": "202",
+  "player": "Echo",
+  "start": 239710,
+  "end": 288000,
+  "minutes": 40.2,
+  "at": [
+   -99,
+   4,
+   66
+  ],
+  "stages": [
+   [
+    "Wood",
+    1.0
+   ]
+  ],
+  "steps": [
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: clear N by hand",
+    0.49
+   ],
+   [
+    "Wood: wait for daylight before going up for logs - Gather logs for a table and a wooden pickaxe",
+    0.47
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: step up",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: back the way it came",
+    0.01
+   ],
+   [
+    "Wood: pick up what was dropped at death - Recover dropped items near N",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: clear N",
+    0.0
+   ],
+   [
+    "Wood: shelter for the night - Seal the shelter at N",
+    0.0
+   ],
+   [
+    "Wood: fight back - Back off from zombie the way it came",
+    0.0
+   ],
+   [
+    "Wood: fight back - Back off from creeper",
+    0.0
+   ],
+   [
+    "Wood: Wait for the drop to settle",
+    0.0
+   ],
+   [
+    "Wood: fight back - Back off from creeper the way it came",
+    0.0
+   ],
+   [
+    "Wood: Gather logs for a table and a wooden pickaxe - Climb toward the surface for logs: pillar up",
+    0.0
+   ]
+  ],
+  "spellMinutes": 0.0,
+  "latchedMinutes": 0.0,
+  "kit": "none",
+  "food": [
+   15,
+   15
+  ],
+  "ended": "run over"
+ },
+ {
+  "height": [
+   30,
+   64
+  ],
+  "counts": null,
+  "seed": "20261030",
+  "player": "Kindred",
+  "start": 146817,
+  "end": 288000,
+  "minutes": 117.7,
+  "at": [
+   -72,
+   41,
+   -7
+  ],
+  "stages": [
+   [
+    "End: Nether",
+    1.0
+   ]
+  ],
+  "steps": [
+   [
+    "End: Nether: Through the portal to the Nether - Walk to the portal",
+    0.26
+   ],
+   [
+    "End: Nether: waiting for a feasible step",
+    0.21
+   ],
+   [
+    "End: Nether: Get out of the water: to dry ground",
+    0.13
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Make a way to the portal: walk on",
+    0.12
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: clear N by hand",
+    0.1
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: to the wall",
+    0.05
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: step up",
+    0.04
+   ],
+   [
+    "End: Nether: no progress here for a while - climb away from here: clear N by hand",
+    0.02
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Make a way to the portal",
+    0.02
+   ],
+   [
+    "End: Nether: get out of the water",
+    0.02
+   ],
+   [
+    "End: Nether: Room for its bed at N",
+    0.01
+   ],
+   [
+    "End: Nether: Seal the shelter at N",
+    0.01
+   ]
+  ],
+  "spellMinutes": 6.0,
+  "latchedMinutes": 74.7,
+  "kit": "bucket iron_chestplate iron_sword shield stone_sword water_bucket",
+  "food": [
+   17,
+   13
+  ],
+  "ended": "run over"
+ },
+ {
+  "height": [
+   -8,
+   113
+  ],
+  "counts": null,
+  "seed": "20261030",
+  "player": "Sol",
+  "start": 72978,
+  "end": 126971,
+  "minutes": 45.0,
+  "at": [
+   85,
+   59,
+   28
+  ],
+  "stages": [
+   [
+    "Wood",
+    0.92
+   ],
+   [
+    "End: Prepare",
+    0.08
+   ],
+   [
+    "Done",
+    0.0
+   ]
+  ],
+  "steps": [
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: clear N by hand",
+    0.46
+   ],
+   [
+    "Wood: wait for daylight before going up for logs - Gather logs for sticks",
+    0.42
+   ],
+   [
+    "End: Prepare: An iron sword for blazes and endermen - Climb toward the surface for logs: clear N by hand",
+    0.06
+   ],
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: back the way it came",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: clear N",
+    0.01
+   ],
+   [
+    "Wood: fight back - Fight skeleton",
+    0.01
+   ],
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: step up",
+    0.0
+   ],
+   [
+    "Wood: Gather logs for sticks - Climb toward the surface for logs: pillar up",
+    0.0
+   ],
+   [
+    "End: Prepare: An iron sword for blazes and endermen - Clear the way to logs at N",
+    0.0
+   ],
+   [
+    "End: Prepare: An iron sword for blazes and endermen - Climb toward the surface for logs: pillar up",
+    0.0
+   ],
+   [
+    "Wood: Gather logs for sticks - Walk to logs at N",
+    0.0
+   ],
+   [
+    "End: Prepare: An iron sword for blazes and endermen - Walk to logs at N",
+    0.0
+   ]
+  ],
+  "spellMinutes": 0.0,
+  "latchedMinutes": 0.0,
+  "kit": "no snapshot",
+  "food": [],
+  "ended": "walked off"
+ },
+ {
+  "height": [
+   53,
+   102
+  ],
+  "counts": null,
+  "seed": "20261030",
+  "player": "Sol",
+  "start": 187122,
+  "end": 239911,
+  "minutes": 44.0,
+  "at": [
+   -130,
+   57,
+   -104
+  ],
+  "stages": [
+   [
+    "End: Nether",
+    1.0
+   ]
+  ],
+  "steps": [
+   [
+    "End: Nether: waiting for a feasible step",
+    0.52
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Climb out to look for animals: clear N by hand",
+    0.14
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Walk to the portal",
+    0.12
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: step up",
+    0.11
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Make a way to the portal",
+    0.06
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: to the wall",
+    0.03
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Look for food before going through",
+    0.01
+   ],
+   [
+    "End: Nether: hurt and out of food - Climb toward the surface for food: back the way it came",
+    0.0
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Climb out to look for animals: step up",
+    0.0
+   ],
+   [
+    "End: Nether: inventory full - Drop surplus tuff",
+    0.0
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Climb out to look for animals: back the way it came",
+    0.0
+   ],
+   [
+    "End: Nether: hurt and out of food - Climb toward the surface for food: clear N by hand",
+    0.0
+   ]
+  ],
+  "spellMinutes": 0.0,
+  "latchedMinutes": 20.5,
+  "kit": "no snapshot",
+  "food": [],
+  "ended": "walked off"
+ },
+ {
+  "height": [
+   65,
+   76
+  ],
+  "counts": null,
+  "seed": "20261030",
+  "player": "Sol",
+  "start": 249193,
+  "end": 288000,
+  "minutes": 32.3,
+  "at": [
+   113,
+   76,
+   -15
+  ],
+  "stages": [
+   [
+    "End: Nether",
+    1.0
+   ]
+  ],
+  "steps": [
+   [
+    "End: Nether: Through the portal to the Nether - Walk to the portal",
+    0.29
+   ],
+   [
+    "End: Nether: waiting for a feasible step",
+    0.2
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Make a way to the portal",
+    0.17
+   ],
+   [
+    "End: Nether: hurt and out of food - Climb toward the surface for food: to the wall",
+    0.09
+   ],
+   [
+    "End: Nether: nothing to do before daylight - Wait for daylight",
+    0.05
+   ],
+   [
+    "End: Nether: hurt and out of food - Climb toward the surface for food: step up",
+    0.04
+   ],
+   [
+    "End: Nether: in deep water with no way out it can reach",
+    0.04
+   ],
+   [
+    "End: Nether: no way on from here - Jump down from the ledge",
+    0.03
+   ],
+   [
+    "End: Nether: get out of the water",
+    0.03
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: step up",
+    0.02
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Make a way to the portal: walk on",
+    0.02
+   ],
+   [
+    "End: Nether: Get out of the water: to dry ground",
+    0.01
+   ]
+  ],
+  "spellMinutes": 0.0,
+  "latchedMinutes": 32.3,
+  "kit": "no snapshot",
+  "food": [],
+  "ended": "run over"
+ },
+ {
+  "height": [
+   30,
+   65
+  ],
+  "counts": null,
+  "seed": "20261030",
+  "player": "Echo",
+  "start": 216546,
+  "end": 288000,
+  "minutes": 59.5,
+  "at": [
+   -71,
+   40,
+   -6
+  ],
+  "stages": [
+   [
+    "End: Nether",
+    1.0
+   ]
+  ],
+  "steps": [
+   [
+    "End: Nether: Get out of the water: to dry ground",
+    0.32
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Walk to the portal",
+    0.27
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Make a way to the portal: walk on",
+    0.21
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: to the wall",
+    0.11
+   ],
+   [
+    "End: Nether: get out of the water",
+    0.02
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: clear N",
+    0.02
+   ],
+   [
+    "End: Nether: no progress here for a while - dig toward elsewhere: clear N",
+    0.01
+   ],
+   [
+    "End: Nether: in deep water with no way out it can reach",
+    0.01
+   ],
+   [
+    "End: Nether: no progress here for a while - try elsewhere, toward N",
+    0.01
+   ],
+   [
+    "End: Nether: no progress here for a while - make a way elsewhere: walk on",
+    0.0
+   ],
+   [
+    "End: Nether: inventory full - Drop surplus cobblestone",
+    0.0
+   ],
+   [
+    "End: Nether: Get out of the water: up for air",
+    0.0
+   ]
+  ],
+  "spellMinutes": 6.0,
+  "latchedMinutes": 29.8,
+  "kit": "bucket iron_chestplate iron_sword shield stone_pickaxe stone_sword water_bucket wooden_pickaxe",
+  "food": [
+   20,
+   20
+  ],
+  "ended": "run over"
+ },
+ {
+  "height": [
+   94,
+   107
+  ],
+  "counts": null,
+  "seed": "303",
+  "player": "Kindred",
+  "start": 554,
+  "end": 196814,
+  "minutes": 163.5,
+  "at": [
+   41,
+   94,
+   54
+  ],
+  "stages": [
+   [
+    "Wood",
+    0.52
+   ],
+   [
+    "End: Prepare",
+    0.48
+   ],
+   [
+    "Done",
+    0.0
+   ]
+  ],
+  "steps": [
+   [
+    "Wood: waiting for a feasible step",
+    0.36
+   ],
+   [
+    "End: Prepare: waiting for a feasible step",
+    0.24
+   ],
+   [
+    "Wood: wait for daylight before going up for logs - Gather logs for a table and a wooden pickaxe",
+    0.14
+   ],
+   [
+    "End: Prepare: nothing to do before daylight - Wait for daylight",
+    0.11
+   ],
+   [
+    "End: Prepare: outmatched - Hole up: recover behind the wall",
+    0.04
+   ],
+   [
+    "End: Prepare: fight back - Back off from spider",
+    0.04
+   ],
+   [
+    "End: Prepare: fight back - Fight spider",
+    0.01
+   ],
+   [
+    "End: Prepare: A sword - Climb toward the surface for logs: back the way it came",
+    0.01
+   ],
+   [
+    "End: Prepare: no progress here for a while - try elsewhere, toward N",
+    0.01
+   ],
+   [
+    "Wood: on the way, for what comes later - Dig gravel for flint",
+    0.01
+   ],
+   [
+    "End: Prepare: A sword - Head back up toward home",
+    0.01
+   ],
+   [
+    "End: Prepare: A spare pickaxe - Climb toward the surface for logs: back the way it came",
+    0.0
+   ]
+  ],
+  "spellMinutes": 102.0,
+  "latchedMinutes": 0.0,
+  "kit": "none",
+  "food": [
+   20,
+   20,
+   20,
+   20,
+   20,
+   20,
+   20,
+   20,
+   20,
+   20,
+   20,
+   20
+  ],
+  "ended": "death"
+ },
+ {
+  "height": [
+   -35,
+   8
+  ],
+  "counts": null,
+  "seed": "303",
+  "player": "Sol",
+  "start": 167188,
+  "end": 272505,
+  "minutes": 87.8,
+  "at": [
+   -246,
+   -17,
+   46
+  ],
+  "stages": [
+   [
+    "End: Nether",
+    1.0
+   ]
+  ],
+  "steps": [
+   [
+    "End: Nether: waiting for a feasible step",
+    0.24
+   ],
+   [
+    "End: Nether: its shelter sealed for the night - Wait for daylight",
+    0.22
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: clear N by hand",
+    0.19
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Walk to the portal",
+    0.09
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Make a way to the portal",
+    0.05
+   ],
+   [
+    "End: Nether: Room for its bed at N",
+    0.05
+   ],
+   [
+    "End: Nether: no progress here for a while - climb away from here: clear N by hand",
+    0.03
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Make a way to the portal: walk on",
+    0.02
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: step up",
+    0.02
+   ],
+   [
+    "End: Nether: Gather N flint for the End fight - Dig gravel for flint",
+    0.01
+   ],
+   [
+    "End: Nether: Gather N flint for the End fight - Set down gravel to dig for flint",
+    0.01
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: clear N",
+    0.01
+   ]
+  ],
+  "spellMinutes": 3.0,
+  "latchedMinutes": 35.8,
+  "kit": "leather_chestplate leather_helmet stone_sword",
+  "food": [
+   20
+  ],
+  "ended": "walked off"
+ },
+ {
+  "height": [
+   -1,
+   56
+  ],
+  "counts": null,
+  "seed": "303",
+  "player": "Sol",
+  "start": 131296,
+  "end": 167188,
+  "minutes": 29.9,
+  "at": [
+   -256,
+   1,
+   66
+  ],
+  "stages": [
+   [
+    "End: Nether",
+    1.0
+   ]
+  ],
+  "steps": [
+   [
+    "End: Nether: its shelter sealed for the night - Wait for daylight",
+    0.3
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Walk to the portal",
+    0.15
+   ],
+   [
+    "End: Nether: Through the portal to the Nether - Make a way to the portal",
+    0.15
+   ],
+   [
+    "End: Nether: no progress here for a while - climb away from here: clear N by hand",
+    0.08
+   ],
+   [
+    "End: Nether: Get out of the water: to dry ground",
+    0.08
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: to the wall",
+    0.05
+   ],
+   [
+    "End: Nether: no way on from here - Climb to find another way: clear N by hand",
+    0.04
+   ],
+   [
+    "End: Nether: get out of the water",
+    0.03
+   ],
+   [
+    "End: Nether: Gather N flint for the End fight - Mine gravel at N",
+    0.03
+   ],
+   [
+    "End: Nether: Gather N flint for the End fight - Set down gravel to dig for flint",
+    0.02
+   ],
+   [
+    "End: Nether: fight back - Fight zombie",
+    0.02
+   ],
+   [
+    "End: Nether: waiting for a feasible step",
+    0.01
+   ]
+  ],
+  "spellMinutes": 3.0,
+  "latchedMinutes": 4.0,
+  "kit": "leather_chestplate leather_helmet stone_sword",
+  "food": [
+   20
+  ],
+  "ended": "walked off"
+ },
+ {
+  "height": [
+   -14,
+   99
+  ],
+  "counts": null,
+  "seed": "303",
+  "player": "Echo",
+  "start": 59150,
+  "end": 91067,
+  "minutes": 26.6,
+  "at": [
+   151,
+   37,
+   -95
+  ],
+  "stages": [
+   [
+    "Wood",
+    0.88
+   ],
+   [
+    "Iron",
+    0.12
+   ]
+  ],
+  "steps": [
+   [
+    "Wood: hurt and out of food - Climb toward the surface for food: clear N by hand",
+    0.48
+   ],
+   [
+    "Wood: wait for daylight before going up for logs - Gather logs for a crafting table",
+    0.35
+   ],
+   [
+    "Iron: hurt and out of food - Climb toward the surface for food: clear N",
+    0.09
+   ],
+   [
+    "Wood: Room for its bed at N",
+    0.02
+   ],
+   [
+    "Iron: hurt and out of food - Climb toward the surface for food: step up",
+    0.02
+   ],
+   [
+    "Wood: shelter for the night - Seal the shelter at N",
+    0.01
+   ],
+   [
+    "Wood: hurt and out of food - Climb toward the surface for food: step up",
+    0.01
+   ],
+   [
+    "Wood: hurt and out of food - Climb toward the surface for food: pillar up",
+    0.0
+   ],
+   [
+    "Wood: Sleep in the bed it carries",
+    0.0
+   ],
+   [
+    "Wood: hurt and out of food - Climb toward the surface for food: clear N",
+    0.0
+   ],
+   [
+    "Wood: hurt and out of food - Approach cow",
+    0.0
+   ],
+   [
+    "Iron: hurt and out of food - Climb toward the surface for food: let what falls settle",
+    0.0
+   ]
+  ],
+  "spellMinutes": 0.0,
+  "latchedMinutes": 0.0,
+  "kit": "no snapshot",
+  "food": [],
+  "ended": "walked off"
+ }
+]
