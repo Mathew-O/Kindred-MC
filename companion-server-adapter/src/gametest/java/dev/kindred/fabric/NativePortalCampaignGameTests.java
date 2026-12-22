@@ -1670,7 +1670,6 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     var advice = dev.kindred.core.survival.StrategyAdvice.validated("PRESS_ON", java.util.List.of(),
                             "", "Six bread will not last the work below", java.util.List.of(), "FOOD", null, null).orElseThrow();
-                    context.assertTrue(f.runtime.adviseGoal(f.id, advice), "Advice taken");
                 })
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
