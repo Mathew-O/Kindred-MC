@@ -92,8 +92,9 @@ public final class NativePrepareSpareGameTests implements FabricGameTest {
     }
 
     /**
-     * Dirt floor (F-25c6j5b), the floor rule's guard: Quarry's case with the plot's floor dirt (STAGED), so no stone lies at the
-     * level the walk into its portal starts from and the only stone in reach is the ground's, below it. The spare's stone is
+     * Dirt floor (F-25c6j5b), the floor rule's guard: Pitted's case with the plot's floor dirt and its pit two cells long, the
+     * stone under the far one bare (STAGED), so no stone lies at the level the walk into its portal starts from and the only
+     * stone in sight is below it, still within the gather's own floor. The spare's stone is
      * a preference for that level, not a wall: asked of it, as of Quarry, through to the Nether within {@value #WATCH} ticks
      * with two pickaxes and no spare given up.
      */
@@ -141,15 +142,19 @@ public final class NativePrepareSpareGameTests implements FabricGameTest {
                     BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
                     // Pitted (F-25c6j5b): the stand's floor block dug out, its feet one below the plot's floor, as Quarry's own
                     // first stone left it on #774 (feet at -60 before the spare's gather).
-                    // Dirt floor (F-25c6j5b): the plot's floor, all but under its portal's frame, dirt: no stone at the walk-in's
-                    // level, only the ground's below it.
+                    // Dirt floor (F-25c6j5b): the plot's floor, all but under its portal's frame, dirt, and a pit of two cells dug
+                    // in it where it stands, the stone under the far one bare: no stone at the walk-in's level, only that, below it
+                    // and in sight. (Restaged after its first run: all dirt, the only stone was unseen under it.)
                     if (kind == DIRT_FLOOR) {
                         for (int x = 0; x <= 7; x++) for (int z = 0; z <= 7; z++) {
                             if (z == 3 && x >= 2 && x <= 5) continue;
                             world.setBlockState(context.getAbsolutePos(new BlockPos(x, 1, z)), net.minecraft.block.Blocks.DIRT.getDefaultState());
                         }
+                        world.setBlockState(context.getAbsolutePos(new BlockPos(4, 1, 7)), net.minecraft.block.Blocks.AIR.getDefaultState());
+                        world.setBlockState(context.getAbsolutePos(new BlockPos(4, 0, 7)), net.minecraft.block.Blocks.STONE.getDefaultState());
+                        world.setBlockState(context.getAbsolutePos(new BlockPos(3, 0, 7)), net.minecraft.block.Blocks.STONE.getDefaultState());
                     }
-                    if (kind == PITTED) {
+                    if (kind == PITTED || kind == DIRT_FLOOR) {
                         stand = stand.down();
                         world.setBlockState(stand, net.minecraft.block.Blocks.AIR.getDefaultState());
                     }
