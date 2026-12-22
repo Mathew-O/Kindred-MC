@@ -278,9 +278,9 @@ public class NativeDistractionGameTests implements FabricGameTest {
         server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
     }
 
-    /** Level stone ground 25 across, open to the sky; inside the plot. */
+    /** Level stone ground 61 across, open to the sky, inside the plot: room for its work to walk on for the five seconds the cube is held (25 across, it walked off the edge). */
     private static void arena(TestContext context) {
-        for (int x = MID - 12; x <= MID + 12; x++) for (int z = MID - 12; z <= MID + 12; z++) {
+        for (int x = MID - 30; x <= MID + 30; x++) for (int z = MID - 30; z <= MID + 30; z++) {
             context.setBlockState(x, 0, z, Blocks.STONE);
             context.setBlockState(x, 1, z, Blocks.STONE);
             for (int y = 2; y <= 8; y++) context.setBlockState(x, y, z, Blocks.AIR);
