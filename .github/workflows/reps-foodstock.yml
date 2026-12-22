@@ -1,8 +1,8 @@
 # Throwaway (MODES, F-25c4ej): NativeFoodStockGameTests. Never merged.
-name: F-25c4ej slice A crossing reps
+name: F-25c4ej restaged tests
 on:
   push:
-    branches: [claude/movement-1222-food-reps-f]
+    branches: [claude/movement-1222-food-reps-g]
 permissions:
   contents: read
 jobs:
@@ -13,18 +13,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: 1, n: 5, classes: "NativeHungryCrossingGameTests", sha: 3d40d3417d2443dd50ec68823b255404692fa5d6}
-          - {side: main, part: 2, n: 5, classes: "NativeHungryCrossingGameTests", sha: 3d40d3417d2443dd50ec68823b255404692fa5d6}
-          - {side: main, part: 3, n: 5, classes: "NativeHungryCrossingGameTests", sha: 3d40d3417d2443dd50ec68823b255404692fa5d6}
-          - {side: main, part: 4, n: 5, classes: "NativeHungryCrossingGameTests", sha: 3d40d3417d2443dd50ec68823b255404692fa5d6}
-          - {side: asgated, part: 1, n: 5, classes: "NativeHungryCrossingGameTests", sha: 25b1b0c8afc363064dfc1c87e664e93c22f626d3}
-          - {side: asgated, part: 2, n: 5, classes: "NativeHungryCrossingGameTests", sha: 25b1b0c8afc363064dfc1c87e664e93c22f626d3}
-          - {side: asgated, part: 3, n: 5, classes: "NativeHungryCrossingGameTests", sha: 25b1b0c8afc363064dfc1c87e664e93c22f626d3}
-          - {side: asgated, part: 4, n: 5, classes: "NativeHungryCrossingGameTests", sha: 25b1b0c8afc363064dfc1c87e664e93c22f626d3}
-          - {side: fixed, part: 1, n: 5, classes: "NativeHungryCrossingGameTests", sha: afc017e7fab63d32f4eb760fdecedb096e010d37}
-          - {side: fixed, part: 2, n: 5, classes: "NativeHungryCrossingGameTests", sha: afc017e7fab63d32f4eb760fdecedb096e010d37}
-          - {side: fixed, part: 3, n: 5, classes: "NativeHungryCrossingGameTests", sha: afc017e7fab63d32f4eb760fdecedb096e010d37}
-          - {side: fixed, part: 4, n: 5, classes: "NativeHungryCrossingGameTests", sha: afc017e7fab63d32f4eb760fdecedb096e010d37}
+          - {side: main, part: 1, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests", sha: 03208c276e28cb6349318ab92a10c579ea1e321c}
+          - {side: main, part: 2, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests", sha: 03208c276e28cb6349318ab92a10c579ea1e321c}
+          - {side: main, part: 3, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests", sha: 03208c276e28cb6349318ab92a10c579ea1e321c}
+          - {side: main, part: 4, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests", sha: 03208c276e28cb6349318ab92a10c579ea1e321c}
+          - {side: branch, part: 1, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests NativeHerdPairGameTests", sha: fdc28d7adaa96896a553da5b216180160c558eb3}
+          - {side: branch, part: 2, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests NativeHerdPairGameTests", sha: fdc28d7adaa96896a553da5b216180160c558eb3}
+          - {side: branch, part: 3, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests NativeHerdPairGameTests", sha: fdc28d7adaa96896a553da5b216180160c558eb3}
+          - {side: branch, part: 4, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests NativeHerdPairGameTests", sha: fdc28d7adaa96896a553da5b216180160c558eb3}
+          - {side: toothless, part: 1, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests", sha: d34a87d4ae1d9e06d9e0977b8c8af44aa1e359da}
+          - {side: toothless, part: 2, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests", sha: d34a87d4ae1d9e06d9e0977b8c8af44aa1e359da}
     steps:
       - uses: actions/checkout@v4
         with:
