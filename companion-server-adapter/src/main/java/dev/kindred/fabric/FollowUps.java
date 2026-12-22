@@ -173,7 +173,7 @@ final class FollowUps {
             }
             if (!own.isEmpty()) gated.put(objective, own);
         }
-        provisions = new StrongholdRunPlanner.Provisions(chunks, gated, atHand(player, p, swordTier, chunks, onTheWay), held);
+        provisions = new StrongholdRunPlanner.Provisions(chunks, gated, atHand(player, p, swordTier, chunks, onTheWay), held, spareOver);
         return provisions;
     }
 
@@ -192,6 +192,39 @@ final class FollowUps {
     /** A new gate for this task: its gathering is due again (the Nether trip, back for more eyes). */
     void reopen(Objective objective) {
         gates.remove(objective);
+        if (objective == Objective.NETHER_TRIP) {
+            spareOver = false;
+            spareSince = -1;
+            spareIdleSince = -1;
+        }
+    }
+
+    /** The spare pickaxe's gathering given up for this trip (F-25c6j5). */
+    private boolean spareOver;
+    private long spareSince = -1, spareIdleSince = -1;
+    private int spareLeft = Integer.MAX_VALUE;
+
+    /**
+     * A pass that came to the spare pickaxe's steps (F-25c6j5), on the gates' own clocks: given up after
+     * {@link #STALL_TICKS} without its work getting smaller (stone toward three, then the pickaxe), or {@link #IDLE_TICKS}
+     * with no step of it to take from here; never while a step of it is taken and its work shrinks. On earned e40c9 Echo,
+     * Kindred and Sol waited in Prepare for its spare pickaxe to the run's end, 53, 21 and 53 minutes.
+     */
+    void spare(ServerPlayerEntity player, int pickaxes, int stone, boolean worked) {
+        if (spareOver || pickaxes >= 2) return;
+        long now = campaign.lastTick();
+        int left = 1 + Math.max(0, 3 - stone);
+        if (spareSince < 0 || left < spareLeft) {
+            spareSince = now;
+            spareLeft = left;
+        }
+        if (worked) spareIdleSince = -1;
+        else if (spareIdleSince < 0) spareIdleSince = now;
+        String why = now - spareSince > STALL_TICKS ? "gathering for a spare pickaxe has stalled"
+                : spareIdleSince >= 0 && now - spareIdleSince > IDLE_TICKS ? "nothing more for a spare pickaxe to be had here" : null;
+        if (why == null) return;
+        spareOver = true;
+        KindredMod.LOGGER.info("{}: {}; goes on without, for the Nether trip: a spare pickaxe (F-25c6j5)", player.getName().getString(), why);
     }
 
     /** A pass at {@code objective}'s gate that found nothing of its work to do from here; a pass that did, {@code worked}. */
