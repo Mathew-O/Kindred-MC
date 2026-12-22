@@ -1940,7 +1940,25 @@
   "stuckSpells": 5,
   "legLatchedTicks": 0,
   "stuckLevel": 0,
-  "leftOut": 23157
+  "leftOut": 23157,
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    63,
+    72,
+    -42
+   ],
+   "netherPortal": [
+    38,
+    17,
+    -5
+   ],
+   "fortress": [
+    68,
+    14,
+    91
+   ]
+  }
  },
  "log": [
   "[12:29:16] [Server thread/INFO]: Kindred native_goto COMPLETED [Back off from piglin]",

@@ -1103,7 +1103,25 @@
   "stuckSpells": 3,
   "legLatchedTicks": 0,
   "stuckLevel": 0,
-  "leftOut": 7776
+  "leftOut": 7776,
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    76,
+    89,
+    -95
+   ],
+   "netherPortal": [
+    -115,
+    25,
+    112
+   ],
+   "fortress": [
+    2,
+    9,
+    4
+   ]
+  }
  },
  "log": [
   "[15:39:30] [Server thread/INFO]: Echo native_stair COMPLETED [Make a way east for blazes: stairs up 2]",

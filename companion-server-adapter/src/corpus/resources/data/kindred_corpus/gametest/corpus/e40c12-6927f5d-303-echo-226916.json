@@ -1373,7 +1373,25 @@
   "stuckSpells": 2,
   "legLatchedTicks": 0,
   "stuckLevel": 0,
-  "leftOut": 6829
+  "leftOut": 6829,
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    76,
+    89,
+    -95
+   ],
+   "netherPortal": [
+    -99,
+    24,
+    132
+   ],
+   "fortress": [
+    18,
+    8,
+    24
+   ]
+  }
  },
  "log": [
   "[15:23:02] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way to the fortress]",

@@ -1134,7 +1134,25 @@
   "stuckSpells": 5,
   "legLatchedTicks": 0,
   "stuckLevel": 0,
-  "leftOut": 24555
+  "leftOut": 24555,
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    63,
+    72,
+    -42
+   ],
+   "netherPortal": [
+    32,
+    29,
+    -32
+   ],
+   "fortress": [
+    62,
+    26,
+    64
+   ]
+  }
  },
  "log": [
   "[12:41:17] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb out to look for animals: step up]",

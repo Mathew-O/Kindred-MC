@@ -2047,7 +2047,25 @@
   "stuckSpells": 37,
   "legLatchedTicks": 0,
   "stuckLevel": 3,
-  "leftOut": 5533
+  "leftOut": 5533,
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    76,
+    89,
+    -94
+   ],
+   "netherPortal": [
+    -88,
+    54,
+    109
+   ],
+   "fortress": [
+    29,
+    34,
+    34
+   ]
+  }
  },
  "log": [
   "[15:28:01] [Server thread/INFO]: Kindred native_goto COMPLETED [climb away from here: step up]",

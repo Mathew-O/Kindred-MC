@@ -865,7 +865,25 @@
   "stuckSpells": 4,
   "legLatchedTicks": 0,
   "stuckLevel": 0,
-  "leftOut": 17380
+  "leftOut": 17380,
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    62,
+    72,
+    -42
+   ],
+   "netherPortal": [
+    36,
+    24,
+    -3
+   ],
+   "fortress": [
+    68,
+    20,
+    92
+   ]
+  }
  },
  "log": [
   "[12:31:07] [Server thread/INFO]: Sol native_goto COMPLETED [Walk to the portal]",

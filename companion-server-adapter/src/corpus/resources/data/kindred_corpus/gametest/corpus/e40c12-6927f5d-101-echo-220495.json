@@ -760,7 +760,25 @@
   "stuckSpells": 0,
   "legLatchedTicks": 0,
   "stuckLevel": 0,
-  "leftOut": 8068
+  "leftOut": 8068,
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    -499,
+    65,
+    -352
+   ],
+   "netherPortal": [
+    111,
+    37,
+    3
+   ],
+   "fortress": [
+    -62,
+    38,
+    -44
+   ]
+  }
  },
  "log": [
   "[12:32:34] [Server thread/INFO]: Echo native_bridge COMPLETED [Make a way west for a fortress: bridge 1]",

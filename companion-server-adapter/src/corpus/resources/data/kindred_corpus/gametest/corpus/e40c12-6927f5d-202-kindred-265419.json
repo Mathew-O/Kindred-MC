@@ -1753,7 +1753,25 @@
   "stuckSpells": 5,
   "legLatchedTicks": 0,
   "stuckLevel": 0,
-  "leftOut": 24340
+  "leftOut": 24340,
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    63,
+    72,
+    -42
+   ],
+   "netherPortal": [
+    48,
+    15,
+    2
+   ],
+   "fortress": [
+    78,
+    12,
+    98
+   ]
+  }
  },
  "log": [
   "[12:53:45] [Server thread/INFO]: Kindred native_fight BLOCKED: The fight broke off [Fight hoglin]",

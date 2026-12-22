@@ -690,7 +690,25 @@
   "stuckSpells": 3,
   "legLatchedTicks": 0,
   "stuckLevel": 0,
-  "leftOut": 8031
+  "leftOut": 8031,
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    76,
+    89,
+    -95
+   ],
+   "netherPortal": [
+    -100,
+    24,
+    161
+   ],
+   "fortress": [
+    17,
+    8,
+    53
+   ]
+  }
  },
  "log": [
   "[15:52:48] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Keep behind cover from blaze]",

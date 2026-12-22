@@ -140,7 +140,25 @@
   "stuckSpells": 0,
   "legLatchedTicks": 0,
   "stuckLevel": 0,
-  "leftOut": 8620
+  "leftOut": 8620,
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    -499,
+    65,
+    -352
+   ],
+   "netherPortal": [
+    124,
+    7,
+    5
+   ],
+   "fortress": [
+    -49,
+    8,
+    -42
+   ]
+  }
  },
  "log": [
   "[12:45:21] [Server thread/INFO]: Echo native_craft COMPLETED [Craft oak planks]",
