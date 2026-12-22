@@ -830,6 +830,14 @@ final class PortalRunCampaign {
     /** As {@link #taskFinished(Task, boolean, long)}, with why a task that did not go did not: the runtime's word for it. */
     void taskFinished(Task task, boolean completed, long tick, String why) {
         bedTaskEnded(task, completed);
+        // A dig in its pit in the open that did not go: the pit given up at once, not stood in open (F-25c4di1h, the lead's
+        // ruling). In the gate one dig was refused "Nothing solid to break" and it stood in its open pit 388 ticks until shot.
+        if (task != null && !completed && task.label().startsWith(PIT_DIG) && pitTop != null) {
+            KindredMod.LOGGER.info("F-25c4di1h: {} gives up its pit at {}: its dig refused ({}), after {} ticks (tick {})", pitWho,
+                    pitTop.toShortString(), why == null || why.isEmpty() ? "no reason given" : why, tick - pitSince, tick);
+            pitTop = null;
+            pitGivenUpUntil = tick + PIT_LIMIT;
+        }
         // A swim back to the dry ground it last stood on that did not get there: that cell given up, and as before (M-06m3).
         if (task != null && !completed && BACK_TO_DRY_LABEL.equals(task.label())) dryMemory.swimFailed();
         roomDropEnded(task, completed);
@@ -11468,10 +11476,21 @@ final class PortalRunCampaign {
         // counted 20).
         if (intruded || depth < 2 && onFootInReach(player) != null) return Optional.empty();
         if (depth < PIT_DEPTH) {
-            if (!player.isOnGround()) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Hole up: down into its pit"));
             BlockPos below = feet.down();
-            return Optional.of(new Task("native_break", coords(below, Map.of("collect", "true", "underfoot", "true")),
-                    "Hole up: dig down at " + below.toShortString()));
+            // Its last dig done and not yet dropped into it: no dig of a cell already open (in the gate one was dug twice and
+            // refused "Nothing solid to break").
+            if (!player.isOnGround()) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Hole up: down into its pit"));
+            // Standing on the rim of its own open cell, held up by the ground beside it: a step to its middle drops it in.
+            if (passable(world, below)) return Optional.of(go(feet, 0.2, true, "Hole up: into its pit"));
+            // Laid open now, the next cell is seen: anything but dirt of the kind, and the pit is given up at once.
+            if (!pitDiggable(player, below)) {
+                KindredMod.LOGGER.info("F-25c4di1h: {} gives up its pit at {}: {} below it, {} down, after {} ticks (tick {})", pitWho, pitTop.toShortString(),
+                        Registries.BLOCK.getId(world.getBlockState(below).getBlock()).getPath(), depth, lastTick - pitSince, lastTick);
+                pitTop = null;
+                pitGivenUpUntil = lastTick + PIT_LIMIT;
+                return Optional.empty();
+            }
+            return Optional.of(new Task("native_break", coords(below, Map.of("collect", "true", "underfoot", "true")), PIT_DIG + below.toShortString()));
         }
         BlockPos cap = feet.up(2);
         // Capped: it waits in its pit until its hole-up ends.
@@ -11500,6 +11519,15 @@ final class PortalRunCampaign {
         return Optional.empty();
     }
 
+    /** A dig of its pit in the open; its label's start. */
+    static final String PIT_DIG = "Hole up: dig down at ";
+
+    /** Dirt of a kind a hand digs quickly and that gives a block to cap with, with nothing in the way of digging it. */
+    private boolean pitDiggable(ServerPlayerEntity player, BlockPos cell) {
+        var world = player.getServerWorld();
+        return PIT_GROUND.contains(world.getBlockState(cell).getBlock()) && !liquidNear(world, cell) && !blocked(cell) && mayWork(player, cell);
+    }
+
     /** How deep its pit in the open goes: the cap's cell, the ground's top, then has ground on every side to set it against. */
     static final int PIT_DEPTH = 3;
     /** How long a pit in the open may take before it is given up, and how long after that none is begun. */
@@ -11525,19 +11553,17 @@ final class PortalRunCampaign {
         if (lastTick < pitGivenUpUntil || !bareHanded(player) || wayBlockSlot(player.getInventory()) >= 0) return false;
         if (!player.isOnGround() || !world.getFluidState(feet).isEmpty() || !world.isSkyVisible(feet.up())) return false;
         if (!hostileAfterWithin(player, 16) || onFootInReach(player) != null) return false;
-        for (int d = 1; d <= PIT_DEPTH; d++) {
-            BlockPos cell = feet.down(d);
-            if (!PIT_GROUND.contains(world.getBlockState(cell).getBlock()) || liquidNear(world, cell) || blocked(cell) || !mayWork(player, cell)) return false;
-        }
-        if (passable(world, feet.down(PIT_DEPTH + 1))) return false;
+        // By what it can see (the lead's ruling): the block it stands on, dirt of a kind a hand digs quickly and that gives a
+        // block to cap with. The cells under that are seen only as each is laid open, and checked then (pitDigFor).
+        if (!pitDiggable(player, feet.down())) return false;
         // Only with no hostile seen within PIT_CLEAR: one nearer can be on it before the cap, and in the gate both pits that
         // ended in a death began with a mob already near (the lead's ruling). With one there it does as before, no pit.
-        MobEntity near = nearestHostileSeen(player);
+        MobEntity near = nearestHostileSeen(player, PIT_CLEAR);
         if (near != null) {
             if (lastTick - pitNearSaid >= 100) {
                 pitNearSaid = lastTick;
                 KindredMod.LOGGER.info("F-25c4di1h: {} a hostile seen within {} ({} at {}): no pit, as before (tick {})", player.getName().getString(),
-                        pitClearOf(near), Registries.ENTITY_TYPE.getId(near.getType()).getPath(),
+                        PIT_CLEAR, Registries.ENTITY_TYPE.getId(near.getType()).getPath(),
                         String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(near)), lastTick);
             }
             return false;
@@ -11553,25 +11579,12 @@ final class PortalRunCampaign {
      * 1.43 ≈ 12.6, straight-line, by sight.
      */
     static final double PIT_CLEAR = 12.6;
-    /**
-     * A shooter's own range, from the game's goal (Minecraft 1.21.1): a skeleton, stray or bogged (`AbstractSkeletonEntity`,
-     * its `BowAttackGoal`, max range 15.0) shoots into the open pit before the cap from as far (the lead's ruling, after a
-     * skeleton shot one dead in its pit in the gate). A pillager's `CrossbowAttackGoal` is 8.0, under the walk bound, which it
-     * also walks in by: it is held to PIT_CLEAR.
-     */
-    static final double SKELETON_SHOT = 15.0;
-
-    /** How far off {@code mob}, seen, must be for a pit to be begun: its own shot for a skeleton's kind, else PIT_CLEAR. */
-    static double pitClearOf(MobEntity mob) {
-        return mob instanceof net.minecraft.entity.mob.AbstractSkeletonEntity ? Math.max(PIT_CLEAR, SKELETON_SHOT) : PIT_CLEAR;
-    }
     private long pitNearSaid = Long.MIN_VALUE / 2;
 
-    /** The nearest hostile the player can see within its own bound ({@link #pitClearOf}), straight-line; null when none. */
-    private static MobEntity nearestHostileSeen(ServerPlayerEntity player) {
-        double widest = Math.max(PIT_CLEAR, SKELETON_SHOT);
-        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(widest, 4, widest),
-                        mob -> mob.isAlive() && !Threats.airborne(mob) && player.distanceTo(mob) <= pitClearOf(mob) && player.canSee(mob), player, "seen near")
+    /** The nearest hostile within {@code range} blocks, straight-line, that the player can see; null when none. */
+    private static MobEntity nearestHostileSeen(ServerPlayerEntity player, double range) {
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, 4, range),
+                        mob -> mob.isAlive() && !Threats.airborne(mob) && player.distanceTo(mob) <= range && player.canSee(mob), player, "seen near")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
 
