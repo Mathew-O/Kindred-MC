@@ -1,8 +1,8 @@
-# Throwaway (STRONGHOLD, F-25c6j5c): main e15023a3 x10 on Dirtfloor restaged with three bare stones (eaddee6f); the bar job fails unless it fails 7 of 10. Never merged.
-name: j5c main bars, Dirtfloor three stones
+# Throwaway (STRONGHOLD, F-25c4dh12): main db0152fc with the STAGED Sealed fixture (4545c977, main plus the fixture alone) x10; the bar job fails unless it fails 7 of 10. Never merged.
+name: dh12 main bars, Sealed
 on:
   push:
-    branches: [claude/f25c6j5c-repsmain2-1222]
+    branches: [claude/f25c4dh12-repsmain-1222]
 permissions:
   contents: read
 jobs:
@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, half: 1, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, n: 5}
-          - {side: main, half: 2, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, n: 5}
+          - {side: main, half: 1, ref: 4545c977089a2aee959b548680dc7fc47e6789be, n: 5}
+          - {side: main, half: 2, ref: 4545c977089a2aee959b548680dc7fc47e6789be, n: 5}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,9 +29,7 @@ jobs:
         run: |
           set -u
           git log -1 --format='%H %s'
-          git fetch -q origin eaddee6fca932b25224267be3422a5b5513af9bd || true
-          git checkout eaddee6fca932b25224267be3422a5b5513af9bd -- companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativePrepareSpareGameTests.java
-          CLASSES='["dev.kindred.fabric.NativePrepareSpareGameTests"]'
+          CLASSES='["dev.kindred.fabric.NativeCorneredHurtGameTests"]'
           python3 - "$CLASSES" <<'PY'
           import json, sys
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
@@ -46,6 +44,7 @@ jobs:
           keys['ironbound'] = 'heldinpreparewithtwoingots'
           keys['pitted'] = 'fromapitbelowitsfloor'
           keys['dirtfloor'] = 'withnostoneatitsfloor'
+          keys['sealed'] = 'sealedinwithazombie'
           out = {}
           p = sys.argv[1]
           if os.path.exists(p):
@@ -74,7 +73,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: j5cmain-${{ matrix.side }}-${{ matrix.half }}
+          name: dh12main-${{ matrix.side }}-${{ matrix.half }}
           path: out/
           retention-days: 7
   bar:
@@ -90,7 +89,7 @@ jobs:
           python3 - <<'PY'
           import json, glob, os, collections
           runs = collections.defaultdict(list)
-          for f in glob.glob('all/j5cmain-*/counts.jsonl'):
+          for f in glob.glob('all/dh12main-*/counts.jsonl'):
               side = os.path.basename(os.path.dirname(f)).split('-')[1]
               for line in open(f):
                   line = line.strip()
@@ -99,7 +98,7 @@ jobs:
               rs = runs[side]
               return sum(1 for r in rs if r.get(key) == 'pass'), len(rs)
           # (side, case, wanted passes at least, wanted fails at least, runs expected)
-          bars = [('main', 'dirtfloor', 0, 7, 10)]
+          bars = [('main', 'sealed', 0, 7, 10)]
           lines, ok = ['| side | case | passed | runs | bar | met |', '| --- | --- | --- | --- | --- | --- |'], True
           for side, key, p_min, f_min, n in bars:
               p, total = count(side, key)
