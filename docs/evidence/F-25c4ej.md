@@ -268,7 +268,9 @@ Every bar is met. **A correction:** the one failure that led here is not shown t
 
 **The fix is a code change, so slice A's own cases are run again** (the lead's word), on the fix with train 59 merged in (`48132000`), written before the runs: Herd, Shared and None, and every test of the crossing class, ×20, at least 19 of 20 each. Slice B, with the same fix and train 59 (`f7cf6235`), the same way: its Far, None, Herd, Shared, Flesh and Fleshfed, F-25c6k10's three cases, and the crossing class.
 
-**Far is not in slice A's suite.** It is slice B's case, and slice A alone fails it by design, 10 of 10 so far. Its test comes with slice B's PR, on the staging and bars above; in the runs named here it was in the class.
+**Far is not in slice A's suite.** It is slice B's case, and slice A alone fails it by design, 20 of 20 below. Its test comes with slice B's PR, on the staging and bars above; in the runs named here it was in the class.
+
+**Result, slice A** (run 51161797463, `48132000`, ×20): every bar met. Herd, Shared, None and the crossing class's four tests pass 20 of 20 each, with no "food for the work ahead" step by any player of the crossing class in any run. The code merged is the same; only Far's test was taken out after.
 
 ## Slice D: parked until e40c14 (the lead's ruling, 2026-12-22)
 
