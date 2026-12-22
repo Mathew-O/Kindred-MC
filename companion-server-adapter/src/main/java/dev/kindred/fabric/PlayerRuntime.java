@@ -3977,16 +3977,18 @@ final class PlayerRuntime {
     static final double WEAPON_BACK_REACH = 4.5;
 
     /**
-     * A task that ends with no weapon in hand and a hostile it sees within {@link #WEAPON_BACK_REACH}: the hotbar's
-     * hardest-hitting slot held again that tick (F-25c6y). e40c11 (97a9e8f), seed 20261030, Kindred at 3.2 health: its
-     * "Take cover from magma_cube" place produced no effect and left cobblestone in hand; the fight asked next drew its sword
+     * A task that ends with no weapon in hand and a hostile it sees within {@link #WEAPON_BACK_REACH}: the hotbar's best
+     * true weapon ({@link Weapons#weaponSlot}) held again that tick, none when it has none (F-25c6y).
+     * e40c11 (97a9e8f), seed 20261030, Kindred at 3.2 health: its "Take cover from magma_cube" place produced no
+     * effect and left cobblestone in hand; the fight asked next drew its sword
      * only on its first tick, dropped before it ran, and it died that tick holding the cobblestone.
      */
     private void weaponBack(Entry entry) {
         if (entry.nativeBody == null || !entry.nativeBody.connected()) return;
         var player = entry.nativeBody.entity();
         if (player == null || !player.isAlive() || Weapons.of(player.getMainHandStack()).isPresent()) return;
-        int slot = Weapons.hardestInHotbar(player);
+        // A true weapon only (a sword, an axe, a mace): a tool is no weapon (F-25c6y, the gate on d47f1f51).
+        int slot = Weapons.weaponSlot(player);
         if (slot < 0 || slot == player.getInventory().selectedSlot) return;
         var mob = Threats.closeBy(player, WEAPON_BACK_REACH);
         if (mob == null) return;
