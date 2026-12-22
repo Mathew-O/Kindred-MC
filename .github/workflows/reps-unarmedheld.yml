@@ -13,12 +13,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        side: [branch]
-        part: [1, 2, 3, 4]
+        include:
+          - {side: main, part: 1}
+          - {side: main, part: 2}
+          - {side: branch, part: 1}
+          - {side: branch, part: 2}
+          - {side: branch, part: 3}
+          - {side: branch, part: 4}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'main' && 'e04dedb6bf44b141e1d1bebfbe57a4fb237b74ee' || 'a62869aac77b773c3d6f09d3e9df7c8d10f28580' }}
+          ref: ${{ matrix.side == 'main' && '0f7c6362589deda386950e3eb4114b4549b61fd1' || '7337950586ace07516e7950ecbfcc6667029a755' }}
           fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
