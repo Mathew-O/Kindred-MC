@@ -47,3 +47,23 @@ What the trace shows, the same in all 10:
 
 This fixture as staged is not the bar, and with 0 of 10 failing it is no guard either. Changes to its staging go to the
 lead before the criteria are amended.
+
+## Amended criteria (the lead's ruling, 2026-12-22, committed before either run)
+
+The first staging is kept as it ran, with 0 of 10 recorded above. Two cases replace it as candidates. Both use the
+geometry of the three CI failures: the hoglin 1.8 off ("fight starts with hoglin … 1.8 off" in all three), and the
+player 0.5 from a 3-wide trench's edge, with a stone sword and iron armour. Load and method are unchanged: two CPU hogs on
+four cores, the class alone, ×10 on main.
+
+- **(a) Primed hoglin:** `aPrimedHoglinWithLavaAtThePlayersBackNeverThrowsItIn`. The hoglin has the player as its attack
+  target from its spawn, so its first blow can come in the first second, while the player is still at the edge. The
+  player chooses its own moves, including any jump for a critical, which is what NETHER LAVA's main fix (no jump for a
+  critical with lava within the toss behind) governs. If main fails it at least 7 of 10, (a) is the bar.
+- **(b) Given mid-jump:** `midJumpAtTheEdgeAPrimedHoglinsBlowNeverCarriesItIn`. This is (a) with the player also given a
+  jump's upward speed (0.42) at the fight's request, so it is airborne at the edge as the first blow comes. It is the bar
+  only for an airborne edge re-check, and only if NETHER LAVA builds one.
+- **Pass and fail:** as above. Pass: never in lava, and alive at the end. Fail: in lava at any tick, or dead.
+- **If neither fails main at least 7 of 10,** both counts are reported. The lead then rules whether the three CI
+  failures' logs justify the no-jump guard as an argument, with (a) as a guard at its own rate.
+- **Reported for each failure:** from the trace, on the ground or airborne at the blow, distance to the edge then, the
+  distance carried, and the ticks from the blow to lava.
