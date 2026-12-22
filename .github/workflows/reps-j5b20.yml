@@ -1,9 +1,9 @@
-# Throwaway (STRONGHOLD, F-25c6j5b): Pitted on main e15023a3 + the fixture (1acb83cd) x10, Quarry counted beside it;
-# the last job fails when Pitted passes more than 3 of 10. Never merged.
-name: j5b main bars
+# Throwaway (STRONGHOLD, F-25c6j5b): the head 8c2fbfcd x20, the spare and makings classes and the F-25c6r climb class
+# (NativePortalAboveGameTests, all 9 counted together); the last job fails when a case is short of 19 of 20. Never merged.
+name: j5b head bars
 on:
   push:
-    branches: [claude/f25c6j5b-repsmain-1222]
+    branches: [claude/f25c6j5b-reps20-1222]
 permissions:
   contents: read
 jobs:
@@ -14,8 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, half: 1, ref: 1acb83cd7f17f290ba4379cf34f1b361b51fbba3, n: 5}
-          - {side: main, half: 2, ref: 1acb83cd7f17f290ba4379cf34f1b361b51fbba3, n: 5}
+          - {side: fixed, half: 1, ref: 8c2fbfcdc2811beee07ea486aadc6caf1d465338, n: 5}
+          - {side: fixed, half: 2, ref: 8c2fbfcdc2811beee07ea486aadc6caf1d465338, n: 5}
+          - {side: fixed, half: 3, ref: 8c2fbfcdc2811beee07ea486aadc6caf1d465338, n: 5}
+          - {side: fixed, half: 4, ref: 8c2fbfcdc2811beee07ea486aadc6caf1d465338, n: 5}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,7 +32,7 @@ jobs:
         run: |
           set -u
           git log -1 --format='%H %s'
-          CLASSES='["dev.kindred.fabric.NativePrepareSpareGameTests"]'
+          CLASSES='["dev.kindred.fabric.NativePrepareSpareGameTests","dev.kindred.fabric.NativePrepareMakingsGameTests","dev.kindred.fabric.NativePortalAboveGameTests"]'
           python3 - "$CLASSES" <<'PY'
           import json, sys
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
@@ -44,6 +46,7 @@ jobs:
           keys['splinter'] = 'withonestickoneplankandstone'
           keys['ironbound'] = 'heldinpreparewithtwoingots'
           keys['pitted'] = 'fromapitbelowitsfloor'
+          keys['dirtfloor'] = 'withnostoneatitsfloor'
           out = {}
           p = sys.argv[1]
           if os.path.exists(p):
@@ -53,6 +56,9 @@ jobs:
                       if v in n:
                           bad = tc.find('failure') is not None or tc.find('error') is not None
                           out[k] = 'fail' if bad else 'pass'
+                  if n.startswith('nativeportalabovegametests.'):
+                      bad = tc.find('failure') is not None or tc.find('error') is not None
+                      if bad or out.get('portalabove') != 'fail': out['portalabove'] = 'fail' if bad else out.get('portalabove', 'pass')
           print(json.dumps(out))
           PY
           mkdir -p out
@@ -69,7 +75,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: j5bmain-${{ matrix.side }}-${{ matrix.half }}
+          name: j5b20-${{ matrix.side }}-${{ matrix.half }}
           path: out/
           retention-days: 7
   bar:
@@ -85,7 +91,7 @@ jobs:
           python3 - <<'PY'
           import json, glob, os, collections
           runs = collections.defaultdict(list)
-          for f in glob.glob('all/j5bmain-*/counts.jsonl'):
+          for f in glob.glob('all/j5b20-*/counts.jsonl'):
               side = os.path.basename(os.path.dirname(f)).split('-')[1]
               for line in open(f):
                   line = line.strip()
@@ -94,7 +100,7 @@ jobs:
               rs = runs[side]
               return sum(1 for r in rs if r.get(key) == 'pass'), len(rs)
           # (side, case, wanted passes at least, wanted fails at least, runs expected)
-          bars = [('main', 'pitted', 0, 7, 10), ('main', 'quarry', 0, 0, 10)]
+          bars = [('fixed', k, 19, 0, 20) for k in ['pitted', 'dirtfloor', 'quarry', 'bare', 'maker', 'stripped', 'undermined', 'tableless', 'splinter', 'portalabove']]
           lines, ok = ['| side | case | passed | runs | bar | met |', '| --- | --- | --- | --- | --- | --- |'], True
           for side, key, p_min, f_min, n in bars:
               p, total = count(side, key)
