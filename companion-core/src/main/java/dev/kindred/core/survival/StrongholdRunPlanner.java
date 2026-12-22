@@ -85,8 +85,14 @@ public final class StrongholdRunPlanner {
      * ({@code gated}: empty once the gathering there has stalled or the task has begun).
      */
     public record Provisions(List<NeedsAssessment.Chunk> chunks, Map<Objective, List<NeedsAssessment.Chunk>> gated,
-                             Set<Need> atHand, Map<Need, Integer> held, boolean spareGivenUp) {
+                             Set<Need> atHand, Map<Need, Integer> held, boolean spareGivenUp, List<String> kit) {
         public static final Provisions NONE = new Provisions(List.of(), Map.of(), Set.of(), Map.of());
+
+        /** As before F-25c6k7: no kit re-armed after a death. */
+        public Provisions(List<NeedsAssessment.Chunk> chunks, Map<Objective, List<NeedsAssessment.Chunk>> gated,
+                          Set<Need> atHand, Map<Need, Integer> held, boolean spareGivenUp) {
+            this(chunks, gated, atHand, held, spareGivenUp, List.of());
+        }
 
         /** With the spare pickaxe still wanted (F-25c6j5). */
         public Provisions(List<NeedsAssessment.Chunk> chunks, Map<Objective, List<NeedsAssessment.Chunk>> gated,
@@ -99,6 +105,7 @@ public final class StrongholdRunPlanner {
             gated = Map.copyOf(gated);
             atHand = Set.copyOf(atHand);
             held = Map.copyOf(held);
+            kit = List.copyOf(kit);
         }
 
         /**
@@ -305,16 +312,30 @@ public final class StrongholdRunPlanner {
      * {@link #prepared}'s terms, each as read (F-25c6k3j1): the one computation behind both the gate and its log, so the
      * line that says which term holds Prepare cannot disagree with the gate it describes.
      */
-    public record Gate(boolean portal, boolean spare, int pickaxes, boolean spareGivenUp, boolean sword, int swordTier, boolean tripDue) {
-        /** Ready to go through: every term met. */
-        public boolean open() {
-            return portal && spare && sword && !tripDue;
+    public record Gate(boolean portal, boolean spare, int pickaxes, boolean spareGivenUp, boolean sword, int swordTier, boolean tripDue,
+                       List<String> kit) {
+        /** As before F-25c6k7: no kit re-armed. */
+        public Gate(boolean portal, boolean spare, int pickaxes, boolean spareGivenUp, boolean sword, int swordTier, boolean tripDue) {
+            this(portal, spare, pickaxes, spareGivenUp, sword, swordTier, tripDue, List.of());
         }
 
-        /** "gate: portal t, spare f (pickaxes 1, given up f), sword t (tier 2), trip due f". */
+        public Gate {
+            kit = List.copyOf(kit);
+        }
+
+        /** Ready to go through: every term met, and after a death no kit still wanted (F-25c6k7). */
+        public boolean open() {
+            return portal && spare && sword && !tripDue && kit.isEmpty();
+        }
+
+        /**
+         * "gate: portal t, spare f (pickaxes 1, given up f), sword t (tier 2), trip due f"; after a death with kit still
+         * wanted, "; kit: shield, iron_chestplate" after it (F-25c6k7). With none, the line as before, byte for byte.
+         */
         public String text() {
             return "gate: portal " + tf(portal) + ", spare " + tf(spare) + " (pickaxes " + pickaxes + ", given up " + tf(spareGivenUp)
-                    + "), sword " + tf(sword) + " (tier " + swordTier + "), trip due " + tf(tripDue);
+                    + "), sword " + tf(sword) + " (tier " + swordTier + "), trip due " + tf(tripDue)
+                    + (kit.isEmpty() ? "" : ", kit: " + String.join(", ", kit));
         }
 
         private static String tf(boolean b) {
@@ -327,7 +348,7 @@ public final class StrongholdRunPlanner {
         Objects.requireNonNull(s);
         Objects.requireNonNull(provisions);
         return new Gate(s.portalKnown(), s.pickaxes() >= 2 || provisions.spareGivenUp(), s.pickaxes(), provisions.spareGivenUp(),
-                s.swordTier() >= 2, s.swordTier(), provisions.due(Objective.NETHER_TRIP));
+                s.swordTier() >= 2, s.swordTier(), provisions.due(Objective.NETHER_TRIP), provisions.kit());
     }
 
     /** What the task at its gate still lacks, each chunk a step, after those already taken as the chance came. */
@@ -337,6 +358,9 @@ public final class StrongholdRunPlanner {
             if (steps.stream().noneMatch(s -> s.action() == Action.FOLLOW_UP && s.item().equals(step.item()))) steps.add(step);
         }
     }
+
+    /** Prepare's re-armed kit's steps, by their why's start (F-25c6k7): "The Nether trip's kit: shield". */
+    public static final String KIT_WHY = "The Nether trip's kit: ";
 
     /** The step that gets the stone for a spare pickaxe, by its why (F-25c6j5). */
     public static final String SPARE_STONE = "Stone for a spare pickaxe";
@@ -378,6 +402,9 @@ public final class StrongholdRunPlanner {
             steps.add(Step.craft("stone_pickaxe", 1, stage, SPARE_PICKAXE));
         }
         if (s.swordTier() < 2) steps.add(Step.craft("stone_sword", 1, stage, "A sword"));
+        // After a death, the kit the first crossing had from the Iron stage (F-25c6k7): a shield, then an iron chestplate,
+        // each until it is made or its tier's clock gives it up (the adapter's own).
+        for (String item : provisions.kit()) steps.add(Step.craft(item, 1, stage, KIT_WHY + item.replace('_', ' ')));
         // A boat, from wood it carries, for the water on the way to the stronghold: swimming an ocean is slow, and its
         // drowned are deadly (the staged End runs drowned twice mid-ocean). Not a reason to stay: going through does
         // not wait for it.

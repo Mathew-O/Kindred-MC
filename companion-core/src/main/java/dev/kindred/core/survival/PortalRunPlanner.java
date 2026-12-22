@@ -856,6 +856,10 @@ public final class PortalRunPlanner {
             if (s.ironIngots() < 2) return Optional.empty();
             return Optional.of(craftAtTable(s, facts, item, 0, 1, Stage.DONE, "Craft an iron sword for the End trip"));
         }
+        // The Nether trip's kit after a death (F-25c6k7): a shield or an iron chestplate, by the Iron stage's own chain from
+        // what it holds and its own memory: iron mined (a stone pickaxe first), smelted (a furnace, fuel), then made at a
+        // table. The Iron stage, which made them on the way to the portal, is never entered again once the portal is lit.
+        if (item.equals("shield") || item.equals("iron_chestplate")) return kitStep(s, facts, item);
         int cobble = switch (item) {
             case "stone_pickaxe" -> 3;
             case "stone_sword" -> 2;
@@ -879,6 +883,22 @@ public final class PortalRunPlanner {
             return Optional.of(craftAtTable(s, facts, "wooden_pickaxe", 3, 2, Stage.DONE, "Craft a wooden pickaxe, toward a " + word));
         }
         return Optional.of(stone(s, facts, cobble - s.cobble(), Stage.DONE, "Mine cobblestone for a " + word));
+    }
+
+    /**
+     * The next step toward a shield or an iron chestplate for the Nether trip's kit (F-25c6k7): its iron by {@link #ironFor}
+     * (the furnace's iron collected, waited for, mined, fuelled, smelted), a stone pickaxe first with none that mines iron,
+     * then the item made at a table.
+     */
+    private static Optional<Step> kitStep(PortalRunSnapshot s, WorldFacts facts, String item) {
+        boolean shield = item.equals("shield");
+        int iron = shield ? 1 : CHESTPLATE_IRON;
+        if (s.ironIngots() >= iron) {
+            return Optional.of(craftAtTable(s, facts, item, shield ? SHIELD_PLANKS : 0, 0, Stage.DONE,
+                    "Craft " + (shield ? "a shield" : "an iron chestplate") + " for the Nether trip"));
+        }
+        if (s.pickaxeTier() < 2) return toward(s, facts, "stone_pickaxe", false);
+        return ironFor(s, facts, iron);
     }
 
     /**
