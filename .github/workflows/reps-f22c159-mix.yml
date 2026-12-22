@@ -1,0 +1,75 @@
+# Throwaway (F-22c159): COMMS's mix, NativeNetherCoverageGameTests, NativeEndLegWatchdogGameTests and
+# NativeNetherSearchLoopGameTests in one server (the file's order), x40 on F-25c6v's 87e8c6cc and x40 with F-22c159's
+# litPortal keep on it (fbb2ebbc), alternating base and fix run by run, 5 of each per job. A LOOP failure "of the overlap
+# shape" is LOOP failing with a "Loopy route toward ... futile ... ends 11.0 blocks off" line. Each job fails unless all 10
+# of its runs gave a result. Runs on a push to this branch only; the branch is never merged.
+name: F-22c159 mix
+on:
+  push:
+    branches: [claude/ci-speed-1222-f22c159-mixreps]
+permissions:
+  contents: read
+jobs:
+  mix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 87e8c6ccfbee61e96bcbc3639fd24fca87b1385e
+          path: base
+      - uses: actions/checkout@v4
+        with:
+          ref: fbb2ebbccf2ddb5f66b73c92ba28100fe2702fbe
+          path: fix
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Five runs of the mix on each side, alternating
+        run: |
+          for side in base fix; do
+            (cd $side && git log -1 --format="$side %H %s" && python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); keep=('NativeNetherCoverageGameTests','NativeEndLegWatchdogGameTests','NativeNetherSearchLoopGameTests')
+          d['entrypoints']['fabric-gametest']=[c for c in d['entrypoints']['fabric-gametest'] if c.rsplit('.',1)[1] in keep]
+          print(d['entrypoints']['fabric-gametest']); json.dump(d,open(p,'w'),indent=2)
+          PY
+            )
+          done
+          mkdir -p out; results=0
+          for i in $(seq 1 5); do
+            for side in base fix; do
+              (cd $side && rm -rf companion-server-adapter/build/gametest companion-server-adapter/build/gametest-results.xml
+               bash ./gradlew --no-daemon :companion-server-adapter:runGametest > ../out/$side-$i.log 2>&1) || true
+              cp $side/companion-server-adapter/build/gametest-results.xml out/$side-$i.xml 2>/dev/null || true
+              L=out/$side-$i.log
+              if grep -aqE "All [0-9]+ required tests passed" $L; then r=pass
+              elif grep -aqE "required tests? failed" $L; then r="fail: $(grep -a -A12 'required tests\? failed' $L | grep -a -o 'native[a-z]*gametests\.[a-z]*' | tr '\n' ' ')"
+              else r=none; fi
+              [ "$r" = none ] || results=$((results+1))
+              loop=$(echo "$r" | grep -c nativenethersearchloop || true)
+              shape=0; if [ "$loop" -gt 0 ] && grep -aq 'Loopy route toward .* futile .*ends 11.0 blocks off' $L; then shape=1; fi
+              echo "part ${{ matrix.part }} run $i $side: $r; loop-fail $loop; overlap-shape $shape; $(grep -a -m1 -o 'Loopy route toward [^;]*futile[^)]*)' $L)" | tee -a out/summary.txt
+              grep -a 'Fixture placement\|Loopy route toward' $L > out/$side-$i.lines || true
+              gzip -f $L
+            done
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "RESULTS=$results" >> "$GITHUB_ENV"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mix-${{ matrix.part }}
+          path: out/
+          retention-days: 7
+      - name: Bar - all 10 runs gave a result
+        run: |
+          echo "runs with a result $RESULTS (bar 10)" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$RESULTS" = 10
