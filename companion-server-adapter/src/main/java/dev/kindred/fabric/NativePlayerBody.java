@@ -717,6 +717,9 @@ final class NativePlayerBody implements BodyAdapter {
             player.setYaw(yaw);
             player.setPitch(pitch);
             float charge = player.getAttackCooldownProgress(0.5f);
+            KindredMod.LOGGER.info("F-25c6y diag: {} attack at tick {} charge {} with {} on {} {} off", player.getName().getString(),
+                    player.getServer().getTicks(), String.format("%.2f", charge), net.minecraft.registry.Registries.ITEM.getId(player.getMainHandStack().getItem()).getPath(),
+                    net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), String.format("%.1f", Math.sqrt(player.squaredDistanceTo(target))));
             boolean critical = dev.kindred.core.tactics.CombatRuleset.critical(new dev.kindred.core.tactics.CombatRuleset.Swing(charge,
                     player.fallDistance, player.isOnGround(), player.isClimbing(), player.isTouchingWater(),
                     player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.BLINDNESS), player.hasVehicle(), player.isSprinting()));
