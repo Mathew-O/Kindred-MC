@@ -3954,6 +3954,25 @@ final class PlayerRuntime {
         @Override public boolean settled() { return task.settled(); }
     }
 
+    /**
+     * For fixtures (F-25c6y): {@link #weaponBack} called now, as a task's last tick calls it (or a late callback would);
+     * whether the selected hotbar slot changed.
+     */
+    boolean weaponBackForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        if (entry == null || entry.nativeBody == null || !entry.nativeBody.connected()) return false;
+        int before = entry.nativeBody.entity().getInventory().selectedSlot;
+        weaponBack(entry);
+        return entry.nativeBody.entity().getInventory().selectedSlot != before;
+    }
+
+    /** For fixtures (F-25c6y): whether the weapon re-hold's SELECT_SLOT pass is open (only inside {@link #weaponBack}). */
+    boolean weaponBackPassOpenForTest(UUID id) {
+        Entry entry = entries.get(id);
+        return entry != null && entry.weaponBackNow;
+    }
+
     /** A task ending within this of a hostile it sees, with no weapon in hand, holds the weapon again (F-25c6y). */
     static final double WEAPON_BACK_REACH = 4.5;
 

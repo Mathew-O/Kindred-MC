@@ -126,6 +126,78 @@ public class NativeDistractionGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * The re-hold's pass lives inside the task's own lease (F-25c6y): a stop revokes it synchronously, and the re-hold called
+     * after the stop (as a late callback would) changes nothing. A place runs with cobblestone in hand, a stone sword on the
+     * hotbar and the cube 2.5 off; it is stopped, and in the same tick the re-hold is called: the slot is as it was, the pass
+     * closed, and the tick after too.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "distractionWeaponStopped", tickLimit = 300)
+    public void aStopBeforeTheReholdLeavesTheHandAsItWas(TestContext context) {
+        reholdCase(context, "Stopheld", true);
+    }
+
+    /** The control: the same with no stop, the place still running under its lease: the re-hold holds the sword. */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "distractionWeaponLeased", tickLimit = 300)
+    public void underARunningTasksLeaseTheReholdHoldsTheSword(TestContext context) {
+        reholdCase(context, "Leaseheld", false);
+    }
+
+    private static void reholdCase(TestContext context, String name, boolean stopped) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        normal(context);
+        MagmaCubeEntity[] cube = new MagmaCubeEntity[1];
+        boolean[] changed = {false};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> {
+                    arena(context);
+                    f.runtime.createNative(f.source, name);
+                })
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> stand(context, f))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var min = context.getAbsolutePos(new BlockPos(MID - 6, 1, MID - 6));
+                    var max = context.getAbsolutePos(new BlockPos(MID + 6, 4, MID + 6));
+                    f.runtime.nativePatch(f.source, f.id, min, max, "minecraft:stone");
+                })
+                .createAndAdd(() -> context.assertTrue(!f.runtime.nativeSetupStatus(Actor.console(), f.id).pending(), "Scope acknowledged"))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    player.getInventory().setStack(0, new ItemStack(Items.STONE_SWORD));
+                    player.getInventory().setStack(1, new ItemStack(Items.COBBLESTONE, 16));
+                    player.getInventory().selectedSlot = 1;
+                    context.getWorld().setTimeOfDay(6000);
+                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                })
+                // A task running first, with nothing near (a cube in reach is struck by its survival rules, which keeps it
+                // busy): a place onto its own cell, which it stands in, refused after some ticks.
+                .createAndAdd(() -> context.assertTrue(f.runtime.nativePlace(f.source, f.id, f.player().getBlockPos().down(), "up", 1) == 1, "Place accepted"))
+                .createAndAdd(() -> {
+                    // In one step, on the server thread, nothing else acting between: the cube 2.5 off, the stop (or not),
+                    // then the re-hold as a late callback would call it, the place still running.
+                    cube[0] = cube(context, f.player(), 2.5);
+                    if (stopped) f.runtime.nativeLifecycle(f.source, "stop", f.id);
+                    changed[0] = f.runtime.weaponBackForTest(f.id);
+                    context.assertFalse(f.runtime.weaponBackPassOpenForTest(f.id), "The pass closed after the re-hold");
+                    int slot = f.player().getInventory().selectedSlot;
+                    if (stopped) context.assertTrue(!changed[0] && slot == 1, "After the stop, the slot as it was: " + slot);
+                    else context.assertTrue(changed[0] && slot == 0, "Under the place's lease, the sword held: " + slot);
+                })
+                .createAndAdd(() -> {
+                    int slot = f.player().getInventory().selectedSlot;
+                    KindredMod.LOGGER.info("F-25c6y fixture: {} re-hold {}: changed {}, the slot the tick after {}", name,
+                            stopped ? "after a stop" : "under the lease", changed[0], slot);
+                    context.assertTrue(slot == (stopped ? 1 : 0), "The tick after, the slot " + slot);
+                    context.assertFalse(f.runtime.weaponBackPassOpenForTest(f.id), "The pass still closed");
+                    cube[0].discard();
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     private static void dropCase(TestContext context, String name, boolean near) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         normal(context);
