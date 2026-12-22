@@ -50,6 +50,72 @@ public final class NativePiglinGoldFirstGameTests implements FabricGameTest {
         run(context, "Goldwearer", false, true);
     }
 
+    /**
+     * BOOTS (F-25c6p4, criteria committed before any run): held by the piglins, carrying four gold ingots (STAGED, as a
+     * player who mined four ingots' worth and found no more) and no gold ore anywhere, it makes golden boots at a table
+     * and wears them within {@value #PIECE_TICKS} ticks. Counted: F-25c6p2's head (the helmet at five, nothing at four)
+     * fails in at least 7 of 10; the branch passes in at least 19 of 20.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "piglinGoldBoots", tickLimit = 4000)
+    public void carryingFourIngotsItMakesAndWearsGoldenBoots(TestContext context) {
+        piece(context, "Bootmaker", 4, Items.GOLDEN_BOOTS);
+    }
+
+    /** HELMET (F-25c6p4's guard): carrying five ingots, it keeps to the helmet, as before, on both sides. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "piglinGoldHelmet", tickLimit = 4000)
+    public void carryingFiveIngotsItStillMakesAndWearsTheHelmet(TestContext context) {
+        piece(context, "Helmeter", 5, Items.GOLDEN_HELMET);
+    }
+
+    /** Ticks it has to make and wear its piece. */
+    private static final int PIECE_TICKS = 1200;
+
+    private static void piece(TestContext context, String name, int ingots, net.minecraft.item.Item expected) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3800);
+        BlockPos[] hall = {null};
+        net.minecraft.entity.mob.PiglinEntity[] piglins = new net.minecraft.entity.mob.PiglinEntity[3];
+        int[] ticks = {0}, wornAt = {-1};
+        String[] worn = {"none"};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    hall[0] = hall(context, f, false, false);
+                    ServerWorld nether = f.player().getServerWorld();
+                    // No gold ore at all: the west seam by the piglins made netherrack.
+                    for (int z = -1; z <= 1; z++) for (int y = 1; y <= 3; y++) nether.setBlockState(hall[0].add(-21, y, z), Blocks.NETHERRACK.getDefaultState());
+                    for (int i = 0; i < 3; i++) piglins[i] = piglin(nether, hall[0].add(-14, 1, -2 + 2 * i));
+                    f.player().getInventory().setStack(6, new ItemStack(Items.GOLD_INGOT, ingots));
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    ticks[0]++;
+                    for (var slot : java.util.List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) {
+                        if (wornAt[0] < 0 && FollowUps.golden(player.getEquippedStack(slot))) {
+                            wornAt[0] = ticks[0];
+                            worn[0] = net.minecraft.registry.Registries.ITEM.getId(player.getEquippedStack(slot).getItem()).getPath();
+                        }
+                    }
+                    context.assertTrue(ticks[0] >= PIECE_TICKS || wornAt[0] >= 0, "Watching: " + ticks[0]);
+                })
+                .createAndAdd(() -> {
+                    ServerWorld nether = context.getWorld().getServer().getWorld(World.NETHER);
+                    String done = "carrying " + ingots + " ingots: worn " + worn[0] + " at tick " + wornAt[0] + "; ingots left "
+                            + f.player().getInventory().count(Items.GOLD_INGOT);
+                    KindredMod.LOGGER.info("{} piglin gold piece (F-25c6p4 fixture): {}", name, done);
+                    context.assertTrue(wornAt[0] >= 0 && worn[0].equals(net.minecraft.registry.Registries.ITEM.getId(expected).getPath()),
+                            "F-25c6p4: a golden piece made and worn, " + net.minecraft.registry.Registries.ITEM.getId(expected).getPath() + ": " + done);
+                    for (var p : piglins) if (p != null) p.discard();
+                    forced(nether, hall[0], false);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     /** The tick a wall goes up between it and the piglins in the REMEMBERED case. */
     private static final int HIDDEN_AT = 100;
 
