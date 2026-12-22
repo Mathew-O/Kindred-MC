@@ -1,12 +1,15 @@
 # Probe card: e40c13
 
 Written 2026-12-22 by Claude (RUNNER 2) from train 59's list, before the train merged and before the batch was started. Run by CI SPEED on
-GitHub's runners; read and filed by RUNNER 2. **Changed once, the same day and still before both:** #812 (F-25c6w1, magma cubes) was taken
-out of the train after two of its own cases failed in the train's CI, and its line was taken out here. It is not in this build.
+GitHub's runners; read and filed by RUNNER 2. **Changed twice, the same day and still
+before both,** for two changes taken out of the train; neither is in this build, and their lines were taken out here:
+- #812 (F-25c6w1, magma cubes): two of its own cases failed in the train's CI.
+- #830 (F-25c6p1, piglins seen and no gold worn): its tests were missing reach entries. It rides in train 60, so **e40c14 is its first live
+  batch.** For that: in e40c12r 8 of 33 Nether deaths were by a piglin, and 1 more was in lava while fleeing one.
 
 | | |
 | --- | --- |
-| Build | main at train 59b's merge commit. The batch is named `e40c13-<that commit>` |
+| Build | main at train 59's merge commit (#845, its head `fa09ee33`, 17 members). The batch is named `e40c13-<that commit>` |
 | Compared with | `e40c12r-6927f5d` (main `6927f5d8`, train 53), the same ten seeds, scenario and runners |
 | Seeds | 101, 202, 20261030, 303, 31102026, 404, 505, 606, 707, 8675309 |
 | Length | 288,000 ticks each (four game hours; 40 seed-hours in all) |
@@ -50,7 +53,6 @@ as "not tried live", not as a pass.
 | #824, F-25c6n5c | keeps its crouch at the open edge of a stopped bridge | falls from a bridge | 9 deaths by falling, of every kind | `F-25c6n5c:` |
 | #825, F-25c6n6 | searches on along a fortress, not back to its first brick | walks back to the fortress; blaze rods | 38 goal lines; no rods; a fortress seen on 4 seeds | `(F-25c6n6)` |
 | #829, F-25c6k4 | digs down to a portal under a sea from the shore | time by a portal it cannot reach, on **8675309** | 22 digs refused for liquid, all there; 7 long stays, 324 minutes, 87 official | `(F-25c6k4)` |
-| #830, F-25c6p1 | stops a step on when it sees a piglin and wears no gold; no jump down toward one | deaths by piglin in the Nether | 8 killed by one, of 33 Nether deaths, and 1 more in lava while fleeing one (a hoglin's 1 apart) | `F-25c6p1:` |
 | #800, F-22c135k1 | aims only at End crystals it has seen | **nothing here:** no seed has reached the End | none | `F-22c135k1` |
 
 **On the watch list:**
