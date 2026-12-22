@@ -8615,7 +8615,7 @@ final class PortalRunCampaign {
         closeInFrom = null;
         closeInWay = null;
         closeInStood.clear();
-        closeInDugAt = -1;
+        closeInWalk.reset();
         closeInHealth = -1;
         closeInHit = false;
         closeInSaid = null;
@@ -8715,10 +8715,10 @@ final class PortalRunCampaign {
         // while, that way is given up, counted as a step, and the next chosen: asked for again it was the same walk all night.
         BlockPos to = closeInWay.to(feet);
         boolean dug = closeInWay.cells(feet).stream().allMatch(cell -> passable(world, cell));
-        if (!dug || !begun) closeInDugAt = -1;
-        else if (closeInDugAt < 0) closeInDugAt = lastTick;
+        if (!dug || !begun) closeInWalk.reset();
+        long walked = dug && begun ? closeInWalk.asked(lastTick) : 0;
         boolean noFloor = seenOpen(player, to.down());
-        if (noFloor || closeInDugAt >= 0 && lastTick - closeInDugAt > CLOSE_IN_WALK) {
+        if (noFloor || walked > CLOSE_IN_WALK) {
             closeInSays(player, "the way " + closeInWay.way().asString() + " given up: " + (noFloor ? "no floor to it, seen once it was dug" : "it does not get in"));
             giveUpWayIn(to);
             return Optional.empty();
@@ -8739,15 +8739,15 @@ final class PortalRunCampaign {
 
     /** How long, a step in dug, its walk into it is asked for before that way is given up (F-25c6k13). */
     private static final int CLOSE_IN_WALK = 100;
-    /** Since when the step in under way has been dug and not walked into; negative while it is not. */
-    private long closeInDugAt = -1;
+    /** How long the walk into the step dug has been asked for: a fight or a meal in between does not count. */
+    private final dev.kindred.core.survival.AskedClock closeInWalk = new dev.kindred.core.survival.AskedClock();
 
     /** That way not again tonight, and a step counted for it. */
     private void giveUpWayIn(BlockPos to) {
         closeInStood.add(to.toImmutable());
         closeInWay = null;
         closeInFrom = null;
-        closeInDugAt = -1;
+        closeInWalk.reset();
         closeInSteps++;
     }
 
