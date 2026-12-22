@@ -1,0 +1,84 @@
+# Throwaway (REFACTOR, F-25c6x): NativeDistractionGameTests x10 on main + the fixture only (a00cac16), its bar each held
+# case failing >= 7 of 10 for its stated reason. Runs on a push to this branch only; never merged.
+name: 6x reps
+on:
+  push:
+    branches: [claude/f25c6x-reps-1222]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: main, ref: a00cac1637f43c0bb9a05a4e93e501ac76641027, runs: 10, bar: main}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          git log -1 --format='%H %s'
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeDistractionGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 ${{ matrix.runs }}); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            python3 - out/run-$i.xml "${{ matrix.name }} run $i" <<'PY' | tee -a out/summary.txt
+          import os, sys, xml.etree.ElementTree as ET
+          p, tag = sys.argv[1], sys.argv[2]
+          if not os.path.exists(p): print(tag, 'no xml'); sys.exit()
+          cases = list(ET.parse(p).iter('testcase'))
+          fails = []
+          for c in cases:
+              f = c.find('failure') if c.find('failure') is not None else c.find('error')
+              if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:160].replace('\n', ' ') + '}')
+          print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
+          PY
+            grep -a 'F-25c6x' out/run-$i.log | sed -E 's/^.*\(Kindred\) //' | cut -c1-400 | tee -a out/summary.txt || true
+            gzip -f out/run-$i.log
+          done
+          python3 - ${{ matrix.bar }} <<'PY' | tee -a out/summary.txt
+          import re, sys
+          lines = [l for l in open('out/summary.txt') if ' cases ' in l]
+          reasons = {
+              'afullinventorywithamagmacubefouroffdropsnothinguntilitisgone': 'A surplus drop with a magma cube 4 off',
+              'adropwithamagmacubefouroffisnotwalkedtountilitisgone': 'A walk to the diamonds with a magma cube 4 off',
+              'aplacethatendswithamagmacubeinreachleavestheswordinhand': 'in hand: cobblestone',
+          }
+          controls = ['afullinventorywithnothingneardropsitssurplus', 'adropwithnothingnearispickedup']
+          ok = True
+          print('BAR', sys.argv[1], 'over', len(lines), 'runs')
+          for name, why in list(reasons.items()) + [(c, None) for c in controls]:
+              failed = sum(1 for l in lines if name + '{' in l)
+              for_reason = sum(1 for l in lines if why and re.search(re.escape(name) + r'\{[^}]*' + re.escape(why), l))
+              print(f'  {name}: failed {failed} of {len(lines)}' + (f', for the stated reason {for_reason}' if why else ''))
+              if sys.argv[1] == 'main' and why and for_reason < 7: ok = False
+              if sys.argv[1] == 'branch' and failed: ok = False
+          if len(lines) < 10: ok = False
+          print('BAR', 'met' if ok else 'NOT met')
+          open('out/bar', 'w').write('met' if ok else 'not')
+          PY
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Bar
+        run: test "$(cat out/bar)" = met
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 6x-${{ matrix.name }}
+          path: out/
+          retention-days: 7
