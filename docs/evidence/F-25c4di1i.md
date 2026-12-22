@@ -67,10 +67,10 @@ No run was a staging failure.
 
 ### The branch's change, trials before any count (×4: 2 at the first try, 2 after a fix)
 
-- **Snow, 0 of 4.** Clearing the snow layer in its own cell is refused: "No owned tool can harvest minecraft:snow". That
-  holds even when the break does not ask to collect (the fix tried in the second pair). The break action refuses a block
-  a hand cannot harvest, and changing that rule is outside this slice. The pit is then given up at once, as F-25c4di1h's
-  rule says, and it dies as main does.
+- **Snow, 0 of 4.** Clearing the snow layer in its own cell is refused: "No owned tool can harvest minecraft:snow". This
+  was the slice's own error, found after: the clear asked to collect (`collect` defaults to true, and leaving it out in the
+  second pair changed nothing), and the break action refuses only a collecting break of a block a hand cannot harvest. The
+  pit is then given up at once, as F-25c4di1h's rule says, and it dies as main does.
 - **Fern, 0 of 4.** The fern is cleared and the pit dug three down, but it dies in it, not capped, 234 to 243 ticks after
   beginning. At the cap step all three mobs were within 8 and the pit gave way to the fight. Under the cover the night's
   dig-in did not run first (its plan was "wait for daylight" from the scene's start), so the pit began from the surface,
@@ -88,8 +88,12 @@ The counts were not run: the trials are far from 19 of 20. The work is at `claud
 a zombie's walk of about 0.1165 blocks a tick and its reach. That leaves a zombie that starts 14 off about 2.8 off at the
 cap, already thin. Each extra step this slice adds (stopping first, clearing the cover, starting from the surface rather
 than from its night stair) lengthens the time to the cap, and the zombie reaches the rim first. That was 3 of the 4 fern
-and moving deaths' shape. The snow case cannot start at all: a snow layer is refused to a bare hand ("No owned tool can
-harvest minecraft:snow").
+and moving deaths' shape. The snow case did not start at all, but that was this slice's own error, not the break action's. Its clear asked
+to collect (the native break's `collect` defaults to true when the step does not name it), and `NativeBreakAction`
+refuses "No owned tool can harvest" only for a break that collects. A bare-hand clear that keeps nothing is allowed, as
+F-25c4bz's `clearableNow` clears snow layers. The "fix" tried in the second pair left `collect` out, which changed
+nothing. With the clear corrected, the snow case would take the fern's extra step, which lost the race 4 of 4.
 
 **A different bound or shelter goes to the e40c11 death classification,** not to an F-25c4di1j. F-25c4di1h lands alone
-(#750). The snow refusal is filed on its own: the break action refuses a block a hand breaks but does not harvest.
+(#750). No break-action row is filed: a census of "No owned tool can harvest" in e40c10's ten consoles and p11's three
+found 0 lines, and the refusal applies only to a break that collects (see above).
