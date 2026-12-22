@@ -5261,6 +5261,26 @@ final class PortalRunCampaign {
      * (`e40a11-744c636`) Sol on 707 gave its cast frame's site up for a layer of snow in one of its cells, chose it again
      * and gave it up again, until the night, and never cast its frame (F-25c4bz).
      */
+    /**
+     * A cover between its eyes and {@code cell}, out of its sight only for it, that a bare hand clears at once (F-25c4di1k):
+     * no collision, no fluid, hardness at most 0.2, and {@link #clearableNow}. Null when {@code cell} is in sight, or what is in
+     * the way is anything else; not a looser sight check, as the cell itself is dug only once it is seen.
+     */
+    private BlockPos bedCoverSaid;
+
+    private BlockPos coverOnLine(NativePlayerBody body, BlockPos cell) {
+        if (body.miningEligible(cell)) return null;
+        BlockPos first = body.firstOnLine(cell);
+        if (first == null) return null;
+        var world = body.entity().getServerWorld();
+        BlockState state = world.getBlockState(first);
+        // No collision, rather than replaceable: a sculk vein, the very cover p11's 303 Echo met, is not replaceable in
+        // 1.21.1 (its settings: solid, no collision, strength 0.2), as glow lichen, a vine or a fern is.
+        if (!state.getCollisionShape(world, first).isEmpty() || !state.getFluidState().isEmpty() || state.getHardness(world, first) < 0
+                || state.getHardness(world, first) > 0.2f) return null;
+        return clearableNow(body, first) ? first : null;
+    }
+
     private boolean clearableNow(NativePlayerBody body, BlockPos pos) {
         if (breakableNow(body, pos)) return true;
         var player = body.entity();
@@ -11219,7 +11239,22 @@ final class PortalRunCampaign {
         // over either half is one vanilla will not let it lie in.
         for (BlockPos cell : room) {
             // Dug without going after what drops, so it stays in its pocket.
-            if (!world.getBlockState(cell).isAir()) return Optional.of(clearAt(cell, "Room for its bed at " + cell.toShortString()));
+            if (!world.getBlockState(cell).isAir()) {
+                // A cover on the line to it, a vein, lichen, a vine or a fern, as a player's swing meets it first: cleared first,
+                // keeping nothing, then the cell (F-25c4di1k). Behind a sculk vein in its own head cell, p11's 303 Echo had this
+                // refused "out of sight" about once a tick for about 1,090 ticks, and its bed never went down.
+                BlockPos cover = coverOnLine(body, cell);
+                if (cover != null) {
+                    String what = Registries.BLOCK.getId(world.getBlockState(cover).getBlock()).getPath();
+                    if (!cover.equals(bedCoverSaid)) {
+                        bedCoverSaid = cover;
+                        KindredMod.LOGGER.info("F-25c4di1k: {} clears the {} on the line to its bed's room at {} (tick {})", player.getName().getString(), what,
+                                cover.toShortString(), lastTick);
+                    }
+                    return Optional.of(clearAt(cover, "Room for its bed: clear the " + what + " in the way at " + cover.toShortString()));
+                }
+                return Optional.of(clearAt(cell, "Room for its bed at " + cell.toShortString()));
+            }
         }
         if (slot >= 9) return Optional.of(swapToHotbar(body, slot, "Ready the bed it carries"));
         BlockPos foot = bedRoomFor.getFirst();
