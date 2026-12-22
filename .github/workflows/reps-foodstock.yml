@@ -1,8 +1,8 @@
-# Throwaway (MODES, F-25c4ej): NativeFoodStockGameTests. Never merged.
-name: F-25c4ej restaged tests
+# Throwaway (MODES, MODES): NativeFoodStockGameTests. Never merged.
+name: MODES F-25c6i3f3 related
 on:
   push:
-    branches: [claude/movement-1222-food-reps-g]
+    branches: [claude/movement-1222-food-reps-h]
 permissions:
   contents: read
 jobs:
@@ -13,16 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: 1, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests", sha: 03208c276e28cb6349318ab92a10c579ea1e321c}
-          - {side: main, part: 2, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests", sha: 03208c276e28cb6349318ab92a10c579ea1e321c}
-          - {side: main, part: 3, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests", sha: 03208c276e28cb6349318ab92a10c579ea1e321c}
-          - {side: main, part: 4, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests", sha: 03208c276e28cb6349318ab92a10c579ea1e321c}
-          - {side: branch, part: 1, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests NativeHerdPairGameTests", sha: fdc28d7adaa96896a553da5b216180160c558eb3}
-          - {side: branch, part: 2, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests NativeHerdPairGameTests", sha: fdc28d7adaa96896a553da5b216180160c558eb3}
-          - {side: branch, part: 3, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests NativeHerdPairGameTests", sha: fdc28d7adaa96896a553da5b216180160c558eb3}
-          - {side: branch, part: 4, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests NativeHerdPairGameTests", sha: fdc28d7adaa96896a553da5b216180160c558eb3}
-          - {side: toothless, part: 1, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests", sha: d34a87d4ae1d9e06d9e0977b8c8af44aa1e359da}
-          - {side: toothless, part: 2, n: 5, classes: "NativePortalCampaignGameTests NativeLessonsGameTests", sha: d34a87d4ae1d9e06d9e0977b8c8af44aa1e359da}
+          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeSeekSeenGameTests NativeCoverBlazeCloseGameTests NativeEdgeFightGameTests NativeHoglinTossGameTests NativeTacticalRefreshGameTests", sha: a02ad7b31d960c72ef787ec5dd1315a5ec602e1d}
+          - {side: related, part: 2, n: 3, classes: "NativeBlazeLavaRimGameTests NativeBlazeWalkStopGameTests NativeCoverStaleGameTests NativeFightForDropGameTests NativeNetherGameTests NativeTreedSpellLogGameTests", sha: a02ad7b31d960c72ef787ec5dd1315a5ec602e1d}
+          - {side: related, part: 3, n: 3, classes: "NativeBlazePointBlankGameTests NativeBlazeWithdrawGameTests NativeEdgeFightAirborneGameTests NativeHoglinFlipGameTests NativeNetherLavaExploreGameTests", sha: a02ad7b31d960c72ef787ec5dd1315a5ec602e1d}
+          - {side: related, part: 4, n: 3, classes: "NativeBlazeReachGameTests NativeBlazeWorldCoverGameTests NativeEdgeFightControlGameTests NativeHoglinHoldGameTests NativeStaleRetryGameTests", sha: a02ad7b31d960c72ef787ec5dd1315a5ec602e1d}
     steps:
       - uses: actions/checkout@v4
         with:
