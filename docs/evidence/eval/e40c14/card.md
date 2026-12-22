@@ -49,21 +49,36 @@ met is not proof the change did it. **With fewer than 5 chances in this batch, n
 | Change | The count | e40c13 | Pass mark | Marker | In the build |
 | --- | --- | --- | --- | --- | --- |
 | **#861 and #862, F-25c4ej: food before the trip** | **visits to the Nether with an empty bag. The first line of the read** (`nether_hunger.py`, F-25c4eq) | 16 of 27 (e40c12r 20 of 41) | 29% of visits or fewer | `(F-25c4ej)` | **[open]** in train 61 |
-| the same | share of play with no food at all | e40c12 23.2%; e40c13's **[open]**, measured before the batch starts | 11.6% or less, F-25c4ej's own | the same | the same |
+| the same | share of play with no food at all | e40c12 23.2%; e40c13's **[open]**: its rule is asked of MODES, as two ways of reading it here gave twice that or more on the same four seeds | 11.6% or less, F-25c4ej's own | the same | the same |
 | #830, F-25c6p1: piglins seen and no gold worn | Nether deaths by a piglin, per visit | 7 in 27 | 13% of visits or fewer | `F-25c6p1` | yes, train 60 |
-| #839, F-25c6j7: in at its own portal | stays of 20 minutes or more beside its own lit portal, not able to step in | **[open]**: not read apart in e40c13; e40c12r 2 stays, 275 minutes | none judged; each is listed | `F-25c6j7` | yes, train 60 |
+| #839, F-25c6j7: in at its own portal | official minutes "beside its own portal, the walk in refused" | 0 (e40c12r 212, in 2 stays) | none judged: nothing to halve; each is listed | `F-25c6j7` | yes, train 60 |
 | #849, F-25c6n8: along the fortress | ticks from seeing a fortress to within 16 of a spawner, and to the first blaze fight | not measured | none judged here: the fortress batch answers it | `(F-25c6n8)` | yes, train 60 |
-| #834, F-25c6k10: another way after a look was cut short | looks for food ended by a fight or a death, then sent the same way | **[open]** | none judged; each is listed | `(F-25c6k10)` | **[open]** in train 61 |
+| #834, F-25c6k10: another way after a look was cut short | looks for animals ended by a fight or a death, whose next look within 6,000 ticks goes the same way (from goal lines) | 10 of 14: 10 of 10 after a fight, 0 of 4 after a death (e40c12r 8 of 11) | 36% or fewer | `(F-25c6k10)` | **[open]** in train 61 |
 | #857, F-25c6k11: a weapon first after a death | deaths in `End: Prepare` within 20 minutes of another, an hour, without 20261030 as well | 1.01; without it 1.12 | 0.50; 0.56 | `(F-25c6k11)` | **[open]** |
 | #856, F-25c6j6: the wait for a weapon has a limit | players still unarmed 24,000 ticks after Prepare's gate opened | not measured | none judged. If a quarter or more, the lead's ruling moves it to 36,000 | `(F-25c6j6)` | **[open]** |
-| #855, F-25c6k6: pickaxes enough for the dig | long stays by a portal with the pickaxe worn out at the dig ("cannot break") and none made after | 9 stays, 683 minutes, 406 official | 342 minutes or fewer | `(F-25c6k6)` | **[open]** |
-| #847, F-25c6k5: a walk to a deep portal | the other long stays with no way to a lit portal | 8 stays, 791 minutes | 395 minutes or fewer | **[open]** | **[open]** |
+| #855, F-25c6k6: pickaxes enough for the dig | official minutes: no pickaxe, over its portal, every dig refused "cannot break" | 315 | 157 or fewer | `(F-25c6k6)` | **[open]** |
+| #841, F-25c6k16: out by its own steps | official minutes: no pickaxe, below ground, far from its portal | 272 | 136 or fewer | **[open]** | **[open]** |
+| F-25c6k4b: back from the water to dig | official minutes: over its portal in or by water, digs refused for liquid | 209 | 105 or fewer | **[open]** | **[open]** |
+| #847, F-25c6k5: a walk to a deep portal | official minutes: has a pickaxe, its walk to a deep portal gets no nearer | 149 | 75 or fewer | **[open]** | **[open]** |
+| The missed stays, whatever their cause (F-25c4er, F-25c4es) | minutes the official figure misses | 535, in 5 stays | 267 or fewer | none of its own: judged only if a change for one is in the build | **[open]** |
 | #867, F-25c6k13: a shelter closed before it is waited in | deaths at night on the shelter's or the wait's errand | 4 | none judged: fewer than 5 | **[open]** | **[open]** |
-| The water (STRONGHOLD) | Overworld deaths on "Get out of the water" | 11 | 5 or fewer | **[open]** | **[open]** |
+| Water 1 (STRONGHOLD): held at the top of a fall | missed stays on "Get out of the water: to dry ground" | 341 minutes, in 4 stays | 170 or fewer | **[open]** | **[open]** |
+| Water 2 (STRONGHOLD): dug upward until it drowned | deaths by drowning on "open the way up" | 3 | none judged: fewer than 5; each is listed | **[open]** | **[open]** |
+| Water 3 (STRONGHOLD): the bubble column | deaths pulled down one onto magma | 3, all at one cell on 8675309 | none judged: fewer than 5; each is listed | **[open]** | **[open]** |
 | The walk home refused (MODES) | "too far for one route [Back through the portal for food]" lines | 24,802, two players on 303 | 0 | **[open]** | **[open]** |
+| #840, F-25c6k8: its bed taken up | lives after a death that begin below Y 50 in the Overworld (the first goal line) | 36 of 77 (e40c12r 46 of 98) | 23% or fewer | **[open]** | **[open]** |
+| #841's line for a way out that leads down | each time it refuses one | none: the line is new | none judged; each is listed | **[open]** | **[open]** |
+| COMMS's two: "holds off going back through", "may go back through" | each hold, how long, and what it held when let through | none: the lines are new | none judged; each is listed | the lines themselves | **[open]** |
 | F-25c6n5d, F-25c6n9 and n11, F-25c6p3 and p4, F-25c6w1 (#812), if they land | Nether deaths of the kind each is for, by [e40c13's table](../e40c13-2fc0e75/deaths.md) | fire's edge 2; over an edge 3; "Fight piglin" first 4; magma cubes by lava 4 | none judged: fewer than 5 each | **[open]** | **[open]** |
 
+**The stuck minutes above are cut as REFACTOR cut e40c13's** ([its table](../../E-40-e40c13-stuck.md), section 2: by the goal before each spell, a pickaxe held or
+not, over the portal within about 12 or further, and liquid in the dig's refusals), so the two can be laid side by side. The missed stays are beside
+them, not in them.
+
 **On the watch list, no mark:**
+- **The late ticks:** ticks over 50 ms for each seed, from the server's own count in `eval-result.json` (`server.ticksOver50ms`; no console line says it).
+  e40c13, in the seeds' order above: 1,300, 357, 554, 1,236, 242, 89, 1,075, 832, 858, 269; 6,812 in all. e40c12r 8,216, e40c11r 6,895. The runners'
+  CPUs differ from seed to seed, so this is not a measure of the build by itself.
 - **F-25c6k7's kit errand:** six died on it in e40c13, all with no armour, in about 6 player-hours. Its deaths, its hours, and the kits it finished.
 - **Digs that reach the portal's level:** how many got in, and how long it took (F-25c6k18). e40c13: 4 of 5, within 341 ticks; the fifth never.
 - **F-25c4ej's cost line, its own:** a median pickaxe over 23.8 minutes, or a portal lit in under 7 of 10, is told to the lead.
