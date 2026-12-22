@@ -67,8 +67,9 @@ operator guide.
     steps set aside or given up, clocks and counts). The world with its mobs and items, the players' inventories, health
     and places, and their records are saved.
   - **What a restarted run's own record says:** a milestone the player had already reached is stamped with the run's first
-    look (tick 20), and the item ledger counts one violation for each player that starts holding items. The summary gives
-    those apart from any other violation.
+    look (tick 20), and the item ledger counts one violation for each player that starts holding items. A drop that lay on
+    the ground when the world was saved has lost the tag of its source, so picking it up can count one as well. The summary
+    gives the carried-in ones apart, and the untagged pickups beside any other.
 - **Earned or staged.** A run is earned only when nothing in it is handed out or kept: the starters spawn with empty
   inventories, edits are on under the roaming policy, and `keep=none`. Every other run is staged, and the summary says
   so at the top. A staged run is not earned progress. A run on a server that allowed free travel or free items

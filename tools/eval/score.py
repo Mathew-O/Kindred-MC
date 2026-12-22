@@ -508,12 +508,13 @@ def score(build_dir, use_metrics=True):
 
 
 def carried_in(items):
-    """(started with, other) violations of a run's item ledger: what a player already held when it was started from a kept
-    world, which the ledger counts since an earned run starts empty, and every other. None without a ledger."""
+    """(started with, other, untagged pickups) of a run's item ledger: the violations for what a player already held when it
+    was started from a kept world, which the ledger counts since an earned run starts empty; every other; and the pickups of
+    drops with no tag, as every drop that lay in the world when it was saved is. None without a ledger."""
     if not items or "violationCount" not in items:
         return None
     started = sum(" started with " in v for v in items.get("violations", []))
-    return started, items["violationCount"] - started
+    return started, items["violationCount"] - started, items.get("untaggedPickups", 0)
 
 
 def stage_lines(summary):
@@ -526,8 +527,10 @@ def stage_lines(summary):
     if batch.get("worlds"):
         lines += ["Each run started from a kept world. What that restart cost: %s." % batch["restartLoses"],
                   "The tables over all runs below pool runs from the same world: read them by world, here.",
-                  "The item ledger counts one violation for each player that starts with items, as every player here does; those are said apart from any other.", "",
-                  "| World (seed) | Its stage line | Runs | Deaths, each run | Runs with blaze rods | Furthest stage, each run | Item violations, each run (carried in + other) |", "| --- | --- | --- | --- | --- | --- | --- |"]
+                  "The item ledger counts one violation for each player that starts with items, as every player here does; those are said apart from any other. "
+                  "A drop that lay in the world when it was saved has lost its source's tag, so picking it up can count one too: read any "
+                  "other violation against the untagged pickups beside it, and against the console.", "",
+                  "| World (seed) | Its stage line | Runs | Deaths, each run | Runs with blaze rods | Furthest stage, each run | Item violations, each run (carried in + other; untagged pickups) |", "| --- | --- | --- | --- | --- | --- | --- |"]
         for seed, world in batch["worlds"].items():
             ran = [summary["perSeed"][r] for r in world["runs"] if r in summary["perSeed"]]
             deaths = [sum(p["deaths"] for p in s["players"].values()) for s in ran]
@@ -536,7 +539,7 @@ def stage_lines(summary):
             lines.append("| %s | %s | %d of %d | %s | %d of %d | %s | %s |" % (
                 seed, world["line"].split("]: ", 1)[-1].replace("|", "/"), len(ran), len(world["runs"]), ", ".join(map(str, deaths)) or "-",
                 sum(f >= STAGES.index("blaze_rods") for f in furthest), len(ran), ", ".join(STAGES[f] if f >= 0 else "none" for f in furthest) or "-",
-                ", ".join("%d + %d" % tuple(v) if v else "not recorded" for v in found) or "-"))
+                ", ".join("%d + %d; %d" % tuple(v) if v else "not recorded" for v in found) or "-"))
         lines.append("")
     return lines
 
