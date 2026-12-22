@@ -30,3 +30,20 @@ origin, velocity, hurt time, fall distance, and distance to the trench edge (x 3
 - **Reported for each failure:** from the trace, whether it was on the ground or airborne at the blow that carried it,
   its distance to the edge then, the distance carried, and the ticks from that blow to its first tick in lava.
 - **Unchanged:** the original test.
+
+## Main ×10 (2026-12-22 08:2x UTC): 0 of 10 failed (below the bar)
+
+Load: two CPU hogs on four cores, as stated above; `NativeEdgeFightAirborneGameTests` alone; branch = main `e15023a3`
+plus the fixture only. All 10 passed: the hoglin was killed, the player was alive, and it never touched lava. Each run
+logged "Airedge fight: 6 hits, 6 critical".
+
+What the trace shows, the same in all 10:
+- The player walked off the edge on the ground in its first 9 to 13 ticks. In every run it reached 1.5 or more from the
+  edge by tick 9 to 13. It was never airborne within 1.5 of the edge (0 airborne ticks there in all ten).
+- The hoglin's first blow came at tick 59 to 95, with the player 2.3 to 4.7 from the edge. In 9 of the 11 blows that
+  landed, the player was airborne. Two runs took no blow at all.
+- So this staging never puts the blow on the player while it is airborne near the edge. The three main CI failures did:
+  the hazard spell fired with "feet air" over the first trench column within about 1–2 s of the fight's start.
+
+This fixture as staged is not the bar, and with 0 of 10 failing it is no guard either. Changes to its staging go to the
+lead before the criteria are amended.
