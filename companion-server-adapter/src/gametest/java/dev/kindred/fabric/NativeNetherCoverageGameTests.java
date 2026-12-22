@@ -59,7 +59,10 @@ import java.util.function.Consumer;
  * {@value #CLOCK_TICKS} ticks ({@code stuckTicksForTest}). Asked: within {@value #CLOCK_WATCH} ticks, a turn back logged
  * for its clock, after the watchdog's own three moves and two quiet spells more (amended, ruling (e)).
  *
- * Every case: its End goal and kit, its crossing (a lit portal and ground to come out on), its place, and the mobs
+ * WOKE, STAGED: the same room and clock, its goal given there, so its way home is only a guess. Asked: no turn back in
+ * {@value #WOKE_SPELLS} watchdog spells.
+ *
+ * Every case but WOKE: its End goal and kit, its crossing (a lit portal and ground to come out on), its place, and the mobs
  * (taken away each second).
  */
 public final class NativeNetherCoverageGameTests implements FabricGameTest {
@@ -77,6 +80,8 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
     static final int CLOCK_TICKS = 300, CLOCK_WATCH = 4800;
     /** CLOCK's spells before its turn (amended, ruling (e)): the watchdog's own three moves, and two quiet spells after. */
     static final int CLOCK_SPELLS = 3 + 2;
+    /** WOKE is watched for three spells past the one CLOCK turns back at. */
+    static final int WOKE_SPELLS = CLOCK_SPELLS + 3;
     /** The turn back's line. */
     static final String TURNS_BACK = " turns back toward its Nether entry";
 
@@ -449,6 +454,66 @@ public final class NativeNetherCoverageGameTests implements FabricGameTest {
             });
             f.runtime.stop();
         });
+    }
+
+    // ---------------------------------------------------------------- WOKE
+
+    /**
+     * WOKE: its way home only a guess (F-31k: its leg's first look is in the Nether with no portal about it and none
+     * remembered, as after a restart), it does not turn back on its clock: there is no portal to go to, and turned back it
+     * would never search again. STAGED: CLOCK's sealed room, put there before its goal is given; its watchdog's clock short.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherCoverageWoke", tickLimit = CLOCK_WATCH + 2400)
+    public void withItsWayHomeOnlyGuessedItDoesNotTurnBack(TestContext context) {
+        String name = "Woken";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, CLOCK_WATCH + 2300);
+        BlockPos[] feet = new BlockPos[1];
+        long[] set = {-1};
+        int[] ticks = {-1};
+        var decided = new Decided();
+        var turns = Turns.watch(context, name, "clock", () -> ticks[0]);
+        var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0], () -> f.player());
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var nether = context.getWorld().getServer().getWorld(World.NETHER);
+                    BlockPos stand = NativeFortressWalkGameTests.standFor(context.getAbsolutePos(new BlockPos(3, 2, 3)));
+                    int ix = ((stand.getX() + 40) >> 3) << 3, iz = ((stand.getZ() - 16) >> 3) << 3;
+                    feet[0] = NativeEndLegWatchdogGameTests.sealedRoom(context, nether, ix, iz);
+                    var player = f.player();
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    player.teleport(nether, feet[0].getX() + 0.5, feet[0].getY(), feet[0].getZ() + 0.5, java.util.Set.of(), 0, 0);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                    f.runtime.campaignForTest(f.id).stuckTicksForTest(CLOCK_TICKS);
+                    set[0] = context.getTick();
+                    ticks[0] = 0;
+                    Box scene = new Box(feet[0]).expand(24);
+                    context.runAtEveryTick(() -> {
+                        ticks[0]++;
+                        if (context.getTick() % 20 == 0) discardMobs(nether, scene);
+                    });
+                })
+                .createAndAdd(() -> {
+                    if (decided.again()) return;
+                    var player = f.player();
+                    context.assertTrue(player != null && player.isAlive(), name + " died");
+                    int spells = watchdog.spells().size();
+                    long watched = context.getTick() - set[0];
+                    if (turns.first() == null && spells < WOKE_SPELLS && watched < CLOCK_WATCH) throw new GameTestException("Watching: " + progress(f));
+                    KindredMod.LOGGER.info("Nether coverage (WOKE): {} watchdog spell(s) in {} ticks, turned back {}; {}", spells, watched,
+                            turns.first() == null ? "never" : turns.first(), progress(f));
+                    decided.once(() -> {
+                        context.assertTrue(turns.first() == null, "WOKE: turned back after " + spells + " watchdog spell(s) with no portal known");
+                        context.assertTrue(spells >= WOKE_SPELLS, "WOKE: " + spells + " watchdog spell(s) in " + CLOCK_WATCH + " ticks, " + WOKE_SPELLS + " wanted");
+                    });
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
     }
 
     // ---------------------------------------------------------------- shared
