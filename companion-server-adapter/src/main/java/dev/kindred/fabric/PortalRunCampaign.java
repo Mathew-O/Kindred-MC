@@ -947,8 +947,7 @@ final class PortalRunCampaign {
         if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
         roomDropEnded(task, completed);
         if (task != null && completed) {
-            if (completedForTest.size() >= 64) completedForTest.removeFirst();
-            completedForTest.addLast(task.label());
+            completedForTest.add(task.label());
         }
         // The water fetch's halves (F-35o): a step of its search's tunnel for water, or of its walk to look cutting a way
         // through for water, and its climb or way back for water. In a staged pit the walk's cut went a block into the rock
@@ -2359,9 +2358,10 @@ final class PortalRunCampaign {
 
     /** For fixtures (F-29b): whether a move elsewhere is under way, and whether it was begun early for a rescue. */
     /** Its last steps that completed, by label, oldest first, at most 64 (F-35n's fixture). */
-    private final java.util.ArrayDeque<String> completedForTest = new java.util.ArrayDeque<>();
+    /** Test-only (F-22c150): indexed by a total that only grows; the last 4096 labels kept, far past any fixture's watch. */
+    private final CompletedLog completedForTest = new CompletedLog(4096);
 
-    java.util.List<String> completedForTest() { return java.util.List.copyOf(completedForTest); }
+    java.util.List<String> completedForTest() { return completedForTest.list(); }
 
     /** The pickup's next step for a fixture (F-22c74): what {@code pickUpLoose} would do now. */
     Optional<Task> pickUpLooseForTest(NativePlayerBody body) { return pickUpLoose(body); }
