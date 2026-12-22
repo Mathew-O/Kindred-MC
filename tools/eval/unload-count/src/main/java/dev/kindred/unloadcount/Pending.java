@@ -11,6 +11,12 @@ public interface Pending {
     /** Still waiting to unload, so its task only waits for its save. */
     boolean unloadCount$waits(ChunkHolder holder);
 
+    /**
+     * Whether a flush now would first wait, running chunk work: an accessible chunk on the live map cannot be saved yet.
+     * That work also lets other loaders finish, so only where this is false should a flush meet the state at its unload pass.
+     */
+    boolean unloadCount$flushWaits();
+
     /** Whether the last {@code unloadChunks} was still told it had time when it returned. */
     boolean unloadCount$hadTime();
 

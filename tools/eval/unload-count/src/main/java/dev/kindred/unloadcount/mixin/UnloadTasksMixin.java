@@ -23,6 +23,7 @@ import java.util.function.BooleanSupplier;
 @Mixin(ServerChunkLoadingManager.class)
 abstract class UnloadTasksMixin implements Pending {
     @Shadow @Final private Long2ObjectLinkedOpenHashMap<ChunkHolder> chunksToUnload;
+    @Shadow @Final private Long2ObjectLinkedOpenHashMap<ChunkHolder> currentChunkHolders;
     /** Each chunk with a task pending, and how many it has: a chunk let go twice has two. */
     @Unique private final Map<ChunkHolder, Integer> unloadCount$pending = new IdentityHashMap<>();
     @Unique private boolean unloadCount$hadTime = true;
@@ -48,6 +49,11 @@ abstract class UnloadTasksMixin implements Pending {
     @Override public Map<ChunkHolder, Integer> unloadCount$pending() { return unloadCount$pending; }
 
     @Override public boolean unloadCount$waits(ChunkHolder holder) { return chunksToUnload.get(holder.getPos().toLong()) == holder; }
+
+    @Override public boolean unloadCount$flushWaits() {
+        for (ChunkHolder holder : currentChunkHolders.values()) if (holder.isAccessible() && !holder.isSavable()) return true;
+        return false;
+    }
 
     @Override public boolean unloadCount$hadTime() { return unloadCount$hadTime; }
 
