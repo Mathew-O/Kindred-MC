@@ -1,8 +1,8 @@
-# Throwaway (STRONGHOLD, F-25c6j7): the head df0dfb80 x20, Trenched and Quarry, the spare and makings classes and the F-25c6r climb class (NativePortalAboveGameTests, all 9 counted together); the last job fails when a case is short of 19 of 20. Never merged.
-name: j7 head bars df0dfb80
+# Throwaway (STRONGHOLD, F-25c6j7): the head f8ec1c2b x20, Trenched and Quarry, the spare and makings classes and the F-25c6r climb class (NativePortalAboveGameTests, all 9 counted together); the last job fails when a case is short of 19 of 20. Never merged.
+name: j7 head bars f8ec1c2b
 on:
   push:
-    branches: [claude/f25c6j7-reps20c-1222]
+    branches: [claude/f25c6j7-reps20d-1222]
 permissions:
   contents: read
 jobs:
@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: fixed, half: 1, ref: df0dfb809e0666509d7eb3e68275c5087d7f3c27, n: 5}
-          - {side: fixed, half: 2, ref: df0dfb809e0666509d7eb3e68275c5087d7f3c27, n: 5}
-          - {side: fixed, half: 3, ref: df0dfb809e0666509d7eb3e68275c5087d7f3c27, n: 5}
-          - {side: fixed, half: 4, ref: df0dfb809e0666509d7eb3e68275c5087d7f3c27, n: 5}
+          - {side: fixed, half: 1, ref: f8ec1c2bf341874de94f751761d2467373db8a07, n: 5}
+          - {side: fixed, half: 2, ref: f8ec1c2bf341874de94f751761d2467373db8a07, n: 5}
+          - {side: fixed, half: 3, ref: f8ec1c2bf341874de94f751761d2467373db8a07, n: 5}
+          - {side: fixed, half: 4, ref: f8ec1c2bf341874de94f751761d2467373db8a07, n: 5}
     steps:
       - uses: actions/checkout@v4
         with:
