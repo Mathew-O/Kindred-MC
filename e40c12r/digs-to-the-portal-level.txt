@@ -1,0 +1,11 @@
+  101 Sol, dug Y -45 to -51: IN after about 0 ticks
+  101 Echo, dug Y -40 to -50: IN after about 105 ticks
+  202 Echo, dug Y 64 to -18: IN after about 3849 ticks; its ways in spent
+  20261030 Kindred, dug Y 23 to -49: IN after about 111 ticks; its ways in spent
+  20261030 Sol, dug Y -16 to -49: IN after about 1319 ticks; its ways in spent
+  31102026 Sol, dug Y -46 to -52: IN after about 0 ticks
+  31102026 Echo, dug Y -32 to -54: IN after about 135 ticks
+  404 Kindred, dug Y -40 to -49: IN after about 318 ticks
+  505 Echo, dug Y -45 to -51: IN after about 74 ticks; its ways in spent
+  8675309 Kindred, dug Y -28 to -51: IN after about 381 ticks
+digs at the level 10; got in 10; ticks to get in: median 123.0, longest 3849; not in: none
