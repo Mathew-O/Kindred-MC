@@ -50,7 +50,10 @@ jobs:
           mkdir -p out
           for i in 1 2 3 4 5; do
             rm -f companion-server-adapter/build/gametest-results.xml
-            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            # A harness limit, not a test bound: a server that never exits (seen on another ×40, the tests all passed and the
+            # stop hung at "Saving worlds") is recorded as a hang and the next run goes on.
+            timeout 3000 bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1; code=$?
+            if [ $code -eq 124 ]; then echo "part ${{ matrix.part }} run $i: HUNG (exit 124); its results file, if any, counted" | tee -a out/summary.txt; pkill -f GradleDaemon || true; pkill -f 'java.*gametest' || true; fi
             cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
             r=$(python3 /tmp/count.py out/run-$i.xml)
             echo "part ${{ matrix.part }} run $i: $r" | tee -a out/summary.txt
