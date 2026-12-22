@@ -1,6 +1,6 @@
 # Throwaway (CI GREEN, E-07e2 / NETHER LAVA's no-jump guard): the lead's CI bar. On GitHub runners:
-#   main e15023a3: NativeEdgeFightGameTests x40 (the record);
-#   the guard's head b7030f712474d337e1ee5a1acbcccb3efa5fb01e: NativeEdgeFightGameTests x40, NativeEdgeFightControlGameTests x40, and
+#   main db0152fc: NativeEdgeFightGameTests x40 (the record);
+#   the guard's head 5f9b7e2a8261f1365a7b7221c46fff6c2505ad5c: NativeEdgeFightGameTests x40, NativeEdgeFightControlGameTests x40, and
 #   NativeEdgeFightAirborneGameTests x20 (the first four jobs).
 # Bars (criteria in docs/evidence/E-07e2-airborne-fixture.md, committed before any branch run):
 #   branch: the hoglin case 0 failures in 40; the control 40 of 40; the guard at least 19 of 20.
@@ -19,22 +19,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: 1, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
-          - {side: main, part: 2, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
-          - {side: main, part: 3, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
-          - {side: main, part: 4, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
-          - {side: main, part: 5, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
-          - {side: main, part: 6, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
-          - {side: main, part: 7, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
-          - {side: main, part: 8, ref: e15023a366794cfad04ea7d93193bd2c805f6e00, guard: false}
-          - {side: branch, part: 1, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: true}
-          - {side: branch, part: 2, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: true}
-          - {side: branch, part: 3, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: true}
-          - {side: branch, part: 4, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: true}
-          - {side: branch, part: 5, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: false}
-          - {side: branch, part: 6, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: false}
-          - {side: branch, part: 7, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: false}
-          - {side: branch, part: 8, ref: b7030f712474d337e1ee5a1acbcccb3efa5fb01e, guard: false}
+          - {side: main, part: 1, ref: db0152fc96a28978f581f7c912a09ef8989ad55f, guard: false}
+          - {side: main, part: 2, ref: db0152fc96a28978f581f7c912a09ef8989ad55f, guard: false}
+          - {side: main, part: 3, ref: db0152fc96a28978f581f7c912a09ef8989ad55f, guard: false}
+          - {side: main, part: 4, ref: db0152fc96a28978f581f7c912a09ef8989ad55f, guard: false}
+          - {side: main, part: 5, ref: db0152fc96a28978f581f7c912a09ef8989ad55f, guard: false}
+          - {side: main, part: 6, ref: db0152fc96a28978f581f7c912a09ef8989ad55f, guard: false}
+          - {side: main, part: 7, ref: db0152fc96a28978f581f7c912a09ef8989ad55f, guard: false}
+          - {side: main, part: 8, ref: db0152fc96a28978f581f7c912a09ef8989ad55f, guard: false}
+          - {side: branch, part: 1, ref: 5f9b7e2a8261f1365a7b7221c46fff6c2505ad5c, guard: true}
+          - {side: branch, part: 2, ref: 5f9b7e2a8261f1365a7b7221c46fff6c2505ad5c, guard: true}
+          - {side: branch, part: 3, ref: 5f9b7e2a8261f1365a7b7221c46fff6c2505ad5c, guard: true}
+          - {side: branch, part: 4, ref: 5f9b7e2a8261f1365a7b7221c46fff6c2505ad5c, guard: true}
+          - {side: branch, part: 5, ref: 5f9b7e2a8261f1365a7b7221c46fff6c2505ad5c, guard: false}
+          - {side: branch, part: 6, ref: 5f9b7e2a8261f1365a7b7221c46fff6c2505ad5c, guard: false}
+          - {side: branch, part: 7, ref: 5f9b7e2a8261f1365a7b7221c46fff6c2505ad5c, guard: false}
+          - {side: branch, part: 8, ref: 5f9b7e2a8261f1365a7b7221c46fff6c2505ad5c, guard: false}
     steps:
       - uses: actions/checkout@v4
         with:
