@@ -1,0 +1,55 @@
+# Throwaway (F-22c159): every class calling NativeStrongholdGameTests.litPortal (26), together, x3 on main 5395c9f0 and
+# x3 on the fix 02ff8d27. Each job fails unless its run gave a result (a pass or failed tests, not a broken build).
+# Runs on a push to this branch only; the branch is never merged.
+name: F-22c159 litPortal classes
+on:
+  push:
+    branches: [claude/ci-speed-1222-f22c151a-reps]
+permissions:
+  contents: read
+jobs:
+  classes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [main, fix]
+        rep: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'main' && '5395c9f044df3b06aa3f3ea98e52261a3ce73ba2' || '02ff8d274f69e5df3d6fbf82cfbf542186a96294' }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: The litPortal classes together
+        run: |
+          git log -1 --format='%H %s'
+          python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeBlazeHurtGameTests','dev.kindred.fabric.NativeBlazeLavaRimGameTests','dev.kindred.fabric.NativeBlazePointBlankGameTests','dev.kindred.fabric.NativeBlazeReachGameTests','dev.kindred.fabric.NativeBlazeSeekSeenGameTests','dev.kindred.fabric.NativeBlazeWithdrawGameTests','dev.kindred.fabric.NativeBlazeWorldCoverGameTests','dev.kindred.fabric.NativeClimbLoopGameTests','dev.kindred.fabric.NativeCoopPaceGameTests','dev.kindred.fabric.NativeCoverBlazeCloseGameTests','dev.kindred.fabric.NativeCoverStaleGameTests','dev.kindred.fabric.NativeEndLegWatchdogGameTests','dev.kindred.fabric.NativeFightForDropGameTests','dev.kindred.fabric.NativeFollowUpGameTests','dev.kindred.fabric.NativeFortressWalkGameTests','dev.kindred.fabric.NativeHungryCrossingGameTests','dev.kindred.fabric.NativeHuntDropGameTests','dev.kindred.fabric.NativeHurtPearlGameTests','dev.kindred.fabric.NativeLavaSeaHeadingGameTests','dev.kindred.fabric.NativeNetherLavaExploreGameTests','dev.kindred.fabric.NativePeerLedgerGameTests','dev.kindred.fabric.NativePrepareSpareGameTests','dev.kindred.fabric.NativeSealedPortalGameTests','dev.kindred.fabric.NativeStrongholdGameTests','dev.kindred.fabric.NativeStrongholdTravelGameTests','dev.kindred.fabric.NativeToldPortalGameTests']; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          bash ./gradlew --no-daemon :companion-server-adapter:runGametest > out/run.log 2>&1 || true
+          cp companion-server-adapter/build/gametest-results.xml out/ 2>/dev/null || true
+          if grep -aqE "All [0-9]+ required tests passed" out/run.log; then r=pass; ok=1
+          elif grep -aqE "required tests? failed" out/run.log; then r="fail: $(grep -a -A30 'required tests\? failed' out/run.log | grep -a -o 'native[a-z]*gametests\.[a-z]*' | tr '\n' ' ')"; ok=1
+          else r=none; ok=0; fi
+          echo "${{ matrix.side }} rep ${{ matrix.rep }}: $r; $(grep -a -oE '[0-9]+ GAME TESTS COMPLETE' out/run.log)" | tee out/summary.txt
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+          gzip -f out/run.log
+          echo "OK=$ok" >> "$GITHUB_ENV"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: litportal-${{ matrix.side }}-${{ matrix.rep }}
+          path: out/
+          retention-days: 7
+      - name: Bar - the run gave a result
+        run: |
+          echo "result 1 of 1 needed: $OK" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$OK" = 1
