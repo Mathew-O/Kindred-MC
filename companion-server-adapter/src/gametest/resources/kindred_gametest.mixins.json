@@ -12,7 +12,9 @@
     "ItemLeaveMixin",
     "ItemEntityAccess",
     "LecternGoneMixin",
-    "TestStructurePlacerMixin"
+    "TestStructurePlacerMixin",
+    "ChunkUpdatesAccess",
+    "ChunkUnloadsAccess"
   ],
   "injectors": {
     "defaultRequire": 1
