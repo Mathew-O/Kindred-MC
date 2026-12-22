@@ -268,7 +268,9 @@ Every bar is met. **A correction:** the one failure that led here is not shown t
 
 **The fix is a code change, so slice A's own cases are run again** (the lead's word), on the fix with train 59 merged in (`48132000`), written before the runs: Herd, Shared and None, and every test of the crossing class, ×20, at least 19 of 20 each. Slice B, with the same fix and train 59 (`f7cf6235`), the same way: its Far, None, Herd, Shared, Flesh and Fleshfed, F-25c6k10's three cases, and the crossing class.
 
-**Far was not in slice A's suite.** It is slice B's case, and slice A alone fails it by design. Its test comes in with slice B, on the staging and bars above; in the runs named here it was in the class.
+**Far was not in slice A's suite.** It is slice B's case, and slice A alone fails it by design, 20 of 20 below. Its test comes in with slice B, on the staging and bars above; in the runs named here it was in the class.
+
+**Result, slice A** (run 51161797463, `48132000`, ×20): every bar met. Herd, Shared, None and the crossing class's four tests pass 20 of 20 each, with no "food for the work ahead" step by any player of the crossing class in any run. The code merged is the same; only Far's test was taken out after.
 
 ## Slice D: parked until e40c14 (the lead's ruling, 2026-12-22)
 
@@ -344,6 +346,8 @@ C's fishing is as on main and its second look is held by `FoodStockTest`'s times
 
 One local trial each, not counted: the branch passes both; with the rule switched off, Flesh fails (none left) and Fleshfed passes.
 
+**Results** (run 51141380701, main side `41fb37d8`, slice B `54fb128a`): both bars met. Flesh fails 10 of 10 on main and passes 20 of 20 on slice B; Fleshfed passes 10 of 10 and 20 of 20.
+
 ### Slice B: the gate (run 51140225049, `242b9082`)
 
 **Verdict "fails", on two confirmed scenes. The change acted in 39 of 472 scenes, 94 scene-runs.** In those: 90 passed, 1 died, 3 stuck, against 88.2, 2.5 and 3.3 expected from main's six earlier runs. So no harm shown there, and no benefit big enough to call. All 94 were in the portal's stages at hunger over 6; none was at a crossing.
@@ -383,3 +387,7 @@ Six in a row on 88286 was a failed bar, and the 20 a side could have held slice 
 **The first step that differs in 88286.** The first decision is "Hunt chicken" or "Fight zombie", by whether the zombie is on the player yet. Over the 20 a side it was the fight in 7 of main's runs and 9 of the branch's; slice A's three gate runs all began with the fight and lived. Both sides take both, and both live and die by either. Six failures together look like chance.
 
 These runs were before the crossing's fix and the flesh line. The fix only takes a step away, at a crossing; the line only prints.
+
+### Slice B on the crossing's fix and train 59
+
+**Result** (run 51161797463, `f7cf6235`, ×20): every bar met. Far, None, Herd, Shared, Flesh, Fleshfed, F-25c6k10's three cases and the crossing class's four tests pass 20 of 20 each, with no "food for the work ahead" step by any player of the crossing class in any run. The code merged is the same.
