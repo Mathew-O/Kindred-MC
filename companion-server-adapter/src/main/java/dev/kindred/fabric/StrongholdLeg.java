@@ -471,7 +471,7 @@ final class StrongholdLeg {
                 rods, powder, pearls, eyes, inNether && fortress != null, inNether && inSight(player, BlazeEntity.class, 32) != null,
                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
                 endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks,
-                Math.max(weapon, p.swordTier()));
+                Math.max(weapon, p.swordTier()), p.foodPoints());
     }
 
     /** In a boat now: it has one, on the water. */

@@ -268,7 +268,7 @@ Every bar is met. **A correction:** the one failure that led here is not shown t
 
 **The fix is a code change, so slice A's own cases are run again** (the lead's word), on the fix with train 59 merged in (`48132000`), written before the runs: Herd, Shared and None, and every test of the crossing class, ×20, at least 19 of 20 each. Slice B, with the same fix and train 59 (`f7cf6235`), the same way: its Far, None, Herd, Shared, Flesh and Fleshfed, F-25c6k10's three cases, and the crossing class.
 
-**Far is not in slice A's suite.** It is slice B's case, and slice A alone fails it by design, 20 of 20 below. Its test comes with slice B's PR, on the staging and bars above; in the runs named here it was in the class.
+**Far was not in slice A's suite.** It is slice B's case, and slice A alone fails it by design, 20 of 20 below. Its test comes in with slice B, on the staging and bars above; in the runs named here it was in the class.
 
 **Result, slice A** (run 51161797463, `48132000`, ×20): every bar met. Herd, Shared, None and the crossing class's four tests pass 20 of 20 each, with no "food for the work ahead" step by any player of the crossing class in any run. The code merged is the same; only Far's test was taken out after.
 
@@ -299,3 +299,95 @@ The estimate's two limits pull opposite ways: no climb is credited with the food
 - The portal's stages and End: Prepare only; the crossing is F-25c6j1's.
 - Never once a dig down to a portal has begun. The border, agreed with REFACTOR (F-25c6k6) on 2026-12-22 and worded alike in both rows: "While the dig down to the portal is open (`StrongholdLeg.descentOpen()`), no climb for food starts; before it begins, the food floor comes first; eating what is held and today's climb when hurt and unfed are as on main." `descentOpen()` comes with F-25c6k6. The dig begins only at the crossing, but it can be left part-way (the night, a death, hurt and unfed); the player is not digging then, and a climb may start.
 - Only if it can get back up: a pickaxe with uses enough for the height, or its own way it can walk (F-25c6k16). Not built or tested.
+
+## Slice B: F-25c6k10's guard, changed
+
+**Before:** an undisturbed look goes to one target, is walked to its end once, and no other target is ever set. **Now:** one whole look goes along up to two headings, then stops. The design's look has two headings, so the old expectation no longer described the right behaviour (the lead's ruling, 2026-12-22). F-25c6k10's own change keeps the old one.
+
+`NativeFoodLookEndGameTests`, case (c), was committed at `e4a63b3e` and then run once on each of five builds of slice B broken on purpose, and once on slice B itself, all local:
+
+| Build | Result |
+|---|---|
+| Slice B | passes |
+| The look is never spent: it looks again and again | fails: "A new look 1 ticks after the last ended" |
+| The same, with no end line and no time limit | fails: "A third heading" |
+| Three headings, the way back allowed | fails: "A third heading" |
+| The second heading taken 12 blocks into the first | fails: "A second heading … before the first was walked out" |
+| It stands with its look unfinished, no time limit | fails: "Still looking past its cap" |
+
+A first try at the three-heading build passed: with both ways back ruled out it had no third way to go, so it never took one. The player here has no iron pickaxe, so the guard holds it to 2 minutes. The 5 minutes for the first look with the pickaxe is held by `FoodStockTest` only.
+
+### Slice B's counted runs: what is run, and the bars
+
+Written before the runs. B is on F-25c6k10 at `95419f21` (#834), whose own Java is the same as what B was written on.
+- **×20:** Far and None at the bars above (19 of 20 each); Herd and Shared again (19 of 20 each); F-25c6k10's three cases, (c) as changed here, at 19 of 20 each.
+- **×3:** the classes with farm animals in them, as for slice A, all to pass; a failure is read, and compared with main if B could have reached it.
+- Main's ×10 for Far and None is from `7d893a0c`, before train 58.
+
+**Results** (run 51122500000, `242b9082`): every bar met.
+
+| Case | Main ×10 (`7d893a0c`) | Slice B ×20 |
+|---|---|---|
+| Far | fails 10/10, with 0 points at 31 to 75 ticks | passes 20/20: 21 or 24 points, 102 blocks out, at work by 507 to 550 ticks |
+| None | passes 10/10 | passes 20/20: at work by 468 to 473 ticks, after going 109 blocks out |
+| Herd, Shared | fail 10/10, 9/10 | pass 20/20 each |
+| F-25c6k10's death and fight cases, and the changed guard (c) | not run here | pass 20/20 each |
+
+The related classes ×3: 188 of 188 pass. If the game is not there, the look costs about 22 s here: 109 blocks on a flat walled strip, only one heading long enough to count. On open ground it can take its full 2 minutes.
+
+### C's rotten flesh: the fixture and its bars (written before its counted runs)
+
+C's fishing is as on main and its second look is held by `FoodStockTest`'s times; the flesh rule had no fixture. Two cases in `NativeFoodStockGameTests`, STAGED: a full pack whose only surplus is 10 rotten flesh.
+
+| Case | It passes if its fewest over 300 ticks is | Main ×10 | Branch ×20 |
+|---|---|---|---|
+| Flesh: nothing else to eat | exactly 4: it drops some and keeps some | fails at least 7 | passes at least 19 |
+| Fleshfed, a guard: 16 raw beef held | none: it makes room as before | passes at least 9 | passes at least 19 |
+
+One local trial each, not counted: the branch passes both; with the rule switched off, Flesh fails (none left) and Fleshfed passes.
+
+**Results** (run 51141380701, main side `41fb37d8`, slice B `54fb128a`): both bars met. Flesh fails 10 of 10 on main and passes 20 of 20 on slice B; Fleshfed passes 10 of 10 and 20 of 20.
+
+### Slice B: the gate (run 51140225049, `242b9082`)
+
+**Verdict "fails", on two confirmed scenes. The change acted in 39 of 472 scenes, 94 scene-runs.** In those: 90 passed, 1 died, 3 stuck, against 88.2, 2.5 and 3.3 expected from main's six earlier runs. So no harm shown there, and no benefit big enough to call. All 94 were in the portal's stages at hunger over 6; none was at a crossing.
+
+The one death (e40a15-dbf4e5c-505-kindred-5689, by a spider): its look pointed north and was broken off by a zombie within the same second, before the player had moved. It died some 15 blocks to the south-east, after running from a creeper, with four spiders within 8 blocks at its first fight. The look did not walk it to the spider. Main opens with the same look in 1 of 6 runs.
+
+Deaths by kind, three-run means (`death_count.py`, actual): zombie 35.3, skeleton 17.3, drowned 10, lava 6.0, creeper 3.3, spider 2.3, witch 1, warden, fall and slime 0.3 each, all within their caps. **"Other" is over, 1.33 against 1,** and cleared by the lead: two by a husk and two by a warden's shriek, none within 10 s of a line of this change.
+
+**The two scenes**
+
+| Alone | f29e-on-1530142077-echo-83228 | factions-e40a16seeds-b7b4bec-707-kindred-88286 |
+|---|---|---|
+| Branch failed, gate and confirm | 2 of 3, 2 of 3 | 3 of 3, 3 of 3 |
+| Main failed, confirm | 1 of 3 | 0 of 3 |
+| Main in earlier gates' confirms (`tools/corpus/scene_history.py`) | about 61% | about 22% |
+| 20 a side at the merge base, alternating, local | not run | branch 7, main 8 (one-sided p = 0.74) |
+
+Six in a row on 88286 was a failed bar, and the 20 a side could have held slice B but not cleared it (the lead). What clears it is that no changed line acts in either scene:
+
+**Every changed line, and what it does there.** Line numbers are `PortalRunCampaign`'s at `242b9082` unless said. The counts are from a build that counts each time a changed line is asked and each time its answer differs from main's, 10 runs of each scene (3 of 10 died in each).
+
+| Changed line | In 88286 (night, 6.0 health, food 8, nothing to eat) | In 83228 (day, 1.8 health, nothing to eat) |
+|---|---|---|
+| The floor's condition, points for items: `PortalRunPlanner` 293, `StrongholdRunPlanner` | same answer as main in 2,461 plans: no points and no items | same in 2,604 |
+| `stockFood`, 3647 to 3648 | reached 708 times and **not asked: `if (!night)`**, `night` from 3562 | asked 57 times, **no each time: under 12 health**, 6244, before it asks the hunt |
+| The food floor past its guard, 6062, and all of the new look behind it (6093, 6987) | never asked: no such step was reached | never asked |
+| Its look broken off (13064) or ended by a death (1331) | broken off 15 times with no look on: `if (floorLook == null) return`, 6279 | 5 times, the same |
+| The floor held again, 6289 | returns at once: `floorOn` is set only past the guard (6087) | the same |
+| Rotten flesh kept, 4331 | room asked 2,376 times, no flesh held, 0 kept | 2,600 times, 0 kept |
+| `explore` with ways left out, 6987 | not asked | asked 1,069 times as main asks it, with none left out |
+| `hunt` split into `foodDrops` and `gameInSight`, 13564 and 13587 | the same boxes (24, 8, 24 less 16, 4, 16 is 8, 4, 8), the same tests in the same order | the same |
+| `mateShort`, 797; the points in the snapshots | read only by the lines above | the same |
+| Lines printed: food in the bag, 3280; the refused step's name | print only | print only |
+
+**Answers that differ from main's: 0 in all 20 runs,** and no line of this change in the gate's three runs or the three confirms of either scene.
+
+**The first step that differs in 88286.** The first decision is "Hunt chicken" or "Fight zombie", by whether the zombie is on the player yet. Over the 20 a side it was the fight in 7 of main's runs and 9 of the branch's; slice A's three gate runs all began with the fight and lived. Both sides take both, and both live and die by either. Six failures together look like chance.
+
+These runs were before the crossing's fix and the flesh line. The fix only takes a step away, at a crossing; the line only prints.
+
+### Slice B on the crossing's fix and train 59
+
+**Result** (run 51161797463, `f7cf6235`, ×20): every bar met. Far, None, Herd, Shared, Flesh, Fleshfed, F-25c6k10's three cases and the crossing class's four tests pass 20 of 20 each, with no "food for the work ahead" step by any player of the crossing class in any run. The code merged is the same.

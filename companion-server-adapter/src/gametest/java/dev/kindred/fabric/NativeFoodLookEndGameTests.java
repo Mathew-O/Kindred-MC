@@ -42,8 +42,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li>(b) Fight: once {@value #OUT} out on its first look, a zombie is set down {@value #AHEAD} ahead on that look's line
  *   (STAGED), and taken away, the player healed, {@value #FOUGHT} ticks after the look is broken off. Pass: as (a), within
  *   {@value #AFTER} ticks of that.</li>
- *   <li>(c) Undisturbed, a guard: its first look is walked to its end, "its one look for animals ended", within
- *   {@value #WALK} ticks, once, and no other look comes within {@value #AFTER} ticks after. It must pass on main too.</li>
+ *   <li>(c) Undisturbed, a guard: one whole look, then on with its work. Changed with F-25c4ej's slice B, whose look goes along
+ *   up to two headings, by the lead's ruling: before, no look but the first was allowed at all. It fails if it takes a third
+ *   heading; or a second before the first is walked to its end or refused (it stands within {@value #THERE} of that target, or
+ *   at the field's wall that way); or any look in the {@value #AFTER} ticks after "its one look for animals ended"; or that
+ *   line comes twice, or not within {@value #CAP} ticks of the first look, a look's cap before the first iron
+ *   pickaxe.</li>
  * </ul>
  * Staging of (a) amended before any counted run, the criteria unchanged: killed on its walk with no fight first, main's walk
  * ended with the body and its cell was set aside, so main never walked there again. Kindred died in the fights that had
@@ -54,7 +58,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * blocks off. Both counts are run again in full.
  */
 public final class NativeFoodLookEndGameTests implements FabricGameTest {
-    static final int FIELD = 36, OUT = 8, AHEAD = 4, FOUGHT = 40, AFTER = 600, APART = 16, WALK = 1200, FIRST = 600;
+    static final int FIELD = 36, OUT = 8, AHEAD = 4, FOUGHT = 40, AFTER = 600, APART = 16, FIRST = 600, THERE = 5, CAP = 2400;
     private static final int DEATH = 0, FIGHT = 1, UNDISTURBED = 2;
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "foodLookDeath", tickLimit = 2600)
@@ -67,13 +71,13 @@ public final class NativeFoodLookEndGameTests implements FabricGameTest {
         run(context, "Waylaid", FIGHT);
     }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "foodLookUndisturbed", tickLimit = 2600)
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "foodLookUndisturbed", tickLimit = 4000)
     public void anUndisturbedLookIsWalkedToItsEndOnce(TestContext context) {
         run(context, "Stroller", UNDISTURBED);
     }
 
     private static void run(TestContext context, String name, int kind) {
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2500);
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, kind == UNDISTURBED ? 3900 : 2500);
         BlockPos o = context.getAbsolutePos(new BlockPos(40, 15, 40));
         List<String> lines = new CopyOnWriteArrayList<>();
         List<BlockPos> looks = new ArrayList<>();
@@ -83,6 +87,7 @@ public final class NativeFoodLookEndGameTests implements FabricGameTest {
         ServerPlayerEntity[] dead = new ServerPlayerEntity[1];
         ZombieEntity[] zombie = new ZombieEntity[1];
         String[] progress = {""}, summary = {""};
+        var whole = new WholeLook(o);
         var appender = new AbstractAppender("foodLook" + name, null, null, true, Property.EMPTY_ARRAY) {
             @Override public void append(LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
@@ -130,6 +135,7 @@ public final class NativeFoodLookEndGameTests implements FabricGameTest {
                     progress[0] = f.runtime.panelBots(dev.kindred.core.Actor.console()).getFirst().goalProgress();
                     var look = f.runtime.campaignForTest(f.id).floorLookForTest();
                     if (look != null && first[0] == null) first[0] = look.toImmutable();
+                    whole.see(look, f.player().getBlockPos(), ended[0]);
                     boolean out = first[0] != null && f.player().getBlockPos().getSquaredDistance(o) >= OUT * OUT;
                     context.assertTrue(out || ticks[0] >= FIRST, "Watching its first look: " + progress[0]);
                 })
@@ -182,8 +188,8 @@ public final class NativeFoodLookEndGameTests implements FabricGameTest {
                     var look = f.runtime.campaignForTest(f.id).floorLookForTest();
                     if (look != null && (looks.isEmpty() || !looks.getLast().equals(look))) looks.add(look.toImmutable());
                     nearest[0] = Math.min(nearest[0], Math.sqrt(f.player().getBlockPos().getSquaredDistance(first[0])));
-                    int watch = kind == UNDISTURBED ? WALK + AFTER : AFTER;
-                    context.assertTrue(ticks[0] >= watch, "Watching its looks: " + ticks[0]);
+                    whole.see(look, f.player().getBlockPos(), ended[0]);
+                    context.assertTrue(kind == UNDISTURBED ? whole.over() : ticks[0] >= AFTER, "Watching its looks: " + ticks[0]);
                 })
                 .createAndAdd(() -> {
                     summary[0] = "first look " + first[0].subtract(o).toShortString() + ", then " + looks.stream().map(l -> l.subtract(o).toShortString()).toList()
@@ -194,8 +200,7 @@ public final class NativeFoodLookEndGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     String done = GameTestMessages.cap(summary[0]);
                     if (kind == UNDISTURBED) {
-                        context.assertTrue(ended[0] == 1, "Walked to its end once: " + done);
-                        context.assertTrue(looks.stream().allMatch(l -> l.equals(first[0])), "No other look: " + done);
+                        context.assertTrue(whole.wrong == null, GameTestMessages.cap(whole.wrong + ": " + summary[0]));
                         return;
                     }
                     context.assertTrue(!looks.isEmpty(), "It looks again within " + AFTER + " ticks: " + done);
@@ -204,6 +209,43 @@ public final class NativeFoodLookEndGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    /** One whole look as it is walked, a tick at a time: what of the guard's criteria it breaks first, or null (F-25c4ej). */
+    private static final class WholeLook {
+        private final BlockPos middle;
+        private int ticks = -1, endedAt = -1, headings;
+        private BlockPos target;
+        private FoodLook.Way way;
+        private String wrong;
+
+        WholeLook(BlockPos middle) { this.middle = middle; }
+
+        void see(BlockPos look, BlockPos feet, int ended) {
+            if (wrong != null || look == null && ticks < 0) return;
+            ticks++;
+            if (ended > 1) wrong = "A second whole look ended at " + ticks;
+            else if (endedAt >= 0 && look != null) wrong = "A new look " + (ticks - endedAt) + " ticks after the last ended";
+            else if (ended == 1 && endedAt < 0) endedAt = ticks;
+            else if (endedAt < 0 && ticks > CAP) wrong = "Still looking past its cap";
+            if (look == null || look.equals(target) || wrong != null) return;
+            var now = FoodLook.way(feet.getX(), feet.getZ(), look.getX(), look.getZ());
+            if (now != way) {
+                if (++headings > 2) wrong = "A third heading, " + now + ", at " + ticks;
+                else if (target != null && !there(feet)) wrong = "A second heading, " + now + ", at " + ticks + " before the first was walked out";
+                way = now;
+            }
+            target = look.toImmutable();
+        }
+
+        /** At its last target, or at the field's wall that way. */
+        private boolean there(BlockPos feet) {
+            int dx = feet.getX() - middle.getX(), dz = feet.getZ() - middle.getZ();
+            int along = switch (way) { case NORTH -> -dz; case SOUTH -> dz; case EAST -> dx; case WEST -> -dx; };
+            return feet.getSquaredDistance(target) <= THERE * THERE || along >= FIELD - 2;
+        }
+
+        boolean over() { return wrong != null || endedAt >= 0 && ticks - endedAt >= AFTER; }
     }
 
     /**
