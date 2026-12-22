@@ -968,7 +968,13 @@ final class PlayerRuntime {
         if (entry == null || entry.nativeBody == null || entry.nativeState == null || !entry.nativeState.access().mayControl(actor)) {
             return List.of();
         }
-        return evaluateNativeCandidates(entry, entry.nativeBody);
+        // Inspection (F-25c6j8): the plan is looked at, never asked.
+        entry.inspecting = true;
+        try {
+            return evaluateNativeCandidates(entry, entry.nativeBody);
+        } finally {
+            entry.inspecting = false;
+        }
     }
 
     java.util.Optional<NativePlayerBody> nativeBody(UUID id) {
@@ -3048,9 +3054,46 @@ final class PlayerRuntime {
                 || feetState.isOf(Blocks.LAVA) || feetState.isOf(Blocks.SWEET_BERRY_BUSH)
                 || feetState.isOf(Blocks.POWDER_SNOW) || world.getFluidState(feetPos).isIn(FluidTags.LAVA)
                 || player.isInLava() || drowning;
-        boolean onHazard = groundState.isOf(Blocks.MAGMA_BLOCK) || groundState.isOf(Blocks.CACTUS)
-                || groundState.isOf(Blocks.LAVA);
+        // Its floor is the block it stands on (F-25c6l5): vanilla's supporting block under its box (Entity#getLandingPos), on a
+        // partial block (soul sand, a bottom slab) its own feet's cell, on a block's edge the block under the edge; under its
+        // centre only when nothing holds it up. Before, the cell under its feet's cell: lava under soul sand read as its floor
+        // (p11 303 Sol, 41,614 ticks), and a lava cell beside the block it stood on the edge of.
+        BlockPos supportPos = supportOf(player);
+        var supportState = world.getBlockState(supportPos);
+        boolean onHazard = SupportLevel.onHazard(supportState.isOf(Blocks.MAGMA_BLOCK) || supportState.isOf(Blocks.CACTUS), supportState.isOf(Blocks.LAVA));
+        if (groundState.isOf(Blocks.LAVA) && !supportState.isOf(Blocks.LAVA)) tellLavaNotFloor(player, supportState, supportPos);
         return inHazard || onHazard || burning && player.isOnFire();
+    }
+
+    /**
+     * The block holding it up (F-25c6l5): in the air, the cell under its feet's cell (as before); on the ground, vanilla's
+     * supporting block when that block is under its box (within half a block and its own half-width of its centre, at its
+     * support level), else the cell at its centre a fifth of a block under its feet. Vanilla's is kept from its last move: after a teleport it still named a cell of the world it
+     * left until it moved again (the fixture's first ticks in the Nether named an overworld cell).
+     */
+    static BlockPos supportOf(ServerPlayerEntity player) {
+        // In the air nothing holds it up: the cell under its feet's cell, as before (the corpus gate on 0c861ddb read the air
+        // cell itself mid-jump over lava, and the fall into it went unseen until it was in).
+        if (!player.isOnGround()) return player.getBlockPos().down();
+        BlockPos centre = BlockPos.ofFloored(player.getX(), player.getY() - 0.2, player.getZ());
+        var held = player.supportingBlockPos;
+        if (held == null || held.isEmpty()) return centre;
+        BlockPos h = held.get();
+        double reach = 0.5 + player.getWidth() / 2 + 0.01;
+        if (h.getY() != centre.getY() || Math.abs(h.getX() + 0.5 - player.getX()) > reach || Math.abs(h.getZ() + 0.5 - player.getZ()) > reach) return centre;
+        return h;
+    }
+
+    /** When each player's F-25c6l5 line was last said, in server ticks: at most once a second. */
+    private static final java.util.Map<java.util.UUID, Integer> PARTIAL_TOLD = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static void tellLavaNotFloor(ServerPlayerEntity player, net.minecraft.block.BlockState support, BlockPos at) {
+        int now = player.getServer().getTicks();
+        Integer last = PARTIAL_TOLD.get(player.getUuid());
+        if (last != null && now - last < 20) return;
+        PARTIAL_TOLD.put(player.getUuid(), now);
+        KindredMod.LOGGER.info("F-25c6l5: {} on {} at {} (its feet at {}); lava below its feet's cell not counted", player.getName().getString(),
+                blockName(support), at.toShortString(), player.getBlockPos().toShortString());
     }
 
     /**
@@ -3063,6 +3106,14 @@ final class PlayerRuntime {
         if (!world.isChunkLoaded(targetFeet)) return "not loaded";
         if (!world.isInBuildLimit(targetFeet.up())) return "out of the build limit";
         if (!world.getWorldBorder().contains(targetFeet)) return "outside the border";
+        // A partial block in the cell (soul sand, a bottom slab) is stood on, its top the floor (F-25c6l5): room over that top.
+        var partial = world.getBlockState(targetFeet);
+        double partialTop = partial.getCollisionShape(world, targetFeet).getMax(Direction.Axis.Y);
+        if (SupportLevel.partialStand(partialTop) && world.getFluidState(targetFeet).isEmpty() && !partial.isOf(Blocks.MAGMA_BLOCK)
+                && !partial.isOf(Blocks.CACTUS) && !partial.isIn(BlockTags.FIRE)) {
+            var onTop = player.getBoundingBox().offset(net.minecraft.util.math.Vec3d.ofBottomCenter(targetFeet).add(0, partialTop, 0).subtract(player.getPos()));
+            return world.isSpaceEmpty(player, onTop) ? null : "no room on " + blockName(partial);
+        }
         var targetSupport = world.getBlockState(targetGround);
         if (!targetSupport.isSideSolidFullSquare(world, targetGround, Direction.UP)) return "floor " + blockName(targetSupport) + " not a full top";
         if (targetSupport.isOf(Blocks.MAGMA_BLOCK) || targetSupport.isOf(Blocks.CACTUS)) return "floor " + blockName(targetSupport);
@@ -5647,6 +5698,8 @@ final class PlayerRuntime {
 
     private List<NativeTaskCandidate> campaignCandidates(Entry entry, NativePlayerBody body) {
         if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
+        // Inspection never plans (F-25c6j8): the plan's last answer, and nothing set, consumed, told or saved.
+        if (entry.inspecting) return entry.campaign.peek().map(t -> List.of(campaignCandidate(entry, t, false))).orElse(List.of());
         keepMemory(entry);
         entry.campaign.atlas(atlasOn ? entry.atlas : null);
         if (entry.atlasRecall && atlasOn && entry.atlas != null) { entry.campaign.recall(entry.atlas); entry.atlasRecall = false; }
@@ -5663,7 +5716,9 @@ final class PlayerRuntime {
         entry.campaign.takeTreesFound().ifPresent(at -> tellOfTrees(entry, body, at));
         entry.campaign.takeLavaFound().ifPresent(at -> tellOfLava(entry, body, at));
         teamPortalNote(entry, body);
-        var task = entry.campaign.next(body, edits, server.getTicks());
+        // Once a tick (F-25c6j8): asked again in the same tick, with no task started, finished or refused since, the
+        // answer is the one it gave.
+        var task = entry.campaign.decide(body, edits, server.getTicks());
         // Through a portal only on purpose: while it is after the End portal (the operator's goal is what allows the
         // trip) and the step it is on or about to take goes through one. Never while it works beside one: a player
         // digging stone by its lit portal stood in it and was carried into the Nether (suite on 2026-10-22).
@@ -5707,16 +5762,32 @@ final class PlayerRuntime {
         // A way out asked for just now, at the bridge's look above: what the goal chose before it asked is not given out (F-29).
         if (entry.campaign.holdingForRescue(body.entity())) return List.of();
         if (task.isEmpty()) return List.of();
-        var t = task.get();
+        return List.of(campaignCandidate(entry, task.get(), true));
+    }
+
+    /**
+     * For the fixtures (F-25c6j8): the campaign's candidates as the tick's own evaluation asks them, through
+     * {@link PortalRunCampaign#decide}: the answer kept for this tick, or planned afresh in a new one. Not inspection.
+     */
+    List<NativeTaskCandidate> campaignCandidatesForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        return entry == null || entry.nativeBody == null ? List.of() : campaignCandidates(entry, entry.nativeBody);
+    }
+
+    /** The plan's task as a candidate; {@code record}: kept as the campaign's task to dispatch (not for inspection, F-25c6j8). */
+    private NativeTaskCandidate campaignCandidate(Entry entry, PortalRunCampaign.Task t, boolean record) {
         UUID id = UUID.nameUUIDFromBytes(("campaign:" + entry.data.id() + ":" + t.skill() + ":" + new java.util.TreeMap<>(t.args()))
                 .getBytes(StandardCharsets.UTF_8));
-        entry.campaignTasks.clear();
-        entry.campaignTasks.put(id, t);
+        if (record) {
+            entry.campaignTasks.clear();
+            entry.campaignTasks.put(id, t);
+        }
         boolean urgent = PortalRunCampaign.urgentTask(t) || PortalRunCampaign.combatTask(t);
         var candidate = new dev.kindred.core.TaskPreferences.Candidate(id,
                 urgent ? dev.kindred.core.TaskPreferences.Priority.URGENT : dev.kindred.core.TaskPreferences.Priority.PROJECT, urgent ? 99.0 : 70.0,
                 new dev.kindred.core.TaskPreferences.Affinities(0.0, 0.0, 0.0, 0.6), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
-        return List.of(new NativeTaskCandidate(candidate, t.skill(), t.args()));
+        return new NativeTaskCandidate(candidate, t.skill(), t.args());
     }
 
     /**
@@ -21236,6 +21307,8 @@ final class PlayerRuntime {
         boolean hallRepair;
         int hallTries;
         boolean goalAnnounced;
+        /** Inside an inspection of its candidates: the plan is looked at, never asked (F-25c6j8). */
+        boolean inspecting;
         String loggedGoalProgress = "";
         boolean foodTaskAuthorized = false;
         boolean shelterProtectionAuthorized = false;
