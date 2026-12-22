@@ -1,4 +1,4 @@
-# Throwaway (F-22c151): shard 1 of 5 as CI runs it, on #726's head (47e24d14) and on #726 + Islander's fix (609cf301). Never merged.
+# Throwaway (F-22c151): shard 1 of 5 as CI runs it, on #726's failing head 5e581b83 (run 50936039397) and on it + Islander's fix. Never merged.
 name: F-22c151 shard 1
 on:
   push:
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'pr726' && '47e24d144d72f0b86e84539d0fada893791c90ca' || '609cf3015616b7cd250568c6d19143b28947967e' }}
+          ref: ${{ matrix.side == 'pr726' && '5e581b83acd64b51ceadfd4157eedb419e83cea0' || '5e581b83acd64b51ceadfd4157eedb419e83cea0' }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
