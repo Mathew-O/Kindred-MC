@@ -25,7 +25,9 @@ import net.minecraft.util.math.Vec3d;
  * cut 13 blocks short; B the same with one cell of it filled in; C is 101 Kindred's in e40c12r from under its lake at Y=45,
  * down to 36 and 19, with 60 blocks of one straight corridor taken out and its last climb cut 9 short, the lake staged over
  * its start. D is A's from its bottom, 26 under daylight, shut in on every side by its own night's shelter. Passes once it
- * is under open sky. GUARD 1, a new pickaxe and a spare: today's climb. GUARD 2, the way shut by
+ * is under open sky. E is 101 Sol's in e40c13, which goes down 16 before it goes up, its four dirt cells filled in. F is
+ * 20261030 Echo's there, whose way out goes down 27 to a rise of three it cannot walk: it must not go down it, {@value
+ * #LOWER} blocks lower at most in {@value #WATCHED} ticks, and climb by hand as today (Amendment 3). GUARD 1, a new pickaxe and a spare: today's climb. GUARD 2, the way shut by
  * bedrock a few cells on: given up for the climb within {@value #GIVEN_UP} ticks, and not asked for again.
  */
 public final class NativeWayBackGameTests implements FabricGameTest {
@@ -62,7 +64,18 @@ public final class NativeWayBackGameTests implements FabricGameTest {
             + "37,0,45 37,0,44 37,0,43 37,0,42 37,0,41 37,0,40 37,0,39 37,0,38 37,0,37 37,0,36 37,0,35 37,0,34 37,1,33 37,2,32 37,3,31 37,4,30 37,5,29 37,6,28 "
             + "37,6,27 37,6,26 37,7,25 37,8,24 37,9,23 37,10,22 37,11,21 37,12,20 37,13,19 37,14,18 37,15,17 37,16,16 37,17,15 37,18,14 37,19,13 37,20,12 37,21,11 "
             + "37,22,10 37,23,9 37,24,8 37,25,7 37,26,6 37,27,5 37,28,4 37,29,3 37,30,2 37,31,1 37,32,0";
-    static final int OUT = 2_400, OUT_LONG = 3_600, GIVEN_UP = 600;
+    /** 101 Sol's in e40c13, from where it began to climb by hand at Y 44: down to 28 and up to 60, each step from the kept world's blocks. */
+    private static final String SOL = ""
+            + "0,16,31 0,15,32 1,14,32 2,13,32 2,12,33 3,11,33 3,10,34 4,9,34 5,8,34 6,7,34 6,6,33 7,5,33 7,4,32 7,2,31 8,1,31 8,1,30 9,0,30 9,0,29 "
+            + "9,1,28 9,2,27 9,3,26 9,4,25 9,5,24 9,6,23 9,7,22 9,8,21 9,9,20 9,10,19 9,11,18 9,12,17 9,13,16 9,14,15 9,15,14 9,16,13 9,17,12 9,18,11 "
+            + "9,19,10 9,20,9 9,21,8 9,22,7 9,23,6 9,24,5 9,25,4 9,26,3 9,27,2 9,28,1 9,29,0 10,30,0 11,31,0 11,32,1";
+    /** 20261030 Echo's in e40c13, from Y 48: down to 21, where it had dug the floor out from under the foot of its stair, and up to 62. */
+    private static final String FOOT = ""
+            + "0,27,16 1,26,16 2,25,16 2,24,15 3,23,15 3,22,14 4,21,14 4,20,13 4,19,12 4,18,11 3,17,11 3,16,10 2,15,10 2,14,9 3,13,9 3,12,8 4,11,8 "
+            + "4,10,7 5,9,7 5,8,6 6,7,6 6,6,5 7,5,5 7,4,4 7,3,3 8,2,3 8,1,2 9,0,2 9,1,1 9,2,0 9,3,0 9,4,0 9,5,1 9,6,2 9,7,3 9,8,4 9,9,5 9,10,6 9,11,7 "
+            + "9,12,8 9,13,9 9,14,10 9,15,11 9,16,12 9,17,13 9,18,14 9,19,15 9,20,16 9,21,17 9,22,18 9,23,19 9,24,20 9,25,21 9,26,22 9,27,23 9,28,24 "
+            + "9,29,25 9,30,26 9,31,27 9,32,28 9,33,29 9,34,30 9,35,31 9,36,32 9,37,33 9,38,34 9,39,35 9,40,36 9,41,37";
+    static final int OUT = 2_400, OUT_LONG = 3_600, GIVEN_UP = 600, WATCHED = 1_200, LOWER = 3;
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "wayBackDip", tickLimit = OUT + 400)
     public void itsPickaxesGoneItWalksOutByItsOwnWayThroughADip(TestContext context) {
@@ -94,7 +107,17 @@ public final class NativeWayBackGameTests implements FabricGameTest {
         run(context, "Shutaway", DEEP, 1_800, Kind.SHUT);
     }
 
-    private enum Kind { OPEN, FILLED, LAKE, SEALED, PICKAXES, SHUT }
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "wayBackSol", tickLimit = OUT + 400)
+    public void aWayThatGoesDownFirstAndCanBeWalkedIsTaken(TestContext context) {
+        run(context, "Downfirst", SOL, OUT, Kind.SOL);
+    }
+
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "wayBackFoot", tickLimit = WATCHED + 400)
+    public void aWayDownToARiseItCannotWalkIsNotStarted(TestContext context) {
+        run(context, "Stayshigh", FOOT, WATCHED, Kind.FOOT);
+    }
+
+    private enum Kind { OPEN, FILLED, LAKE, SEALED, SOL, FOOT, PICKAXES, SHUT }
 
     private static List<BlockPos> cells(String way, BlockPos low) {
         var cells = new ArrayList<BlockPos>();
@@ -112,7 +135,7 @@ public final class NativeWayBackGameTests implements FabricGameTest {
         List<BlockPos> way = kind == Kind.SEALED ? whole.subList(SEALED, whole.size()) : whole;
         BlockPos start = way.getFirst(), daylight = way.getLast();
         long[] began = {-1};
-        int[] ownWayLast = {-1}, ownWaySteps = {0}, handDug = {0};
+        int[] ownWayLast = {-1}, ownWaySteps = {0}, handDug = {0}, lowest = {0};
         String[] last = {""}, first = {null}, verdict = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -146,7 +169,7 @@ public final class NativeWayBackGameTests implements FabricGameTest {
                     player.refreshPositionAndAngles(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 90, 0);
                     player.setVelocity(Vec3d.ZERO);
                     player.fallDistance = 0;
-                    f.runtime.campaignForTest(f.id).wayInForTest(start, way.reversed());
+                    f.runtime.campaignForTest(f.id).wayInForTest(context.getWorld(), start, way.reversed());
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(start), "At its start: "
                         + f.player().getBlockPos().subtract(start).toShortString()))
@@ -175,14 +198,16 @@ public final class NativeWayBackGameTests implements FabricGameTest {
                     }
                     last[0] = progress;
                     BlockPos feet = f.player().getBlockPos();
+                    lowest[0] = Math.min(lowest[0], feet.getY() - start.getY());
                     boolean out = context.getWorld().isSkyVisible(feet.up()) && feet.getY() >= daylight.getY() - 1;
                     String said = on + " ticks on at " + feet.subtract(start).toShortString() + " of " + daylight.subtract(start).toShortString() + ", "
-                            + ownWaySteps[0] + " legs of its own way back, " + handDug[0] + " dug by hand; first " + first[0] + "; last " + progress;
-                    boolean guard = kind == Kind.PICKAXES || kind == Kind.SHUT;
-                    context.assertTrue(on >= watched || !guard && out, "Still below: " + said);
+                            + ownWaySteps[0] + " legs of its own way back, " + handDug[0] + " dug by hand, lowest " + lowest[0] + "; first " + first[0] + "; last " + progress;
+                    boolean guard = kind == Kind.PICKAXES || kind == Kind.SHUT || kind == Kind.FOOT;
+                    context.assertTrue(on >= watched || !guard && out || kind == Kind.FOOT && lowest[0] < -LOWER, "Still below: " + said);
                     boolean held = switch (kind) {
                         case PICKAXES -> first[0] != null && ownWaySteps[0] == 0;
                         case SHUT -> first[0] != null && ownWayLast[0] <= GIVEN_UP && handDug[0] > 0;
+                        case FOOT -> first[0] != null && lowest[0] >= -LOWER && ownWaySteps[0] == 0 && handDug[0] > 0;
                         default -> out && on <= watched;
                     };
                     verdict[0] = held ? "" : kind + " failed: " + said + "; its own way back last asked for at " + ownWayLast[0];
@@ -216,14 +241,21 @@ public final class NativeWayBackGameTests implements FabricGameTest {
             // Room over its head for the step between this cell and one a block higher.
             boolean step = i > 0 && way.get(i - 1).getY() > cell.getY() || i + 1 < way.size() && way.get(i + 1).getY() > cell.getY();
             if (step) world.setBlockState(cell.up(2), Blocks.AIR.getDefaultState());
+            // And for a drop of two onto it, as high as the cell it drops from.
+            if (i > 0) for (int y = cell.getY() + 3; y <= way.get(i - 1).getY() + 1; y++) world.setBlockState(cell.withY(y), Blocks.AIR.getDefaultState());
         }
         if (kind == Kind.LAKE) for (int x = -LAKE; x <= LAKE; x++) for (int z = -LAKE; z <= LAKE; z++) for (int y = top - 2; y <= top; y++)
             world.setBlockState(new BlockPos(start.getX() + x, y, start.getZ() + z), Blocks.WATER.getDefaultState(), Block.NOTIFY_LISTENERS);
         if (kind == Kind.FILLED) for (int y = 0; y <= 1; y++) world.setBlockState(way.get(FILLED).up(y), Blocks.STONE.getDefaultState());
+        // Dirt set down in its way since, as the kept world has it.
+        if (kind == Kind.SOL) for (int[] at : new int[][]{{9, 1, 30}, {9, 1, 28}, {9, 2, 29}, {9, 4, 25}})
+            world.setBlockState(start.add(-SOL_START[0] + at[0], -SOL_START[1] + at[1], -SOL_START[2] + at[2]), Blocks.DIRT.getDefaultState());
         if (kind == Kind.SHUT) for (BlockPos at : BlockPos.iterate(way.get(SHUT).add(-1, -1, -1), way.get(SHUT).add(1, 2, 1)))
             if (!at.equals(start) && !at.equals(start.up())) world.setBlockState(at, Blocks.BEDROCK.getDefaultState());
     }
 
     /** How far each way the lake lies from over its start; the cell filled in, and the cell the bedrock is round. */
     private static final int LAKE = 22, FILLED = 80, SHUT = 6, SEALED = 150;
+    /** Where {@link #SOL} starts, from the lowest corner of its box. */
+    private static final int[] SOL_START = {0, 16, 31};
 }

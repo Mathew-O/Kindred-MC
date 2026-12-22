@@ -1366,6 +1366,7 @@ final class PortalRunCampaign {
         snug = null; // A new life starts somewhere else, walled in nowhere.
         trail.clear();
         waysIn.clear();
+        wayFooting.clear();
         endWayBack();
         logHold.clear(); // F-25c4cr3: nothing held into a new life.
         holedUpSince = -1;
@@ -7127,6 +7128,10 @@ final class PortalRunCampaign {
 
     /** For each dimension, the cells it has stood in since it last stood under open sky, that cell first. */
     private final Map<net.minecraft.registry.RegistryKey<net.minecraft.world.World>, java.util.ArrayList<Cell>> waysIn = new HashMap<>();
+    /** For each dimension, what bore it in the cells of its way in; none for a cell it only fell through. */
+    private final Map<net.minecraft.registry.RegistryKey<net.minecraft.world.World>, Map<Cell, dev.kindred.core.route.WayBack.Footing>> wayFooting = new HashMap<>();
+    /** Until when a way back it would not start down is not worked out again, and when that was last said. */
+    private long wayVetoedUntil = -1, wayVetoSaid = Long.MIN_VALUE / 2;
     /** The way back it follows, from where it was worked out to daylight, the joins found broken, and where its last leg ended and this one goes. */
     private List<Cell> ownWayBack = List.of();
     private final Set<dev.kindred.core.route.WayBack.Join> brokenJoins = new HashSet<>();
@@ -7138,11 +7143,14 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         if (!world.getDimension().hasSkyLight()) return;
         var way = waysIn.computeIfAbsent(world.getRegistryKey(), k -> new java.util.ArrayList<>());
+        var footing = wayFooting.computeIfAbsent(world.getRegistryKey(), k -> new HashMap<>());
         Cell feet = cell(lastFeet);
         if (world.isSkyVisible(lastFeet.up())) {
             if (way.size() == 1 && way.getFirst().equals(feet)) return;
             way.clear();
+            footing.clear();
             way.add(feet);
+            noteFooting(footing, world, lastFeet);
             endWayBack();
             return;
         }
@@ -7152,17 +7160,27 @@ final class PortalRunCampaign {
             int back = dev.kindred.core.route.WayBack.along(way, feet, 2);
             if (back < 0) {
                 way.clear();
+                footing.clear();
                 endWayBack();
                 return;
             }
             way.add(way.get(back));
         }
         way.add(feet);
+        noteFooting(footing, world, lastFeet);
         if (way.size() > WAY_IN_MOST) {
             var shortest = dev.kindred.core.route.WayBack.shortest(way, List.of());
             way.clear();
             way.addAll(shortest.reversed());
+            footing.keySet().retainAll(new HashSet<>(way));
         }
+    }
+
+    /** What bears it at {@code feet}, the cell it is in now: nothing noted when it is falling through it. */
+    private static void noteFooting(Map<Cell, dev.kindred.core.route.WayBack.Footing> footing, ServerWorld world, BlockPos feet) {
+        if (world.getFluidState(feet).isIn(FluidTags.WATER) || world.getFluidState(feet.down()).isIn(FluidTags.WATER)
+                || world.getBlockState(feet).isIn(net.minecraft.registry.tag.BlockTags.CLIMBABLE)) footing.put(cell(feet), dev.kindred.core.route.WayBack.Footing.HELD);
+        else if (!passable(world, feet.down())) footing.putIfAbsent(cell(feet), dev.kindred.core.route.WayBack.Footing.GROUND);
     }
 
     private void endWayBack() {
@@ -7171,6 +7189,7 @@ final class PortalRunCampaign {
         wayEndedAt = wayLegTo = wayGivenUpAt = -1;
         wayTries = wayClears = 0;
         wayOfferedAt = -1;
+        wayVetoedUntil = -1;
     }
 
     /** What its pickaxes can still dig between them, in blocks. */
@@ -7216,8 +7235,10 @@ final class PortalRunCampaign {
             wayTries = wayClears = 0;
         }
         if (at < 0) {
+            if (lastTick < wayVetoedUntil) return Optional.empty();
             long began = System.nanoTime();
             ownWayBack = dev.kindred.core.route.WayBack.shortest(way, brokenJoins);
+            if (leadsDownForNothing(player, feet, world)) return Optional.empty();
             KindredMod.LOGGER.info("{} its own way back from {} to daylight at {}: {} steps of the {} it took in, {} broken, worked out in {} us (F-25c6k16)",
                     player.getName().getString(), lastFeet.toShortString(), pos(daylight).toShortString(), ownWayBack.size(), way.size(),
                     brokenJoins.size(), (System.nanoTime() - began) / 1000);
@@ -7248,10 +7269,7 @@ final class PortalRunCampaign {
         }
         // A cell just ahead filled in, or its headroom: opened, as far as it reaches.
         for (int i = at; i <= Math.min(at + 2, ownWayBack.size() - 1); i++) {
-            // The room over its head for the step up from it, too, where it stands on something: a cell it only fell through on
-            // its way down a stair is stepped past, and the rock over that is left alone.
-            boolean stepUp = i + 1 < ownWayBack.size() && ownWayBack.get(i + 1).y() > ownWayBack.get(i).y()
-                    && !passable(world, pos(ownWayBack.get(i)).down());
+            boolean stepUp = stepsUpFrom(world, i);
             for (BlockPos open : stepUp ? new BlockPos[]{pos(ownWayBack.get(i)).up(2), pos(ownWayBack.get(i)).up(), pos(ownWayBack.get(i))}
                     : new BlockPos[]{pos(ownWayBack.get(i)).up(), pos(ownWayBack.get(i))}) {
                 if (passable(world, open) || wayClears >= 8) continue;
@@ -7265,9 +7283,54 @@ final class PortalRunCampaign {
             int leg = wayTries == 0 ? WAY_LEG : 2;
             wayLegTo = Math.min(at + leg, ownWayBack.size() - 1);
             while (wayLegTo > at + 1 && ownWayBack.get(wayLegTo).squaredDistance(feet) > 20 * 20) wayLegTo--;
+            wayLegTo = shortOfWhatIsShut(world, at, wayLegTo);
         }
         wayOfferedAt = lastTick;
         return Optional.of(go(pos(ownWayBack.get(wayLegTo)), 0.8, true, label + OWN_WAY_BACK));
+    }
+
+    /**
+     * Whether it steps up from cell {@code i} of its way back to the next, so needs the room over its head there: only where
+     * it stands on something. A cell it only fell through on its way down a stair is stepped past, the rock over it left alone.
+     */
+    private boolean stepsUpFrom(ServerWorld world, int i) {
+        return i + 1 < ownWayBack.size() && ownWayBack.get(i + 1).y() > ownWayBack.get(i).y() && !passable(world, pos(ownWayBack.get(i)).down());
+    }
+
+    /**
+     * How far along a leg from {@code at} to {@code to} goes: to the cell before the first one filled in since, or with its
+     * headroom filled, so that it comes to where it can open it (Amendment 3). Asked for a cell past one, the walk went as
+     * near that as the ground let it: on 101 Sol's way in e40c13, down one stair and up the next, back up the stair it had
+     * come down, and the way was broken there, five cells before the dirt that shut it.
+     */
+    private int shortOfWhatIsShut(ServerWorld world, int at, int to) {
+        for (int i = at + 1; i <= to; i++) {
+            BlockPos cell = pos(ownWayBack.get(i));
+            if (!passable(world, cell) || !passable(world, cell.up())) return Math.max(at + 1, i - 1);
+            if (i < to && stepsUpFrom(world, i) && !passable(world, cell.up(2))) return i;
+        }
+        return to;
+    }
+
+    /**
+     * A way back worked out just now that goes lower than where it stands and has a rise it cannot walk: not started, and
+     * today's climb goes on as if it had none (Amendment 3). In e40c13 two of the four long stays with no pickaxe had such a
+     * way: 606 Echo's 18 and 20261030 Echo's 25 blocks down, to the foot of a stair whose floor it had since dug out. Asked
+     * again every five seconds at most, for its climb may bring it below the way's lowest.
+     */
+    private boolean leadsDownForNothing(ServerPlayerEntity player, Cell feet, ServerWorld world) {
+        var lowest = ownWayBack.stream().mapToInt(Cell::y).min();
+        if (lowest.isEmpty() || lowest.getAsInt() >= feet.y()) return false;
+        var rise = dev.kindred.core.route.WayBack.tooSteep(ownWayBack, wayFooting.getOrDefault(world.getRegistryKey(), Map.of()));
+        if (rise == null) return false;
+        if (lastTick - wayVetoSaid >= 1200) {
+            wayVetoSaid = lastTick;
+            KindredMod.LOGGER.info("{} its own way back not started from {}: it goes down from Y {} to Y {}, and has a rise of {} at {} it cannot walk (F-25c6k16)",
+                    player.getName().getString(), lastFeet.toShortString(), feet.y(), lowest.getAsInt(), rise.up(), pos(ownWayBack.get(rise.at())).toShortString());
+        }
+        ownWayBack = List.of();
+        wayVetoedUntil = lastTick + 100;
+        return true;
     }
 
     /**
@@ -7338,6 +7401,13 @@ final class PortalRunCampaign {
      * For fixtures only, a setter: sets where it stands now and its way in, as its plan's tick would record them
      * (F-25c4at1). Package-private; called from no main source.
      */
+    /** The same, with what bore it in each cell read from {@code world}'s blocks as they stand, as {@link #noteWayIn} reads it. */
+    void wayInForTest(ServerWorld world, BlockPos feet, List<BlockPos> way) {
+        wayInForTest(feet, way);
+        var footing = wayFooting.computeIfAbsent(world.getRegistryKey(), k -> new HashMap<>());
+        for (BlockPos at : way) noteFooting(footing, world, at);
+    }
+
     void wayInForTest(BlockPos feet, List<BlockPos> way) {
         lastFeet = feet.toImmutable();
         trail.clear();
@@ -7345,6 +7415,7 @@ final class PortalRunCampaign {
         var cells = new java.util.ArrayList<Cell>();
         for (BlockPos at : way) cells.add(cell(at));
         waysIn.put(net.minecraft.world.World.OVERWORLD, cells); // The fixtures' world (F-25c6k16).
+        wayFooting.remove(net.minecraft.world.World.OVERWORLD);
         endWayBack();
     }
 
