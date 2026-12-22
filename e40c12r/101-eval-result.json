@@ -1,0 +1,67 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 101,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 13.611,
+  "items": {"windows": 14409, "gained": 5650, "paid": 5650, "lapsed": 291, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 55.0, "snapshotMicrosMax": 272.0, "tagMicrosMean": 77.6, "tagMicrosMax": 3179.9, "bySource": {"container.take:furnace": 47, "pickup:class_2248.method_36993": 4208, "pickup:class_3222.method_7329": 1206, "pickup:class_52.method_331": 81, "screen:class_1714": 64, "screen:class_1723": 251, "use:item": 84}, "dropsByOrigin": {"class_1428.method_6007": 90, "class_1540.method_5773": 2, "class_2248.method_36993": 4199, "class_3222.method_7329": 112, "class_52.method_331": 148, "class_9817.method_60959": 2}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 9.29, "tickMsWorst": 1170.75, "tickMsWorstAt": 60662, "ticksOver50ms": 533, "ticksOver200ms": 12, "heapMbMax": 1328, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 600, "stone_tools": 1460},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 155520, "x": -217, "y": 45, "z": -60, "attempt": 1}, {"tick": 174640, "x": -218, "y": 46, "z": -60, "attempt": 2}, {"tick": 178340, "x": -219, "y": 45, "z": -60, "attempt": 3}, {"tick": 210740, "x": -220, "y": 46, "z": -60, "attempt": 4}, {"tick": 216780, "x": -221, "y": 45, "z": -60, "attempt": 5}, {"tick": 223920, "x": -221, "y": 45, "z": -60, "attempt": 6}, {"tick": 227520, "x": -221, "y": 45, "z": -60, "attempt": 7}, {"tick": 231120, "x": -221, "y": 45, "z": -60, "attempt": 8}, {"tick": 238000, "x": -221, "y": 45, "z": -60, "attempt": 9}, {"tick": 241600, "x": -221, "y": 45, "z": -60, "attempt": 10}, {"tick": 245220, "x": -221, "y": 45, "z": -60, "attempt": 11}, {"tick": 248820, "x": -221, "y": 45, "z": -60, "attempt": 12}, {"tick": 263340, "x": -221, "y": 45, "z": -60, "attempt": 13}, {"tick": 266940, "x": -221, "y": 45, "z": -60, "attempt": 14}, {"tick": 270540, "x": -221, "y": 45, "z": -60, "attempt": 15}, {"tick": 274900, "x": -221, "y": 45, "z": -60, "attempt": 16}, {"tick": 278500, "x": -221, "y": 45, "z": -60, "attempt": 17}, {"tick": 282220, "x": -221, "y": 45, "z": -60, "attempt": 18}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 1444,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 840, "stone_tools": 1200, "iron_ingot": 14700, "iron_pickaxe": 30980, "obsidian": 56998, "portal_lit": 59393, "nether_entered": 60680},
+      "deaths": [
+        {"tick": 65177, "cause": "Sol tried to swim in lava to escape Blaze", "x": 109, "y": 28, "z": -93, "light": 15, "timeOfDay": 17339, "dimension": "minecraft:the_nether", "hunger": 20, "underSky": false, "stage": "End: Blaze rods: heal before going on", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 29860, "x": -354, "y": 18, "z": -55, "attempt": 1}, {"tick": 106040, "x": -262, "y": 46, "z": -163, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 177770,
+      "chunkLoads": 7025,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 281,
+      "bridgeSeconds": 97.0
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 2200, "stone_tools": 2780, "iron_ingot": 10340, "iron_pickaxe": 17840, "obsidian": 37949, "portal_lit": 40399, "nether_entered": 180020},
+      "deaths": [
+        {"tick": 185305, "cause": "Echo tried to swim in lava", "x": -226, "y": 45, "z": -70, "light": 15, "timeOfDay": 17467, "dimension": "minecraft:the_nether", "hunger": 1, "underSky": false, "stage": "End: Blaze rods: fight back - Back off from magma_cube (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 44760, "x": -445, "y": -52, "z": -138, "attempt": 1}, {"tick": 211800, "x": -316, "y": 82, "z": -238, "attempt": 1}, {"tick": 237760, "x": -442, "y": 23, "z": -146, "attempt": 2}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 142863,
+      "chunkLoads": 7038,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 41,
+      "bridgeSeconds": 38.4
+    }
+  }
+}

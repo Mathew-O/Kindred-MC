@@ -1,0 +1,69 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 31102026,
+  "ticks": 288000,
+  "ticksRun": 288000,
+  "complete": true,
+  "days": 12.000,
+  "items": {"windows": 14409, "gained": 10644, "paid": 10644, "lapsed": 285, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 63.2, "snapshotMicrosMax": 5658.0, "tagMicrosMean": 76.4, "tagMicrosMax": 427.5, "bySource": {"container.take:furnace": 68, "pickup:class_1540.method_5773": 2, "pickup:class_2248.method_36993": 7951, "pickup:class_3222.method_7329": 2361, "pickup:class_52.method_331": 97, "screen:class_1714": 67, "screen:class_1723": 258, "use:item": 125}, "dropsByOrigin": {"class_1540.method_5773": 9, "class_2248.method_36993": 7769, "class_3222.method_7329": 213, "class_3962.method_26374": 1, "class_52.method_331": 366}, "violationCount": 0, "violations": []},
+  "server": {"tickMsMean": 7.67, "tickMsWorst": 962.18, "tickMsWorstAt": 141783, "ticksOver50ms": 269, "ticksOver200ms": 12, "heapMbMax": 1015, "samples": 14400},
+  "players": {
+    "Kindred": {
+      "stages": {"wooden_tool": 99860, "stone_tools": 101280, "iron_ingot": 111020, "iron_pickaxe": 124120, "obsidian": 138736, "portal_lit": 141607, "nether_entered": 142400},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 58160, "x": 160, "y": 63, "z": 74, "attempt": 1}, {"tick": 245280, "x": 119, "y": 68, "z": 318, "attempt": 1}, {"tick": 249120, "x": 155, "y": 65, "z": 325, "attempt": 2}, {"tick": 267820, "x": 154, "y": 64, "z": 344, "attempt": 3}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 11673,
+      "chunkLoads": 11477,
+      "chunkMinutes": 69360.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 29020, "stone_tools": 31580, "iron_ingot": 37840, "iron_pickaxe": 134700, "diamond": 146700, "obsidian": 179946, "portal_lit": 180882, "nether_entered": 182180},
+      "deaths": [
+        {"tick": 23007, "cause": "Sol was slain by Husk", "x": 31, "y": 69, "z": 120, "light": 10, "timeOfDay": 23169, "dimension": "minecraft:overworld", "hunger": 16, "underSky": true, "stage": "Wood: fight back - Fight husk", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 129280, "x": 150, "y": 76, "z": 216, "attempt": 1}, {"tick": 199080, "x": 116, "y": -53, "z": 343, "attempt": 1}, {"tick": 272980, "x": 125, "y": 65, "z": 381, "attempt": 1}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 4,
+      "chunkLoads": 9863,
+      "chunkMinutes": 69355.2,
+      "bridgeBlocks": 3,
+      "bridgeSeconds": 2.4
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 83940, "stone_tools": 85640, "iron_ingot": 89540, "iron_pickaxe": 101980, "obsidian": 140716, "portal_lit": 143792, "nether_entered": 155340},
+      "deaths": [
+        {"tick": 168104, "cause": "Echo tried to swim in lava to escape Blaze", "x": 60, "y": 27, "z": -129, "light": 15, "timeOfDay": 266, "dimension": "minecraft:the_nether", "hunger": 6, "underSky": false, "stage": "End: Blaze rods: waiting for a feasible step (tried elsewhere 1 time)", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "Walk to the portal"},
+        {"tick": 244019, "cause": "Echo suffocated in a wall", "x": 196, "y": 63, "z": 396, "light": 0, "timeOfDay": 4181, "dimension": "minecraft:overworld", "hunger": 20, "underSky": false, "stage": "End: Prepare: no progress here for a while - dig toward elsewhere: advance", "stance": "PRESS_ON", "habits": "[]", "task": "dig toward elsewhere: advance"},
+        {"tick": 264804, "cause": "Echo was blown up by Creeper", "x": 176, "y": 65, "z": 84, "light": 0, "timeOfDay": 966, "dimension": "minecraft:overworld", "hunger": 12, "underSky": false, "stage": "End: Prepare: fight back - Run from creeper", "stance": "PRESS_ON", "habits": "[]", "task": "nothing"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [{"tick": 28200, "x": 165, "y": 57, "z": 1, "attempt": 1}, {"tick": 32920, "x": 166, "y": 59, "z": 1, "attempt": 2}, {"tick": 51900, "x": 165, "y": 57, "z": 1, "attempt": 3}, {"tick": 56600, "x": 165, "y": 57, "z": 1, "attempt": 4}, {"tick": 166760, "x": 52, "y": 40, "z": -140, "attempt": 1}, {"tick": 202200, "x": 94, "y": 68, "z": 414, "attempt": 1}, {"tick": 219660, "x": 115, "y": 62, "z": 410, "attempt": 2}, {"tick": 224460, "x": 192, "y": 63, "z": 419, "attempt": 3}, {"tick": 243300, "x": 194, "y": 58, "z": 394, "attempt": 4}],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 5338,
+      "chunkLoads": 16954,
+      "chunkMinutes": 69345.6,
+      "bridgeBlocks": 143,
+      "bridgeSeconds": 122.2
+    }
+  }
+}
