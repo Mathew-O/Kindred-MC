@@ -1,0 +1,77 @@
+# Throwaway (STRONGHOLD, F-25c6j7): the head f8ec1c2b x3, every gametest class that runs the stronghold goal (StrongholdLeg.climbToPortal) and the climb, portal-above and Prepare classes: 49 classes. The last job lists every test short of 3 of 3 and fails on any. Never merged.
+name: j7 classes x3 f8ec1c2b
+on:
+  push:
+    branches: [claude/f25c6j7-classes3-1222]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f8ec1c2bf341874de94f751761d2467373db8a07
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run
+        run: |
+          set -u
+          git log -1 --format='%H %s'
+          CLASSES='["dev.kindred.fabric.NativeAskedTwiceGameTests", "dev.kindred.fabric.NativeBlazeHurtGameTests", "dev.kindred.fabric.NativeBlazeLavaRimGameTests", "dev.kindred.fabric.NativeBlazePointBlankGameTests", "dev.kindred.fabric.NativeBlazeReachGameTests", "dev.kindred.fabric.NativeBlazeSeekSeenGameTests", "dev.kindred.fabric.NativeBlazeWithdrawGameTests", "dev.kindred.fabric.NativeBlazeWorldCoverGameTests", "dev.kindred.fabric.NativeBoatGameTests", "dev.kindred.fabric.NativeCarriedTableGameTests", "dev.kindred.fabric.NativeClimbLoopGameTests", "dev.kindred.fabric.NativeCoopPaceGameTests", "dev.kindred.fabric.NativeCoverBlazeCloseGameTests", "dev.kindred.fabric.NativeCoverClimbGameTests", "dev.kindred.fabric.NativeCoverStaleGameTests", "dev.kindred.fabric.NativeDeepPortalGameTests", "dev.kindred.fabric.NativeDropInLeavesGameTests", "dev.kindred.fabric.NativeEndLegWatchdogGameTests", "dev.kindred.fabric.NativeFactionOpenWaterGameTests", "dev.kindred.fabric.NativeFactionPlayGameTests", "dev.kindred.fabric.NativeFactionWalkEndGameTests", "dev.kindred.fabric.NativeFightForDropGameTests", "dev.kindred.fabric.NativeFollowUpGameTests", "dev.kindred.fabric.NativeFoodFloorGameTests", "dev.kindred.fabric.NativeFortressWalkGameTests", "dev.kindred.fabric.NativeGoldGameTests", "dev.kindred.fabric.NativeHungryCrossingGameTests", "dev.kindred.fabric.NativeHuntDropGameTests", "dev.kindred.fabric.NativeHurtPearlGameTests", "dev.kindred.fabric.NativeLakeBedClimbGameTests", "dev.kindred.fabric.NativeLavaSeaHeadingGameTests", "dev.kindred.fabric.NativeNetherLavaExploreGameTests", "dev.kindred.fabric.NativeNightPortalGameTests", "dev.kindred.fabric.NativeNightShelterGameTests", "dev.kindred.fabric.NativeOnceATickGameTests", "dev.kindred.fabric.NativePeerLedgerGameTests", "dev.kindred.fabric.NativePiglinGoldFirstGameTests", "dev.kindred.fabric.NativePortalAboveGameTests", "dev.kindred.fabric.NativePortalBoxGameTests", "dev.kindred.fabric.NativePrepareMakingsGameTests", "dev.kindred.fabric.NativePrepareSpareGameTests", "dev.kindred.fabric.NativeReserveClimbGameTests", "dev.kindred.fabric.NativeRimClimbGameTests", "dev.kindred.fabric.NativeSealedPortalGameTests", "dev.kindred.fabric.NativeStrongholdGameTests", "dev.kindred.fabric.NativeStrongholdRoomSeenGameTests", "dev.kindred.fabric.NativeStrongholdTravelGameTests", "dev.kindred.fabric.NativeSupportHazardGameTests", "dev.kindred.fabric.NativeWakeInTheOpenGameTests"]'
+          python3 - "$CLASSES" <<'PY'
+          import json, sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=json.loads(sys.argv[1]); json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run.log 2>&1 || true
+          cp companion-server-adapter/build/gametest-results.xml out/run.xml 2>/dev/null || true
+          python3 - <<'PY' > out/counts.json
+          import os, json, xml.etree.ElementTree as ET
+          out = {}
+          if os.path.exists('out/run.xml'):
+              for tc in ET.parse('out/run.xml').iter('testcase'):
+                  bad = tc.find('failure') is not None or tc.find('error') is not None
+                  out[tc.get('name', '').lower()] = 'fail' if bad else 'pass'
+          print(json.dumps(out))
+          PY
+          grep -aE "F-25c6j7:| died at " out/run.log > out/marks.txt || true
+          gzip -f out/run.log
+          python3 -c "import json; d=json.load(open('out/counts.json')); print(len(d), 'tests,', sum(v=='fail' for v in d.values()), 'failed')" | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: j7cls-${{ matrix.rep }}
+          path: out/
+          retention-days: 7
+  bar:
+    needs: reps
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - name: Every test 3 of 3
+        run: |
+          python3 - <<'PY'
+          import json, glob, os
+          runs = [json.load(open(f)) for f in sorted(glob.glob('all/j7cls-*/counts.json'))]
+          names = sorted({k for r in runs for k in r})
+          short = [(n, sum(1 for r in runs if r.get(n) == 'pass')) for n in names]
+          short = [(n, p) for n, p in short if p < 3]
+          marks = sum(1 for f in glob.glob('all/j7cls-*/marks.txt') for l in open(f) if 'F-25c6j7:' in l)
+          text = f'Runs: {len(runs)}; tests: {len(names)}; short of 3 of 3: {len(short)}; F-25c6j7 lines: {marks}\n' + '\n'.join(f'- {n}: {p} of {len(runs)}' for n, p in short)
+          print(text)
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(text + '\n')
+          raise SystemExit(0 if len(runs) == 3 and names and not short else 1)
+          PY
