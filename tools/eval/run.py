@@ -9,6 +9,9 @@ the jar's name (run.json), and removes the world.
 Python 3 standard library only. Usage:
   tools/eval/run.py --ref HEAD --seeds 1,2,3 --scenario "goal=nether; ticks=144000" --parallel 2
   tools/eval/run.py --jar path/to/kindred-mc.jar --name mybuild --seed-file seeds.txt
+Stage batches (E-40s, never qualifying: diagnosis of a late stage without playing up to it each time):
+  tools/eval/run.py --jar k.jar --name x --seeds 1,2 --stop-on "<console line, a regular expression>"
+  tools/eval/run.py --jar k.jar --name y --from-stage run/eval/x-stage/1 run/eval/x-stage/2 --repeat 4
 Keys for the optional model players pass from your environment to a server only when its scenario says
 strategist=on or voice=on; they are never written to a file.
 """
@@ -16,6 +19,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import socket
@@ -364,6 +368,91 @@ def dump_stall(folder, process, dumps=3, apart=10):
     (stall / "world-files.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+# Stage batches (E-40s). A run given --stop-on is stopped when a console line matches it, the server's own stop saving
+# the world, and that whole world is kept (stage-world/); --from-stage starts runs from copies of it, on the same jar. The
+# world is never copied while its server runs, and one whose stop hung is thrown away. Nothing in it is edited: its files'
+# digest is taken as it is kept and checked before each start. Such runs count toward no rung and no exit batch.
+STAGE_DIR = "stage-world"
+STAGE_LABEL = "stage batch, non-qualifying"
+# What a start from a kept world does not have back: said in every batch's build.json and summary.
+RESTART_LOSES = ("held only in memory and lost by the restart: each player's goal (set again by the eval at its start) and its "
+                 "campaign's working state (the plan, its steps set aside and given up, its clocks and counts); saved and kept: "
+                 "the world with its mobs and items, the players' inventories, health and places, their records and memory files")
+
+
+class LineWatch:
+    """The first line of a growing file that matches a pattern, each byte read once and a line only when whole."""
+
+    def __init__(self, path, pattern):
+        self.path, self.pattern, self.offset, self.rest = path, re.compile(pattern), 0, b""
+
+    def look(self):
+        """The matching line, or None so far."""
+        try:
+            with open(self.path, "rb") as f:
+                f.seek(self.offset)
+                data = f.read()
+        except OSError:
+            return None
+        self.offset += len(data)
+        lines = (self.rest + data).split(b"\n")
+        self.rest = lines.pop()
+        for line in lines:
+            text = line.decode("utf-8", errors="replace").rstrip("\r")
+            if self.pattern.search(text):
+                return text
+        return None
+
+
+def digest(folder):
+    """One sha256 over every file under `folder` (its path and bytes), in order; the world's lock file left out."""
+    whole = hashlib.sha256()
+    for path in sorted(p for p in folder.rglob("*") if p.is_file() and p.name != "session.lock"):
+        whole.update(str(path.relative_to(folder)).encode("utf-8") + b"\0")
+        with open(path, "rb") as f:
+            whole.update(hashlib.sha256(f.read()).digest())
+    return whole.hexdigest()
+
+
+def saved_cleanly(console_text, hung, exit_code):
+    """Whether a server's stop saved its world: it reached both lines, never stood at the first long enough to be dumped,
+    and ended by itself (a killed server may not have closed its database)."""
+    return not hung and exit_code != -signal.SIGKILL and SAVING in console_text and SAVED in console_text.split(SAVING, 1)[1]
+
+
+def keep_stage(folder, seed, jar_sha, line, seconds, scenario):
+    """Moves the stopped server's whole world into stage-world/, with what it is; before finish() removes the world."""
+    stage = folder / STAGE_DIR
+    stage.mkdir()
+    shutil.move(str(folder / "world"), str(stage / "world"))
+    if (folder / "usercache.json").is_file():
+        shutil.copy2(folder / "usercache.json", stage / "usercache.json")
+    info = {"seed": seed, "jarSha256": jar_sha, "line": line, "secondsIn": round(seconds), "scenario": scenario, "sha256": digest(stage / "world")}
+    (stage / "stage.json").write_text(json.dumps(info, indent=1) + "\n", encoding="utf-8")
+
+
+def stage_of(given, jar_sha):
+    """A kept stage world's own record, refused unless it was made by the same jar and is as it was kept."""
+    stage = Path(given).resolve()
+    stage = stage if stage.name == STAGE_DIR else stage / STAGE_DIR
+    if not (stage / "stage.json").is_file():
+        sys.exit("No stage world in %s (stage.json)" % given)
+    info = json.loads((stage / "stage.json").read_text(encoding="utf-8"))
+    if info["jarSha256"] != jar_sha:
+        sys.exit("%s was made by another build (jar sha256 %s, this one %s): a stage world is run only by the build whose players earned it"
+                 % (given, info["jarSha256"][:12], jar_sha[:12]))
+    if digest(stage / "world") != info["sha256"]:
+        sys.exit("%s is not as it was kept (its files' sha256 differs): not run" % given)
+    return stage, info
+
+
+def start_from(folder, stage):
+    """The kept world, copied whole into a prepared seed folder as the world its server starts with."""
+    shutil.copytree(stage / "world", folder / "world", ignore=shutil.ignore_patterns("session.lock"))
+    if (stage / "usercache.json").is_file():
+        shutil.copy2(stage / "usercache.json", folder / "usercache.json")
+
+
 # A stopped run must stop its servers: a server left behind keeps playing, and with a model key keeps spending.
 STOP_WAIT = 60  # seconds a server is given to stop cleanly after SIGTERM before it is killed
 
@@ -408,6 +497,13 @@ def main():
     seeds = parser.add_mutually_exclusive_group(required=True)
     seeds.add_argument("--seeds", help="comma-separated seeds")
     seeds.add_argument("--seed-file", help="a file of seeds, one a line")
+    seeds.add_argument("--from-stage", nargs="+", metavar="SEED_FOLDER", help="start from the worlds a --stop-on run kept (its seed "
+                       "folders), on the same jar, instead of from seeds: a stage batch, never qualifying")
+    parser.add_argument("--repeat", type=int, default=1, help="with --from-stage: runs from each world (named <seed>-r1, -r2, ...)")
+    parser.add_argument("--stop-on", metavar="REGEX", help="stop a seed's server when a console line matches, and keep its whole world "
+                        "(stage-world/) for --from-stage; never qualifying")
+    parser.add_argument("--stop-wait", type=float, default=0, metavar="SECONDS", help="with --stop-on: seconds between the line and "
+                        "the stop, for what the player has just learnt to be written to its memory")
     parser.add_argument("--scenario", default="goal=nether; ticks=144000", help="the KINDRED_EVAL scenario")
     parser.add_argument("--parallel", type=int, choices=(1, 2, 3), default=1, help="servers at once (each needs about 3 GB and a core)")
     parser.add_argument("--memory", default="3G", help="each server's heap")
@@ -427,6 +523,18 @@ def main():
     except ValueError as refused:
         parser.error(str(refused))
 
+    if args.repeat < 1 or (args.repeat > 1 and not args.from_stage):
+        parser.error("--repeat is 1 or more, and only with --from-stage")
+    if args.from_stage and (args.policy or args.recipes or args.factions):
+        parser.error("--from-stage runs the kept world as it was left: no --policy, --recipes or --factions")
+    if args.stop_wait < 0 or (args.stop_wait and not args.stop_on):
+        parser.error("--stop-wait is 0 or more, and only with --stop-on")
+    if args.stop_on:
+        try:
+            re.compile(args.stop_on)
+        except re.error as wrong:
+            parser.error("--stop-on is not a regular expression: %s" % wrong)
+
     out = Path(args.out).resolve()
     cache = out / "cache"
     minecraft, loader, fabric = pinned()
@@ -436,7 +544,20 @@ def main():
         jar = Path(args.jar).resolve()
         name = hashlib.sha256(jar.read_bytes()).hexdigest()[:10]
     name = args.name or name
-    seed_list = ([s.strip() for s in args.seeds.split(",") if s.strip()] if args.seeds
+    args.jar_sha = hashlib.sha256(jar.read_bytes()).hexdigest()
+    args.stages = {}
+    stage_batch = None
+    if args.stop_on or args.from_stage:
+        name = name if "stage" in name else name + "-stage"
+        stage_batch = {"label": STAGE_LABEL, "stopOn": args.stop_on, "stopWait": args.stop_wait, "worlds": {}, "restartLoses": RESTART_LOSES if args.from_stage else None}
+    for given in args.from_stage or []:
+        stage, info = stage_of(given, args.jar_sha)
+        if info["seed"] in stage_batch["worlds"]:
+            sys.exit("Two stage worlds of seed %s" % info["seed"])
+        runs = ["%s-r%d" % (info["seed"], i) for i in range(1, args.repeat + 1)]
+        stage_batch["worlds"][info["seed"]] = {"line": info["line"], "sha256": info["sha256"], "runs": runs}
+        args.stages.update({run: (stage, info) for run in runs})
+    seed_list = (list(args.stages) if args.stages else [s.strip() for s in args.seeds.split(",") if s.strip()] if args.seeds
                  else [s.strip() for s in Path(args.seed_file).read_text().splitlines() if s.strip() and not s.startswith("#")])
     start = launcher(cache, minecraft, loader)
     api = fabric_api_jar(fabric)
@@ -444,7 +565,8 @@ def main():
     (out / name).mkdir(parents=True, exist_ok=True)
     (out / name / "build.json").write_text(json.dumps({"build": name, "jar": jar.name, "scenario": args.scenario, "minecraft": minecraft,
                                                        "loader": loader, "fabricApi": fabric, "launcher": start.name, "policy": args.policy,
-                                                       "factions": args.factions_settings}, indent=1) + "\n", encoding="utf-8")
+                                                       "factions": args.factions_settings,
+                                                       **({"stageBatch": stage_batch} if stage_batch else {})}, indent=1) + "\n", encoding="utf-8")
     print("build %s, %d seeds, scenario: %s, parallel %d" % (name, len(seed_list), args.scenario, args.parallel), flush=True)
     pending, running = list(seed_list), []
     for sig in (signal.SIGTERM, signal.SIGINT):
@@ -462,23 +584,36 @@ def main():
 
 def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
     """Starts the seeds' servers, parallel at a time, and finishes each as it ends; `running` holds those not ended."""
-    stalls = {}
+    stalls, watches, reached, told = {}, {}, {}, set()
     while pending or running:
         while pending and len(running) < args.parallel:
             seed = pending.pop(0)
             folder = out / name / seed
-            prepare(folder, seed, jar, api, vanilla, recipes_for(args.recipes, seed), args.policy, args.factions_settings)
+            stage, stage_info = args.stages.get(seed, (None, None))
+            prepare(folder, stage_info["seed"] if stage else seed, jar, api, vanilla, recipes_for(args.recipes, seed), args.policy, args.factions_settings)
+            if stage:
+                start_from(folder, stage)
             console = open(folder / "console.txt", "w", encoding="utf-8")
             process = subprocess.Popen(["java", "-Xmx" + args.memory, "-jar", str(start), "nogui"], cwd=folder, env=environment(args.scenario),
                                        stdin=subprocess.DEVNULL, stdout=console, stderr=subprocess.STDOUT)
             running.append((seed, folder, process, console, time.time()))
             stalls[seed] = [None, False, None]
+            if args.stop_on:
+                watches[seed] = LineWatch(folder / "console.txt", args.stop_on)
             print("seed %s started" % seed, flush=True)
-        time.sleep(5)
+        time.sleep(1 if watches else 5)
         for item in list(running):
             seed, folder, process, console, started = item
             if process.poll() is None:
                 console.flush()
+                line = watches[seed].look() if seed in watches and seed not in reached else None
+                if line is not None:
+                    reached[seed] = (line, time.time() - started)
+                    print("seed %s: reached its line: %s" % (seed, line), flush=True)
+                if seed in reached and seed not in told and time.time() - started >= reached[seed][1] + args.stop_wait:
+                    told.add(seed)
+                    print("seed %s: stopped %.0f s after its line" % (seed, time.time() - started - reached[seed][1]), flush=True)
+                    process.terminate()
                 action, stalls[seed][0] = stall_action(tail(folder / "console.txt"), stalls[seed][0], time.time())
                 if action in ("dump", "kill") and not stalls[seed][1]:
                     stalls[seed][1] = True
@@ -499,6 +634,16 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
             if process.poll() is None:
                 continue
             console.close()
+            if seed in watches:
+                text = (folder / "console.txt").read_text(encoding="utf-8", errors="replace")
+                if seed not in told:
+                    print("seed %s: %s; no world kept" % (seed, "ended before it was stopped" if seed in reached else "never reached its line"),
+                          flush=True)
+                elif saved_cleanly(text, stalls[seed][1], process.returncode):
+                    keep_stage(folder, seed, args.jar_sha, reached[seed][0], reached[seed][1], args.scenario)
+                    print("seed %s: its world kept in %s" % (seed, folder / STAGE_DIR), flush=True)
+                else:
+                    print("seed %s: its stop hung or did not save; its world thrown away" % seed, flush=True)
             ok, ticks = finish(folder, process, started, args.keep_world, args.factions_settings)
             if stalls[seed][1]:
                 # Counted, not silent: the run's own record says its stop hung, for the summary and the census (M-06k4a).
