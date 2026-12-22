@@ -5412,7 +5412,7 @@ final class PortalRunCampaign {
     }
 
     /** Its portal's blocks, their frame and the floor under them, and 2 more each way (F-25c6j5). */
-    private static net.minecraft.util.math.BlockBox portalSurround(ServerWorld world, BlockPos portal) {
+    static net.minecraft.util.math.BlockBox portalSurround(ServerWorld world, BlockPos portal) {
         int minX = portal.getX(), maxX = minX, minY = portal.getY(), maxY = minY, minZ = portal.getZ(), maxZ = minZ;
         var seen = new HashSet<BlockPos>();
         var todo = new java.util.ArrayDeque<BlockPos>();
@@ -6829,6 +6829,24 @@ final class PortalRunCampaign {
         }
     }
 
+    /**
+     * A block placed into {@code cell}, the trench's open side beside its feet, to climb out of it toward its portal
+     * (F-25c6j5c): {@link #placeBlock} as it is (its edit guard, its reach), spending blocks {@code first} allows before the
+     * rest and never one {@code never} names.
+     */
+    Optional<Task> fillForClimb(NativePlayerBody body, BlockPos cell, String label, Predicate<Item> first, Predicate<Item> never) {
+        var before = spendFirst;
+        var beforeNever = spendNever;
+        spendFirst = first;
+        spendNever = never;
+        try {
+            return placeBlock(body, cell, label);
+        } finally {
+            spendFirst = before;
+            spendNever = beforeNever;
+        }
+    }
+
     private Optional<Task> wayUp(NativePlayerBody body, String label) {
         return wayUpBy(body, label).or(() -> openShelter(body, label));
     }
@@ -7824,7 +7842,7 @@ final class PortalRunCampaign {
         return new Task("native_wait", Map.of("seconds", "1"), label + ": let what falls settle");
     }
 
-    private static boolean passable(ServerWorld world, BlockPos pos) {
+    static boolean passable(ServerWorld world, BlockPos pos) {
         var state = world.getBlockState(pos);
         return state.getCollisionShape(world, pos).isEmpty() && !state.getFluidState().isIn(FluidTags.LAVA);
     }

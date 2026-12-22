@@ -1124,9 +1124,20 @@ final class StrongholdLeg {
                 case WAY_OUT -> {
                     int held = tripBlocks(player);
                     int needed = tripBlocksNeeded();
-                    Optional<PortalRunCampaign.Task> out = campaign.climbOutOfPit(body, CLIMB_TO_PORTAL,
-                            item -> !TRIP_BLOCKS.contains(item),
-                            item -> TRIP_BLOCKS.contains(item) && !dev.kindred.core.survival.ClimbOut.mayPillarWith(true, held, needed));
+                    java.util.function.Predicate<net.minecraft.item.Item> first = item -> !TRIP_BLOCKS.contains(item);
+                    java.util.function.Predicate<net.minecraft.item.Item> never =
+                            item -> TRIP_BLOCKS.contains(item) && !dev.kindred.core.survival.ClimbOut.mayPillarWith(true, held, needed);
+                    // Its trench's open side filled first (F-25c6j5c), never the portal's surround, its cells or its walk in: the
+                    // staircase then has a step, or the trench is shut and the pillar takes it up.
+                    BlockPos fill = trenchFill(player, feet, portal);
+                    if (fill != null) {
+                        Optional<PortalRunCampaign.Task> placed = campaign.fillForClimb(body, fill, CLIMB_TO_PORTAL + ": fill " + fill.toShortString(), first, never);
+                        if (placed.isPresent()) {
+                            climbHandedOver(player, feet, portal, why + "; fills " + fill.toShortString() + " to climb out, try " + climbOut.tries());
+                            return placed;
+                        }
+                    }
+                    Optional<PortalRunCampaign.Task> out = campaign.climbOutOfPit(body, CLIMB_TO_PORTAL, first, never);
                     climbHandedOver(player, feet, portal, why + (out.isPresent() ? "; its way out, try " + climbOut.tries() + ": " + out.get().label()
                             : "; no way out either"));
                     if (out.isPresent()) return out;
@@ -1156,6 +1167,30 @@ final class StrongholdLeg {
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) if (TRIP_BLOCKS.contains(inventory.getStack(slot).getItem())) n += inventory.getStack(slot).getCount();
         return n;
+    }
+
+    /**
+     * The trench's open side beside its feet to fill (F-25c6j5c): a cell beside the feet open at their height and over it, not
+     * in the portal's protected surround, not one of its cells, not on the walk in (the stand in front of each of its foot
+     * cells); null for none.
+     */
+    private static BlockPos trenchFill(ServerPlayerEntity player, BlockPos feet, BlockPos portal) {
+        var world = player.getServerWorld();
+        var box = PortalRunCampaign.portalSurround(world, portal);
+        var surround = new dev.kindred.core.survival.ClimbOut.Box(box.getMinX(), box.getMinY(), box.getMinZ(), box.getMaxX(), box.getMaxY(), box.getMaxZ());
+        Set<Long> cells = new HashSet<>(), approach = new HashSet<>();
+        for (BlockPos near : BlockPos.iterate(portal.add(-3, -3, -3), portal.add(3, 3, 3))) {
+            if (!world.getBlockState(near).isOf(Blocks.NETHER_PORTAL)) continue;
+            cells.add(near.asLong());
+            if (world.getBlockState(near.down()).isOf(Blocks.NETHER_PORTAL)) continue;
+            for (Direction side : Direction.Type.HORIZONTAL) approach.add(near.offset(side).asLong());
+        }
+        for (Direction side : Direction.Type.HORIZONTAL) {
+            BlockPos next = feet.offset(side);
+            if (!PortalRunCampaign.passable(world, next) || !PortalRunCampaign.passable(world, next.up())) continue;
+            if (dev.kindred.core.survival.ClimbOut.mayFill(next.getX(), next.getY(), next.getZ(), surround, cells, approach)) return next.toImmutable();
+        }
+        return null;
     }
 
     /** The blocks the Nether trip asks for ({@code MinecraftGuide}'s requirement), the trip's reserve. */

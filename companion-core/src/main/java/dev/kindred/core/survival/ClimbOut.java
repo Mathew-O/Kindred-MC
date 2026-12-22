@@ -41,6 +41,29 @@ public final class ClimbOut {
     /** Ways out asked so far for the current feet and portal. */
     public int tries() { return tries; }
 
+    /** A box of cells, inclusive on every side. */
+    public record Box(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        public boolean contains(int x, int y, int z) {
+            return x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ;
+        }
+    }
+
+    /**
+     * Whether the trench's open cell at (x, y, z) may be filled to climb out of it toward the portal (F-25c6j5c): never a
+     * cell of the portal's protected surround ({@code surround}: its blocks, frame and floor, and two more each way), never one
+     * of the portal's own cells, never one the walk into the portal crosses ({@code approach}), each as packed positions.
+     */
+    public static boolean mayFill(int x, int y, int z, Box surround, java.util.Set<Long> portalCells, java.util.Set<Long> approach) {
+        long cell = pack(x, y, z);
+        if (surround != null && surround.contains(x, y, z)) return false;
+        return !portalCells.contains(cell) && !approach.contains(cell);
+    }
+
+    /** As {@code BlockPos.asLong}: x 26 bits, z 26 bits, y 12 bits. */
+    public static long pack(int x, int y, int z) {
+        return ((long) x & 0x3FFFFFFL) << 38 | ((long) z & 0x3FFFFFFL) << 12 | (long) y & 0xFFFL;
+    }
+
     /**
      * Whether a block may go into the pillar: one that is not the trip's own always; one of the trip's own ({@code tripBlock})
      * only while it holds more of them than the trip still needs.
