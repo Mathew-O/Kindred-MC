@@ -59,8 +59,10 @@ operator guide.
      world's sha256). A world is never copied while its server runs. A stop that hung, was killed or did not save keeps
      no world.
   2. `run.py --from-stage <seed folder> [...] --repeat N` starts N runs from a copy of each kept world, named
-     `<seed>-r1`, `-r2` and so on. It refuses a world made by another jar, or one whose files have changed since it was
-     kept, and takes no `--policy`, `--recipes` or `--factions`.
+     `<seed>-r1`, `-r2` and so on. It refuses one whose files have changed since it was kept, and takes no `--policy`,
+     `--recipes` or `--factions`. A world made by another jar is refused too, unless `--other-build` says it is meant: two
+     builds compared, both on the same worlds. The summary then says which jar made each. Make the worlds on the older of
+     the two: an older build may not open what a newer one saved.
   - **Labelled:** `-stage` is added to the batch's name, `build.json` and the summary say "stage batch, non-qualifying",
     and `compare.py` refuses it. No rung and no exit batch counts one.
   - **Read by world:** runs from one world are not independent, so the summary gives a row for each world.
@@ -71,6 +73,11 @@ operator guide.
     look (tick 20), and the item ledger counts one violation for each player that starts holding items. A drop that lay on
     the ground when the world was saved has lost the tag of its source, so picking it up can count one as well. The summary
     gives the carried-in ones apart, and the untagged pickups beside any other.
+- **The second stuck figure (E-40).** `nopick.py <run dir> <seeds,comma>` gives the share of player time below ground with no
+  pickaxe, digging up by hand or waiting to. It stands beside the official stuck figure on every probe card from e40c13 on, and
+  changes neither that figure nor its bar (which every card says is the three players' stuck minutes added together over the
+  length of one game, so it can pass 100%): digging by hand counts as progress there, so a player can spend an hour on its way
+  up with a bare hand and score nothing. Its rule is in the script's head; [how it was checked](../../docs/evidence/eval/no-pickaxe.md).
 - **Earned or staged.** A run is earned only when nothing in it is handed out or kept: the starters spawn with empty
   inventories, edits are on under the roaming policy, and `keep=none`. Every other run is staged, and the summary says
   so at the top. A staged run is not earned progress. A run on a server that allowed free travel or free items
@@ -229,5 +236,5 @@ says its host (cores, memory, CPU), its ticks a second and its jar's sha256, and
 1. `stop_on`, a regular expression for a console line, and `stop_wait`, the seconds after it. Each seed is stopped at that line
    and its whole world kept 30 days (`e40-stage-<seed>-<attempt>`). A seed that never comes to the line plays on to its end;
    that is a result, not a fault. A stop that saved no world fails its job.
-2. `stage_run`, the first run's ID, with the same ID as `jar_run` (a kept world starts only on the jar that made it), the
+2. `stage_run`, the first run's ID, with the same ID as `jar_run` (a kept world starts on the jar that made it; `other_build` runs it on another, `ref`'s own or another batch's, to compare two builds), the
    seeds wanted, and `repeat`, the runs from each world. They are named `<seed>-r1`, `-r2` and so on.

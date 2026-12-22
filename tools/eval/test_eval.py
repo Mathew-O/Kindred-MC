@@ -805,6 +805,14 @@ class StageBatchTest(unittest.TestCase):
             code, out = self.go(root, 'never', *again)
             self.assertNotEqual(0, code)
             self.assertIn('made by another build', out)
+            code, out = self.go(root, 'never', *again, '--other-build')
+            self.assertEqual(0, code, 'meant, and said: ' + out)
+            world = json.loads((Path(root) / 'out' / 'x-stage' / 'build.json').read_text(encoding='utf-8'))['stageBatch']['worlds']['101']
+            self.assertFalse(world['sameBuild'])
+            self.assertEqual(json.loads((seed / 'stage-world' / 'stage.json').read_text(encoding='utf-8'))['jarSha256'], world['madeBy'])
+            level.write_bytes(b'edited')
+            code, out = self.go(root, 'never', *again, '--other-build')
+            self.assertIn('not as it was kept', out, 'an edited world is refused whatever is meant')
             code, out = self.go(root, 'never', *again, '--policy', 'bases=false')
             self.assertNotEqual(0, code)
 
@@ -820,14 +828,14 @@ class StageBatchTest(unittest.TestCase):
                     'tick 61: Sol started with {minecraft:dirt=9}', 'tick 90: Sol gained 1 minecraft:diamond from nothing'][:1 if name == '101-r1' else 2]}
                 (build / name / 'eval-result.json').write_text(json.dumps(result), encoding='utf-8')
             batch = {'label': run.STAGE_LABEL, 'stopOn': None, 'restartLoses': run.RESTART_LOSES, 'worlds': {
-                '101': {'line': '[1] [x]: Sol stands in the fortress', 'sha256': 'a', 'runs': ['101-r1', '101-r2']}}}
+                '101': {'line': '[1] [x]: Sol stands in the fortress', 'sha256': 'a', 'runs': ['101-r1', '101-r2'], 'madeBy': '0123456789abcdef', 'sameBuild': False}}}
             (build / 'build.json').write_text(json.dumps({'jar': 'x.jar', 'stageBatch': batch}), encoding='utf-8')
             s = score.score(build, use_metrics=False)
             text = score.markdown(s)
             self.assertEqual(['stage batch, non-qualifying'], s['kinds'])
             self.assertIn('STAGE BATCH, NON-QUALIFYING', text)
             self.assertNotIn(', EARNED', text)
-            self.assertIn('| 101 | Sol stands in the fortress | 2 of 2 | 0, 0 | 1 of 2 | nether_entered, blaze_rods | 1 + 0; 0, 1 + 1; 1 |', text)
+            self.assertIn('| 101 | **another build** (jar 0123456789ab) | Sol stands in the fortress | 2 of 2 | 0, 0 | 1 of 2 | nether_entered, blaze_rods | 1 + 0; 0, 1 + 1; 1 |', text)
             self.assertIn("each player's goal", text)
             path = build / 'summary.json'
             path.write_text(json.dumps(s), encoding='utf-8')
@@ -951,9 +959,13 @@ class ProbeTest(unittest.TestCase):
         again = self.staged(stage_run='77', jar_run='77', repeat='3')
         self.assertEqual(again['runs'], {'101': ['101-r1', '101-r2', '101-r3'], '202': ['202-r1', '202-r2', '202-r3']})
         self.assertEqual(self.staged(stage_run='77', jar_run='77')['runs']['202'], ['202-r1'])
+        # Another jar than the worlds' own only when said: ref's own build, or another batch's.
+        self.assertEqual([self.staged(stage_run='77', jar_run=jar, other_build=True)['otherBuild'] for jar in ('', '78')], [True, True])
+        self.assertFalse(again['otherBuild'])
         for wrong in ({'stop_on': '('}, {'stop_on': 'a\nb'}, {'stop_wait': '5'}, {'stop_on': 'x', 'stop_wait': 'soon'}, {'repeat': '2'},
                       {'stage_run': '77'}, {'stage_run': '77', 'jar_run': '78'}, {'stage_run': 'x', 'jar_run': 'x'},
-                      {'stage_run': '77', 'jar_run': '77', 'repeat': '0'}):
+                      {'stage_run': '77', 'jar_run': '77', 'repeat': '0'}, {'other_build': True},
+                      {'stage_run': '77', 'jar_run': '77', 'other_build': True}):
             with self.assertRaises(ValueError, msg=wrong):
                 self.staged(**wrong)
 

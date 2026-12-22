@@ -55,7 +55,7 @@ def plan(seeds, scenario, ticks=None):
     return {"seeds": listed, "scenario": scenario, "ticks": int(found[0])}
 
 
-def stage(planned, stop_on="", stop_wait="", stage_run="", repeat="", jar_run=""):
+def stage(planned, stop_on="", stop_wait="", stage_run="", repeat="", jar_run="", other_build=False):
     """A stage batch's inputs (E-40s) added to the plan, ValueError for a wrong one: `stopOn` and `stopWait`, or `stageRun`
     with `repeat`; `runs`, the folders each seed's job leaves; `staged`. With none of them given the plan is an ordinary batch's."""
     stop_on, stage_run, wait, times = stop_on, stage_run.strip(), stop_wait.strip(), repeat.strip()
@@ -71,14 +71,18 @@ def stage(planned, stop_on="", stop_wait="", stage_run="", repeat="", jar_run=""
     if stage_run:
         if not re.fullmatch(r"\d{1,20}", stage_run):
             raise ValueError("not a run ID: %r" % stage_run)
-        # run.py refuses a kept world on another jar; said here, before a runner is taken.
-        if jar_run.strip() != stage_run:
-            raise ValueError("stage_run needs jar_run to be the same run: a kept world starts only on the jar that made it")
+        # run.py refuses a kept world on another jar unless told it is meant; said here, before a runner is taken.
+        if not other_build and jar_run.strip() != stage_run:
+            raise ValueError("stage_run needs jar_run to be the same run: a kept world starts on the jar that made it, or on another only with other_build")
+        if other_build and jar_run.strip() == stage_run:
+            raise ValueError("other_build is for another jar than the worlds' own, and jar_run names theirs")
+    elif other_build:
+        raise ValueError("other_build is only with stage_run")
     if times not in ("", "1") and (not stage_run or not re.fullmatch(r"[1-9]\d?", times)):
         raise ValueError("repeat is 1 to 99, and only with stage_run")
     times = int(times or 1)
     runs = {seed: ["%s-r%d" % (seed, i) for i in range(1, times + 1)] if stage_run else [seed] for seed in planned["seeds"]}
-    return {**planned, "stopOn": stop_on, "stopWait": wait, "stageRun": stage_run, "repeat": times, "runs": runs, "staged": bool(stop_on or stage_run)}
+    return {**planned, "stopOn": stop_on, "stopWait": wait, "stageRun": stage_run, "repeat": times, "otherBuild": other_build, "runs": runs, "staged": bool(stop_on or stage_run)}
 
 
 def host(folder, jar=None):
@@ -188,6 +192,7 @@ def main(argv=None):
     p.add_argument("--ticks", default="")
     for name in ("--stop-on", "--stop-wait", "--stage-run", "--repeat", "--jar-run"):
         p.add_argument(name, default="")
+    p.add_argument("--other-build", action="store_true", help="the kept worlds are run on another jar than their own, to compare two builds (E-40s)")
     g = sub.add_parser("gather")
     g.add_argument("got")
     g.add_argument("build_dir")
@@ -205,7 +210,7 @@ def main(argv=None):
     if args.command == "plan":
         try:
             planned = plan(args.seeds, args.scenario, args.ticks.strip() or None)
-            print(json.dumps(stage(planned, args.stop_on, args.stop_wait, args.stage_run, args.repeat, args.jar_run)))
+            print(json.dumps(stage(planned, args.stop_on, args.stop_wait, args.stage_run, args.repeat, args.jar_run, args.other_build)))
         except ValueError as refused:
             print("Refused: %s" % refused, file=sys.stderr)
             return 2

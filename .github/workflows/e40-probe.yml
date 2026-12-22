@@ -55,13 +55,17 @@ on:
         required: false
         default: ''
       stage_run:
-        description: 'A stage batch: start from the worlds the stop_on batch with this run ID kept, for the seeds given (jar_run must be the same run)'
+        description: 'A stage batch: start from the worlds the stop_on batch with this run ID kept, for the seeds given (jar_run must be the same run, unless other_build)'
         required: false
         default: ''
       repeat:
         description: With stage_run, how many runs from each world, one after another in its seed's job
         required: false
         default: ''
+      other_build:
+        description: With stage_run, run the kept worlds on another jar than the one that made them (ref's own, or jar_run's), to compare two builds
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -96,13 +100,14 @@ jobs:
           STAGE_RUN: ${{ inputs.stage_run }}
           REPEAT: ${{ inputs.repeat }}
           JAR_RUN: ${{ inputs.jar_run }}
+          OTHER_BUILD: ${{ inputs.other_build && '--other-build' || '' }}
         run: |
           set -euo pipefail
           sha=$(git -C asked rev-parse HEAD)
           batch=${BATCH:-e40r-${sha:0:7}}
           [[ "$batch" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$ ]] || { echo "Refused: not a batch name: $batch" >&2; exit 2; }
           python3 tools/tools/eval/probe.py plan --seeds="$SEEDS" --scenario="$SCENARIO" --ticks="$TICKS" \
-            --stop-on="$STOP_ON" --stop-wait="$STOP_WAIT" --stage-run="$STAGE_RUN" --repeat="$REPEAT" --jar-run="$JAR_RUN" > plan.json
+            --stop-on="$STOP_ON" --stop-wait="$STOP_WAIT" --stage-run="$STAGE_RUN" --repeat="$REPEAT" --jar-run="$JAR_RUN" $OTHER_BUILD > plan.json
           python3 - "$sha" "$batch" >> "$GITHUB_OUTPUT" <<'PY'
           import json, sys
           p = json.load(open('plan.json'))
@@ -210,6 +215,7 @@ jobs:
           STOP_WAIT: ${{ inputs.stop_wait }}
           STAGE_RUN: ${{ inputs.stage_run }}
           REPEAT: ${{ inputs.repeat }}
+          OTHER_BUILD: ${{ inputs.other_build && '--other-build' || '' }}
           KEEP: ${{ inputs.keep_world && '--keep-world' || '' }}
         run: |
           set -euo pipefail
@@ -218,7 +224,7 @@ jobs:
           cache="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/$version/batch"
           mkdir -p "$cache" && cp "jar/$api.jar" "$cache/"
           which=(--seeds="$SEED")
-          [ -z "$STAGE_RUN" ] || which=(--from-stage "from/$SEED" --repeat "${REPEAT:-1}")
+          [ -z "$STAGE_RUN" ] || which=(--from-stage "from/$SEED" --repeat "${REPEAT:-1}" $OTHER_BUILD)
           [ -z "$STOP_ON" ] || which+=(--stop-on="$STOP_ON" --stop-wait "${STOP_WAIT:-0}")
           python3 tools/eval/run.py --jar jar/kindred-mc-*.jar --name "$BUILD" "${which[@]}" --scenario "$SCENARIO" --timeout 19800 $KEEP
       - name: Its pace, and whether it ran all its ticks

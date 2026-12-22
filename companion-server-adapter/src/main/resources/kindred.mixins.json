@@ -46,6 +46,7 @@
     "HuntCompassVoidMixin",
     "HuntCompassCraftMixin",
     "ServerSaveTimeMixin",
+    "StaleUnloadMixin",
     "DragonFightBarAccessor"
   ],
   "client": [
