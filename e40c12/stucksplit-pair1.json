@@ -1,0 +1,50 @@
+{
+ "101": {
+  "latched": 102.8,
+  "unlatched": 15,
+  "causes": [
+   [
+    "latched: End: Nether: ENTER_PORTAL (Through the portal to the Nether)",
+    102.8
+   ],
+   [
+    "spell: ? / busy-work loop",
+    6
+   ],
+   [
+    "spell: ? / hemmed in",
+    3
+   ],
+   [
+    "spell: ? / hole or pit",
+    3
+   ],
+   [
+    "spell: ? / mining for a find",
+    3
+   ]
+  ]
+ },
+ "202": {
+  "latched": 0,
+  "unlatched": 36,
+  "causes": [
+   [
+    "spell: ? / busy-work loop",
+    15
+   ],
+   [
+    "spell: ? / no walkable route",
+    12
+   ],
+   [
+    "spell: ? / mining for a find",
+    6
+   ],
+   [
+    "spell: ? / other",
+    3
+   ]
+  ]
+ }
+}
