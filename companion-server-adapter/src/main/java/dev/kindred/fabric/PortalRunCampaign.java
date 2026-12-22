@@ -4309,13 +4309,22 @@ final class PortalRunCampaign {
      * Its drop is remembered as thrown once it is done, not when it is offered: offered and not yet dispatched, it was
      * marked thrown, the next stack too on the next look, and with nothing left to offer the plan fell to its next step
      * and climbed (the fixture, 1 run of 3 before this). The inventory-full drop keeps its own rule.
+     *
+     * <p>For a craft, more than one full stack of anything is surplus too, its {@value #ROOM_STACK_KEEP} kept, but for food
+     * and what the queue wants (F-25c4dn1). The list of junk named what had been seen to fill a pack: on e40c12r's 404 Sol
+     * held 17 stacks of clay balls, not on it, and with wood for a crafting table in hand stood six spells without one.
      */
     private Optional<Task> makeRoomFor(ServerPlayerEntity player, String item) {
         return makeRoom(player, 1, ROOM_STONE_KEEP, " to make room for " + item.replace('_', ' '));
     }
 
+    /** Of any one item, what room made for a craft leaves: a full stack (F-25c4dn1). */
+    private static final int ROOM_STACK_KEEP = 64;
+
     /** The room drop offered last, and what it records as thrown once done (F-25c4dn): its task, its item, its record. */
     private Task roomDrop;
+    /** When it last said it drops what is over a stack, in its own ticks (F-25c4dn1, log only). */
+    private long overAStackSaidAt = Long.MIN_VALUE / 2;
     private Item roomDropItem;
     private long[] roomDropRecord;
 
@@ -4340,20 +4349,31 @@ final class PortalRunCampaign {
         if (free >= wantFree) return Optional.empty();
         // The biggest surplus stack goes first, so a few drops clear real room.
         int bestSlot = -1, bestCount = 0;
+        boolean bestOver = false;
         for (int s = 0; s < 36; s++) {
             ItemStack stack = inventory.getStack(s);
             if (stack.isEmpty()) continue;
             int surplus = JUNK.contains(stack.getItem()) && !wanted.contains(stack.getItem()) ? stack.getCount()
                     : stoneLike(stack) ? Math.min(stack.getCount(), stoneTotal - stoneKeep)
                     : stack.isOf(Items.GRAVEL) ? Math.min(stack.getCount(), gravelTotal - 8) : 0;
+            boolean overAStack = false;
+            if (surplus <= 0 && !forWhat.isEmpty() && !wanted.contains(stack.getItem()) && !stack.contains(net.minecraft.component.DataComponentTypes.FOOD)) {
+                surplus = Math.min(stack.getCount(), ItemMoves.count(inventory, stack.getItem()) - ROOM_STACK_KEEP);
+                overAStack = surplus > 0;
+            }
             long[] dropped = droppedSurplus.get(stack.getItem());
             // It came back; or it is not yet known whether it will: thrown a moment ago, it lies at its feet until its
             // pickup delay is over, and another stack of it thrown meanwhile came back too (F-25c4bi's first runs).
             if (dropped != null && BlockPos.fromLong(dropped[1]).getSquaredDistance(feet) <= 3 * 3
                     && (ItemMoves.count(inventory, stack.getItem()) > dropped[2] || lastTick - dropped[0] < 100)) surplus = 0;
-            if (surplus > bestCount) { bestCount = surplus; bestSlot = s; }
+            if (surplus > bestCount) { bestCount = surplus; bestSlot = s; bestOver = overAStack; }
         }
         if (bestSlot < 0) return Optional.empty();
+        if (bestOver && lastTick - overAStackSaidAt >= 200) {
+            overAStackSaidAt = lastTick;
+            KindredMod.LOGGER.info("{} drops {} of its {} {}{}: more than a stack of it (F-25c4dn1)", player.getName().getString(), bestCount,
+                    ItemMoves.count(inventory, inventory.getStack(bestSlot).getItem()), Registries.ITEM.getId(inventory.getStack(bestSlot).getItem()).getPath(), forWhat);
+        }
         Item item = inventory.getStack(bestSlot).getItem();
         long[] record = {lastTick, feet.asLong(), ItemMoves.count(inventory, item) - bestCount};
         var drop = new Task("native_discard", Map.of("slot", String.valueOf(bestSlot), "count", String.valueOf(bestCount)),
