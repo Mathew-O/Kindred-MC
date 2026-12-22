@@ -161,6 +161,10 @@
    8,
    7
   ],
+  "nativenetherhomegametests.afterarestartfarfromitsportalitstillgoeshomethroughit": [
+   75,
+   17
+  ],
   "nativenetherlavaexploregametests.alightoutofthelavaonlowhealthinthenetheriteatsandoutlaststhefire": [
    12,
    11
@@ -2184,6 +2188,7 @@
   "nativelavaseaheadinggametests.withgroundopenwestitdoesnotheadoutoverthelavasea": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativelavaseaheadinggametests.withthelavaseaallrounditstillmakesitswayacrosstoground": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativenethergametests.vanillaportalentrypersistsdimensionandexactnativestateacrossruntimerestart": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativenetherhomegametests.afterarestartfarfromitsportalitstillgoeshomethroughit": "A Nether hall laid from where its portal came out, 64 blocks and more east (F-31k): it must start past the 47 blocks within which a player knows any portal for being there. Alone in its batch",
   "nativenetherlavaexploregametests.alightoutofthelavaonlowhealthinthenetheriteatsandoutlaststhefire": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
   "nativenetherlavaexploregametests.alightoutofthelavawithablazeinsightitscoverisnotcancelled": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
   "nativenetherlavaexploregametests.alightoutofthelavawithnothingtoeatitsayssoonceandstepsasidenever": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
@@ -2226,6 +2231,7 @@
   "nativelavaseaheadinggametests.whenitsfirstheadingfailsitsturntakesthegroundnotthelavasea",
   "nativelavaseaheadinggametests.withgroundopenwestitdoesnotheadoutoverthelavasea",
   "nativelavaseaheadinggametests.withthelavaseaallrounditstillmakesitswayacrosstoground",
+  "nativenetherhomegametests.afterarestartfarfromitsportalitstillgoeshomethroughit",
   "nativenetherlavaexploregametests.alightoutofthelavaonlowhealthinthenetheriteatsandoutlaststhefire",
   "nativenetherlavaexploregametests.alightoutofthelavawithablazeinsightitscoverisnotcancelled",
   "nativenetherlavaexploregametests.alightoutofthelavawithnothingtoeatitsayssoonceandstepsasidenever",

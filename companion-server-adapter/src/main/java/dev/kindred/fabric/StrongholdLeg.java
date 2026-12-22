@@ -55,6 +55,11 @@ final class StrongholdLeg {
 
     private final PortalRunCampaign campaign;
     private BlockPos overworldPortal, netherPortal, fortress;
+    /**
+     * Its Nether portal is only where it stood when this leg first looked (F-31k): after a restart the leg does not know how it
+     * got there, and its saved memory is read after that first look. A guess never stands against a remembered portal.
+     */
+    private boolean netherPortalGuessed;
 
     /**
      * The Nether portal it remembers, its way home, or null (F-25c6i3a reads it), what it sees noted first: F-25c6i3a's
@@ -275,7 +280,7 @@ final class StrongholdLeg {
         var world = player.getServerWorld();
         String here = world.getRegistryKey().getValue().toString();
         BlockPos feet = player.getBlockPos();
-        boolean arrived = !here.equals(dimension);
+        boolean firstLook = dimension.isEmpty(), arrived = !here.equals(dimension);
         dimension = here;
         if (arrived) explored.clear(); // Another dimension's coordinates.
         if (overworld(player) && player.isOnGround() && !player.isTouchingWater() && world.getFluidState(feet.down()).isEmpty()) {
@@ -286,7 +291,15 @@ final class StrongholdLeg {
             if (overworldPortal == null) overworldPortal = campaign.litPortal(player).or(() -> seenPortal(player)).orElse(null);
             if (arrived) portalAt(world, feet).ifPresent(p -> overworldPortal = p);
         } else if (nether(player)) {
-            if (arrived) netherPortal = portalAt(world, feet).orElse(feet.toImmutable());
+            // Stood in a portal, that is its way home. Come through one with none about it, its feet, as before. On a first look
+            // with none about it, its feet only when it remembers no other, and only as a guess (F-31k).
+            if (arrived) {
+                var stoodIn = portalAt(world, feet);
+                if (stoodIn.isPresent() || !firstLook || netherPortal == null) {
+                    netherPortal = stoodIn.orElse(feet.toImmutable());
+                    netherPortalGuessed = firstLook && stoodIn.isEmpty();
+                }
+            }
             if (fortress == null) campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet, p -> !setAside(p)).ifPresent(p -> fortress = p);
             if (fortress == null) lookFar(player);
         }
@@ -321,7 +334,13 @@ final class StrongholdLeg {
     void recall(PlayerMemoryStore.Memory memory) {
         endFight.dragonKilled(memory.dragonKilled);
         if (overworldPortal == null) overworldPortal = pos(memory.overworldPortal);
-        if (netherPortal == null) netherPortal = pos(memory.netherPortal);
+        if ((netherPortal == null || netherPortalGuessed) && memory.netherPortal != null) {
+            if (netherPortal != null) {
+                KindredMod.LOGGER.info("F-31k: its way home in the Nether is the portal it remembers, {}, not {} where it woke", pos(memory.netherPortal), netherPortal);
+            }
+            netherPortal = pos(memory.netherPortal);
+            netherPortalGuessed = false;
+        }
         if (fortress == null) fortress = pos(memory.fortress);
         if (endPortal == null) endPortal = pos(memory.endPortal);
         if (flights.isEmpty() && memory.flights != null) {
