@@ -160,14 +160,8 @@ public final class NativeWakeAtLeftBedGameTests implements FabricGameTest {
                     context.assertTrue(bed(context, low, high) != null, "Its bed gone before the death");
                     if (then == Then.SETTLES) {
                         BlockPos at = bed[0].add(-2, 0, -2);
-                        String bases = "{\"player\":\"" + name + "\",\"built\":[{\"stage\":\"cabin\",\"dimension\":\"minecraft:overworld\",\"x\":" + at.getX()
-                                + ",\"y\":" + at.getY() + ",\"z\":" + at.getZ() + ",\"complete\":true,\"variant\":0,\"turns\":0}]}";
-                        try {
-                            java.nio.file.Files.createDirectories(f.directory.resolve("memory"));
-                            java.nio.file.Files.writeString(f.directory.resolve("memory").resolve(f.id + ".bases.json"), bases);
-                        } catch (java.io.IOException error) {
-                            throw new RuntimeException("The fixture's base record could not be written", error);
-                        }
+                        context.assertTrue(f.runtime.stageBaseForTest(f.id, new PlayerMemoryStore.Base("cabin", "minecraft:overworld", at.getX(), at.getY(), at.getZ(),
+                                true, null, null, 0, 0)), "Its base on record");
                     }
                     if (restart) f.runtime.stop();
                 })

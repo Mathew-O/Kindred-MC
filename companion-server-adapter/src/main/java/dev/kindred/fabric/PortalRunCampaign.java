@@ -11509,6 +11509,30 @@ final class PortalRunCampaign {
                 "z", String.valueOf(foot.getZ()), "slot", String.valueOf(slot), "facing", bedRoomWay.asString()), BED_DOWN_LABEL));
     }
 
+    /** Cells of the pocket it is in with its bed that it has seen open since it was in it (F-25c6k8). */
+    private final Set<Cell> pocketSeen = new HashSet<>();
+
+    /**
+     * The pocket it is in with its bed, as far as it knows it (the rule of F-22c135): the open cells reached from its own, each one
+     * touching the cell its feet or its head are in, in a clear line from its eyes, or seen so earlier while it was in there. An
+     * opening round a corner it has not seen counts as rock. Empty when what it has seen leads out, or away from its bed.
+     */
+    private Set<Cell> seenPocket(ServerPlayerEntity player) {
+        if (carriedBedAt == null || player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(carriedBedAt)) > 4.5 * 4.5) {
+            pocketSeen.clear();
+            return Set.of();
+        }
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos(), foot = carriedBedFoot(world);
+        return dev.kindred.core.survival.ClosedPocket.cells(cell(feet), at -> {
+            BlockPos cell = pos(at);
+            if (cell.equals(carriedBedAt) || cell.equals(foot)) return true;
+            if (!passable(world, cell)) return false;
+            if (cell.getManhattanDistance(feet) <= 1 || cell.getManhattanDistance(feet.up()) <= 1 || seenOpenFrom(player, cell)) pocketSeen.add(at);
+            return pocketSeen.contains(at);
+        }, dev.kindred.core.survival.ClosedPocket.LIMIT);
+    }
+
     /** What last kept it from taking its bed up before it left (F-25c6k8), so each is said once a morning. */
     private String bedLeftSaid;
 
@@ -11519,7 +11543,7 @@ final class PortalRunCampaign {
      * Technical: F-25c6k8 (a). {@link #safeForChore} puts the morning chore off under half its health and for any hostile
      * within 16, walls or not, and the climb for food comes before the chore; both left beds 84 and 99 deep in e40c12 and
      * e40c11, where their players woke after each death. Here the pocket's own wall is the safety: {@link ClosedPocket} has
-     * to find it shut, with no hostile inside. Never a walk to the bed and nothing opened toward it: those stay the chore's,
+     * to find it shut as far as the player has seen ({@link #seenPocket}), with no hostile it sees inside. Never a walk to the bed and nothing opened toward it: those stay the chore's,
      * as does a take-up refused, set aside there. Called after the fight's own steps, so a fight comes first. A line says
      * what kept it from the bed, once a morning each.
      */
@@ -11528,6 +11552,7 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         if (world.getRegistryKey() != net.minecraft.world.World.OVERWORLD) return Optional.empty();
         seeCarriedBed(world);
+        var pocket = seenPocket(player);
         if (carriedBedAt == null || player.isSleeping() || dev.kindred.core.survival.Nights.sleepTime(world.getTimeOfDay(), world.isThundering())
                 || !world.isChunkLoaded(carriedBedAt) || !world.getBlockState(carriedBedAt).isIn(BlockTags.BEDS)) {
             bedLeftSaid = null;
@@ -11540,10 +11565,8 @@ final class PortalRunCampaign {
         else if (bedDoorway != null) kept = "its doorway half open";
         else if (player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(carriedBedAt)) > 4.5 * 4.5) kept = "out of reach";
         else {
-            var pocket = dev.kindred.core.survival.ClosedPocket.cells(cell(player.getBlockPos()),
-                    at -> passable(world, pos(at)) || world.getBlockState(pos(at)).isIn(BlockTags.BEDS), dev.kindred.core.survival.ClosedPocket.LIMIT);
             if (pocket.isEmpty()) kept = "its pocket open";
-            else if (!Threats.in(world, player.getBoundingBox().expand(16, 8, 16), mob -> mob.isAlive()
+            else if (!Threats.in(world, player.getBoundingBox().expand(16, 8, 16), mob -> mob.isAlive() && player.canSee(mob)
                     && (pocket.contains(cell(mob.getBlockPos())) || pocket.contains(cell(mob.getBlockPos().up())))).isEmpty()) kept = "a mob in its pocket";
             else {
                 up = takeUp(body);

@@ -32,6 +32,9 @@ import net.minecraft.util.math.Vec3d;
  *   as Hungry does. Main has to fail this one at least 7 of 10 on its own for that part to be built.</li>
  *   <li>Intruder (a guard): full health and hunger, a zombie in the pocket with it, in a cell opened beside it. Passes if
  *   its bed stands for as long as the zombie lives, the zombie dies within {@value #MORNING} ticks, and it is alive.</li>
+ *   <li>Corner: as Hungry, and on the tick it wakes a passage is opened from beside its bed's head, round the corner from where
+ *   it stands, its near cell out of its sight. Passes as Hungry does: it has not seen that opening, so its pocket is shut as far
+ *   as it knows. Added at the lead's review, after the first count; the change as counted then leaves its bed here.</li>
  * </ul>
  */
 public final class NativeBedLeftGameTests implements FabricGameTest {
@@ -42,7 +45,7 @@ public final class NativeBedLeftGameTests implements FabricGameTest {
     /** Farther than this from where its bed stood, it has left it. */
     private static final double LEFT = 4.5;
 
-    private enum Case { HUNGRY, NEIGHBOUR, INTRUDER }
+    private enum Case { HUNGRY, NEIGHBOUR, INTRUDER, CORNER }
 
     private static BlockPos low(BlockPos o) { return o.add(-12, -8, -8); }
 
@@ -118,10 +121,20 @@ public final class NativeBedLeftGameTests implements FabricGameTest {
                     context.assertTrue(!player.isSleeping(), "Waiting for it to wake");
                     stood[0] = bed(context, o);
                     context.assertTrue(stood[0] != null, "Its bed still down");
-                    if (which == Case.HUNGRY) {
+                    if (which == Case.HUNGRY || which == Case.CORNER) {
                         player.setHealth(8);
                         player.getHungerManager().setFoodLevel(10);
                         player.getHungerManager().setSaturationLevel(0);
+                        if (which == Case.CORNER) {
+                            // The bed runs away from the pocket's cell: its head's side cell is round the corner from there.
+                            var along = context.getWorld().getBlockState(stood[0]).get(BedBlock.FACING);
+                            var aside = along.rotateYClockwise();
+                            for (int n = 1; n <= 5; n++) air(context, stood[0].offset(aside, n));
+                            var line = context.getWorld().raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(stood[0].offset(aside)),
+                                    net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+                            KindredMod.LOGGER.info("Bed left ({}): the passage is {} from where it stands", name,
+                                    line.getType() == net.minecraft.util.hit.HitResult.Type.MISS ? "SEEN" : "out of sight");
+                        }
                     } else {
                         // Its cell in the rock, closed all round; the intruder's opens on the pocket's own.
                         BlockPos cell = o.add(which == Case.NEIGHBOUR ? -8 : -1, 0, 0);
@@ -190,5 +203,15 @@ public final class NativeBedLeftGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, batchId = "bedLeftIntruder", tickLimit = NIGHT + MORNING + 600)
     public void withAZombieInItsPocketItFightsBeforeItsBed(TestContext context) {
         morning(context, "Intruder", Case.INTRUDER);
+    }
+
+    /**
+     * In plain terms: an opening into its pocket that it hasn't seen, round a corner, doesn't make it leave its bed.
+     *
+     * Technical: F-25c6k8 (a), Corner above.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "bedLeftCorner", tickLimit = NIGHT + MORNING + 600)
+    public void anOpeningItHasNotSeenDoesNotKeepItFromItsBed(TestContext context) {
+        morning(context, "Corner", Case.CORNER);
     }
 }
