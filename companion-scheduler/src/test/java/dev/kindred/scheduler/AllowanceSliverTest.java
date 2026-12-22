@@ -82,7 +82,7 @@ class AllowanceSliverTest {
 
     @Test
     void aFullMinimumLeftIsStillBooked() {
-        var h = new Harness(Duration.ofSeconds(1)); // BudgetState.MIN_BOOKABLE, named here as its value so this test compiles on main
+        var h = new Harness(Duration.ofSeconds(1)); // BudgetState.MIN_BOOKABLE, written as its value so this test compiled on main
         var request = h.session.request(h.time.wall.plusSeconds(10));
         h.time.advance(ACK_MILLIS);
         h.writer.ack(); h.pump();
