@@ -56,16 +56,44 @@ public final class NativeBlazeWorldCoverGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeWorldCover", tickLimit = 3400)
     public void badlyHurtWithNothingToEatAndItsWayHomeInSightItGetsBehindAWallOfTheFortress(TestContext context) {
-        run(context, "Blazewall");
+        run(context, "Blazewall", false);
     }
 
-    private static void run(TestContext context, String name) {
+    /**
+     * In plain terms: hurt, unfed, out of the blaze's sight behind a wall of the fortress, the AI player stays hidden when the
+     * blaze comes round the wall's end as blazes do; it is not caught in the open before it moves again.
+     *
+     * Technical: F-25c6i3f1, shape 1. CI's failures of the case above (runs 50874850291, 50988682629, 50991572163) were each
+     * a one-instant check landing in a window after the blaze came round the wall and before the player stepped again (7 to
+     * 26 ticks, median 20, in main's ×20 at 5395c9f0; 2.4% of watched ticks). The CI logs hold the player's cells only:
+     * (0,0,4) then (1,0,4) from the hall's middle, the cell west of the wall's north end. STAGED as the case above, then the
+     * move copied from main's recording at 5395c9f0 (×20, 11 re-views, 7 in one cluster, the player at those same cells):
+     * {@value #MOVE_AFTER} ticks after it is first out of the blaze's sight (that cluster's median: 112, 137, 156, 186, 280,
+     * 360, 410), the blaze set at ({@value #MOVE_X_TENTHS} tenths, floor height, {@value #MOVE_Z_TENTHS} tenths) from the
+     * hall's middle (the cluster's median place: x 7.6 to 12.9, z -2.0 to -4.6), its AI off from then so it holds there.
+     * MOVE fails on: a STAGING ERROR when it is never out of the blaze's sight before the watch ends, or dies before the
+     * move; a death; or being in the blaze's line (the case above's own reading) {@value #MOVE_CHECK} ticks after the move.
+     * {@value #MOVE_CHECK} is under the shortest recorded window (7 ticks): one seen and stepping again is still in line
+     * then; one whose cover held against that place never was. Its precondition is out of the blaze's sight once before
+     * the move: a STAGING ERROR (a death before its first withdraw, F-25c6i3f3's shape, 2 of 23 locally) is reported, not
+     * counted and replaced, the same on main and the branch, more than 4 on the branch going to the lead. Bar: main fails at
+     * least 7 of 10 counted runs; the branch passes at least 19 of 20.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeWorldCoverMove", tickLimit = 3400)
+    public void outOfTheBlazesSightBehindAWallItStaysHiddenWhenTheBlazeComesRoundTheWallsEnd(TestContext context) {
+        run(context, "Blazeround", true);
+    }
+
+    /** The move (F-25c6i3f1): ticks after it is first out of sight, the blaze's place from the hall's middle in tenths, the check. */
+    static final int MOVE_AFTER = 186, MOVE_X_TENTHS = 80, MOVE_Z_TENTHS = -26, MOVE_CHECK = 5;
+
+    private static void run(TestContext context, String name, boolean move) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> lines = NativeBlazeHurtGameTests.watch(context, name);
         // p: where it comes out, its own portal (kept, in the open hall, in the blaze's sight); c: the hall's centre.
         BlockPos[] p = new BlockPos[1], c = new BlockPos[1];
         BlazeEntity[] blaze = new BlazeEntity[1];
-        long[] set = {-1}, outAt = {-1}, arrived = {-1};
+        long[] set = {-1}, outAt = {-1}, arrived = {-1}, movedAt = {-1};
         int[] waiting = {0};
         boolean[] died = {false};
         String[] verdict = {null}, progressAtOut = {null};
@@ -139,6 +167,35 @@ public final class NativeBlazeWorldCoverGameTests implements FabricGameTest {
                     long t = context.getTick() - set[0];
                     if (!died[0] && (player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at ")))) died[0] = true;
                     var mob = blaze[0];
+                    if (move) {
+                        if (verdict[0] == null) {
+                            boolean here = player.getServerWorld() == mob.getWorld();
+                            if (outAt[0] < 0 && !died[0] && mob.isAlive() && (!here || !seen(mob, player))) outAt[0] = t;
+                            if (movedAt[0] < 0 && outAt[0] >= 0 && !died[0] && t >= outAt[0] + MOVE_AFTER) {
+                                mob.setAiDisabled(true);
+                                mob.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                                mob.refreshPositionAndAngles(c[0].getX() + 0.5 + MOVE_X_TENTHS / 10.0, c[0].getY(), c[0].getZ() + 0.5 + MOVE_Z_TENTHS / 10.0, 90, 0);
+                                movedAt[0] = t;
+                            }
+                            boolean due = died[0] || movedAt[0] >= 0 && t >= movedAt[0] + MOVE_CHECK || t >= WATCH;
+                            if (!due) throw new net.minecraft.test.GameTestException("Watching: " + t);
+                            boolean inSight = !died[0] && mob.isAlive() && here && seen(mob, player);
+                            String counts = String.format(java.util.Locale.ROOT, "%s, %d ticks in: died %s; health %.1f; first out of its sight at %d; moved at %d; "
+                                            + "in the blaze's line %s at the check, %.1f off; at %s from the middle", name, t, died[0], player.getHealth(), outAt[0], movedAt[0],
+                                    inSight, here ? Math.sqrt(player.squaredDistanceTo(mob)) : Double.NaN, player.getBlockPos().subtract(c[0]).toShortString());
+                            String steps = String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList());
+                            KindredMod.LOGGER.info("Blaze-world-cover move fixture: {}; its steps: {}", counts, GameTestMessages.cap(steps));
+                            String failure = outAt[0] < 0 ? "STAGING ERROR: never out of the blaze's sight" + (died[0] ? ", died" : "")
+                                    : movedAt[0] < 0 ? (died[0] ? "STAGING ERROR: died before the move" : "STAGING ERROR: no move")
+                                    : died[0] ? "Died"
+                                    : inSight ? "In the blaze's line " + MOVE_CHECK + " ticks after it came round the wall's end" : "";
+                            verdict[0] = failure.isEmpty() ? "" : GameTestMessages.cap(failure + ": " + counts + "; " + steps);
+                        }
+                        context.assertTrue(verdict[0].isEmpty(), verdict[0]);
+                        if (mob.isAlive()) mob.discard();
+                        f.runtime.stop();
+                        return;
+                    }
                     if (!died[0] && t < WATCH) {
                         String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                         if (waits(progress)) waiting[0]++;
