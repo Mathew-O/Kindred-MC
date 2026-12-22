@@ -1,9 +1,9 @@
-# Throwaway (STRONGHOLD, F-25c6k3l): NativePrepareMakingsGameTests alone, x10 on main with F-25c6k3j
-# (#747 be03ec3c) and the Ironbound fixture (4f0bf3c0, criteria committed first). Runs on a push to this branch only; the branch is never merged.
-name: k3l main
+# Throwaway (STRONGHOLD, F-25c6k3l): NativePrepareMakingsGameTests alone, x20 on the branch 85407122
+# (#747 be03ec3c, the Ironbound fixture and the fix). Runs on a push to this branch only; the branch is never merged.
+name: k3l branch
 on:
   push:
-    branches: [claude/f25c6k3l-repsmain-1222]
+    branches: [claude/f25c6k3l-repsbranch-1222]
 permissions:
   contents: read
 jobs:
@@ -14,8 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, half: 1, ref: 4f0bf3c0a67bf1553ca1cf7bb0aed9ef6984d6eb}
-          - {side: main, half: 2, ref: 4f0bf3c0a67bf1553ca1cf7bb0aed9ef6984d6eb}
+          - {side: branch, half: 1, ref: 85407122fa47b0999fbaa7096cc3b1c41125dfc0}
+          - {side: branch, half: 2, ref: 85407122fa47b0999fbaa7096cc3b1c41125dfc0}
+          - {side: branch, half: 3, ref: 85407122fa47b0999fbaa7096cc3b1c41125dfc0}
+          - {side: branch, half: 4, ref: 85407122fa47b0999fbaa7096cc3b1c41125dfc0}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -63,6 +65,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: k3l-main-${{ matrix.side }}-${{ matrix.half }}
+          name: k3l-branch-${{ matrix.side }}-${{ matrix.half }}
           path: out/
           retention-days: 7
