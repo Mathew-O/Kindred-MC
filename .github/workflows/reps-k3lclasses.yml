@@ -1,9 +1,9 @@
-# Throwaway (STRONGHOLD, F-25c6k3j): every class that starts the stronghold or dragon goal (41), together, x3 on the
-# branch 64a97448. Runs on a push to this branch only; the branch is never merged.
-name: k3j classes
+# Throwaway (STRONGHOLD, F-25c6k3l): every class that starts the stronghold or dragon goal (41), together, x3 on the
+# branch 85407122. Runs on a push to this branch only; the branch is never merged.
+name: k3l classes
 on:
   push:
-    branches: [claude/f25c6k3j-repsclasses-1222]
+    branches: [claude/f25c6k3l-repsclasses-1222]
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 64a97448377a7fee445e0f8f81450b3727175201
+          ref: 85407122fa47b0999fbaa7096cc3b1c41125dfc0
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -43,6 +43,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: k3j-classes-${{ matrix.rep }}
+          name: k3l-classes-${{ matrix.rep }}
           path: out/
           retention-days: 7
