@@ -101,7 +101,8 @@ public final class NativeBedRoomCoverGameTests implements FabricGameTest {
                     var player = f.player();
                     context.assertTrue(player != null && player.isAlive(), "The player died; " + seen);
                     String note = String.valueOf(f.runtime.nativeLastResult(f.id));
-                    roomAsked[0] |= note.contains("Room for its bed");
+                    // The goal's own step, as its progress names it (the last result names only the action's phase).
+                    roomAsked[0] |= f.runtime.panelBots(dev.kindred.core.Actor.console()).getFirst().goalProgress().contains("Room for its bed");
                     if (!note.equals(last[0])) seen.append(watched[0]).append(": ").append(note).append(" @ ")
                             .append(player.getBlockPos().subtract(o).toShortString()).append("; ");
                     last[0] = note;
