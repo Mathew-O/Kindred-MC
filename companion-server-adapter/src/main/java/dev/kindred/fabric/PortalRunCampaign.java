@@ -2143,6 +2143,14 @@ final class PortalRunCampaign {
         backOffGainlessUntil = lastTick + GAINLESS_HOLD;
     }
 
+    /**
+     * A back-off that just failed, as a blocked walk marks one in {@link #taskFinished} (fixtures only, F-25c4ee): no way off
+     * is tried again for 100 ticks from its last turn.
+     */
+    void backOffFailedForTest() {
+        backOffFailedUntil = lastTick + 100;
+    }
+
     /** The watchdog's move elsewhere chosen now as if its feet were at {@code feet}, attempt 1 (fixtures only, F-25c4do1a). */
     void relocateFromForTest(BlockPos feet) {
         lastFeet = feet.toImmutable();

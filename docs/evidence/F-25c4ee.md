@@ -1,0 +1,65 @@
+# F-25c4ee: unarmed and held to fight, it keeps away first
+
+Claude (MODES on MOVEMENT), `claude/movement-1222-unarmed-held`, at the lead's word; built on main `94524236` (train 55). Pure tests and native fixtures; no live playthrough. Part (a) of F-25c4ee only: unarmed, out of reach. Part (b) is [F-25c4ee1](../feature-spec.md).
+
+## The cause read (e40c12 pair 1)
+
+RUNNER 2's consoles (`claude/corpus-data-e40c12-consoles-1222`, seeds 101 and 202), read against `PortalRunCampaign` at main `5395c9f0`: 12 fights begun at 6 health or less, 7 deaths. A1's gainless hold (`backOffGainlessUntil`, F-25c4dh / F-25c4dh7) gave 8 of them (#3 to #8, #10, #12) and 4 of the deaths.
+
+While held, `defend()` skips its low-health block. That block tries a way off, then cover from the nearest hunter, then a pinched hold, and with no mob in reach it returns nothing rather than fight. The unarmed keep-away after it has one way for a mob on foot, the back-off. When that way had just failed, the player fought with whatever it held.
+
+Three of the 12 were unarmed (gravel, after a respawn): #7, #8 and #12. Only #8 had no mob in reach at the decision. #7 and #12 were in reach; (a) leaves them as they are.
+
+#8 (seed 202, 11:32:29, Kindred):
+- 131 s after a respawn; armour 0; gravel in hand and no weapon anywhere; health 1.0; food 16, saturation 0.
+- Mobs within 8: a skeleton and a spider; light 12 at Y 62.
+- "Back off from spider" BLOCKED: "No walkable route toward -108, 62, 108".
+- "F-25c4dh7: Kindred held to fight at 1.0 health, the mob 5.5 off", then "Fight spider".
+- Shot by the skeleton a second later ("under cover"). Its passage hole-up and its cover from the skeleton had worked 8 to 15 s before.
+
+Ways out, against e40c12's 8 A1 cases and e40a22's 5 A1 deaths: no way out held against a zombie in reach at 6 health or less in 13 cases. That share is (b), filed as F-25c4ee1, not built here.
+
+## Criteria (committed before any counted run)
+
+**The change, (a):** while A1's hold is on, a player with no weapon in hand and no mob on foot in reach first takes the ways it has under six health today: a back-off, cover from the nearest hunter, a pinched hold and the passage hole-up. Each step is given at most once per hold. It fights only when every way is spent. With a weapon in hand, or a mob in reach, the hold is as before at every health.
+
+**Bug fixture:** `NativeUnarmedHeldGameTests.unarmedAndHeldWithTheSpiderNotYetOnItItKeepsAwayRatherThanFightWithGravel`. It is STAGED, with #8's recorded values:
+- **Ground:** a stone room under a roof, at night (time 14000), with a passage one wide and two high into its west wall.
+- **Player:** health 1.0, food 16, saturation 0, armour 0, gravel ×16 in hand and nothing else.
+- **Spider:** at (+4.0, 0, +3.8), 5.5 off. That is out of reach (3.0) and inside A1's box of 4.
+- **Skeleton:** at (-5.0, 0, +4.0), 6.4 off, behind a stone wall, out of the player's sight.
+- **Both mobs:** AI off, held at their places, each set on the player with `setTarget`.
+- **Goal:** the portal's.
+- **Fixture-only hooks:**
+  - the hold (`backOffGainlessForTest`, as a back-off that ended gainless sets it);
+  - the failed back-off (`backOffFailedForTest`, new, as a blocked "Back off" walk sets it in `taskFinished`).
+
+**Verdicts:**
+- **FAIL:** its first goal step after the hold is a fight while the spider is out of reach.
+- **PASS:** a keep-away step comes first (Take cover, Back off, Hole up, Run from).
+- **STAGING ERROR:** it dies first, the spider is in reach first, or no step comes within 60 ticks.
+
+**Bar:**
+- Main fails at least 7 of 10.
+- The branch passes at least 19 of 20.
+
+**Guard:** `NativeBackOffFlipGameTests` (A1's own fixture, e40a22). Main passes at least 9 of 10, and the branch at least 19 of 20. If main dips under 9 on `brokenOffAtTwoHealth…` alone, it goes to the lead before any branch run.
+
+**Armed path:** a pure test shows the new rule never applies with a weapon in hand or with a mob in reach, at any health.
+
+**Gate:** one corpus gate on the PR head; death bar as for every MOVEMENT change.
+
+**Live check:** reported in e40c13. It counts unarmed fights begun at 6 health or less, against e40c12's 3.
+
+## The F-25c6k7 overlap
+
+#7, #8 and #12 were unarmed after a respawn. F-25c6k7 (CENSUS 2's kit work) gates only the Nether crossing, so the overworld unarmed window after a respawn stays (a)'s.
+
+## Staging check (main `94524236`, before the criteria)
+
+- **First form** (the skeleton in sight, no failed back-off): passed on main ("Take cover from skeleton" first). `defend`'s shooter cover comes before the hold is read, and the unarmed back-off was free.
+- **As above:** fails on main. Its log reads "F-25c4dh7: Gravelhand held to fight at 1.0 health, the mob 5.5 off", then "Fight spider", as in #8.
+
+## Runs
+
+(Counted runs follow this commit.)
