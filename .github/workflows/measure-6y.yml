@@ -1,0 +1,110 @@
+# Throwaway (REFACTOR, F-25c6y (B), at the lead's word; criteria in b845d8b0): scenes alone, "died again" counted a side,
+# branch 6b7144f4 against main e15023a3 (neither with the diagnostic). (1) 88286 x10 a side; (2) the Enderman scene 20101
+# x10 a side; (3) run 3's ten marked skeleton deaths' scenes x3 a side, pooled. The bar (last job): each set not worse on
+# the branch at one-sided Fisher p < 0.10. Never merged.
+name: 6y measure
+on:
+  push:
+    branches: [claude/f25c6y-measure-1222]
+permissions:
+  contents: read
+env:
+  SKEL: "e40a15-dbf4e5c-101-kindred-7726 e40a17-7bc5b42-707-kindred-7797 e40c1-eed2dc5-20261030-sol-222246 f29e-on-4h-202-kindred-98508 f29e-on-4h-8675309-sol-217180 f29e-on-891567637-kindred-123297 f29e-on-4h-20261030-sol-170874 f29e-on-126202224-sol-21962 e40a16-922f4fd-202-echo-86114 e40a17-7bc5b42-8675309-sol-38092"
+jobs:
+  runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [branch, main]
+        set: [s88286, s20101, skel1, skel2, skel3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'branch' && '6b7144f4c446466f769b79d6caad58b725a0914c' || 'e15023a366794cfad04ea7d93193bd2c805f6e00' }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Scenes alone
+        run: |
+          git log -1 --format='%H %s'
+          case "${{ matrix.set }}" in
+            s88286) list=$(for i in $(seq 10); do echo factions-e40a16seeds-b7b4bec-707-kindred-88286; done) ;;
+            s20101) list=$(for i in $(seq 10); do echo f29e-on-4h-8675309-kindred-20101; done) ;;
+            *) list="$SKEL" ;;
+          esac
+          mkdir -p out; n=0
+          for scene in $list; do
+            n=$((n + 1)); log=out/$n-$scene.log; got=no
+            for attempt in 1 2 3; do
+              rm -rf companion-server-adapter/build/corpus/world companion-server-adapter/build/corpus/kindred
+              rm -f companion-server-adapter/build/corpus-results.xml
+              KINDRED_CORPUS_ONLY=$scene bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > "$log" 2>&1 || true
+              if [ -f companion-server-adapter/build/corpus-results.xml ] && grep -q "GAME TESTS COMPLETE" "$log"; then
+                cp companion-server-adapter/build/corpus-results.xml out/$n-$scene.xml; got=yes; break
+              fi
+              grep -q -E "429|Could not (GET|download|resolve)" "$log" && { sleep $((attempt * 60)); continue; }
+              break
+            done
+            python3 - out/$n-$scene.xml "${{ matrix.side }} ${{ matrix.set }} $scene" <<'PY' | tee -a out/summary.txt
+          import os, sys, xml.etree.ElementTree as ET
+          p, tag = sys.argv[1], sys.argv[2]
+          if not os.path.exists(p): print(tag, 'NORUN'); sys.exit()
+          msgs = []
+          for c in ET.parse(p).iter('testcase'):
+              f = c.find('failure') if c.find('failure') is not None else c.find('error')
+              if f is not None: msgs.append(f.get('message', ''))
+          died = any('died again' in m for m in msgs)
+          print(tag, 'DIED' if died else 'LIVED', ' | '.join(m[:100] for m in msgs))
+          PY
+            gzip -f "$log"
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Bar (every run made)
+        run: "! grep -q NORUN out/summary.txt"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m6y-${{ matrix.side }}-${{ matrix.set }}
+          path: out/
+          retention-days: 7
+  bar:
+    needs: runs
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: m6y-*
+          path: all
+      - name: Fisher a set
+        run: |
+          cat all/*/summary.txt > summary.txt
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import math
+          rows = [l.split() for l in open('summary.txt') if l.split()[:1] in (['branch'], ['main'])]
+          def fisher_one_sided(bd, bn, md, mn):
+              # P(branch deaths >= bd) given the margins: hypergeometric upper tail
+              tot, dead = bn + mn, bd + md
+              p = 0.0
+              for k in range(bd, min(bn, dead) + 1):
+                  p += math.comb(bn, k) * math.comb(mn, dead - k) / math.comb(tot, dead)
+              return p
+          ok = True
+          for name, sets in (('(1) 88286', ['s88286']), ('(2) 20101', ['s20101']), ('(3) skeleton scenes', ['skel1', 'skel2', 'skel3'])):
+              sel = lambda side: [r for r in rows if r[0] == side and r[1] in sets]
+              b, m = sel('branch'), sel('main')
+              bd = sum(r[3] == 'DIED' for r in b); md = sum(r[3] == 'DIED' for r in m)
+              nr = any(r[3] == 'NORUN' for r in b + m)
+              p = fisher_one_sided(bd, len(b), md, len(m)) if b and m else 1.0
+              worse = p < 0.10
+              ok = ok and not worse and not nr
+              print(f"{name}: branch died {bd} of {len(b)}, main died {md} of {len(m)}; one-sided Fisher p {p:.3f}; {'WORSE' if worse else 'not worse'}{'; a run not made' if nr else ''}")
+          print('BAR', 'met' if ok else 'NOT met')
+          open('bar', 'w').write('met' if ok else 'not')
+          PY
+      - name: Bar
+        run: test "$(cat bar)" = met
