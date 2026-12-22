@@ -11,7 +11,10 @@
     "PlayerInteractionMixin",
     "ItemLeaveMixin",
     "ItemEntityAccess",
-    "LecternGoneMixin"
+    "LecternGoneMixin",
+    "ChunkTicketsAccess",
+    "ServerChunkTicketsAccess",
+    "StopProbeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
