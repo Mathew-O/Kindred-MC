@@ -88,6 +88,14 @@ public final class PortalRunPlanner {
     static final int SPARE_TABLE_PLANKS = 4;
     /** Food items to carry before work takes the player away from animals. */
     public static final int FOOD_STOCK = 3;
+    /**
+     * The food floor (F-25c4ea): under this many edible items, before going below for its work or through to the Nether,
+     * it looks for food first. e40c10's five deaths that began hurt and out of food (deaths 1, 6, 9, 15, 20 of
+     * {@code docs/evidence/e40c10-deaths.md}) went below or through with none.
+     */
+    public static final int FOOD_FLOOR = FOOD_STOCK;
+    /** The food floor's step before going below (F-25c4ea); the adapter knows the step by these words. */
+    public static final String FLOOR_BELOW = "Food before going below: look for animals";
     /** More food carried for the work below ground. */
     static final int BELOW_FOOD = 3;
 
@@ -277,7 +285,16 @@ public final class PortalRunPlanner {
                 steps.add(Step.of(Action.GATHER_SAPLINGS, stage(s, facts), "Break the leaves left behind for saplings"));
             }
         }
-        steps.add(primary(s, facts, prefs));
+        Step primary = primary(s, facts, prefs);
+        // Under the food floor before its work below (F-25c4ea), the mining for ore that takes it down: none in sight, it
+        // looks for some, while it can still go up to look. Not before a cast or the other steps of the stage: a fish at
+        // a cast's own water left it in the cast's standing-water loop (corpus e40a20 404 kindred-127500). The adapter
+        // offers the look only out of the ground, by day and not hurt; otherwise the step gives nothing, as before.
+        if (!foodFirst && s.edibleFood() < FOOD_FLOOR && belowGroundWork(s, facts, frameMethod(s, facts))
+                && (primary.action() == Action.MINE_IRON || primary.action() == Action.MINE_DIAMOND)) {
+            steps.add(new Step(Action.SEEK_FOOD, "", FOOD_FLOOR - s.edibleFood(), stage(s, facts), FLOOR_BELOW));
+        }
+        steps.add(primary);
         return steps;
     }
 

@@ -313,6 +313,7 @@ final class StrongholdLeg {
         into.flights = new ArrayList<>(flights.stream().map(f -> new PlayerMemoryStore.Flight(f.x(), f.z(), f.dx(), f.dz())).toList());
         into.stronghold = estimate == null ? null : estimate.clone();
         into.pinned = pinned;
+        into.roomCells = new ArrayList<>(roomCells);
         return into;
     }
 
@@ -329,6 +330,9 @@ final class StrongholdLeg {
         if (estimate == null && memory.stronghold != null && memory.stronghold.length == 2) {
             estimate = memory.stronghold.clone();
             pinned = memory.pinned;
+        }
+        if (roomCells.isEmpty() && memory.roomCells != null) {
+            for (Long c : memory.roomCells) if (c != null && roomCells.size() < ROOM_CELLS) roomCells.add(c);
         }
         if (fortress != null || estimate != null) {
             KindredMod.LOGGER.info("Remembered: portals {} / {}, fortress {}, {} eye flights, stronghold {}{}", overworldPortal, netherPortal, fortress,
@@ -507,6 +511,13 @@ final class StrongholdLeg {
                 : stage == StrongholdRunPlanner.Stage.PROVISION ? Objective.END_FIGHT : null;
         refused.setLength(0);
         var steps = StrongholdRunPlanner.plan(s, provisions);
+        // The enderman fight held off in a hurt spell (F-25c6k3i): said at most once a second, by the game's tick.
+        if (s.hurt() && s.endermanSeen() && s.enderPearls() + s.eyes() < StrongholdRunPlanner.PEARLS_TARGET && s.swordTier() >= 2
+                && campaign.lastTick() - hurtEndermanToldAt >= 20) {
+            hurtEndermanToldAt = campaign.lastTick();
+            KindredMod.LOGGER.info("F-25c6k3i: {} badly hurt ({} health), the enderman in sight not fought: {}", player.getName().getString(),
+                    String.format(Locale.ROOT, "%.1f", player.getHealth()), steps.isEmpty() ? "nothing else" : steps.getFirst().why());
+        }
         // Its descent to the portal is the portal step's alone (the lead's review of F-25c6k): a stage with no such step ends
         // it, and another step given out ahead of it (a hunt, a fight, a follow-up) ends it once given. The campaign put the
         // heading back before this pass, so no such step digs along the descent's.
@@ -544,6 +555,11 @@ final class StrongholdLeg {
         }
         if (gate != null) followUps.idle(gate, player, false);
         progress = stage == StrongholdRunPlanner.Stage.DONE ? "End: found the End portal" : "End: " + label(stage) + ": waiting for a feasible step";
+        // Nothing to do and no step of its own judged (F-25c6k3, slice f): the campaign's fallbacks run, judged by its own
+        // progress, under a clock of their own for this stage.
+        if (stage != StrongholdRunPlanner.Stage.DONE && headway == null) {
+            headway = new Headway(WAITING_FOR_A_STEP + " (" + label(stage) + ")", null, -campaign.progressMarks(), null);
+        }
         return Optional.empty();
     }
 
@@ -584,7 +600,7 @@ final class StrongholdLeg {
             case HUNT -> shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy);
             case SEEK_FOOD -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy);
             case GATHER_STONE -> overworld(player) ? shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy) : Optional.empty();
-            case CRAFT -> campaign.craft(body, step.item());
+            case CRAFT -> campaign.craftOrPlaceTable(body, step.item());
             case ENTER_PORTAL -> crossingFood(step, s, p, body, policy).or(() -> enterPortal(body));
             case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
@@ -594,7 +610,7 @@ final class StrongholdLeg {
             case THROW_EYE -> throwEye(body);
             case TRAVEL_TO_STRONGHOLD -> travel(body);
             case DIG_TO_STRONGHOLD -> descend(body);
-            case FIND_PORTAL_ROOM -> findRoom(body);
+            case FIND_PORTAL_ROOM -> portalRoom(body);
             case FOLLOW_UP -> followUp(step, s, p, body, policy);
         };
     }
@@ -779,14 +795,39 @@ final class StrongholdLeg {
     /** The leg end the travel's last walk or made way was making for (F-25c6k3, slice e), set aside on a spell. */
     private BlockPos travelEnd;
 
+    /**
+     * The search for the portal room, the stage name for the leg's clock and its line (F-25c6k3, slice f): its walks to
+     * bricks and its cut through the stronghold alike, judged by brick cells walked to ({@link #roomCells}).
+     */
+    static final String SEARCH_FOR_ROOM = "the search for the portal room";
+
+    /**
+     * A pass where the leg's plan gave nothing ("End: … waiting for a feasible step") and the campaign's fallbacks ran
+     * (F-25c6k3, slice f): the stage name for its own clock, followed by the stage in words; judged by the campaign's own
+     * progress, something gained or new ground ({@link PortalRunCampaign#progressMarks}).
+     */
+    static final String WAITING_FOR_A_STEP = "waiting for a feasible step";
+
+    /**
+     * Brick cells (8 blocks a side, {@link #cell}) the search for the portal room has walked to (F-25c6k3, slice f): its
+     * headway is this set growing. Bounded at {@link #ROOM_CELLS}, and kept across a restart under its own key
+     * ({@code roomCells} in the player's memory of this world); {@link #visited}, which the Nether's searches share, is not.
+     */
+    private final Set<Long> roomCells = new HashSet<>();
+    /** At most this many room cells are kept: a stronghold is some 30 cells across, so the bound is never met in play. */
+    static final int ROOM_CELLS = 4096;
+
     /** Whether {@code stage} is a fight for a drop (slice d), whose headway is gains, not a distance. */
     static boolean fightStage(String stage) {
         return FIGHT_FOR_RODS.equals(stage) || FIGHT_FOR_PEARLS.equals(stage);
     }
 
-    /** Its stages whose spell is one a stall: the clock spent until headway (F-25c6k3, slices e and f). */
+    /** Its stages whose spell is one a stall: the clock spent until headway (F-25c6k3, slices e and f; F-25c6k3a1). */
     static boolean oneSpellAStall(String stage) {
-        return TRAVEL_TO_STRONGHOLD.equals(stage) || DIG_TO_STRONGHOLD.equals(stage);
+        // The walk to its portal, near and far (F-25c6k3a1): within reach and unable to step in, it earned a spell every
+        // clock, 21 for one stall on 303 in e40c9.
+        return TRAVEL_TO_STRONGHOLD.equals(stage) || DIG_TO_STRONGHOLD.equals(stage) || SEARCH_FOR_ROOM.equals(stage)
+                || stage.startsWith(WAITING_FOR_A_STEP) || WALK_TO_PORTAL.equals(stage);
     }
 
     /** The step's headway on this pass, or null when the step given out has none (F-25c6k3). */
@@ -838,6 +879,16 @@ final class StrongholdLeg {
             heading = null;
             return "the spot dug round at " + given.toShortString() + ": no headway on the dig to the stronghold; digs at "
                     + digColumn().toShortString();
+        }
+        if (SEARCH_FOR_ROOM.equals(stage)) {
+            // The heading it was cutting along (slice f): turned, so the cut goes another way.
+            Direction was = heading == null ? Direction.NORTH : heading;
+            heading = was.rotateYClockwise();
+            return "the cut " + was.asString() + " through the stronghold: no headway on the search for the portal room; cuts " + heading.asString();
+        }
+        if (stage.startsWith(WAITING_FOR_A_STEP)) {
+            // Nothing of its own to set aside: what the plan's steps said, for the line.
+            return "nothing: no headway while " + stage + "; its steps: " + refusedSteps();
         }
         if (!WALK_TO_FORTRESS.equals(stage) || fortress == null) return null;
         BlockPos given = fortress;
@@ -1023,6 +1074,12 @@ final class StrongholdLeg {
         return clear;
     }
 
+    /** When the enderman fight held off in a hurt spell was last said (F-25c6k3i). */
+    private long hurtEndermanToldAt = Long.MIN_VALUE / 2;
+
+    /** Its step out of the portal it came through has been told, once a stay in it (F-25c6k3i). */
+    private boolean steppedOutLogged;
+
     private Optional<PortalRunCampaign.Task> enterPortal(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
@@ -1041,10 +1098,28 @@ final class StrongholdLeg {
             if (descentPortal != null) endPortalDescent(player, feet, "in the portal");
             dugToPortalWalkFrom = -1;
             makingWayInto = false;
+            // Just come through it, the portal will not take it back while its cooldown lasts: standing in it starts the cooldown
+            // again every tick, so it never crosses (F-25c6k3i). Hurt and unfed in the Nether, "Back through the portal for food"
+            // waited in its arrival portal for the whole watch. A player steps out and back in: out to the nearest cell beside it.
+            if (player.hasPortalCooldown()) {
+                var navigator = new NativeNavigator(world);
+                for (int n = 1; n <= 2; n++) for (Direction side : Direction.Type.HORIZONTAL) {
+                    BlockPos out = feet.offset(side, n);
+                    if (world.getBlockState(out).isOf(Blocks.NETHER_PORTAL) || !navigator.standable(out)) continue;
+                    if (!steppedOutLogged) {
+                        steppedOutLogged = true;
+                        KindredMod.LOGGER.info("F-25c6k3i: {} steps out of the portal it came through to cross back: its cooldown holds it in place",
+                                player.getName().getString());
+                    }
+                    headway = new Headway("in the portal", feet.toImmutable(), 0, "in the portal, stepping out to cross back");
+                    return Optional.of(PortalRunCampaign.go(out.toImmutable(), 0.4, false, "Step out of the portal to cross back"));
+                }
+            }
             headway = new Headway("in the portal", feet.toImmutable(), 0, "in the portal, its crossing not yet come");
             return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "4"), PortalRunCampaign.IN_PORTAL));
         }
         stepThroughLogged = false;
+        steppedOutLogged = false;
         BlockPos portal = overworld(player) ? overworldPortal : nether(player) ? netherPortal : null;
         if (portal == null || !world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) {
             portal = campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, feet, b -> world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)).orElse(portal);
@@ -1148,7 +1223,7 @@ final class StrongholdLeg {
             // the cell over its head cleared (F-25c6r1). Before, the walk in was refused there and nothing else was asked.
             Optional<PortalRunCampaign.Task> stepUp = stepUpInto(body, portal);
             if (stepUp.isPresent()) return stepUp;
-            return Optional.of(PortalRunCampaign.go(portal, 0.4, false, PortalRunCampaign.INTO_PORTAL));
+            return Optional.of(PortalRunCampaign.goInto(portal, 0.4, PortalRunCampaign.INTO_PORTAL));
         }
         boolean stalled = portalWalkFrom >= 0 && off > portalWalkFrom - 2;
         portalWalkFrom = -1;
@@ -2249,6 +2324,37 @@ final class StrongholdLeg {
         Optional<PortalRunCampaign.Task> cut = campaign.tunnelAlong(body, heading, "Cut through the stronghold");
         if (cut.isEmpty()) heading = heading.rotateYClockwise();
         return cut;
+    }
+
+    /**
+     * The search for the portal room under the leg's clock (F-25c6k3, slice f): {@link #findRoom} as it is, a brick cell
+     * it gives out a walk to kept in {@link #roomCells}, and its headway that set growing, whatever it gave out.
+     */
+    private Optional<PortalRunCampaign.Task> portalRoom(NativePlayerBody body) {
+        int before = visited.size();
+        Optional<PortalRunCampaign.Task> task = findRoom(body);
+        if (task.isPresent() && visited.size() > before && roomCells.size() < ROOM_CELLS) {
+            var args = task.get().args();
+            try {
+                BlockPos to = new BlockPos(Integer.parseInt(args.get("x")), Integer.parseInt(args.get("y")), Integer.parseInt(args.get("z")));
+                if (roomCells.add(cell(to.down()))) memoryRevision++;
+            } catch (RuntimeException unreadable) {
+                KindredMod.LOGGER.debug("Unreadable room walk {}", args);
+            }
+        }
+        if (estimate != null) headway = new Headway(SEARCH_FOR_ROOM, BlockPos.ofFloored(estimate[0], 0, estimate[1]), -roomCells.size(), null);
+        return task;
+    }
+
+    /** The room cells walked to, for the fixtures (F-25c6k3, slice f). */
+    int roomCellsForTest() { return roomCells.size(); }
+
+    /** A fixture's lost way home (F-25c6k3, slice f), STAGED: the portals it knew forgotten, as after a portal broken unseen. */
+    void forgetPortalsForTest() {
+        if (overworldPortal == null && netherPortal == null) return;
+        overworldPortal = null;
+        netherPortal = null;
+        memoryRevision++;
     }
 
     /** By the End portal: a few blocks from its frame, where a player stands to look at it. */

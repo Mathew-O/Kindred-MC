@@ -300,7 +300,7 @@ final class FollowUps {
                 }
                 case "FLINT" -> {
                     boolean gravel = campaign.knowledge().nearest(world, WorldKnowledge.Kind.GRAVEL, feet,
-                            b -> b.getSquaredDistance(feet) <= 12 * 12 && world.getBlockState(b).isOf(Blocks.GRAVEL)).isPresent();
+                            b -> b.getSquaredDistance(feet) <= 12 * 12 && gravelAtHand(player, world, b)).isPresent();
                     if (ashore && (gravel || player.getInventory().count(Items.GRAVEL) > 0)) at.add(Need.FLINT);
                 }
                 case "STICKS" -> {
@@ -337,6 +337,24 @@ final class FollowUps {
      * still refused with a piglin about it then ({@code RoamingEdits.breakDenial}): held from the fortress within the
      * piglins' notice, it never went for the ore clear of them, and never wore gold.
      */
+    /**
+     * Gravel it remembers at {@code cell}, as the flint step's "at hand" takes it (F-22c135j2): in its sight (a sight line from
+     * its eyes reaches the cell), what it sees there; out of its sight, the memory stands, and the walk to it finds out, j1's
+     * arrival letting it go if it is gone. Before, the block was read from the world wherever the player was: in the corpus
+     * gates on 406749ef, 5 reads in 6 runs found a remembered gravel cell changed out of its sight.
+     */
+    private boolean gravelAtHand(ServerPlayerEntity player, net.minecraft.server.world.ServerWorld world, net.minecraft.util.math.BlockPos cell) {
+        boolean inSight = WorldKnowledge.looks(player, 1).firstSeen(java.util.List.of(cell), p -> true).isPresent();
+        if (!inSight && player.getServer().getTicks() - gravelRememberedSaid >= 20) {
+            gravelRememberedSaid = player.getServer().getTicks();
+            KindredMod.LOGGER.info("F-22c135j2: {} gravel at {} out of its sight: remembered, not read", player.getName().getString(), cell.toShortString());
+        }
+        return MemoryReads.rememberedOrSeen(inSight, () -> world.getBlockState(cell).isOf(Blocks.GRAVEL));
+    }
+
+    /** When F-22c135j2's line was last said, in server ticks: at most once a second. */
+    private long gravelRememberedSaid = Long.MIN_VALUE / 2;
+
     private boolean goldFirst(ServerPlayerEntity player) {
         if (!RoamingEdits.piglinsAbout(player)) return true;
         var piglin = StrongholdLeg.piglinSeenNoGold(player);
