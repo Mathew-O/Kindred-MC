@@ -430,10 +430,53 @@ final class StrongholdLeg {
         boolean strongholdSeen = overworld(player) && estimate != null && campaign.knowledge().nearest(world, WorldKnowledge.Kind.STONE_BRICK, feet,
                 b -> Math.hypot(b.getX() - estimate[0], b.getZ() - estimate[1]) < 160 && b.getY() < world.getSeaLevel()).isPresent();
         return new StrongholdRunSnapshot(dim, inNether ? netherPortal != null : overworldPortal != null,
-                p.edibleFood(), p.foodLevel(), p.swordTier(), p.pickaxeTier(), p.pickaxes(), armor, p.shields(), blocks, p.ironIngots(),
+                p.edibleFood(), p.foodLevel(), p.swordTier(), p.pickaxeTier(), picksForTheDescent(player, p.pickaxes()), armor, p.shields(), blocks, p.ironIngots(),
                 rods, powder, pearls, eyes, inNether && fortress != null, inNether && inSight(player, BlazeEntity.class, 32) != null,
                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
                 endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player));
+    }
+
+    /** What it last said of the picks its descent would wear out (F-25c6k2): said again only when that changes. */
+    private String descentPicksSaid = "";
+
+    /**
+     * The picks the trip counts (F-25c6k2): those carried, less any the dig down to its portal ahead would wear out, before
+     * that descent begins. Its portal lit far below it and close across, as the dig down begins for ({@link
+     * #PORTAL_FAR_BELOW}, {@link #PORTAL_BELOW_ACROSS}), and none begun: the staircase's breaks ({@link
+     * dev.kindred.core.survival.DescentPicks}) against each pick's uses left. Short of the crossing's two, the Prepare stage
+     * makes a spare on the surface, rather than one pick wearing out partway and the goal climbing back up for it. Once the
+     * descent is under way, the picks carried.
+     */
+    private int picksForTheDescent(ServerPlayerEntity player, int pickaxes) {
+        if (!overworld(player) || descentPortal != null || descentGivenUp || overworldPortal == null) return pickaxes;
+        var world = player.getServerWorld();
+        if (!world.getBlockState(overworldPortal).isOf(Blocks.NETHER_PORTAL)) return pickaxes;
+        BlockPos foot = overworldPortal;
+        while (world.getBlockState(foot.down()).isOf(Blocks.NETHER_PORTAL)) foot = foot.down();
+        BlockPos feet = player.getBlockPos();
+        int below = feet.getY() - foot.getY();
+        double across = Math.hypot(feet.getX() - foot.getX(), feet.getZ() - foot.getZ());
+        if (below < PORTAL_FAR_BELOW || across > PORTAL_BELOW_ACROSS) return pickaxes;
+        var uses = new java.util.ArrayList<Integer>();
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            ItemStack stack = inventory.getStack(slot);
+            if (stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES) && PortalRunCampaign.tier(stack.getItem()) >= 2) {
+                for (int i = 0; i < stack.getCount(); i++) uses.add(stack.getMaxDamage() - stack.getDamage());
+            }
+        }
+        int breaks = dev.kindred.core.survival.DescentPicks.breaks(below);
+        int worn = dev.kindred.core.survival.DescentPicks.wornOut(uses, breaks);
+        int counted = Math.max(0, pickaxes - worn);
+        String said = worn == 0 ? "" : pickaxes + "/" + worn;
+        if (!said.equals(descentPicksSaid)) {
+            descentPicksSaid = said;
+            if (worn > 0) {
+                KindredMod.LOGGER.info("F-25c6k2: {} counts {} of its {} picks for the dig down to its portal {} below: some {} breaks ahead would wear out {} (uses left {})",
+                        player.getName().getString(), counted, pickaxes, below, breaks, worn, uses);
+            }
+        }
+        return counted;
     }
 
     /** In a boat now: it has one, on the water. */
@@ -515,6 +558,11 @@ final class StrongholdLeg {
         // it, and another step given out ahead of it (a hunt, a fight, a follow-up) ends it once given. The campaign put the
         // heading back before this pass, so no such step digs along the descent's.
         if (steps.stream().noneMatch(step -> step.action() == StrongholdRunPlanner.Action.ENTER_PORTAL)) {
+            // A pick worn out partway down, short of the crossing's two (F-25c6k2): said for what it is, as it ends.
+            if (descentPortal != null && stage == StrongholdRunPlanner.Stage.PREPARE && s.pickaxes() < 2) {
+                KindredMod.LOGGER.info("F-25c6k2: {}'s dig down to the portal stops at Y {} (from Y {}): a pick worn out partway, {} left, short of the crossing's two",
+                        player.getName().getString(), player.getBlockY(), descentStart.getY(), s.pickaxes());
+            }
             leaveDescent(player.getBlockPos(), "stage " + label(stage));
         }
         // A piglin it sees and no gold worn (F-25c6p): not on toward the fortress or its blazes. Its gold, where it can be had,
