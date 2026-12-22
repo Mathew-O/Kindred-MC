@@ -1145,6 +1145,12 @@ A normal stop or a disconnect does not do this.
 - **To get it back:** stop the server and restore the last whole-world backup from before the crash. Everyone goes back to
   that time. If the others have since done more than that is worth, leave it blocked. Do not edit or delete its save, and do
   not make a new player under its name: neither brings back what it carries. (Not walked on a real crash.)
+- **How often to back up:** this can only happen if the server crashes in the very tick a player crosses a portal, and the
+  way back is the last backup. So the time between backups is the most play it can cost, if you restore before playing on.
+  The Factions pack backs up every 3 hours and keeps the last 16, so at most 3 hours; once those 16 are used up, a backup
+  from before the crash is gone. For less at risk, set a shorter `backupInterval` (in seconds) in
+  `config/textile_backup.json5`, and raise `backupsToKeep` with it. Before a Nether or End trip that matters, `/backup
+  start` makes one at once (read the warning on it under "Backups" first).
 
 ### Checking the World Record after a crash
 
