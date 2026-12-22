@@ -100,4 +100,15 @@ GitHub runners, throwaway run 51081312121 (branch `claude/movement-1222-unarmedh
 
 Bars: main at least 7 of 10 failing, met (10); the branch at least 19 of 20, met (20); the guard on main at least 9 of 10, met (10), and on the branch at least 19 of 20, met (20). `UnarmedHoldTest` passes.
 
+**Entry markers (log only, after the counted runs):**
+- Each unarmed-held branch says it was entered (`defend`, `hole-up`), at most once a second each, whether or not it gives a step.
+- Each step given names its way: cover from the shooter, back-off, cover from any hunter, pinched hold, hole-up.
+- Before, the two covers read alike, a way skipped as already given said nothing, and "every way spent" was said once in a hold that can be extended past ten seconds. A gate could not read from that whether the change acted before a death.
+
+**Reported cases (not staged, not counted):** two moments from F-25c4dh12's gate (`c470f1f7`, STRONGHOLD's read, passed on by the lead):
+- 190720: "back-off withheld (unarmed)" at 4.0 health among a skeleton, a spider and two zombies; slain 1 s later.
+- Rc170d84_1, run 3: held or withheld near a zombie, then shot by a skeleton.
+
+Both are unarmed and held. The fixture does not cover "held, unarmed, a skeleton in the line of fire, a zombie 3 to 5 off": its skeleton is out of sight and its other mob is a spider 5.5 off. It is not widened for them.
+
 Gate and live check: pending (one corpus gate on the PR head; the live check in e40c13).

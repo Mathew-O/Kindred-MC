@@ -3398,7 +3398,10 @@ final class PortalRunCampaign {
         // Unarmed with nothing on it yet, its passage is still a way out, each step once a hold (F-25c4ee (a)).
         boolean unarmedHeld = gainless && !fighting && UnarmedHold.applies(true, armed(player), onFootInReach(player) != null);
         Optional<Task> hole = fighting || gainless && !unarmedHeld ? Optional.empty() : holeUp(body, snapshot);
-        if (unarmedHeld) hole = hole.filter(step -> unarmedWay(player, step));
+        if (unarmedHeld) {
+            unarmedEntered(player, "hole-up");
+            hole = hole.filter(step -> unarmedWay(player, step, "hole-up"));
+        }
         if (hole.isPresent()) {
             retreatHeldUntil = Math.max(retreatHeldUntil, lastTick + RETREAT_HOLD);
             progress = stageLabel(stage) + ": outmatched - " + hole.get().label();
@@ -9993,10 +9996,11 @@ final class PortalRunCampaign {
         // each at most once a hold; with every way spent it fights, as the hold means. Armed, or with one in reach, as before.
         boolean unarmedHeld = gainless && UnarmedHold.applies(true, armed(player), close != null);
         if (unarmedHeld) {
-            Optional<Task> away = shooter == null ? Optional.empty() : cover(body, shooter).filter(step -> unarmedWay(player, step));
-            if (away.isEmpty()) away = backOff(player).filter(step -> unarmedWay(player, step));
-            if (away.isEmpty()) away = coverFromAnyHunter(body).filter(step -> unarmedWay(player, step));
-            if (away.isEmpty()) away = holdPinched(player).filter(step -> unarmedWay(player, step));
+            unarmedEntered(player, "defend");
+            Optional<Task> away = shooter == null ? Optional.empty() : cover(body, shooter).filter(step -> unarmedWay(player, step, "cover from the shooter"));
+            if (away.isEmpty()) away = backOff(player).filter(step -> unarmedWay(player, step, "back-off"));
+            if (away.isEmpty()) away = coverFromAnyHunter(body).filter(step -> unarmedWay(player, step, "cover from any hunter"));
+            if (away.isEmpty()) away = holdPinched(player).filter(step -> unarmedWay(player, step, "pinched hold"));
             if (away.isPresent()) return away;
             if (unarmedHold.first(lastTick, backOffGainlessUntil, SPENT)) {
                 KindredMod.LOGGER.info("F-25c4ee: {} unarmed and held at {} health: every way spent, it fights",
@@ -10115,11 +10119,26 @@ final class PortalRunCampaign {
     private static final String SPENT = "\0spent";
 
     /** Whether {@code step} is new to this hold; if so it is given, and told. */
-    private boolean unarmedWay(ServerPlayerEntity player, Task step) {
+    private boolean unarmedWay(ServerPlayerEntity player, Task step, String way) {
         if (!unarmedHold.first(lastTick, backOffGainlessUntil, step.label())) return false;
-        KindredMod.LOGGER.info("F-25c4ee: {} unarmed and held at {} health, nothing in reach: {} first",
-                player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), step.label());
+        KindredMod.LOGGER.info("F-25c4ee: {} unarmed and held at {} health, nothing in reach: {} first ({})",
+                player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), step.label(), way);
         return true;
+    }
+
+    /** When each unarmed-held branch last said it was entered, by its name. */
+    private final Map<String, Long> unarmedEnteredTold = new HashMap<>();
+
+    /**
+     * Log only: an unarmed-held branch entered, whether or not it gives a step, at most once a second each while it lasts, so
+     * a gate can read from the seconds before a death that none of (a)'s lines acted (a way given is said by unarmedWay).
+     */
+    private void unarmedEntered(ServerPlayerEntity player, String branch) {
+        Long told = unarmedEnteredTold.get(branch);
+        if (told != null && lastTick - told < 20) return;
+        unarmedEnteredTold.put(branch, lastTick);
+        KindredMod.LOGGER.info("F-25c4ee: {} enters the unarmed hold's {} at {} health, held {} ticks more",
+                player.getName().getString(), branch, String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), backOffGainlessUntil - lastTick);
     }
 
     private boolean heldToFight(ServerPlayerEntity player, boolean breakOff) {
