@@ -94,7 +94,9 @@ def host(folder, jar=None):
     info["host"] = {"kind": "GitHub runner" if os.environ.get("GITHUB_ACTIONS") else "local", "cores": os.cpu_count(),
                     "memoryGB": round(int(memory.split()[0]) / 1048576, 1) if memory else None, "cpu": field("/proc/cpuinfo", "model name"),
                     "run": os.environ.get("GITHUB_RUN_ID"), "attempt": os.environ.get("GITHUB_RUN_ATTEMPT")}
-    info["ticksASecond"] = round(info["ticksRun"] / info["seconds"], 1) if info.get("ticksRun") and info.get("seconds") else None
+    # Its pace while it played: the minutes a hung stop stood before it was killed are not play (the stage trial's 101-r2).
+    played = (info.get("seconds") or 0) - ((info.get("stopHung") or {}).get("killedAfter") or 0 if isinstance(info.get("stopHung"), dict) else 0)
+    info["ticksASecond"] = round(info["ticksRun"] / played, 1) if info.get("ticksRun") and played > 0 else None
     if jar:
         info["jarSha256"] = hashlib.sha256(Path(jar).read_bytes()).hexdigest()
     path.write_text(json.dumps(info) + "\n", encoding="utf-8")

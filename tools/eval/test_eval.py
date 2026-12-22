@@ -921,6 +921,11 @@ class ProbeTest(unittest.TestCase):
             info = json.loads((build / '101' / 'run.json').read_text())
             self.assertEqual((info['ticksASecond'], info['ticksRun'], len(info['jarSha256'])), (150.8, 288000, 64))
             self.assertGreater(info['host']['cores'], 0)
+            (build / '101' / 'run.json').write_text(json.dumps({'exit': -9, 'result': True, 'ticksRun': 24000, 'seconds': 837,
+                                                               'stopHung': {'killedAfter': 601, 'dumps': 'stall/'}}))
+            self.assertEqual(self.probe.host(build / '101', jar)['ticksASecond'], 101.7)
+            (build / '101' / 'run.json').write_text(json.dumps({'exit': 0, 'result': True, 'ticksRun': 288000, 'seconds': 1910}))
+            self.probe.host(build / '101', jar)
             (build / 'summary.md').write_text('# Evaluation summary: b\n\nRuns: 2 seeds')
             self.probe.note(build)
             text = (build / 'summary.md').read_text()
