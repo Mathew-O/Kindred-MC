@@ -514,6 +514,19 @@ def _gametest_names(root: Path) -> set:
     return set(_gametest_batches(root))
 
 
+CROSSING_REACH = 32   # NativeFortressWalkGameTests.PORTAL_SEARCH (24), and the most its stand lies off the image (8)
+
+
+def _crossing_classes(root: Path) -> set[str]:
+    """The GameTest classes, lower case, that stage a Nether crossing by NativeFortressWalkGameTests.portal."""
+    found = set()
+    for path in (root / GAMETEST_SOURCES).rglob('*GameTests.java'):
+        text = path.read_text(encoding='utf-8')
+        if 'NativeFortressWalkGameTests.portal(' in text or 'FixtureGround.otherPortalsCleared(' in text:
+            found.add(path.stem.lower())
+    return found
+
+
 def reach_check(root: Path) -> dict:
     """The reach table is well formed and names only tests that exist: a renamed or removed test leaves no stale room."""
     path = root / FIXTURE_REACH
@@ -542,6 +555,13 @@ def reach_check(root: Path) -> dict:
     for test in data.get('unanchored', []):
         if test not in nether:
             problems.append(f'{test} is listed as unanchored but has no Nether span')
+    # A staged crossing (NativeFortressWalkGameTests.portal) keeps every other portal it takes away, up to 24 from a stand
+    # up to 8 from the image: a span under 32 is refused only in the runs where such a portal was left (F-22c151c).
+    callers = _crossing_classes(root)
+    for test, value in sorted(nether.items()):
+        if test.split('.')[0] in callers and test not in data.get('unanchored', []) and test in names and min(value) < CROSSING_REACH:
+            problems.append(f'{test} stages a crossing by NativeFortressWalkGameTests.portal, which keeps portals up to {CROSSING_REACH} '
+                            f'from the image, but its Nether span is {value}: at least {CROSSING_REACH} each way (F-22c151c)')
     if not isinstance(data.get('elsewhere_enforced', False), bool):
         problems.append('elsewhere_enforced must be true or false')
     # A detached test keeps ground at a fixed place (the faction world's spawn), where every detached test keeps it: the
