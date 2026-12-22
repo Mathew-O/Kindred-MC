@@ -324,6 +324,15 @@ final class EndFightLeg {
         snapshot(body.entity(), campaign.snapshot(body));
         return crystals(body.entity().getServerWorld()).stream().map(EndCrystalEntity::getUuid).toList();
     }
+    /** For fixtures (F-22c135k1's cage): the crystals its decisions count caged, by uuid, and the fight's plan, after a snapshot. */
+    List<UUID> cagedForTest(NativePlayerBody body) {
+        var player = body.entity();
+        return crystals(player.getServerWorld()).stream().filter(c -> caged(player, c)).map(EndCrystalEntity::getUuid).toList();
+    }
+    List<String> planForTest(NativePlayerBody body) {
+        var s = snapshot(body.entity(), campaign.snapshot(body));
+        return EndFightPlanner.plan(s).stream().map(step -> step.action().name()).toList();
+    }
 
     /** On the main island's end stone (or blocks it put down on it), within the fight's reach of the middle. */
     private static boolean onIsland(ServerPlayerEntity player) {
