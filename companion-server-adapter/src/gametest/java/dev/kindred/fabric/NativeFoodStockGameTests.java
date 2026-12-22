@@ -233,7 +233,7 @@ public final class NativeFoodStockGameTests implements FabricGameTest {
         return n;
     }
 
-    private static void set(ServerPlayerEntity player, BlockPos at) {
+    static void set(ServerPlayerEntity player, BlockPos at) {
         player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -90, 0);
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0;
@@ -244,7 +244,7 @@ public final class NativeFoodStockGameTests implements FabricGameTest {
     }
 
     /** Grass on solid stone from {@code a} to {@code b}, open to the sky, walled four high; stone for eight under it. */
-    private static void ground(TestContext context, ServerWorld world, BlockPos a, BlockPos b) {
+    static void ground(TestContext context, ServerWorld world, BlockPos a, BlockPos b) {
         world.setTimeOfDay(1000);
         FixtureGround.keep(context, a.add(-1, -9, -1), b.add(1, 5, 1));
         FixtureGround.simulated(context, a, b);
@@ -256,7 +256,7 @@ public final class NativeFoodStockGameTests implements FabricGameTest {
         }
     }
 
-    private static CowEntity cow(TestContext context, ServerWorld world, BlockPos at) {
+    static CowEntity cow(TestContext context, ServerWorld world, BlockPos at) {
         CowEntity cow = EntityType.COW.create(world);
         cow.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         cow.setAiDisabled(true);
