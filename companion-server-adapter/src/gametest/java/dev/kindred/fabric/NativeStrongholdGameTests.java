@@ -43,6 +43,16 @@ public final class NativeStrongholdGameTests implements FabricGameTest {
             world.setBlockState(context.getAbsolutePos(new BlockPos(x, 1, z)), Blocks.STONE.getDefaultState());
             for (int y = 2; y <= 7; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
         }
+        // GAP CHECK (F-25c6j7, a measure, never merged): the harness's air layer under the plot (F-27a10) filled with stone.
+        int filled = 0, was = 0;
+        for (int x = 0; x <= 7; x++) for (int z = 0; z <= 7; z++) {
+            BlockPos under = context.getAbsolutePos(new BlockPos(x, 0, z));
+            if (world.getBlockState(under).isOf(Blocks.STRUCTURE_BLOCK)) continue;
+            if (world.getBlockState(under).isAir()) was++;
+            world.setBlockState(under, Blocks.STONE.getDefaultState());
+            if (world.getBlockState(under).isOf(Blocks.STONE)) filled++;
+        }
+        KindredMod.LOGGER.info("GAP CHECK: {} of 64 cells under the plot at y {} are stone; {} were air", filled, context.getAbsolutePos(new BlockPos(0, 0, 0)).getY(), was);
         for (int x = 2; x <= 5; x++) {
             world.setBlockState(context.getAbsolutePos(new BlockPos(x, 2, 3)), Blocks.OBSIDIAN.getDefaultState());
             world.setBlockState(context.getAbsolutePos(new BlockPos(x, 6, 3)), Blocks.OBSIDIAN.getDefaultState());
