@@ -1130,13 +1130,19 @@ final class StrongholdLeg {
                     // Its trench's open side filled first (F-25c6j5c), never the portal's surround, its cells or its walk in: the
                     // staircase then has a step, or the trench is shut and the pillar takes it up.
                     BlockPos fill = trenchFill(player, feet, portal);
+                    String fillWhy;
                     if (fill != null) {
                         Optional<PortalRunCampaign.Task> placed = campaign.fillForClimb(body, fill, CLIMB_TO_PORTAL + ": fill " + fill.toShortString(), first, never);
                         if (placed.isPresent()) {
                             climbHandedOver(player, feet, portal, why + "; fills " + fill.toShortString() + " to climb out, try " + climbOut.tries());
                             return placed;
                         }
+                        // Said for what it is (a diagnostic): the fill's own refusal, its block or its guard.
+                        fillWhy = "no fill at " + fill.toShortString() + " (" + tripBlocks(player) + " trip blocks of " + needed + " needed; no other block, or its edit guard or reach)";
+                    } else {
+                        fillWhy = "no open side to fill outside the portal's surround, cells and walk in";
                     }
+                    why = why + "; " + fillWhy;
                     Optional<PortalRunCampaign.Task> out = campaign.climbOutOfPit(body, CLIMB_TO_PORTAL, first, never);
                     climbHandedOver(player, feet, portal, why + (out.isPresent() ? "; its way out, try " + climbOut.tries() + ": " + out.get().label()
                             : "; no way out either"));
