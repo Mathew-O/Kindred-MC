@@ -43,7 +43,7 @@ jobs:
           SEEDS: ${{ '101' }}
           SCENARIO: ${{ 'goal=dragon; ticks=24000; cap=24' }}
           TICKS: ${{ '' }}
-          STOP_ON: ${{ '\]: \w+ goal at .*: Iron: ' }}
+          STOP_ON: ${{ '\]. \w+ goal at .* Iron. ' }}
           STOP_WAIT: ${{ '5' }}
           STAGE_RUN: ${{ '' }}
           REPEAT: ${{ '' }}
@@ -158,7 +158,7 @@ jobs:
       - name: Run the seed
         env:
           SCENARIO: ${{ needs.plan.outputs.scenario }}
-          STOP_ON: ${{ '\]: \w+ goal at .*: Iron: ' }}
+          STOP_ON: ${{ '\]. \w+ goal at .* Iron. ' }}
           STOP_WAIT: ${{ '5' }}
           STAGE_RUN: ${{ '' }}
           REPEAT: ${{ '' }}
@@ -177,7 +177,7 @@ jobs:
         if: ${{ always() }}
         env:
           TICKS: ${{ needs.plan.outputs.ticks }}
-          STOPPED: ${{ '\]: \w+ goal at .*: Iron: ' != '' && '--stop-on' || '' }}
+          STOPPED: ${{ '\]. \w+ goal at .* Iron. ' != '' && '--stop-on' || '' }}
         run: |
           bad=0
           for run in $RUNS; do
