@@ -108,6 +108,10 @@ public final class NativeMagmaCubeGameTests implements FabricGameTest {
         StringBuilder fightsAt = new StringBuilder();
         String[] last = {""};
         StringBuilder steps = new StringBuilder();
+        // Report only (F-25c6w (A2)'s cause read): at its first tick in lava, or its death, how it got there.
+        StringBuilder how = new StringBuilder();
+        Vec3d[] prevVel = {Vec3d.ZERO};
+        int[] blocking = new int[40];
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> {
@@ -172,6 +176,21 @@ public final class NativeMagmaCubeGameTests implements FabricGameTest {
                     if (progress.contains("Back off") && lastPos[0] != null && player.isOnGround())
                         topBack[0] = Math.max(topBack[0], Math.hypot(player.getX() - lastPos[0].x, player.getZ() - lastPos[0].z) * 20);
                     lastPos[0] = player.getPos();
+                    blocking[now % blocking.length] = player.isBlocking() ? 1 : 0;
+                    boolean entering = player.isInLava() && firstLava[0] < 0 || !player.isAlive() && !died[0];
+                    if (entering && how.length() == 0) {
+                        var cube = cubes.stream().filter(c -> c.isAlive()).min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+                        int up = 0;
+                        for (int b : blocking) up += b;
+                        how.append(String.format(Locale.ROOT, "%s at %d: %d ticks since its last blow (attacker %s), velocity the tick before (%.2f, %.2f, %.2f), on the ground %s, "
+                                        + "the cube %s, shield up %d of the last %d ticks, its step \"%s\"",
+                                player.isInLava() ? "into lava" : "died", now, player.age - player.getLastAttackedTime(),
+                                player.getAttacker() == null ? "none" : player.getAttacker().getType().getUntranslatedName(),
+                                prevVel[0].x, prevVel[0].y, prevVel[0].z, player.isOnGround(),
+                                cube == null ? "gone" : String.format(Locale.ROOT, "%.1f off at (%.1f, %.1f) from it", player.distanceTo(cube), cube.getX() - player.getX(), cube.getZ() - player.getZ()),
+                                up, blocking.length, last[0]));
+                    }
+                    prevVel[0] = player.getVelocity();
                     if (player.isInLava()) {
                         inLava[0]++;
                         if (firstLava[0] < 0) firstLava[0] = now;
@@ -183,7 +202,8 @@ public final class NativeMagmaCubeGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     String report = String.format(Locale.ROOT, "died %s, %d ticks in lava (first at %d), fights begun %d (%d on a cube more than %.1f off; nearest at each:%s), "
                                     + "cubes killed %d, least health %.1f, top speed backing off %.2f b/s, a cube's top %.2f b/s; its steps:%s",
-                            died[0], inLava[0], firstLava[0], fights[0], chases[0], CHASE, fightsAt, killed[0], least[0], topBack[0], topCube[0], steps);
+                            died[0], inLava[0], firstLava[0], fights[0], chases[0], CHASE, fightsAt, killed[0], least[0], topBack[0], topCube[0], steps)
+                            + (how.length() == 0 ? "" : "; how: " + how);
                     if (!logged[0]) {
                         logged[0] = true;
                         KindredMod.LOGGER.info("Magma cube ({}): {}", name, report);
