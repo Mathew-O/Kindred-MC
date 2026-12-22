@@ -12777,6 +12777,10 @@ final class PlayerRuntime {
         int rowsAside, asideAtRows;
         /** F-22c156c: rows in to the bank for a boat left short of it, and the rows done as the last was set about (-1: none now). */
         int rowsIn, inAtRows = -1;
+        /** F-22c156d: when a villager to be held, standing in water with no crossing planned, was first waited for (-1 before). */
+        long wadeFrom = -1;
+        /** F-22c156d: whether a boat set on the water beside it was said. */
+        boolean afloatSaid;
         /** Whether it has walked to the boat's spot rather than the villager (said once). */
         boolean walkedToSpot;
         /** The hall's blocks taken out over the line for a villager riding in its boat, and what each was, to put back. */
@@ -13042,6 +13046,19 @@ final class PlayerRuntime {
                     return bringCandidates(entry, body);
                 }
                 var hold = bringTask(entry, "hold:" + b.boatTries);
+                // F-22c156d: standing in water, no solid ground beside it is in a look's way: a boat goes where the look first meets
+                // the water. To be rowed across, it is held there, the boat set on the water beside it; with no crossing planned it
+                // is waited for to come ashore, a while and no try spent, and then held or not as before.
+                boolean wading = world.getFluidState(villager.getBlockPos()).isIn(net.minecraft.registry.tag.FluidTags.WATER);
+                boolean afloat = wading && b.crossing != null && !b.crossed;
+                if (wading && !afloat) {
+                    if (b.wadeFrom < 0) {
+                        b.wadeFrom = now;
+                        KindredMod.LOGGER.info("{} bringing: F-22c156d: the {} stands in water, {}; waiting for it to come ashore (at most {} ticks)", entry.data.displayName(),
+                                b.noun, villager.getBlockPos().toShortString(), BRING_WANDER_WAIT);
+                    }
+                    if (now - b.wadeFrom < BRING_WANDER_WAIT) return List.of(waitTask(hold, "For the " + b.noun + " to come ashore"));
+                }
                 if (boatSlot >= 9) return List.of(new NativeTaskCandidate(hold, "native_swap", Map.of("source", String.valueOf(boatSlot), "target", "8")));
                 // On the middle of a block beside it, on the side away from the player: a boat is not put down where it
                 // would overlap a mob or a player, and one put down within a fifth of a block of a villager takes it up.
@@ -13053,8 +13070,18 @@ final class PlayerRuntime {
                 // librarian was never held in a boat, and it wandered off every line laid to it (CI on PR #25, 78f081b)
                 // (F-22c18). With none in sight, the farthest as before.
                 boolean groundSeen = false;
+                Vec3d aim = null;
                 for (var d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
                     var beside = villager.getBlockPos().offset(d);
+                    if (afloat) {
+                        var spot = afloatSpot(world, player, villager, beside);
+                        if (spot == null) continue;
+                        if (ground == null || player.getEyePos().squaredDistanceTo(spot) < player.getEyePos().squaredDistanceTo(aim)) {
+                            ground = beside.toImmutable();
+                            aim = spot;
+                        }
+                        continue;
+                    }
                     if (!world.getBlockState(beside.down()).isSideSolidFullSquare(world, beside.down(), net.minecraft.util.math.Direction.UP)
                             || !world.getBlockState(beside).getCollisionShape(world, beside).isEmpty() || !world.getBlockState(beside.up()).getCollisionShape(world, beside.up()).isEmpty()) continue;
                     var boatBox = new net.minecraft.util.math.Box(beside.getX() + 0.5 - 0.6875, beside.getY(), beside.getZ() + 0.5 - 0.6875,
@@ -13072,8 +13099,7 @@ final class PlayerRuntime {
                 }
                 // None of those fits (it stands off its block's middle, at its job site say): just clear of it along a side,
                 // a tenth of a block between their boxes, the boat's middle put down on whatever block that falls on.
-                Vec3d aim = null;
-                if (ground == null) {
+                if (ground == null && !afloat) {
                     for (var d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
                         Vec3d c = villager.getPos().add(d.getOffsetX() * 1.1, 0, d.getOffsetZ() * 1.1);
                         var feet = BlockPos.ofFloored(c.x, villager.getY() + 0.1, c.z);
@@ -13114,6 +13140,11 @@ final class PlayerRuntime {
                 if (aim != null) {
                     args.put("hx", String.format(java.util.Locale.ROOT, "%.3f", aim.x));
                     args.put("hz", String.format(java.util.Locale.ROOT, "%.3f", aim.z));
+                }
+                if (afloat && !b.afloatSaid) {
+                    b.afloatSaid = true;
+                    KindredMod.LOGGER.info("{} bringing: F-22c156d: the {} stands in water, {}; a boat set on the water beside it, at {}", entry.data.displayName(), b.noun,
+                            villager.getBlockPos().toShortString(), ground.toShortString());
                 }
                 b.boatStep = new NativeTaskCandidate(hold, "native_boat", Map.copyOf(args));
                 return List.of(b.boatStep);
@@ -14994,6 +15025,32 @@ final class PlayerRuntime {
             return at.toImmutable();
         }
         return null;
+    }
+
+    /**
+     * F-22c156d: where to look for a boat to go on the water at {@code at}, by {@code villager} wading there, near enough to
+     * take it up; or null: no open water there, a boat in the way of something, or the water out of the player's sight. The
+     * point is on the plane of the block's top, on the look to the water's surface, where the boat goes.
+     */
+    private static Vec3d afloatSpot(net.minecraft.server.world.ServerWorld world, ServerPlayerEntity player, net.minecraft.entity.Entity villager, BlockPos at) {
+        var fluid = world.getFluidState(at);
+        if (!fluid.isIn(net.minecraft.registry.tag.FluidTags.WATER) || !world.getBlockState(at).getCollisionShape(world, at).isEmpty()
+                || !world.getBlockState(at.up()).isAir()) return null;
+        double surface = at.getY() + fluid.getHeight(world, at);
+        // Its middle as near the block's as takes the villager up: a tenth of a block between their boxes at most.
+        var box = villager.getBoundingBox();
+        double x = Math.max(box.minX - 0.7875, Math.min(box.maxX + 0.7875, at.getX() + 0.5)), z = Math.max(box.minZ - 0.7875, Math.min(box.maxZ + 0.7875, at.getZ() + 0.5));
+        var boat = new net.minecraft.util.math.Box(x - 0.6875, surface, z - 0.6875, x + 0.6875, surface + 0.5625, z + 0.6875);
+        if (boat.intersects(box) || boat.intersects(player.getBoundingBox()) || !world.isSpaceEmpty(boat)) return null;
+        var eye = player.getEyePos();
+        double top = at.getY() + 1.0;
+        if (eye.y <= top + 0.1) return null;
+        var hit = world.raycast(new net.minecraft.world.RaycastContext(eye, new Vec3d(x, surface - 0.01, z),
+                net.minecraft.world.RaycastContext.ShapeType.OUTLINE, net.minecraft.world.RaycastContext.FluidHandling.ANY, player));
+        if (hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS || !hit.getBlockPos().equals(at)) return null;
+        double part = (eye.y - top) / (eye.y - surface);
+        var look = new Vec3d(eye.x + (x - eye.x) * part, top, eye.z + (z - eye.z) * part);
+        return look.x >= at.getX() && look.x <= at.getX() + 1 && look.z >= at.getZ() && look.z <= at.getZ() + 1 ? look : null;
     }
 
     /** Whether the player's look at the top of {@code block}, at ({@code x}, {@code z}), meets that block first (F-22c18). */
