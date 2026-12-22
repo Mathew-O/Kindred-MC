@@ -109,7 +109,8 @@ NativeKitBeforeNight, NativeWakeAtBed, NativeFactionShelter. All their required 
 | `88d23923` | 19 of 20 | No: no end condition yet |
 | `d9650ef6` | 20 of 20 | No: the end condition never ran (once capped, main's underground hole-up took over) |
 | `cf3011e7` | 18 of 20 | No: below the bar (it fought from the pit's floor with a mob on the rim) |
-| `144ca4e5` | 19 of 20 | **Yes: the count that stands** |
+| `144ca4e5` | 19 of 20 | No longer: it met the bar, but live the pit was capped in 1 of 7 tries (its gate, below), so the lead ruled a fifth iteration |
+| `289b228a` | 20 of 20 | **Yes: the count that stands** (the fifth iteration) |
 
 The branch changes after main ×10 only add conditions and fixes to the branch's own code. Main and the fixture are as
 they were, so main's 10 failures stand. `6d2209f1` adds ticks to the markers and the fixture's last line, log only, for
@@ -269,3 +270,48 @@ pit given up has no figure.
 
   In both deaths a mob was already near as the pit began, the open edge seen in the fixture's run 1. The gate's rule
   does not flag this; it is recorded here for the lead.
+
+## The fifth iteration (the lead's ruling after the gate): `289b228a`
+
+**What changed:**
+- **A pit is begun only with no hostile seen within R = 12.6,** straight-line, by sight. R is derived from the design:
+  - the dig to the cap takes 95 to 96 ticks (its own cap marker, the staged fixture ×3);
+  - a zombie on the ground gains 0.23 × 0.23 = 0.0529 a tick against friction 0.546, so 0.0529 / 0.454 ≈ 0.1165 blocks a
+    tick, and 96 × 0.1165 ≈ 11.2 blocks;
+  - it strikes from 0.3 + (√2.04 − 0.6) + 0.3 ≈ 1.43 between centres;
+  - 11.2 + 1.43 ≈ 12.6.
+
+  With a hostile seen within R it does as main does (no pit), and says so in one line: "a hostile seen within 12.6 …:
+  no pit, as before".
+- **Ticks on every di1h line:** begin, cap, end, give-up and shelter left, and a new line for a death in the pit (capped or
+  not).
+
+**Main and the fixture are unchanged,** so main's 10 of 10 failures stand.
+
+### `289b228a` ×20 (counted): 20 of 20 pass
+
+Per pit: 20 begun, 20 capped (92 to 99 ticks after beginning), 0 given up, 0 died in the pit. There are no "no pit, as
+before" lines: the mobs start 14 off, outside R. There are 0 spells.
+
+| Run | Result | Cap | Hole-up ticks | Night-shelter ticks after (to the scene's end) | Spells |
+| --- | --- | --- | --- | --- | --- |
+| 1 | pass | capped at 97 | 296 | 3694 | 0 |
+| 2 | pass | capped at 94 | 216 | 3774 | 0 |
+| 3 | pass | capped at 94 | 217 | 3774 | 0 |
+| 4 | pass | capped at 97 | 296 | 3694 | 0 |
+| 5 | pass | capped at 99 | 217 | 3774 | 0 |
+| 6 | pass | capped at 95 | 294 | 3697 | 0 |
+| 7 | pass | capped at 94 | 293 | 3697 | 0 |
+| 8 | pass | capped at 93 | 292 | 3699 | 0 |
+| 9 | pass | capped at 97 | 296 | 3695 | 0 |
+| 10 | pass | capped at 98 | 297 | 3695 | 0 |
+| 11 | pass | capped at 94 | 217 | 3773 | 0 |
+| 12 | pass | capped at 94 | 293 | 3697 | 0 |
+| 13 | pass | capped at 95 | 217 | 3773 | 0 |
+| 14 | pass | capped at 97 | 216 | 3774 | 0 |
+| 15 | pass | capped at 93 | 217 | 3773 | 0 |
+| 16 | pass | capped at 95 | 218 | 3773 | 0 |
+| 17 | pass | capped at 92 | 215 | 3776 | 0 |
+| 18 | pass | capped at 98 | 297 | 3694 | 0 |
+| 19 | pass | capped at 99 | 217 | 3774 | 0 |
+| 20 | pass | capped at 97 | 217 | 3774 | 0 |
