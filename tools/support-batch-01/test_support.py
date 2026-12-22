@@ -307,7 +307,7 @@ class SupportToolsTest(unittest.TestCase):
                        + line.format(t='a.none', k='none'))
         two = self.put('run2.log', line.format(t='a.steady', k='90, -60, 195 to 120, -50, 210')
                        + line.format(t='a.varies', k='80, -60, 200 to 160, -50, 290'))
-        result = support.fixture_reach(self.root, [one, two])
+        result = support.fixture_reach(self.root, [one, two], replace=True)
         table = json.loads((self.root / support.FIXTURE_REACH).read_text())
         self.assertEqual(table['reach']['a.steady'], [10, 0, 5, 0])
         self.assertEqual(table['varies']['a.varies'], {'least': [20, 0, 0, 11], 'most': [30, 0, 0, 11]})
@@ -318,9 +318,19 @@ class SupportToolsTest(unittest.TestCase):
         self.assertEqual((result['reaching'], result['varies']), (2, 1))
         table['reasons'] = {'a.steady': 'why it reaches', 'a.none': 'gone'}
         (self.root / support.FIXTURE_REACH).write_text(json.dumps(table))
-        support.fixture_reach(self.root, [one, two])
+        support.fixture_reach(self.root, [one, two], replace=True)
         self.assertEqual(json.loads((self.root / support.FIXTURE_REACH).read_text())['reasons'], {'a.steady': 'why it reaches'},
                          'a reason kept for a test still in the table, dropped for one that is not')
+        # By default a run is merged in: nothing recorded is lowered or dropped, a new test is added, an exceeded one raised.
+        (self.root / support.FIXTURE_REACH).write_text(json.dumps({'reach': {'a.other': [9, 9, 9, 9], 'a.steady': [12, 0, 1, 0]},
+                                                                    'reasons': {'a.other': 'kept'}}))
+        merged = support.fixture_reach(self.root, [one])
+        after = json.loads((self.root / support.FIXTURE_REACH).read_text())
+        self.assertEqual(after['reach']['a.other'], [9, 9, 9, 9], 'an entry the run does not show is kept')
+        self.assertEqual(after['reach']['a.steady'], [12, 0, 5, 0], 'raised where the run shows more, never lowered')
+        self.assertIn('a.varies', after['reach'])
+        self.assertEqual(after['reasons'], {'a.other': 'kept'})
+        self.assertEqual((merged['added'], merged['raised']), (['a.varies'], ['a.steady']))
         with self.assertRaises(ValueError):
             support.fixture_reach(self.root, [self.put('empty.log', 'nothing here\n')])
 

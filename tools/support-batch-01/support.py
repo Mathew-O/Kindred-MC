@@ -355,8 +355,12 @@ def placements(path: Path) -> tuple[dict, set]:
     return reach, detached
 
 
-def fixture_reach(root: Path, runs: list[Path], write: bool = True) -> dict:
-    """The reach table from one or more runs' logs: the most each test reached each way, more for one that varied."""
+def fixture_reach(root: Path, runs: list[Path], write: bool = True, replace: bool = False) -> dict:
+    """The reach table from one or more runs' logs: the most each test reached each way, more for one that varied.
+
+    By default the runs are merged into the table there is: every recorded entry kept, a test it lacks added, an entry
+    the runs exceed raised to what they show, nothing lowered or dropped (a run of a few classes must not wipe the rest).
+    With replace, the table is rebuilt from the runs alone."""
     if not runs:
         raise ValueError('reach needs at least one run log')
     read = [placements(p) for p in runs]
@@ -374,10 +378,22 @@ def fixture_reach(root: Path, runs: list[Path], write: bool = True) -> dict:
         if any(most):
             table[test] = most
     detached = sorted(set().union(*(d for _, d in read)))
+    old = json.loads(read_bytes(root / FIXTURE_REACH)) if (root / FIXTURE_REACH).exists() else {}
+    raised, added = [], []
+    if not replace and old:
+        merged = {t: list(v) for t, v in old.get('reach', {}).items()}
+        for test, most in table.items():
+            if test not in merged:
+                merged[test] = most
+                added.append(test)
+            elif any(m > r for m, r in zip(most, merged[test])):
+                merged[test] = [max(m, r) for m, r in zip(most, merged[test])]
+                raised.append(test)
+        table = merged
+        varies = {**old.get('varies', {}), **varies}
+        detached = sorted(set(old.get('detached', [])) | set(detached))
     # A recorded entry's reason, written by hand as it was recorded, is kept for every test still in the table.
-    reasons = {}
-    if (root / FIXTURE_REACH).exists():
-        reasons = {t: r for t, r in json.loads(read_bytes(root / FIXTURE_REACH)).get('reasons', {}).items() if t in table}
+    reasons = {t: r for t, r in old.get('reasons', {}).items() if t in table}
     out = {'reach': table, 'varies': varies, 'detached': detached, 'reasons': reasons, 'runs': len(runs),
            'note': 'F-22c151: support.py reach <run logs>; west, east, north, south in blocks past the plot; varies: +'
                    + str(REACH_VARIES) + ' each way over the most seen. Never widen an entry without saying why in the change.'}
@@ -385,6 +401,7 @@ def fixture_reach(root: Path, runs: list[Path], write: bool = True) -> dict:
         (root / FIXTURE_REACH).parent.mkdir(parents=True, exist_ok=True)
         (root / FIXTURE_REACH).write_text(json.dumps(out, indent=1, sort_keys=True) + '\n')
     return {'tests': len(tests), 'reaching': len(table), 'varies': len(varies), 'detached': detached, 'runs': len(runs),
+            'added': sorted(added), 'raised': sorted(raised), 'replaced': replace,
             'table': FIXTURE_REACH if write else None, 'problems': []}
 
 
@@ -625,7 +642,7 @@ def main(argv=None) -> int:
     p = sub.add_parser('shard'); p.add_argument('index', type=int); p.add_argument('count', type=int); p.add_argument('output', type=Path)
     p = sub.add_parser('shards-check'); p.add_argument('count', type=int); p.add_argument('shard_dir', type=Path)
     p = sub.add_parser('shard-times'); p.add_argument('report', type=Path)
-    p = sub.add_parser('reach'); p.add_argument('runs', type=Path, nargs='+')
+    p = sub.add_parser('reach'); p.add_argument('runs', type=Path, nargs='+'); p.add_argument('--replace', action='store_true')
     sub.add_parser('reach-check')
     p = sub.add_parser('latest-attempts'); p.add_argument('downloads', type=Path); p.add_argument('prefix'); p.add_argument('run_id'); p.add_argument('dest', type=Path); p.add_argument('--by-shard', action='store_true')
     args = parser.parse_args(argv); root = args.root.resolve()
@@ -642,7 +659,7 @@ def main(argv=None) -> int:
         elif args.command == 'shard': result = shard(root, args.index, args.count, args.output)
         elif args.command == 'shards-check': result = shards_check(root, args.count, args.shard_dir)
         elif args.command == 'shard-times': result = shard_times(root, args.report)
-        elif args.command == 'reach': result = fixture_reach(root, args.runs)
+        elif args.command == 'reach': result = fixture_reach(root, args.runs, replace=args.replace)
         elif args.command == 'reach-check': result = reach_check(root)
         elif args.command == 'latest-attempts': result = latest_attempts(args.downloads, args.prefix, args.run_id, args.dest, args.by_shard)
         else: result = preflight(root)
