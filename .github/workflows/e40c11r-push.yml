@@ -10,10 +10,10 @@
 # 32 minutes against 93). What is counted in real time therefore differs from a container's batch, the players' daily
 # activity allowance above all: compare a batch from here with another from here.
 name: E-40 probe
-run-name: "E-40 probe e40c12r-6927f5d (push copy)"
+run-name: "E-40 probe e40c11r-97a9e8f (push copy)"
 on:
   push:
-    branches: [claude/ci-speed-1222-e40c12r]
+    branches: [claude/ci-speed-1222-e40c11r]
 permissions:
   contents: read
   actions: read
@@ -30,17 +30,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ '6927f5d808e9068a0aec32febfef0a2b727e7051' }}
+          ref: ${{ '97a9e8f7d148374951ae40e6f36debee933b5236' }}
           path: asked
       - uses: actions/checkout@v4
         with:
           path: tools
       - id: plan
         env:
-          REF: ${{ '6927f5d808e9068a0aec32febfef0a2b727e7051' }}
-          BATCH: ${{ 'e40c12r-6927f5d' }}
+          REF: ${{ '97a9e8f7d148374951ae40e6f36debee933b5236' }}
+          BATCH: ${{ 'e40c11r-97a9e8f' }}
           SEEDS: ${{ '101,202,20261030,303,31102026,404,505,606,707,8675309' }}
-          SCENARIO: ${{ 'goal=dragon; ticks=288000; cap=24' }}
+          SCENARIO: ${{ 'goal=dragon; ticks=288000' }}
           TICKS: ${{ '' }}
         run: |
           set -euo pipefail
