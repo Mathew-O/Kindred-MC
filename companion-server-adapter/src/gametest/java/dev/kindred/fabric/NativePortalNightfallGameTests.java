@@ -29,8 +29,14 @@ import java.util.List;
  * ("End: Nether"), the night held. Nightbed carries a bed; Nightbare none. Kept where main fails at least 7 of 10, and the
  * change needs 19 of 20 on it; one that main passes at least 9 of 10 is a guard, with the same 19 of 20.
  *
- * Nightopen, added after main's count of those two and before any run of its own, by the same criteria: STAGED ground, not
- * recorded. Its portal on open ground under the sky, no bed: the night's dig in is asked before the crossing as the bed is.
+ * Nightopen, by the same criteria: STAGED ground, not recorded. Its portal on open ground under the sky, no bed: the night's
+ * dig in is asked before the crossing as the bed is. Night comes as its plan first is to go through, as it had in the
+ * recording. (First staged at night from the start, it dug in before its plan was to cross at all, which is not this fault.)
+ *
+ * Two guards, on that ground, a bed in the pack, the change to change nothing: within {@value #WATCH} ticks it lies down in its
+ * bed, and it is never in the Nether. Main at least 9 of 10, the change at least 19 of 20.
+ * Nightstay: its plan is not to cross yet (no sword, no stone: the trip's makings first). Nighthungry: to cross, but at food 6
+ * with nothing to eat, where the crossing is held for food (F-25c6j1).
  */
 public final class NativePortalNightfallGameTests implements FabricGameTest {
     static final int WATCH = 1200;
@@ -55,6 +61,87 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
     public void atNightInTheOpenItGoesThroughItsPortalAndDigsNoShelterBesideIt(TestContext context) {
         BlockPos corner = new BlockPos(OPEN - 1, TOP, OPEN);
         run(context, "Nightopen", corner.add(1, 1, -2), corner, Direction.EAST, Direction.SOUTH, false, true);
+    }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "portalNightfallStay", tickLimit = WATCH + 1800)
+    public void notToCrossYetItSleepsInItsBedWithItsPortalBesideIt(TestContext context) {
+        guard(context, "Nightstay", false);
+    }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "portalNightfallHungry", tickLimit = WATCH + 1800)
+    public void tooHungryToCrossItSleepsInItsBedWithItsPortalBesideIt(TestContext context) {
+        guard(context, "Nighthungry", true);
+    }
+
+    private static void guard(TestContext context, String name, boolean hungry) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        BlockPos corner = context.getAbsolutePos(new BlockPos(OPEN - 1, TOP, OPEN)), feet = corner.add(1, 1, -2);
+        var site = new PortalRunCampaign.PortalSite(corner, Direction.EAST, Direction.SOUTH, feet);
+        long[] started = {-1};
+        Boolean[] verdict = {null};
+        String[] last = {""};
+        StringBuilder steps = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    openGround(context);
+                    var player = f.player();
+                    player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 180, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                    player.fallDistance = 0;
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    inventory.setStack(5, new net.minecraft.item.ItemStack(net.minecraft.item.Items.FLINT, 9));
+                    inventory.setStack(6, new net.minecraft.item.ItemStack(net.minecraft.item.Items.WHITE_BED));
+                    for (int slot = 0; slot < 36; slot++) {
+                        var stack = inventory.getStack(slot);
+                        boolean food = stack.contains(net.minecraft.component.DataComponentTypes.FOOD);
+                        boolean sword = stack.isIn(net.minecraft.registry.tag.ItemTags.SWORDS);
+                        if (hungry ? food : sword) inventory.setStack(slot, net.minecraft.item.ItemStack.EMPTY);
+                    }
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(hungry ? 6 : 20);
+                    player.getHungerManager().setSaturationLevel(0);
+                    f.runtime.campaignForTest(f.id).portalSiteForTest(site);
+                    f.runtime.campaignForTest(f.id).followUps().spareGivenUpForTest();
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(feet), "Set in place"))
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                    f.runtime.campaignForTest(f.id).stronghold().ownPortalForTest(site.at(1, 1));
+                })
+                .createAndAdd(() -> {
+                    String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    context.assertTrue(progress.contains(hungry ? "End: Nether" : "End: Prepare"), "Its plan as staged: " + progress);
+                    context.getWorld().setTimeOfDay(NIGHT);
+                    started[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(NIGHT);
+                    var player = f.player();
+                    boolean crossed = player.getServerWorld().getRegistryKey() == World.NETHER, asleep = player.isSleeping();
+                    long since = context.getTick() - started[0];
+                    String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    if (verdict[0] == null && !progress.equals(last[0])) {
+                        last[0] = progress;
+                        steps.append(since).append(" @").append(player.getBlockPos().subtract(corner).toShortString()).append(": ").append(progress).append("; ");
+                    }
+                    if (verdict[0] == null && !crossed && !asleep && since < WATCH) throw new net.minecraft.test.GameTestException("Neither asleep nor through, " + since + " ticks");
+                    if (verdict[0] == null) {
+                        verdict[0] = asleep && !crossed;
+                        KindredMod.LOGGER.info("Portal nightfall ({}): asleep {}, crossed {} at {} ticks", name, asleep, crossed, since);
+                        KindredMod.LOGGER.info("Portal nightfall ({}) steps, from the frame's corner: {}", name, steps);
+                    }
+                    context.assertTrue(verdict[0], GameTestMessages.cap(name + " did not sleep the night by its portal: " + steps));
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
     }
 
     /** Open ground under the sky, 17 by 17, its lit portal across the middle, standing on it. */
@@ -92,7 +179,7 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
                 .createAndAdd(() -> {
-                    context.getWorld().setTimeOfDay(NIGHT);
+                    context.getWorld().setTimeOfDay(open ? 1000 : NIGHT);
                     if (open) openGround(context);
                     context.assertTrue(context.getWorld().getBlockState(site.at(1, 1)).isOf(Blocks.NETHER_PORTAL), "Its portal stands lit in the scene");
                     var player = f.player();
@@ -119,7 +206,7 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
                     f.runtime.campaignForTest(f.id).stronghold().ownPortalForTest(site.at(1, 1));
                 })
                 .createAndAdd(() -> {
-                    context.getWorld().setTimeOfDay(NIGHT);
+                    context.getWorld().setTimeOfDay(open ? 1000 : NIGHT);
                     context.assertTrue(f.runtime.panelBots(Actor.console()).getFirst().goalProgress().contains("End: Nether"), "Ready to go through: "
                             + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                     started[0] = context.getTick();

@@ -1247,6 +1247,8 @@ final class StrongholdLeg {
         if (stage != StrongholdRunPlanner.Stage.NETHER || !overworld(player) || portal == null
                 || player.getBlockPos().getSquaredDistance(portal) > PORTAL_NEAR * PORTAL_NEAR
                 || !player.getServerWorld().getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) return false;
+        // Held for food, it does not go through (F-25c6j1): its night as before.
+        if (player.getHungerManager().getFoodLevel() <= HUNGRY_CROSSING && PortalRunCampaign.foodHeld(player).equals("none") && !crossingHoldOver) return false;
         long tick = campaign.lastTick();
         if (nightCrossingSince < 0 || tick - nightCrossingAsked > 200) nightCrossingSince = tick;
         nightCrossingAsked = tick;
