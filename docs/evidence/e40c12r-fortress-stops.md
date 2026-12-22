@@ -7,9 +7,11 @@ Build read: main `6927f5d8`, ten seeds, all ten consoles. A read of earned runs:
 ## In short
 
 - **41 visits to the Nether; 18 knew of a fortress**, on four seeds: 303 has 13 of them, 101 and 202 two each, 31102026 one. This is
-  nearly all one seed's fortress, and should not be read as ten seeds' behaviour.
+  nearly all one seed's fortress, and the counts by group should not be read as ten seeds' behaviour.
 - **Of the 13 on 303, 8 stood on the fortress and none came within 80 blocks of a blaze spawner.** They were on its bricks 9% of the time
-  after first coming near it. On the other three seeds nobody is known to have stood on one.
+  after first coming near it.
+- **Searching far under the fortress is not only 303's** (added 22:20 UTC, from each run's own kept Nether): it is most of the time near one
+  for 31102026 Echo and 101 Echo too, and for the one player who came near a fortress on e40c13 so far. See "Measured on every seed".
 - **A rod did drop, once.** 303 Echo, sixth visit: `Pick up blaze rod` given and cut short by the fire it was in; dead 56 ticks later. None was held.
 - **606 never knew of a fortress.** Its stuck time there was spent looking for one, not at one.
 
@@ -61,13 +63,13 @@ So of 303's 30 minutes, 18 are group 1's.
 ## Each visit that knew of a fortress
 
 Ticks count from the crossing. "Knew": it saw one, or remembered one (r). "Near": within 24 of a brick it had named. "Stood": first on a
-fortress brick, then ticks on brick in all, measured on 303 only (below). "Blaze steps": ticks its step was about a blaze, fighting or behind cover;
+fortress brick, then ticks on brick in all; how, below. "Blaze steps": ticks its step was about a blaze, fighting or behind cover;
 sight itself is not logged, so this is a floor.
 
 | Seed | Player | Lasted | Knew | Near | Stood (total) | Nearest spawner | Armour | Blaze steps | Fights: kills | How it ended |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 101 | Sol #1 | 4,590 | 2,984 | no (29) | — | — | 6, shield | 39 | 0 | burning, off its own bridge, into lava; a blaze's |
-| 101 | Echo #1 | 5,380 | 2,031 | 3,212 | not known | — | 6 | 0 | 0 | lava, a magma cube on it; hunger 1 |
+| 101 | Echo #1 | 5,380 | 2,031 | 3,212 | never | 33 | 6 | 0 | 0 | lava, a magma cube on it; hunger 1 |
 | 202 | Echo #2 | 3,056 | 148 | no (49) | — | — | 0 | 0 | 0 | home for food |
 | 202 | Sol #2 | 1,386 | 187 | no (78) | — | — | 0 | 0 | 0 | home for food |
 | 303 | Sol #1 | 2,195 | 247 | 1,932 | never | 141 | 6, shield | 0 | 0 | lava, 96, 68, -80 |
@@ -83,7 +85,7 @@ sight itself is not logged, so this is a floor.
 | 303 | Echo #6 | 66,406 | r | 739 | 3,017 (10,705) | 110 | 0 | 93 | 1: 1, a rod dropped | its fire, on the fortress, the rod not picked up |
 | 303 | Kindred #3 | 20,752 | r | 1,153 | 19,159 (689), on its way home | 80 | 0 | 0 | 0 | a piglin, on its way home for food |
 | 303 | Sol #4 | 1,235 | r | 975 | never | 146 | 0 | 0 | 0 | fire, the same cell as #2 |
-| 31102026 | Echo #1 | 12,861 | 1,654 | 3,736 | not known | — | 6, shield | 0 | 0 | burning, off its stand, Y 40 to 27; a blaze's |
+| 31102026 | Echo #1 | 12,861 | 1,654 | 3,736 | 5,605 (119) | 30 | 6, shield | 0 | 0 | burning, off its stand, Y 40 to 27; a blaze's |
 
 **The nine blaze fights:** three kills, each of three hits. In the other six it was hit until it broke off (four, one of those knocked off its
 ledge) or was badly hurt (two). After the first two kills no rod is spoken of; a blaze drops one about half the time.
@@ -105,9 +107,30 @@ again. The nearer spawner is at z -225. That turn back is what F-25c6n6 took out
 - **On brick or not, and the spawners, on 303 only:** `mca.py` and `on303.py` read a Nether region kept from an older batch of the same seed
   (`corpus-data-e40c3-1112`, `r.0.-1.mca`): 95,431 bricks, spawners at 72, 70, -225 and 149, 70, -276. Offline, for diagnosis; no player saw it.
   It is that world as generated, not this run's own changes to it.
-- **On the other seeds** no such region is kept, so whether a player stood on brick is not known. The game's "A Terrible Fortress" advancement came
-  only on 303, to all three players.
+- **On every seed,** from the run's own Nether as it stood at its end (`fort.py`, `onany.py`): the next section. For 303 it agrees with the older region.
+
+## Measured on every seed
+
+RUNNER 2 pointed to the Nether regions both batches keep (`e40-world-<seed>-1`; they expire on 5 January). "Under by 13 or more": the player's feet that far below the
+highest brick within 24 blocks across. Only visits that came within 24 of a brick, and time spent so.
+
+| Batch, seed | Player | Ticks within 24 | Under by 13 or more | On brick | Nearest spawner |
+| --- | --- | --- | --- | --- | --- |
+| e40c12r 303 | Kindred #1 | 60,272 | **98%** | 337 | 88 |
+| e40c12r 303 | Kindred #3 | 19,171 | **87%** | 689 | 80 |
+| e40c12r 303 | Kindred #2 | 11,912 | **77%** | 931 | 80 |
+| e40c12r 303 | Sol #3 | 15,499 | **72%** | 354 | 103 |
+| e40c12r 31102026 | Echo #1 | 9,125 | **99%** | 119 | 30 |
+| e40c12r 101 | Echo #1 | 2,195 | **82%** | 0 | 33 |
+| e40c12r 202 | Echo #2 | 431 | 90%, a short look | 0 | 86 |
+| e40c12r 303 | its other nine visits | 272 to 65,072 | under 1% each | 0 to 10,705 | 84 and over |
+| **e40c13 31102026** | Kindred #1 | 13,570 | **100%** | 0 | 18 |
+
+- **So it is seen on every seed where a player came near a fortress and stayed:** 303, 31102026 and 101. The groups above keep 31102026 Echo and 101
+  Echo where they are, by what ended them; their searching was group 1's.
+- **e40c13's build has F-25c6n6** (the 24-block turn back taken out), and its one visit so far spent all its time under the fortress, once 18 blocks from a spawner.
+- 101 Sol and 202 Sol #2 saw a fortress and never came within 24 of a brick; nor did e40c13's 20261030 Echo.
 
 ## For e40c13
 
-The same script runs on its consoles as they are. To tell on the fortress from under it, its Nether regions have to be kept: `DIM-1/region`, for each seed that sees one.
+The same script runs on its consoles as they are. Its Nether regions are kept for each seed as it finishes, so `onany.py` runs on them too.
