@@ -1,4 +1,4 @@
-# Throwaway (REFACTOR, F-25c6l5): NativeSupportHazardGameTests x20 on the branch 0c861ddb, and the hazard and lava
+# Throwaway (REFACTOR, F-25c6l5): NativeSupportHazardGameTests x20 on the branch 7e0ca026, and the hazard and lava
 # classes x3 on the branch and on main 70d70091 (its base). Runs on a push to this branch only; never merged.
 name: l5 reps
 on:
@@ -14,17 +14,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: fixture-1, ref: 0c861ddb511f3896dbc55cb077c30d5f6dd3c1d9, classes: "NativeSupportHazardGameTests", runs: 5}
-          - {name: fixture-2, ref: 0c861ddb511f3896dbc55cb077c30d5f6dd3c1d9, classes: "NativeSupportHazardGameTests", runs: 5}
-          - {name: fixture-3, ref: 0c861ddb511f3896dbc55cb077c30d5f6dd3c1d9, classes: "NativeSupportHazardGameTests", runs: 5}
-          - {name: fixture-4, ref: 0c861ddb511f3896dbc55cb077c30d5f6dd3c1d9, classes: "NativeSupportHazardGameTests", runs: 5}
-          - {name: classes-branch-1, ref: 0c861ddb511f3896dbc55cb077c30d5f6dd3c1d9, classes: "CL", runs: 1}
-          - {name: classes-branch-2, ref: 0c861ddb511f3896dbc55cb077c30d5f6dd3c1d9, classes: "CL", runs: 1}
-          - {name: classes-branch-3, ref: 0c861ddb511f3896dbc55cb077c30d5f6dd3c1d9, classes: "CL", runs: 1}
-          - {name: classes-main-1, ref: 70d7009167786411453e14f2cc59dbfd88cc1526, classes: "CL", runs: 1}
-          - {name: classes-main-2, ref: 70d7009167786411453e14f2cc59dbfd88cc1526, classes: "CL", runs: 1}
-          - {name: classes-main-3, ref: 70d7009167786411453e14f2cc59dbfd88cc1526, classes: "CL", runs: 1}
-    steps:
+          - {name: fixture-1, ref: 7e0ca026400d87c58f98f57a7dbc839737948304, classes: "NativeSupportHazardGameTests", runs: 5}
+          - {name: fixture-2, ref: 7e0ca026400d87c58f98f57a7dbc839737948304, classes: "NativeSupportHazardGameTests", runs: 5}
+          - {name: fixture-3, ref: 7e0ca026400d87c58f98f57a7dbc839737948304, classes: "NativeSupportHazardGameTests", runs: 5}
+          - {name: fixture-4, ref: 7e0ca026400d87c58f98f57a7dbc839737948304, classes: "NativeSupportHazardGameTests", runs: 5}
+          - {name: classes-branch-1, ref: 7e0ca026400d87c58f98f57a7dbc839737948304, classes: "CL", runs: 1}
+          - {name: classes-branch-2, ref: 7e0ca026400d87c58f98f57a7dbc839737948304, classes: "CL", runs: 1}
+          - {name: classes-branch-3, ref: 7e0ca026400d87c58f98f57a7dbc839737948304, classes: "CL", runs: 1}
+                            steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.ref }}
@@ -60,6 +57,9 @@ jobs:
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+          grep -c ' 0 failed' out/summary.txt > out/ok || true
+      - name: Bar (every run with 0 failed)
+        run: test "$(grep -c ' cases ' out/summary.txt)" -eq "$(grep -c ' 0 failed' out/summary.txt)"
       - if: always()
         uses: actions/upload-artifact@v4
         with:

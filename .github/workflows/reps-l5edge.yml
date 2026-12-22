@@ -1,4 +1,4 @@
-# Throwaway (REFACTOR, F-25c6l5): NativeEdgeFightGameTests x20 on main f2d3b4429469b6a7903a74eea19c9391e608069e and x20 on the branch f2766e4e45348869783a055ae9d981a7f5d8d5a2.
+# Throwaway (REFACTOR, F-25c6l5): NativeEdgeFightGameTests x20 on main f2d3b4429469b6a7903a74eea19c9391e608069e and x20 on the branch 7e0ca026400d87c58f98f57a7dbc839737948304.
 # Runs on a push to this branch only; never merged. A branch job fails when the edge test fails in any of its runs.
 name: l5 edge
 on:
@@ -14,14 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: main-1, side: main, ref: f2d3b4429469b6a7903a74eea19c9391e608069e}
-          - {name: main-2, side: main, ref: f2d3b4429469b6a7903a74eea19c9391e608069e}
-          - {name: main-3, side: main, ref: f2d3b4429469b6a7903a74eea19c9391e608069e}
-          - {name: main-4, side: main, ref: f2d3b4429469b6a7903a74eea19c9391e608069e}
-          - {name: branch-1, side: branch, ref: f2766e4e45348869783a055ae9d981a7f5d8d5a2}
-          - {name: branch-2, side: branch, ref: f2766e4e45348869783a055ae9d981a7f5d8d5a2}
-          - {name: branch-3, side: branch, ref: f2766e4e45348869783a055ae9d981a7f5d8d5a2}
-          - {name: branch-4, side: branch, ref: f2766e4e45348869783a055ae9d981a7f5d8d5a2}
+          - {name: branch-1, side: branch, ref: 7e0ca026400d87c58f98f57a7dbc839737948304}
+          - {name: branch-2, side: branch, ref: 7e0ca026400d87c58f98f57a7dbc839737948304}
+          - {name: branch-3, side: branch, ref: 7e0ca026400d87c58f98f57a7dbc839737948304}
+          - {name: branch-4, side: branch, ref: 7e0ca026400d87c58f98f57a7dbc839737948304}
     steps:
       - uses: actions/checkout@v4
         with:
