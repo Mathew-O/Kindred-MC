@@ -3039,9 +3039,46 @@ final class PlayerRuntime {
                 || feetState.isOf(Blocks.LAVA) || feetState.isOf(Blocks.SWEET_BERRY_BUSH)
                 || feetState.isOf(Blocks.POWDER_SNOW) || world.getFluidState(feetPos).isIn(FluidTags.LAVA)
                 || player.isInLava() || drowning;
-        boolean onHazard = groundState.isOf(Blocks.MAGMA_BLOCK) || groundState.isOf(Blocks.CACTUS)
-                || groundState.isOf(Blocks.LAVA);
+        // Its floor is the block it stands on (F-25c6l5): vanilla's supporting block under its box (Entity#getLandingPos), on a
+        // partial block (soul sand, a bottom slab) its own feet's cell, on a block's edge the block under the edge; under its
+        // centre only when nothing holds it up. Before, the cell under its feet's cell: lava under soul sand read as its floor
+        // (p11 303 Sol, 41,614 ticks), and a lava cell beside the block it stood on the edge of.
+        BlockPos supportPos = supportOf(player);
+        var supportState = world.getBlockState(supportPos);
+        boolean onHazard = SupportLevel.onHazard(supportState.isOf(Blocks.MAGMA_BLOCK) || supportState.isOf(Blocks.CACTUS), supportState.isOf(Blocks.LAVA));
+        if (groundState.isOf(Blocks.LAVA) && !supportState.isOf(Blocks.LAVA)) tellLavaNotFloor(player, supportState, supportPos);
         return inHazard || onHazard || burning && player.isOnFire();
+    }
+
+    /**
+     * The block holding it up (F-25c6l5): in the air, the cell under its feet's cell (as before); on the ground, vanilla's
+     * supporting block when that block is under its box (within half a block and its own half-width of its centre, at its
+     * support level), else the cell at its centre a fifth of a block under its feet. Vanilla's is kept from its last move: after a teleport it still named a cell of the world it
+     * left until it moved again (the fixture's first ticks in the Nether named an overworld cell).
+     */
+    static BlockPos supportOf(ServerPlayerEntity player) {
+        // In the air nothing holds it up: the cell under its feet's cell, as before (the corpus gate on 0c861ddb read the air
+        // cell itself mid-jump over lava, and the fall into it went unseen until it was in).
+        if (!player.isOnGround()) return player.getBlockPos().down();
+        BlockPos centre = BlockPos.ofFloored(player.getX(), player.getY() - 0.2, player.getZ());
+        var held = player.supportingBlockPos;
+        if (held == null || held.isEmpty()) return centre;
+        BlockPos h = held.get();
+        double reach = 0.5 + player.getWidth() / 2 + 0.01;
+        if (h.getY() != centre.getY() || Math.abs(h.getX() + 0.5 - player.getX()) > reach || Math.abs(h.getZ() + 0.5 - player.getZ()) > reach) return centre;
+        return h;
+    }
+
+    /** When each player's F-25c6l5 line was last said, in server ticks: at most once a second. */
+    private static final java.util.Map<java.util.UUID, Integer> PARTIAL_TOLD = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static void tellLavaNotFloor(ServerPlayerEntity player, net.minecraft.block.BlockState support, BlockPos at) {
+        int now = player.getServer().getTicks();
+        Integer last = PARTIAL_TOLD.get(player.getUuid());
+        if (last != null && now - last < 20) return;
+        PARTIAL_TOLD.put(player.getUuid(), now);
+        KindredMod.LOGGER.info("F-25c6l5: {} on {} at {} (its feet at {}); lava below its feet's cell not counted", player.getName().getString(),
+                blockName(support), at.toShortString(), player.getBlockPos().toShortString());
     }
 
     /**
@@ -3054,6 +3091,14 @@ final class PlayerRuntime {
         if (!world.isChunkLoaded(targetFeet)) return "not loaded";
         if (!world.isInBuildLimit(targetFeet.up())) return "out of the build limit";
         if (!world.getWorldBorder().contains(targetFeet)) return "outside the border";
+        // A partial block in the cell (soul sand, a bottom slab) is stood on, its top the floor (F-25c6l5): room over that top.
+        var partial = world.getBlockState(targetFeet);
+        double partialTop = partial.getCollisionShape(world, targetFeet).getMax(Direction.Axis.Y);
+        if (SupportLevel.partialStand(partialTop) && world.getFluidState(targetFeet).isEmpty() && !partial.isOf(Blocks.MAGMA_BLOCK)
+                && !partial.isOf(Blocks.CACTUS) && !partial.isIn(BlockTags.FIRE)) {
+            var onTop = player.getBoundingBox().offset(net.minecraft.util.math.Vec3d.ofBottomCenter(targetFeet).add(0, partialTop, 0).subtract(player.getPos()));
+            return world.isSpaceEmpty(player, onTop) ? null : "no room on " + blockName(partial);
+        }
         var targetSupport = world.getBlockState(targetGround);
         if (!targetSupport.isSideSolidFullSquare(world, targetGround, Direction.UP)) return "floor " + blockName(targetSupport) + " not a full top";
         if (targetSupport.isOf(Blocks.MAGMA_BLOCK) || targetSupport.isOf(Blocks.CACTUS)) return "floor " + blockName(targetSupport);
@@ -6123,6 +6168,38 @@ final class PlayerRuntime {
         return entry.build != null && entry.build == entry.baseBuild;
     }
 
+    /**
+     * Where a faction base is reckoned from when no footprint of {@code width} by {@code depth} within {@link #BASE_RADIUS} of
+     * its anchor is on its own land ({@code onOwnClaims}, as {@link dev.kindred.core.construction.BaseSite#choose} tries them)
+     * (M-06i2b): the centre of its faction's claimed chunk nearest the anchor, in this dimension, ties north-west first; empty
+     * when some footprint in reach is on its land, or it holds none here. Its own faction's claims only, as recorded.
+     */
+    private Optional<int[]> ownLandFor(ServerPlayerEntity player, String dimension, int anchorX, int anchorZ, int width, int depth,
+                                       java.util.function.Predicate<dev.kindred.core.construction.BaseSite.Footprint> onOwnClaims) {
+        for (int dx = -BASE_RADIUS; dx <= BASE_RADIUS; dx++) for (int dz = -BASE_RADIUS; dz <= BASE_RADIUS; dz++) {
+            if (dx * dx + dz * dz > BASE_RADIUS * BASE_RADIUS) continue;
+            int x = anchorX + dx - width / 2, z = anchorZ + dz - depth / 2;
+            if (onOwnClaims.test(new dev.kindred.core.construction.BaseSite.Footprint(x, z, x + width - 1, z + depth - 1))) return Optional.empty();
+        }
+        var ledgers = projected();
+        String own = ledgers.factions().of(player.getUuid()).map(f -> f.id().toString()).orElse("");
+        if (own.isEmpty()) return Optional.empty();
+        long best = Long.MAX_VALUE;
+        dev.kindred.core.factions.Territory.Chunk nearest = null;
+        for (var claim : ledgers.claims().entrySet()) {
+            if (!own.equals(claim.getValue())) continue;
+            var chunk = dev.kindred.core.factions.Territory.Chunk.of(claim.getKey());
+            if (!chunk.dimension().equals(dimension)) continue;
+            long dx = chunk.x() * 16L + 8 - anchorX, dz = chunk.z() * 16L + 8 - anchorZ, d = dx * dx + dz * dz;
+            if (d < best || d == best && (chunk.z() < nearest.z() || chunk.z() == nearest.z() && chunk.x() < nearest.x())) {
+                best = d;
+                nearest = chunk;
+            }
+        }
+        if (nearest == null) return Optional.empty();
+        return Optional.of(new int[] {nearest.x() * 16 + 8, nearest.z() * 16 + 8});
+    }
+
     /** Every chunk of a footprint its own faction's claim (M-06i2): a faction base is built on its own land only. */
     private java.util.function.Predicate<dev.kindred.core.construction.BaseSite.Footprint> onOwnClaims(ServerPlayerEntity player) {
         var ledgers = projected();
@@ -6254,6 +6331,19 @@ final class PlayerRuntime {
         var shape = dev.kindred.core.construction.Houses.shape(stage, style.variant());
         int[] span = dev.kindred.core.construction.Houses.span(shape, style.turns());
         var plan = dev.kindred.core.construction.Houses.of(stage, style);
+        if (last == null && onOwnClaims != null) {
+            // A faction base's first stage is sited on its own land, so it is reckoned from there (M-06i2b): an anchor with no
+            // footprint of its land in reach (a home inside the spawn exclusion, its claims taken past it) moves to its land.
+            var land = ownLandFor(player, dimension, anchorX, anchorZ, span[0], span[1], onOwnClaims);
+            if (land.isPresent()) {
+                noteBase(entry, "Its base reckoned from its own land at " + land.get()[0] + ", " + land.get()[1] + ", none of it in reach of "
+                        + anchorX + ", " + anchorZ + " (M-06i2b)");
+                record.anchor = new PlayerMemoryStore.Place(dimension, land.get()[0], record.anchor.y(), land.get()[1]);
+                memories.saveBases(id, record);
+                anchorX = land.get()[0];
+                anchorZ = land.get()[1];
+            }
+        }
         var site = siteFor(entry.seenGround.ground(world), record, dimension, anchorX, anchorZ, span[0], span[1], height(plan), onOwnClaims == null ? footprint -> true : onOwnClaims);
         if (site.isEmpty()) {
             // While it is still seeing ground it had not, it looks again soon: the site may be there once seen (F-35m1).
@@ -11837,6 +11927,15 @@ final class PlayerRuntime {
         requireThread();
         var entry = entries.get(player);
         return entry == null || entry.bases == null ? null : entry.bases.anchor;
+    }
+
+    /** For fixtures: its bases' anchor set, as a setup home far from its land would leave it (M-06i2b); whether it was. */
+    boolean baseAnchorSetForTest(UUID player, PlayerMemoryStore.Place anchor) {
+        requireThread();
+        var entry = entries.get(player);
+        if (entry == null || !basesLoaded(entry)) return false;
+        entry.bases.anchor = anchor;
+        return true;
     }
 
     /** What the fixture's AI player is walking to in the faction world, if anything. */
