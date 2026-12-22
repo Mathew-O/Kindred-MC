@@ -2,13 +2,16 @@ package dev.kindred.core.route;
 
 import dev.kindred.core.tactics.MobSenses;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.PriorityQueue;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 
@@ -84,19 +87,43 @@ public final class Navigator {
     /** The terrain it reads. */
     public Terrain terrain() { return terrain; }
 
-    /** The stand of a walk meant to go through a portal (F-25c6q1), or null: free of {@link #PORTAL_COST} there alone. */
-    private Cell entering;
+    /**
+     * The stands of a walk meant to go through a portal (F-25c6q1), empty for any other walk: free of {@link #PORTAL_COST}
+     * there alone. Every stand of the one portal it means to enter (F-25c6j7), not the goal's own only.
+     */
+    private Set<Cell> entering = Set.of();
+    /** How many stands of one portal are taken for its own: the widest a portal's inside may be. */
+    static final int PORTAL_WIDTH = 21;
 
     /**
-     * A walk that means to enter a portal, standing at {@code feet} in it (F-25c6q1): that one stand, feet and head, is free
-     * of {@link #PORTAL_COST}; every other portal cell still costs it, so the walk does not end in another portal or cross
+     * A walk that means to enter a portal, standing at {@code feet} in it (F-25c6q1): that stand and those beside it in the
+     * same portal ({@link #portalStands}) are free of {@link #PORTAL_COST}; every other portal's cells still cost it, so the walk does not end in another portal or cross
      * one on the way. Priced at the goal too, the search spent all its positions on the open ground round the portal before
-     * the goal a step away, and the walk in was "no walkable route".
+     * the goal a step away, and the walk in was "no walkable route". And priced at the portal's own other stand (F-25c6j7),
+     * a player whose one way to its goal's stand was past that one was refused beside its open portal for 158 minutes.
      */
     public Navigator entering(Cell feet) {
-        this.entering = feet;
+        this.entering = portalStands(feet);
         costs.clear();
         return this;
+    }
+
+    /**
+     * The stands of the portal that {@code feet} stands in: it, and the portal's own cells beside it at its level, one after
+     * another (F-25c6j7). Just {@code feet} where it stands in none.
+     */
+    public Set<Cell> portalStands(Cell feet) {
+        var stands = new LinkedHashSet<Cell>();
+        stands.add(feet);
+        var next = new ArrayDeque<Cell>(stands);
+        while (!next.isEmpty() && stands.size() < PORTAL_WIDTH) {
+            Cell at = next.poll();
+            for (Cell beside : List.of(new Cell(at.x() + 1, at.y(), at.z()), new Cell(at.x() - 1, at.y(), at.z()),
+                    new Cell(at.x(), at.y(), at.z() + 1), new Cell(at.x(), at.y(), at.z() - 1))) {
+                if (loaded(beside) && terrain.portal(beside.x(), beside.y(), beside.z()) && stands.add(beside)) next.add(beside);
+            }
+        }
+        return stands;
     }
 
     /** Routes priced dearer through places it has been hurt or killed (F-30): {@code cost} is the extra for each block there. */
@@ -600,7 +627,7 @@ public final class Navigator {
         if (lavaAt(feet.down(2))) cost += 10;
         // Through a portal only to go through it: a walk to it still ends there, and every other walk goes round (a
         // fixture's player, digging stone beside its lit portal, walked over the frame and on into the Nether).
-        if (portal(feet) && !feet.equals(entering)) cost += PORTAL_COST;
+        if (portal(feet) && !entering.contains(feet)) cost += PORTAL_COST;
         return cost;
     }
 
