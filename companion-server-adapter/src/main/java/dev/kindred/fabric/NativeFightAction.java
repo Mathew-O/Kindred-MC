@@ -60,6 +60,8 @@ final class NativeFightAction extends NativeRecordedAction {
     private boolean halted, unknown, fighting;
     /** When E-07e2's no-jump line was last said, so it is said at most once a second. */
     private long noJumpToldAt = Long.MIN_VALUE / 2;
+    /** When E-07e5's line was last said, the same. */
+    private long groundedToldAt = Long.MIN_VALUE / 2;
     private int ticks, unseen, hits, crits, unsafe, guardTicks;
     private Step result;
     private CompletableFuture<ActionRecord> flush;
@@ -497,10 +499,14 @@ final class NativeFightAction extends NativeRecordedAction {
             decision = stepping ? "sidestep off the edge, the shield up" : "the shield up while the swing recovers";
         }
         boolean falling = airborne && player.getVelocity().y < 0 && player.fallDistance > 0;
-        if (moved && ready && (!jumping || falling)) {
+        // With the jump ruled out by the edge there is no fall to wait for: it strikes from the ground, stepping off or not.
+        // Waiting on, a player with its back to lava and no step off it never swung at the mob on it (E-07e5).
+        boolean grounded = jumping && !airborne && !behindSafe;
+        if (moved && ready && (!jumping || falling || grounded)) {
             guard(false); // The shield comes down for the swing.
             boolean critical = critical(player);
             decision = critical ? "strike, critical" : "strike";
+            if (grounded) tellGrounded(player, target, stepping);
             jumpedAt = -1;
             if (body.attack(issuedLease, targetId, slot)) {
                 hits++;
@@ -512,6 +518,15 @@ final class NativeFightAction extends NativeRecordedAction {
             }
         }
         return moved;
+    }
+
+    /** Says, at most once a second, that it strikes from the ground as an edge behind rules out the jump (E-07e5). */
+    private void tellGrounded(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, boolean stepping) {
+        long now = player.getServerWorld().getTime();
+        if (now - groundedToldAt < 20) return;
+        groundedToldAt = now;
+        KindredMod.LOGGER.info("{} strikes {} from the ground, {}: an edge behind it rules out the jump (E-07e5)", player.getName().getString(),
+                net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(), stepping ? "stepping off it" : "with no safe step off it");
     }
 
     /**
