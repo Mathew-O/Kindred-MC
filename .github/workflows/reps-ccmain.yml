@@ -1,10 +1,8 @@
-# Throwaway (STRONGHOLD, F-25c4dh12): the head 2b2652d6 x20, Sealed and the guards (F-25c4dh7's held-to-fight, the back-off
-# family: flip, struck, way off, retreat headway, knockback by lava), each test counted on its own; the last job fails when
-# any test is short of 19 of 20, and lists the deaths. Never merged.
-name: dh12 head bars 2b2652d6
+# Throwaway (STRONGHOLD, F-25c4dh12): main 5395c9f0 x20 of NativeCoverClimbGameTests, a measure for the in-reach comparison (the lead's); the last job fails unless 20 runs were counted. Never merged.
+name: CoverClimb on main 5395c9f0
 on:
   push:
-    branches: [claude/f25c4dh12-reps20c-1222]
+    branches: [claude/f25c4dh12-coverclimbmain-1222]
 permissions:
   contents: read
 jobs:
@@ -22,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2b2652d6faccd744d6cbb9d92de901abaa41c56a
+          ref: 5395c9f044df3b06aa3f3ea98e52261a3ce73ba2
           fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
@@ -33,7 +31,7 @@ jobs:
         run: |
           set -u
           git log -1 --format='%H %s'
-          CLASSES='["dev.kindred.fabric.NativeCorneredHurtGameTests","dev.kindred.fabric.NativeHeldToFightGameTests","dev.kindred.fabric.NativeBackOffFlipGameTests","dev.kindred.fabric.NativeStruckBackOffGameTests","dev.kindred.fabric.NativeWayOffGameTests","dev.kindred.fabric.NativeRetreatHeadwayGameTests","dev.kindred.fabric.NativeKnockbackLavaGameTests","dev.kindred.fabric.NativeCoverClimbGameTests"]'
+          CLASSES='["dev.kindred.fabric.NativeCoverClimbGameTests"]'
           python3 - "$CLASSES" <<'PY'
           import json, sys
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
@@ -57,7 +55,7 @@ jobs:
             r=$(python3 /tmp/count.py out/run-$i.xml)
             echo "half ${{ matrix.half }} run $i: $(echo "$r" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d), "tests,", sum(v=="fail" for v in d.values()), "failed")')" | tee -a out/summary.txt
             echo "$r" >> out/counts.jsonl
-            grep -aE "Cornered hurt fixture|F-25c4dh12:| died at " out/run-$i.log | sed "s/^/run $i: /" >> out/deaths.txt || true
+            grep -aE "Covered |F-25c4dh12:| died at " out/run-$i.log | sed "s/^/run $i: /" >> out/deaths.txt || true
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
@@ -88,9 +86,9 @@ jobs:
           lines, ok = ['| test | passed | runs | bar | met |', '| --- | --- | --- | --- | --- |'], len(runs) == 20 and len(names) > 0
           for n in names:
               p = sum(1 for r in runs if r.get(n) == 'pass')
-              met = p >= 19 and len(runs) == 20
+              met = len(runs) == 20
               ok &= met
-              lines.append(f'| {n} | {p} | {len(runs)} | pass >= 19 of 20 | {"yes" if met else "NO"} |')
+              lines.append(f'| {n} | {p} | {len(runs)} | (measure) | {"yes" if met else "NO"} |')
           deaths = []
           for f in sorted(glob.glob('all/dh12b20-*/deaths.txt')):
               h = os.path.basename(os.path.dirname(f))
