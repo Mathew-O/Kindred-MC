@@ -201,6 +201,37 @@ public final class ReplayGameTests implements FabricGameTest {
     }
 
     /**
+     * In plain terms: a scene from a real run is replayed with ground under it, as the world it came from had, not on a
+     * layer of air the test framework leaves.
+     *
+     * Technical: F-27a10. Vanilla 1.21.1's {@code StructureTestUtil.clearArea} clears from one below the structure up to
+     * air (its altitude is the box's minY − 1; stone below that), so an Overworld scene, set one above its structure
+     * block, stands on a one-block gap: a dig-down from its lowest layer was refused for no landing, and its water drained
+     * into the gap. Every cell of that layer under the scene's footprint ({@code corner} + (dx, −1, dz)) is set to stone,
+     * vanilla's own fill raised one layer: not the lowest layer copied down, which would duplicate ore and items the
+     * recorded world never had. The structure block's own cell is left. Fluid that leaked in is replaced with the rest.
+     * Test infrastructure only. Returns {cells under the lowest layer's solid cells, under its air or fluid, leaked fluid}.
+     */
+    static int[] groundUnder(net.minecraft.server.world.ServerWorld world, BlockPos corner, int w, int d, String scene) {
+        int underSolid = 0, underOpen = 0, leaked = 0;
+        var stone = Blocks.STONE.getDefaultState();
+        for (int dx = 0; dx < w; dx++)
+            for (int dz = 0; dz < d; dz++) {
+                BlockPos above = corner.add(dx, 0, dz), gap = above.down();
+                var under = world.getBlockState(gap);
+                if (under.isOf(Blocks.STRUCTURE_BLOCK)) continue;
+                if (!under.getFluidState().isEmpty()) leaked++;
+                var lowest = world.getBlockState(above);
+                if (lowest.isAir() || !lowest.getFluidState().isEmpty() && lowest.getCollisionShape(world, above).isEmpty()) underOpen++;
+                else underSolid++;
+                world.setBlockState(gap, stone, net.minecraft.block.Block.NOTIFY_LISTENERS);
+            }
+        KindredMod.LOGGER.info("Replay ground (F-27a10): the gap under {} filled with stone, {} cells: {} under its lowest layer's solid cells, {} under its air or fluid; {} held fluid that had leaked in",
+                scene, underSolid + underOpen, underSolid, underOpen, leaked);
+        return new int[] {underSolid, underOpen, leaked};
+    }
+
+    /**
      * The scene the test placed, copied into the dimension it was recorded in (F-27a2): its blocks, their data and its
      * mobs, at the test's own x and z and the height it was recorded at (64 for a scene with none), the copies left in the
      * test world taken out. Walled round with barrier as the test world walls every test, and roofed, so that the
@@ -328,6 +359,8 @@ public final class ReplayGameTests implements FabricGameTest {
         Vec3d[] settling = new Vec3d[1];
         int[] settled = {0};
         var runtime = new PlayerRuntime(server, directory, NativePlayerSaves::read, writer -> writer);
+        // An Overworld scene stands on vanilla's cleared gap until its ground is put under it (F-27a10).
+        if (recorded == null) groundUnder(testWorld, testBox, sizeOf(state, 0, DeathReplays.WIDTH), sizeOf(state, 2, DeathReplays.WIDTH), scene);
         BlockPos boxOrigin = recorded == null ? testBox : stageIn(recorded, context, testBox, state, runtime);
         Vec3d start = Vec3d.of(boxOrigin).add(at.get(0).getAsDouble(), at.get(1).getAsDouble(), at.get(2).getAsDouble());
         // Made in the test world, beside the scene as placed there, whichever dimension the scene plays in: a native player
