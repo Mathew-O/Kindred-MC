@@ -10543,6 +10543,14 @@ final class PortalRunCampaign {
         return Optional.of(new Task("native_goto", coords(target, Map.of("range", turned ? "1" : "3", "partial", "true", "sprint", "true")), "Back off from " + name));
     }
 
+    /** When F-25c6w2's freed-way line was last said. */
+    private long wayFreedToldAt = Long.MIN_VALUE / 2;
+
+    /** The bearing from (x, z) to (tx, tz) in whole degrees, as Minecraft's yaw (0 south, 90 west). */
+    private static String bearing(double x, double z, double tx, double tz) {
+        return Math.round(Math.toDegrees(Math.atan2(-(tx - x), tz - z))) + "";
+    }
+
     /** A melee hunter this near makes a back-off toward seen lava a fight instead (F-25c6h1). */
     static final double MELEE_CLOSE = 3.0;
     /** How near the way off, or its end, lava the player sees withholds it (F-25c6h1). */
@@ -10606,6 +10614,22 @@ final class PortalRunCampaign {
             // Stopped at the cap short of the way's end: the ground past it unknown, so any lava seen withholds (F-25c6h1c).
             boolean cutShort = !route.complete() && route.expanded() >= LAVA_WAY_NODES;
             verdict = LavaWayJudge.judge(route.nodes(), feet, lava, cell -> seesLavaTop(world, player, eye, cell), cutShort, LAVA_BY_WAY);
+            if (verdict == null) {
+                // Freed by F-25c6w2 (the cells it leaves not counted): said each time, at most once a second, with the
+                // attacker's bearing and the lava's, to read whether a blow then carried it in.
+                var before = LavaWayJudge.judge(route.nodes(), feet, lava, cell -> seesLavaTop(world, player, eye, cell), cutShort, LAVA_BY_WAY, false);
+                if (before != null && lastTick - wayFreedToldAt >= 20) {
+                    wayFreedToldAt = lastTick;
+                    var attacker = player.getAttacker() != null ? player.getAttacker() : null;
+                    var mob = attacker != null ? attacker : Threats.in(world, player.getBoundingBox().expand(8, 3, 8),
+                            m -> m.isAlive() && m.getTarget() == player, player, "freed way").stream()
+                            .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+                    KindredMod.LOGGER.info("F-25c6w2: {} backs off from {} away from the lava it sees at {}, its way off ({} steps) never nearer it than its start; the mob's bearing {}, the lava's {}",
+                            player.getName().getString(), name, before.lava().toShortString(), Math.max(1, route.nodes().size()),
+                            mob == null ? "-" : bearing(player.getX(), player.getZ(), mob.getX(), mob.getZ()),
+                            bearing(player.getX(), player.getZ(), before.lava().getX() + 0.5, before.lava().getZ() + 0.5));
+                }
+            }
             if (verdict != null) {
                 // Each time, at most once a second: a death the withheld way led to has a line within the seconds before it.
                 if (lastTick - lavaWayToldAt >= 20) {

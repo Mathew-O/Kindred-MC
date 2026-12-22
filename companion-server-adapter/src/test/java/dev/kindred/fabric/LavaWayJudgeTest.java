@@ -94,4 +94,53 @@ class LavaWayJudgeTest {
         assertNull(LavaWayJudge.judge(east(3), FEET, List.of(new BlockPos(5, 63, 9)), cell -> false, true, BY));
         assertNull(LavaWayJudge.judge(east(3), FEET, List.of(), cell -> true, true, BY));
     }
+
+    /** A rim of seen lava along z -2, x -3 to 12, a block under the feet's level: the player stands at its edge, z 0. */
+    private static List<BlockPos> rimNorth() {
+        var lava = new ArrayList<BlockPos>();
+        for (int x = -3; x <= 12; x++) lava.add(new BlockPos(x, 63, -2));
+        return lava;
+    }
+
+    /** A route from the feet south (z 1 to {@code to}), along x 0. */
+    private static List<BlockPos> south(int to) {
+        var steps = new ArrayList<BlockPos>();
+        for (int z = 1; z <= to; z++) steps.add(new BlockPos(0, 64, z));
+        return steps;
+    }
+
+    @Test
+    void fromTheEdgeAWayInwardIsNotWithheld() {
+        // F-25c6w2: the start is 2 from the rim; every step south is farther, so the cells it leaves do not count.
+        assertNull(LavaWayJudge.judge(south(8), FEET, rimNorth(), cell -> true, false, BY));
+    }
+
+    @Test
+    void fromTheEdgeAWayAlongTheRimIsWithheld() {
+        // Along the rim at z -1: a cell from the lava, nearer than the start's two.
+        var along = new ArrayList<BlockPos>();
+        for (int x = 1; x <= 8; x++) along.add(new BlockPos(x, 64, -1));
+        assertNotNull(LavaWayJudge.judge(along, FEET, rimNorth(), cell -> true, false, BY));
+    }
+
+    @Test
+    void aWayInwardThatDipsBackNearerThanItsStartIsWithheld() {
+        var steps = new ArrayList<BlockPos>(south(3));
+        steps.add(new BlockPos(1, 64, 2));
+        steps.add(new BlockPos(2, 64, 1));
+        steps.add(new BlockPos(3, 64, 0));
+        steps.add(new BlockPos(4, 64, -1)); // A cell from the rim: nearer than the start's two.
+        var verdict = LavaWayJudge.judge(steps, FEET, rimNorth(), cell -> true, false, BY);
+        assertNotNull(verdict);
+        assertEquals(-2, verdict.lava().getZ());
+    }
+
+    @Test
+    void aStartNotNearLavaIsAsBefore() {
+        // The start 5 from the rim (z 3, rim at z -2): a step within 2 of it is withheld, as F-25c6h1 had it.
+        var feet = new BlockPos(0, 64, 3);
+        var steps = new ArrayList<BlockPos>();
+        for (int z = 2; z >= -0; z--) steps.add(new BlockPos(0, 64, z));
+        assertNotNull(LavaWayJudge.judge(steps, feet, rimNorth(), cell -> true, false, BY));
+    }
 }
