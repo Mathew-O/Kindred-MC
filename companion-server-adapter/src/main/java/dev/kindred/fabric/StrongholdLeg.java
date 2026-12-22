@@ -1741,9 +1741,18 @@ final class StrongholdLeg {
                 KindredMod.LOGGER.info("{} {} the brick at {}, {} ticks on (F-25c6n8)", player.getName().getString(), come ? "came along the fortress to" : "gives up",
                         alongTo.toShortString(), tick - alongSince);
                 visited.add(cell(alongTo));
+                // Refused from beside or under it: up onto it first, and no other brick walked to till then. To that same brick:
+                // it saw room over it as it picked it, and from under the fortress it sees room over none.
+                if (noWalk && upSince < 0 && !onFortress(player)) {
+                    upSince = tick;
+                    BlockPos under = alongTo;
+                    if (sidesRefused.keySet().stream().noneMatch(side -> side.isWithinDistance(under, SIDE))) {
+                        upTo = alongTo;
+                        KindredMod.LOGGER.info("{} makes its way up onto the fortress, to the brick at {} from {} (F-25c6n8)", player.getName().getString(),
+                                upTo.toShortString(), feet.toShortString());
+                    }
+                }
                 alongTo = null;
-                // Refused from beside or under it: up onto it first, and no other brick walked to till then.
-                if (noWalk && upSince < 0 && !onFortress(player)) upSince = tick;
             }
         }
         // F-25c6n2: room over a brick counts only as seen open from its eyes ({@link #seenOpen}), never read from the world.
