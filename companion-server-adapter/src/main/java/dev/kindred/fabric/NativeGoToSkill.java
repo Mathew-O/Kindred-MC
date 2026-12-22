@@ -279,6 +279,8 @@ final class NativeGoToSkill implements SkillBody {
         return found.complete() && found.nodes().size() >= 2;
     }
 
+    private long shoreSaidAt = Long.MIN_VALUE / 2;
+
     private boolean plan() {
         var player = body.entity();
         var navigator = new NativeNavigator(player.getServerWorld(), maxDrop).throughDoors();
@@ -307,6 +309,12 @@ final class NativeGoToSkill implements SkillBody {
         BlockPos over = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
         BlockPos start = goalReached(over) ? over : restingOn(player, navigator);
         var found = navigator.find(start, target, this::goalReached, maxNodes, 96);
+        long soulNow = player.getServerWorld().getTime();
+        if (navigator.core().shoresRefused() > 0 && soulNow - shoreSaidAt >= 20) {
+            shoreSaidAt = soulNow;
+            KindredMod.LOGGER.info("{} walk toward {}: {} cells no stand, lava level with their low floor; its route {} (F-25c6n11)", player.getName().getString(),
+                    target.toShortString(), navigator.core().shoresRefused(), found.complete() ? "found" : "goes part of the way");
+        }
         // F-22c137's marker, a diagnostic that acts on nothing: a route searched from a bed's own cell, the one case where the
         // bed's low stand changes the search's start (across the bed to the nearest stand).
         if (player.getServerWorld().getBlockState(start).getBlock() instanceof net.minecraft.block.BedBlock) {
@@ -692,7 +700,11 @@ final class NativeGoToSkill implements SkillBody {
         float yaw = horizontal < 1e-3 ? player.getYaw() : (float) Math.toDegrees(Math.atan2(-dx, dz));
         float turn = body.turnLeft(yaw);
         double toNext = flat(pos, next);
-        boolean stepUp = next.getY() > Math.floor(pos.y + 0.01) && toNext < 1.6;
+        // A step up is one it cannot walk onto. On soul sand every next cell is above the one its feet are in, and it had
+        // jumped all along it (F-25c6n11).
+        boolean above = next.getY() > Math.floor(pos.y + 0.01) && toNext < 1.6;
+        boolean stepUp = above && (inWater || standsAt(next) - pos.y > player.getStepHeight());
+        if (above && !stepUp && grounded) sayWalksOn(next);
         int food = player.getHungerManager().getFoodLevel();
         double toGoal = Math.hypot(target.getX() + 0.5 - pos.x, target.getZ() + 0.5 - pos.z);
         boolean nearGoal = toGoal < range + 2.5;
@@ -708,14 +720,35 @@ final class NativeGoToSkill implements SkillBody {
         boolean sprintJump = sprinting && grounded && !leapt && turn < 12 && horizontal >= JUMP_RUN && food >= JUMP_FOOD
                 && toGoal > range + JUMP_RUN && straight(navigator, pos, aim, true);
         if (sprintJump) leapt = true;
-        // Touching a wall at its side is no reason to jump on the level beside lava: the hop took it off the edge (F-25c6n9).
-        boolean brushes = player.horizontalCollision && !stepUp && next.getY() == (int) Math.floor(pos.y + 0.01) && harmBy(next, next);
-        if (brushes && grounded) sayJump("does not hop", from == null ? next : from, next, "beside a wall on the level");
+        // Touching a wall at its side is no reason to jump beside lava, on the level (F-25c6n9) or on the way down (F-25c6n11): the
+        // hop took it off the edge.
+        boolean brushes = player.horizontalCollision && !stepUp && (above || next.getY() <= Math.floor(pos.y + 0.01)) && harmBy(next, next);
+        if (brushes && grounded) sayJump("does not hop", from == null ? next : from, next, "beside a wall, its next step no higher");
         boolean jump = (grounded && (stepUp || player.horizontalCollision && !brushes || sprintJump))
                 || (inWater && (next.getY() >= Math.floor(pos.y) || player.isSubmergedInWater()));
         // Eyes a few blocks down the way, a little higher for a step up.
         float pitch = stepUp ? -5f : Math.clamp((float) Math.toDegrees(Math.atan2(player.getStandingEyeHeight() - 0.8, Math.max(2.5, Math.min(horizontal, 6)))), 0f, 25f);
         return body.walk(lease.get(), forward, 0, jump, sprinting, yaw, pitch);
+    }
+
+    /** The height a body stands at in this cell: soul sand or the like under it holds it lower than the cell. */
+    private double standsAt(BlockPos cell) {
+        var world = body.entity().getServerWorld();
+        var in = world.getBlockState(cell).getCollisionShape(world, cell);
+        if (!in.isEmpty()) return cell.getY() + in.getMax(net.minecraft.util.math.Direction.Axis.Y);
+        var under = world.getBlockState(cell.down()).getCollisionShape(world, cell.down());
+        return under.isEmpty() ? cell.getY() : cell.getY() - 1 + under.getMax(net.minecraft.util.math.Direction.Axis.Y);
+    }
+
+    private long walksOnSaidAt = Long.MIN_VALUE / 2;
+
+    /** Says it walks onto a low top where it had jumped, at most once a second (F-25c6n11). */
+    private void sayWalksOn(BlockPos next) {
+        long now = body.entity().getServerWorld().getTime();
+        if (now - walksOnSaidAt < 20) return;
+        walksOnSaidAt = now;
+        KindredMod.LOGGER.info("{} walks onto {}, no step up: it stands {} there (F-25c6n11)", body.entity().getName().getString(), next.toShortString(),
+                String.format(java.util.Locale.ROOT, "%.2f", standsAt(next)));
     }
 
     /** Slower than this across the ground it is still, for a jump by lava (F-25c6n9). */
