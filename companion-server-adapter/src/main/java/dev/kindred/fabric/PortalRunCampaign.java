@@ -907,6 +907,9 @@ final class PortalRunCampaign {
     private String armSaid = "";
     /** While it digs for the stone of its first weapon: dangers on its own level or over it are not below it (F-25c6k11). */
     private boolean armDig;
+    /** For its line only: the last such danger that would have kept it from digging, and when it was last said. */
+    private BlockPos armPassed;
+    private long armPassedSaidAt = Long.MIN_VALUE / 2;
 
     /** A sword or an axe of stone or better held, as {@code StrongholdRunPlanner.armed} has it (F-25c6j6). */
     static boolean holdsWeapon(ServerPlayerEntity player) {
@@ -936,8 +939,14 @@ final class PortalRunCampaign {
         if (task.isPresent() && task.get().label().endsWith(" for stone") && task.get().label().startsWith("Explore ") && groundBelow(player)) {
             Direction before = digDirection();
             armDig = true;
+            armPassed = null;
             Optional<Task> dig = digDown(body, player.getBlockY() - 6, "Dig for stone");
             armDig = false;
+            if (dig.isPresent() && armPassed != null && lastTick - armPassedSaidAt >= 20) {
+                armPassedSaidAt = lastTick;
+                KindredMod.LOGGER.info("{} digs for its first weapon's stone at {} with a danger marked at {}, not below it (F-25c6k11)",
+                        player.getName().getString(), player.getBlockPos().toShortString(), armPassed.toShortString());
+            }
             if (dig.isEmpty()) digDirection(before);
             else task = dig;
         }
@@ -1478,9 +1487,10 @@ final class PortalRunCampaign {
     private boolean dangerBelow(BlockPos pos) {
         for (DangerZone zone : dangerZones) {
             if (zone.until() <= lastTick || zone.center().getY() > pos.getY() + 4) continue;
-            if (armDig && zone.center().getY() >= pos.getY() - 2) continue;
             double dx = zone.center().getX() - pos.getX(), dz = zone.center().getZ() - pos.getZ();
-            if (dx * dx + dz * dz < 24 * 24) return true;
+            if (dx * dx + dz * dz >= 24 * 24) continue;
+            if (!armDig || zone.center().getY() < pos.getY() - 2) return true;
+            armPassed = zone.center();
         }
         return false;
     }
@@ -3056,12 +3066,6 @@ final class PortalRunCampaign {
     }
 
     /**
-     * The end of a move elsewhere, however it ends: the plan has a whole spell of its own before the next. Counted on
-     * from the spell, the clock had always run out with it, and the next began at once: in the live pairs on `64c298d`
-     * and `c432fba` Echo's and Sol's spells came back to back for 29 and 8 minutes, their plans' own steps never run
-     * (F-25c4an).
-     */
-    /**
      * F-25c6j6: the leg's move elsewhere for a weapon's makings, {@code n} of {@link WeaponHold#MOVES}: a move along where it
      * is (never home nor up), taken and bounded as the leg's own move after a spell (F-25c6k3), on its own heading.
      */
@@ -3074,6 +3078,12 @@ final class PortalRunCampaign {
         legRelocateSince = lastTick;
     }
 
+    /**
+     * The end of a move elsewhere, however it ends: the plan has a whole spell of its own before the next. Counted on
+     * from the spell, the clock had always run out with it, and the next began at once: in the live pairs on `64c298d`
+     * and `c432fba` Echo's and Sol's spells came back to back for 29 and 8 minutes, their plans' own steps never run
+     * (F-25c4an).
+     */
     private void endRelocating() {
         relocate = null;
         relocateWalk = null;
