@@ -1006,7 +1006,8 @@ Set before the first start, and leave:
 - **The locked rules** (power from PvP deaths and online hours, raids only on overclaimed land, protected territory)
   are not settings. Nothing to set.
 
-**If a backup freezes the server.** Never seen, but the server would not recover or restart by itself: Textile Backup
+**If a backup freezes the server.** The risk is low, not zero: none has been seen, and 210 saves of the same kind, made to
+provoke it on a test server, all came back. But if it happened, the server would not recover or restart by itself: Textile Backup
 turns the server's watchdog off while it saves, so `max-tick-time` does not apply.
 
 - **How to tell.** A normal backup prints `Saving server...`, then `Starting backup`, then `Done!`. The world stands
@@ -1016,8 +1017,8 @@ turns the server's watchdog off while it saves, so `max-tick-time` does not appl
 - **How to end it.** `stop` and an ordinary `kill` wait for the frozen server and do nothing. If you can, first save a
   thread dump for the report: `jstack <pid> > hang.txt`. Then force it: `kill -9 <pid>` on Linux, End task on the Java
   process on Windows. Start the server again and treat the start as after a crash.
-- **What is lost.** Everything since the last finished save: normally up to about 5 minutes, as the server saves itself
-  every 5 minutes. That backup was not made; the one before it stands.
+- **What a forced kill costs.** Everything since the last finished save: normally up to about 5 minutes, as the server
+  saves itself every 5 minutes. That backup was not made; the one before it stands.
 - **Nobody watching.** Have something outside the server check it, with whatever tool you like:
   - the newest file in the `backup` folder (each world has its own folder in it) is less than 3 hours 30 minutes old;
   - every `Saving server...` in `logs/latest.log` has a `Starting backup` within 5 minutes.
@@ -1188,6 +1189,8 @@ The factions themselves, from the console (an operator acts as a player):
 
 **Do not use `save-all flush`** (M-06k4a, 2026-12-22): it runs the same vanilla step a hung stop hangs in, on the live server.
 
+0. If anything is pre-generating the world (`chunky`), pause it (`chunky pause`) and give the server a minute to settle. A
+   stop with some 20,000 chunks or more still loading can go round for ever (F-22c158b).
 1. `save-all` at the console, and wait for `Saved the game`.
 2. Wait 15 seconds, then `save-all` again and wait for `Saved the game`. Plain `save-all` skips a chunk saved in the 10
    seconds before; the second one takes those.
