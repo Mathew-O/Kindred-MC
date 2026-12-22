@@ -1570,7 +1570,7 @@ final class PortalRunCampaign {
      * shelter, waiting for daylight and resting do not count as time stuck.
      */
     Optional<Task> next(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
-        Optional<Task> given = nextTask(body, policy, tick);
+        Optional<Task> given = notTowardCubes(body.entity(), nextTask(body, policy, tick));
         // A step the deep-water stop would end on its first tick is not given out (F-25c4de): with no way out of the water
         // it can reach, the plan's own step was given, stopped "In deep water; up for air first" and given again, about
         // thirteen times a second in a sealed pool. Held instead, the spell's watchdog counts the time as it would any
@@ -10070,7 +10070,7 @@ final class PortalRunCampaign {
      */
     private Optional<Task> insteadOfTheFight(NativePlayerBody body, MobEntity inReach) {
         // A magma cube it would not outlast: a step off the lava's edge within reach, if there is one (F-25c6w (A2)).
-        if (inReach instanceof MagmaCubeEntity cube) return cubeStepInstead(body.entity(), cube);
+        if (inReach instanceof MagmaCubeEntity cube) return cubeStepInstead(body.entity(), cube, false, "its back-off refused");
         return Optional.empty();
     }
 
@@ -12610,7 +12610,7 @@ final class PortalRunCampaign {
         // In reach, the fight rule meets it, unless its way off is withheld and the exchange is lost: then a step off the
         // lava's edge within reach first, if there is one (F-25c6w (A2)). Hurt9's five failures of six began with F-25c6h1
         // withholding the way off from the cube in reach at 9 health, and the lost fight ran.
-        if (player.distanceTo(nearest) <= CUBE_REACH) return backOff(player).isEmpty() ? cubeStepInstead(player, nearest) : Optional.empty();
+        if (player.distanceTo(nearest) <= CUBE_REACH) return cubeStepInstead(player, nearest, backOff(player).isPresent(), "its way off withheld");
         if (CubeExchange.keep(holding, true, player.distanceTo(nearest), true) == CubeExchange.Keep.NONE) return Optional.empty();
         var group = cubeGroup(player, nearest);
         boolean lost = cubesLost(player, group);
@@ -12668,10 +12668,49 @@ final class PortalRunCampaign {
      * With a cube in reach and its way off withheld or refused (F-25c6w (A2)): lost, a step off the lava's edge within
      * reach ({@link #offTheRim}, both tiers); won, or none: empty, and the fight (F-25c4dh12's hold, when refused).
      */
-    private Optional<Task> cubeStepInstead(ServerPlayerEntity player, MagmaCubeEntity cube) {
-        if (!cubesLost(player, cubeGroup(player, cube))) return Optional.empty();
-        return offTheRim(player, cube);
+    private Optional<Task> cubeStepInstead(ServerPlayerEntity player, MagmaCubeEntity cube, boolean wayOff, String why) {
+        if (!CubeExchange.stepInstead(wayOff, cubesLost(player, cubeGroup(player, cube)))) return Optional.empty();
+        Optional<Task> step = offTheRim(player, cube);
+        if (lastTick - cubeInsteadToldAt >= 20) {
+            cubeInsteadToldAt = lastTick;
+            KindredMod.LOGGER.info("F-25c6w: {} with magma_cube {} off in reach, {}, the exchange lost: {} (F-25c6w (A2))",
+                    player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(cube)), why,
+                    step.map(Task::label).orElse("no step off the edge, so the fight"));
+        }
+        return step;
     }
+
+    /** When F-25c6w (A2)'s in-reach line was last said, so it is said at most once a second. */
+    private long cubeInsteadToldAt = Long.MIN_VALUE / 2;
+
+    /**
+     * A goal's walk toward a magma cube it would not outlast, still seen within {@link #CUBE_FAR}, is not taken: it stands
+     * a moment instead (F-25c6w (A2)). After the keep-away's hold ended with the cube 14.4 off, the Rim walk fixture's goal
+     * walked it straight back east toward the cube, which met it on the rim. Bounded by sight and {@link #CUBE_FAR}: with
+     * the cube out of either, or the exchange won, the goal is free. The fight's own steps (fight back, keep away, back
+     * off, cover) are not this rule's.
+     */
+    private Optional<Task> notTowardCubes(ServerPlayerEntity player, Optional<Task> given) {
+        if (given.isEmpty() || !"native_goto".equals(given.get().skill()) || progress.contains("fight back")) return given;
+        var args = given.get().args();
+        if (!args.containsKey("x") || !args.containsKey("z")) return given;
+        var cubes = cubesAfter(player, CUBE_FAR);
+        if (cubes.isEmpty()) return given;
+        var nearest = cubes.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
+        double[] target = {Integer.parseInt(args.get("x")) + 0.5, Integer.parseInt(args.get("z")) + 0.5};
+        if (!CubeExchange.towardCube(new double[]{player.getX(), player.getZ()}, target, new double[]{nearest.getX(), nearest.getZ()})) return given;
+        if (!cubesLost(player, cubeGroup(player, nearest))) return given;
+        if (lastTick - towardCubeToldAt >= 20) {
+            towardCubeToldAt = lastTick;
+            KindredMod.LOGGER.info("F-25c6w: {} does not walk toward magma_cube {} off ({}): stands a moment (F-25c6w (A2))",
+                    player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(nearest)), given.get().label());
+        }
+        progress = stageLabel(stage) + ": fight back - Keep away from magma_cube: stand";
+        return Optional.of(holdFromCubes());
+    }
+
+    /** When the not-toward-cubes line was last said, so it is said at most once a second. */
+    private long towardCubeToldAt = Long.MIN_VALUE / 2;
 
     /** How far round it a stand off the rim is looked for, across (F-25c6w). */
     static final int RIM_LOOK = 5;

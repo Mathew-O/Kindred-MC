@@ -102,6 +102,27 @@ final class CubeExchange {
         return null;
     }
 
+    /**
+     * Whether a cube in reach is met by a step off the lava's edge rather than the fight (F-25c6w (A2)): its way off gone
+     * (withheld by F-25c6h1's lava check, or a back-off refused) and the exchange lost. The one rule both ways of reaching it
+     * ask: the keep-away's in-reach branch (a withhold) and F-25c4dh12's {@code insteadOfTheFight} (a refused task).
+     */
+    static boolean stepInstead(boolean wayOff, boolean lost) {
+        return !wayOff && lost;
+    }
+
+    /**
+     * Whether a walk to {@code target} ({x, z}) from {@code feet} ({x, z}) heads toward the cube at {@code cube} ({x, z})
+     * (F-25c6w (A2)): it ends more than a block nearer the cube than the player stands. After a keep-away's hold, the goal's
+     * "Explore east for animals" walked the Rim walk fixture's player back toward the cube 14.4 off, and the cube met it on
+     * the rim.
+     */
+    static boolean towardCube(double[] feet, double[] target, double[] cube) {
+        double now = Math.hypot(feet[0] - cube[0], feet[1] - cube[1]);
+        double then = Math.hypot(target[0] - cube[0], target[1] - cube[1]);
+        return then < now - 1;
+    }
+
     /** What the keep-away from magma cubes asks for this decision (F-25c6w). */
     enum Keep { NONE, AWAY, STAND }
 

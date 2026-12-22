@@ -70,6 +70,18 @@ class LavaWayJudgeTest {
     }
 
     @Test
+    void aLedgeThreeWideOverLavaThreeDownIsWalkedAlongItsMiddleNotItsEdge() {
+        // The ledge's rows at z -1, 0, 1, its floor at 63 (feet 64); lava under the drop on each side at z -2 and 2, Y 60
+        // (four under the feet). The route along the middle row passes; along the edge row it is withheld (F-25c6w (A2)).
+        var lava = new ArrayList<BlockPos>();
+        for (int x = 0; x <= 9; x++) { lava.add(new BlockPos(x, 60, -2)); lava.add(new BlockPos(x, 60, 2)); }
+        assertNull(LavaWayJudge.judge(east(8), FEET, lava, cell -> true, false, BY), "the middle row: walkable");
+        var edge = new ArrayList<BlockPos>();
+        for (int x = 1; x <= 8; x++) edge.add(new BlockPos(x, 64, 1));
+        assertNotNull(LavaWayJudge.judge(edge, FEET, lava, cell -> true, false, BY), "the edge row: withheld");
+    }
+
+    @Test
     void lavaUnderADropTwoAcrossIsNotOnTheWay() {
         // Deeper than two under, only a cell beside a step counts: a ledge three wide over lava three down is walked along
         // its middle (F-25c6w (A2)).
