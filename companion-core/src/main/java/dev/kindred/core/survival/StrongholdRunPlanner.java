@@ -209,8 +209,10 @@ public final class StrongholdRunPlanner {
             // Not back through to the Nether hurt and unfed (F-25c6i3a): that was where it could not heal.
             if (starving) return steps;
         }
-        // Pearls are the scarce part: an enderman met anywhere is worth the fight while they are short.
-        if (s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && s.swordTier() >= 2) {
+        // Pearls are the scarce part: an enderman met anywhere is worth the fight while they are short. Not in a hurt spell
+        // (F-25c6k3i), as for the blaze: given there, ahead of the way home for food, the fight was broken off "Badly hurt" at
+        // once and given again (e40c10 606 Echo, 7,247 times at food 15 with nothing to eat).
+        if (s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && s.swordTier() >= 2 && !s.hurt()) {
             steps.add(Step.of(Action.FIGHT_ENDERMAN, stage, "An enderman in sight: its pearl"));
         }
         // Not in a hurt spell (F-25c6i3): given there, the fight was broken off "Badly hurt" at once and given again, about
@@ -225,6 +227,12 @@ public final class StrongholdRunPlanner {
             return steps;
         }
         // The queue's chunks the chance has come for: a detour of a few seconds, not a stop to the route.
+        // Under the food floor in the Overworld, before its work below for the trip or the crossing itself (F-25c4ea): food in
+        // sight first, then a look for some. Offered by the adapter only out of the ground, by day and not hurt.
+        if (!nether && s.edibleFood() < PortalRunPlanner.FOOD_FLOOR && (stage == Stage.PREPARE || stage == Stage.NETHER)) {
+            steps.add(new Step(Action.HUNT, "", PortalRunPlanner.FOOD_FLOOR - s.edibleFood(), stage, FLOOR_THROUGH_HUNT));
+            steps.add(new Step(Action.SEEK_FOOD, "", PortalRunPlanner.FOOD_FLOOR - s.edibleFood(), stage, FLOOR_THROUGH));
+        }
         for (var chunk : provisions.chunks()) if (provisions.now(chunk)) steps.add(Step.followUp(chunk, stage));
         switch (stage) {
             case PREPARE -> {
@@ -258,6 +266,9 @@ public final class StrongholdRunPlanner {
 
     /** The food level from which a player heals by itself (vanilla's natural healing); below it, unfed, a hurt spell lasts. */
     public static final int STARVING_BELOW = 18;
+    /** The food floor's steps before the trip's work below or its crossing (F-25c4ea); the adapter knows them by these words. */
+    public static final String FLOOR_THROUGH_HUNT = "Food before going through: hunt an animal in sight";
+    public static final String FLOOR_THROUGH = "Food before going through: look for animals";
 
     /** Short of powder for the eyes wanted, counting rods (two powder each), powder and eyes already made. */
     static boolean rodsShort(StrongholdRunSnapshot s) {

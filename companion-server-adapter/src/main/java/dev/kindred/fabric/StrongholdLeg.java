@@ -544,6 +544,13 @@ final class StrongholdLeg {
                 : stage == StrongholdRunPlanner.Stage.PROVISION ? Objective.END_FIGHT : null;
         refused.setLength(0);
         var steps = StrongholdRunPlanner.plan(s, provisions);
+        // The enderman fight held off in a hurt spell (F-25c6k3i): said at most once a second, by the game's tick.
+        if (s.hurt() && s.endermanSeen() && s.enderPearls() + s.eyes() < StrongholdRunPlanner.PEARLS_TARGET && s.swordTier() >= 2
+                && campaign.lastTick() - hurtEndermanToldAt >= 20) {
+            hurtEndermanToldAt = campaign.lastTick();
+            KindredMod.LOGGER.info("F-25c6k3i: {} badly hurt ({} health), the enderman in sight not fought: {}", player.getName().getString(),
+                    String.format(Locale.ROOT, "%.1f", player.getHealth()), steps.isEmpty() ? "nothing else" : steps.getFirst().why());
+        }
         boolean spareTried = false, spareGot = false;
         // Its descent to the portal is the portal step's alone (the lead's review of F-25c6k): a stage with no such step ends
         // it, and another step given out ahead of it (a hunt, a fight, a follow-up) ends it once given. The campaign put the
@@ -1120,6 +1127,12 @@ final class StrongholdLeg {
         return clear;
     }
 
+    /** When the enderman fight held off in a hurt spell was last said (F-25c6k3i). */
+    private long hurtEndermanToldAt = Long.MIN_VALUE / 2;
+
+    /** Its step out of the portal it came through has been told, once a stay in it (F-25c6k3i). */
+    private boolean steppedOutLogged;
+
     private Optional<PortalRunCampaign.Task> enterPortal(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
@@ -1138,10 +1151,28 @@ final class StrongholdLeg {
             if (descentPortal != null) endPortalDescent(player, feet, "in the portal");
             dugToPortalWalkFrom = -1;
             makingWayInto = false;
+            // Just come through it, the portal will not take it back while its cooldown lasts: standing in it starts the cooldown
+            // again every tick, so it never crosses (F-25c6k3i). Hurt and unfed in the Nether, "Back through the portal for food"
+            // waited in its arrival portal for the whole watch. A player steps out and back in: out to the nearest cell beside it.
+            if (player.hasPortalCooldown()) {
+                var navigator = new NativeNavigator(world);
+                for (int n = 1; n <= 2; n++) for (Direction side : Direction.Type.HORIZONTAL) {
+                    BlockPos out = feet.offset(side, n);
+                    if (world.getBlockState(out).isOf(Blocks.NETHER_PORTAL) || !navigator.standable(out)) continue;
+                    if (!steppedOutLogged) {
+                        steppedOutLogged = true;
+                        KindredMod.LOGGER.info("F-25c6k3i: {} steps out of the portal it came through to cross back: its cooldown holds it in place",
+                                player.getName().getString());
+                    }
+                    headway = new Headway("in the portal", feet.toImmutable(), 0, "in the portal, stepping out to cross back");
+                    return Optional.of(PortalRunCampaign.go(out.toImmutable(), 0.4, false, "Step out of the portal to cross back"));
+                }
+            }
             headway = new Headway("in the portal", feet.toImmutable(), 0, "in the portal, its crossing not yet come");
             return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "4"), PortalRunCampaign.IN_PORTAL));
         }
         stepThroughLogged = false;
+        steppedOutLogged = false;
         BlockPos portal = overworld(player) ? overworldPortal : nether(player) ? netherPortal : null;
         if (portal == null || !world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) {
             portal = campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, feet, b -> world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)).orElse(portal);

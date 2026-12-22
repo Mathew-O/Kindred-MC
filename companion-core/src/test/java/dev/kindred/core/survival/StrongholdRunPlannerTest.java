@@ -134,6 +134,26 @@ class StrongholdRunPlannerTest {
     }
 
     @Test
+    void underTheFoodFloorBeforeTheTripsWorkOrItsCrossingItLooksForFoodFirst() {
+        // F-25c4ea: under three edible items in the Overworld, at the trip's gate or its crossing, food in sight then a look.
+        for (int food = 0; food < dev.kindred.core.survival.PortalRunPlanner.FOOD_FLOOR; food++) {
+            var s = justLit().ready().food(food, 20).build();
+            var stage = StrongholdRunPlanner.stage(s);
+            assertTrue(stage == Stage.PREPARE || stage == Stage.NETHER, "stage " + stage);
+            var steps = StrongholdRunPlanner.plan(s);
+            assertEquals(StrongholdRunPlanner.FLOOR_THROUGH_HUNT, steps.get(0).why(), food + " food: " + steps);
+            assertEquals(Action.HUNT, steps.get(0).action());
+            assertEquals(StrongholdRunPlanner.FLOOR_THROUGH, steps.get(1).why());
+            assertEquals(Action.SEEK_FOOD, steps.get(1).action());
+        }
+        // At the floor, none; in the Nether, none.
+        var held = justLit().ready().food(dev.kindred.core.survival.PortalRunPlanner.FOOD_FLOOR, 20).build();
+        assertTrue(StrongholdRunPlanner.plan(held).stream().noneMatch(step -> step.why().startsWith("Food before going through")));
+        var over = justLit().ready().food(0, 20).in(Dimension.NETHER).build();
+        assertTrue(StrongholdRunPlanner.plan(over).stream().noneMatch(step -> step.why().startsWith("Food before going through")));
+    }
+
+    @Test
     void itMakesABoatFromWoodItCarriesButDoesNotWaitForOne() {
         var planks = justLit().wood(6, 0).build();
         assertTrue(StrongholdRunPlanner.plan(planks).stream().anyMatch(step -> step.action() == Action.CRAFT && step.item().equals("boat")),
@@ -189,8 +209,24 @@ class StrongholdRunPlannerTest {
         // Home, hurt and unfed: food, and not straight back through to the Nether.
         var home = justLit().hurt().food(0, 16).build();
         assertEquals(List.of(Action.HUNT), actions(home));
-        // Unhurt, as before: no hunt at 16.
-        assertFalse(actions(justLit().food(0, 16).build()).contains(Action.HUNT));
+        // Unhurt, as before: no hunt for being out of food at 16. Under the food floor its hunt is the floor's, food in sight
+        // before going through, and only that (F-25c4ea).
+        var unhurt = StrongholdRunPlanner.plan(justLit().food(0, 16).build());
+        assertFalse(unhurt.stream().anyMatch(step -> step.action() == Action.HUNT && !step.why().equals(StrongholdRunPlanner.FLOOR_THROUGH_HUNT)),
+                "no hunt but the floor's: " + unhurt);
+        assertTrue(unhurt.stream().anyMatch(step -> step.why().equals(StrongholdRunPlanner.FLOOR_THROUGH_HUNT)), "the floor's: " + unhurt);
+    }
+
+    @Test
+    void inAHurtSpellTheEndermanFightIsNotGivenAndUnfedInTheNetherItGoesHome() {
+        // F-25c6k3i: e40c10 606 Echo, badly hurt in the Nether at food 15 with nothing to eat, was given the enderman fight
+        // ahead of the way home for food and broke it off "Badly hurt" 7,247 times.
+        var unfed = justLit().in(Dimension.NETHER).rods(6).enderman().hurt().food(0, 15).build();
+        assertEquals(List.of(Action.ENTER_PORTAL), actions(unfed), "home for food, no fight");
+        var fed = justLit().ready().in(Dimension.NETHER).rods(6).enderman().hurt().build();
+        assertFalse(actions(fed).contains(Action.FIGHT_ENDERMAN), "hurt with food: no fight either");
+        var well = justLit().ready().in(Dimension.NETHER).rods(6).enderman().build();
+        assertEquals(Action.FIGHT_ENDERMAN, actions(well).getFirst(), "out of it, the fight as before");
     }
 
     @Test
