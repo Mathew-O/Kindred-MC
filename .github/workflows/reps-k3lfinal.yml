@@ -1,9 +1,9 @@
-# Throwaway (STRONGHOLD, F-25c6k3j): Splinter (e40c11 101 Echo) on main f2d3b442 x10 (its class file from f2b2d8ef)
-# and on the head f2b2d8ef x20. The last job counts it against its bar and fails when short. Runs on a push to this branch only; never merged.
-name: k3j splinter bars
+# Throwaway (STRONGHOLD, F-25c6k3l): k3l merged with main a0b247e4 (48c024d6) x20, NativePrepareMakingsGameTests and
+# NativePrepareSpareGameTests; the last job counts each case against its bar and fails when one is short. Never merged.
+name: k3l final bars
 on:
   push:
-    branches: [claude/f25c6k3j-repssplinter-1222]
+    branches: [claude/f25c6k3l-repsfinal-1222]
 permissions:
   contents: read
 jobs:
@@ -14,12 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, half: 1, ref: f2d3b4429469b6a7903a74eea19c9391e608069e, n: 5}
-          - {side: main, half: 2, ref: f2d3b4429469b6a7903a74eea19c9391e608069e, n: 5}
-          - {side: fixed, half: 1, ref: f2b2d8ef8e47c318b5c9b5be8e9c6ec0c68426f4, n: 5}
-          - {side: fixed, half: 2, ref: f2b2d8ef8e47c318b5c9b5be8e9c6ec0c68426f4, n: 5}
-          - {side: fixed, half: 3, ref: f2b2d8ef8e47c318b5c9b5be8e9c6ec0c68426f4, n: 5}
-          - {side: fixed, half: 4, ref: f2b2d8ef8e47c318b5c9b5be8e9c6ec0c68426f4, n: 5}
+          - {side: fixed, half: 1, ref: 48c024d6c0f75d2e1cf237d4ee68d8a59737a5f2, n: 5}
+          - {side: fixed, half: 2, ref: 48c024d6c0f75d2e1cf237d4ee68d8a59737a5f2, n: 5}
+          - {side: fixed, half: 3, ref: 48c024d6c0f75d2e1cf237d4ee68d8a59737a5f2, n: 5}
+          - {side: fixed, half: 4, ref: 48c024d6c0f75d2e1cf237d4ee68d8a59737a5f2, n: 5}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,6 +51,7 @@ jobs:
                   'bare': 'withnothingtomakeitfrom', 'maker': 'withthemakingsandnotable', 'quarry': 'withnostoneheld'}
           keys['undermined'] = 'withnothingtomakeaspareofandstone'
           keys['splinter'] = 'withonestickoneplankandstone'
+          keys['ironbound'] = 'heldinpreparewithtwoingots'
           out = {}
           p = sys.argv[1]
           if os.path.exists(p):
@@ -78,7 +77,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: k3jsplinter-${{ matrix.side }}-${{ matrix.half }}
+          name: k3lfinal-${{ matrix.side }}-${{ matrix.half }}
           path: out/
           retention-days: 7
   bar:
@@ -94,7 +93,7 @@ jobs:
           python3 - <<'PY'
           import json, glob, os, collections
           runs = collections.defaultdict(list)
-          for f in glob.glob('all/k3jsplinter-*/counts.jsonl'):
+          for f in glob.glob('all/k3lfinal-*/counts.jsonl'):
               side = os.path.basename(os.path.dirname(f)).split('-')[1]
               for line in open(f):
                   line = line.strip()
@@ -103,7 +102,7 @@ jobs:
               rs = runs[side]
               return sum(1 for r in rs if r.get(key) == 'pass'), len(rs)
           # (side, case, wanted passes at least, wanted fails at least, runs expected)
-          bars = [('main', 'splinter', 0, 7, 10), ('fixed', 'splinter', 19, 0, 20)]
+          bars = [('fixed', k, 19, 0, 20) for k in ['ironbound', 'stripped', 'bare', 'undermined', 'tableless', 'splinter', 'maker', 'quarry']]
           lines, ok = ['| side | case | passed | runs | bar | met |', '| --- | --- | --- | --- | --- | --- |'], True
           for side, key, p_min, f_min, n in bars:
               p, total = count(side, key)
