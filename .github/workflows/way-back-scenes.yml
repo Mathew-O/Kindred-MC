@@ -1,0 +1,81 @@
+# Throwaway (F-25c6k16, Amendment 3): the 20 corpus scenes in which 4d6a44a6 worked a way back out in its gate (run 51192305797), run six
+# times each on ba4b0f33. Never merged. Written before any run (the lead's word):
+# - read against main's six whole runs (51054637434, 51079454790), beside 4d6a44a6's three; a scene worse than main at one-sided
+#   p < 0.10 is looked into, whatever 4d6a44a6 did there. Main's 2fc0e752 is run six times the same way beside it, since these 20
+#   run together and not among all 472; that is reported too, and does not replace main's whole runs.
+# - for the deaths, these scenes' numbers, averaged a run, take the place of 4d6a44a6's, and the sum is held to the caps.
+name: F-25c6k16 way back scenes
+on:
+  push:
+    branches: [claude/ci-speed-1222-way-back-scenes]
+permissions:
+  contents: read
+jobs:
+  runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        side: [branch, main]
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'branch' && 'ba4b0f33a66102b7d27c4ebce6fd263a402c69b1' || '2fc0e7527230b44bd30b1bcd34e0aea9b7c8052c' }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: The 20 scenes, three times, each from an empty corpus world
+        env:
+          KINDRED_CORPUS_ONLY: e40c1-eed2dc5-20261030-echo-239135,e40a24-83321ac-707-sol-143252,e40c4-b23acc0-303-kindred-230257,e40c4-b23acc0-303-kindred-235741,f29e-on-4h-8675309-sol-222846,e40c1-eed2dc5-20261030-kindred-247093,factions-e40a16seeds-b7b4bec-8675309-kindred-72781,f29e-on-4h-31102026-sol-96403,e40c4-b23acc0-303-kindred-207782,e40a22-d2389c9-31102026-echo-76218,e40c4-b23acc0-303-kindred-216560,e40a14-80b7150-606-sol-52459,factions-110-d5057a4-110-kindred-190720,e40c1-eed2dc5-101-sol-29848,e40a23-3115b1c-101-sol-135766,factions-e40a16seeds-b7b4bec-707-sol-72346,e40a23-3115b1c-101-sol-113884,e40c1-eed2dc5-20261030-sol-222246,e40a23-3115b1c-101-sol-116233,e40c4-b23acc0-303-kindred-196504
+        run: |
+          mkdir -p out; bad=0
+          for i in 1 2 3; do
+            rm -rf companion-server-adapter/build/corpus/world companion-server-adapter/build/corpus/kindred
+            rm -f companion-server-adapter/build/corpus-results.xml
+            bash ./gradlew --no-daemon --max-workers=2 :companion-server-adapter:runCorpus > out/run-$i.log 2>&1 || true
+            if [ -f companion-server-adapter/build/corpus-results.xml ] && grep -q "GAME TESTS COMPLETE" out/run-$i.log; then
+              cp companion-server-adapter/build/corpus-results.xml out/run-$i.xml
+              grep -a "GAME TESTS COMPLETE\|required tests failed" out/run-$i.log || true
+            else bad=1; tail -40 out/run-$i.log; fi
+            gzip -f out/run-$i.log
+          done
+          exit $bad
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scenes-${{ matrix.side }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
+  count:
+    needs: runs
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: got
+      - name: Count, and fail when a scene is short of its six runs
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          n = {}
+          for f in sorted(Path('got').glob('*/run-*.xml')):
+              side = f.parent.name.split('-')[1]
+              for t in ET.parse(f).iter('testcase'):
+                  n.setdefault(t.get('name'), {}).setdefault(side, []).append(t.find('failure') is None)
+          print('| Scene | Branch passed | Main passed |\n| --- | --- | --- |')
+          short = []
+          for s, v in sorted(n.items()):
+              b, m = v.get('branch', []), v.get('main', [])
+              print('| %s | %d of %d | %d of %d |' % (s, sum(b), len(b), sum(m), len(m)))
+              if len(b) != 6 or len(m) != 6: short.append(s)
+          print('\n%d scenes; short of six runs a side: %s' % (len(n), ', '.join(short) or 'none'))
+          Path('bad').write_text('x' if short or len(n) < 20 else '')
+          PY
+          test ! -s bad
