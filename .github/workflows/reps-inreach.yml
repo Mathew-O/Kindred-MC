@@ -1,0 +1,112 @@
+# Throwaway (STRONGHOLD, F-25c4dh12): the STAGED "In reach" case x20 on main 6927f5d8 (the fixture file from 2b931756) and
+# x20 on the branch 2b931756, interleaved jobs; the last job fails unless 20 runs a side were counted and the branch's deaths
+# are not worse than main's at one-sided Fisher p < 0.10 (the lead's test). Never merged.
+name: dh12 In reach, main against 2b931756
+on:
+  push:
+    branches: [claude/f25c4dh12-inreach-1222]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: main, half: 1, ref: 6927f5d808e9068a0aec32febfef0a2b727e7051}
+          - {side: branch, half: 1, ref: 2b9317567bcd4fb24c5428975c75aaef4f67c3ef}
+          - {side: main, half: 2, ref: 6927f5d808e9068a0aec32febfef0a2b727e7051}
+          - {side: branch, half: 2, ref: 2b9317567bcd4fb24c5428975c75aaef4f67c3ef}
+          - {side: main, half: 3, ref: 6927f5d808e9068a0aec32febfef0a2b727e7051}
+          - {side: branch, half: 3, ref: 2b9317567bcd4fb24c5428975c75aaef4f67c3ef}
+          - {side: main, half: 4, ref: 6927f5d808e9068a0aec32febfef0a2b727e7051}
+          - {side: branch, half: 4, ref: 2b9317567bcd4fb24c5428975c75aaef4f67c3ef}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          set -u
+          git log -1 --format='%H %s'
+          if [ "${{ matrix.side }}" = main ]; then
+            git fetch -q origin 2b9317567bcd4fb24c5428975c75aaef4f67c3ef || true
+            git checkout 2b9317567bcd4fb24c5428975c75aaef4f67c3ef -- companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeCoverClimbGameTests.java
+          fi
+          CLASSES='["dev.kindred.fabric.NativeCoverClimbGameTests"]'
+          python3 - "$CLASSES" <<'PY'
+          import json, sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=json.loads(sys.argv[1]); json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in 1 2 3 4 5; do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            r=$(python3 - out/run-$i.xml <<'PY'
+          import os, sys, json, xml.etree.ElementTree as ET
+          out = {}
+          if os.path.exists(sys.argv[1]):
+              for tc in ET.parse(sys.argv[1]).iter('testcase'):
+                  if 'outofitscutwiththezombieinreach' in tc.get('name', '').lower():
+                      f = tc.find('failure')
+                      out['inreach'] = 'pass' if f is None else ('died' if 'dead at' in (f.get('message') or '') else 'fail')
+          print(json.dumps(out))
+          PY
+          )
+            echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r" | tee -a out/summary.txt
+            echo "$r" >> out/counts.jsonl
+            grep -aE "Reached |F-25c4dh12:|In reach fixture" out/run-$i.log | sed "s/^/run $i: /" >> out/lines.txt || true
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inreach-${{ matrix.side }}-${{ matrix.half }}
+          path: out/
+          retention-days: 7
+  bar:
+    needs: reps
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - name: Branch deaths not worse than main's (one-sided Fisher, p < 0.10)
+        run: |
+          python3 - <<'PY'
+          import json, glob, os, collections
+          from math import comb
+          runs = collections.defaultdict(list)
+          for f in glob.glob('all/inreach-*/counts.jsonl'):
+              side = os.path.basename(os.path.dirname(f)).split('-')[1]
+              for line in open(f):
+                  line = line.strip()
+                  if line: runs[side].append(json.loads(line).get('inreach', 'missing'))
+          def tally(side):
+              rs = runs[side]
+              return sum(1 for r in rs if r == 'died'), sum(1 for r in rs if r == 'pass'), len(rs)
+          bd, bp, bn = tally('branch')
+          md, mp, mn = tally('main')
+          # One-sided Fisher: P(branch deaths >= bd | margins), the branch worse.
+          N, K = bn + mn, bd + md
+          p = sum(comb(K, k) * comb(N - K, bn - k) for k in range(bd, min(K, bn) + 1)) / comb(N, bn) if N else 1.0
+          ok = bn == 20 and mn == 20 and p >= 0.10
+          text = (f'| side | died | passed | other | runs |\n| --- | --- | --- | --- | --- |\n'
+                  f'| branch | {bd} | {bp} | {bn - bd - bp} | {bn} |\n| main | {md} | {mp} | {mn - md - mp} | {mn} |\n\n'
+                  f'One-sided Fisher, branch worse: p = {p:.3f}; the bar (p >= 0.10, 20 runs a side): {"met" if ok else "NOT met"}\n')
+          print(text)
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(text)
+          raise SystemExit(0 if ok else 1)
+          PY
