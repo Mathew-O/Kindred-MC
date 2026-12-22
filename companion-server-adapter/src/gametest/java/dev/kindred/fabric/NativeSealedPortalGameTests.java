@@ -304,12 +304,16 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
      * the rest of the run.
      *
      * Technical: F-25c6k3, slice c. The walk to a fortress it saw ({@code StrongholdLeg.toFortress}: its walk, its made
-     * way, its explore on toward it) had no bound of its own, and on the way to the End the campaign's watchdog is off;
-     * now the leg's headway clock ({@link LegHeadwayClock}) counts it, and the spell sets that fortress aside. What it
-     * asks for: a stuck spell on the walk to that fortress, counted where the metrics see it, within
-     * {@link PortalRunCampaign#STUCK_TICKS} and some of the shell; then, watched for two more clocks, no second spell on
-     * it (the fortress set aside once, one move elsewhere for the one spell, not a spell every clock); never within 24 of
-     * the brick or back across. STAGED: across on its own End goal through a lit portal (stocked as
+     * way, its explore on toward it) had no bound of its own; now the leg's headway clock ({@link LegHeadwayClock})
+     * counts it, and the spell sets that fortress aside. What it asks for: a stuck spell on the walk to that fortress,
+     * counted where the metrics see it, within {@link PortalRunCampaign#STUCK_TICKS} and some of the shell; then, watched
+     * for two more clocks, no second leg spell (the fortress set aside once, one move elsewhere for the one leg spell,
+     * not a leg spell every clock); never within 24 of the brick or back across. Since F-25c6t1 the campaign's watchdog
+     * is no longer off on the way to the End: it is held only while the leg's step has a headway, so the search after
+     * the set-aside, sealed in with none, is the watchdog's to time. Each spell counted in {@code stuckSpells} is then the
+     * leg's or the watchdog's ({@link WatchdogSpells}): the watchdog's first after the set-aside, no two closer than a
+     * clock, each a move along where it is, never home. That the watchdog fires at all is F-25c6t1's own fixture's to
+     * ask ({@link NativeEndLegWatchdogGameTests}), not this one's. STAGED: across on its own End goal through a lit portal (stocked as
      * {@link NativeStrongholdGameTests#stockedForTheNether} stocks it), then, at the height it came out at, a closed
      * shell of barrier round its feet (floor, walls, roof; the portal it came out of cleared inside it), which nothing
      * may dig or earn and no mob spawns on; nether bricks {@value #FORTRESS_OFF} east, outside it. STAGED: the remembered
@@ -330,6 +334,7 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
         int[] firstSpell = {-1};
         boolean[] across = {false};
         double[] nearest = {Double.MAX_VALUE};
+        var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0]);
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -411,8 +416,15 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
                                     + "{} set aside, {} move(s) elsewhere; nearest {}; lines {}", name, firstSpell[0], ticks[0] - firstSpell[0],
                             onFortress(spells, at[1]), counted, setAside, rescues, String.format(java.util.Locale.ROOT, "%.1f", nearest[0]), spells);
                     context.assertTrue(setAside == 1, "The fortress set aside once: " + spells);
-                    context.assertTrue(counted == 1, "One stuck spell counted in stuckSpells over the three clocks: " + counted);
-                    context.assertTrue(rescues == counted, "One move elsewhere for each spell: " + rescues + " for " + counted);
+                    // F-25c6t1: the leg's spells exact, and each spell counted in stuckSpells is the leg's or the watchdog's.
+                    long legSpells = spells.stream().filter(l -> l.startsWith(name + " leg made no headway: ")).count();
+                    var dog = watchdog.near(at[0], SHELL_REACH + 4);
+                    context.assertTrue(legSpells == 1, "One leg spell over the three clocks: " + legSpells + ", " + spells);
+                    context.assertTrue(counted == legSpells + dog.size(), "Each spell counted in stuckSpells, the leg's or the watchdog's: "
+                            + counted + " for " + legSpells + " + " + dog.size() + ", " + WatchdogSpells.describe(dog));
+                    context.assertTrue(rescues == legSpells, "One move elsewhere for each leg spell: " + rescues + " for " + legSpells);
+                    watchdog.assertOneAClock(context, dog, PortalRunCampaign.STUCK_TICKS);
+                    WatchdogSpells.assertAlong(context, dog);
                     context.assertTrue(nearest[0] > 24, "Never within the blaze search's 24 of the brick: nearest "
                             + String.format(java.util.Locale.ROOT, "%.1f", nearest[0]));
                     context.assertTrue(!across[0], "Never back across");
