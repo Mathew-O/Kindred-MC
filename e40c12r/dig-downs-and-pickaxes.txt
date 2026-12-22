@@ -1,0 +1,50 @@
+505 Sol 72267 180 official 158 | since death: 1 picks; before first cannot-break 1 after 0
+      50069 DEATH > 50878 PICK wooden > 57958 STRANDED > 72008 dig begun 127 below > 72573 dig from Y 75 to Y 71, ended refused  cannot-break x4 > 72592 dig NOT begun cannot-break x4 > 72592 dig GIVEN UP > 77633 dig NOT begun cannot-break x3 > 77633 dig begun 111 below > 77633 dig from Y 59 to Y 61, ended left the descent: 12. > 77633 dig begun 114 below > 81191 dig from Y 62 to Y 58, ended refused  cannot-break x4 > 81191 dig GIVEN UP > 157058 dig NOT begun cannot-break x3 > 157075 dig GIVEN UP
+505 Kindred 79193 174 official 155 | since death: 3 picks; before first cannot-break 3 after 0
+      71590 DEATH > 72267 PICK wooden > 74298 PICK stone > 79155 dig begun 126 below > 80493 dig from Y 73 to Y 49, ended left the descent: ano > 80513 dig begun 102 below > 80641 dig from Y 49 to Y 46, ended left the descent: ano > 80653 dig begun 99 below > 80954 dig from Y 46 to Y 40, ended left the descent: ano > 80954 dig begun 93 below > 81016 dig from Y 40 to Y 39, ended left the descent: ano > 81053 dig begun 92 below > 81153 dig from Y 39 to Y 38, ended left the descent: ano > 82881 dig begun 91 below > 82881 dig from Y 38 to Y 38, ended left the descent: ano > 84411 dig begun 91 below > 84603 dig from Y 38 to
+202 Kindred 97809 158 official 153 | since death: 9 picks; before first cannot-break 0 after 0
+      13964 PICK wooden > 15259 PICK stone > 39424 PICK iron > 82994 PICK stone > 185054 STRANDED
+101 Sol 99627 157 official 151 | since death: 1 picks; before first cannot-break 1 after 0
+      65339 DEATH > 97367 PICK wooden > 99662 dig begun 127 below > 101787 dig from Y 75 to Y 46, ended refused  cannot-break x4 > 101787 dig NOT begun cannot-break x4 > 101787 dig GIVEN UP > 106177 dig NOT begun cannot-break x4 > 106197 dig NOT begun cannot-break x3 > 106197 dig GIVEN UP
+404 Echo 126387 135 official 121 | since death: 1 picks; before first cannot-break 1 after 0
+      123597 DEATH > 125541 PICK wooden > 130266 dig begun 102 below > 130521 dig from Y 52 to Y 68, ended left the descent: 12. > 130931 dig NOT begun cannot-break x3 > 130931 dig begun 119 below > 132367 dig from Y 69 to Y 42, ended left the descent: ano > 132537 dig begun 93 below > 132537 dig from Y 43 to Y 42, ended left the descent: ano > 135769 dig begun 94 below > 136855 dig from Y 44 to Y 37, ended refused  cannot-break x4 > 136855 dig GIVEN UP > 141700 dig begun 94 below > 142398 dig from Y 44 to Y 41, ended refused  cannot-break x3 > 142421 dig begun 91 below > 142421 dig from Y 41 to Y 41, ended refused  ca
+505 Echo 144305 120 official 106 | since death: 3 picks; before first cannot-break 3 after 0
+      126816 DEATH > 128370 PICK wooden > 129228 PICK stone > 148482 dig begun 109 below > 149282 dig from Y 57 to Y 59, ended left the descent: 12. > 149443 dig begun 111 below > 149537 dig from Y 59 to Y 58, ended left the descent: sta > 149537 dig begun 110 below > 153216 dig from Y 58 to Y 5, ended left the descent: anot > 153216 dig begun 57 below > 153536 dig from Y 5 to Y 1, ended left the descent: anoth > 153538 dig begun 53 below > 154119 dig from Y 1 to Y -3, ended left the descent: anot > 154139 dig begun 49 below > 154534 dig from Y -3 to Y -5, ended left the descent: ano > 154554 dig begun 47 below > 15533
+101 Echo 40515 116 official 59 | since death: 7 picks; before first cannot-break 0 after 0
+      2330 PICK wooden > 2914 PICK stone > 17984 PICK iron > 39289 STRANDED > 39467 PICK stone > 179136 dig begun 11 below > 179953 dig from Y -40 to Y -50, ended at the portal's lev
+404 Kindred 195373 77 official 80 | since death: 1 picks; before first cannot-break 1 after 0
+      192242 DEATH > 193647 PICK wooden > 202578 dig begun 88 below > 203214 STRANDED > 203227 dig from Y 38 to Y 33, ended refused  cannot-break x4 > 203227 dig NOT begun cannot-break x4 > 203227 dig GIVEN UP > 207121 dig NOT begun cannot-break x3 > 207124 dig GIVEN UP
+8675309 Sol 106388 76 official 3 | since death: 1 picks; before first cannot-break 0 after 0
+      99014 DEATH > 99607 PICK wooden > 103989 dig NOT begun > 103989 dig GIVEN UP
+606 Sol 203094 71 official 67 | since death: 0 picks; before first cannot-break 0 after 0
+      174214 DEATH > 281234 dig NOT begun > 281234 dig GIVEN UP
+8675309 Echo 124508 71 official 13 | since death: 1 picks; before first cannot-break 0 after 0
+      61487 DEATH > 77836 PICK wooden > 80091 dig NOT begun > 80091 dig GIVEN UP > 84197 dig NOT begun > 84197 dig GIVEN UP > 123134 dig NOT begun > 123134 dig GIVEN UP > 147838 dig NOT begun > 147838 dig GIVEN UP
+101 Echo 215405 49 official 31 | since death: 1 picks; before first cannot-break 1 after 0
+      185467 DEATH > 201250 PICK wooden > 205271 STRANDED > 233276 dig NOT begun cannot-break x3 > 233276 dig GIVEN UP > 237911 dig NOT begun cannot-break x4 > 237911 dig GIVEN UP
+606 Kindred 127158 46 official 0 | since death: 17 picks; before first cannot-break 0 after 0
+      500 PICK wooden > 2415 PICK stone > 22017 PICK iron > 42743 STRANDED > 42763 PICK stone
+8675309 Kindred 119729 40 official 0 | since death: 3 picks; before first cannot-break 0 after 0
+      103833 DEATH > 108596 PICK wooden > 108596 PICK stone
+606 Echo 239838 40 official 31 | since death: 1 picks; before first cannot-break 0 after 0
+      227297 DEATH > 227597 PICK wooden > 246278 dig NOT begun > 246298 dig GIVEN UP > 246598 STRANDED
+202 Sol 200032 39 official 6 | since death: 1 picks; before first cannot-break 1 after 0
+      181793 DEATH > 195897 PICK wooden > 200004 dig begun 114 below > 200052 dig from Y 61 to Y 58, ended left the descent: 12. > 200152 dig begun 104 below > 202296 dig from Y 51 to Y 22, ended refused  cannot-break x4 > 202316 dig NOT begun cannot-break x4 > 202316 dig GIVEN UP > 208102 dig NOT begun cannot-break x3 > 208102 dig GIVEN UP
+606 Kindred 241965 38 official 8 | since death: 1 picks; before first cannot-break 0 after 0
+      227783 DEATH > 228443 PICK wooden > 245108 STRANDED
+8675309 Echo 80300 37 official 14 | since death: 1 picks; before first cannot-break 0 after 0
+      61487 DEATH > 77836 PICK wooden > 80091 dig NOT begun > 80091 dig GIVEN UP > 84197 dig NOT begun > 84197 dig GIVEN UP > 123134 dig NOT begun > 123134 dig GIVEN UP
+8675309 Kindred 244402 36 official 25 | since death: 0 picks; before first cannot-break 0 after 0
+      243270 DEATH
+8675309 Echo 228860 32 official 10 | since death: 1 picks; before first cannot-break 0 after 0
+      215682 DEATH > 217240 PICK wooden > 236174 STRANDED
+8675309 Kindred 202689 32 official 22 | since death: 1 picks; before first cannot-break 0 after 0
+      172378 DEATH > 174339 PICK wooden > 190501 STRANDED > 202383 dig begun 115 below > 202383 dig from Y 63 to Y 63, ended refused  > 202383 dig NOT begun > 202383 dig GIVEN UP > 220123 dig NOT begun > 220123 dig GIVEN UP
+404 Kindred 144686 28 official 0 | since death: 1 picks; before first cannot-break 0 after 0
+      91784 DEATH > 103117 PICK wooden
+606 Kindred 99992 23 official 3 | since death: 17 picks; before first cannot-break 0 after 0
+      500 PICK wooden > 2415 PICK stone > 22017 PICK iron > 42743 STRANDED > 42763 PICK stone
+606 Sol 177395 21 official 4 | since death: 0 picks; before first cannot-break 0 after 0
+      174214 DEATH
+606 Sol 130491 20 official 6 | since death: 1 picks; before first cannot-break 1 after 0
+      95579 DEATH > 105073 PICK wooden > 120154 dig begun 120 below > 120154 dig from Y 69 to Y 67, ended left the descent: ano > 120808 dig begun 105 below > 120834 dig from Y 54 to Y 55, ended left the descent: ano > 121303 dig begun 105 below > 121303 dig from Y 54 to Y 54, ended left the descent: ano > 122309 STRANDED > 130551 dig begun 121 below > 130651 dig from Y 70 to Y 63, ended refused  cannot-break x4 > 130651 dig begun 113 below > 130671 dig from Y 62 to Y 62, ended refused  cannot-break x4 > 130671 dig GIVEN UP > 134443 dig NOT begun cannot-break x3 > 134443 dig GIVEN UP
