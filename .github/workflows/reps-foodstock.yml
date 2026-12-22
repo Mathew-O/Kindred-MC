@@ -1,8 +1,8 @@
 # Throwaway (MODES, MODES): blaze walk-stop. Never merged.
-name: MODES blaze walk-stop, related on the fix
+name: MODES blaze walk-stop, on train 60
 on:
   push:
-    branches: [claude/movement-1222-food-reps-m]
+    branches: [claude/movement-1222-food-reps-n]
 permissions:
   contents: read
 jobs:
@@ -13,10 +13,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeSeekSeenGameTests NativeCoverBlazeCloseGameTests NativeEdgeFightGameTests NativeHoglinTossGameTests NativeTacticalRefreshGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
-          - {side: related, part: 2, n: 3, classes: "NativeBlazeLavaRimGameTests NativeCoverStaleGameTests NativeFightForDropGameTests NativeNetherGameTests NativeTreedSpellLogGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
-          - {side: related, part: 3, n: 3, classes: "NativeEdgeFightAirborneGameTests NativeHoglinFlipGameTests NativeNetherLavaExploreGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
-          - {side: related, part: 4, n: 3, classes: "NativeBlazeReachGameTests NativeBlazeWorldCoverGameTests NativeEdgeFightControlGameTests NativeHoglinHoldGameTests NativeStaleRetryGameTests", sha: a24f2fd6c18084f7b8ff5f2d6fcbe9cecc514d8f}
+          - {side: main, part: 1, n: 5, classes: "NativeBlazeWalkStopGameTests", sha: 1f3839b88d3994beeaa95fa61d13a9442384cbfe}
+          - {side: main, part: 2, n: 5, classes: "NativeBlazeWalkStopGameTests", sha: 1f3839b88d3994beeaa95fa61d13a9442384cbfe}
+          - {side: branch, part: 1, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 73399e78d7c5dc3c2b54a1b52a3579182e71c866}
+          - {side: branch, part: 2, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 73399e78d7c5dc3c2b54a1b52a3579182e71c866}
+          - {side: branch, part: 3, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 73399e78d7c5dc3c2b54a1b52a3579182e71c866}
+          - {side: branch, part: 4, n: 5, classes: "NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWalkStopGameTests", sha: 73399e78d7c5dc3c2b54a1b52a3579182e71c866}
     steps:
       - uses: actions/checkout@v4
         with:
