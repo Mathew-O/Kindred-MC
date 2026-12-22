@@ -3598,10 +3598,20 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": light the way - " + light.get().label();
             return light;
         }
+        // No weapon after a death, or its weapon gone: whether arming comes first now, its clock on daylight in the Overworld (F-25c6k11).
+        ArmFirst.Verdict arming = armFirst.pass(tick, deathCount, holdsWeapon(player), !night(player.getServerWorld())
+                && player.getServerWorld().getRegistryKey() == net.minecraft.world.World.OVERWORLD,
+                player.getBlockX(), player.getBlockZ());
+        if (arming == ArmFirst.Verdict.WITHOUT) {
+            KindredMod.LOGGER.info("{}: no weapon in {} ticks of daylight without one; goes on without a weapon (F-25c6k11)",
+                    player.getName().getString(), ArmFirst.BOUND_TICKS);
+        }
         // Leaving to gather: take the table and an emptied furnace along, as a player would. Not while it is to make a
         // rod at the table to fish for food it has none of (E-05): picked up as it was put down, the rod was never made.
-        // Nor while meat is to be cooked in its furnace first (F-25c4e).
-        if (TRAVEL.contains(steps.getLast().action()) && !(snapshot.edibleFood() == 0 && rodMakings(player))
+        // Nor while meat is to be cooked in its furnace first (F-25c4e). Nor with the stone for a sword in hand and none held, the
+        // sword coming first (F-25c6k11): the table set down for it was picked up again for the stage's own next gathering.
+        boolean swordDue = arming == ArmFirst.Verdict.FIRST && snapshot.cobble() >= 2;
+        if (!swordDue && TRAVEL.contains(steps.getLast().action()) && !(snapshot.edibleFood() == 0 && rodMakings(player))
                 && steps.stream().noneMatch(queued -> queued.action() == PortalRunPlanner.Action.COOK)) {
             Optional<Task> pickup = pickUpWorkstation(body, snapshot);
             if (pickup.isPresent()) {
@@ -3621,14 +3631,6 @@ final class PortalRunCampaign {
         var here = player.getServerWorld();
         boolean night = night(here);
         if (!night) nightShelterAt = null;
-        // After a death with no weapon: whether arming comes first now, its clock on daylight in the Overworld (F-25c6k11).
-        boolean bare = !holdsWeapon(player);
-        ArmFirst.Verdict arming = armFirst.pass(tick, deathCount, !bare, !night && here.getRegistryKey() == net.minecraft.world.World.OVERWORLD,
-                player.getBlockX(), player.getBlockZ());
-        if (arming == ArmFirst.Verdict.WITHOUT) {
-            KindredMod.LOGGER.info("{}: no weapon in {} ticks of daylight without one; goes on without a weapon (F-25c6k11)",
-                    player.getName().getString(), ArmFirst.BOUND_TICKS);
-        }
         // Woken at night just after a death, its kit lying near and nothing hostile about: back for the kit first, then
         // the night's shelter. The shelter was decided before the walk back, and a night outlasts a drop: in E-40 iteration
         // 24 (#384) 8675309 Sol died at night and, woken, dug in at once (F-25c4di1f1).
