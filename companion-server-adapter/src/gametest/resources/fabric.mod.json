@@ -374,7 +374,8 @@
       "dev.kindred.fabric.NativeOnceATickGameTests",
       "dev.kindred.fabric.NativeFightForDropProgressGameTests",
       "dev.kindred.fabric.NativeDistractionGameTests",
-      "dev.kindred.fabric.NativeDragonSightGameTests"
+      "dev.kindred.fabric.NativeDragonSightGameTests",
+      "dev.kindred.fabric.NativeReplayGroundGameTests"
     ]
   },
   "depends": {
