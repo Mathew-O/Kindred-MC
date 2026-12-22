@@ -5628,6 +5628,16 @@ final class PlayerRuntime {
         return List.of(campaignCandidate(entry, task.get(), true));
     }
 
+    /**
+     * For the fixtures (F-25c6j8): the campaign's candidates as the tick's own evaluation asks them, through
+     * {@link PortalRunCampaign#decide}: the answer kept for this tick, or planned afresh in a new one. Not inspection.
+     */
+    List<NativeTaskCandidate> campaignCandidatesForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        return entry == null || entry.nativeBody == null ? List.of() : campaignCandidates(entry, entry.nativeBody);
+    }
+
     /** The plan's task as a candidate; {@code record}: kept as the campaign's task to dispatch (not for inspection, F-25c6j8). */
     private NativeTaskCandidate campaignCandidate(Entry entry, PortalRunCampaign.Task t, boolean record) {
         UUID id = UUID.nameUUIDFromBytes(("campaign:" + entry.data.id() + ":" + t.skill() + ":" + new java.util.TreeMap<>(t.args()))
