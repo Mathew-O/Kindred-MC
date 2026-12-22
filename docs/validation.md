@@ -28,6 +28,13 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   at least once a day. The daily number is the baseline's pass rate: passing, failing and intermittent, an intermittent
   scene never a pass, and staged scenes and each game mode listed apart. A scene is never removed or loosened to pass
   the gate.
+- **Replay ground (F-27a10; it lands 2026-12-22, and this line's date moves if its train merges later).** An Overworld
+  scene is replayed with stone under its lowest captured layer: `ReplayGameTests.groundUnder` fills the layer that
+  vanilla's `clearArea` leaves as air under the footprint, and logs "Replay ground (F-27a10)" once per scene. A gate
+  runs its branch and main on the same replay, so a branch that predates F-27a10 merges main before its gate. The
+  baseline and the death bar's caps are from six runs on the new replay; those before it are not comparable.
+  A gate is read against the baseline and caps in its own tree. Gates already cleared on the old replay stand, and merging
+  main does not need a new one if the branch's `-U0` Java patch-id is unchanged.
 - **Death replays (F-27).** A death captured in a run (`replay.snbt` and `replay.json` under
   `kindred/replays/<world>/<player>-<tick>/`, or a seed's `replays/` folder from `run.py`) becomes a test under the
   gametest resources: the structure as `data/kindred_gametest/gametest/structure/replays/<id>.snbt` and the state as
@@ -47,6 +54,8 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   `Math.floorDiv(plot, 8)`) gets a span, x and z, under `nether`, by the same command. A test that keeps End ground, or
   Nether ground 1,250 blocks or more from its image, goes under `detached` and must be the only test in its batch. Without
   the entry the test fails the first time it keeps that ground.
+  A test that stages its crossing with `NativeFortressWalkGameTests.portal` also keeps any other portal that takes away, so its
+  span is at least 32 each way, whatever its log shows; reach-check refuses less (F-22c151c).
 
 - F-35f, the simulator sees, digs toward lava and finds ore as the game does: [evidence](evidence/F-35f.md).
 - F-35e, the campaign's climb, dig down, tunnel and giving up, in core: [evidence](evidence/F-35e.md).
@@ -112,6 +121,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 - [F-25c6i3f1](evidence/F-25c6i3f1.md) (2026-12-22): parked. Cover hidden past both ends of its wall cut runs exposed after a re-view 26 to 7 of 40 (p = 1.5×10⁻⁵) but drew deaths at melee range 0 to 3; vanilla `ShootFireballGoal` sends a blaze that loses sight to its target. Full concealment from a blaze draws it in; shallow cover keeps it shooting. Nothing merged
 - [F-25c6i3g](evidence/F-25c6i3g.md) (2026-12-22): cover refused because the inventory changed meanwhile is tried again, not set aside; `NativeCoverStaleGameTests` (STAGED, a test-only snapshot hook): main 10 of 10 fail, branch 20 of 20; `NativeBlazeHurtGameTests` ×20 20 of 20 each case with its hall staged bare; 22 related classes ×3 clean; the gate to come.
 - [F-25c4eg](evidence/F-25c4eg.md) (2026-12-22): a placement or bed refused with nothing placed because the inventory changed meanwhile is retried at most 2 times per cell within 200 ticks, then set aside; `NativeStaleRetryGameTests` (STAGED, SEAL, BED, BUILD, ENDLESS): main 10 of 10 fail each, branch 20 of 20 each; guards ×20 20 of 20; `StaleRetryTest`, `StaleRefusalTextTest`; gate 51033148764 passes, 0 confirmed
+- [F-25c4ee](evidence/F-25c4ee.md) (2026-12-22): part (a), criteria first: unarmed and held to fight by A1's gainless hold with no mob in reach, it keeps away before it fights; `NativeUnarmedHeldGameTests` (STAGED from e40c12 #8): main fails 10 of 10, the branch passes 20 of 20; guard `NativeBackOffFlipGameTests` main 10 of 10, branch 20 of 20; gate pending.
 - [F-25c4dh6](evidence/F-25c4dh6.md) (2026-12-19): with no walkable way off, fight for a hazard straight away (a) or one melee mob alone (b′); Wallend and the tunnel pass, the gate 0 confirmed, the death bar failed (zombie 41.33 against 41, creeper 4.33 against 4, through (b′)); unshipped, open.
 - [F-25c6l3](evidence/F-25c6l3.md) (2026-12-19): knocked off an edge in a fight; the measured carries (2.42 in the air, 1.75 on the ground, within 30 degrees of the push line) and two forms that did not pass (Sidefall not down, fights 45 to 66 per cent longer); parked, open; F-25c6l1's 0 back-off falls in 30 runs on main.
 - [F-25c6l3b](evidence/F-25c6l3.md) (2026-12-19): to clear ground before a fight on a narrow stand; no clear ground in the failing fixtures, and on Fortbridge (main 6 of 10) the walk was struck off the side 8 of 10; parked, open.
@@ -190,6 +200,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 
 - [F-27a8](evidence/F-27a8.md): tooling only; `tools/corpus/death_count.py` prints recorded and actual kinds; `test_death_count.py` 6 of 6; main `8d5faef8` re-counted (59 scenes differ), caps from its actual counts proposed.
 - [F-27a9](evidence/F-27a9.md) (2026-12-21, Actions run 50719677767): `NativeLogsKeptOutGameTests` alone, main `94f945d9` 0 of 20 failing (3 lines at exactly 8 blocks), the fix `8b60ba32` 20 of 20 with one run on main's failing path rescued; log-only, no corpus gate.
+- [F-27a10](evidence/F-27a10.md) (2026-12-22, the replay's ground; test infrastructure only): `NativeReplayGroundGameTests` (STAGED, a scene of its own) on main `db0152fc` with the hook only (a `groundUnder` that touches no block, called by the fixture alone) fails 10 of 10 on each of the dig-down and the water; the branch `a70bf774` passes 20 of 20 on each; the replay classes 18 of 18. Re-base on one main (`5395c9f0`), six runs a side (old 51047599640 and 51066892053, new 51054637434 and 51079454790): deaths a run 77/82/77/81/84/79 → 92/88/90/95/80/90. Scenes with a fully solid floor are flat (−10 deaths over six runs, p 0.96; the settle before the body equal in 75 of 77); the rise is where the floor is open (10% to 30% p 0.017, 30% or more p 0.007). Caps re-derived by the counter's own rule and the baseline from the six new runs: 277 pass, 129 intermittent, 66 fail.
 
 ## The walk to a fortress it saw aims at a cell it saw open (F-25c6n) — 20 December 2026 (`claude/movement-1220-fortress-walk-fix`)
 
