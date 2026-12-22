@@ -3691,6 +3691,24 @@ final class PlayerRuntime {
         }
     }
 
+    /**
+     * Turned back toward its Nether entry on the fortress search (F-25c6v): the search's walk out it is on ends where it
+     * turned, by the sighting interrupt's own cancel (the arbiter's lease, the runner's abort, its inputs stopped). Only the
+     * search's own walk ({@link StrongholdLeg#fortressSearchWalk}): the walk back, its step out of the portal among them,
+     * goes on. Asked where the sighting interrupt is, on its tick before it decides: the turn is taken in the slice that
+     * plans its goal, so the walk runs on for two ticks of its own before it ends (the FOOD fixture's allowance). True
+     * when it ended one. Asked only on the tick the turn's one-shot is taken ({@link StrongholdLeg#takeTurnStop}).
+     */
+    private boolean endSearchWalkOnTurn(Entry entry, NativePlayerBody body) {
+        if (body == null || entry.runner == null || !runnerBusy(entry) || !"native_goto".equals(entry.skillId)
+                || !StrongholdLeg.fortressSearchWalk(entry.activeCampaignTask)) return false;
+        entry.runner.lease().ifPresent(entry.arbiter::cancel);
+        entry.runner.abort("Turned back toward its portal");
+        body.stopInputs();
+        observeRunner(entry);
+        return true;
+    }
+
     private void executeOptionalSlice(Entry entry, WorkToken token) {
         bindBodyBlockScanBudget(entry.nativeBody);
         switch (token.kind()) {
@@ -8542,6 +8560,12 @@ final class PlayerRuntime {
             busy = runnerBusy(entry);
         } else if (!busy) {
             entry.sightingInterrupt = false;
+        }
+        // The turn's one-shot is taken every tick, so one taken while idle never ends a later walk.
+        boolean turnStop = entry.campaign != null && entry.campaign.stronghold().takeTurnStop();
+        if (turnStop && usable && busy && endSearchWalkOnTurn(entry, body)) {
+            if (entry.runner == null) return;
+            busy = runnerBusy(entry);
         }
 
         boolean escapingWater = !creeperThreat && (entry.waterEscapeTaskId != null && entry.waterEscapeTaskId.equals(entry.currentTaskId)
