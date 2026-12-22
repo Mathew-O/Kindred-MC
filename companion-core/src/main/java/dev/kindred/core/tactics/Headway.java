@@ -7,6 +7,12 @@ package dev.kindred.core.tactics;
  */
 public final class Headway {
     private static final long NEVER = Long.MIN_VALUE / 2;
+    /**
+     * How recent its last headway must be for its way out to count as under way, in ticks: from the data (F-25c4dh12's
+     * criteria commit), between its climb in CoverClimb (4 and 19 ticks measured, the rest within a wall-second) and the
+     * cornered (Sealed never; e40c11's sealed shelter some 2,860 to 7,200).
+     */
+    public static final long WINDOW = 60;
 
     private long at = NEVER;
     private String what = "none";
@@ -27,6 +33,11 @@ public final class Headway {
     /** Ticks since its way out last made headway at {@code now}; {@link Long#MAX_VALUE} if it never has. */
     public long age(long now) {
         return at == NEVER ? Long.MAX_VALUE : now - at;
+    }
+
+    /** Whether its way out made headway within {@link #WINDOW} ticks of {@code now}: then no hold at a refusal. */
+    public boolean underWay(long now) {
+        return age(now) <= WINDOW;
     }
 
     /** What the last headway was. */

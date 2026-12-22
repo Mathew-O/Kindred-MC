@@ -3395,8 +3395,17 @@ final class PortalRunCampaign {
                 progress = stageLabel(stage) + ": fight back - " + instead.get().label();
                 return instead;
             }
+            // No hold while its own way out is making headway (F-25c4dh12's exception, the lead's): its climb or cover under way
+            // within Headway.WINDOW, the break-off lets the climb and cover go on between fights, as on main, where CoverClimb
+            // lived through the moment 3 of 3 and the hold died 7 of 12. Nothing moving (a sealed shelter), the hold.
+            boolean underWay = inReach != null && headway.underWay(lastTick);
+            if (underWay) {
+                KindredMod.LOGGER.info("F-25c4dh12: {} back-off refused with {} {} off in reach, its way out under way ({}, {} ticks ago): no hold",
+                        player.getName().getString(), Registries.ENTITY_TYPE.getId(inReach.getType()).getPath(),
+                        String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)), headway.what(), headway.age(lastTick));
+            }
             long was = backOffGainlessUntil;
-            backOffGainlessUntil = dev.kindred.core.tactics.FightHold.afterRefusal(backOffGainlessUntil, lastTick, inReach != null);
+            backOffGainlessUntil = dev.kindred.core.tactics.FightHold.afterRefusal(backOffGainlessUntil, lastTick, inReach != null && !underWay);
             if (backOffGainlessUntil != was) {
                 retreatHeldUntil = Math.min(retreatHeldUntil, lastTick);
                 KindredMod.LOGGER.info("F-25c4dh12: {} back-off refused ({}) with {} {} off in reach: held to fight until {}",
