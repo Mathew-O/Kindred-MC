@@ -3346,6 +3346,12 @@ final class PortalRunCampaign {
         if (backOffRefusedPending) {
             backOffRefusedPending = false;
             var inReach = onFootInReach(player);
+            // The ways other than the fight come first, and only with none is the fight held (the lead's order).
+            Optional<Task> instead = inReach == null ? Optional.empty() : insteadOfTheFight(body, inReach);
+            if (instead.isPresent()) {
+                progress = stageLabel(stage) + ": fight back - " + instead.get().label();
+                return instead;
+            }
             long was = backOffGainlessUntil;
             backOffGainlessUntil = dev.kindred.core.tactics.FightHold.afterRefusal(backOffGainlessUntil, lastTick, inReach != null);
             if (backOffGainlessUntil != was) {
@@ -10046,6 +10052,15 @@ final class PortalRunCampaign {
                     behind == null ? "?" : String.format("%.1f", player.distanceTo(behind)));
         }
         return held;
+    }
+
+    /**
+     * What a back-off refused with a mob on foot in reach does instead of the fight, read once at the turn after the refusal
+     * and before the hold that keeps it in the fight (F-25c4dh12): the place a way up or in (F-25c4dh11) or a step to a safe
+     * cell in reach (F-25c6w) goes, ahead of the hold. None yet: the fight, held.
+     */
+    private Optional<Task> insteadOfTheFight(NativePlayerBody body, MobEntity inReach) {
+        return Optional.empty();
     }
 
     /** The hold whose fight going on was last told, so it is told once a hold. */
