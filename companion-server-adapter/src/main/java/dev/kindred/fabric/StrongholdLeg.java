@@ -1227,20 +1227,20 @@ final class StrongholdLeg {
     /** Its step out of the portal it came through has been told, once a stay in it (F-25c6k3i). */
     private boolean steppedOutLogged;
 
-    /** How long it may stand by its lit portal at night without going through before its night's shelter comes first again (F-25c6j7a). */
+    /** How long it may stand by its lit portal at night without going through before its night's bed comes first again (F-25c6j7a). */
     static final int NIGHT_CROSSING = 1200;
     /** Since when it has been by its lit portal at night, to go through, and when it was last asked (F-25c6j7a). */
     private long nightCrossingSince = -1, nightCrossingAsked = Long.MIN_VALUE / 2, nightCrossingToldAt = Long.MIN_VALUE / 2;
 
     /**
-     * In plain terms: at night, a player about to go through its own lit portal goes through; it does not first make a shelter
-     * for the night beside it or in it.
+     * In plain terms: at night, a player about to go through its own lit portal goes through; it does not first make a pocket
+     * for its bed beside it or in it.
      *
      * Technical: F-25c6j7a. Its stage is to go through from the Overworld, and the lit portal it knows is within
-     * {@link #PORTAL_NEAR}. The night's bed and dig in are asked before this leg, and a body crosses only while its plan is to:
+     * {@link #PORTAL_NEAR}. The night's bed is asked before this leg, and a body crosses only while its plan is to:
      * e40c12r's 202 Kindred, standing in its portal, asked for room for its bed there for over 1,200 ticks, and the blocks it
      * had put round it kept it out for 158 minutes. For at most {@value #NIGHT_CROSSING} ticks in a row: one that cannot get
-     * in makes its shelter after all.
+     * in has its bed after all.
      */
     boolean crossingComesFirst(ServerPlayerEntity player) {
         BlockPos portal = overworldPortal;
@@ -1255,7 +1255,7 @@ final class StrongholdLeg {
         if (tick - nightCrossingSince >= NIGHT_CROSSING) return false;
         if (tick - nightCrossingToldAt >= 20) {
             nightCrossingToldAt = tick;
-            KindredMod.LOGGER.info("{} goes through its portal at {} before any shelter for the night, {} ticks by it so far (F-25c6j7a)",
+            KindredMod.LOGGER.info("{} goes through its portal at {} before its bed for the night, {} ticks by it so far (F-25c6j7a)",
                     player.getName().getString(), portal.toShortString(), tick - nightCrossingSince);
         }
         return true;

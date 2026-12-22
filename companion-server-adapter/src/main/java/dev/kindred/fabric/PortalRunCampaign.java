@@ -3617,7 +3617,7 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": back for its kit before the night - " + kit.get().label();
             return kit;
         }
-        if (night && !sheltered(player) && !goingThrough) {
+        if (night && !sheltered(player)) {
             Optional<Task> dig = digDown(body, player.getBlockY() - 3, "Dig in for the night");
             if (dig.isPresent()) {
                 nightShelterAt = player.getBlockPos();

@@ -33,7 +33,7 @@ import java.util.List;
  * dig in is asked before the crossing as the bed is. Night comes as its plan first is to go through, as it had in the
  * recording. (First staged at night from the start, it dug in before its plan was to cross at all, which is not this fault.)
  *
- * Two guards, on that ground, a bed in the pack, the change to change nothing: within {@value #WATCH} ticks it lies down in its
+ * Two guards, on that ground in a hollow with stone all round (so neither goes off after food or logs), a bed in the pack, the change to change nothing: within {@value #WATCH} ticks it lies down in its
  * bed, and it is never in the Nether. Main at least 9 of 10, the change at least 19 of 20.
  * Nightstay: its plan is not to cross yet (no sword, no stone: the trip's makings first). Nighthungry: to cross, but at food 6
  * with nothing to eat, where the crossing is held for food (F-25c6j1).
@@ -54,8 +54,8 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
         run(context, "Nightbare", PORTAL.add(0, -1, 2), PORTAL.add(2, -1, 0), Direction.WEST, Direction.NORTH, false, false);
     }
 
-    /** The floor its portal stands on in the open, five deep, so there is ground to dig in to. */
-    private static final int OPEN = 20, TOP = 5;
+    /** The floor its portal stands on in the open, ten deep, so there is ground to dig in to and to set a bed in. */
+    private static final int OPEN = 34, TOP = 10, HALF = 24, HOLLOW = 5;
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "portalNightfallOpen", tickLimit = WATCH + 1800)
     public void atNightInTheOpenItGoesThroughItsPortalAndDigsNoShelterBesideIt(TestContext context) {
@@ -88,7 +88,7 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
-                    openGround(context);
+                    openGround(context, HOLLOW);
                     var player = f.player();
                     player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 180, 0);
                     player.setVelocity(Vec3d.ZERO);
@@ -114,6 +114,8 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                     f.runtime.campaignForTest(f.id).stronghold().ownPortalForTest(site.at(1, 1));
+                    // As F-25c6j1's own cases: the trip's gathering given up, so with no food the next thing is going through.
+                    if (hungry) f.runtime.campaignForTest(f.id).followUps().end(dev.kindred.core.guide.Objective.NETHER_TRIP, f.player(), "STAGED: the trip's gathering given up");
                 })
                 .createAndAdd(() -> {
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
@@ -144,12 +146,12 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
-    /** Open ground under the sky, 17 by 17, its lit portal across the middle, standing on it. */
-    private static void openGround(TestContext context) {
+    /** Open ground under the sky, {@value #HALF} each way, its lit portal across the middle, standing on it; past {@code hollow} from the middle, stone up to the top. */
+    private static void openGround(TestContext context, int hollow) {
         var world = context.getWorld();
-        FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(OPEN - 8, 1, OPEN - 8)), context.getAbsolutePos(new BlockPos(OPEN + 8, TOP + 8, OPEN + 8)));
-        for (int x = OPEN - 8; x <= OPEN + 8; x++) for (int z = OPEN - 8; z <= OPEN + 8; z++) for (int y = 1; y <= TOP + 8; y++) {
-            world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), y <= TOP ? Blocks.STONE.getDefaultState() : Blocks.AIR.getDefaultState());
+        FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(OPEN - HALF, 1, OPEN - HALF)), context.getAbsolutePos(new BlockPos(OPEN + HALF, TOP + 8, OPEN + HALF)));
+        for (int x = OPEN - HALF; x <= OPEN + HALF; x++) for (int z = OPEN - HALF; z <= OPEN + HALF; z++) for (int y = 1; y <= TOP + 8; y++) {
+            world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), y <= TOP || Math.max(Math.abs(x - OPEN), Math.abs(z - OPEN)) > hollow ? Blocks.STONE.getDefaultState() : Blocks.AIR.getDefaultState());
         }
         BlockPos corner = context.getAbsolutePos(new BlockPos(OPEN - 1, TOP, OPEN));
         for (int a = 0; a <= 3; a++) for (int up = 0; up <= 4; up++) {
@@ -180,7 +182,7 @@ public final class NativePortalNightfallGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(open ? 1000 : NIGHT);
-                    if (open) openGround(context);
+                    if (open) openGround(context, HALF);
                     context.assertTrue(context.getWorld().getBlockState(site.at(1, 1)).isOf(Blocks.NETHER_PORTAL), "Its portal stands lit in the scene");
                     var player = f.player();
                     player.refreshPositionAndAngles(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 180, 0);
