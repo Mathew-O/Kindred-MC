@@ -646,7 +646,8 @@ final class StrongholdLeg {
     private Optional<PortalRunCampaign.Task> prepareMakings(StrongholdRunPlanner.Step step, NativePlayerBody body, EditPolicy.ServerPolicy policy) {
         var player = body.entity();
         if (step.stage() != StrongholdRunPlanner.Stage.PREPARE || !overworld(player)) return Optional.empty();
-        if (!step.item().equals("stone_pickaxe") && !step.item().equals("stone_sword")) return Optional.empty();
+        // An iron sword's stick and table as well (F-25c6k3l): on p11's 505 Sol asked for it 186 times, "not the makings".
+        if (!step.item().equals("stone_pickaxe") && !step.item().equals("stone_sword") && !step.item().equals("iron_sword")) return Optional.empty();
         var makings = campaign.makingsFor(body, policy, step.item());
         if (makings.isEmpty()) return Optional.empty();
         var toward = makings.get().getKey();
