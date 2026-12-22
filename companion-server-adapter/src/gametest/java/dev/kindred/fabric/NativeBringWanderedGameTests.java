@@ -1,0 +1,35 @@
+package dev.kindred.fabric;
+
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+
+/**
+ * F-22c156: a loose librarian off the laid line, where no line can be planned from (in another free cell of the hall, or
+ * beside the column before its door), is still brought home: the bring is not given up with "No rail line from where the
+ * librarian wandered to.". The scene is {@link NativeBringGameTests}'s; these are its own class so they run alone.
+ */
+public final class NativeBringWanderedGameTests implements FabricGameTest {
+    /**
+     * F-22c156. As the first, the librarian loose and off the line once the cart is down, up on the bed of another of the
+     * hall's free cells, as CI's walked in through the doorway Hal had opened (#747, run 50972275119: on the middle cell's
+     * bed with cell 0 its cell; #756, run 51027023217: on cell 2's): Hal brings it home, never giving the bring up with "No
+     * rail line from where the librarian wandered to.". Staged: the librarian (its AI off) set on that bed, once.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringIntoACell", tickLimit = 14000)
+    public void aLibrarianThatWalksIntoAnotherFreeCellIsStillBroughtHome(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 13);
+    }
+
+    /**
+     * F-22c156. As the first, the librarian loose and off the line once the cart is down, one block west of the column
+     * before the hall's door, where CI's stood (#758, run 50975137730, attempt 2, at (3.33, 0, 8.50) from the hall): no
+     * line starts there, for every line comes up to the door past its own start. Held there 100 ticks, then back where it
+     * first stood, as one that strolls on. Hal brings it home, never giving the bring up with "No rail line from where the
+     * librarian wandered to.". Staged: the librarian (its AI off) set there, then back, once.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringByTheDoor", tickLimit = 14000)
+    public void aLibrarianThatStopsBesideTheDoorsColumnIsStillBroughtHome(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 14);
+    }
+}

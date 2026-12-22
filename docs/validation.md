@@ -42,7 +42,11 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   `python3 tools/support-batch-01/support.py reach <log> --reason TEST:WHY`; `--raise TEST:WHY` widens an entry. Once F-22c151
   is on main, the placement reserves that much room round the plot, and ground kept more than 2 blocks past the entry fails
   the test at once ("Ground kept beyond its recorded reach (F-22c151)"), whatever ran beside it. `support.py reach-check` (CI's
-  support job) refuses entries naming no test. Nether and End ground follows with F-22c151a.
+  support job) refuses entries naming no test. **Nether and End ground
+  (F-22c151a)** needs an entry too, in the same PR. A Nether hall near its plot's image (plot ÷ 8, floored; build it round
+  `Math.floorDiv(plot, 8)`) gets a span, x and z, under `nether`, by the same command. A test that keeps End ground, or
+  Nether ground 1,250 blocks or more from its image, goes under `detached` and must be the only test in its batch. Without
+  the entry the test fails the first time it keeps that ground.
 
 - F-35f, the simulator sees, digs toward lava and finds ore as the game does: [evidence](evidence/F-35f.md).
 - F-35e, the campaign's climb, dig down, tunnel and giving up, in core: [evidence](evidence/F-35e.md).
