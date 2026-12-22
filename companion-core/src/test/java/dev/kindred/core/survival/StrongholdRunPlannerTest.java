@@ -29,8 +29,8 @@ class StrongholdRunPlannerTest {
     private static final class Builder {
         Dimension dimension = Dimension.OVERWORLD;
         boolean portalKnown = true, fortressSeen, blazeSeen, endermanSeen, stalled, estimate, near, strongholdSeen, roomSeen, hurt;
-        int food = 3, foodLevel = 20, sword = 2, pickaxe = 2, pickaxes = 1, armor = 1, shields = 0, blocks = 10, iron = 0;
-        int rods, powder, pearls, eyes, throwsRecorded, filled, boats, planks, logs;
+        int food = 3, foodLevel = 20, sword = 2, pickaxe = 2, pickaxes = 1, armor = 1, shields = 0, blocks = 10, iron = 0, pickaxeStone = 10;
+        int rods, powder, pearls, eyes, throwsRecorded, filled, boats, planks, logs, sticks;
 
         Builder in(Dimension d) { dimension = d; return this; }
         Builder food(int n, int level) { food = n; foodLevel = level; return this; }
@@ -52,16 +52,81 @@ class StrongholdRunPlannerTest {
         Builder ready() { food = 12; blocks = 48; pickaxes = 2; return this; }
         Builder wood(int planks, int logs) { this.planks = planks; this.logs = logs; return this; }
         Builder boat() { boats = 1; return this; }
+        Builder pickaxeStone(int n) { pickaxeStone = n; return this; }
 
         StrongholdRunSnapshot build() {
             return new StrongholdRunSnapshot(dimension, portalKnown, food, foodLevel, sword, pickaxe, pickaxes, armor, shields, blocks, iron,
                     rods, powder, pearls, eyes, fortressSeen, blazeSeen, endermanSeen, stalled, throwsRecorded, estimate, near,
-                    strongholdSeen, roomSeen, filled, boats, planks, logs, hurt);
+                    strongholdSeen, roomSeen, filled, boats, planks, logs, hurt, pickaxeStone, sticks);
         }
     }
 
     private static List<Action> actions(StrongholdRunSnapshot s) {
         return StrongholdRunPlanner.plan(s).stream().map(StrongholdRunPlanner.Step::action).toList();
+    }
+
+    /** F-25c6j5: the spare pickaxe's stone first when too little is held, and the spare given up lets it go through. */
+    @Test
+    void itGetsStoneForItsSparePickaxeAndGoesWithoutItOnceItIsGivenUp() {
+        // Netherrack or dirt counts as blocks, but no stone pickaxe is made of it.
+        var noStone = justLit().ready().pickaxeStone(0).wood(2, 0).build();
+        var oneShort = new StrongholdRunSnapshot(noStone.dimension(), noStone.portalKnown(), noStone.edibleFood(), noStone.foodLevel(),
+                noStone.swordTier(), noStone.pickaxeTier(), 1, noStone.armorPieces(), noStone.shields(), 64, noStone.ironIngots(),
+                0, 0, 0, 0, false, false, false, false, 0, false, false, false, false, 0, noStone.boats(), noStone.planks(),
+                noStone.logs(), false, 0, 0);
+        var whys = StrongholdRunPlanner.plan(oneShort).stream().map(StrongholdRunPlanner.Step::why).toList();
+        assertEquals(StrongholdRunPlanner.SPARE_STONE, whys.get(whys.indexOf(StrongholdRunPlanner.SPARE_PICKAXE) - 1),
+                "the stone, then the pickaxe: " + whys);
+        assertEquals(Stage.PREPARE, StrongholdRunPlanner.stage(oneShort));
+        // Three stone held: the craft only.
+        var held = new StrongholdRunSnapshot(oneShort.dimension(), true, oneShort.edibleFood(), oneShort.foodLevel(), oneShort.swordTier(),
+                oneShort.pickaxeTier(), 1, oneShort.armorPieces(), oneShort.shields(), 64, 0, 0, 0, 0, 0, false, false, false, false, 0,
+                false, false, false, false, 0, oneShort.boats(), oneShort.planks(), oneShort.logs(), false, 3, 0);
+        assertFalse(StrongholdRunPlanner.plan(held).stream().anyMatch(step -> step.why().equals(StrongholdRunPlanner.SPARE_STONE)));
+        // Given up: no spare steps, and through it goes.
+        var base = StrongholdRunPlanner.Provisions.of(oneShort);
+        var givenUp = new StrongholdRunPlanner.Provisions(base.chunks(), base.gated(), base.atHand(), base.held(), true);
+        assertEquals(Stage.NETHER, StrongholdRunPlanner.stage(oneShort, givenUp));
+        assertFalse(StrongholdRunPlanner.plan(oneShort, givenUp).stream().anyMatch(step -> step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE)
+                || step.why().equals(StrongholdRunPlanner.SPARE_STONE)));
+    }
+
+    /** F-25c6j5: no stone is gathered for a spare it holds no handle for; with sticks, planks or a log, it is. */
+    @Test
+    void itGathersNoStoneForASpareWithNoPickaxeToMineIt() {
+        // F-25c6k3j with F-25c6j5: no pickaxe at all, a log in hand. The spare's stone cannot be mined, so the craft comes first
+        // (Prepare's makings make the wooden pickaxe); with a pickaxe, the stone first, as before.
+        for (int tier : new int[] {0, 1, 2}) {
+            var s = new StrongholdRunSnapshot(Dimension.OVERWORLD, true, 3, 20, 2, tier, tier >= 2 ? 1 : 0, 1, 0, 64, 0, 0, 0, 0, 0,
+                    false, false, false, false, 0, false, false, false, false, 0, 0, 0, 1, false, 0, 0);
+            var whys = StrongholdRunPlanner.plan(s).stream().map(StrongholdRunPlanner.Step::why).toList();
+            assertEquals(tier >= 1, whys.contains(StrongholdRunPlanner.SPARE_STONE), "pickaxe tier " + tier + ": " + whys);
+            assertTrue(whys.contains(StrongholdRunPlanner.SPARE_PICKAXE), "the craft, tier " + tier + ": " + whys);
+        }
+    }
+
+    @Test
+    void itGathersNoStoneForASpareItHasNoHandleFor() {
+        var bare = justLit().ready().pickaxeStone(0).build();
+        var bareOne = new StrongholdRunSnapshot(bare.dimension(), true, bare.edibleFood(), bare.foodLevel(), bare.swordTier(),
+                bare.pickaxeTier(), 1, bare.armorPieces(), bare.shields(), 64, 0, 0, 0, 0, 0, false, false, false, false, 0,
+                false, false, false, false, 0, bare.boats(), 0, 0, false, 0, 0);
+        var whys = StrongholdRunPlanner.plan(bareOne).stream().map(StrongholdRunPlanner.Step::why).toList();
+        assertFalse(whys.contains(StrongholdRunPlanner.SPARE_STONE), "no handle, no stone: " + whys);
+        assertTrue(whys.contains(StrongholdRunPlanner.SPARE_PICKAXE), "the craft stays, for the idle clock: " + whys);
+        assertEquals(Stage.PREPARE, StrongholdRunPlanner.stage(bareOne));
+        for (int[] wood : new int[][] {{2, 0, 0}, {0, 1, 0}, {0, 0, 2}}) {
+            var handle = new StrongholdRunSnapshot(bare.dimension(), true, bare.edibleFood(), bare.foodLevel(), bare.swordTier(),
+                    bare.pickaxeTier(), 1, bare.armorPieces(), bare.shields(), 64, 0, 0, 0, 0, 0, false, false, false, false, 0,
+                    false, false, false, false, 0, bare.boats(), wood[0], wood[1], false, 0, wood[2]);
+            assertTrue(StrongholdRunPlanner.plan(handle).stream().anyMatch(step -> step.why().equals(StrongholdRunPlanner.SPARE_STONE)),
+                    "planks/logs/sticks " + java.util.Arrays.toString(wood));
+        }
+        // One plank or one stick is not a handle.
+        var short1 = new StrongholdRunSnapshot(bare.dimension(), true, bare.edibleFood(), bare.foodLevel(), bare.swordTier(),
+                bare.pickaxeTier(), 1, bare.armorPieces(), bare.shields(), 64, 0, 0, 0, 0, 0, false, false, false, false, 0,
+                false, false, false, false, 0, bare.boats(), 1, 0, false, 0, 1);
+        assertFalse(StrongholdRunPlanner.plan(short1).stream().anyMatch(step -> step.why().equals(StrongholdRunPlanner.SPARE_STONE)));
     }
 
     @Test
@@ -154,9 +219,10 @@ class StrongholdRunPlannerTest {
         // Hurt with nothing to eat and too little food to heal: home through its own portal for food.
         var unfed = justLit().in(Dimension.NETHER).fortress().blaze().rods(2).hurt().food(0, 16).build();
         assertEquals(List.of(Action.ENTER_PORTAL), actions(unfed));
-        // Home, hurt and unfed: food, and not straight back through to the Nether.
+        // Home, hurt and unfed: food, and not straight back through to the Nether; an animal in sight, else a look for one
+        // (F-25c6k3j).
         var home = justLit().hurt().food(0, 16).build();
-        assertEquals(List.of(Action.HUNT), actions(home));
+        assertEquals(List.of(Action.HUNT, Action.SEEK_FOOD), actions(home));
         // Unhurt, as before: no hunt for being out of food at 16. Under the food floor its hunt is the floor's, food in sight
         // before going through, and only that (F-25c4ea).
         var unhurt = StrongholdRunPlanner.plan(justLit().food(0, 16).build());

@@ -385,11 +385,41 @@ final class StrongholdLeg {
         return Optional.empty();
     }
 
+    /** The craft a table was just made for, and until when (F-25c6j5): that table goes down with craftAtTable's hold. */
+    private String tableMadeFor;
+    private long tableMadeUntil;
+    private static final long TABLE_MADE_TICKS = 200;
+
+    /**
+     * The End trip's CRAFT. F-25c6q3's path first, unchanged whenever it acts: the craft, or a carried table put down. Else
+     * craftAtTable (F-25c6j5): its crafts asked for a table within 16 and never made one, and on e40c9 its spare pickaxe and
+     * Sol's sword waited to the run's end. A table craftAtTable has just made is set down by craftAtTable, with its hold
+     * against "take workstations along" (F-25c7a): q3's {@code CarriedTable.placeIt} keeps no such hold, so q3's path
+     * sees only tables that were carried already.
+     */
+    private Optional<PortalRunCampaign.Task> craftStep(NativePlayerBody body, String item) {
+        long now = body.entity().getServerWorld().getTime();
+        // Not cleared here: the leg is asked twice in a tick and the first answer can be dropped (on 77681695 q3's path set
+        // every Maker table down). It ends with its window, or with no table carried.
+        if (item.equals(tableMadeFor) && now <= tableMadeUntil && body.entity().getInventory().count(Items.CRAFTING_TABLE) > 0) {
+            Optional<PortalRunCampaign.Task> set = campaign.craftAtTable(body, item);
+            if (set.isPresent()) return set;
+        }
+        Optional<PortalRunCampaign.Task> q3 = campaign.craftOrPlaceTable(body, item);
+        if (q3.isPresent()) return q3;
+        Optional<PortalRunCampaign.Task> task = campaign.craftAtTable(body, item);
+        if (task.isPresent() && "crafting_table".equals(task.get().args().get("recipe"))) {
+            tableMadeFor = item;
+            tableMadeUntil = now + TABLE_MADE_TICKS;
+        }
+        return task;
+    }
+
     /**
      * Where the trip stands now: what the player carries for it, where it is, and what it has found and seen.
      */
     StrongholdRunSnapshot snapshot(ServerPlayerEntity player, PortalRunSnapshot p) {
-        int rods = 0, powder = 0, pearls = 0, eyes = 0, blocks = 0, armor = 0, boats = 0, planks = 0, logs = 0;
+        int rods = 0, powder = 0, pearls = 0, eyes = 0, blocks = 0, armor = 0, boats = 0, planks = 0, logs = 0, pickaxeStone = 0, sticks = 0;
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack stack = inventory.getStack(slot);
@@ -400,10 +430,12 @@ final class StrongholdLeg {
             else if (stack.isOf(Items.ENDER_PEARL)) pearls += n;
             else if (stack.isOf(Items.ENDER_EYE)) eyes += n;
             else if (stack.isOf(Items.COBBLESTONE) || stack.isOf(Items.COBBLED_DEEPSLATE) || stack.isOf(Items.NETHERRACK)) blocks += n;
+            if (stack.isOf(Items.COBBLESTONE) || stack.isOf(Items.COBBLED_DEEPSLATE) || stack.isOf(Items.BLACKSTONE)) pickaxeStone += n;
             else if (armorPiece(stack)) armor++; // Worn (the inventory's armor slots) or carried.
             else if (stack.getItem() instanceof net.minecraft.item.BoatItem) boats += n;
             else if (stack.isIn(net.minecraft.registry.tag.ItemTags.PLANKS)) planks += n;
             else if (stack.isIn(net.minecraft.registry.tag.ItemTags.LOGS)) logs += n;
+            else if (stack.isOf(Items.STICK)) sticks += n;
         }
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
@@ -433,7 +465,7 @@ final class StrongholdLeg {
                 p.edibleFood(), p.foodLevel(), p.swordTier(), p.pickaxeTier(), p.pickaxes(), armor, p.shields(), blocks, p.ironIngots(),
                 rods, powder, pearls, eyes, inNether && fortress != null, inNether && inSight(player, BlazeEntity.class, 32) != null,
                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
-                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player));
+                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks);
     }
 
     /** In a boat now: it has one, on the water. */
@@ -505,6 +537,7 @@ final class StrongholdLeg {
         if (nether(player)) followUps.reopen(Objective.NETHER_TRIP);
         provisions = followUps.assess(player, p, ahead(s), atGate(s), s.swordTier(), false);
         stage = StrongholdRunPlanner.stage(s, provisions);
+        if (s.pickaxes() >= 2 || provisions.spareGivenUp() || !overworld(player)) spareGatherFloor = null;
         if (stage == StrongholdRunPlanner.Stage.DESCEND) followUps.end(Objective.END_FIGHT, player, "going down to the stronghold");
         if (stage == StrongholdRunPlanner.Stage.NETHER && overworld(player)) followUps.end(Objective.NETHER_TRIP, player, "going through to the Nether");
         Objective gate = stage == StrongholdRunPlanner.Stage.PREPARE ? Objective.NETHER_TRIP
@@ -518,6 +551,7 @@ final class StrongholdLeg {
             KindredMod.LOGGER.info("F-25c6k3i: {} badly hurt ({} health), the enderman in sight not fought: {}", player.getName().getString(),
                     String.format(Locale.ROOT, "%.1f", player.getHealth()), steps.isEmpty() ? "nothing else" : steps.getFirst().why());
         }
+        boolean spareTried = false, spareGot = false;
         // Its descent to the portal is the portal step's alone (the lead's review of F-25c6k): a stage with no such step ends
         // it, and another step given out ahead of it (a hunt, a fight, a follow-up) ends it once given. The campaign put the
         // heading back before this pass, so no such step digs along the descent's.
@@ -543,6 +577,13 @@ final class StrongholdLeg {
                 continue;
             }
             Optional<PortalRunCampaign.Task> task = realize(step, s, p, body, policy);
+            boolean spare = step.why().equals(StrongholdRunPlanner.SPARE_STONE) || step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE);
+            if (spare) {
+                spareTried = true;
+                spareGot |= task.isPresent();
+            }
+            // The spare pickaxe's own clocks (F-25c6j5): judged only on a pass that came to its steps.
+            if (task.isPresent() && spareTried) followUps.spare(player, s.pickaxes(), s.pickaxeStone(), spareGot);
             if (task.isPresent() && step.action() != StrongholdRunPlanner.Action.ENTER_PORTAL) {
                 leaveDescent(player.getBlockPos(), "another step, " + step.action());
             }
@@ -553,6 +594,7 @@ final class StrongholdLeg {
                 return task;
             }
         }
+        if (spareTried) followUps.spare(player, s.pickaxes(), s.pickaxeStone(), spareGot);
         if (gate != null) followUps.idle(gate, player, false);
         progress = stage == StrongholdRunPlanner.Stage.DONE ? "End: found the End portal" : "End: " + label(stage) + ": waiting for a feasible step";
         // Nothing to do and no step of its own judged (F-25c6k3, slice f): the campaign's fallbacks run, judged by its own
@@ -598,9 +640,23 @@ final class StrongholdLeg {
         return switch (step.action()) {
             case DONE -> standBy(player);
             case HUNT -> shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy);
-            case SEEK_FOOD -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy);
-            case GATHER_STONE -> overworld(player) ? shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy) : Optional.empty();
-            case CRAFT -> campaign.craftOrPlaceTable(body, step.item());
+            case SEEK_FOOD -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy).map(task -> {
+                // Hurt and unfed, no animal in sight (F-25c6k3j): its line, as Prepare's makings have theirs.
+                if (step.why().equals(StrongholdRunPlanner.HURT_SEEK_FOOD)) {
+                    long now = player.getServerWorld().getTime();
+                    if (!"SEEK_FOOD".equals(makingsSaid) || now - makingsSaidAt >= 20) {
+                        makingsSaid = "SEEK_FOOD";
+                        makingsSaidAt = now;
+                        KindredMod.LOGGER.info("F-25c6k3j: {} Prepare makings → SEEK_FOOD for food: {}", player.getName().getString(), task.label());
+                    }
+                }
+                return task;
+            });
+            case GATHER_STONE -> !overworld(player) ? Optional.empty()
+                    // The spare pickaxe's stone, kept off its portal and its feet (F-25c6j5).
+                    : step.why().equals(StrongholdRunPlanner.SPARE_STONE) ? campaign.spareStone(body, overworldPortal, spareFloor(player))
+                    : shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy);
+            case CRAFT -> craftStep(body, step.item()).or(() -> prepareMakings(step, body, policy));
             case ENTER_PORTAL -> crossingFood(step, s, p, body, policy).or(() -> enterPortal(body));
             case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
@@ -621,8 +677,49 @@ final class StrongholdLeg {
         return campaign.realize(new PortalRunPlanner.Step(action, item, Math.max(1, step.count()), PortalRunPlanner.Stage.DONE, step.why()), p, body, policy);
     }
 
+    /** When its line for Prepare's makings was last said, and for what: at most once a second for the same step (F-25c6k3j). */
+    private long makingsSaidAt = Long.MIN_VALUE / 2;
+    private String makingsSaid = "";
+
+    /**
+     * Prepare's spare pickaxe or sword with no task (F-25c6k3j): no makings, or no table. The portal run's own next step
+     * toward it ({@link PortalRunCampaign#makingsFor}): logs, planks, sticks, a table placed, a wooden pickaxe first with no
+     * pickaxe, cobblestone, then the item. Probe p11 (main f40904fc), seeds 303 and 707: all 14 latched "waiting for a
+     * feasible step (Prepare)" spells were these crafts, "no task", and nothing walked back for what they are made of. In
+     * the Overworld only, the portal lit, as all 14 were.
+     */
+    private Optional<PortalRunCampaign.Task> prepareMakings(StrongholdRunPlanner.Step step, NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+        var player = body.entity();
+        if (step.stage() != StrongholdRunPlanner.Stage.PREPARE || !overworld(player)) return Optional.empty();
+        if (!step.item().equals("stone_pickaxe") && !step.item().equals("stone_sword")) return Optional.empty();
+        // Prepare's spare pickaxe (F-25c6j5's step): its handle first, the give-up its own with nothing to be had, and its stone
+        // only by spareStone.
+        boolean spare = step.why().equals(StrongholdRunPlanner.SPARE_PICKAXE);
+        var makings = campaign.makingsFor(body, policy, step.item(), spare,
+                () -> campaign.spareStone(body, overworldPortal, spareFloor(player)));
+        if (makings.isEmpty()) return Optional.empty();
+        var toward = makings.get().getKey();
+        String said = toward.action() + " " + toward.item() + " (" + toward.why() + ")";
+        long now = player.getServerWorld().getTime();
+        if (!said.equals(makingsSaid) || now - makingsSaidAt >= 20) {
+            makingsSaid = said;
+            makingsSaidAt = now;
+            KindredMod.LOGGER.info("F-25c6k3j: {} Prepare makings → {} for {}: {}", player.getName().getString(), said, step.item(),
+                    makings.get().getValue().label());
+        }
+        return Optional.of(makings.get().getValue());
+    }
+
     /** SEEK_FOOD's climb out, by its label (F-25c6j1). */
     private static final String CLIMB_FOR_FOOD = "Climb out to look for animals";
+    /** The feet's Y when the spare pickaxe's stone began to be gathered, held for the whole gather; null for none (F-25c6j5). */
+    private Integer spareGatherFloor;
+
+    private int spareFloor(ServerPlayerEntity player) {
+        if (spareGatherFloor == null) spareGatherFloor = player.getBlockY();
+        return spareGatherFloor;
+    }
+
     /** At or below this food, with nothing to eat, the crossing to the Nether is held for food (F-25c6j1). */
     static final int HUNGRY_CROSSING = 6;
     /** The hold's clocks, on the trip's own (F-25c6j1). */
@@ -1747,6 +1844,34 @@ final class StrongholdLeg {
             stallPasses = 0;
             makePasses = 0;
         }
+        // Its heading now out over the lava sea it sees, while a heading over ground is open (F-25c6n5b, its second part):
+        // the way it would make out over the sea is not made, the heading over ground taken instead. On the fixture's west
+        // ground, its later turns brought it back east to the cliff and it bridged out over the sea. Seen once a stand.
+        if (turns == 0 && nether(player) && seaAhead(player)) {
+            // Never into a heading it has turned away from over the sea here: on its own bridge out over the sea the
+            // bridge behind it is ground it sees, and it turned back along it and out again (the Seabound control). The
+            // memory goes once it stands 24 blocks from where it last turned.
+            if (seaTurnedAt != null && !feet.isWithinDistance(seaTurnedAt, 24)) seaTurnedFrom.clear();
+            var skip = java.util.EnumSet.of(heading);
+            skip.addAll(seaTurnedFrom);
+            Direction other = openest(player, skip);
+            // Only to a heading over ground it sees: unseen is unknown, not ground. From its platform's corner the lines
+            // toward one side met its own rim, too few sea columns, and it turned there and back, never leaving it
+            // (the Seabound control, 20 of 20, on the first form of this part).
+            if (!skip.contains(other) && seaSeen(player, other) < SEA_WIDE && groundSeen(player, other) >= SEA_WIDE) {
+                seaTurnedFrom.add(heading);
+                seaTurnedAt = feet;
+                KindredMod.LOGGER.info("{} keeps off the lava sea: its way {} over {} columns of open lava (seen) from {}; takes {} (F-25c6n5b)",
+                        player.getName().getString(), heading.asString(), seaAheadCount, feet.toShortString(), other.asString());
+                heading = other;
+                exploreFrom = feet;
+                exploreBest = 0;
+                exploreSince = now;
+                stallPasses = 0;
+                makePasses = 0;
+                seaAheadAt = Long.MIN_VALUE;
+            }
+        }
         // A walk to a stand that got nowhere (a partial route that ended where it began) counts as a failed one.
         if (lastWalkFrom != null && turns == 0) {
             if (along(lastWalkFrom, feet) < 2) startMaking(feet);
@@ -1837,6 +1962,15 @@ final class StrongholdLeg {
         Direction own = Direction.fromHorizontal(Math.floorMod((int) player.getUuid().getMostSignificantBits(), 4));
         Direction best = null;
         double bestReach = -1;
+        // Over the lava sea last (F-25c6n5b): its view's rays pass through lava, so over the sea the view is longest, and
+        // each of e40c10's three Nether lava deaths fell from its own way made out over it. A heading over open lava it
+        // sees is taken only when no heading over ground is open; the best of the others otherwise.
+        java.util.Map<Direction, Integer> sea = new java.util.EnumMap<>(Direction.class);
+        if (nether(player)) {
+            for (Direction side : Direction.Type.HORIZONTAL) if (!skip.contains(side)) sea.put(side, seaSeen(player, side));
+        }
+        boolean land = sea.values().stream().anyMatch(n -> n < SEA_WIDE);
+        Direction seaBest = null;
         for (Direction side : Direction.Type.HORIZONTAL) {
             if (skip.contains(side)) continue;
             double reach = 0;
@@ -1851,12 +1985,118 @@ final class StrongholdLeg {
             // hundred blocks back along its own tunnel.
             BlockPos ahead = player.getBlockPos().offset(side, 32);
             if (explored.contains(net.minecraft.util.math.ChunkPos.toLong(ahead.getX() >> 4, ahead.getZ() >> 4))) reach *= 0.25;
+            if (land && sea.getOrDefault(side, 0) >= SEA_WIDE) {
+                if (seaBest == null || reach > bestReach + 1) seaBest = side;
+                continue;
+            }
             if (best == null || reach > bestReach + 1 || Math.abs(reach - bestReach) <= 1 && side == own) {
                 bestReach = reach;
                 best = side;
             }
         }
+        long now = campaign.lastTick();
+        if (!sea.isEmpty() && now - seaToldAt >= 20) {
+            if (land && seaBest != null) {
+                seaToldAt = now;
+                KindredMod.LOGGER.info("{} keeps off the lava sea: heading {} over {} columns of open lava (seen), takes {} (F-25c6n5b)",
+                        player.getName().getString(), seaBest.asString(), sea.get(seaBest), best == null ? own.asString() : best.asString());
+            } else if (!land) {
+                seaToldAt = now;
+                KindredMod.LOGGER.info("{} every heading over the lava sea ({}); makes its way over it (F-25c6n5b)", player.getName().getString(), sea);
+            }
+        }
         return best != null ? best : own;
+    }
+
+    /** F-25c6n5b: lava more than this far below its feet, seen, is the sea's; nearer is a shore. */
+    static final int SEA_DROP_MIN = 6;
+    /** F-25c6n5b: how far below its feet it looks for the sea. */
+    static final int SEA_DROP = 24;
+    /** F-25c6n5b: columns of seen open lava along a heading's 24 that make it a heading over the sea. */
+    static final int SEA_WIDE = 6;
+    private long seaToldAt = Long.MIN_VALUE / 2;
+    /** F-25c6n5b: where and along which heading the sea ahead was last judged, and what it saw: one look a stand. */
+    private long seaAheadAt = Long.MIN_VALUE;
+    private Direction seaAheadHeading;
+    private int seaAheadCount;
+    /** F-25c6n5b: the headings it has turned away from over the sea, and where it last did; forgotten 24 blocks on. */
+    private final java.util.EnumSet<Direction> seaTurnedFrom = java.util.EnumSet.noneOf(Direction.class);
+    private BlockPos seaTurnedAt;
+
+    /** Its heading out over the lava sea it sees from where it stands ({@link #seaSeen}), judged once a stand and heading. */
+    private boolean seaAhead(ServerPlayerEntity player) {
+        long at = player.getBlockPos().asLong();
+        if (at != seaAheadAt || heading != seaAheadHeading) {
+            seaAheadAt = at;
+            seaAheadHeading = heading;
+            seaAheadCount = seaSeen(player, heading);
+        }
+        return seaAheadCount >= SEA_WIDE;
+    }
+
+    /**
+     * Columns toward {@code side}, out to 32, where, from its eye, it sees lava more than {@link #SEA_DROP_MIN} and at most
+     * {@link #SEA_DROP} below its feet with nothing solid on the way (F-25c6n5b). A sight line that meets rock first
+     * counts nothing: unseen is unknown, not ground and not sea.
+     */
+    private int seaSeen(ServerPlayerEntity player, Direction side) {
+        return seen(player, side)[0];
+    }
+
+    /**
+     * Columns toward {@code side}'s next 24 whose own top it sees, from one up to {@link #SEA_DROP_MIN} below its feet, a
+     * line to the column's top meeting that top, and a cell beside it the same (F-25c6n5b): ground two wide it sees. Rock above its feet, liquid,
+     * and lines that meet another block or nothing, count nothing.
+     */
+    private int groundSeen(ServerPlayerEntity player, Direction side) {
+        return seen(player, side)[1];
+    }
+
+    /** The top it sees of {@code column}'s ground, 1 to {@link #SEA_DROP_MIN} below its feet, by a line to it; else null. */
+    private static BlockPos groundTop(ServerPlayerEntity player, BlockPos column, BlockPos feet) {
+        var world = player.getServerWorld();
+        var eye = player.getEyePos();
+        var top = new net.minecraft.util.math.Vec3d(column.getX() + 0.5, feet.getY() + 0.05, column.getZ() + 0.5);
+        var floor = world.raycast(new net.minecraft.world.RaycastContext(eye, top.add(top.subtract(eye).normalize().multiply(0.5)),
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.ANY, player));
+        if (floor.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK || floor.getSide() != net.minecraft.util.math.Direction.UP) return null;
+        BlockPos on = floor.getBlockPos();
+        int drop = feet.getY() - on.getY();
+        return drop >= 1 && drop <= SEA_DROP_MIN && world.getFluidState(on).isEmpty()
+                && Math.abs(on.getX() - column.getX()) + Math.abs(on.getZ() - column.getZ()) <= 1 ? on : null;
+    }
+
+    /** {@link #seaSeen} and {@link #groundSeen} from the same sight lines: {sea columns, ground columns}. */
+    private int[] seen(ServerPlayerEntity player, Direction side) {
+        var world = player.getServerWorld();
+        var eye = player.getEyePos();
+        BlockPos feet = player.getBlockPos();
+        java.util.Set<Long> columns = new java.util.HashSet<>(), ground = new java.util.HashSet<>();
+        // One sight line a column, down past the shore's depth toward it and on (three times as far): from back on a ledge
+        // the nearer lines meet its own rim, and the sea is seen where the lines clear it, as a player sees it.
+        for (int ahead = 2; ahead <= 24; ahead++) {
+            BlockPos column = feet.offset(side, ahead);
+            var toward = new net.minecraft.util.math.Vec3d(column.getX() + 0.5, feet.getY() - SEA_DROP_MIN - 1, column.getZ() + 0.5);
+            var end = eye.add(toward.subtract(eye).multiply(3));
+            var hit = world.raycast(new net.minecraft.world.RaycastContext(eye, end, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                    net.minecraft.world.RaycastContext.FluidHandling.ANY, player));
+            if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) continue;
+            BlockPos at = hit.getBlockPos();
+            int below = feet.getY() - at.getY();
+            int out = Math.abs((at.getX() - feet.getX()) * side.getOffsetX() + (at.getZ() - feet.getZ()) * side.getOffsetZ());
+            if (below > SEA_DROP_MIN && below <= SEA_DROP && out <= 32 && world.getFluidState(at).isIn(net.minecraft.registry.tag.FluidTags.LAVA)) {
+                columns.add(net.minecraft.util.math.ChunkPos.toLong(at.getX(), at.getZ()));
+            }
+            // Ground: a line to the column's own top at its feet's level, as a player looks along the ground, and one to a cell
+            // beside it, either side: ground two wide. A way one wide (its own bridge behind it, out over the sea) is no
+            // ground to turn onto: on it, the Seabound control turned back along its bridge and out again.
+            BlockPos on = groundTop(player, column, feet);
+            if (on != null && (groundTop(player, column.offset(side.rotateYClockwise()), feet) != null
+                    || groundTop(player, column.offset(side.rotateYCounterclockwise()), feet) != null)) {
+                ground.add(net.minecraft.util.math.ChunkPos.toLong(on.getX(), on.getZ()));
+            }
+        }
+        return new int[] {columns.size(), ground.size()};
     }
 
     private static long cell(BlockPos pos) {
