@@ -1,10 +1,9 @@
-# Throwaway (STRONGHOLD, F-25c6k3j with F-25c6j5): Undermined on main f2d3b442 (x10, its class file from 0ef548cb), on
-# b26cb070 + the fixture (0ef548cb, x10), and the fixed head 152bbbf7 x20 with NativePrepareSpareGameTests. The last job
-# counts every case against its bar and fails when one is short. Runs on a push to this branch only; never merged.
-name: k3j fix bars
+# Throwaway (STRONGHOLD, F-25c6k3j): Splinter (e40c11 101 Echo) on main f2d3b442 x10 (its class file from f2b2d8ef)
+# and on the head f2b2d8ef x20. The last job counts it against its bar and fails when short. Runs on a push to this branch only; never merged.
+name: k3j splinter bars
 on:
   push:
-    branches: [claude/f25c6k3j-repsfix-1222]
+    branches: [claude/f25c6k3j-repssplinter-1222]
 permissions:
   contents: read
 jobs:
@@ -17,12 +16,10 @@ jobs:
         include:
           - {side: main, half: 1, ref: f2d3b4429469b6a7903a74eea19c9391e608069e, n: 5}
           - {side: main, half: 2, ref: f2d3b4429469b6a7903a74eea19c9391e608069e, n: 5}
-          - {side: unfixed, half: 1, ref: 0ef548cbcda8a60eb23a52d4516da9e408b5d296, n: 5}
-          - {side: unfixed, half: 2, ref: 0ef548cbcda8a60eb23a52d4516da9e408b5d296, n: 5}
-          - {side: fixed, half: 1, ref: 152bbbf7307b38097907a8bdfe922607d0c1b7c3, n: 5}
-          - {side: fixed, half: 2, ref: 152bbbf7307b38097907a8bdfe922607d0c1b7c3, n: 5}
-          - {side: fixed, half: 3, ref: 152bbbf7307b38097907a8bdfe922607d0c1b7c3, n: 5}
-          - {side: fixed, half: 4, ref: 152bbbf7307b38097907a8bdfe922607d0c1b7c3, n: 5}
+          - {side: fixed, half: 1, ref: f2b2d8ef8e47c318b5c9b5be8e9c6ec0c68426f4, n: 5}
+          - {side: fixed, half: 2, ref: f2b2d8ef8e47c318b5c9b5be8e9c6ec0c68426f4, n: 5}
+          - {side: fixed, half: 3, ref: f2b2d8ef8e47c318b5c9b5be8e9c6ec0c68426f4, n: 5}
+          - {side: fixed, half: 4, ref: f2b2d8ef8e47c318b5c9b5be8e9c6ec0c68426f4, n: 5}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,7 +35,7 @@ jobs:
           set -u
           git log -1 --format='%H %s'
           if [ "${{ matrix.side }}" = main ]; then
-            git checkout 0ef548cbcda8a60eb23a52d4516da9e408b5d296 -- companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativePrepareMakingsGameTests.java
+            git checkout f2b2d8ef8e47c318b5c9b5be8e9c6ec0c68426f4 -- companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativePrepareMakingsGameTests.java
             CLASSES='["dev.kindred.fabric.NativePrepareMakingsGameTests"]'
           elif [ "${{ matrix.side }}" = unfixed ]; then
             CLASSES='["dev.kindred.fabric.NativePrepareMakingsGameTests"]'
@@ -55,6 +52,7 @@ jobs:
           keys = {'stripped': 'strippedwithitsportal', 'tableless': 'withsticksandcobble',
                   'bare': 'withnothingtomakeitfrom', 'maker': 'withthemakingsandnotable', 'quarry': 'withnostoneheld'}
           keys['undermined'] = 'withnothingtomakeaspareofandstone'
+          keys['splinter'] = 'withonestickoneplankandstone'
           out = {}
           p = sys.argv[1]
           if os.path.exists(p):
@@ -80,7 +78,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: k3jfix-${{ matrix.side }}-${{ matrix.half }}
+          name: k3jsplinter-${{ matrix.side }}-${{ matrix.half }}
           path: out/
           retention-days: 7
   bar:
@@ -96,7 +94,7 @@ jobs:
           python3 - <<'PY'
           import json, glob, os, collections
           runs = collections.defaultdict(list)
-          for f in glob.glob('all/k3jfix-*/counts.jsonl'):
+          for f in glob.glob('all/k3jsplinter-*/counts.jsonl'):
               side = os.path.basename(os.path.dirname(f)).split('-')[1]
               for line in open(f):
                   line = line.strip()
@@ -105,8 +103,7 @@ jobs:
               rs = runs[side]
               return sum(1 for r in rs if r.get(key) == 'pass'), len(rs)
           # (side, case, wanted passes at least, wanted fails at least, runs expected)
-          bars = [('main', 'undermined', 10, 0, 10), ('unfixed', 'undermined', 0, 7, 10)]
-          bars += [('fixed', k, 19, 0, 20) for k in ['undermined', 'bare', 'stripped', 'tableless', 'maker', 'quarry']]
+          bars = [('main', 'splinter', 0, 7, 10), ('fixed', 'splinter', 19, 0, 20)]
           lines, ok = ['| side | case | passed | runs | bar | met |', '| --- | --- | --- | --- | --- | --- |'], True
           for side, key, p_min, f_min, n in bars:
               p, total = count(side, key)
