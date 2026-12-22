@@ -164,8 +164,10 @@ public class NativeDistractionGameTests implements FabricGameTest {
                     context.getWorld().setTimeOfDay(6000);
                     long now = context.getTick() - started[0];
                     if (near && gone[0] < 0) {
-                        if (now < HELD) hold(cube[0], player, 4);
-                        else {
+                        if (now < HELD) {
+                            stand(context, f);
+                            hold(cube[0], player, 4);
+                        } else {
                             cube[0].discard();
                             gone[0] = context.getTick();
                         }
@@ -233,6 +235,7 @@ public class NativeDistractionGameTests implements FabricGameTest {
                     long now = context.getTick() - started[0];
                     if (near && gone[0] < 0) {
                         if (now < HELD) {
+                            stand(context, f);
                             hold(cube[0], player, 4);
                             // Staged: the diamonds held 3 off the player too, so its work does not walk it away from them
                             // before the cube goes (they stay a drop it would walk to, within its eight).
@@ -287,6 +290,10 @@ public class NativeDistractionGameTests implements FabricGameTest {
         }
     }
 
+    /**
+     * Where it stands, as staged, held there each tick while the cube is held near: its work's walks covered thirty blocks in
+     * the five seconds (to the edge of the ground), and what is judged is what it chooses with the cube and the drop beside it.
+     */
     private static void stand(TestContext context, NativePaidSkillsGameTests.Fixture f) {
         var at = context.getAbsolutePos(new BlockPos(MID, 2, MID));
         f.player().refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
