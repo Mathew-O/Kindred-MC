@@ -1,9 +1,8 @@
-# Throwaway (STRONGHOLD, F-25c6j5b): the head 7a3ce805 (main db0152fc merged, #772 in) x20 with Ironbound, the spare and makings classes and the F-25c6r climb class
-# (NativePortalAboveGameTests, all 9 counted together); the last job fails when a case is short of 19 of 20. Never merged.
-name: j5b merged head bars 7a3ce805 with Ironbound
+# Throwaway (STRONGHOLD, F-25c6j7): the head 522953ee x20, Trenched and Quarry, the spare and makings classes and the F-25c6r climb class (NativePortalAboveGameTests, all 9 counted together); the last job fails when a case is short of 19 of 20. Never merged.
+name: j7 head bars 522953ee
 on:
   push:
-    branches: [claude/f25c6j5b-repsiron-1222]
+    branches: [claude/f25c6j7-reps20-1222]
 permissions:
   contents: read
 jobs:
@@ -14,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: fixed, half: 1, ref: 7a3ce80567a58d063a053b97f28c27560135ab4e, n: 5}
-          - {side: fixed, half: 2, ref: 7a3ce80567a58d063a053b97f28c27560135ab4e, n: 5}
-          - {side: fixed, half: 3, ref: 7a3ce80567a58d063a053b97f28c27560135ab4e, n: 5}
-          - {side: fixed, half: 4, ref: 7a3ce80567a58d063a053b97f28c27560135ab4e, n: 5}
+          - {side: fixed, half: 1, ref: 522953ee3a052198686b081ebdd40fa336f43681, n: 5}
+          - {side: fixed, half: 2, ref: 522953ee3a052198686b081ebdd40fa336f43681, n: 5}
+          - {side: fixed, half: 3, ref: 522953ee3a052198686b081ebdd40fa336f43681, n: 5}
+          - {side: fixed, half: 4, ref: 522953ee3a052198686b081ebdd40fa336f43681, n: 5}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,6 +45,7 @@ jobs:
           keys['splinter'] = 'withonestickoneplankandstone'
           keys['ironbound'] = 'heldinpreparewithtwoingots'
           keys['pitted'] = 'fromapitbelowitsfloor'
+          keys['trenched'] = 'inatrenchbelowitsfloor'
           keys['dirtfloor'] = 'withnostoneatitsfloor'
           out = {}
           p = sys.argv[1]
@@ -100,7 +100,7 @@ jobs:
               rs = runs[side]
               return sum(1 for r in rs if r.get(key) == 'pass'), len(rs)
           # (side, case, wanted passes at least, wanted fails at least, runs expected)
-          bars = [('fixed', k, 19, 0, 20) for k in ['pitted', 'quarry', 'bare', 'maker', 'stripped', 'undermined', 'tableless', 'splinter', 'portalabove', 'ironbound']]
+          bars = [('fixed', k, 19, 0, 20) for k in ['trenched', 'pitted', 'quarry', 'bare', 'maker', 'stripped', 'undermined', 'tableless', 'splinter', 'portalabove', 'ironbound']]
           lines, ok = ['| side | case | passed | runs | bar | met |', '| --- | --- | --- | --- | --- | --- |'], True
           for side, key, p_min, f_min, n in bars:
               p, total = count(side, key)
