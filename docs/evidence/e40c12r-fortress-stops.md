@@ -43,6 +43,21 @@ One group a visit, by what kept it from the blazes; what killed it in the end is
 
 **A question for a fixture:** a player 20 below a deck it knows, no brick's top in sight. Main and #849 each: does it get back up?
 
+## The stuck minutes, by group
+
+REFACTOR's list of the official stuck spells at a fortress or blazes, 3 minutes each, set against the visits by player and tick.
+
+| Group | Spells | Minutes | Which |
+| --- | --- | --- | --- |
+| **1. Far below the deck** | 6 | **18** | 303 Kindred #1 at 114,840, 141,060 and 156,160; Sol #3 at 202,720, 208,280 and 212,020 |
+| 2. (before the blaze reached it) | 2 | 6 | 303 Echo #3 at 125,600, "Look round for a way on"; 31102026 Echo at 166,760, "Make a way onto the fortress" |
+| 3. Turned back | 2 | 6 | 303 Echo #2 at 102,740, Echo #6 at 278,400 |
+| On its way there | 1 | 3 | 303 Echo #2 at 97,540, making a way elsewhere |
+| Looking for a fortress, none known | 5 | 15 | 606 Echo, three; 20261030 Sol, two |
+| Not in the Nether at the time | 1 | 3 | 31102026 Sol at 199,080, Y -53 |
+
+So of 303's 30 minutes, 18 are group 1's.
+
 ## Each visit that knew of a fortress
 
 Ticks count from the crossing. "Knew": it saw one, or remembered one (r). "Near": within 24 of a brick it had named. "Stood": first on a
