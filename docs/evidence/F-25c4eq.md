@@ -93,7 +93,10 @@ Nether time after each rule's line, given up if it turned there. Nothing is cred
 ## 6. The lead's rulings (2026-12-22)
 
 - **No turn-back now.** The order in section 5 stands.
-- **F-25c6v's food turn-back comes here.** COMMS takes it and its hold out of the fortress search; its code and its FOOD fixture are on `claude/f25c6v-coverage-code-1222` at `62c81529`, to be used again. The coverage search and the clock's turn-back stay with F-25c6v.
+- **F-25c6v's food turn-back comes here.** COMMS takes it and its hold out of the fortress search. The coverage search and the clock's turn-back stay with F-25c6v. **The code is kept, to be used again,** on `claude/f25c4eq-food-turnback-code-1222` at `62c81529`:
+  - `StrongholdLeg`: `turnBack` (its food half and the measured walking rate), `carriedFood`, `reentryHeld` (its food half), and `MEAL`, `SPRINT_RATE`, `RATE_AFTER`. F-25c6v keeps the two methods for its clock, so the food rule goes back in as their second reason.
+  - The FOOD case of `NativeNetherCoverageGameTests` (`withTooLittleFoodForTheWayHomeAndAMealItTurnsBackToItsPortal`), its helpers, and its Nether span, 128 each way, in `fixture-reach.json`. COMMS reports it passed all 7 rounds run on that head. It compares the bag alone; under bar and bag it needs its staging looked at.
+  - F-25c6v's own case LEAN asks for no turn-back on one bread with a full hunger bar. Bar and bag are 25 there, so it can guard this rule too.
 - **At home with no food found:** let in if the bar is over 6, else it looks on. How long it is held is taken from what e40c14 shows a look for food takes at home, not from the hour suggested above.
 - **On e40c14, first of all: how many came in with an empty bag.** 20 of 41 here. Slice A is meant to bring it down.
 
