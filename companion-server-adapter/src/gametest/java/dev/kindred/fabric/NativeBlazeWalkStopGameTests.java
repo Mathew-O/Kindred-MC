@@ -39,8 +39,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * its crossing on its own End goal, a moment in its portal, then set in the hall's middle, food {@value #FOOD} with nothing
  * to eat, a shield in the off hand). Not hurt yet, and no blaze, so the goal's own walk for blazes begins (its target the
  * goal's own, not staged; run-5's log does not record it). Once a goal walk east ("Explore … east …" or "Make a way …
- * east …", as run-5's was) is under way with at least {@value #ROOM_AHEAD} cells of the hall still ahead of it, and has moved
- * it a cell: health {@value #HURT}, and a blaze {@value #BLAZE_EAST} east and {@value #BLAZE_UP} up of the
+ * east …", as run-5's was) is under way with at least {@value #ROOM_AHEAD} cells of the hall still ahead of it, or its walk
+ * along the fortress to a brick at least that far east (since F-25c6n8 it walks the hall brick by brick, and no walk of
+ * run-5's kind came in {@value #WALK_WAIT} ticks), and has moved it a cell: health {@value #HURT}, and a blaze {@value #BLAZE_EAST} east and {@value #BLAZE_UP} up of the
  * player (the offset recorded at run-5's spell: the hall's middle to the blaze's start), persistent, its AI on, set on the
  * player with {@code setTarget}. The cover is the hall's wall, as in Blazewall.
  *
@@ -57,12 +58,14 @@ public final class NativeBlazeWalkStopGameTests implements FabricGameTest {
     static final int LATE = 20, CELLS = 3, WATCH = 100, WALK_WAIT = 400, SETTLE = 10;
     /** The hall's east end from its middle (Blazewall's), and the room a walk east must still have ahead of it. */
     static final int EAST_ROOM = 16, ROOM_AHEAD = 8;
+    static final String ALONG = "Walk along the fortress for blazes";
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeWalkStop", tickLimit = 3400)
     public void walkingTheHallWhenHurtByABlazeAheadItStopsTheWalkAndWithdrawsAtOnce(TestContext context) {
         String name = "Blazewalk";
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
-        List<String> lines = watch(context, name);
+        int[] brickX = {Integer.MIN_VALUE};
+        List<String> lines = watch(context, name, brickX);
         BlockPos[] p = new BlockPos[1], c = new BlockPos[1];
         BlazeEntity[] blaze = new BlazeEntity[1];
         long[] set = {-1}, arrived = {-1}, staged = {-1}, decided = {-1};
@@ -130,6 +133,11 @@ public final class NativeBlazeWalkStopGameTests implements FabricGameTest {
                                 walkFrom[0] = player.getPos();
                                 break;
                             }
+                        }
+                        // Or along the fortress, its brick as far east of it.
+                        if (walk[0] == null && !started.isEmpty() && started.getLast().endsWith(" " + ALONG) && brickX[0] - player.getX() >= ROOM_AHEAD) {
+                            walk[0] = ALONG;
+                            walkFrom[0] = player.getPos();
                         }
                     }
                     if (walk[0] == null || walkFrom[0].distanceTo(player.getPos()) < 1.0) {
@@ -201,12 +209,15 @@ public final class NativeBlazeWalkStopGameTests implements FabricGameTest {
     }
 
     /** The player's task ends, from the log ("native_… COMPLETED / CANCELLED / BLOCKED … [label]"). */
-    private static List<String> watch(TestContext context, String name) {
+    private static List<String> watch(TestContext context, String name, int[] brickX) {
+        var along = java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(name) + " walks along the fortress to the brick at (-?\\d+), .*");
         List<String> lines = new CopyOnWriteArrayList<>();
         var appender = new AbstractAppender("blazeWalkStop-" + name, null, null, true, Property.EMPTY_ARRAY) {
             @Override public void append(LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
                 if (line.startsWith(name + " native_")) lines.add(line);
+                var brick = along.matcher(line);
+                if (brick.matches()) brickX[0] = Integer.parseInt(brick.group(1));
             }
         };
         var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);
