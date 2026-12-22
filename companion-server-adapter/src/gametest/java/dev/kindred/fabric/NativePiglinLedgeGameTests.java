@@ -55,8 +55,10 @@ public final class NativePiglinLedgeGameTests implements FabricGameTest {
      * Live piglins, armed as vanilla arms them: a counted guard for F-25c6p1 with F-25c6p2 (the lead's word). Vanilla's rule
      * ({@code PiglinEntity.makeInitialWeapon} in 1.21.1): an adult gets a crossbow when {@code random.nextFloat() < 0.5},
      * else a golden sword, at even odds. Fixed here at the nearest whole split of three, two crossbows and one golden
-     * sword, the same on both sides. Counted: alive at the end of the watch in at least 19 of 20 runs (asserted per run
-     * here); its strikes no more than armed main's (compared across runs in the evidence); its least health reported.
+     * sword, the same on both sides. Counted across runs (amended, the lead's word): its deaths during the watch no more
+     * than armed main's, one-sided Fisher p < 0.10. Reported: least health, and hits per minute alive (not strikes, which
+     * reward dying early). A death is read in the watch itself: the final step is tried again until it passes, and a body
+     * that died and respawned reads alive there, so "alive at the end" passed runs that died.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "piglinLedgeArmed", tickLimit = 2600)
     public void heldOnALedgeWithLiveArmedPiglinsBelowItLives(TestContext context) {
@@ -83,7 +85,8 @@ public final class NativePiglinLedgeGameTests implements FabricGameTest {
         PiglinEntity[] piglins = new PiglinEntity[3];
         int[] ticks = {0}, seenTicks = {0}, jumps = {0}, struck = {0};
         float[] least = {20};
-        boolean[] off = {false}, said = {false}, wasOff = {false};
+        boolean[] off = {false}, said = {false}, wasOff = {false}, died = {false};
+        int[] aliveTicks = {0};
         String[] offHow = {"never"};
         StringBuilder hits = new StringBuilder();
         StringBuilder trail = new StringBuilder();
@@ -111,6 +114,10 @@ public final class NativePiglinLedgeGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     ticks[0]++;
+                    // A death during the watch, seen here as it happens: the final step is tried again until it passes, so a
+                    // body that died and respawned reads alive there (F-25c6p2's criteria, amended).
+                    if (!player.isAlive() || player.getHealth() <= 0) died[0] = true;
+                    else aliveTicks[0]++;
                     boolean seen = seen(player, piglins);
                     if (seen) seenTicks[0]++;
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
@@ -144,12 +151,14 @@ public final class NativePiglinLedgeGameTests implements FabricGameTest {
                     var player = f.player();
                     String done = "piglins seen " + seenTicks[0] + " of " + ticks[0] + " ticks; jumps down planned or under way with one seen " + jumps[0]
                             + "; off the pillar " + off[0] + " (first " + offHow[0] + "); struck " + struck[0] + " times (" + hits + "); least health " + least[0]
-                            + "; alive " + player.isAlive() + "; the piglins hold " + java.util.Arrays.stream(piglins).map(p -> p == null ? "-"
+                            + "; died during the watch " + died[0] + String.format(java.util.Locale.ROOT, "; hits per minute alive %.1f", struck[0] * 1200.0 / Math.max(1, aliveTicks[0]))
+                            + "; the piglins hold " + java.util.Arrays.stream(piglins).map(p -> p == null ? "-"
                                     : net.minecraft.registry.Registries.ITEM.getId(p.getMainHandStack().getItem()).getPath() + (p.isAlive() ? "" : " (dead)")).toList()
                             + "; its steps:" + trail;
                     if (!said[0]) KindredMod.LOGGER.info("{} piglin ledge (F-25c6p1 fixture{}): {}", name, !ai ? "" : armed ? ", AI on, armed, counted" : ", AI on, reported", done);
                     said[0] = true;
-                    if (armed) context.assertTrue(player.isAlive(), "Alive at the end of the watch, live armed piglins below: " + done);
+                    // Counted across runs, not per run (the lead's amended criteria): deaths during the watch no more than armed
+                    // main's, one-sided Fisher p < 0.10; least health and hits per minute alive reported. Each run's is in its line.
                     if (!ai) {
                         context.assertTrue(seenTicks[0] > 0, "The piglins seen from the pillar: " + done);
                         context.assertTrue(jumps[0] == 0 && !off[0], "Not down from its ledge toward the piglins it sees: " + done);
