@@ -111,7 +111,7 @@ NativeKitBeforeNight, NativeWakeAtBed, NativeFactionShelter. All their required 
 | `cf3011e7` | 18 of 20 | No: below the bar (it fought from the pit's floor with a mob on the rim) |
 | `144ca4e5` | 19 of 20 | No longer: it met the bar, but live the pit was capped in 1 of 7 tries (its gate, below), so the lead ruled a fifth iteration |
 | `289b228a` | 20 of 20 | No: superseded before its gate by the ranged rule (its gate, 50943080959, cancelled after it had started) |
-| `b9d6a68c` | 20 of 20 | No: the ranged rule, withdrawn by the lead and reverted (its gate, 50946374683, cancelled after it had started); finished before the withdrawal reached me |
+| `b9d6a68c` | 20 of 20 | No: superseded. The ranged rule was withdrawn by the lead and reverted; this ×20 finished before the withdrawal reached me. The rule did not fire in it (the skeleton was out of sight behind the stair's wall; the zombies at 14.0 were beyond 12.6). Gate 50946374683: cancelled, ranged rule withdrawn |
 | `56d6f017` | 19 of 20 | **Yes: the count that stands** (the ranged rule reverted; a pit only on ground it sees, given up on a refused dig) |
 
 The branch changes after main ×10 only add conditions and fixes to the branch's own code. Main and the fixture are as
