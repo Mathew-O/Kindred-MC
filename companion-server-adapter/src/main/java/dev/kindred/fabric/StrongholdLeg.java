@@ -420,11 +420,16 @@ final class StrongholdLeg {
      */
     StrongholdRunSnapshot snapshot(ServerPlayerEntity player, PortalRunSnapshot p) {
         int rods = 0, powder = 0, pearls = 0, eyes = 0, blocks = 0, armor = 0, boats = 0, planks = 0, logs = 0, pickaxeStone = 0, sticks = 0;
+        int weapon = 0;
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack stack = inventory.getStack(slot);
             if (stack.isEmpty()) continue;
             int n = stack.getCount();
+            // Its best weapon (F-25c6j6): a sword or an axe, as its fights wield either (PortalRunCampaign's weapon pick).
+            if (stack.isIn(net.minecraft.registry.tag.ItemTags.SWORDS) || stack.isIn(net.minecraft.registry.tag.ItemTags.AXES)) {
+                weapon = Math.max(weapon, PortalRunCampaign.tier(stack.getItem()));
+            }
             if (stack.isOf(Items.BLAZE_ROD)) rods += n;
             else if (stack.isOf(Items.BLAZE_POWDER)) powder += n;
             else if (stack.isOf(Items.ENDER_PEARL)) pearls += n;
@@ -465,7 +470,8 @@ final class StrongholdLeg {
                 p.edibleFood(), p.foodLevel(), p.swordTier(), p.pickaxeTier(), p.pickaxes(), armor, p.shields(), blocks, p.ironIngots(),
                 rods, powder, pearls, eyes, inNether && fortress != null, inNether && inSight(player, BlazeEntity.class, 32) != null,
                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
-                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks);
+                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks,
+                Math.max(weapon, p.swordTier()));
     }
 
     /** In a boat now: it has one, on the water. */
@@ -487,7 +493,7 @@ final class StrongholdLeg {
         var player = body.entity();
         var followUps = campaign.followUps();
         provisions = followUps.assess(player, p, java.util.EnumSet.of(Objective.END_FIGHT, Objective.SURVIVAL), java.util.Set.of(Objective.END_FIGHT),
-                s.swordTier(), false);
+                s.swordTier(), false, StrongholdRunPlanner.armed(s));
         stage = StrongholdRunPlanner.Stage.PROVISION;
         if (!provisions.due(Objective.END_FIGHT)) {
             endFight.restocked();
@@ -535,7 +541,7 @@ final class StrongholdLeg {
         var followUps = campaign.followUps();
         // Over there the trip has begun; back here for more, its gate is due again.
         if (nether(player)) followUps.reopen(Objective.NETHER_TRIP);
-        provisions = followUps.assess(player, p, ahead(s), atGate(s), s.swordTier(), false);
+        provisions = followUps.assess(player, p, ahead(s), atGate(s), s.swordTier(), false, StrongholdRunPlanner.armed(s));
         stage = StrongholdRunPlanner.stage(s, provisions);
         // Which of the gate's terms holds Prepare, for its lines (F-25c6k3j1): the step list cannot show it, cut short when starving.
         prepareGate = stage == StrongholdRunPlanner.Stage.PREPARE ? StrongholdRunPlanner.gate(s, provisions) : null;
@@ -547,13 +553,13 @@ final class StrongholdLeg {
         refused.setLength(0);
         var steps = StrongholdRunPlanner.plan(s, provisions);
         // The enderman fight held off in a hurt spell (F-25c6k3i): said at most once a second, by the game's tick.
-        if (s.hurt() && s.endermanSeen() && s.enderPearls() + s.eyes() < StrongholdRunPlanner.PEARLS_TARGET && s.swordTier() >= 2
+        if (s.hurt() && s.endermanSeen() && s.enderPearls() + s.eyes() < StrongholdRunPlanner.PEARLS_TARGET && StrongholdRunPlanner.armed(s)
                 && campaign.lastTick() - hurtEndermanToldAt >= 20) {
             hurtEndermanToldAt = campaign.lastTick();
             KindredMod.LOGGER.info("F-25c6k3i: {} badly hurt ({} health), the enderman in sight not fought: {}", player.getName().getString(),
                     String.format(Locale.ROOT, "%.1f", player.getHealth()), steps.isEmpty() ? "nothing else" : steps.getFirst().why());
         }
-        boolean spareTried = false, spareGot = false;
+        boolean spareTried = false, spareGot = false, swordTried = false;
         // Its descent to the portal is the portal step's alone (the lead's review of F-25c6k): a stage with no such step ends
         // it, and another step given out ahead of it (a hunt, a fight, a follow-up) ends it once given. The campaign put the
         // heading back before this pass, so no such step digs along the descent's.
@@ -584,6 +590,7 @@ final class StrongholdLeg {
                 spareTried = true;
                 spareGot |= task.isPresent();
             }
+            swordTried |= step.why().equals(StrongholdRunPlanner.SWORD);
             // The spare pickaxe's own clocks (F-25c6j5): judged only on a pass that came to its steps.
             if (task.isPresent() && spareTried) followUps.spare(player, s.pickaxes(), s.pickaxeStone(), spareGot);
             if (task.isPresent() && step.action() != StrongholdRunPlanner.Action.ENTER_PORTAL) {
@@ -593,11 +600,14 @@ final class StrongholdLeg {
             if (task.isPresent()) {
                 progress = "End: " + label(stage) + ": " + step.why() + " - " + task.get().label();
                 if (gate != null) followUps.idle(gate, player, true);
+                if (swordTried) followUps.weapon(player, false);
                 return task;
             }
         }
         if (spareTried) followUps.spare(player, s.pickaxes(), s.pickaxeStone(), spareGot);
         if (gate != null) followUps.idle(gate, player, false);
+        // Nothing here to do toward a weapon it lacks (F-25c6j6): after half a minute of it, a move elsewhere for its makings.
+        if (swordTried) followUps.weapon(player, true);
         progress = stage == StrongholdRunPlanner.Stage.DONE ? "End: found the End portal" : "End: " + label(stage) + ": waiting for a feasible step";
         // Nothing to do and no step of its own judged (F-25c6k3, slice f): the campaign's fallbacks run, judged by its own
         // progress, under a clock of their own for this stage.

@@ -2965,6 +2965,19 @@ final class PortalRunCampaign {
      * and `c432fba` Echo's and Sol's spells came back to back for 29 and 8 minutes, their plans' own steps never run
      * (F-25c4an).
      */
+    /**
+     * F-25c6j6: the leg's move elsewhere for a weapon's makings, {@code n} of {@link WeaponHold#MOVES}: a move along where it
+     * is (never home nor up), taken and bounded as the leg's own move after a spell (F-25c6k3), on its own heading.
+     */
+    void moveForWeapon(ServerPlayerEntity player, int n) {
+        lastFeet = player.getBlockPos().toImmutable();
+        relocateFor(stuckLevel + n, false);
+        if (relocate == null) return;
+        legRelocate = true;
+        legRelocateWorld = player.getServerWorld().getRegistryKey();
+        legRelocateSince = lastTick;
+    }
+
     private void endRelocating() {
         relocate = null;
         relocateWalk = null;
