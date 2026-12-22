@@ -1,8 +1,8 @@
-# Throwaway (STRONGHOLD, F-25c6j7): the head 37cfe7c3 x20, Trenched and Quarry, the spare and makings classes and the F-25c6r climb class (NativePortalAboveGameTests, all 9 counted together); the last job fails when a case is short of 19 of 20. Never merged.
-name: j7 head bars 37cfe7c3
+# Throwaway (STRONGHOLD, F-25c6j7): the head df0dfb80 x20, Trenched and Quarry, the spare and makings classes and the F-25c6r climb class (NativePortalAboveGameTests, all 9 counted together); the last job fails when a case is short of 19 of 20. Never merged.
+name: j7 head bars df0dfb80
 on:
   push:
-    branches: [claude/f25c6j7-reps20b-1222]
+    branches: [claude/f25c6j7-reps20c-1222]
 permissions:
   contents: read
 jobs:
@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: fixed, half: 1, ref: 37cfe7c3fcce39afd62d12377c608a9d29fb5691, n: 5}
-          - {side: fixed, half: 2, ref: 37cfe7c3fcce39afd62d12377c608a9d29fb5691, n: 5}
-          - {side: fixed, half: 3, ref: 37cfe7c3fcce39afd62d12377c608a9d29fb5691, n: 5}
-          - {side: fixed, half: 4, ref: 37cfe7c3fcce39afd62d12377c608a9d29fb5691, n: 5}
+          - {side: fixed, half: 1, ref: df0dfb809e0666509d7eb3e68275c5087d7f3c27, n: 5}
+          - {side: fixed, half: 2, ref: df0dfb809e0666509d7eb3e68275c5087d7f3c27, n: 5}
+          - {side: fixed, half: 3, ref: df0dfb809e0666509d7eb3e68275c5087d7f3c27, n: 5}
+          - {side: fixed, half: 4, ref: df0dfb809e0666509d7eb3e68275c5087d7f3c27, n: 5}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -69,6 +69,7 @@ jobs:
             r=$(python3 /tmp/count.py out/run-$i.xml)
             echo "${{ matrix.side }} ${{ matrix.half }} run $i: $r" | tee -a out/summary.txt
             echo "$r" >> out/counts.jsonl
+            grep -aE "F-25c6j7:" out/run-$i.log | sed "s/^/run $i: /" >> out/j7.txt || true
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
