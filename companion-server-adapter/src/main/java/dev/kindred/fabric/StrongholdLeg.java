@@ -537,6 +537,8 @@ final class StrongholdLeg {
         if (nether(player)) followUps.reopen(Objective.NETHER_TRIP);
         provisions = followUps.assess(player, p, ahead(s), atGate(s), s.swordTier(), false);
         stage = StrongholdRunPlanner.stage(s, provisions);
+        // Which of the gate's terms holds Prepare, for its lines (F-25c6k3j1): the step list cannot show it, cut short when starving.
+        prepareGate = stage == StrongholdRunPlanner.Stage.PREPARE ? StrongholdRunPlanner.gate(s, provisions) : null;
         if (s.pickaxes() >= 2 || provisions.spareGivenUp() || !overworld(player)) spareGatherFloor = null;
         if (stage == StrongholdRunPlanner.Stage.DESCEND) followUps.end(Objective.END_FIGHT, player, "going down to the stronghold");
         if (stage == StrongholdRunPlanner.Stage.NETHER && overworld(player)) followUps.end(Objective.NETHER_TRIP, player, "going through to the Nether");
@@ -626,7 +628,9 @@ final class StrongholdLeg {
     /** F-25c4do: the trip's steps that gave nothing at its last plan, for the once-a-spell "waiting" line. */
     private final StringBuilder refused = new StringBuilder();
 
-    String refusedSteps() { return refused.length() == 0 ? "none" : refused.length() <= 600 ? refused.toString() : refused.substring(0, 600) + " ..."; }
+    String refusedSteps() { return (prepareGate == null ? "" : prepareGate.text() + "; ") + (refused.length() == 0 ? "none" : refused.length() <= 600 ? refused.toString() : refused.substring(0, 600) + " ..."); }
+    /** In Prepare, the gate's terms as last read (F-25c6k3j1); null in any other stage. */
+    private StrongholdRunPlanner.Gate prepareGate;
 
     /** A stage of the trip in words, such as Blaze rods. */
     static String label(StrongholdRunPlanner.Stage stage) {
