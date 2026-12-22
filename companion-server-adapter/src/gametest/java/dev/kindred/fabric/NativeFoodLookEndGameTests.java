@@ -33,7 +33,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Technical: F-25c6k10, STAGED. The End goal with its own lit portal in the field's corner and the player bare, so it stands
  * in End: Prepare under the food floor (F-25c4ea) with nothing, as Kindred did. A flat field of grass over stone,
  * {@value #FIELD} each way, open to the sky, day held, no animals, no trees. Its look's target is read by the campaign's own
- * test accessor. Criteria (committed before any run; this commit is named in F-25c6k10's evidence). A target is another way
+ * test accessor. Since F-25c6k11 it holds a stone sword, so that arming itself does not come first. Criteria (committed before any run; this commit is named in F-25c6k10's evidence). A target is another way
  * when it lies at least 45 degrees round, from the field's middle, from the first look's.
  * <ul>
  *   <li>(a) Death: once {@value #OUT} out on its first look, a zombie is set down as in (b); the look broken off, it is
@@ -150,6 +150,7 @@ public final class NativeFoodLookEndGameTests implements FabricGameTest {
                     context.assertTrue(progress[0].contains("fight back") || progress[0].contains("outmatched"), "Its look broken off by the zombie: " + progress[0]);
                     // STAGED: a mob's blow that kills.
                     dead[0] = f.player();
+                    dead[0].getInventory().clear();
                     dead[0].damage(context.getWorld().getDamageSources().mobAttack(zombie[0]), 1000);
                     context.assertFalse(dead[0].isAlive(), "Killed");
                     zombie[0].discard();
@@ -208,12 +209,16 @@ public final class NativeFoodLookEndGameTests implements FabricGameTest {
         return turned >= 45;
     }
 
-    /** STAGED: nothing held or worn, well and fed, at {@code at}. */
+    /**
+     * STAGED: nothing worn, a stone sword held, well and fed, at {@code at}. The sword since F-25c6k11: with no weapon after a
+     * death it arms itself before any look for animals, so this case's look would not come in its time.
+     */
     private static void bare(ServerPlayerEntity player, BlockPos at) {
         player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0;
         player.getInventory().clear();
+        player.getInventory().setStack(0, new ItemStack(Items.STONE_SWORD));
         player.setHealth(20);
         player.getHungerManager().setFoodLevel(20);
     }

@@ -907,21 +907,15 @@ final class PortalRunCampaign {
     }
 
     /**
-     * The next step toward a weapon with none held after a death (F-25c6k11): game in sight first when hungry, its own dropped
-     * weapon when it lies close and unwatched, else the run's own chain to a stone sword. A tree farther from where it woke
-     * than {@link ArmFirst} allows gives nothing, and its plan goes on.
+     * The next step toward a weapon with none held after a death (F-25c6k11): game in sight first when hungry, then the run's
+     * own chain to a stone sword. A tree farther from where it woke than {@link ArmFirst} allows gives nothing, and its plan
+     * goes on. What it dropped close by comes before this ({@link #ownKitNear}).
      */
     private Optional<Task> armStep(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
         var player = body.entity();
         if (player.getHungerManager().getFoodLevel() <= 14) {
             Optional<Task> game = hunt(body).filter(task -> !task.label().contains("last saw") && !task.label().contains("where it saw"));
             if (game.isPresent() && setAside.getOrDefault(game.get(), Long.MIN_VALUE) <= tick) return armSaid(player, game.get());
-        }
-        if (dropSite != null && tick <= dropSiteUntil && player.getBlockPos().getSquaredDistance(dropSite) <= DROPPED_WEAPON * DROPPED_WEAPON
-                && player.getServerWorld().isChunkLoaded(dropSite)
-                && !player.getServerWorld().getEntitiesByClass(ItemEntity.class, new Box(dropSite).expand(8), drop -> drop.isAlive() && weapon(drop.getStack())).isEmpty()) {
-            Optional<Task> back = recoverDrops(player, tick);
-            if (back.isPresent() && !distracted(player, "pickup")) return armSaid(player, back.get());
         }
         Optional<Task> task = makingsFor(body, policy, "stone_sword").map(Map.Entry::getValue);
         // Stone lies under it: with the staircase refused one way (its own table set down there), another way, never a walk out
@@ -940,7 +934,20 @@ final class PortalRunCampaign {
         BlockPos to = position(task.get().args());
         boolean look = task.get().label().startsWith("Explore ") || task.get().label().startsWith("Cut through ");
         if (to != null && !armFirst.near(to.getX(), to.getZ(), look)) return Optional.empty();
+        armFirst.step(tick, look);
         return armSaid(player, task.get());
+    }
+
+    /**
+     * What it dropped lies close, a weapon or a pickaxe among it, and nothing hostile has it in sight: going back for it is the
+     * quickest way to a weapon, and comes next in its plan as it did (F-25c6k11).
+     */
+    private boolean ownKitNear(ServerPlayerEntity player, long tick) {
+        if (dropSite == null || tick > dropSiteUntil || !player.getServerWorld().isChunkLoaded(dropSite)
+                || player.getBlockPos().getSquaredDistance(dropSite) > DROPPED_WEAPON * DROPPED_WEAPON) return false;
+        boolean kit = !player.getServerWorld().getEntitiesByClass(ItemEntity.class, new Box(dropSite).expand(8), drop -> drop.isAlive() && !drop.isInLava()
+                && !unreachedDrops.contains(drop.getBlockPos().asLong()) && (weapon(drop.getStack()) || drop.getStack().isIn(ItemTags.PICKAXES))).isEmpty();
+        return kit && recoverDrops(player, tick).isPresent();
     }
 
     /** The step said when it changes, at most once a second. */
@@ -3624,8 +3631,10 @@ final class PortalRunCampaign {
                 && player.getServerWorld().getRegistryKey() == net.minecraft.world.World.OVERWORLD,
                 player.getBlockX(), player.getBlockZ());
         if (arming == ArmFirst.Verdict.WITHOUT) {
-            KindredMod.LOGGER.info("{}: no weapon in {} ticks of daylight without one; goes on without a weapon (F-25c6k11)",
-                    player.getName().getString(), ArmFirst.BOUND_TICKS);
+            KindredMod.LOGGER.info("{}: no weapon in {} ticks of daylight without one; goes on without a weapon: {} (F-25c6k11)",
+                    player.getName().getString(), ArmFirst.BOUND_TICKS, armFirst.cost(tick).orElse("-"));
+        } else if (arming == ArmFirst.Verdict.NONE && holdsWeapon(player)) {
+            armFirst.cost(tick).ifPresent(cost -> KindredMod.LOGGER.info("{} has a weapon again: {} (F-25c6k11)", player.getName().getString(), cost));
         }
         // Leaving to gather: take the table and an emptied furnace along, as a player would. Not while it is to make a
         // rod at the table to fish for food it has none of (E-05): picked up as it was put down, the rod was never made.
@@ -3722,7 +3731,7 @@ final class PortalRunCampaign {
         }
         // No weapon after a death, or its weapon gone: one before every other errand (F-25c6k11), in every stage. Not before the night's shelter
         // or the climb and hunt for food when hurt and unfed, above.
-        if (arming == ArmFirst.Verdict.FIRST) {
+        if (arming == ArmFirst.Verdict.FIRST && !ownKitNear(player, tick)) {
             Optional<Task> arm = armStep(body, policy, tick);
             if (arm.isPresent()) {
                 armStepAt = tick;

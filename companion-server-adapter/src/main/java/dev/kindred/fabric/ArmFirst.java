@@ -21,6 +21,10 @@ final class ArmFirst {
     private int deathsSeen;
     private boolean had, active, over;
     private long spent, last = -1;
+    /** For its lines only: when it began, the ticks of it spent looking for a tree, and the farthest out. */
+    private long began, looked, lookedAt = -1;
+    private double farthest;
+    private boolean told;
     private int wokeX, wokeZ;
 
     /** A pass by day in the Overworld, or not ({@code day}): {@code deaths} its count so far, at {@code x, z}. */
@@ -31,6 +35,7 @@ final class ArmFirst {
             over = false;
             spent = 0;
             last = -1;
+            begins(now);
             wokeX = x;
             wokeZ = z;
         }
@@ -38,9 +43,11 @@ final class ArmFirst {
         else if (had && !active) {
             // Its weapon gone with no death (worn out, thrown, left behind): from here.
             active = true;
+            begins(now);
             wokeX = x;
             wokeZ = z;
         }
+        if (active && !told) farthest = Math.max(farthest, Math.hypot(x - wokeX, z - wokeZ));
         if (!active || over) return Verdict.NONE;
         if (armed || !day) {
             last = -1;
@@ -61,5 +68,28 @@ final class ArmFirst {
 
     long spent() {
         return spent;
+    }
+
+    private void begins(long now) {
+        began = now;
+        looked = 0;
+        lookedAt = -1;
+        farthest = 0;
+        told = false;
+    }
+
+    /** Its step this pass, {@code look} a look for a tree over ground it does not know: counted for its lines, nothing else. */
+    void step(long now, boolean look) {
+        if (lookedAt >= 0) looked += now - lookedAt;
+        lookedAt = look ? now : -1;
+    }
+
+    /** What it cost, for the line as it ends: once for each start; empty when already told or never begun. */
+    java.util.Optional<String> cost(long now) {
+        if (!active || told) return java.util.Optional.empty();
+        step(now, false);
+        told = true;
+        return java.util.Optional.of((now - began) + " ticks in all, " + spent + " of daylight, " + looked + " looking for a tree, up to "
+                + Math.round(farthest) + " from where it began");
     }
 }

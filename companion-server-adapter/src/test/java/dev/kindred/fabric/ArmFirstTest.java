@@ -66,4 +66,19 @@ class ArmFirstTest {
         assertTrue(arm.near(564, 500, true), "its way measured from where it lost it");
         assertFalse(arm.near(0, 0, false));
     }
+
+    @Test
+    void itsCostIsToldOnceForEachStart() {
+        var arm = new ArmFirst();
+        assertTrue(arm.cost(0).isEmpty(), "never begun");
+        arm.pass(100, 1, false, true, 0, 0);
+        arm.step(100, true);
+        arm.pass(400, 1, false, true, 30, 40);
+        arm.step(400, false);
+        arm.pass(500, 1, true, true, 0, 0);
+        assertEquals("400 ticks in all, 300 of daylight, 300 looking for a tree, up to 50 from where it began", arm.cost(500).orElseThrow());
+        assertTrue(arm.cost(520).isEmpty(), "told");
+        arm.pass(900, 2, false, true, 0, 0);
+        assertTrue(arm.cost(900).isPresent(), "a new death, a new start");
+    }
 }
