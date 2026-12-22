@@ -32,6 +32,9 @@ import java.util.function.Supplier;
  * from the owned hotbar slot, and verifies placement and item conservation.
  */
 final class NativePlaceAction extends NativeRecordedAction {
+    /** Test-only: told as a placement takes its inventory snapshot (F-25c6i3g's fixture); null in production. */
+    static volatile java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> snapshotTakenForTest;
+
     private final NativePlayerBody body;
     private final Supplier<ActionLease> lease;
     private final UUID worldId;
@@ -156,6 +159,7 @@ final class NativePlaceAction extends NativeRecordedAction {
             }
 
             before = InventoryEvidence.capture(body);
+            PlaceSnapshotHook.fire(snapshotTakenForTest, body.entity());
             admission = new ActionAdmission(
                     ActionRecord.prepare(UUID.randomUUID(), lease.get(), "native_place",
                             "block=" + resource + "; pos=" + placedPos.toShortString() + "; setupRevision=" + setupRevision),
