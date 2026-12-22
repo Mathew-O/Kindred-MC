@@ -898,6 +898,11 @@ final class PortalRunCampaign {
     }
 
     /** As {@link #taskFinished(Task, boolean, long)}, with why a task that did not go did not: the runtime's word for it. */
+    /** The refusal of a placement whose inventory changed between its note of it and its turn ({@code NativePlaceAction}). */
+    static final String STALE_PLACEMENT = "Placement preconditions, claim, or policy no longer valid";
+    /** When the last cover tried again after such a refusal was said (F-25c6i3g): at most once a second. */
+    private long coverStaleSaidAt = Long.MIN_VALUE;
+
     void taskFinished(Task task, boolean completed, long tick, String why) {
         bedTaskEnded(task, completed);
         // A swim back to the dry ground it last stood on that did not get there: that cell given up, and as before (M-06m3).
@@ -1189,6 +1194,20 @@ final class PortalRunCampaign {
         // A refusal that lasts is set aside as the same task failing again and again, above.
         boolean framePlacement = "native_place".equals(task.skill()) && (task.label().startsWith("Cast: mould at")
                 || task.label().startsWith("Cast: corner at"));
+        // So is cover refused so: its inventory changed between the placement's note of it and its turn (a drop picked up
+        // meanwhile), nothing placed. Set aside, the cell under the line was passed over a minute, the cell above it had
+        // nothing to place against, and the hold went on behind no block: on main 97a9e8f7's CI the NO FOOD player, a drop
+        // picked up as its cover went in, was fireballed 83 ticks in with no fight (F-25c6i3g). Any other refusal of cover
+        // is set aside as before; one that lasts is the same task failing again and again, above.
+        boolean coverStale = "native_place".equals(task.skill()) && task.label().startsWith("Take cover from") && why != null
+                && why.startsWith(STALE_PLACEMENT);
+        if (coverStale) {
+            if (coverStaleSaidAt == Long.MIN_VALUE || tick - coverStaleSaidAt >= 20) {
+                coverStaleSaidAt = tick;
+                KindredMod.LOGGER.info("F-25c6i3g: cover at {} refused, its inventory changed meanwhile; tried again, not set aside ({})",
+                        pos == null ? "-" : pos.toShortString(), task.label());
+            }
+        }
         // A walk to pick a drop up refused is not set aside at once: its next look first tries the leaves in the way, as a
         // player breaks a tree's leaves by hand to reach the log it cut (F-22c114); with none, the drop is set aside then.
         boolean pickupRefused = "native_goto".equals(task.skill()) && task.label().startsWith("Pick up ") && pos != null
@@ -1198,7 +1217,7 @@ final class PortalRunCampaign {
         // the top, under its roof, the walks to all three trees it knew were refused in one tick, each set aside with its
         // column, and at the top it explored away from them (F-25c4cr2's fixture, 11 of 20 runs). Up, as before.
         boolean logWalk = walk && pos != null && logWalk(task.label());
-        if (logWalk && !firstRefusedFill && !framePlacement && !pickupRefused) {
+        if (logWalk && !firstRefusedFill && !framePlacement && !coverStale && !pickupRefused) {
             var holder = logHoldBody == null ? null : logHoldBody.entity();
             boolean covered = holder != null && logCovered(holder);
             if (logHold.refused(cell(pos), covered, cellsAside, tick, cell(lastFeet)) == CoveredWalkHold.Outcome.HELD
@@ -1207,7 +1226,7 @@ final class PortalRunCampaign {
                 KindredMod.LOGGER.info("F-25c4cr3: a walk to logs refused under cover at {}, held until it is up ({}: {})",
                         lastFeet.toShortString(), holder.getName().getString(), task.label());
             }
-        } else if (pos != null && !firstRefusedFill && !framePlacement && !pickupRefused) avoid(pos, walk, pool, tick);
+        } else if (pos != null && !firstRefusedFill && !framePlacement && !coverStale && !pickupRefused) avoid(pos, walk, pool, tick);
         if ("native_goto".equals(task.skill()) && task.label().startsWith("Explore")) {
             exploreFailures++;
             exploreHeading = null;
