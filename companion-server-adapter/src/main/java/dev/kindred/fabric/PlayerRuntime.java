@@ -5695,18 +5695,21 @@ final class PlayerRuntime {
             String name = entry.data.displayName();
             memories.load(id, name).whenComplete((memory, failure) -> handBack(() -> {
                 if (!running || entries.get(id) != entry || entry.memoryCampaign != campaign) return;
+                int before = campaign.nightBeds().revision();
                 if (memory != null) campaign.stronghold().recall(memory);
+                if (memory != null) campaign.recallNightBeds(memory);
                 entry.memoryLoaded = true;
-                entry.memorySaved = campaign.stronghold().memoryRevision();
+                entry.memorySaved = campaign.stronghold().memoryRevision() + before; // Beds noted before the read are still to be saved.
             }));
             return;
         }
-        if (entry.memoryLoaded && campaign.stronghold().memoryRevision() != entry.memorySaved) {
-            entry.memorySaved = campaign.stronghold().memoryRevision();
+        int learnt = campaign.stronghold().memoryRevision() + campaign.nightBeds().revision();
+        if (entry.memoryLoaded && learnt != entry.memorySaved) {
+            entry.memorySaved = learnt;
             var memory = new PlayerMemoryStore.Memory();
             memory.player = entry.data.displayName();
             memory.id = id.toString();
-            memories.save(id, campaign.stronghold().remember(memory));
+            memories.save(id, campaign.rememberNightBeds(campaign.stronghold().remember(memory)));
         }
     }
 
@@ -5715,6 +5718,7 @@ final class PlayerRuntime {
         // Inspection never plans (F-25c6j8): the plan's last answer, and nothing set, consumed, told or saved.
         if (entry.inspecting) return entry.campaign.peek().map(t -> List.of(campaignCandidate(entry, t, false))).orElse(List.of());
         keepMemory(entry);
+        askLeftBed(entry, body.entity());
         entry.campaign.atlas(atlasOn ? entry.atlas : null);
         if (entry.atlasRecall && atlasOn && entry.atlas != null) { entry.campaign.recall(entry.atlas); entry.atlasRecall = false; }
         entry.campaign.recipes(rescueBook, rescueSkills);
@@ -8394,22 +8398,63 @@ final class PlayerRuntime {
     }
 
     /**
-     * Woken below ground with no pickaxe at the bed that is its respawn point, and none of its own bases': one it carried
-     * and left there, to be taken up (F-25c6k8, part b). Read from the game's own respawn point, which is saved with the
-     * player, as its campaign forgets a bed left more than 24 behind. That bed may be the home bed remembered here: with no
-     * base of its own, {@link #homeBed} takes the bed it wakes at for its home once the campaign has forgotten it, and
-     * e40c12r's 303 Sol went "home to its bed" 31 deep. So its home is asked of its bases, not of that memory.
+     * Woken below ground with no pickaxe at the bed that is its respawn point (F-25c6k8, part b): asked, once what it knows is
+     * read, whether that is one it set down itself for a night and left ({@link #askLeftBed}).
      */
     private void wokeAtLeftBed(Entry entry, ServerPlayerEntity player) {
+        entry.leftBedAsk = null;
         if (entry.campaign == null || !nightsOn || ownNightRules(entry)) return;
         var world = player.getServerWorld();
         if (world.getRegistryKey() != net.minecraft.world.World.OVERWORLD) return;
         BlockPos bed = spawnBed(world, player);
+        if (bed == null || !PortalRunCampaign.underground(player) || PortalRunCampaign.carriesPickaxe(player)) return;
+        entry.leftBedAsk = bed.toImmutable();
+        entry.leftBedAskUntil = server.getTicks() + LEFT_BED_ASK;
+    }
+
+    /** How long after waking it waits for what it knows to be read, before it leaves the bed alone. */
+    private static final int LEFT_BED_ASK = 400;
+
+    /**
+     * Whether the bed it woke at is to be taken up: only one its own notes say it set down for a night, there, of that colour
+     * ({@link dev.kindred.core.survival.NightBeds}), with no base of its own built by it since. Any other is left: at night
+     * it sleeps in any free bed within 4.5, a person's too, and wakes there from then on; and "below ground" is true in a
+     * house with a loft. Until its notes and its bases are read it waits, a while, and then leaves the bed.
+     */
+    private void askLeftBed(Entry entry, ServerPlayerEntity player) {
+        BlockPos bed = entry.leftBedAsk;
         if (bed == null) return;
-        boolean below = PortalRunCampaign.underground(player), pickaxe = PortalRunCampaign.carriesPickaxe(player), base = ownBeds(entry, world).contains(bed);
-        if (!below || pickaxe || base) return;
+        var world = player.getServerWorld();
+        String why = null;
+        if (server.getTicks() > entry.leftBedAskUntil || !player.isAlive() || world.getRegistryKey() != net.minecraft.world.World.OVERWORLD) why = "not known in time";
+        else if (!entry.campaign.nightBeds().isLoaded() || !world.isChunkLoaded(bed)) return;
+        else {
+            String dimension = world.getRegistryKey().getValue().toString();
+            var state = world.getBlockState(bed);
+            if (!state.isIn(BlockTags.BEDS)) {
+                entry.campaign.nightBeds().struck(dimension, NativeNavigator.cell(bed));
+                why = "gone";
+            } else if (!entry.campaign.nightBeds().knows(dimension, NativeNavigator.cell(bed), PortalRunCampaign.bedKind(state))) why = "not one it set down for a night";
+            else if (!basesLoaded(entry)) return;
+            else if (nearOwnBase(entry, dimension, bed)) why = "its own base is there";
+        }
+        entry.leftBedAsk = null;
+        if (why != null) {
+            KindredMod.LOGGER.info("F-25c6k8b entry: {} woken at the bed at {}: left alone, {}", entry.data.displayName(), bed.toShortString(), why);
+            return;
+        }
         entry.campaign.wokeAtLeftBed(player, bed);
+        // With no base, the bed it wakes at was taken for its home once it had left it behind (homeBed).
         if (bed.equals(entry.homeBed)) entry.homeBed = null;
+    }
+
+    /** Whether a base of its own has a block within 4 of {@code at}. */
+    private static boolean nearOwnBase(Entry entry, String dimension, BlockPos at) {
+        for (var base : entry.bases.built) {
+            if (!base.dimension().equals(dimension)) continue;
+            for (var block : placedOf(base)) if (BuildRunner.blockPos(block.at()).getSquaredDistance(at) <= 4 * 4) return true;
+        }
+        return false;
     }
 
     private void beforeNativeTick(Entry entry, NativePlayerBody body) {
@@ -21328,6 +21373,9 @@ final class PlayerRuntime {
          * only, so after a restart it is the bed its spawn is at again.
          */
         BlockPos homeBed;
+        /** The bed it woke at, still to be asked of (F-25c6k8, part b), and until when. */
+        BlockPos leftBedAsk;
+        long leftBedAskUntil;
         String homeBedWorld;
         /** Its home bed in reach tonight, as its night was last weighed. */
         boolean homeInReach;
