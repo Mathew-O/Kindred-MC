@@ -12777,6 +12777,8 @@ final class PlayerRuntime {
         int rowsAside, asideAtRows;
         /** F-22c156c: rows in to the bank for a boat left short of it, and the rows done as the last was set about (-1: none now). */
         int rowsIn, inAtRows = -1;
+        /** F-22c156e: when the boat, Hal out of it by the bank, was first waited for to come to rest (-1: not now). */
+        long restFrom = -1;
         /** F-22c156c: where a row in heads: straight at the nearest bank a line runs along, a way inland of it. */
         Vec3d inTo;
         /** F-22c156d: when a villager to be held, standing in water with no crossing planned, was first waited for (-1 before). */
@@ -13238,6 +13240,14 @@ final class PlayerRuntime {
                 }
                 var boat = heldBoat(world, b);
                 if (boat == null) return giveUp(entry, body, "The " + b.noun + " got out of its boat.");
+                // F-22c156e: rowed up to the bank, the boat runs on along it when Hal gets out, at times three blocks: the line past
+                // where it was then was a line past an empty bank, and the cart rolled by. So it is let come to rest first, a while.
+                if (b.restFrom < 0) b.restFrom = now;
+                double drift = boat.getVelocity().horizontalLength();
+                if (drift > BRING_REST_SPEED && now - b.restFrom < BRING_REST_WAIT) return List.of(waitTask(task, "For the boat to come to rest by the bank"));
+                KindredMod.LOGGER.info("{} bringing: F-22c156e: the {}'s boat {} by the bank after {} ticks, at {}", entry.data.displayName(), b.noun,
+                        drift > BRING_REST_SPEED ? String.format(java.util.Locale.ROOT, "still moving, %.3f a tick,", drift) : "at rest", now - b.restFrom, boat.getPos());
+                b.restFrom = -1;
                 // The line laid along the bank past the boat: a rolling empty cart takes up a boat its box comes within a
                 // fifth of a block of, there beside its rail as well as before it, and carries it on, villager and all.
                 var ground = bringGround(world, b);
@@ -14388,6 +14398,9 @@ final class PlayerRuntime {
     static final int BRING_WANDER_WAIT = 200;
     /** F-22c156c: how often a boat rowed across and left short of the bank is rowed in to it before the bring is given up. */
     static final int BRING_ROWS_IN = 2;
+    /** F-22c156e: how long a boat by the bank is waited for to come to rest, in ticks, and the speed a tick it is at rest under. */
+    static final int BRING_REST_WAIT = 100;
+    static final double BRING_REST_SPEED = 0.01;
     /** F-22c156: how long laying an adopted cell's floor rail is kept to before it is let be, and said. */
     static final int ADOPTED_RAIL_TICKS = 100;
 
