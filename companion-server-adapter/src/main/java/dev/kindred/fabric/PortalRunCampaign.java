@@ -5160,6 +5160,56 @@ final class PortalRunCampaign {
      * (leaves around a trunk, a dirt lip over an ore). A target that stays out of reach after two approaches
      * is skipped along with its column.
      */
+    /** When the spare's stone last said it skipped a block, at most once a second (F-25c6j5). */
+    private long spareSkipSaidAt = -1;
+
+    /**
+     * Stone for a spare pickaxe (F-25c6j5): stone in reach mined, else a search for some, as the portal goal's stone is
+     * gathered; never a block within 2 of its portal (its frame, its inside and the floor under them) nor the block under
+     * its feet, nor below the floor it stood on when this gather began ({@code floorY} less 1, held for the whole gather),
+     * and no dig straight down. Mining the floor round its own portal for its spare, it dug itself a pit beside the portal
+     * and its walk in found no route (NativePrepareSpareGameTests' control, 2 of 3); mining the stone two under the floor
+     * beside it, a trench it stood in, two below the floor (5 and 9 of 9). Nothing left, the spare's own give-up has the
+     * turn.
+     */
+    Optional<Task> spareStone(NativePlayerBody body, BlockPos portal, int floorY) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos under = player.getBlockPos().down();
+        net.minecraft.util.math.BlockBox keepOff = portal == null ? null : portalSurround(world, portal);
+        Predicate<BlockPos> keep = b -> {
+            boolean nearPortal = keepOff != null && keepOff.contains(b);
+            boolean belowFloor = b.getY() < floorY - 1;
+            if (!nearPortal && !belowFloor && !b.equals(under)) return true;
+            if (spareSkipSaidAt < 0 || lastTick - spareSkipSaidAt >= 20) {
+                spareSkipSaidAt = lastTick;
+                KindredMod.LOGGER.info("{} spare's stone: skips {}, {} (F-25c6j5)", player.getName().getString(), b.toShortString(),
+                        nearPortal ? "within 2 of its portal" : belowFloor ? "below its gather's floor (Y " + (floorY - 1) + ")" : "under its feet");
+            }
+            return false;
+        };
+        return gather(body, WorldKnowledge.Kind.STONE, groundBelow(player) ? 6 : PortalRunPlanner.ISLAND_REACH, "stone", keep)
+                .or(() -> search(body, "stone"));
+    }
+
+    /** Its portal's blocks, their frame and the floor under them, and 2 more each way (F-25c6j5). */
+    private static net.minecraft.util.math.BlockBox portalSurround(ServerWorld world, BlockPos portal) {
+        int minX = portal.getX(), maxX = minX, minY = portal.getY(), maxY = minY, minZ = portal.getZ(), maxZ = minZ;
+        var seen = new HashSet<BlockPos>();
+        var todo = new java.util.ArrayDeque<BlockPos>();
+        todo.add(portal.toImmutable());
+        while (!todo.isEmpty() && seen.size() < 64) {
+            BlockPos at = todo.poll();
+            if (!seen.add(at) || !world.getBlockState(at).isOf(Blocks.NETHER_PORTAL)) continue;
+            minX = Math.min(minX, at.getX()); maxX = Math.max(maxX, at.getX());
+            minY = Math.min(minY, at.getY()); maxY = Math.max(maxY, at.getY());
+            minZ = Math.min(minZ, at.getZ()); maxZ = Math.max(maxZ, at.getZ());
+            for (Direction d : Direction.values()) todo.add(at.offset(d));
+        }
+        // The frame, one round the portal's blocks, and the floor under it: then 2 more.
+        return new net.minecraft.util.math.BlockBox(minX - 3, minY - 4, minZ - 3, maxX + 3, maxY + 3, maxZ + 3);
+    }
+
     Optional<Task> gather(NativePlayerBody body, WorldKnowledge.Kind kind, int radius, String what) {
         return gather(body, kind, radius, what, false, p -> true);
     }
