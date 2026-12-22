@@ -29,31 +29,41 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * F-25c6j6's evidence):
  * <ul>
  *   <li>(a) Bare: no weapon, no wood. Pass: its weapon given up ("goes on without, for the Nether trip: a weapon
- *   (F-25c6j6)") before it goes through to the Nether, within {@value #BARE_WATCH} ticks.</li>
+ *   (F-25c6j6)") before it goes through to the Nether, within {@value #BARE_WATCH} ticks; and, amended below, given up
+ *   {@value #BOUND} ticks after its clock's start line ("no weapon as Prepare's gate opens"), within {@value #SLACK}.</li>
  *   <li>(b) Axe: a stone axe, no sword, no wood. Pass: through to the Nether within {@value #WATCH} ticks, no weapon given
  *   up.</li>
  *   <li>(c) Makings: no weapon; 8 planks and 4 cobblestone. Pass: through to the Nether within {@value #WATCH} ticks with a
  *   stone sword held, no weapon given up (a guard: it must pass on main too).</li>
  * </ul>
+ * Amended 2026-12-22, before any run of the new clock (the lead's ruling): the give-up is one elapsed bound from the gate
+ * opening with no weapon, never restarted by a stall or by progress, in place of the first design's idle and stall clocks;
+ * so (a) also asks when it came. The bound is e40c12's p90 from that moment to a weapon in hand (24,783 ticks, corrected for
+ * those that died first), 24,000 by the lead's rule. (b) and (c) are unchanged. Base: main with F-25c6k7 and F-25c6j7, whose
+ * climb takes (a)'s player out of the pit its own stone gather digs.
  */
 public final class NativeWeaponGiveUpGameTests implements FabricGameTest {
     /** (b) and (c): the j5 fixture's watch. */
     static final int WATCH = 2400;
-    /** (a): the stall clock (12,000 ticks with no makings gain), two moves elsewhere and the crossing, with room. */
+    /** (a): the weapon's bound, and the crossing, with room. */
     static final int BARE_WATCH = 30000;
+    /** (a): the bound, and how near it the give-up must come. */
+    static final int BOUND = 24000, SLACK = 100;
     private static final int BARE = 0, AXE = 1, MAKINGS = 2;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "weaponGiveUpBare", tickLimit = BARE_WATCH + 1200)
     public void withNothingToMakeAWeaponFromItGivesItUpAndGoesThrough(TestContext context) {
-        run(context, "Bladeless", BARE, BARE_WATCH, (crossed, sword, givenUpAt, done) -> {
+        run(context, "Bladeless", BARE, BARE_WATCH, (crossed, sword, startedAt, givenUpAt, done) -> {
             context.assertTrue(crossed >= 0, "Through to the Nether within " + BARE_WATCH + " ticks: " + done);
             context.assertTrue(givenUpAt >= 0 && givenUpAt <= crossed, "Its weapon given up before it went through: " + done);
+            context.assertTrue(startedAt >= 0 && Math.abs(givenUpAt - startedAt - BOUND) <= SLACK,
+                    "Given up " + BOUND + " ticks after its clock started: " + done);
         });
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "weaponGiveUpAxe", tickLimit = WATCH + 1200)
     public void aStoneAxeIsAWeaponAndItGoesThrough(TestContext context) {
-        run(context, "Axeman", AXE, WATCH, (crossed, sword, givenUpAt, done) -> {
+        run(context, "Axeman", AXE, WATCH, (crossed, sword, startedAt, givenUpAt, done) -> {
             context.assertTrue(crossed >= 0, "Through to the Nether within " + WATCH + " ticks: " + done);
             context.assertTrue(givenUpAt < 0, "No weapon given up: " + done);
         });
@@ -61,7 +71,7 @@ public final class NativeWeaponGiveUpGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "weaponGiveUpMakings", tickLimit = WATCH + 1200)
     public void withTheMakingsItMakesAStoneSwordAndGoesThrough(TestContext context) {
-        run(context, "Swordsmith", MAKINGS, WATCH, (crossed, sword, givenUpAt, done) -> {
+        run(context, "Swordsmith", MAKINGS, WATCH, (crossed, sword, startedAt, givenUpAt, done) -> {
             context.assertTrue(crossed >= 0, "Through to the Nether within " + WATCH + " ticks: " + done);
             context.assertTrue(sword, "A stone sword held as it went through: " + done);
             context.assertTrue(givenUpAt < 0, "No weapon given up: " + done);
@@ -69,7 +79,7 @@ public final class NativeWeaponGiveUpGameTests implements FabricGameTest {
     }
 
     interface Check {
-        void check(int crossed, boolean sword, int givenUpAt, String done);
+        void check(int crossed, boolean sword, int startedAt, int givenUpAt, String done);
     }
 
     private static void run(TestContext context, String name, int kind, int watch, Check check) {
@@ -77,13 +87,14 @@ public final class NativeWeaponGiveUpGameTests implements FabricGameTest {
                 // Its runtime runs the whole watch: the Fixture's own stop (8000) ended Bladeless's 30000-tick watch early.
                 watch + 600);
         List<String> lines = new CopyOnWriteArrayList<>();
-        int[] ticks = {0}, crossed = {-1}, givenUpAt = {-1};
+        int[] ticks = {0}, crossed = {-1}, startedAt = {-1}, givenUpAt = {-1};
         boolean[] sword = {false};
         var appender = new AbstractAppender("weaponGiveUp" + name, null, null, true, Property.EMPTY_ARRAY) {
             @Override public void append(LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
                 if (!line.startsWith(name) || !line.contains("(F-25c6j6)")) return;
                 lines.add("@" + ticks[0] + " " + line);
+                if (startedAt[0] < 0 && line.contains("no weapon as Prepare's gate opens")) startedAt[0] = ticks[0];
                 if (givenUpAt[0] < 0 && line.contains("goes on without, for the Nether trip: a weapon")) givenUpAt[0] = ticks[0];
             }
         };
@@ -146,12 +157,12 @@ public final class NativeWeaponGiveUpGameTests implements FabricGameTest {
                     context.assertTrue(crossed[0] >= 0 || ticks[0] >= watch, "Watching for the crossing: " + ticks[0]);
                 })
                 .createAndAdd(() -> {
-                    summary[0] = "crossed at " + crossed[0] + ", stone sword or better " + sword[0] + ", weapon given up at " + givenUpAt[0]
+                    summary[0] = "crossed at " + crossed[0] + ", stone sword or better " + sword[0] + ", weapon given up at " + givenUpAt[0] + ", its clock from " + startedAt[0]
                             + "; its lines " + lines + "; its steps:" + trail;
                     KindredMod.LOGGER.info("Weapon give-up fixture {}: {}", name, GameTestMessages.cap(summary[0]));
                     f.runtime.stop();
                 })
-                .createAndAdd(() -> check.check(crossed[0], sword[0], givenUpAt[0], GameTestMessages.cap(summary[0])))
+                .createAndAdd(() -> check.check(crossed[0], sword[0], startedAt[0], givenUpAt[0], GameTestMessages.cap(summary[0])))
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
