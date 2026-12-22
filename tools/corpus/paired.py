@@ -30,6 +30,7 @@ import death_count  # noqa: E402
 
 ALL_P = 0.03          # all scenes together
 KIND_P = 0.02         # the worst death kind, its p times the number of kinds that killed on either side
+READ_P = 0.35         # not stopped, but a kind this unlikely has its deaths read: about one harmless gate in ten (F-27a12)
 TOP_UP_ALL = 0.25     # after three a side: three more when either is this unclear
 TOP_UP_KIND = 0.30
 ALONE_RUNS = 10       # a single scene's runs alone, a side
@@ -163,12 +164,24 @@ def verdict(sides, alone):
     return stops, whole, kinds
 
 
+def reads(stops, kinds):
+    """The death kinds of a gate not stopped that are sent for a read. Never a refusal."""
+    if stops:
+        return []
+    return [f"Read the {k} deaths, {b} against {m}, corrected p = {p:.3f} (read at {READ_P}). They clear when none of the change's own lines "
+            "fired near them" for k, (b, m, p) in kinds.items() if p <= READ_P]
+
+
 def page(sides, alone):
     stops, whole, kinds = verdict(sides, alone)
     b, m = sum(sides.count(sides.branch)), sum(sides.count(sides.main))
     lines = [f"# Paired corpus gate: {'stops the branch' if stops else 'passes'}", "",
              f"{sides.runs} runs a side, {len(sides.scenes)} scenes on both.", ""]
     lines += [f"- Stopped by {s}." for s in stops] or ["- Nothing over a threshold."]
+    lines += [f"- {r}." for r in reads(stops, kinds)]
+    if not stops:
+        lines += ["", "**A pass says \"no broad harm\" and nothing more:** it finds about ten more failing scenes a run nine times in ten, and "
+                  "misses half that more often than not. Fixtures and a reading of the change stay as they are."]
     lines += ["", f"**All scenes:** {b / sides.runs:.1f} failing a run on the branch, {m / sides.runs:.1f} on main, "
               f"p = {whole:.3f} (stops at {ALL_P}).", "", "| Death kind | Branch, all runs | Main | Corrected p |", "|---|---|---|---|"]
     lines += [f"| {k} | {x} | {y} | {p:.3f} |" for k, (x, y, p) in kinds.items() if x + y]

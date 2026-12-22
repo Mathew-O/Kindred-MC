@@ -104,6 +104,35 @@ class Judged(unittest.TestCase):
         self.assertIn("on branch only: new", paired.page(sides, {})[0])
 
 
+class SentForARead(unittest.TestCase):
+    def kinds(self, branch, main):
+        """The same scenes fail on both sides; how many of them by a zombie differs."""
+        def side(zombies):
+            out = [dict(r) for r in runs(6)]
+            for i, r in enumerate(out):
+                r.update({f"s{j}": "zombie" if i < zombies else "stuck" for j in range(4)})
+            return out
+        return paired.Sides(side(branch), side(main))
+
+    def test_a_kind_over_the_read_level_is_sent_and_does_not_stop(self):
+        sides = self.kinds(4, 2)
+        self.assertTrue(paired.KIND_P < sides.kinds()["zombie"][2] <= paired.READ_P)
+        text, passed = paired.page(sides, {})
+        self.assertTrue(passed)
+        self.assertIn("Read the zombie deaths, 16 against 8", text)
+
+    def test_the_same_deaths_are_not_sent(self):
+        text, passed = paired.page(self.kinds(3, 3), {})
+        self.assertTrue(passed)
+        self.assertNotIn("Read the", text)
+        self.assertIn("no broad harm", text)
+
+    def test_a_stopped_branch_is_stopped_and_not_only_sent(self):
+        text, passed = paired.page(self.kinds(6, 0), {})
+        self.assertFalse(passed)
+        self.assertNotIn("Read the", text)
+
+
 class AgainstItself(unittest.TestCase):
     def test_a_commit_split_against_itself_is_seldom_stopped(self):
         # 20 runs, each scene failing in its own share of them, spread over the runs.
