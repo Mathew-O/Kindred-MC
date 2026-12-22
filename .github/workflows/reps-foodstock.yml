@@ -1,8 +1,8 @@
 # Throwaway (MODES, F-25c4ej): NativeFoodStockGameTests. Never merged.
-name: F-25c4ej slice A reps
+name: F-25c4ej slice A crossing reps
 on:
   push:
-    branches: [claude/movement-1222-food-reps-a]
+    branches: [claude/movement-1222-food-reps-f]
 permissions:
   contents: read
 jobs:
@@ -13,20 +13,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: fixture, part: 1, n: 2, classes: "NativeFoodStockGameTests", sha: e0698b70c027f39916ec2dd565a357b95cdd22fe}
-          - {side: fixture, part: 2, n: 2, classes: "NativeFoodStockGameTests", sha: e0698b70c027f39916ec2dd565a357b95cdd22fe}
-          - {side: fixture, part: 3, n: 2, classes: "NativeFoodStockGameTests", sha: e0698b70c027f39916ec2dd565a357b95cdd22fe}
-          - {side: fixture, part: 4, n: 2, classes: "NativeFoodStockGameTests", sha: e0698b70c027f39916ec2dd565a357b95cdd22fe}
-          - {side: fixture, part: 5, n: 2, classes: "NativeFoodStockGameTests", sha: e0698b70c027f39916ec2dd565a357b95cdd22fe}
-          - {side: fixture, part: 6, n: 2, classes: "NativeFoodStockGameTests", sha: e0698b70c027f39916ec2dd565a357b95cdd22fe}
-          - {side: fixture, part: 7, n: 2, classes: "NativeFoodStockGameTests", sha: e0698b70c027f39916ec2dd565a357b95cdd22fe}
-          - {side: fixture, part: 8, n: 2, classes: "NativeFoodStockGameTests", sha: e0698b70c027f39916ec2dd565a357b95cdd22fe}
-          - {side: fixture, part: 9, n: 2, classes: "NativeFoodStockGameTests", sha: e0698b70c027f39916ec2dd565a357b95cdd22fe}
-          - {side: fixture, part: 10, n: 2, classes: "NativeFoodStockGameTests", sha: e0698b70c027f39916ec2dd565a357b95cdd22fe}
-          - {side: related, part: 1, n: 3, classes: "NativeFoodFloorGameTests NativeHungryCrossingGameTests NativePortalCampaignGameTests", sha: e0698b70c027f39916ec2dd565a357b95cdd22fe}
-          - {side: related, part: 2, n: 3, classes: "NativeFollowUpGameTests NativeLessonsGameTests NativeLifeFirstGameTests NativeHearingGameTests NativeRulesetGameTests", sha: e0698b70c027f39916ec2dd565a357b95cdd22fe}
-          - {side: related, part: 3, n: 3, classes: "NativeFactionPlayGameTests NativeOwnRanchGameTests NativeRanchGameTests NativePlotGrassGameTests", sha: e0698b70c027f39916ec2dd565a357b95cdd22fe}
-          - {side: related, part: 4, n: 3, classes: "NativeAttackWearGameTests NativeBedRetryGameTests NativeBuildGameTests NativeBuildObstructedGameTests NativeCompoundGameTests NativeTradingHallGameTests", sha: e0698b70c027f39916ec2dd565a357b95cdd22fe}
+          - {side: main, part: 1, n: 5, classes: "NativeHungryCrossingGameTests", sha: 3d40d3417d2443dd50ec68823b255404692fa5d6}
+          - {side: main, part: 2, n: 5, classes: "NativeHungryCrossingGameTests", sha: 3d40d3417d2443dd50ec68823b255404692fa5d6}
+          - {side: main, part: 3, n: 5, classes: "NativeHungryCrossingGameTests", sha: 3d40d3417d2443dd50ec68823b255404692fa5d6}
+          - {side: main, part: 4, n: 5, classes: "NativeHungryCrossingGameTests", sha: 3d40d3417d2443dd50ec68823b255404692fa5d6}
+          - {side: asgated, part: 1, n: 5, classes: "NativeHungryCrossingGameTests", sha: 25b1b0c8afc363064dfc1c87e664e93c22f626d3}
+          - {side: asgated, part: 2, n: 5, classes: "NativeHungryCrossingGameTests", sha: 25b1b0c8afc363064dfc1c87e664e93c22f626d3}
+          - {side: asgated, part: 3, n: 5, classes: "NativeHungryCrossingGameTests", sha: 25b1b0c8afc363064dfc1c87e664e93c22f626d3}
+          - {side: asgated, part: 4, n: 5, classes: "NativeHungryCrossingGameTests", sha: 25b1b0c8afc363064dfc1c87e664e93c22f626d3}
+          - {side: fixed, part: 1, n: 5, classes: "NativeHungryCrossingGameTests", sha: 6ea5286d26604cee655800d7197c28c3b3bb84dc}
+          - {side: fixed, part: 2, n: 5, classes: "NativeHungryCrossingGameTests", sha: 6ea5286d26604cee655800d7197c28c3b3bb84dc}
+          - {side: fixed, part: 3, n: 5, classes: "NativeHungryCrossingGameTests", sha: 6ea5286d26604cee655800d7197c28c3b3bb84dc}
+          - {side: fixed, part: 4, n: 5, classes: "NativeHungryCrossingGameTests", sha: 6ea5286d26604cee655800d7197c28c3b3bb84dc}
     steps:
       - uses: actions/checkout@v4
         with:
