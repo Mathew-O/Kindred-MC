@@ -905,6 +905,9 @@ final class PortalRunCampaign {
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
     void taskStarted(Task task, ServerPlayerEntity player) {
         answers.bump(); // A task started: a new decision due (F-25c6j8).
+        // The block being dug now, so a fill is never set on it (F-25c6j7).
+        if (task != null && "native_break".equals(task.skill())) breakInFlight = position(task.args());
+        if (task != null) stronghold.fillStarted(task);
         // A swim for the shore it sees, set out from here: the next for the same stand must set out nearer (F-25c4ec).
         if (task != null && TO_SEEN_SHORE_LABEL.equals(task.label()) && shoreOffered != null) {
             BlockPos at = player.getBlockPos();
@@ -972,6 +975,8 @@ final class PortalRunCampaign {
             clearWalk = null;
         }
         if (task != null && task.equals(rescueTask)) rescueTaskFinished(completed, why, tick);
+        if (task != null && "native_break".equals(task.skill()) && position(task.args()) != null && position(task.args()).equals(breakInFlight)) breakInFlight = null;
+        if (task != null) stronghold.fillOutcome(task, completed, why);
         if (task != null) stronghold.taskFinished(task, completed, tick);
         if (task != null && task.equals(relocateWalk)) relocateWalk = null; // Ended, however: the next look judges it.
         // Logs cut at trees it has not told its team of: told once, for a teammate short of wood to walk to (F-25c4cc). Logs
@@ -1498,7 +1503,7 @@ final class PortalRunCampaign {
         cellsAside.until(pos.asLong(), until);
     }
 
-    private static BlockPos position(Map<String, String> args) {
+    static BlockPos position(Map<String, String> args) {
         try {
             if (!args.containsKey("x")) return null;
             return new BlockPos(Integer.parseInt(args.get("x")), Integer.parseInt(args.get("y")), Integer.parseInt(args.get("z")));
@@ -5473,7 +5478,7 @@ final class PortalRunCampaign {
     }
 
     /** Its portal's blocks, their frame and the floor under them, and 2 more each way (F-25c6j5). */
-    private static net.minecraft.util.math.BlockBox portalSurround(ServerWorld world, BlockPos portal) {
+    static net.minecraft.util.math.BlockBox portalSurround(ServerWorld world, BlockPos portal) {
         int minX = portal.getX(), maxX = minX, minY = portal.getY(), maxY = minY, minZ = portal.getZ(), maxZ = minZ;
         var seen = new HashSet<BlockPos>();
         var todo = new java.util.ArrayDeque<BlockPos>();
@@ -7867,7 +7872,7 @@ final class PortalRunCampaign {
         return new Task("native_wait", Map.of("seconds", "1"), label + ": let what falls settle");
     }
 
-    private static boolean passable(ServerWorld world, BlockPos pos) {
+    static boolean passable(ServerWorld world, BlockPos pos) {
         var state = world.getBlockState(pos);
         return state.getCollisionShape(world, pos).isEmpty() && !state.getFluidState().isIn(FluidTags.LAVA);
     }
@@ -10959,6 +10964,43 @@ final class PortalRunCampaign {
      * One owned stone or dirt block into {@code cell}, or with none sand or gravel over solid ground, against any solid face
      * that is not the player's own space.
      */
+    /** The cell of the break under way, if one is (F-25c6j7): a fill is never set on it. */
+    private BlockPos breakInFlight;
+
+    BlockPos breakInFlight() {
+        return breakInFlight;
+    }
+
+    /**
+     * A block placed into {@code cell}, an open side beside its feet in a pit, against the block under it, so the climb up to
+     * its portal has a step (F-25c6j7): its edit guard and reach as {@link #placeBlock}'s, spending blocks {@code first} allows
+     * before the rest and never one {@code never} names. Placed against the block under it alone, so the placement checks
+     * that support is still there when it is made (NativePlaceAction's clicked block), not some other face.
+     */
+    Optional<Task> fillForClimb(NativePlayerBody body, BlockPos cell, String label, Predicate<Item> first, Predicate<Item> never) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos support = cell.down();
+        if (blocked(cell) || eyeDistance(player, cell) > 5.0 || !mayWork(player, cell)) return Optional.empty();
+        if (world.getBlockState(support).getCollisionShape(world, support).isEmpty() || support.equals(breakInFlight)) return Optional.empty();
+        Vec3d face = Vec3d.ofCenter(support).add(0, 0.5, 0);
+        if (player.getEyePos().distanceTo(face) > 4.5) return Optional.empty();
+        var before = spendFirst;
+        var beforeNever = spendNever;
+        spendFirst = first;
+        spendNever = never;
+        int slot;
+        try {
+            slot = wayBlockSlot(player.getInventory());
+        } finally {
+            spendFirst = before;
+            spendNever = beforeNever;
+        }
+        if (slot < 0) return Optional.empty();
+        if (slot >= 9) return Optional.of(swapToHotbar(body, slot, label + ": ready a block"));
+        return Optional.of(new Task("native_place", coords(cell, Map.of("side", Direction.UP.asString(), "slot", String.valueOf(slot))), label));
+    }
+
     private Optional<Task> placeBlock(NativePlayerBody body, BlockPos cell, String label) {
         var player = body.entity();
         var world = player.getServerWorld();
