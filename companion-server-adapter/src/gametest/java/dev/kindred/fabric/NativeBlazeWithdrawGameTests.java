@@ -169,7 +169,7 @@ public final class NativeBlazeWithdrawGameTests implements FabricGameTest {
     }
 
     /** Whether a sight line from the blaze's eyes reaches the player's (the fixture's own reading; the player is never told). */
-    private static boolean seen(BlazeEntity mob, ServerPlayerEntity player) {
+    static boolean seen(net.minecraft.entity.mob.MobEntity mob, ServerPlayerEntity player) {
         var hit = mob.getWorld().raycast(new RaycastContext(mob.getEyePos(), player.getEyePos(), RaycastContext.ShapeType.COLLIDER,
                 RaycastContext.FluidHandling.NONE, mob));
         return hit.getType() == HitResult.Type.MISS;
@@ -181,7 +181,7 @@ public final class NativeBlazeWithdrawGameTests implements FabricGameTest {
      * wide and three high, five blocks west from the hall's west end at z 0 and 1, then north to z {@code -SIDE + 1}; all of it
      * sealed in bedrock one round. With {@code build} false the chunks are let go.
      */
-    private static void hall(ServerWorld world, BlockPos p, boolean build) {
+    static void hall(ServerWorld world, BlockPos p, boolean build) {
         int west = -WEST - PASS;
         for (int cx = (p.getX() + west - 1) >> 4; cx <= (p.getX() + EAST + 1) >> 4; cx++)
             for (int cz = (p.getZ() - SIDE - 1) >> 4; cz <= (p.getZ() + SIDE + 1) >> 4; cz++) world.setChunkForced(cx, cz, build);
