@@ -35,8 +35,10 @@ class SupportBatch02BudgetTest {
     }
     @Test void deadlineAndCapClipReservationsWithoutCrossingDay() {
         var b=empty();Instant end=b.period().endExclusive();
-        b=b.reserve(UUID.randomUUID(),Duration.ofSeconds(5),Duration.ofMillis(300),end.minusMillis(250),end.plusSeconds(10));
-        assertEquals(250,b.outstanding().orElseThrow().reservedMillis());assertEquals(end,b.outstanding().orElseThrow().expiresAt());
+        // F-22c101a: under BudgetState.MIN_BOOKABLE (1 s) affordable nothing is booked, so the clip is shown at 1,250 ms.
+        var sliver=b;assertSame(sliver,sliver.reserve(UUID.randomUUID(),Duration.ofSeconds(5),Duration.ofMillis(300),end.minusMillis(250),end.plusSeconds(10)));
+        b=b.reserve(UUID.randomUUID(),Duration.ofSeconds(5),Duration.ofMillis(1_300),end.minusMillis(1_250),end.plusSeconds(10));
+        assertEquals(1_250,b.outstanding().orElseThrow().reservedMillis());assertEquals(end,b.outstanding().orElseThrow().expiresAt());
     }
     @Test void crashChargeIsIdempotentWithoutInventingActiveTime() {
         var b=empty().reserve(UUID.randomUUID(),Duration.ofSeconds(5),Duration.ofSeconds(10),now,now.plusSeconds(5)).recoverAfterCrash();
