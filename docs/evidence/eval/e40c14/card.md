@@ -42,14 +42,14 @@ Beside it, deciding nothing: deaths an hour without the missed stays' time (belo
 
 ## Each change's own count, and its pass mark
 
-**The mark is the same for all: the count's rate is at most half of e40c13's, and its marker came at least once.** Halving is F-25c4ej's own bar, set
+**The mark is the same for all: the count's rate is at most half of e40c13's, and its marker came at least once.** Halving was F-25c4ej's own rule, set
 before any batch had it. A mark not met is "has not worked yet", whatever the deaths do. A marker that never comes is "not tried live". A mark
 met is not proof the change did it. **With fewer than 5 chances in this batch, no mark is judged.**
 
 | Change | The count | e40c13 | Pass mark | Marker | In the build |
 | --- | --- | --- | --- | --- | --- |
 | **#861 and #862, F-25c4ej: food before the trip** | **visits to the Nether with an empty bag. The first line of the read** (`nether_hunger.py`, F-25c4eq) | 16 of 27 (e40c12r 20 of 41) | 29% of visits or fewer | `(F-25c4ej)` | **[open]** in train 61 |
-| the same | share of play with no food at all | e40c12 23.2%; e40c13's **[open]**: its rule is asked of MODES, as two ways of reading it here gave twice that or more on the same four seeds | 11.6% or less, F-25c4ej's own | the same | the same |
+| the same | share of play with no food in the bag, each reading carried to the next one, a food picked up or a death (`tools/corpus/food_share.py`, its "carried" column, `--floor`) | 52.0% (e40c12r 63.4%) | 26.0% or less | the same | the same |
 | #830, F-25c6p1: piglins seen and no gold worn | Nether deaths by a piglin, per visit | 7 in 27 | 13% of visits or fewer | `F-25c6p1` | yes, train 60 |
 | #839, F-25c6j7: in at its own portal | official minutes "beside its own portal, the walk in refused" | 0 (e40c12r 212, in 2 stays) | none judged: nothing to halve; each is listed | `F-25c6j7` | yes, train 60 |
 | #849, F-25c6n8: along the fortress | ticks from seeing a fortress to within 16 of a spawner, and to the first blaze fight | not measured | none judged here: the fortress batch answers it | `(F-25c6n8)` | yes, train 60 |
@@ -70,6 +70,12 @@ met is not proof the change did it. **With fewer than 5 chances in this batch, n
 | #841's line for a way out that leads down | each time it refuses one | none: the line is new | none judged; each is listed | **[open]** | **[open]** |
 | COMMS's two: "holds off going back through", "may go back through" | each hold, how long, and what it held when let through | none: the lines are new | none judged; each is listed | the lines themselves | **[open]** |
 | F-25c6n5d, F-25c6n9 and n11, F-25c6p3 and p4, F-25c6w1 (#812), if they land | Nether deaths of the kind each is for, by [e40c13's table](../e40c13-2fc0e75/deaths.md) | fire's edge 2; over an edge 3; "Fight piglin" first 4; magma cubes by lava 4 | none judged: fewer than 5 each | **[open]** | **[open]** |
+
+**The food share's mark was changed on 2026-12-22, before the build existed.** F-25c4ej's own bar, 11.6%, was half of 23.2% on e40c12, and is withdrawn:
+that figure counted only the time between two readings at most 60 ticks apart, a quarter of play, so it was a lower bound, and it moves with how often the
+line is said, which the change itself alters. MODES's script says both; RUNNER 2 ran it on the three batches and got its totals (e40c12 23.2% and 52.0%,
+e40c13 31.0% and 52.0%). `--floor` reads a build that has slice A's new line as one that has not. **Its limit:** a player with no reading of an empty bag
+scores 0, as 606 Sol and 8675309 Sol do in e40c13, held in one place for most of the game.
 
 **The stuck minutes above are cut as REFACTOR cut e40c13's** ([its table](../../E-40-e40c13-stuck.md), section 2: by the goal before each spell, a pickaxe held or
 not, over the portal within about 12 or further, and liquid in the dig's refusals), so the two can be laid side by side. The missed stays are beside
