@@ -150,6 +150,14 @@ public final class NativeCoverClimbGameTests implements FabricGameTest {
      * one picked up), health 4, food 8, saturation 5, day; a zombie, its own AI on, its target the player, at (4.0, 3, 3.5),
      * 1.8 off on the diagonal; the goal started. Passes if the player is alive {@value #IN_REACH_WATCH} ticks on; fails on
      * its death. The zombie is not removed.
+     *
+     * <p>Amended (the lead's word, for F-25c4dh12's exception: no hold while its own way out makes headway): as first staged
+     * it began at the refusal with no history, so no headway could be seen and it could not show the exception. Now it
+     * begins before the recording's last climb clear, as recorded: (3, 4, 2) not yet cleared (the recording's "Climb toward
+     * the surface for food: clear (3, 4, 2)" came next, then "(3, 5, 2)" cancelled for the zombie, then the refusal), the
+     * other cleared cells as before; and the zombie two along the passage, at (5.5, 3, 3.5), out of reach (2.85 off), coming
+     * on (STAGED: the recording does not give where the zombie was a step before; it was in reach at the refusal that
+     * followed). Copied, not tuned: the same cut, cover, items, health and food; criteria unchanged.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "coverClimbInReach", tickLimit = 1200)
     public void outOfItsCutWithTheZombieInReachAndNoWayOffItLives(TestContext context) {
@@ -171,7 +179,8 @@ public final class NativeCoverClimbGameTests implements FabricGameTest {
                     }
                     // As recorded: its cover, and the cells its climb for food had cleared.
                     context.setBlockState(2, 3, 3, Blocks.COBBLESTONE);
-                    for (int[] c : new int[][] {{1, 4, 3}, {1, 4, 2}, {2, 3, 2}, {2, 4, 2}, {2, 5, 2}, {3, 4, 2}}) context.setBlockState(c[0], c[1], c[2], Blocks.AIR);
+                    // Amended: (3, 4, 2), the recording's last climb clear before the refusal, left for the scene to clear.
+                    for (int[] c : new int[][] {{1, 4, 3}, {1, 4, 2}, {2, 3, 2}, {2, 4, 2}, {2, 5, 2}}) context.setBlockState(c[0], c[1], c[2], Blocks.AIR);
                     var at = context.getAbsolute(new net.minecraft.util.math.Vec3d(2.5, 3, 2.5));
                     player.refreshPositionAndAngles(at.x, at.y, at.z, 90, 0);
                 })
@@ -187,7 +196,7 @@ public final class NativeCoverClimbGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(8);
                     player.getHungerManager().setSaturationLevel(5);
                     context.getWorld().setTimeOfDay(1000);
-                    zombie[0] = FixtureGround.hostile(context, net.minecraft.entity.EntityType.ZOMBIE, new net.minecraft.util.math.Vec3d(4.0, 3, 3.5));
+                    zombie[0] = FixtureGround.hostile(context, net.minecraft.entity.EntityType.ZOMBIE, new net.minecraft.util.math.Vec3d(5.5, 3, 3.5));
                     zombie[0].setTarget(player);
                     setAt[0] = context.getWorld().getTime();
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
