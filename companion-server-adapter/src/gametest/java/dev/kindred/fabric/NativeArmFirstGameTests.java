@@ -54,12 +54,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li>(f) Lost: as (a), but in its first life: armed with a stone sword it holds for {@value #HELD} ticks and then has no more (STAGED: taken
  *   out of its inventory, as one worn out), set back in the field's middle. Counted from then. Pass: as (a). Amended 2026-12-22 by the lead's ruling, before any counted run.</li>
  *   <li>(g) Struck: as (a), but the death is a zombie's blow (STAGED: dealt by one of the standing ones, wherever it stands),
- *   {@value #STRUCK} each way toward the trees, by their foot. Pass: as (a), and no step of its is a walk out for stone.
- *   Added after run 5 of the first count on {@code 756c4fb6} failed (a):
- *   a mob met on the grass within two dozen blocks kept it from digging down, so it walked out for stone. The second half of the pass, and the blow by the trees where it
- *   had been wherever the player had walked to in the two ticks and more since it was set 8 each way, came after a first count
- *   (base 10 of 10 fail, branch 20 of 20) in which the code before the fix passed too, 6 of 6: by the lead's ruling, once,
- *   committed before any run of it.</li>
+ *   {@value #STRUCK} each way toward the trees, set there on the blow's own tick: over 12 from the trees, which main keeps it from
+ *   nearer than that, and within 24 of where it digs. Pass: as (a), and no step of its is a walk out for stone. Added after run 5
+ *   of the first count on {@code 756c4fb6} failed (a): a mob met on the grass within two dozen blocks kept it from digging down.
+ *   Its first form had no word on stone, and the code before the fix passed it 6 of 6; a second set the blow at the trees'
+ *   foot, which ruled the trees out for every version. This third by the lead's ruling, after an uncounted trial of three runs
+ *   each (the code before the fix failed 3, the branch passed 3), committed before any counted run.</li>
  * </ul>
  * (b), the night, is F-25c6k13's. The Dragon goal is switched on for the test (amended with (f): the first trial, uncounted,
  * ended at "Goal accepted"). Two more amendments after the second trial, uncounted too, before any counted run: the zombies on
@@ -71,7 +71,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * gravel is laid as it wakes (the sixth trial): laid before, its walk there was cut off by the staged death and the cell set aside.
  */
 public final class NativeArmFirstGameTests implements FabricGameTest {
-    static final int FIELD = 52, TREES = 24, OUT = 32, GRAVEL = 7, MEETS = 8, FAR = 48, ARM = 3000, GIVEN_UP = 6600, LOOKS = 600, ARM_WOOD = 1200, HELD = 40, STRUCK = 14;
+    static final int FIELD = 52, TREES = 24, OUT = 32, GRAVEL = 7, MEETS = 8, FAR = 48, ARM = 3000, GIVEN_UP = 6600, LOOKS = 600, ARM_WOOD = 1200, HELD = 40, STRUCK = 8;
     private static final int PREPARE = 0, NO_TREE = 1, WOOD = 2, ARMED = 3, LOST = 4, STRUCK_DOWN = 5;
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "armFirstPrepare", tickLimit = ARM + 900)
