@@ -1,0 +1,68 @@
+# Throwaway (F-25c4ec): water and swim classes x3 a side; base main 7c273078 vs the fix 2ad14a7b463bf386838b3b3643e72e4bb0faeba8. Never merged.
+name: F-25c4ec classes
+on:
+  push:
+    branches: [claude/ci-speed-1221-logskeptout-reps]
+permissions:
+  contents: read
+jobs:
+  junit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2ad14a7b463bf386838b3b3643e72e4bb0faeba8
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: bash ./gradlew --no-daemon :companion-core:test --tests 'dev.kindred.core.route.*'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ec-junit
+          path: companion-core/build/test-results/test/
+          retention-days: 7
+  classes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [base, change]
+        round: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'base' && '7c2730789a433e5be78b539564c38174f6ea469f' || '2ad14a7b463bf386838b3b3643e72e4bb0faeba8' }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: The classes, once
+        run: |
+          git log -1 --format='%H %s'
+          python3 - <<'PY'
+          import json
+          names = "NativeBucketGameTests NativeBucketOutcomeGameTests NativeCastWaterLostGameTests NativeDryMissGameTests NativeDrySpawnGameTests NativeFactionOpenWaterGameTests NativeFactionSurfaceGameTests NativeFactionWalkFromWaterGameTests NativeFactionWaterRefusalGameTests NativeFloodedShaftGameTests NativeLakeBedClimbGameTests NativeSeabedWaterGameTests NativeSealedUnderSeaGameTests NativeSwimBackGameTests NativeSwimUpGameTests NativeUnderLakeKeptGameTests NativeWaterBoxGameTests NativeWaterCutGameTests NativeWaterEdgeGameTests NativeWaterExitGameTests NativeWaterFightGameTests NativeWaterHillGameTests NativeWaterOverGameTests NativePortalCampaignGameTests NativeSurvivalGameTests NativeSeaShoreGameTests".split()
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); have=set(d['entrypoints']['fabric-gametest'])
+          sel=['dev.kindred.fabric.'+n for n in names if 'dev.kindred.fabric.'+n in have]
+          print(len(sel), 'classes'); d['entrypoints']['fabric-gametest']=sel; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run.log 2>&1 || true
+          cp companion-server-adapter/build/gametest-results.xml out/ 2>/dev/null || true
+          grep -a "GAME TESTS COMPLETE\|required tests\? failed\|required tests passed\|^\S* *\[.*\] (Minecraft)    - " out/run.log | tee out/summary.txt
+          echo "F-25c4ec markers: $(grep -a -c 'F-25c4ec: swims for the shore' out/run.log); to seen shore: $(grep -a -c 'to the shore it sees' out/run.log); noway: $(grep -a -c 'no way out it can reach' out/run.log)" | tee -a out/summary.txt
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+          gzip -f out/run.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: classes-${{ matrix.side }}-${{ matrix.round }}
+          path: out/
+          retention-days: 7
