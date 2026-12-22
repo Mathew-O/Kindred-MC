@@ -7739,6 +7739,9 @@ final class PlayerRuntime {
      * Fixtures only: a base recorded as the player's own, as though it had built it (staged; the fixture sets its blocks).
      * False until the player's record of its bases is read.
      */
+    /** Measure only: main has no reason to give; the guard is then the bed standing. */
+    String leftBedSaidForTest(UUID id) { return "its own base is there"; }
+
     boolean stageBaseForTest(UUID id, PlayerMemoryStore.Base base) {
         requireThread();
         Entry entry = id != null ? entries.get(id) : null;
