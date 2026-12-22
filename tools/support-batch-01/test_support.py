@@ -369,6 +369,45 @@ class SupportToolsTest(unittest.TestCase):
         self.assertEqual(len(problems), 1, problems)
         self.assertIn('shares batch far', problems[0])
 
+    def test_40_nether_spans_are_measured_round_the_plots_floored_image_and_merged_only_with_a_reason(self):
+        line = 'x [Server thread/INFO] (Kindred) Fixture placement: {t}: plot -100, -59, 200 to -21, -28, 279; kept none\n'
+        away = 'x [Server thread/INFO] (Kindred) Fixture placement elsewhere: {t}: {d}: plot -100, -59, 200 to -21, -28, 279; kept {k}\n'
+        # The plot's image: x -13 to -3 (floored: -100 // 8 is -13, -21 // 8 is -3), z 25 to 34.
+        one = self.put('run1.log', line.format(t='a.hall') + away.format(t='a.hall', d='minecraft:the_nether', k='-20, 100, 25 to -1, 108, 36')
+                       + line.format(t='a.end') + away.format(t='a.end', d='minecraft:the_end', k='0, 60, 0 to 5, 65, 5')
+                       + line.format(t='a.farnether') + away.format(t='a.farnether', d='minecraft:the_nether', k='5000, 60, 25 to 5005, 65, 30'))
+        spans, sides, far = support.elsewhere_placements(one)
+        self.assertEqual(spans, {'a.hall': [9, 2]})
+        self.assertEqual(sides, {'a.hall': [7, 2, 0, 2]})
+        self.assertEqual(far, {'a.end', 'a.farnether'})
+        support.fixture_reach(self.root, [one], replace=True)
+        table = json.loads((self.root / support.FIXTURE_REACH).read_text())
+        self.assertEqual(table['nether'], {'a.hall': [9, 2]})
+        self.assertEqual(table['detached'], ['a.end', 'a.farnether'])
+        self.assertFalse(table['elsewhere_enforced'])
+        # The hall slid west in a second run, its size the same: inside its span, so nothing to record.
+        two = self.put('run2.log', line.format(t='a.hall') + away.format(t='a.hall', d='minecraft:the_nether', k='-22, 100, 25 to -3, 108, 36'))
+        self.assertEqual(support.fixture_reach(self.root, [two])['problems'], [])
+        # A box past its span on one side is refused unless raised with its reason; a new test only with its reason.
+        three = self.put('run3.log', line.format(t='a.hall') + away.format(t='a.hall', d='minecraft:the_nether', k='-24, 100, 25 to -3, 108, 36')
+                         + line.format(t='a.new') + away.format(t='a.new', d='minecraft:the_nether', k='-14, 100, 25 to -3, 108, 34'))
+        refused = support.fixture_reach(self.root, [three])
+        self.assertTrue(any('a.hall' in p and 'beyond its span' in p for p in refused['problems']), refused['problems'])
+        self.assertTrue(any('a.new' in p and 'no entry' in p for p in refused['problems']), refused['problems'])
+        self.assertEqual(json.loads((self.root / support.FIXTURE_REACH).read_text())['nether'], {'a.hall': [9, 2]})
+        merged = support.fixture_reach(self.root, [three], reasons_for=['a.new:its pen'], raise_for=['a.hall:its hall grew west'])
+        self.assertEqual(merged['problems'], [])
+        after = json.loads((self.root / support.FIXTURE_REACH).read_text())
+        self.assertEqual(after['nether'], {'a.hall': [11, 2], 'a.new': [1, 0]})
+        self.assertEqual(after['reasons'], {'a.hall': 'its hall grew west', 'a.new': 'its pen'})
+        # An unanchored hall (F-22c151b) is kept as listed through a merge, and only with a span.
+        after['unanchored'] = ['a.hall', 'a.gone']
+        (self.root / support.FIXTURE_REACH).write_text(json.dumps(after))
+        support.fixture_reach(self.root, [two])
+        self.assertEqual(json.loads((self.root / support.FIXTURE_REACH).read_text())['unanchored'], ['a.hall'])
+        self.put(support.FIXTURE_REACH, json.dumps({'reach': {}, 'nether': {}, 'unanchored': ['a.hall']}))
+        self.assertTrue(any('no Nether span' in p for p in support.reach_check(self.root)['problems']))
+
 
 if __name__ == '__main__':
     unittest.main()

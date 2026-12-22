@@ -42,7 +42,11 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   `python3 tools/support-batch-01/support.py reach <log> --reason TEST:WHY`; `--raise TEST:WHY` widens an entry. Once F-22c151
   is on main, the placement reserves that much room round the plot, and ground kept more than 2 blocks past the entry fails
   the test at once ("Ground kept beyond its recorded reach (F-22c151)"), whatever ran beside it. `support.py reach-check` (CI's
-  support job) refuses entries naming no test. Nether and End ground follows with F-22c151a.
+  support job) refuses entries naming no test. **Nether and End ground
+  (F-22c151a)** needs an entry too, in the same PR. A Nether hall near its plot's image (plot ÷ 8, floored; build it round
+  `Math.floorDiv(plot, 8)`) gets a span, x and z, under `nether`, by the same command. A test that keeps End ground, or
+  Nether ground 1,250 blocks or more from its image, goes under `detached` and must be the only test in its batch. Without
+  the entry the test fails the first time it keeps that ground.
 
 - F-35f, the simulator sees, digs toward lava and finds ore as the game does: [evidence](evidence/F-35f.md).
 - F-35e, the campaign's climb, dig down, tunnel and giving up, in core: [evidence](evidence/F-35e.md).
@@ -105,6 +109,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 - [F-25c6i3a](evidence/F-25c6i3a.md) (2026-12-21): hurt with nothing to eat, out of the blaze's sight and home through its portal for food; `NativeBlazeWithdrawGameTests` (STAGED): WITHDRAW main 10 of 10 fail, branch 0 of 10, by the way home; the withdraw never acted and is out (F-25c6i3c); F-25c6i3's cases 0 of 10; Nether classes ×3 one NO FOOD death, F-25c6i3's own hold (not settled); ROUND parked (main 4 of 10); gate 50767850798 red, accepted on equivalence and reach.
 - [F-25c6i3c](evidence/F-25c6i3c.md) (2026-12-21): hurt with nothing to eat and its way home in the blaze's sight, it withdraws behind a wall of the fortress, not its own block; `NativeBlazeWorldCoverGameTests` (STAGED): main 9 of 10 fail, branch 20 of 20 with F-25c6i3a's and F-25c6i3's cases, 0 deaths; 40 classes ×3 clean on the branch; the gate to come.
 - [F-25c6i3f](evidence/F-25c6i3f.md) (2026-12-22): hurt, a blaze in reach no longer stops its withdraw from the blaze, its hold behind cover or its moment out of sight; any other mob still does; `NativeBlazePointBlankGameTests` (STAGED, timed by a test-only start hook): main BLAZE 30 of 30 failed on the criterion, ZOMBIE control 30 of 30; branch ×20 both 20 of 20; 21 related classes ×3 clean; gate 50945106728's one confirm cleared (0 F-25c6i3f lines).
+- [F-25c6i3f1](evidence/F-25c6i3f1.md) (2026-12-22): parked. Cover hidden past both ends of its wall cut runs exposed after a re-view 26 to 7 of 40 (p = 1.5×10⁻⁵) but drew deaths at melee range 0 to 3; vanilla `ShootFireballGoal` sends a blaze that loses sight to its target. Full concealment from a blaze draws it in; shallow cover keeps it shooting. Nothing merged
 - [F-25c6i3g](evidence/F-25c6i3g.md) (2026-12-22): cover refused because the inventory changed meanwhile is tried again, not set aside; `NativeCoverStaleGameTests` (STAGED, a test-only snapshot hook): main 10 of 10 fail, branch 20 of 20; `NativeBlazeHurtGameTests` ×20 20 of 20 each case with its hall staged bare; 22 related classes ×3 clean; the gate to come.
 - [F-25c4eg](evidence/F-25c4eg.md) (2026-12-22): a placement or bed refused with nothing placed because the inventory changed meanwhile is retried at most 2 times per cell within 200 ticks, then set aside; `NativeStaleRetryGameTests` (STAGED, SEAL, BED, BUILD, ENDLESS): main 10 of 10 fail each, branch 20 of 20 each; guards ×20 20 of 20; `StaleRetryTest`, `StaleRefusalTextTest`; gate 51033148764 passes, 0 confirmed
 - [F-25c4dh6](evidence/F-25c4dh6.md) (2026-12-19): with no walkable way off, fight for a hazard straight away (a) or one melee mob alone (b′); Wallend and the tunnel pass, the gate 0 confirmed, the death bar failed (zombie 41.33 against 41, creeper 4.33 against 4, through (b′)); unshipped, open.
