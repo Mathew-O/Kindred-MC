@@ -76,6 +76,50 @@ public final class NativeToolsFirstGameTests implements FabricGameTest {
         }, player -> player.getInventory().count(Items.FLINT) > 0, "Flint dug from the gravel at hand");
     }
 
+    /**
+     * In plain terms: come back from a death with nothing, its portal lit and gravel close by, a player makes a pickaxe before
+     * it digs flint for the End fight.
+     *
+     * Technical: F-25c6k15a, after STRONGHOLD's reading of e40c12r's 303 Sol. The End fight's flint comes up in Prepare by the
+     * same "at hand" as an errand on the way, under its own label. A flat field, a lit portal of its own twelve off, a bed of
+     * gravel four off and a tree fourteen off; nothing held; by day, the End goal. Passes with a pickaxe held in
+     * {@value #WATCH} ticks. Its time, and whether flint was asked for before it, are logged: reported, not a criterion.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "toolsFirstAfterDeath", tickLimit = WATCH + 200)
+    public void withNothingAfterADeathItMakesItsPickaxeBeforeTheEndFightsFlint(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
+        boolean[] flint = new boolean[1];
+        watch(context, f, "Returner", WATCH, WATCH, () -> {
+            var world = context.getWorld();
+            BlockPos o = context.getAbsolutePos(new BlockPos(40, 6, 40)).toImmutable();
+            FixtureGround.keep(context, o.add(-18, -4, -18), o.add(18, 10, 18));
+            for (BlockPos p : BlockPos.iterate(o.add(-18, -4, -18), o.add(18, 10, 18))) {
+                int x = p.getX() - o.getX(), y = p.getY() - o.getY(), z = p.getZ() - o.getZ();
+                boolean gravel = x >= 4 && x <= 7 && Math.abs(z) <= 2 && y == -1;
+                world.setBlockState(p, (y >= 0 ? Blocks.AIR : gravel ? Blocks.GRAVEL : y == -1 ? Blocks.GRASS_BLOCK : Blocks.STONE).getDefaultState(),
+                        Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
+            }
+            for (int y = 0; y <= 4; y++) world.setBlockState(o.add(0, y, 14), Blocks.OAK_LOG.getDefaultState());
+            BlockPos frame = o.add(-12, -1, -1);
+            for (int a = 0; a <= 3; a++) for (int up = 0; up <= 4; up++) {
+                boolean inside = a >= 1 && a <= 2 && up >= 1 && up <= 3;
+                world.setBlockState(frame.south(a).up(up), inside ? Blocks.NETHER_PORTAL.getDefaultState().with(net.minecraft.block.NetherPortalBlock.AXIS,
+                        net.minecraft.util.math.Direction.Axis.Z) : Blocks.OBSIDIAN.getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
+            }
+            stand(context, f, o);
+            f.runtime.campaignForTest(f.id).portalSiteForTest(new PortalRunCampaign.PortalSite(frame, net.minecraft.util.math.Direction.SOUTH,
+                    net.minecraft.util.math.Direction.EAST, frame.south().west()));
+            return o;
+        }, player -> {
+            String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+            if (!flint[0] && progress.contains("flint")) {
+                flint[0] = true;
+                KindredMod.LOGGER.info("TOOLSFIRST Returner asked for flint with no pickaxe: {}", progress);
+            }
+            return player.getInventory().containsAny(stack -> stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES));
+        }, "A pickaxe made");
+    }
+
     private static void watch(TestContext context, NativePaidSkillsGameTests.Fixture f, String name, int ticksGiven, int soon, java.util.function.Supplier<BlockPos> scene,
             java.util.function.Predicate<net.minecraft.server.network.ServerPlayerEntity> done, String what) {
         BlockPos[] from = new BlockPos[1];
