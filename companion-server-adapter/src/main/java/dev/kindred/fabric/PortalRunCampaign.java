@@ -554,6 +554,8 @@ final class PortalRunCampaign {
 
     /** The queue in play for both goals: the tasks ahead assessed each pass, chunks taken on the way, gates. */
     private final FollowUps followUps = new FollowUps(this);
+    /** When it last said it takes an errand it had left, in its own ticks (F-25c6k15a, log only). */
+    private long heldErrandSaidAt = Long.MIN_VALUE / 2;
 
     FollowUps followUps() { return followUps; }
 
@@ -3747,6 +3749,19 @@ final class PortalRunCampaign {
         if (drop.isPresent()) {
             progress = stageLabel(stage) + ": no way on from here - " + drop.get().label();
             return drop;
+        }
+        // Nothing at all to do: the errand left for want of a pickaxe, rather than stand and wait (F-25c6k15a).
+        if (legActive || !night) {
+            Optional<Task> held = followUps.ratherThanWait(body, snapshot, policy);
+            if (held.isPresent() && setAside.getOrDefault(held.get(), Long.MIN_VALUE) <= tick) {
+                progress = stageLabel(stage) + ": on the way, for what comes later - " + held.get().label();
+                if (tick - heldErrandSaidAt >= 1200) {
+                    heldErrandSaidAt = tick;
+                    KindredMod.LOGGER.info("{} nothing else to do: takes the errand it left for want of a pickaxe, {} (F-25c6k15a)",
+                            player.getName().getString(), held.get().label());
+                }
+                return held;
+            }
         }
         progress = stageLabel(stage) + WAITING_FOR_A_STEP;
         long spellStart = tick - stuckClock;

@@ -120,6 +120,49 @@ public final class NativeToolsFirstGameTests implements FabricGameTest {
         }, "A pickaxe made");
     }
 
+    /** The shut-in case's: how long it is watched, and the most ticks it may stand waiting for a step before its errand. */
+    private static final int SHUT_WATCH = 600, IDLE_MOST = 20;
+
+    /**
+     * In plain terms: shut in with no tool, no way to make one and no way out, a player with gravel beside it digs that rather
+     * than standing about.
+     *
+     * Technical: F-25c6k15a, the lead's rule after the corpus's 303-kindred-234510: an errand is left for want of a pickaxe only
+     * where there is something else to do. STAGED: a room of bedrock nine across and four high, so that every climb, cut and
+     * walk out is refused; a bed of gravel four off; nothing held; by day, the End goal. Passes when it has gone for the gravel
+     * in {@value #SHUT_WATCH} ticks with at most {@value #IDLE_MOST} spent "waiting for a feasible step" before it.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "toolsFirstShutIn", tickLimit = SHUT_WATCH + 200)
+    public void shutInWithNothingElseToDoItTakesTheGravel(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, SHUT_WATCH + 100);
+        int[] idle = new int[1];
+        boolean[] went = new boolean[1];
+        watch(context, f, "Shutin", SHUT_WATCH, SHUT_WATCH, () -> {
+            var world = context.getWorld();
+            BlockPos o = context.getAbsolutePos(new BlockPos(40, 6, 40)).toImmutable();
+            FixtureGround.keep(context, o.add(-7, -4, -7), o.add(7, 7, 7));
+            for (BlockPos p : BlockPos.iterate(o.add(-7, -4, -7), o.add(7, 7, 7))) {
+                int x = p.getX() - o.getX(), y = p.getY() - o.getY(), z = p.getZ() - o.getZ();
+                boolean room = Math.abs(x) <= 4 && Math.abs(z) <= 4 && y >= 0 && y <= 3;
+                boolean gravel = x >= 3 && x <= 4 && Math.abs(z) <= 1 && y == -1;
+                world.setBlockState(p, (room ? Blocks.AIR : gravel ? Blocks.GRAVEL : Blocks.BEDROCK).getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
+            }
+            world.setBlockState(o.add(-4, 2, 0), Blocks.GLOWSTONE.getDefaultState());
+            stand(context, f, o);
+            return o;
+        }, player -> {
+            String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+            if (!went[0] && progress.contains("gravel")) {
+                went[0] = true;
+                KindredMod.LOGGER.info("TOOLSFIRST Shutin goes for the gravel, {} ticks of waiting before it: {}", idle[0], progress);
+            }
+            if (!went[0] && progress.contains("waiting for a feasible step") && ++idle[0] % 100 == 0) {
+                KindredMod.LOGGER.info("TOOLSFIRST Shutin has waited {} ticks for a step", idle[0]);
+            }
+            return went[0] && idle[0] <= IDLE_MOST;
+        }, "Gone for the gravel with at most " + IDLE_MOST + " ticks of waiting");
+    }
+
     private static void watch(TestContext context, NativePaidSkillsGameTests.Fixture f, String name, int ticksGiven, int soon, java.util.function.Supplier<BlockPos> scene,
             java.util.function.Predicate<net.minecraft.server.network.ServerPlayerEntity> done, String what) {
         BlockPos[] from = new BlockPos[1];

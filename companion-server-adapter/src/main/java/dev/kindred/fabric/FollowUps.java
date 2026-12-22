@@ -315,6 +315,7 @@ final class FollowUps {
         // Nothing that digs, or leads below ground or into water, before it has a pickaxe (F-25c6k15a): on e40c12's 303
         // Kindred went for gravel for flint in its first minute, dug it from under itself and never got out of the pit.
         boolean pickaxe = player.getInventory().containsAny(stack -> stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES));
+        heldBack.clear();
         for (var chunk : chunks) {
             switch (chunk.need().name()) {
                 case "FEATHERS" -> {
@@ -333,15 +334,19 @@ final class FollowUps {
                     boolean web = swordTier >= 1 && campaign.knowledge().nearest(world, WorldKnowledge.Kind.COBWEB, feet,
                             b -> b.getSquaredDistance(feet) <= 16 * 16 && world.getBlockState(b).isOf(Blocks.COBWEB)).isPresent();
                     if (ashore && (spider || web && pickaxe)) at.add(Need.STRING);
+                    else if (ashore && web) heldBack.add(Need.STRING);
                 }
                 case "FLINT" -> {
                     boolean gravel = campaign.knowledge().nearest(world, WorldKnowledge.Kind.GRAVEL, feet,
                             b -> b.getSquaredDistance(feet) <= 12 * 12 && gravelAtHand(player, world, b)).isPresent();
                     if (ashore && (gravel || player.getInventory().count(Items.GRAVEL) > 0)) {
                         if (pickaxe) at.add(Need.FLINT);
-                        else if (campaign.lastTick() - flintHeldSaidAt >= 1200) {
-                            flintHeldSaidAt = campaign.lastTick();
-                            KindredMod.LOGGER.info("{} leaves the gravel at hand for later: no pickaxe yet (F-25c6k15a)", player.getName().getString());
+                        else {
+                            heldBack.add(Need.FLINT);
+                            if (campaign.lastTick() - flintHeldSaidAt >= 1200) {
+                                flintHeldSaidAt = campaign.lastTick();
+                                KindredMod.LOGGER.info("{} leaves the gravel at hand for later: no pickaxe yet (F-25c6k15a)", player.getName().getString());
+                            }
                         }
                     }
                 }
@@ -496,6 +501,25 @@ final class FollowUps {
         for (var chunk : provisions.chunks()) {
             if (!provisions.now(chunk)) continue;
             Optional<PortalRunCampaign.Task> task = realize(chunk.need(), chunk.count(), false, "", p, body, policy, p.swordTier());
+            if (task.isPresent()) return task;
+        }
+        return Optional.empty();
+    }
+
+    /** What the last look at hand left for want of a pickaxe (F-25c6k15a): flint, the cobweb's string. */
+    private final Set<Need> heldBack = new HashSet<>();
+
+    /**
+     * An errand left for want of a pickaxe, for a pass that found nothing else to do (F-25c6k15a, the lead's rule): the
+     * tools come first only where there is a step toward them. With its climb out refused and the gravel left, a player
+     * stood "waiting for a feasible step" until a skeleton came (the corpus's 303-kindred-234510).
+     */
+    Optional<PortalRunCampaign.Task> ratherThanWait(NativePlayerBody body, PortalRunSnapshot p, EditPolicy.ServerPolicy policy) {
+        if (heldBack.isEmpty()) return Optional.empty();
+        for (var chunk : provisions.chunks()) {
+            if (!heldBack.contains(chunk.need())) continue;
+            boolean due = provisions.gated().values().stream().flatMap(List::stream).anyMatch(c -> c.need() == chunk.need());
+            Optional<PortalRunCampaign.Task> task = realize(chunk.need(), chunk.count(), due, "", p, body, policy, p.swordTier());
             if (task.isPresent()) return task;
         }
         return Optional.empty();
