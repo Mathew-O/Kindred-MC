@@ -11,15 +11,26 @@ permissions:
 jobs:
   reps:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 330
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2]
+        # The make-up for #777 (af3ea466), and main (5395c9f0) under the same harness, for the hang's rate (F-22c158).
+        include:
+          - {part: 1, side: branch, ref: af3ea466340a2339d41e9e527b1337249b499662, runs: 3}
+          - {part: 2, side: branch, ref: af3ea466340a2339d41e9e527b1337249b499662, runs: 3}
+          - {part: 3, side: main, ref: 5395c9f044df3b06aa3f3ea98e52261a3ce73ba2, runs: 5}
+          - {part: 4, side: main, ref: 5395c9f044df3b06aa3f3ea98e52261a3ce73ba2, runs: 5}
+          - {part: 5, side: main, ref: 5395c9f044df3b06aa3f3ea98e52261a3ce73ba2, runs: 5}
+          - {part: 6, side: main, ref: 5395c9f044df3b06aa3f3ea98e52261a3ce73ba2, runs: 5}
+          - {part: 7, side: main, ref: 5395c9f044df3b06aa3f3ea98e52261a3ce73ba2, runs: 5}
+          - {part: 8, side: main, ref: 5395c9f044df3b06aa3f3ea98e52261a3ce73ba2, runs: 5}
+          - {part: 9, side: main, ref: 5395c9f044df3b06aa3f3ea98e52261a3ce73ba2, runs: 5}
+          - {part: 10, side: main, ref: 5395c9f044df3b06aa3f3ea98e52261a3ce73ba2, runs: 5}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: af3ea466340a2339d41e9e527b1337249b499662
+          ref: ${{ matrix.ref }}
           fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
@@ -48,7 +59,7 @@ jobs:
           print(json.dumps(out))
           PY
           mkdir -p out
-          for i in 1 2 3; do
+          for i in $(seq 1 ${{ matrix.runs }}); do
             rm -f companion-server-adapter/build/gametest-results.xml
             # A harness limit, not a test bound (F-22c158): a server that never exits after its batch is recorded as HUNG, every
             # JVM's threads dumped (jstack -l), and the next run goes on. Its results file, if written, is counted as usual.
@@ -71,7 +82,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: acct-${{ matrix.part }}
+          name: acct-${{ matrix.side }}-${{ matrix.part }}
           path: out/
           retention-days: 7
   bar:
@@ -87,7 +98,7 @@ jobs:
           python3 - <<'PY'
           import json, glob, os, collections
           runs = []
-          for f in glob.glob('all/acct-*/counts.jsonl'):
+          for f in glob.glob('all/acct-branch-*/counts.jsonl'):
               for line in open(f):
                   line = line.strip()
                   if line: runs.append(json.loads(line))
@@ -97,7 +108,7 @@ jobs:
                   cases[k] += 1; passes[k] += v == 'pass'
           key = 'abreakrunningatitsperiodsendstopsthere'
           lines = ['| case | passed | runs | bar | met |', '| --- | --- | --- | --- | --- |']
-          ok = cases[key] == 6 and passes[key] == 6 and not glob.glob('all/acct-*/hung.jsonl')
+          ok = cases[key] == 6 and passes[key] == 6 and not glob.glob('all/acct-branch-*/hung.jsonl')
           for k in sorted(cases):
               bar = 'pass 6 of 6, none hung (make-up)' if k == key else 'record only'
               met = ('yes' if ok else 'NO') if k == key else '-'
@@ -105,5 +116,10 @@ jobs:
           text = '\n'.join(lines)
           print(text)
           open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(text + '\n')
+          mh = sum(1 for f in glob.glob('all/acct-main-*/hung.jsonl') for l in open(f) if l.strip())
+          bh = sum(1 for f in glob.glob('all/acct-branch-*/hung.jsonl') for l in open(f) if l.strip())
+          mr = sum(1 for f in glob.glob('all/acct-main-*/counts.jsonl') for l in open(f) if l.strip())
+          extra = f'\nHangs: branch {bh} in {len(runs)} runs; main {mh} in {mr} runs (same harness).\n'
+          print(extra); open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(extra)
           raise SystemExit(0 if ok else 1)
           PY
