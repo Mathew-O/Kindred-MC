@@ -1115,7 +1115,28 @@ final class StrongholdLeg {
         Direction heading = dx == 0 && dz == 0 ? null
                 : Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? Direction.EAST : Direction.WEST) : (dz > 0 ? Direction.SOUTH : Direction.NORTH);
         Optional<PortalRunCampaign.Task> step = campaign.climbUpToward(body, portal.getY(), heading, CLIMB_TO_PORTAL);
-        if (step.isEmpty()) climbHandedOver(player, feet, portal, "no step up (" + campaign.digRefusal() + ")");
+        if (step.isEmpty()) {
+            String why = "no step up (" + campaign.digRefusal() + ")";
+            // Out of a pit it cannot stair out of (F-25c6j5b): the campaign's own way out, at most three times from these feet
+            // toward this portal, its pillar spending none of the trip's own blocks it still needs; then one line, and the
+            // turn back to the walk and the leg's own clock (its stuck spell moves it elsewhere), never a loop.
+            switch (climbOut.next(feet.asLong(), portal.asLong())) {
+                case WAY_OUT -> {
+                    int held = tripBlocks(player);
+                    int needed = tripBlocksNeeded();
+                    Optional<PortalRunCampaign.Task> out = campaign.climbOutOfPit(body, CLIMB_TO_PORTAL,
+                            item -> !TRIP_BLOCKS.contains(item),
+                            item -> TRIP_BLOCKS.contains(item) && !dev.kindred.core.survival.ClimbOut.mayPillarWith(true, held, needed));
+                    climbHandedOver(player, feet, portal, why + (out.isPresent() ? "; its way out, try " + climbOut.tries() + ": " + out.get().label()
+                            : "; no way out either"));
+                    if (out.isPresent()) return out;
+                }
+                case GIVE_UP -> KindredMod.LOGGER.info("F-25c6j5b: {} cannot climb out to its portal from {}: {}; {} ways out tried, the walk and the leg's clock from here",
+                        player.getName().getString(), feet.toShortString(), why, dev.kindred.core.survival.ClimbOut.MAX_TRIES);
+                case NOTHING -> { }
+            }
+            climbHandedOver(player, feet, portal, why);
+        }
         if (step.isPresent() && campaign.lastTick() - climbToPortalToldAt >= 20) {
             climbToPortalToldAt = campaign.lastTick();
             KindredMod.LOGGER.info("{} climbs up to the portal: at {}, the portal at {}, {} above and {} across (F-25c6r)",
@@ -1123,6 +1144,24 @@ final class StrongholdLeg {
                     String.format(java.util.Locale.ROOT, "%.1f", across));
         }
         return step;
+    }
+
+    /** Its ways out of a pit toward its portal, counted for the same feet and portal (F-25c6j5b). */
+    private final dev.kindred.core.survival.ClimbOut climbOut = new dev.kindred.core.survival.ClimbOut();
+    /** The trip's own blocks, as its gathering counts them ({@code FollowUps}: cobblestone, cobbled deepslate, netherrack). */
+    private static final Set<net.minecraft.item.Item> TRIP_BLOCKS = Set.of(Items.COBBLESTONE, Items.COBBLED_DEEPSLATE, Items.NETHERRACK);
+
+    private static int tripBlocks(ServerPlayerEntity player) {
+        int n = 0;
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) if (TRIP_BLOCKS.contains(inventory.getStack(slot).getItem())) n += inventory.getStack(slot).getCount();
+        return n;
+    }
+
+    /** The blocks the Nether trip asks for ({@code MinecraftGuide}'s requirement), the trip's reserve. */
+    private static int tripBlocksNeeded() {
+        return dev.kindred.core.guide.MinecraftGuide.requirements(Objective.NETHER_TRIP).stream()
+                .filter(r -> r.need() == Need.BLOCKS).mapToInt(dev.kindred.core.guide.MinecraftGuide.Requirement::count).sum();
     }
 
     /** When and from where F-25c6j5b's hand-over line was last said: once a second, or on new feet. */

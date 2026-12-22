@@ -6811,6 +6811,24 @@ final class PortalRunCampaign {
      * a fresh staircase up, which is shorter but wears the pickaxe and digs into whatever lies above. Punching up by
      * hand is the last resort, for a player sealed in with no way back.
      */
+    /**
+     * Out of a pit toward its portal when the climb's staircase has no step up (F-25c6j5b): the campaign's own way out of a
+     * hole ({@link #wayUp}: its climb, then a pillar), its pillar spending blocks {@code first} allows before the rest and never
+     * one {@code never} names, as a build's way back up keeps its own blocks (E-08g, F-22c84).
+     */
+    Optional<Task> climbOutOfPit(NativePlayerBody body, String label, Predicate<Item> first, Predicate<Item> never) {
+        var before = spendFirst;
+        var beforeNever = spendNever;
+        spendFirst = first;
+        spendNever = never;
+        try {
+            return wayUp(body, label);
+        } finally {
+            spendFirst = before;
+            spendNever = beforeNever;
+        }
+    }
+
     private Optional<Task> wayUp(NativePlayerBody body, String label) {
         return wayUpBy(body, label).or(() -> openShelter(body, label));
     }
