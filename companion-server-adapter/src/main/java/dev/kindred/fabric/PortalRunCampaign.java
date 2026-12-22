@@ -937,7 +937,7 @@ final class PortalRunCampaign {
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
     void taskStarted(Task task, ServerPlayerEntity player) {
         answers.bump(); // A task started: a new decision due (F-25c6j8).
-        if (task != null) stronghold.taskStarted(task); // F-25c6k5
+        stronghold.taskStarted(task); // The onward step running, if it is this one (F-25c6p1); what the leg's clocks count (F-25c6k5).
         // A swim for the shore it sees, set out from here: the next for the same stand must set out nearer (F-25c4ec).
         if (task != null && TO_SEEN_SHORE_LABEL.equals(task.label()) && shoreOffered != null) {
             BlockPos at = player.getBlockPos();
@@ -968,6 +968,7 @@ final class PortalRunCampaign {
     private final StaleRetry staleRetry = new StaleRetry();
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
+        stronghold.taskEnded(task); // No longer running onward (F-25c6p1).
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
         StaleRetry.Verdict bedStale = bedTaskEnded(task, completed, why);
         // A dig in its pit in the open that did not go: the pit given up at once, not stood in open (F-25c4di1h, the lead's
@@ -1521,6 +1522,12 @@ final class PortalRunCampaign {
     /** A task set aside for now after failing again and again: a leg offers another instead. */
     boolean setAside(Task task) {
         return setAside.getOrDefault(task, Long.MIN_VALUE) > lastTick;
+    }
+
+    /** A task set aside, to be asked again now: what refused it has been changed (F-25c6j7). */
+    void takeUpAgain(Task task) {
+        setAside.remove(task);
+        repeatFailures.remove(task);
     }
 
     boolean blocked(BlockPos pos) {
@@ -4214,6 +4221,9 @@ final class PortalRunCampaign {
      * The shortest drop off the edge within two blocks, at most twelve blocks: onto solid ground if the player keeps
      * at least ten health after vanilla fall damage, or into water, which takes no fall damage; never onto lava or fire.
      */
+    /** When its line for a jump down refused for the piglins it sees was last said: at most once a second (F-25c6p1). */
+    private long piglinJumpSaid = Long.MIN_VALUE / 2;
+
     private Optional<Task> jumpDown(ServerPlayerEntity player) {
         var world = player.getServerWorld();
         var navigator = new NativeNavigator(world);
@@ -4231,6 +4241,11 @@ final class PortalRunCampaign {
         BlockPos feet = player.getBlockPos();
         BlockPos best = null;
         int bestDrop = Integer.MAX_VALUE;
+        // Never down within the follow range of a piglin it sees while it wears no gold, shield or no shield (F-25c6p1):
+        // in e40c11's seed 202 Sol, held from the fortress by the piglins, planned its jump down toward them. Only piglins it
+        // perceives; with gold worn, none, and today's rule stands.
+        List<double[]> piglins = world.getRegistryKey() == net.minecraft.world.World.NETHER ? StrongholdLeg.piglinsPerceivedNoGold(player) : List.of();
+        int byPiglin = 0;
         for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
             BlockPos edge = feet.add(dx, 0, dz);
             if ((dx == 0 && dz == 0) || !navigator.clear(edge) || navigator.standable(edge)) continue;
@@ -4249,10 +4264,18 @@ final class PortalRunCampaign {
                     // Never down beside lava, nor in the Nether below the shore of its lava sea: a knock or a slip on
                     // landing ends in it (staged End run 7 jumped down twice there and a hoglin knocked it in).
                     boolean safe = !lavaAround(world, landing, 3) && (world.getRegistryKey() != net.minecraft.world.World.NETHER || landing.getY() >= StrongholdLeg.NETHER_FLOOR);
-                    if (affordable && safe && k > NativeNavigator.MAX_SAFE_DROP && k < bestDrop && !blocked(landing)) { bestDrop = k; best = landing; }
+                    boolean byOne = affordable && safe && k > NativeNavigator.MAX_SAFE_DROP && !piglins.isEmpty()
+                            && StrongholdLeg.landingByPiglin(new double[] {landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5}, piglins);
+                    if (byOne) byPiglin++;
+                    if (affordable && safe && !byOne && k > NativeNavigator.MAX_SAFE_DROP && k < bestDrop && !blocked(landing)) { bestDrop = k; best = landing; }
                     break;
                 }
             }
+        }
+        if (byPiglin > 0 && best == null && world.getTime() - piglinJumpSaid >= 20) {
+            piglinJumpSaid = world.getTime();
+            KindredMod.LOGGER.info("{} F-25c6p1: no jump down, {} landing(s) within the reach of a piglin it sees, no gold worn, at {}",
+                    player.getName().getString(), byPiglin, feet.toShortString());
         }
         if (best == null) return Optional.empty();
         // Not down among mobs without a shield: a player listens before dropping into a cave (live run 52 jumped in
@@ -12791,6 +12814,9 @@ final class PortalRunCampaign {
 
     static final String DEEP_WATER_STOP = "In deep water; up for air first";
 
+    /** Why a step on toward the fortress or its blazes stopped (F-25c6p1). */
+    static final String PIGLIN_STOP = "A piglin seen, no gold worn; held from the fortress";
+
     static final String STRUCK_BACKING_OFF = "Struck backing off; fight back";
 
     /**
@@ -12815,6 +12841,18 @@ final class PortalRunCampaign {
 
     String stopFor(ServerPlayerEntity player, Task running) {
         if (running != null && player.isInsideWall() && !running.label().startsWith("Dig out of")) return "Stuck in a wall; dig out first";
+        // A step on toward the fortress or its blazes, under way when a piglin comes into its sight and no gold is worn
+        // (F-25c6p1): stopped, as F-25c6p holds the next. That very task only, by the step it was given for: never a retreat,
+        // a way home, cover, eating or a fight back. In e40c11's seed 202 Sol's walk on, set out a moment before F-25c6p's
+        // hold fired, ran on, and the piglins struck within the second.
+        if (running != null && stronghold.onwardRunning(running) && player.getServerWorld().getRegistryKey() == net.minecraft.world.World.NETHER) {
+            var piglin = StrongholdLeg.piglinSeenNoGold(player);
+            if (piglin != null) {
+                KindredMod.LOGGER.info("{} F-25c6p1: its step on stopped, a piglin seen {} off, no gold worn - {}", player.getName().getString(),
+                        String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(piglin.squaredDistanceTo(player))), running.label());
+                return PIGLIN_STOP;
+            }
+        }
         // Sinking or swimming in a task that will not take it out of the water (a wait, a seal, a fight): up for air first.
         // A climb out digs on while its breath lasts: in a flooded pit with no dry ground in reach it is the way out, and
         // cut short each time it left Kindred swimming there for the rest of the live run on 03faab9 (F-25c4t). So does a
@@ -13509,7 +13547,9 @@ final class PortalRunCampaign {
      * tunnelled and walked caves, its home, and its stranding, exploring and stuck counts. Only its own fields are copied,
      * never the world: a replay knows no more than the player did. Positions are relative to the box, times are ticks
      * left; what lies outside the box is left out (the replay's world has nothing there), at most {@link #MEMORY_CAP} of
-     * each kind. Taken only when a replay is written.
+     * each kind. The stronghold leg's places go with it, in the box or out (F-27a13, {@link StrongholdLeg#memoryIn}); its own
+     * portal site only when its whole frame and stand are in the box, since the goal works on those blocks. Taken only when a
+     * replay is written.
      */
     com.google.gson.JsonObject memoryIn(BlockPos origin, int width, int height, long tick) {
         var memory = new com.google.gson.JsonObject();
@@ -13591,6 +13631,22 @@ final class PortalRunCampaign {
         memory.addProperty("stuckSpells", stuckSpells);
         memory.addProperty("legLatchedTicks", legLatchedTicks);
         memory.addProperty("stuckLevel", stuckLevel);
+        var leg = stronghold.memoryIn(origin);
+        if (leg != null) memory.add("leg", leg);
+        if (portalSite != null) {
+            int[] first = inBox(portalSite.at(0, 0), origin, width, height), last = inBox(portalSite.at(3, 4), origin, width, height);
+            int[] stand = inBox(portalSite.stand(), origin, width, height);
+            if (first == null || last == null || stand == null) left[0]++;
+            else {
+                var site = new com.google.gson.JsonObject();
+                site.add("origin", array(first));
+                site.addProperty("along", portalSite.along().asString());
+                site.addProperty("toward", portalSite.toward().asString());
+                site.add("stand", array(stand));
+                site.addProperty("adopted", portalAdopted);
+                memory.add("portalSite", site);
+            }
+        }
         memory.addProperty("leftOut", left[0]);
         return memory;
     }
@@ -13647,7 +13703,7 @@ final class PortalRunCampaign {
         }
         var known = Set.of("version", "blocked", "failures", "approaches", "unreachable", "coverHeld", "treesGivenUp", "dug",
                 "tunnelled", "visitedCaves", "setAside", "known", "home", "strandedAt", "strandedWalks", "strandedAgo",
-                "exploreHeading", "exploreStalls", "exploreFailures", "stuckSpells", "stuckLevel", "leftOut", "legLatchedTicks");
+                "exploreHeading", "exploreStalls", "exploreFailures", "stuckSpells", "stuckLevel", "leftOut", "legLatchedTicks", "leg", "portalSite");
         for (String key : memory.keySet()) if (!known.contains(key)) dropped.add(key + ": not known");
         java.util.function.Function<com.google.gson.JsonElement, BlockPos> at = element -> {
             try {
@@ -13733,6 +13789,18 @@ final class PortalRunCampaign {
                     if (pos == null) dropped.add("known " + kind + ": " + element);
                     else knowledge.remember(kind, pos);
                 }
+            }
+        }
+        if (memory.has("leg")) stronghold.restoreMemory(memory.getAsJsonObject("leg"), origin, dropped);
+        if (memory.has("portalSite")) {
+            var site = memory.getAsJsonObject("portalSite");
+            BlockPos first = at.apply(site.get("origin")), stand = at.apply(site.get("stand"));
+            Direction along = site.has("along") ? Direction.byName(site.get("along").getAsString()) : null;
+            Direction toward = site.has("toward") ? Direction.byName(site.get("toward").getAsString()) : null;
+            if (first == null || stand == null || along == null || toward == null) dropped.add("portalSite: " + site);
+            else {
+                portalSite = new PortalSite(first, along, toward, stand);
+                portalAdopted = site.has("adopted") && site.get("adopted").getAsBoolean();
             }
         }
         if (memory.has("home")) {
