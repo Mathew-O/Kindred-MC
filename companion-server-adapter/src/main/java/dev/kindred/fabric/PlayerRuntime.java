@@ -12777,6 +12777,8 @@ final class PlayerRuntime {
         int rowsAside, asideAtRows;
         /** F-22c156c: rows in to the bank for a boat left short of it, and the rows done as the last was set about (-1: none now). */
         int rowsIn, inAtRows = -1;
+        /** F-22c156c: where a row in heads: straight at the nearest bank a line runs along, a way inland of it. */
+        Vec3d inTo;
         /** F-22c156d: when a villager to be held, standing in water with no crossing planned, was first waited for (-1 before). */
         long wadeFrom = -1;
         /** F-22c156d: whether a boat set on the water beside it was said. */
@@ -13181,9 +13183,8 @@ final class PlayerRuntime {
                         b.phase = Bring.Phase.LAND;
                         return bringCandidates(entry, body);
                     }
-                    var bank = b.crossing.landing();
                     return List.of(new NativeTaskCandidate(bringTask(entry, "row in:" + b.rowsIn), "native_row", Map.of(
-                            "x", String.format(java.util.Locale.ROOT, "%.2f", (wx + bank.x() + 0.5) / 2), "z", String.format(java.util.Locale.ROOT, "%.2f", (wz + bank.z() + 0.5) / 2),
+                            "x", String.format(java.util.Locale.ROOT, "%.2f", b.inTo.x), "z", String.format(java.util.Locale.ROOT, "%.2f", b.inTo.z),
                             "range", "0.5", "seconds", "20", "land", "true", "against", "true")));
                 }
                 // F-22c156c: a row still under way is let end: judged across while it ran, the boat was left where that found it.
@@ -13257,12 +13258,28 @@ final class PlayerRuntime {
                     }
                 }
                 if (best == null && b.rowsIn < BRING_ROWS_IN) {
+                    // The nearest bank a line runs along, straight off the boat; else where it was rowed to.
+                    BlockPos bank = null;
+                    for (int out = 1; out <= 3 && bank == null; out++) for (var d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+                        var at = boat.getBlockPos().offset(d, out);
+                        var line = dev.kindred.core.construction.RailRoute.plan(ground, at.getX(), at.getZ(), hallAt, b.cells, b.layout, cell,
+                                dev.kindred.core.construction.RailRoute.BOAT_ROOM);
+                        if (line.isEmpty() || !line.get().bridge().isEmpty()) continue;
+                        bank = at;
+                        // Well inland, so that a little to one side is no turn, and the boat is pressed square on.
+                        b.inTo = new Vec3d(at.getX() + 0.5 + 2 * d.getOffsetX(), boat.getY(), at.getZ() + 0.5 + 2 * d.getOffsetZ());
+                        break;
+                    }
+                    if (bank == null) {
+                        var landing = b.crossing.landing();
+                        bank = new BlockPos(landing.x(), landing.y(), landing.z());
+                        b.inTo = new Vec3d(bank.getX() + 0.5, boat.getY(), bank.getZ() + 0.5);
+                    }
                     b.rowsIn++;
                     b.inAtRows = b.rows;
-                    var bank = b.crossing.landing();
-                    KindredMod.LOGGER.info("{} bringing: F-22c156c: the {}'s boat is {} from the bank it was rowed to, no line past it; back in to row it on (row in {} of {})",
-                            entry.data.displayName(), b.noun, String.format(java.util.Locale.ROOT, "%.1f", Math.hypot(boat.getX() - bank.x() - 0.5, boat.getZ() - bank.z() - 0.5)),
-                            b.rowsIn, BRING_ROWS_IN);
+                    KindredMod.LOGGER.info("{} bringing: F-22c156c: the {}'s boat is {} from the bank at {}, {}, no line past it; back in to row it on (row in {} of {})",
+                            entry.data.displayName(), b.noun, String.format(java.util.Locale.ROOT, "%.2f", Math.hypot(boat.getX() - bank.getX() - 0.5, boat.getZ() - bank.getZ() - 0.5)),
+                            bank.getX(), bank.getZ(), b.rowsIn, BRING_ROWS_IN);
                     b.phase = Bring.Phase.BOARD;
                     return bringCandidates(entry, body);
                 }

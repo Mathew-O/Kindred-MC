@@ -47,7 +47,8 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     /**
      * F-22c156c. As the lake's, the boat rowed across still a block of water short of the bank as Hal gets out of it, as
      * CI's was (#777, run 51030775893, 1.2 off its landing; #796, run 51091605127, 1.1): Hal brings it in to the bank and the librarian
-     * home, never giving the bring up with "No line along the bank past the librarian's boat.". Staged: the boat kept there for its first landing.
+     * home, never giving the bring up with "No line along the bank past the librarian's boat.". Staged: the boat kept there for its first landing,
+     * the librarian slowed to a stand until it sits in a boat (strolling, one went round the lake and was brought home by land).
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringShortOfTheBank", tickLimit = 16000)
     public void aBoatThatStopsShortOfTheBankIsBroughtInToIt(TestContext context) {
