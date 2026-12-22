@@ -19,22 +19,17 @@ import net.minecraft.world.Difficulty;
 import java.util.Locale;
 
 /**
- * In plain terms: an AI player that meets a magma cube on arriving in the Nether, hurt and with nothing healing it, does
- * not go after the cube or fight one it would lose to; it keeps away and lives. At full health it fights one it can beat,
- * and when a big one splits it deals with the small ones together, without chasing one off across the basalt.
+ * In plain terms: an AI player does not go after a magma cube across the basalt. It fights one that comes to it, and when a big one
+ * splits it deals with the small ones that reach it, without chasing one off.
  *
- * Technical: F-25c6w, from COMMS's census of e40c11's Nether deaths (F-25c6v): three of five entrants died to magma cubes.
- * Each time it went after a cube from 12–16 off while already hurt (9 or 13 health, food under 18 and saturation 0, so
- * nothing healing), the first fight broke off, the next began at about four off, one or two blows took most of what was
- * left, the fight was broken off badly hurt, and the back-off was caught within a second or walked off a ledge into lava.
+ * Technical: F-25c6w1, from e40c11's Nether deaths and three of e40c13's: each went after a cube from 6.7 to 16 off and lost to it, or walked
+ * into lava or a shaft on the way. The cases of a hurt player keeping away from a cube (Hurt9, Hurt13) are F-25c6w3's, on its own branch.
  *
  * STAGED, every case alike: an arena of basalt, 31 east to west and 13 north to south, its floor at y 1 with open air
  * over it; lava along its north and south rims (the floor's edge rows) and its east end; one-block basalt steps across it.
  * NORMAL difficulty, day. Armour 6 (an iron chestplate), a shield in the off hand. The player at the arena's middle,
  * goal NETHER_PORTAL (the goal's own steps are not this test's).
  * <ul>
- * <li>Hurt9 (101 Sol's shape): 9 health, food 17, saturation 0, an iron sword; a big magma cube 12 east, after it.</li>
- * <li>Hurt13 (20261030 Sol's shape): 13 health, food 7, saturation 0, a stone sword; a big magma cube 12 east, after it.</li>
  * <li>Full (the control): 20 health, food 20, an iron sword; a medium magma cube 4 east, after it.</li>
  * <li>Split: 20 health, food 20, an iron sword; a big magma cube 2 east, after it, which splits when killed.</li>
  * </ul>
@@ -52,16 +47,6 @@ public final class NativeMagmaCubeGameTests implements FabricGameTest {
     private static final int WATCH = 600;
     /** A fight begun on a cube farther than this is a chase (the enderman rule's reach, 3.5, and a margin). */
     private static final double CHASE = 4.0;
-
-    @GameTest(templateName = FixtureGround.WIDE, batchId = "magmaHurt9", tickLimit = WATCH + 500)
-    public void hurtAtNineANearlyUnhealingPlayerLivesThroughABigCube(TestContext context) {
-        run(context, "Cubenine", 9f, 17, Items.IRON_SWORD, 4, 12, false, false);
-    }
-
-    @GameTest(templateName = FixtureGround.WIDE, batchId = "magmaHurt13", tickLimit = WATCH + 500)
-    public void hurtAtThirteenWithAStoneSwordItLivesThroughABigCube(TestContext context) {
-        run(context, "Cubethirteen", 13f, 7, Items.STONE_SWORD, 4, 12, false, false);
-    }
 
     @GameTest(templateName = FixtureGround.WIDE, batchId = "magmaFull", tickLimit = WATCH + 500)
     public void atFullHealthItFightsAMediumCubeAndKillsIt(TestContext context) {
