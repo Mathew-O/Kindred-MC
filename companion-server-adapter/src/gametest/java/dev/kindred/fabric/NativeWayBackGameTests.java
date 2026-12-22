@@ -24,7 +24,8 @@ import net.minecraft.util.math.Vec3d;
  * STAGED A is 303 Kindred's in e40c12r from where its last pickaxe wore out at Y=36, down to 19 and up again, its last climb
  * cut 13 blocks short; B the same with one cell of it filled in; C is 101 Kindred's in e40c12r from under its lake at Y=45,
  * down to 36 and 19, with 60 blocks of one straight corridor taken out and its last climb cut 9 short, the lake staged over
- * its start. Passes once it is under open sky. GUARD 1, a new pickaxe and a spare: today's climb. GUARD 2, the way shut by
+ * its start. D is A's from its bottom, 26 under daylight, shut in on every side by its own night's shelter. Passes once it
+ * is under open sky. GUARD 1, a new pickaxe and a spare: today's climb. GUARD 2, the way shut by
  * bedrock a few cells on: given up for the climb within {@value #GIVEN_UP} ticks, and not asked for again.
  */
 public final class NativeWayBackGameTests implements FabricGameTest {
@@ -78,6 +79,11 @@ public final class NativeWayBackGameTests implements FabricGameTest {
         run(context, "Lakeside", LAKESIDE, OUT_LONG, Kind.LAKE);
     }
 
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "wayBackSealed", tickLimit = OUT + 400)
+    public void sealedInByItsOwnNightShelterItOpensItAndWalksOn(TestContext context) {
+        run(context, "Sealedin", DEEP, OUT, Kind.SEALED);
+    }
+
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "wayBackPickaxes", tickLimit = 1_000)
     public void withGoodPickaxesItClimbsAsBefore(TestContext context) {
         run(context, "Wellkept", DEEP, 400, Kind.PICKAXES);
@@ -88,7 +94,7 @@ public final class NativeWayBackGameTests implements FabricGameTest {
         run(context, "Shutaway", DEEP, 1_800, Kind.SHUT);
     }
 
-    private enum Kind { OPEN, FILLED, LAKE, PICKAXES, SHUT }
+    private enum Kind { OPEN, FILLED, LAKE, SEALED, PICKAXES, SHUT }
 
     private static List<BlockPos> cells(String way, BlockPos low) {
         var cells = new ArrayList<BlockPos>();
@@ -101,7 +107,9 @@ public final class NativeWayBackGameTests implements FabricGameTest {
 
     private static void run(TestContext context, String name, String route, int watched, Kind kind) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watched + 390);
-        List<BlockPos> way = cells(route, context.getAbsolutePos(new BlockPos(12, 4, 20)));
+        List<BlockPos> whole = cells(route, context.getAbsolutePos(new BlockPos(12, 4, 20)));
+        // Sealed in at a corner on the bottom, where a player's night finds it.
+        List<BlockPos> way = kind == Kind.SEALED ? whole.subList(SEALED, whole.size()) : whole;
         BlockPos start = way.getFirst(), daylight = way.getLast();
         long[] began = {-1};
         int[] ownWayLast = {-1}, ownWaySteps = {0}, handDug = {0};
@@ -112,7 +120,11 @@ public final class NativeWayBackGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player() != null, "Its body"))
                 .createAndAdd(() -> {
-                    ground(context, way, kind);
+                    ground(context, whole, kind);
+                    if (kind == Kind.SEALED) for (var side : net.minecraft.util.math.Direction.values()) for (int y = 0; y <= 1; y++) {
+                        BlockPos seal = start.up(y).offset(side);
+                        if (!seal.equals(start) && !seal.equals(start.up())) context.getWorld().setBlockState(seal, Blocks.COBBLESTONE.getDefaultState());
+                    }
                     context.getWorld().setTimeOfDay(1_000);
                     began[0] = context.getTick();
                 })
@@ -213,5 +225,5 @@ public final class NativeWayBackGameTests implements FabricGameTest {
     }
 
     /** How far each way the lake lies from over its start; the cell filled in, and the cell the bedrock is round. */
-    private static final int LAKE = 22, FILLED = 80, SHUT = 6;
+    private static final int LAKE = 22, FILLED = 80, SHUT = 6, SEALED = 150;
 }
