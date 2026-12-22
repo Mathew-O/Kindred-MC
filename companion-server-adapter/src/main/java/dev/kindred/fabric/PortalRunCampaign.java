@@ -8,6 +8,7 @@ import dev.kindred.core.route.Digger;
 import dev.kindred.core.route.Side;
 import dev.kindred.core.guide.Worth;
 import dev.kindred.core.survival.PlanPreferences;
+import dev.kindred.core.survival.FoodStock;
 import dev.kindred.core.survival.PortalRunPlanner;
 import dev.kindred.core.survival.PortalRunSnapshot;
 import dev.kindred.core.tactics.WayOffHeading;
@@ -791,6 +792,9 @@ final class PortalRunCampaign {
 
     /** Its place in the team's run (E-40a): whether a teammate builds the team's portal. */
     void team(PortalRunPlanner.Team team) { this.team = team; }
+
+    /** Whether a teammate in its sight holds under {@link FoodStock#LOW} food points (F-25c4ej): it leaves that one the herd. */
+    void mateShort(boolean mateShort) { this.mateShort = mateShort; }
 
     /** Whether it has a portal of its own under way: a site chosen for one, not a teammate's (E-40a). */
     boolean portalBegun() { return portalSite != null && !portalAdopted; }
@@ -3272,6 +3276,7 @@ final class PortalRunCampaign {
         }
         noteHappenings(player);
         foodFloorHeld(player, snapshot.edibleFood());
+        foodHeldSaid(player, snapshot.edibleFood());
         var steps = new java.util.ArrayList<>(PortalRunPlanner.plan(snapshot, facts, preferences(), team));
         boundReserve(player, snapshot, facts, steps);
         // On the way to the End the portal's plan has nothing left to say, in the Nether least of all: none of the
@@ -3636,6 +3641,14 @@ final class PortalRunCampaign {
         if (loose.isPresent()) {
             progress = stageLabel(stage) + ": " + loose.get().label();
             return loose;
+        }
+        // Food for the work ahead while animals are at hand (F-25c4ej), before anything takes it away from them.
+        if (!night) {
+            Optional<Task> stocking = stockFood(body, snapshot, tick);
+            if (stocking.isPresent()) {
+                progress = stageLabel(stage) + ": food for the work ahead - " + stocking.get().label();
+                return stocking;
+            }
         }
         // Valuables in sight, never walked past (E-42): by day, as the night's dangers come first.
         if (!night) {
@@ -6081,6 +6094,77 @@ final class PortalRunCampaign {
                     PortalRunPlanner.FOOD_FLOOR, before, what);
         }
         return task;
+    }
+
+    /** F-25c4ej: its stops at herds, whether a teammate in sight is short, and what was last said of them. */
+    private final FoodStock foodStock = new FoodStock();
+    private boolean mateShort, stocking;
+    private long stockToldAt = Long.MIN_VALUE / 2, pointsToldAt = Long.MIN_VALUE / 2;
+    private int pointsTold = -1;
+
+    /** The food points it holds: what each piece it would eat gives, as it is (F-25c4ej). */
+    static int foodPoints(ServerPlayerEntity player) {
+        int points = 0;
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            ItemStack stack = inventory.getStack(slot);
+            var food = stack.isEmpty() ? null : stack.get(DataComponentTypes.FOOD);
+            if (food != null && safeFood(stack)) points += stack.getCount() * food.nutrition();
+        }
+        return points;
+    }
+
+    /** What its bag holds in points, said when it changes, at most once a second (F-25c4ej's live measure). */
+    private void foodHeldSaid(ServerPlayerEntity player, int items) {
+        int points = foodPoints(player);
+        if (points == pointsTold || lastTick - pointsToldAt < 20) return;
+        pointsTold = points;
+        pointsToldAt = lastTick;
+        KindredMod.LOGGER.info("{} food in the bag: {} points, {} items, at Y {} (F-25c4ej)", player.getName().getString(), points, items, player.getBlockY());
+    }
+
+    /**
+     * Food for the work ahead, taken while animals are at hand (F-25c4ej, slice A): on the surface, by day, armed, not hurt
+     * and not casting, with game or its meat in sight, it hunts on until {@link FoodStock#FULL} points, within
+     * {@link FoodStock}'s times. With a teammate in sight who is short it stops at {@link FoodStock#LOW}; from there it
+     * leaves the last two of a kind. The plan's own small stock (3 items, 6 for work below) is as it was where this gives
+     * nothing.
+     */
+    private Optional<Task> stockFood(NativePlayerBody body, PortalRunSnapshot s, long tick) {
+        var player = body.entity();
+        boolean iron = s.pickaxeTier() >= 3;
+        int points = foodPoints(player);
+        var verdict = foodStock.verdict(tick, points, mateShort, iron);
+        if (verdict == FoodStock.Verdict.STOP_OVER) foodStock.rest(tick);
+        if (verdict != FoodStock.Verdict.ON) return stockEnds(player, points, verdict.name().toLowerCase(java.util.Locale.ROOT).replace('_', ' '));
+        if (!armed(player) || player.getHealth() < FLOOR_HEALTH || !player.getServerWorld().getDimension().hasSkyLight() || !groundBelow(player)
+                || underground(player) || inPit(player) || obsidianSite != null || generator != null || generatorPlan != null
+                || s.portalLit() && !endGoal()) {
+            return stockEnds(player, points, "not here");
+        }
+        // The last two of a kind left, by what is in sight now.
+        var kinds = new HashMap<net.minecraft.entity.EntityType<?>, Integer>();
+        for (PassiveEntity animal : gameInSight(player, animal -> false)) kinds.merge(animal.getType(), 1, Integer::sum);
+        java.util.function.Predicate<PassiveEntity> spare = animal -> FoodStock.spared(points, kinds.getOrDefault(animal.getType(), 0));
+        // Only what is in sight: a walk back to where game was last seen is the plan's own, for the food it needs.
+        if (foodDrops(player).isEmpty() && gameInSight(player, spare).isEmpty()) return stockEnds(player, points, kinds.isEmpty() ? "no game in sight" : "the last two left");
+        Optional<Task> task = hunt(body, spare).filter(t -> setAside.getOrDefault(t, Long.MIN_VALUE) <= tick);
+        if (task.isEmpty()) return stockEnds(player, points, "no way to it");
+        foodStock.took(tick, iron);
+        stocking = true;
+        if (tick - stockToldAt >= 20) {
+            stockToldAt = tick;
+            KindredMod.LOGGER.info("{} food stock: {} of {} points{}; {} (F-25c4ej)", player.getName().getString(), points, FoodStock.target(mateShort),
+                    mateShort ? ", a teammate short" : "", task.get().label());
+        }
+        return task;
+    }
+
+    /** Its stop at a herd over, said once (F-25c4ej). */
+    private Optional<Task> stockEnds(ServerPlayerEntity player, int points, String why) {
+        if (stocking) KindredMod.LOGGER.info("{} food stock: ends at {} points: {} (F-25c4ej)", player.getName().getString(), points, why);
+        stocking = false;
+        return Optional.empty();
     }
 
     /** The food floor held again (F-25c4ea): said once, and its look forgotten. */
@@ -13325,13 +13409,26 @@ final class PortalRunCampaign {
         KindredMod.LOGGER.info("{} sets aside the food drop at {} for the hunt: {} (F-25c6j3)", player.getName().getString(), at.toShortString(), why);
     }
 
+    /** Food lying in sight close by. */
+    private List<ItemEntity> foodDrops(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        return world.getEntitiesByClass(ItemEntity.class, player.getBoundingBox().expand(8, 4, 8),
+                drop -> drop.getStack().contains(DataComponentTypes.FOOD) && safeFood(drop.getStack()) && player.canSee(drop)
+                        && !blocked(drop.getBlockPos()) && !watched(world, drop));
+    }
+
+    /** The grown animals in sight it hunts for food, but those {@code spare} names. */
+    private List<PassiveEntity> gameInSight(ServerPlayerEntity player, java.util.function.Predicate<PassiveEntity> spare) {
+        return player.getServerWorld().getEntitiesByClass(PassiveEntity.class, player.getBoundingBox().expand(24, 8, 24),
+                animal -> animal.isAlive() && !animal.isBaby() && !blocked(animal.getBlockPos()) && !spare.test(animal)
+                && (animal instanceof CowEntity || animal instanceof PigEntity || animal instanceof SheepEntity
+                || animal instanceof ChickenEntity || animal instanceof RabbitEntity) && player.canSee(animal));
+    }
+
     private Optional<Task> hunt(NativePlayerBody body, java.util.function.Predicate<PassiveEntity> spare) {
         var player = body.entity();
         var world = player.getServerWorld();
-        Box area = player.getBoundingBox().expand(24, 8, 24);
-        var drops = world.getEntitiesByClass(ItemEntity.class, area.contract(16, 4, 16),
-                drop -> drop.getStack().contains(DataComponentTypes.FOOD) && safeFood(drop.getStack()) && player.canSee(drop)
-                        && !blocked(drop.getBlockPos()) && !watched(world, drop));
+        var drops = foodDrops(player);
         // A drop no walk gets into is set aside as the loose pickup sets it aside (F-25c6j3): its walk just refused, the
         // leaves in the way first, else avoided; its cell with no way in and no head room to open, set aside a minute. The
         // hunt asked "Pick up food" of meat lying where no walk went, again and again, the refusal never read (F-25c6j1's
@@ -13354,10 +13451,7 @@ final class PortalRunCampaign {
             }
             return Optional.of(go(at, 0.6, false, "Pick up food"));
         }
-        var animals = world.getEntitiesByClass(PassiveEntity.class, area, animal -> animal.isAlive() && !animal.isBaby() && !blocked(animal.getBlockPos())
-                && !spare.test(animal)
-                && (animal instanceof CowEntity || animal instanceof PigEntity || animal instanceof SheepEntity
-                || animal instanceof ChickenEntity || animal instanceof RabbitEntity) && player.canSee(animal));
+        var animals = gameInSight(player, spare);
         long now = world.getTime();
         for (PassiveEntity animal : animals) gameSeen.put(animal.getUuid(), new GameSighting(animal.getBlockPos().toImmutable(), now));
         if (animals.isEmpty()) return backToGame(body, now);
