@@ -46,6 +46,55 @@ public final class NativeWakeInTheOpenGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "wakeInTheOpen", tickLimit = 6000)
     public void wokenWithNothingAtNightInTheOpenWithMobsComingItLives(TestContext context) {
+        scene(context, Variant.PLAIN);
+    }
+
+    /**
+     * In plain terms: the same, but it is still walking when the mobs come; it stops before it digs, rather than digging
+     * a pit it then slides out of.
+     *
+     * Technical: F-25c4di1i, from F-25c4di1h's gate (run 50949479417): 6 of its 8 live pits were begun while the player was
+     * still moving, and it left its own column 5 to 40 ticks later ("out of its column"), the pit given up. STAGED: the
+     * scene above; from the tick the mobs are set down, for 10 ticks, the player's velocity is set to 0.2 blocks a tick along
+     * X (about two blocks of walking). Pass and fail as above.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "wakeInTheOpenMoving", tickLimit = 6000)
+    public void stillWalkingWhenTheMobsComeItStopsThenHolesUpAndLives(TestContext context) {
+        scene(context, Variant.MOVING);
+    }
+
+    /**
+     * In plain terms: the same, on snowy ground; it clears the snow at its feet before it digs.
+     *
+     * Technical: F-25c4di1i, from F-25c4di1h's gate: a dig refused for sight, "the line to its middle meets
+     * Block{minecraft:snow}[layers=1]", the pit given up at once. STAGED: the scene above with a snow layer (layers 1) on
+     * every cell of the field's grass, the player's own cell included. Pass and fail as above.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "wakeInTheOpenSnow", tickLimit = 6000)
+    public void onSnowyGroundItClearsTheSnowAtItsFeetThenHolesUpAndLives(TestContext context) {
+        scene(context, Variant.SNOW);
+    }
+
+    /**
+     * In plain terms: the same, among ferns; it clears the fern in its own cell before it digs.
+     *
+     * Technical: F-25c4di1i, from F-25c4di1h's gate: a dig refused for sight, "the line to its middle meets
+     * Block{minecraft:fern}", the pit given up at 0 ticks. STAGED: the scene above with a fern on every cell of the field's
+     * grass, the player's own cell included. Pass and fail as above.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "wakeInTheOpenFern", tickLimit = 6000)
+    public void amongFernsItClearsTheFernInItsOwnCellThenHolesUpAndLives(TestContext context) {
+        scene(context, Variant.FERN);
+    }
+
+    /** The scene's variants: as F-25c4di1h staged it, still moving as the mobs come, a snow layer over the grass, ferns on it. */
+    private enum Variant { PLAIN, MOVING, SNOW, FERN }
+
+    /** How long the moving case keeps its walking speed, and the speed, along X (F-25c4di1i). */
+    private static final int MOVING_TICKS = 10;
+    private static final double MOVING_SPEED = 0.2;
+
+    private static void scene(TestContext context, Variant variant) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 6000);
         BlockPos o = context.getAbsolutePos(new BlockPos(40, 8, 40));
         int surface = o.getY() + 7;
@@ -60,7 +109,7 @@ public final class NativeWakeInTheOpenGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Waker"))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
-                .createAndAdd(() -> stage(context, f, o, surface))
+                .createAndAdd(() -> stage(context, f, o, surface, variant))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockY() == surface, "On the grass"))
                 .createAndAdd(() -> {
                     woken[0] = f.player();
@@ -68,6 +117,12 @@ public final class NativeWakeInTheOpenGameTests implements FabricGameTest {
                         context.getWorld().setTimeOfDay(18000);
                         if (goalTicks[0] >= 0) goalTicks[0]++;
                         for (var mob : mobs) if (mob.isAlive() && woken[0].isAlive()) mob.setTarget(woken[0]);
+                        // Still walking as the mobs come (F-25c4di1i), for MOVING_TICKS from their coming.
+                        if (variant == Variant.MOVING && since[0] >= 0 && since[0] < MOVING_TICKS && woken[0].isAlive()) {
+                            var v = woken[0].getVelocity();
+                            woken[0].setVelocity(MOVING_SPEED, v.y, v.z);
+                            woken[0].velocityModified = true;
+                        }
                     });
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                     goalTicks[0] = 0;
@@ -116,7 +171,7 @@ public final class NativeWakeInTheOpenGameTests implements FabricGameTest {
     }
 
     /** The scene: a field of grass over dirt over stone, open to the sky, the player at its middle with nothing, at night. */
-    private static void stage(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos o, int surface) {
+    private static void stage(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos o, int surface, Variant variant) {
         var world = context.getWorld();
         var server = world.getServer();
         var difficulty = server.getSaveProperties().getDifficulty();
@@ -128,6 +183,11 @@ public final class NativeWakeInTheOpenGameTests implements FabricGameTest {
         for (int x = -FIELD; x <= FIELD; x++) for (int z = -FIELD; z <= FIELD; z++) for (int y = -2; y <= 20; y++) {
             var state = y <= 0 ? Blocks.STONE : y <= 5 ? Blocks.DIRT : y == 6 ? Blocks.GRASS_BLOCK : Blocks.AIR;
             world.setBlockState(o.add(x, y, z), state.getDefaultState());
+        }
+        // Ground cover over the grass (F-25c4di1i), the player's own cell included.
+        if (variant == Variant.SNOW || variant == Variant.FERN) {
+            var cover = variant == Variant.SNOW ? Blocks.SNOW.getDefaultState() : Blocks.FERN.getDefaultState();
+            for (int x = -FIELD; x <= FIELD; x++) for (int z = -FIELD; z <= FIELD; z++) world.setBlockState(o.add(x, 7, z), cover);
         }
         var player = f.player();
         player.refreshPositionAndAngles(o.getX() + 0.5, surface, o.getZ() + 0.5, 0, 0);

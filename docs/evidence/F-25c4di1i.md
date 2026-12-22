@@ -30,8 +30,8 @@ and the hole-up's end. Earned only: its own hand, its own dug block. Perception 
 Both are F-25c4di1h's scene (a grass field, night held at 18000, difficulty normal, the player as if just woken with
 nothing, the End goal, two zombies and a skeleton 14 off, set down 40 ticks into the goal, target kept), with one change
 each:
-1. **Still moving:** at the tick the mobs are set down, the player is given a walking speed, 0.2 blocks a tick along X,
-   away from no mob in particular.
+1. **Still moving:** from the tick the mobs are set down, for 10 ticks, the player's speed is set to 0.2 blocks a tick
+   along X (about two blocks of walking). The 10 ticks are fixed in the fixture's commit, before any run.
 2. **Ground cover:** its own cell, and every cell of the field, holds the cover. There are two variants, run as two tests:
    - (a) a snow layer (`snow`, layers 1) over the grass;
    - (b) a fern in the player's own cell and on the grass round it.
