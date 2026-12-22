@@ -24,18 +24,21 @@ import net.minecraft.world.World;
  * crosses into the Nether on its own End goal, stocked for it, and comes out on the hill's top, level with the deck, in a
  * sealed stand built before it sets out. Once its goal says "Blaze rods", so it knows the fortress, it is set down on the
  * ground {@value #DOWN} below the deck and {@value #ASIDE} aside of its middle, {@value #ALONG} east. From there the hill's
- * side is in the open: one step up for each step west, walkable all the way to the deck's near end. No brick's top is in sight
- * from there; its sides and underside are. Day, no mobs (any that comes is taken away), no spawner: the case is about getting up.
+ * side is in the open: one step up for each step west, walkable to its top; from there the deck's near end is {@value #GAP} blocks off
+ * through the air, a bridge's work for the blocks it holds. No brick's top is in sight from the ground; its sides and underside are. Day, no mobs (any that comes is taken away), no spawner: the case is about getting up.
  *
  * Criteria, fixed before any run: within {@value #UP} ticks of being set down it stands on the deck, and of the
  * {@value #HOLD} ticks after it first does it is at the deck's height or over for at least {@value #HELD}. A run whose plan never
  * reaches "Blaze rods", that dies, or that is set down with a brick's top in sight fails as not tested. Kept only if main fails
- * at least 7 of 10. The guard, a player a few blocks under a deck, is {@code NativeFortressLeashGameTests}' Under (F-25c6n8).
+ * at least 7 of 10. Staging amended after one uncounted trial, the criteria as they were: the deck began where the hill's top
+ * ended, and main walked up the hill onto it in 248 ticks. On the real ground no hill meets the deck. The guard, a player a few blocks under a deck, is {@code NativeFortressLeashGameTests}' Under (F-25c6n8).
  */
 public final class NativeFortressBelowGameTests implements FabricGameTest {
     static final int DOWN = 20, ALONG = 36, ASIDE = 8, UP = 2400, HOLD = 300, HELD = 250;
     /** The bridge's first brick and last, east of the stand. */
-    static final int WEST = 3, EAST = 57;
+    static final int WEST = 12, EAST = 57;
+    /** The hill's flat top reaches this far east; the air from there to the deck. */
+    private static final int TOP = 2, GAP = WEST - TOP - 1;
     private static final int MIN_X = -9, MAX_X = 59, MIN_Y = -DOWN - 4, MAX_Y = 9, SIDE = 16;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fortressBelow", tickLimit = 6000)
@@ -146,7 +149,7 @@ public final class NativeFortressBelowGameTests implements FabricGameTest {
             BlockState state = Blocks.AIR.getDefaultState();
             if (x == MIN_X || x == MAX_X || Math.abs(z) == SIDE || y == MIN_Y || y == MAX_Y) state = Blocks.BEDROCK.getDefaultState();
             else if (y == -1 && x >= WEST && x <= EAST && Math.abs(z) <= 2 || (y == -1 || y == 0) && x >= WEST && x <= EAST && Math.abs(z) == 3) state = Blocks.NETHER_BRICKS.getDefaultState();
-            else if (y <= -1 - Math.clamp(x - (WEST - 1), 0, DOWN)) state = Blocks.NETHERRACK.getDefaultState();
+            else if (y <= -1 - Math.clamp(x - TOP, 0, DOWN)) state = Blocks.NETHERRACK.getDefaultState();
             if (world.getBlockState(at) != state) world.setBlockState(at, state);
         }
     }
