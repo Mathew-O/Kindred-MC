@@ -23,8 +23,8 @@ public final class NativeToolsFirstGameTests implements FabricGameTest {
     private static final String BOX = "/fixtures/e40c12-303-gravel-hole";
     /** Where it began to dig (13:08:49 in the run), and the foot of the tree it had been walking to. */
     private static final BlockPos START = new BlockPos(42, 96, 50), TREE = new BlockPos(91, 99, 41);
-    /** The watch, in ticks. */
-    private static final int WATCH = 3000;
+    /** The watch, in ticks, and what the first pickaxe is to be made in (the lead's ruling after the first ten; see the evidence). */
+    private static final int WATCH = 3000, SOON = 1200;
     /** The guard's: a flint drops from one gravel in ten, so its time is chance's (52 to 1,971 ticks in the trials). */
     private static final int FLINT_WATCH = 6000;
 
@@ -34,13 +34,14 @@ public final class NativeToolsFirstGameTests implements FabricGameTest {
      *
      * Technical: F-25c6k15a, e40c12's 303 Kindred (build 6927f5d8). STAGED: the run's own ground as it left it, with the
      * tree at 91, 99, 41 put back (Sol felled it 14 seconds after Kindred turned off for the gravel); the player where it
-     * began to dig, one log in hand, by day, the End goal. Passes once it holds a wooden pickaxe.
+     * began to dig, one log in hand, by day, the End goal. Watched until it holds a wooden pickaxe or
+     * for {@value #WATCH} ticks, its time logged either way; passes with one made in {@value #SOON}.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "toolsFirst", tickLimit = WATCH + 200)
     public void withOneLogItMakesItsPickaxeBeforeGoingForGravel(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
         BlockPos[] shift = new BlockPos[1];
-        watch(context, f, "Firster", WATCH, () -> {
+        watch(context, f, "Firster", WATCH, SOON, () -> {
             BlockPos p = f.player().getBlockPos();
             // Far off the test grid, as the boat's sea is, the run's own heights kept.
             shift[0] = new BlockPos((p.getX() >> 4 << 4) + 4000 - X0, 0, (p.getZ() >> 4 << 4) - Z0);
@@ -59,7 +60,7 @@ public final class NativeToolsFirstGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "toolsFirstFlint", tickLimit = FLINT_WATCH + 200)
     public void withAPickaxeItStillTakesFlintFromTheGravelAtHand(TestContext context) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, FLINT_WATCH + 100);
-        watch(context, f, "Flinter", FLINT_WATCH, () -> {
+        watch(context, f, "Flinter", FLINT_WATCH, FLINT_WATCH, () -> {
             var world = context.getWorld();
             BlockPos o = context.getAbsolutePos(new BlockPos(40, 6, 40)).toImmutable();
             FixtureGround.keep(context, o.add(-16, -4, -16), o.add(16, 6, 16));
@@ -75,7 +76,7 @@ public final class NativeToolsFirstGameTests implements FabricGameTest {
         }, player -> player.getInventory().count(Items.FLINT) > 0, "Flint dug from the gravel at hand");
     }
 
-    private static void watch(TestContext context, NativePaidSkillsGameTests.Fixture f, String name, int ticksGiven, java.util.function.Supplier<BlockPos> scene,
+    private static void watch(TestContext context, NativePaidSkillsGameTests.Fixture f, String name, int ticksGiven, int soon, java.util.function.Supplier<BlockPos> scene,
             java.util.function.Predicate<net.minecraft.server.network.ServerPlayerEntity> done, String what) {
         BlockPos[] from = new BlockPos[1];
         int[] ticks = new int[1];
@@ -95,8 +96,9 @@ public final class NativeToolsFirstGameTests implements FabricGameTest {
                             .append(f.runtime.panelBots(Actor.console()).getFirst().goalProgress()).append("; ");
                     context.assertTrue(ticks[0] <= ticksGiven && done.test(player), what + " in " + ticksGiven + " ticks: " + trace);
                 })
+                .createAndAdd(() -> KindredMod.LOGGER.info("TOOLSFIRST {} done in {} ticks", name, ticks[0]))
                 .createAndAdd(() -> {
-                    KindredMod.LOGGER.info("TOOLSFIRST {} done in {} ticks", name, ticks[0]);
+                    context.assertTrue(ticks[0] <= soon, what + " in " + soon + " ticks: done in " + ticks[0] + "; " + trace);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
