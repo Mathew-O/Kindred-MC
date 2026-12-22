@@ -77,7 +77,6 @@ final class PiglinSightMemory {
 
     void clear() { sightings.clear(); }
 
-    /** The world about a remembered spot, as its eyes read it. */
     /** What its eyes make of one cell, from the line to its middle alone (never a block it has not seen). */
     enum Sight {
         /** The line meets nothing: the cell is open, and seen. */
