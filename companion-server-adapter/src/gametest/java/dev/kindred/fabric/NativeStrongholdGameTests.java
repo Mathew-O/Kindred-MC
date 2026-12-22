@@ -39,6 +39,9 @@ public final class NativeStrongholdGameTests implements FabricGameTest {
     /** A lit 4x5 portal on a stone floor, its interior along X at z = 3 above y = 2, as the plot's own. */
     static BlockPos litPortal(TestContext context) {
         var world = context.getWorld();
+        // Kept, so it is put back as the test ends (F-22c159): a lit portal left standing in an ended plot was a later
+        // test's "nearest known portal" one row over (NetherSearchLoop walked 11 blocks into EndLegWatchdog's plot to it).
+        FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(0, 1, 0)), context.getAbsolutePos(new BlockPos(7, 7, 7)));
         for (int x = 0; x <= 7; x++) for (int z = 0; z <= 7; z++) {
             world.setBlockState(context.getAbsolutePos(new BlockPos(x, 1, z)), Blocks.STONE.getDefaultState());
             for (int y = 2; y <= 7; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
