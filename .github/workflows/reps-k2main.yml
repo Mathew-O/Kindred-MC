@@ -1,5 +1,5 @@
 # Throwaway (STRONGHOLD, F-25c6k2): NativeSealedPortalGameTests alone, x10 on main 7c273078 with the stone-pick
-# fixture (0231c1ef, criteria committed first). Runs on a push to this branch only; the branch is never merged.
+# fixture (fa82f188; criteria as committed in 0231c1ef, the fixture's stop and null guard fixed). Runs on a push to this branch only; the branch is never merged.
 name: k2 main
 on:
   push:
@@ -14,8 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, half: 1, ref: 0231c1efceb3090a248b91a6a7932f5347c31f83}
-          - {side: main, half: 2, ref: 0231c1efceb3090a248b91a6a7932f5347c31f83}
+          - {side: main, half: 1, ref: fa82f18822731677f699de17803c73a197a0aec8}
+          - {side: main, half: 2, ref: fa82f18822731677f699de17803c73a197a0aec8}
     steps:
       - uses: actions/checkout@v4
         with:
