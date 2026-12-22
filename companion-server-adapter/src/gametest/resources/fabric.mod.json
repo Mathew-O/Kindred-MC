@@ -342,6 +342,7 @@
       "dev.kindred.fabric.NativeRimClimbGameTests",
       "dev.kindred.fabric.NativeCarriedTableGameTests",
       "dev.kindred.fabric.NativePortalBoxGameTests",
+      "dev.kindred.fabric.NativeSeaShoreGameTests",
       "dev.kindred.fabric.NativeBlazeWorldCoverGameTests",
       "dev.kindred.fabric.NativePiglinGoldFirstGameTests",
       "dev.kindred.fabric.NativeHungryCrossingGameTests",
