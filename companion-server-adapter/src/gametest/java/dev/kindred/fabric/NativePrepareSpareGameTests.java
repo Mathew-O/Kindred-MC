@@ -45,7 +45,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class NativePrepareSpareGameTests implements FabricGameTest {
     /** How long each case is watched for its crossing. */
     static final int WATCH = 2400;
-    private static final int MAKINGS = 0, NONE = 1, GATHER = 2;
+    private static final int MAKINGS = 0, NONE = 1, GATHER = 2, PITTED = 3;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "prepareSpareMakings", tickLimit = 3000)
     public void withTheMakingsAndNoTableItSetsOneDownForItsSpareAndGoesThrough(TestContext context) {
@@ -67,6 +67,24 @@ public final class NativePrepareSpareGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "prepareSpareGather", tickLimit = 3000)
     public void withNoStoneHeldItGetsSomeCraftsItsSpareAndGoesThrough(TestContext context) {
         run(context, "Quarry", GATHER, (crossed, picks, givenUp, done) -> {
+            context.assertTrue(crossed >= 0, "Through to the Nether within " + WATCH + " ticks: " + done);
+            context.assertTrue(picks >= 2, "Two pickaxes as it went through: " + picks + "; " + done);
+            context.assertTrue(givenUp.isEmpty(), "No spare given up: " + givenUp + "; " + done);
+        });
+    }
+
+    /**
+     * Pitted (F-25c6j5b): Quarry's case STAGED in the shape it failed in on #774's CI (job 157444598765): no stone held, 8
+     * planks, one stone pickaxe of the kit's two, and its feet one below the plot's floor before the spare's gather begins
+     * (the stand's floor block dug out; on #774 its Iron step's first stone had put it there). There the spare's stone dug
+     * on down to two below the floor, the table went down in the pit, the spare was made, and the climb out handed over to
+     * a walk into the portal that was refused ("No walkable route … [Walk into the portal]"), then "waiting for a feasible
+     * step" to the end. Asked of it, as of Quarry: through to the Nether within {@value #WATCH} ticks, two pickaxes as it went
+     * through, no spare given up.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "prepareSparePitted", tickLimit = 3000)
+    public void fromAPitBelowItsFloorItGetsSomeCraftsItsSpareAndGoesThrough(TestContext context) {
+        run(context, "Pitted", PITTED, (crossed, picks, givenUp, done) -> {
             context.assertTrue(crossed >= 0, "Through to the Nether within " + WATCH + " ticks: " + done);
             context.assertTrue(picks >= 2, "Two pickaxes as it went through: " + picks + "; " + done);
             context.assertTrue(givenUp.isEmpty(), "No spare given up: " + givenUp + "; " + done);
@@ -106,6 +124,12 @@ public final class NativePrepareSpareGameTests implements FabricGameTest {
                     world.setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
+                    // Pitted (F-25c6j5b): the stand's floor block dug out, its feet one below the plot's floor, as Quarry's own
+                    // first stone left it on #774 (feet at -60 before the spare's gather).
+                    if (kind == PITTED) {
+                        stand = stand.down();
+                        world.setBlockState(stand, net.minecraft.block.Blocks.AIR.getDefaultState());
+                    }
                     player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180, 0);
                     player.getInventory().clear();
                     NativeStrongholdGameTests.stockedForTheNether(player);

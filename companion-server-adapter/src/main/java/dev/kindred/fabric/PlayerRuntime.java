@@ -968,7 +968,13 @@ final class PlayerRuntime {
         if (entry == null || entry.nativeBody == null || entry.nativeState == null || !entry.nativeState.access().mayControl(actor)) {
             return List.of();
         }
-        return evaluateNativeCandidates(entry, entry.nativeBody);
+        // Inspection (F-25c6j8): the plan is looked at, never asked.
+        entry.inspecting = true;
+        try {
+            return evaluateNativeCandidates(entry, entry.nativeBody);
+        } finally {
+            entry.inspecting = false;
+        }
     }
 
     java.util.Optional<NativePlayerBody> nativeBody(UUID id) {
@@ -3229,6 +3235,20 @@ final class PlayerRuntime {
                 String.join(", ", cells), escape, creepers, entry.skillId);
         entry.hazardSpellTick = server.getTicks();
         entry.hazardSpellCancels = 0;
+    }
+
+    /**
+     * In the water as the faction walk's hold reads it (F-22c152): swimming or sunk ({@link #inDeepWater}), two deep at its
+     * feet and head ({@link PortalRunCampaign#wadingTwoDeep}), touching water and not on standing ground, or water in its
+     * feet's cell with more under it or over it. The last is read from the cells, not the body's flags, which are a tick
+     * behind a body just set down (CI's first walk from the water was asked on that tick).
+     */
+    static boolean inTheWater(ServerPlayerEntity player) {
+        if (inDeepWater(player) || PortalRunCampaign.wadingTwoDeep(player) || player.isTouchingWater() && !player.isOnGround()) return true;
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        return world.getFluidState(feet).isIn(FluidTags.WATER)
+                && (world.getFluidState(feet.down()).isIn(FluidTags.WATER) || world.getFluidState(feet.up()).isIn(FluidTags.WATER));
     }
 
     /** Swimming or sunk: not wading on a shallow bottom with the head above the surface. */
@@ -5603,6 +5623,8 @@ final class PlayerRuntime {
 
     private List<NativeTaskCandidate> campaignCandidates(Entry entry, NativePlayerBody body) {
         if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
+        // Inspection never plans (F-25c6j8): the plan's last answer, and nothing set, consumed, told or saved.
+        if (entry.inspecting) return entry.campaign.peek().map(t -> List.of(campaignCandidate(entry, t, false))).orElse(List.of());
         keepMemory(entry);
         entry.campaign.atlas(atlasOn ? entry.atlas : null);
         if (entry.atlasRecall && atlasOn && entry.atlas != null) { entry.campaign.recall(entry.atlas); entry.atlasRecall = false; }
@@ -5619,7 +5641,9 @@ final class PlayerRuntime {
         entry.campaign.takeTreesFound().ifPresent(at -> tellOfTrees(entry, body, at));
         entry.campaign.takeLavaFound().ifPresent(at -> tellOfLava(entry, body, at));
         teamPortalNote(entry, body);
-        var task = entry.campaign.next(body, edits, server.getTicks());
+        // Once a tick (F-25c6j8): asked again in the same tick, with no task started, finished or refused since, the
+        // answer is the one it gave.
+        var task = entry.campaign.decide(body, edits, server.getTicks());
         // Through a portal only on purpose: while it is after the End portal (the operator's goal is what allows the
         // trip) and the step it is on or about to take goes through one. Never while it works beside one: a player
         // digging stone by its lit portal stood in it and was carried into the Nether (suite on 2026-10-22).
@@ -5663,16 +5687,32 @@ final class PlayerRuntime {
         // A way out asked for just now, at the bridge's look above: what the goal chose before it asked is not given out (F-29).
         if (entry.campaign.holdingForRescue(body.entity())) return List.of();
         if (task.isEmpty()) return List.of();
-        var t = task.get();
+        return List.of(campaignCandidate(entry, task.get(), true));
+    }
+
+    /**
+     * For the fixtures (F-25c6j8): the campaign's candidates as the tick's own evaluation asks them, through
+     * {@link PortalRunCampaign#decide}: the answer kept for this tick, or planned afresh in a new one. Not inspection.
+     */
+    List<NativeTaskCandidate> campaignCandidatesForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        return entry == null || entry.nativeBody == null ? List.of() : campaignCandidates(entry, entry.nativeBody);
+    }
+
+    /** The plan's task as a candidate; {@code record}: kept as the campaign's task to dispatch (not for inspection, F-25c6j8). */
+    private NativeTaskCandidate campaignCandidate(Entry entry, PortalRunCampaign.Task t, boolean record) {
         UUID id = UUID.nameUUIDFromBytes(("campaign:" + entry.data.id() + ":" + t.skill() + ":" + new java.util.TreeMap<>(t.args()))
                 .getBytes(StandardCharsets.UTF_8));
-        entry.campaignTasks.clear();
-        entry.campaignTasks.put(id, t);
+        if (record) {
+            entry.campaignTasks.clear();
+            entry.campaignTasks.put(id, t);
+        }
         boolean urgent = PortalRunCampaign.urgentTask(t) || PortalRunCampaign.combatTask(t);
         var candidate = new dev.kindred.core.TaskPreferences.Candidate(id,
                 urgent ? dev.kindred.core.TaskPreferences.Priority.URGENT : dev.kindred.core.TaskPreferences.Priority.PROJECT, urgent ? 99.0 : 70.0,
                 new dev.kindred.core.TaskPreferences.Affinities(0.0, 0.0, 0.0, 0.6), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
-        return List.of(new NativeTaskCandidate(candidate, t.skill(), t.args()));
+        return new NativeTaskCandidate(candidate, t.skill(), t.args());
     }
 
     /**
@@ -11353,6 +11393,24 @@ final class PlayerRuntime {
         // faction walk is asked and no way made out through its seal till daylight. On Factions seed 110 (0476ee5) Echo's
         // way made out dug the seal, its goal sealed it again, round and round, 52 times (F-35h2).
         if (entry.campaign != null && entry.campaign.dugInForTheNight(player)) return null;
+        // In the water with dry ground it stood on to get back to (F-22c152): no walk but DEFEND is asked till it is out,
+        // by its own state, not by whose task happens to run. Its goal swims back or climbs out meanwhile, as a player
+        // gets ashore before it walks on to claim land. In CI (2 of 138 runs) the STOOD case's claim walk was asked from
+        // the water at the pool's rim: once on the tick a goal step from the stand ended, before the swim back was planned,
+        // and again between its turns up for air. With no dry ground remembered (never stood dry since it was in the water)
+        // its walk is asked as before, and its way made out.
+        if (move.kind() != dev.kindred.core.factions.FactionPlay.Kind.DEFEND && inTheWater(player) && entry.campaign != null) {
+            var dry = entry.campaign.dryRemembered(player);
+            if (dry.isPresent()) {
+                if (!play.waterHeldSaid) {
+                    play.waterHeldSaid = true;
+                    KindredMod.LOGGER.info("{} faction walk held: in the water at {}, the dry ground it stood on at {} (F-22c152)",
+                            player.getName().getString(), player.getBlockPos().toShortString(), dry.get().toShortString());
+                }
+                return null;
+            }
+        }
+        play.waterHeldSaid = false;
         // Deep below the surface (M-06i2c1): a walk other than to defend its land waits till it is up, as a player in its
         // mine comes up before it sets off overland; its own goal and its climbs bring it up. Asked from a tunnel, a leg ends
         // 48 blocks on at its own height, inside the rock, where no route ends: on Factions seed 20261030 (M-06i2a's
@@ -21188,6 +21246,8 @@ final class PlayerRuntime {
         boolean hallRepair;
         int hallTries;
         boolean goalAnnounced;
+        /** Inside an inspection of its candidates: the plan is looked at, never asked (F-25c6j8). */
+        boolean inspecting;
         String loggedGoalProgress = "";
         boolean foodTaskAuthorized = false;
         boolean shelterProtectionAuthorized = false;
