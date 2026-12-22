@@ -6005,6 +6005,8 @@ final class PortalRunCampaign {
     static final float FLOOR_HEALTH = 12;
     /** F-25c4ea: the one look for animals of this floor spell, its target; whether it was walked and found none. */
     private BlockPos floorLook;
+    /** For fixtures: the food floor's look now, null with none (F-25c6k10). */
+    BlockPos floorLookForTest() { return floorLook; }
     private boolean floorSpent, floorOn;
     private int floorHeld = -1;
     private long floorToldAt = Long.MIN_VALUE / 2;
