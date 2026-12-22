@@ -397,7 +397,7 @@ final class EndFightLeg {
     /** For fixtures (F-22c135k1's cage): the crystals its decisions count caged, by uuid, and the fight's plan, after a snapshot. */
     List<UUID> cagedForTest(NativePlayerBody body) {
         var player = body.entity();
-        return crystals(player.getServerWorld()).stream().filter(c -> caged(player, c)).map(EndCrystalEntity::getUuid).toList();
+        return knownCrystals(player.getServerWorld()).stream().filter(c -> caged(player, c)).map(EndCrystalEntity::getUuid).toList();
     }
     List<String> planForTest(NativePlayerBody body) {
         var s = snapshot(body.entity(), campaign.snapshot(body));
