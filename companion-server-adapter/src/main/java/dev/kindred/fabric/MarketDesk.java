@@ -43,11 +43,15 @@ import net.minecraft.server.network.ServerPlayerEntity;
  */
 final class MarketDesk {
     static final String INTENT = "market.intent", CANCEL = "market.cancel", RECEIVED = "market.received", UNCERTAIN = "market.uncertain";
+    /** The seller told, on its return, of a sale held for reconciliation (M-06g4a): its subject the sale's intent. */
+    static final String TOLD = "market.told";
+    /** An uncertain record's mark that its seller is to be told on its return (M-06g4a). */
+    static final String TELL = "tell", ON_RETURN = "on return";
     /** The server's own market kinds, registered as an integration would register its own (F-31: event kinds are a registry). */
     static final String KINDS_OWNER = "kindred-server";
 
     static {
-        for (String kind : java.util.List.of(INTENT, CANCEL, RECEIVED, UNCERTAIN)) dev.kindred.core.record.EventKinds.register(kind, KINDS_OWNER);
+        for (String kind : java.util.List.of(INTENT, CANCEL, RECEIVED, UNCERTAIN, TOLD)) dev.kindred.core.record.EventKinds.register(kind, KINDS_OWNER);
     }
     static final String HELD = "Your last trade is still being saved; try again in a moment";
     /** Data components the market reads or knowingly ignores; any other changed component makes a stack pending. */
@@ -276,9 +280,8 @@ final class MarketDesk {
                     // The seller has left: its file holds the sale's stacks gone and no coins. Nothing is handed back or made
                     // again here; the sale is held for an operator to reconcile, as a file that could not be written is
                     // (M-06g4), and the seller told so when it is next on, never that the items are back.
-                    uncertain(seller, intent, world, "the sale's coins could not be written after the seller left", taken.values(), cents);
-                    String held = "Your sale could not be finished: its coins could not be written after you left. It is held for an operator to reconcile; nothing was paid and the items are not back yet.";
-                    toldOnReturn.computeIfAbsent(seller, k -> new ArrayList<>()).add(held);
+                    uncertain(seller, intent, world, "the sale's coins could not be written after the seller left", taken.values(), cents, true);
+                    toldOnReturn.computeIfAbsent(seller, k -> new LinkedHashMap<>()).put(intent, HELD_FOR_RECONCILIATION);
                     done.accept("The sale is held for reconciliation; it is on the record and in the server log for an operator");
                     return;
                 }
@@ -320,8 +323,14 @@ final class MarketDesk {
 
     /** A trade whose items cannot be shown to be in the player's file: reported for an operator with the items' contents. */
     void uncertain(UUID who, String id, String world, String why, java.util.Collection<ItemStack> items, long cents) {
+        uncertain(who, id, world, why, items, cents, false);
+    }
+
+    /** As above; with {@code tellOnReturn}, marked so its seller is told when next on, across a restart too (M-06g4a). */
+    void uncertain(UUID who, String id, String world, String why, java.util.Collection<ItemStack> items, long cents, boolean tellOnReturn) {
         var data = new LinkedHashMap<String, String>();
         data.put("why", why);
+        if (tellOnReturn) data.put(TELL, ON_RETURN);
         data.put("cents", String.valueOf(cents));
         var contents = new ArrayList<String>();
         for (var item : items) contents.add(item.encode(server.getRegistryManager()).toString());
@@ -332,17 +341,47 @@ final class MarketDesk {
                 failure -> KindredMod.LOGGER.error("Market {} uncertain, and that not written", id, failure));
     }
 
-    /**
-     * What a seller is told when it is next on (M-06g4): a sale held for reconciliation after it left. On the runtime's
-     * thread; kept until it joins, not across a restart (the UNCERTAIN record stays for the operator either way).
-     */
-    private final Map<UUID, List<String>> toldOnReturn = new java.util.HashMap<>();
+    /** What a seller is told of a sale held for reconciliation after it left (M-06g4). */
+    static final String HELD_FOR_RECONCILIATION = "Your sale could not be finished: its coins could not be written after you left. It is held for an operator to reconcile; nothing was paid and the items are not back yet.";
 
-    /** Tells {@code player}, as it joins, of any sale held for reconciliation while it was away (M-06g4). */
+    /**
+     * What each seller is to be told when it is next on (M-06g4), by the sale's intent: a sale held for reconciliation
+     * after it left. On the runtime's thread. Rebuilt at start from the Record (M-06g4a): each uncertain record marked
+     * to be told on return, with no {@link #TOLD} for its intent, so a restart before the seller joins loses nothing.
+     */
+    private final Map<UUID, Map<String, String>> toldOnReturn = new java.util.HashMap<>();
+
+    /** Tells {@code player}, as it joins, of any sale held for reconciliation while it was away, once (M-06g4, M-06g4a). */
     void playerJoined(ServerPlayerEntity player) {
         var lines = toldOnReturn.remove(player.getUuid());
         if (lines == null) return;
-        for (String line : lines) player.sendMessage(net.minecraft.text.Text.literal(line).formatted(net.minecraft.util.Formatting.YELLOW), false);
+        String world = player.getServerWorld().getRegistryKey().getValue().toString();
+        var at = new Factions.At(server.getTicks(), System.currentTimeMillis(), world);
+        for (var held : lines.entrySet()) {
+            player.sendMessage(net.minecraft.text.Text.literal(held.getValue()).formatted(net.minecraft.util.Formatting.YELLOW), false);
+            // Told: written through the ordered writer, so a restart after this does not tell it again (M-06g4a).
+            recorder.record(List.of(WorldEvent.recorded(at.tick(), at.realTimeMs(), world, TOLD, player.getUuid(), held.getKey(), "", Map.of())), () -> { },
+                    failure -> KindredMod.LOGGER.error("Market {}: its seller told, and that not written", held.getKey(), failure));
+        }
+    }
+
+    /**
+     * At start (M-06g4a): each uncertain record marked to be told on return with no {@link #TOLD} for its intent put back
+     * on its seller's line, and told at once to a seller already on. Read from the Record; nothing in it is changed.
+     */
+    void restoreHeld(List<WorldEvent> events) {
+        var told = new java.util.HashSet<String>();
+        for (var e : events) if (TOLD.equals(e.kind())) told.add(e.subject());
+        int restored = 0;
+        for (var e : events) {
+            if (!UNCERTAIN.equals(e.kind()) || !ON_RETURN.equals(e.get(TELL, "")) || told.contains(e.subject()) || e.actor() == null) continue;
+            if (toldOnReturn.computeIfAbsent(e.actor(), k -> new LinkedHashMap<>()).putIfAbsent(e.subject(), HELD_FOR_RECONCILIATION) == null) restored++;
+        }
+        if (restored > 0) KindredMod.LOGGER.info("Market: {} sale(s) held for reconciliation still to be told to their sellers on return (M-06g4a)", restored);
+        for (UUID seller : List.copyOf(toldOnReturn.keySet())) {
+            var online = server.getPlayerManager().getPlayer(seller);
+            if (online != null) playerJoined(online);
+        }
     }
 
     /**
