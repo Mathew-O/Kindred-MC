@@ -586,13 +586,19 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
      * of 48 breaks some 140 blocks, more than a stone pick's 131; on F-25c6k's check one pick wore out at Y 3 of the
      * portal's 0, the crossing's gate ({@code prepared()}, two picks) sent the goal back to its Prepare stage for a spare,
      * and it climbed back up the staircase. Asked of it: through to the Nether by the tick limit; once its descent is
-     * under way (four below where it began), never back above that; and the descent begun exactly once. STAGED: the
-     * crossing kit as given, the portal handed over as its own, and an oak (five logs, its leaves) on the surface four
-     * off, wood it may cut for a spare.
+     * under way (four below where it began), never back above that; and the descent begun exactly once (F-25c6k's own
+     * "begun" line). STAGED, and only these: the sealed scene (its portal handed over as the player's own), the crossing
+     * kit with its two stone picks, and an oak (five logs, its leaves) on the surface four off. All else is earned.
+     * The limit, from the design: the staircase breaks some 144 blocks (three a step down: the step's two cells and the
+     * one over its head, 2.98 a block on F-25c6k's check), a stone pick some 12 ticks a block of stone, so about 1,700
+     * ticks and its steps about 2,500; a spare from the oak, two logs by hand at some 200 ticks each, planks, sticks, a
+     * table placed and the pick, about 1,000 with its walks; the walk and made way that come first, the way into the
+     * portal and the crossing, about 1,000. Some 4,500 in all; 12,000 leaves more than twice that.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "sealedPortalStonePicks", tickLimit = 12000)
     public void withOnlyStonePicksASealedPortalFarBelowIsDugToWithoutClimbingBack(TestContext context) {
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        // Its runtime kept to the test's own limit, not the fixture's default stop at 8,000.
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 12000);
         BlockPos[] origin = new BlockPos[1];
         StringBuilder trace = new StringBuilder();
         int[] ticks = new int[1];
@@ -629,6 +635,10 @@ public final class NativeSealedPortalGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
+                    // At the limit its body is taken away before this last pass: a failure, not a crash.
+                    context.assertTrue(player != null, "Its body still there: begun " + begun.size() + ", ends " + ends
+                            + (climbedTo[0] == Integer.MIN_VALUE ? "" : ", climbed back to " + climbedTo[0] + " after reaching " + (lowest[0] - origin[0].getY()))
+                            + "; trace " + trace);
                     int start = origin[0].getY();
                     if (player.getServerWorld().getRegistryKey() != World.NETHER && !begun.isEmpty()) {
                         lowest[0] = Math.min(lowest[0], player.getBlockY());
