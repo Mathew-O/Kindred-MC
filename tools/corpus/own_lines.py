@@ -1,10 +1,12 @@
-"""Deaths soon after one of a change's own log lines, in the same player (F-27a12): sent to be read, never a refusal.
+"""Deaths soon after one of a change's own log lines, in the same player (F-27a12): the old gate's by-step check, automated.
 
 usage: own_lines.py BRANCH MAIN --runs XML ... [--out FILE]     (BRANCH and MAIN: commits in this checkout; each XML with its log beside it)
 
 It asks whether the change was there when the player died, which no count of deaths can. A change's own lines are those holding
 text that its main code prints and MAIN's never does, read from the diff. A death counts when such a line of the same player came
-at most NEAR_TICKS before it. A change that prints nothing of its own cannot be checked, and that is said: it is never "clear".
+at most NEAR_TICKS before it. It is sent to be read when its kind is also over that kind's by-step line in the same run (OVER);
+otherwise it is shown and not sent: on 63 cleared gates every such death would have sent half of them (docs/evidence/F-27a12.md).
+Never a refusal. A change that prints nothing of its own cannot be checked, and that is said: it is never "clear".
 
 A log line carries its second, not its tick. Its tick is put between the nearest lines before and after it that name one.
 """
@@ -18,8 +20,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import death_count  # noqa: E402
+import paired  # noqa: E402
 
 NEAR_TICKS = 200
+# A kind's deaths in one run over this are looked at by step: main's most in a run over six runs on F-27a10's replay, or its next
+# most where one run stood alone (death_count.py's bar). Lava is a mean over the runs. Refresh them with the baseline.
+OVER = {"zombie": 42, "skeleton": 25, "drowned": 13, "spider": 3, "creeper": 3, "fall": 1, "other": 3, "warden": 1, "witch": 1, "slime": 0}
+LAVA_OVER = 7.67
 CODE = ["companion-core/src/main", "companion-model/src/main", "companion-persistence/src/main", "companion-scheduler/src/main",
         "companion-server-adapter/src/main"]
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"|//.*')  # a comment after the code is passed over whole
@@ -102,17 +109,46 @@ def near(log, text):
     return count, found
 
 
-def page(text, runs):
+def player(scene):
+    """The name a scene's player is made under, less its run number (ReplayGameTests.replayName)."""
+    h = 0
+    for c in scene:
+        h = (31 * h + ord(c)) & 0xffffffff
+    return f"R{h & 0xfffffff:x}"
+
+
+def bar(kind):
+    """The by-step line's kind: water is counted with drowned, and a kind with no line of its own with other, as the line was drawn."""
+    return "drowned" if kind == "water" else kind if kind in OVER or kind == "lava" else "other"
+
+
+def page(text, runs, over=None, lava_over=LAVA_OVER):
+    """runs: each run's (outcomes by scene, log lines)."""
+    over = over or OVER
     if not text:
-        return "No line of its own: the change's own lines were not checked.\n"
-    results = [near(lines(r), text) for r in runs]
+        return "**The change's own lines: not checked.** It prints none of its own.\n"
+    results = [near(log, text) for _, log in runs]
     if not any(count for count, _ in results):
-        return "Its own lines were never printed in these runs: not checked, as it was not seen to act.\n"
-    out = [f"The change's own lines: {', '.join(str(c) for c, _ in results)} by run."]
-    deaths = [(n, *d) for n, (_, found) in enumerate(results, 1) for d in found]
-    out += [f"- To read: run {n}, {how}, tick {tick}, {gap} ticks after \"{line}\"" for n, _, how, tick, gap, line in deaths]
-    if not deaths:
-        out.append(f"No death within {NEAR_TICKS} ticks after one, in the same player.")
+        return "**The change's own lines: not checked.** None was printed in these runs, so it was not seen to act.\n"
+    counts = [collections.Counter(bar(o) for o in out.values() if o not in ("pass", "stuck")) for out, _ in runs]
+    lava = sum(c["lava"] for c in counts) / len(runs)
+    send, show = [], collections.Counter()
+    for n, ((out, _), (_, found)) in enumerate(zip(runs, results)):
+        scenes = {player(s): s for s in out}
+        for name, how, tick, gap, line in found:
+            scene = scenes.get(name.rsplit("_", 1)[0], name)
+            kind = bar(death_count.kind(how))
+            if (lava > lava_over) if kind == "lava" else counts[n][kind] > over[kind]:
+                why = f"lava {lava:.1f} a run, over {lava_over}" if kind == "lava" else f"{counts[n][kind]} {kind} in run {n + 1}, over {over[kind]}"
+                send.append(f"- To read: {scene}, run {n + 1}, tick {tick}: {how.replace(name, 'it')}, {gap} ticks after its line \"{line}\" ({why})")
+            else:
+                show[kind] += 1
+    out = [f"**The change's own lines:** {', '.join(str(c) for c, _ in results)} by run."] + send
+    if show:
+        out.append(f"- Shown, not sent: {sum(show.values())} other death(s) within {NEAR_TICKS} ticks after one, the kind not over its line in that run "
+                   f"({', '.join(f'{k} {v}' for k, v in show.most_common())}).")
+    if not send and not show:
+        out.append(f"- No death within {NEAR_TICKS} ticks after one, in the same player.")
     return "\n".join(out) + "\n"
 
 
@@ -126,7 +162,7 @@ def main():
     logs = [death_count.log_beside(str(r)) for r in args.runs]
     if None in logs:
         sys.exit("a run has no log beside it")
-    text = page(own(args.branch, args.main), logs)
+    text = page(own(args.branch, args.main), [(paired.outcomes(r), lines(l)) for r, l in zip(args.runs, logs)])
     print(text, end="")
     if args.out:
         args.out.write_text(text, encoding="utf-8")

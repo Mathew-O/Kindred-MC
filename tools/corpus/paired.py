@@ -34,6 +34,7 @@ KIND_P = 0.02         # the worst death kind, its p times the number of kinds th
 READ_P = 0.35         # a death kind this unlikely
 ZOMBIES_READ = 41.0   # or this many zombie deaths a run, on the mean: main's own is 38.3 over six runs on F-27a10's replay.
 #                       Refresh it with tools/corpus/baseline.json. With READ_P, 18% of harmless gates have deaths to read.
+READ_SCENES = 8       # how many scenes a death kind's read names
 ALONE_READ = 4        # a scene run alone that fails this many more times than main's
 TOP_UP_ALL = 0.25     # after three a side: three more when either is this unclear
 TOP_UP_KIND = 0.30
@@ -176,7 +177,9 @@ def reads(sides, kinds, alone):
         if k == "zombie" and b / sides.runs > ZOMBIES_READ:
             why.append(f"{b / sides.runs:.1f} a run, read over {ZOMBIES_READ}")
         if why:
-            out.append(f"the {k} deaths, {b} against {m} ({'; '.join(why)})")
+            more = sorted(((x - y, n, x, y) for n, x, y in zip(sides.scenes, sides.count(sides.branch, k), sides.count(sides.main, k)) if x > y), reverse=True)
+            where = ", ".join(f"{n} {x} against {y}" for _, n, x, y in more[:READ_SCENES])
+            out.append(f"the {k} deaths, {b} against {m} ({'; '.join(why)}). Most of the rise, of {sides.runs} runs: {where or 'no scene has more'}")
     return out + [f"{s}, {b} against {m} of {ALONE_RUNS} alone" for s, (b, m, _) in alone.items() if b - m >= ALONE_READ]
 
 

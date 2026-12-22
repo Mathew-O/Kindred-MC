@@ -120,6 +120,7 @@ class SentForARead(unittest.TestCase):
         text, passed = paired.page(sides, {})
         self.assertTrue(passed)
         self.assertIn("To read: the zombie deaths, 16 against 8 (corrected p", text)
+        self.assertIn("of 6 runs: s3 4 against 2", text)
 
     def test_the_same_deaths_are_not_sent(self):
         text, passed = paired.page(self.kinds(3, 3), {})

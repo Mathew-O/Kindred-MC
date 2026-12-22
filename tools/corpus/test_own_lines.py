@@ -32,17 +32,36 @@ class Near(unittest.TestCase):
         self.assertEqual(own_lines.near(log, OWN)[1][0][3], 150)
 
 
+SCENE = "e40c1-eed2dc5-101-sol-29848"
+
+
 class Said(unittest.TestCase):
+    def run_of(self, spiders, scene=SCENE):
+        """One run: the scene's player dies 50 ticks after the change's line, and other scenes' players by spiders too."""
+        name = own_lines.player(scene) + "_1"
+        out = {scene: "spider", **{f"s{i}": "spider" for i in range(spiders - 1)}}
+        return out, [AT + f"F-1: {name} gives up its pit at 1, 2, 3 (tick 1000)", died(name, 1050)]
+
     def test_no_line_of_its_own_is_not_checked_and_never_clear(self):
         said = own_lines.page([], [])
         self.assertIn("not checked", said)
         self.assertNotIn("clear", said)
 
     def test_a_line_never_printed_is_not_checked(self):
-        with tempfile.TemporaryDirectory() as d:
-            log = Path(d) / "results-1.log"
-            log.write_text(died("Rabc1_1", 5) + "\n")
-            self.assertIn("not checked", own_lines.page(OWN, [log]))
+        self.assertIn("not checked", own_lines.page(OWN, [({SCENE: "spider"}, [died("Rabc1_1", 5)])]))
+
+    def test_over_its_line_it_is_sent_with_all_a_reader_needs(self):
+        said = own_lines.page(OWN, [self.run_of(4)])
+        for needed in ("To read: " + SCENE, "run 1, tick 1050", "slain by Spider", "50 ticks after its line", "gives up its pit at 1, 2, 3", "4 spider in run 1, over 3"):
+            self.assertIn(needed, said)
+
+    def test_not_over_its_line_it_is_shown_and_not_sent(self):
+        said = own_lines.page(OWN, [self.run_of(3)])
+        self.assertNotIn("To read", said)
+        self.assertIn("Shown, not sent: 1 other", said)
+
+    def test_a_scenes_player_is_named_as_the_replay_names_it(self):
+        self.assertEqual(own_lines.player("factions-e40a16seeds-b7b4bec-31102026-kindred-22521"), "R627ef30")
 
 
 class Text(unittest.TestCase):

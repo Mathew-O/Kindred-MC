@@ -502,6 +502,12 @@ jobs:
           status=0
           python3 tools/corpus/paired.py verdict --branch build/pair/paired-run-branch-*/*.xml --main build/pair/paired-run-main-*/*.xml \
             --alone-branch build/pair/paired-alone-branch-*/*.xml --alone-main build/pair/paired-alone-main-*/*.xml --out verdict.md || status=$?
+          # Deaths soon after the change's own log lines: to read, never a refusal (own_lines.py).
+          git fetch -q --depth=1 origin "$BRANCH" "$MAIN"
+          echo >> verdict.md
+          python3 tools/corpus/own_lines.py "$BRANCH" "$MAIN" --runs build/pair/paired-run-branch-*/*.xml >> verdict.md \
+            || echo "**The change's own lines: not checked.** own_lines.py failed; see the log." >> verdict.md
+          echo >> verdict.md
           echo "Branch $BRANCH against main $MAIN" >> verdict.md
           cat verdict.md >> "$GITHUB_STEP_SUMMARY"
           exit $status
