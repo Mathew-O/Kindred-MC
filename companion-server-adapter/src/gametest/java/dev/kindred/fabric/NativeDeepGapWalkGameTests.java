@@ -30,6 +30,7 @@ import static dev.kindred.fabric.NativeLavaSideWalkGameTests.Z;
  * reproduced and is not claimed.</li>
  * </ul>
  * STAGED on flat ground: Shallow, a way one wide with a dry hole one long and two deep, and another two long.
+ * And Overwater, the lead's: a way one wide with a gap two long, water six deep under it.
  *
  * Not as recorded: overworld, day, no mobs, full health and food, the walk alone with no plan running.
  *
@@ -38,6 +39,7 @@ import static dev.kindred.fabric.NativeLavaSideWalkGameTests.Z;
  * <li>Stones, Shaft: the walk ends of itself. Each kept if at least 7 of 10 fail without; the change at least 19 of 20.</li>
  * <li>Sands: the walk ends of itself. The change at least 19 of 20; the count without reported.</li>
  * <li>Shallow: at the far end; the change at least 19 of 20, none longer than the slowest without and a tenth.</li>
+ * <li>Overwater: at the far end, and no line of F-25c6n12's: water is no drop. Without the change at least 9 of 10, the change at least 19 of 20.</li>
  * </ul>
  */
 public final class NativeDeepGapWalkGameTests implements FabricGameTest {
@@ -63,5 +65,32 @@ public final class NativeDeepGapWalkGameTests implements FabricGameTest {
         BlockPos to = new BlockPos(X + 22, Y + 1, Z + 7);
         NativeLavaSideWalkGameTests.run(context, "Shallow", new BlockPos(X + 1, Y + 1, Z + 7), to, "0.6", false,
                 walked -> Vec3d.ofBottomCenter(context.getAbsolutePos(to)).distanceTo(walked.at()) < 1.5);
+    }
+
+    @GameTest(templateName = FixtureGround.WIDE, batchId = "deepGapWater", tickLimit = WATCH + 900)
+    public void overDeepWaterItJumpsAsBefore(TestContext context) {
+        BlockPos o = context.getAbsolutePos(new BlockPos(20, 10, 20));
+        FixtureGround.keep(context, o.add(-3, -9, -5), o.add(16, 4, 5));
+        for (int x = -3; x <= 16; x++) for (int z = -5; z <= 5; z++) for (int y = -9; y <= 4; y++) {
+            boolean wall = x == -3 || x == 16 || z == -5 || z == 5;
+            var block = y <= -8 || wall && y <= -2 ? Blocks.STONE : y <= -2 ? Blocks.WATER : y == -1 && z == 0 && (x >= -1 && x <= 5 || x >= 8 && x <= 14) ? Blocks.STONE : Blocks.AIR;
+            context.getWorld().setBlockState(o.add(x, y, z), block.getDefaultState(), net.minecraft.block.Block.NOTIFY_LISTENERS);
+        }
+        java.util.List<String> lines = new java.util.concurrent.CopyOnWriteArrayList<>();
+        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("deepGapWater", null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
+            @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                if (line.startsWith("Overwater ") && line.contains("F-25c6n12")) lines.add(line);
+            }
+        };
+        var logging = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
+        var root = logging.getConfiguration().getRootLogger();
+        appender.start();
+        root.addAppender(appender, null, null);
+        logging.updateLoggers();
+        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logging.updateLoggers(); appender.stop(); });
+        BlockPos to = new BlockPos(33, 10, 20);
+        NativeLavaSideWalkGameTests.run(context, "Overwater", new BlockPos(20, 10, 20), to, "0.6", false,
+                walked -> lines.isEmpty() && Vec3d.ofBottomCenter(context.getAbsolutePos(to)).distanceTo(walked.at()) < 1.5);
     }
 }
