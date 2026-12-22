@@ -32,8 +32,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class NativeFutilePlanGameTests implements FabricGameTest {
     /** Ticks it is asked for: one minute. */
     private static final int ASKED = 1200;
+    /** The island's middle, from the plot's corner in x and z: the middle of {@link FixtureGround#WIDE}'s 120 (F-22c151). */
+    static final int ISLAND_MIDDLE = 60;
 
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "futilePlanMoat", tickLimit = 2400)
+    @GameTest(templateName = FixtureGround.WIDE, batchId = "futilePlanMoat", tickLimit = 2400)
     public void onAnIslandRingedByLavaItDoesNotPlanTheSameHopelessWayAgainAndAgain(TestContext context) {
         run(context, "Islander", false, false);
     }
@@ -43,7 +45,7 @@ public final class NativeFutilePlanGameTests implements FabricGameTest {
      * changed between still and flowing lava every half second (STAGED, as a lavafall's or a spreading flow's levels
      * change). A fluid's level is no change to the way, so the cooldown still doubles each time.
      */
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "futilePlanFlowingMoat", tickLimit = 2400)
+    @GameTest(templateName = FixtureGround.WIDE, batchId = "futilePlanFlowingMoat", tickLimit = 2400)
     public void withLavaFlowingBesideItTheCooldownStillLengthens(TestContext context) {
         run(context, "Flowside", true, false);
     }
@@ -53,7 +55,7 @@ public final class NativeFutilePlanGameTests implements FabricGameTest {
      * once the cooldown is three in a row and its plan has been given again): the cells the planner may not use have
      * changed, so the very next ask plans afresh, a first hopeless plan again, with no plan given again before it.
      */
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "futilePlanAside", tickLimit = 2400)
+    @GameTest(templateName = FixtureGround.WIDE, batchId = "futilePlanAside", tickLimit = 2400)
     public void aCellSetAsideMidCooldownIsPlannedAroundAtOnce(TestContext context) {
         run(context, "Asider", false, true);
     }
@@ -76,7 +78,11 @@ public final class NativeFutilePlanGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(6000);
-                    o[0] = f.player().getBlockPos().add(0, 20, 0).toImmutable();
+                    // The island's middle at the plot's (F-22c151): its ground, 45 each way, inside the plot's 120 with 14 to
+                    // spare, and 20 over the floor as before. Round the player's spawn by the plot's corner it reached 41
+                    // and 42 back past the plot's -x and -z edges, onto ground a neighbour placed earlier had kept or left
+                    // standing (NativeTripDownGameTests' lake template, in shard 1 on #726): Islander stood in it, stuck.
+                    o[0] = context.getAbsolutePos(new BlockPos(ISLAND_MIDDLE, 21, ISLAND_MIDDLE)).toImmutable();
                     island(context, o[0]);
                     var player = f.player();
                     player.refreshPositionAndAngles(o[0].getX() + 0.5, o[0].getY(), o[0].getZ() + 0.5, -90, 0);
