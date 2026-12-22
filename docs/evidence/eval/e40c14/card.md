@@ -86,6 +86,9 @@ them, not in them.
   e40c13, in the seeds' order above: 1,300, 357, 554, 1,236, 242, 89, 1,075, 832, 858, 269; 6,812 in all. e40c12r 8,216, e40c11r 6,895. The runners'
   CPUs differ from seed to seed, so this is not a measure of the build by itself.
 - **F-25c6k7's kit errand:** six died on it in e40c13, all with no armour, in about 6 player-hours. Its deaths, its hours, and the kits it finished.
+  **Read with F-25c6k7b in mind.** CENSUS 2 found, on e40c13, that the players smelt the iron for the kit and leave it in the furnace: 18 lives loaded one 31
+  times and took the iron out 4 times, and those 4 are the only two shields. If F-25c6k7b is not in this build (**[open]**; the batch does not wait for it),
+  few shields say nothing about the errand itself.
 - **Digs that reach the portal's level:** how many got in, and how long it took (F-25c6k18). e40c13: 4 of 5, within 341 ticks; the fifth never.
 - **F-25c4ej's cost line, its own:** a median pickaxe over 23.8 minutes, or a portal lit in under 7 of 10, is told to the lead.
 - **A fight that starts again for ever** (F-25c4er): every one of 20 minutes or more.
