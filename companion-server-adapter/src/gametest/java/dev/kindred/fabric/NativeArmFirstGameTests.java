@@ -42,7 +42,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li>(a) Prepare: its own lit portal known, as Kindred's on e40c12r 20261030. Pass: armed within {@value #ARM} ticks,
  *   before it meets any zombie and before it is more than {@value #FAR} from where it woke.</li>
  *   <li>(c) No tree: as (a) with no tree anywhere. Pass: within {@value #GIVEN_UP} ticks of waking a line of its with "goes on
- *   without a weapon" and "(F-25c6k11)", then a step of its plan that is not for logs or a weapon, alive. Not a guard for main,
+ *   without a weapon" and "(F-25c6k11)", then a step of its plan that is not under
+ *   "a weapon first", alive. Not a guard for main,
  *   which has no such line.</li>
  *   <li>(d) Wood: as (a) with no portal, from 202 Kindred #3 (tick 111,632), in the Wood stage on its way to gravel. Pass: as
  *   (a).</li>
@@ -52,10 +53,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   out of its inventory, as one worn out), set back in the field's middle. Counted from then. Pass: as (a). Amended 2026-12-22 by the lead's ruling, before any counted run.</li>
  * </ul>
  * (b), the night, is F-25c6k13's. The Dragon goal is switched on for the test (amended with (f): the first trial, uncounted,
- * ended at "Goal accepted").
+ * ended at "Goal accepted"). Two more amendments after the second trial, uncounted too, before any counted run: the zombies on
+ * the looks' lines stand at {@value #OUT}, not 20, since the walk to the trees itself passed within {@value #MEETS} of the one at
+ * 20 (a look goes 28, so it still meets them); and (c)'s "on with its plan" is told by the step's own words, since with nothing
+ * held its plan's next step is for logs too, as on main.
  */
 public final class NativeArmFirstGameTests implements FabricGameTest {
-    static final int FIELD = 52, TREES = 24, OUT = 20, GRAVEL = 9, MEETS = 8, FAR = 48, ARM = 3000, GIVEN_UP = 6600, LOOKS = 600, HELD = 40;
+    static final int FIELD = 52, TREES = 24, OUT = 26, GRAVEL = 9, MEETS = 8, FAR = 48, ARM = 3000, GIVEN_UP = 6600, LOOKS = 600, HELD = 40;
     private static final int PREPARE = 0, NO_TREE = 1, WOOD = 2, ARMED = 3, LOST = 4;
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "armFirstPrepare", tickLimit = ARM + 900)
@@ -172,7 +176,7 @@ public final class NativeArmFirstGameTests implements FabricGameTest {
                         if (trail.length() < 1200) trail.append(" @").append(ticks[0]).append(' ').append(progress).append(';');
                     }
                     if (lookAt[0] < 0 && progress.contains("for animals")) lookAt[0] = ticks[0];
-                    boolean arming = progress.contains("log") || progress.contains("sword") || progress.contains("weapon") || progress.contains("wooden pickaxe");
+                    boolean arming = progress.contains("a weapon first");
                     if (givenUpAt[0] >= 0 && onAt[0] < 0 && !arming) onAt[0] = ticks[0];
                     if (armedAt[0] < 0 && armed(player)) armedAt[0] = ticks[0];
                     double off = Math.sqrt(player.getBlockPos().getSquaredDistance(woke[0].getX(), player.getBlockY(), woke[0].getZ()));
