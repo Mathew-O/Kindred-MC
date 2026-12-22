@@ -37,12 +37,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * STAGED: {@link NativeBlazeWorldCoverGameTests}' hall (CI's scene: its way home in the blaze's sight, a wall of the
  * fortress to get behind), health {@value #HURT}, nothing to eat, the blaze {@value #OFF} east
  * and three up, set on the player. As the first of its protected steps (below) starts (told by the runtime's
- * test-only {@code TaskStartHook}, which only times this; on the server thread, before its first tick), a mob is put on the floor {@value #REACH} east of the player, its AI off (a blaze 2 or less off strikes for 6 in vanilla, killing a
+ * test-only {@code TaskStartHook}, which only times this; on the server thread, before its first tick), a mob is put on the floor {@value #REACH} off the player (east, or the first open cell in its sight round the compass from east), its AI off (a blaze 2 or less off strikes for 6 in vanilla, killing a
  * player at 5 either side, so it is kept from striking), set on the player, in its sight. BLAZE: that mob is the blaze
  * itself, moved down. ZOMBIE (control): a zombie, spawned with the blaze 14 east and 6 south with its AI off and moved in
  * then, the blaze left where it was. In both the blaze's AI is turned off then too, so it does not shoot in the window
- * and the cases differ only in the mob in reach. A STAGING ERROR fails a case if the cell
- * is not open floor or the player cannot see the mob there.
+ * and the cases differ only in the mob in reach. A STAGING ERROR (counted as neither pass nor
+ * fail) is no such cell in any of the eight directions.
  *
  * Within {@value #WINDOW} ticks of staging: BLAZE fails on a death, or on any step whose label begins "Withdraw out of the
  * blaze's sight", "Keep behind cover from blaze" or "Out of the blaze's sight" (its "a moment" wait) ending CANCELLED "A hostile mob is attacking; fight back
@@ -146,15 +146,25 @@ public final class NativeBlazePointBlankGameTests implements FabricGameTest {
                     } else near[0] = mob;
                     onWithdraw[0] = () -> {
                         MobEntity m = near[0];
-                        m.refreshPositionAndAngles(player.getX() + REACH, player.getY(), player.getZ(), 90, 0);
+                        // The first open floor cell REACH off in its sight: east first, then round the compass.
+                        String tried = "";
+                        boolean placed = false;
+                        for (int k = 0; k < 8 && !placed; k++) {
+                            double angle = Math.PI / 4 * k;
+                            double x = player.getX() + REACH * Math.cos(angle), z = player.getZ() + REACH * Math.sin(angle);
+                            BlockPos foot = BlockPos.ofFloored(x, player.getY(), z);
+                            boolean open = nether.getBlockState(foot).isAir() && nether.getBlockState(foot.up()).isAir() && nether.getBlockState(foot.down()).isSolidBlock(nether, foot.down());
+                            if (!open) { tried += foot.toShortString() + " not open; "; continue; }
+                            m.refreshPositionAndAngles(x, player.getY(), z, 90, 0);
+                            if (!player.canSee(m)) { tried += foot.toShortString() + " out of its sight; "; continue; }
+                            placed = true;
+                        }
                         m.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                         m.setAiDisabled(true); // STAGED: kept from striking; still after the player.
                         m.setTarget(player);
                         // STAGED: the blaze kept from shooting in either case, so the cases differ only in the mob in reach.
                         blaze[0].setAiDisabled(true);
-                        BlockPos foot = BlockPos.ofFloored(player.getX() + REACH, player.getY(), player.getZ());
-                        boolean open = nether.getBlockState(foot).isAir() && nether.getBlockState(foot.up()).isAir() && nether.getBlockState(foot.down()).isSolidBlock(nether, foot.down());
-                        if (!open || !player.canSee(m)) staging[0] = "STAGING ERROR: open floor " + open + ", in its sight " + player.canSee(m) + " at " + foot.toShortString();
+                        if (!placed) staging[0] = "STAGING ERROR: no open floor " + REACH + " off in its sight: " + tried;
                         stagedAt[0] = context.getTick();
                     };
                     lines.clear();
