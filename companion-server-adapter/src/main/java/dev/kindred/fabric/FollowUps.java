@@ -423,6 +423,7 @@ final class FollowUps {
                             b -> b.getSquaredDistance(feet) <= near * near && world.getBlockState(b).isOf(Blocks.NETHER_GOLD_ORE)
                                     && RoamingEdits.clearOfPiglins(world, b)).isPresent();
                     if (ore || player.getInventory().count(Items.GOLD_NUGGET) >= 9) at.add(Need.GOLD);
+                    else goldNotOffered(player, world, feet, near);
                 }
                 case "WATER_BUCKET" -> {
                     if (!onTheWay && ashore && player.getInventory().count(Items.BUCKET) > 0 && campaign.knowledge().nearest(world, WorldKnowledge.Kind.WATER, feet,
@@ -470,6 +471,31 @@ final class FollowUps {
         }
         return true;
     }
+
+    /**
+     * Log only (F-25c6p4, the lead's word): with gold in hand in the Nether, none worn, and the gold step not offered,
+     * which gate held it, at most once every 20 s: a piglin within 16 and none seen; no pickaxe; no gold ore it knows
+     * within reach; or every one it knows has a piglin within 21. It decides nothing.
+     */
+    private void goldNotOffered(ServerPlayerEntity player, net.minecraft.server.world.ServerWorld world, net.minecraft.util.math.BlockPos feet, int near) {
+        if (world.getRegistryKey() != World.NETHER || StrongholdLeg.wearsGold(player)) return;
+        int nuggets = player.getInventory().count(Items.GOLD_INGOT) * 9 + player.getInventory().count(Items.GOLD_NUGGET);
+        if (nuggets == 0) return;
+        long now = world.getTime();
+        if (now - goldNotOfferedSaid < 400) return;
+        goldNotOfferedSaid = now;
+        String why;
+        if (RoamingEdits.piglinsAbout(player) && StrongholdLeg.piglinSeenNoGold(player) == null) why = "a piglin within 16, none seen";
+        else if (!player.getInventory().containsAny(stack -> stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES))) why = "no pickaxe";
+        else if (campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_GOLD_ORE, feet,
+                b -> b.getSquaredDistance(feet) <= near * near && world.getBlockState(b).isOf(Blocks.NETHER_GOLD_ORE)).isEmpty()) {
+            why = "no gold ore known within " + near;
+        } else why = "every gold ore it knows within " + near + " has a piglin within 21";
+        KindredMod.LOGGER.info("{} F-25c6p4: gold step not offered, {} nuggets' worth in hand: {}", player.getName().getString(), nuggets, why);
+    }
+
+    /** When the gold step's not-offered line was last said (F-25c6p4). */
+    private long goldNotOfferedSaid = Long.MIN_VALUE / 2;
 
     /** When its line for gold first with a piglin seen was last said: at most once a second (F-25c6p). */
     private long goldFirstSaid = Long.MIN_VALUE / 2;
@@ -532,9 +558,12 @@ final class FollowUps {
                     : !goldFirst(player) ? Optional.empty()
                     : campaign.gather(body, WorldKnowledge.Kind.NETHER_GOLD_ORE, goldRadius(player, due), "nether gold ore",
                             ore -> RoamingEdits.clearOfPiglins(player.getServerWorld(), ore));
-            // A golden helmet: as good as iron's, so worn in the Nether it costs no protection.
+            // A golden helmet with five ingots: as good as iron's, so worn in the Nether it costs no protection. With four,
+            // golden boots (F-25c6p4): any golden piece worn keeps piglins off, and in e40c12r two players died at four
+            // ingots, the step still after the fifth. Nuggets made up into an ingot first, toward the helmet's fifth.
             case "GOLD_ARMOR" -> player.getInventory().count(Items.GOLD_INGOT) >= 5 ? craftAtTable(body, "golden_helmet")
-                    : player.getInventory().count(Items.GOLD_NUGGET) >= 9 ? craftAtTable(body, "gold_ingot_from_nuggets") : Optional.empty();
+                    : player.getInventory().count(Items.GOLD_NUGGET) >= 9 ? craftAtTable(body, "gold_ingot_from_nuggets")
+                    : player.getInventory().count(Items.GOLD_INGOT) >= 4 ? craftAtTable(body, "golden_boots") : Optional.empty();
             case "WATER_BUCKET" -> !ashore ? Optional.empty() : player.getInventory().count(Items.BUCKET) > 0
                     ? shared(PortalRunPlanner.Action.FILL_WATER, count, why, p, body, policy)
                     : p.ironIngots() >= 3 ? craftAtTable(body, "bucket") : Optional.empty();

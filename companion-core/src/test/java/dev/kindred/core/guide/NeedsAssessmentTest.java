@@ -78,11 +78,12 @@ class NeedsAssessmentTest {
     @Test
     void aPieceOfGoldArmourIsFiveIngotsAndOneCraft() {
         var wants = List.of(new Want(Need.GOLD_ARMOR, 1, Objective.SURVIVAL, "piglins leave a player in gold alone"));
-        assertEquals(List.of(new Chunk(Need.GOLD, Kind.GATHER, 3, Objective.SURVIVAL, "for the piece of gold armour"),
+        assertEquals(List.of(new Chunk(Need.GOLD, Kind.GATHER, 2, Objective.SURVIVAL, "for the piece of gold armour"),
                 new Chunk(Need.GOLD_ARMOR, Kind.CRAFT, 1, Objective.SURVIVAL, "piglins leave a player in gold alone")),
-                NeedsAssessment.chunks(wants, Map.of(Need.GOLD, 2)), "two ingots in hand: three to go, then the helmet");
+                NeedsAssessment.chunks(wants, Map.of(Need.GOLD, 2)), "two ingots in hand: two to go, then the boots (F-25c6p4)");
         assertTrue(NeedsAssessment.chunks(wants, Map.of(Need.GOLD_ARMOR, 1)).isEmpty(), "one piece is enough");
-        assertTrue(NeedsAssessment.ready(new Chunk(Need.GOLD_ARMOR, Kind.CRAFT, 1, Objective.SURVIVAL, ""), Map.of(Need.GOLD, 5)));
+        assertTrue(NeedsAssessment.ready(new Chunk(Need.GOLD_ARMOR, Kind.CRAFT, 1, Objective.SURVIVAL, ""), Map.of(Need.GOLD, 4)), "four: the boots");
+        assertFalse(NeedsAssessment.ready(new Chunk(Need.GOLD_ARMOR, Kind.CRAFT, 1, Objective.SURVIVAL, ""), Map.of(Need.GOLD, 3)), "three: not yet");
     }
 
     /** Every need is listed before the ingredients it is made from, and each says where it comes from. */
