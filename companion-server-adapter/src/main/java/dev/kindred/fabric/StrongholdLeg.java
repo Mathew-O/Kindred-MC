@@ -385,6 +385,35 @@ final class StrongholdLeg {
         return Optional.empty();
     }
 
+    /** The craft a table was just made for, and until when (F-25c6j5): that table goes down with craftAtTable's hold. */
+    private String tableMadeFor;
+    private long tableMadeUntil;
+    private static final long TABLE_MADE_TICKS = 200;
+
+    /**
+     * The End trip's CRAFT. F-25c6q3's path first, unchanged whenever it acts: the craft, or a carried table put down. Else
+     * craftAtTable (F-25c6j5): its crafts asked for a table within 16 and never made one, and on e40c9 its spare pickaxe and
+     * Sol's sword waited to the run's end. A table craftAtTable has just made is set down by craftAtTable, with its hold
+     * against "take workstations along" (F-25c7a): q3's {@code CarriedTable.placeIt} keeps no such hold, so q3's path
+     * sees only tables that were carried already.
+     */
+    private Optional<PortalRunCampaign.Task> craftStep(NativePlayerBody body, String item) {
+        long now = body.entity().getServerWorld().getTime();
+        if (item.equals(tableMadeFor) && now <= tableMadeUntil && body.entity().getInventory().count(Items.CRAFTING_TABLE) > 0) {
+            tableMadeFor = null;
+            Optional<PortalRunCampaign.Task> set = campaign.craftAtTable(body, item);
+            if (set.isPresent()) return set;
+        }
+        Optional<PortalRunCampaign.Task> q3 = campaign.craftOrPlaceTable(body, item);
+        if (q3.isPresent()) return q3;
+        Optional<PortalRunCampaign.Task> task = campaign.craftAtTable(body, item);
+        if (task.isPresent() && "crafting_table".equals(task.get().args().get("recipe"))) {
+            tableMadeFor = item;
+            tableMadeUntil = now + TABLE_MADE_TICKS;
+        }
+        return task;
+    }
+
     /**
      * Where the trip stands now: what the player carries for it, where it is, and what it has found and seen.
      */
@@ -608,10 +637,7 @@ final class StrongholdLeg {
                     // The spare pickaxe's stone, kept off its portal and its feet (F-25c6j5).
                     : step.why().equals(StrongholdRunPlanner.SPARE_STONE) ? campaign.spareStone(body, overworldPortal, spareFloor(player))
                     : shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy);
-            // At a table close by, else one it carries set down, else one made of its planks (F-25c6j5): its crafts here
-            // asked for a table within 16 and never set one down, and on e40c9 its spare pickaxe and Sol's sword waited to
-            // the run's end.
-            case CRAFT -> campaign.craftAtTable(body, step.item());
+            case CRAFT -> craftStep(body, step.item());
             case ENTER_PORTAL -> crossingFood(step, s, p, body, policy).or(() -> enterPortal(body));
             case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
@@ -840,10 +866,13 @@ final class StrongholdLeg {
     static boolean fightStage(String stage) {
         return FIGHT_FOR_RODS.equals(stage) || FIGHT_FOR_PEARLS.equals(stage);
     }
-    /** Its stages whose spell is one a stall: the clock spent until headway (F-25c6k3, slices e and f). */
+
+    /** Its stages whose spell is one a stall: the clock spent until headway (F-25c6k3, slices e and f; F-25c6k3a1). */
     static boolean oneSpellAStall(String stage) {
+        // The walk to its portal, near and far (F-25c6k3a1): within reach and unable to step in, it earned a spell every
+        // clock, 21 for one stall on 303 in e40c9.
         return TRAVEL_TO_STRONGHOLD.equals(stage) || DIG_TO_STRONGHOLD.equals(stage) || SEARCH_FOR_ROOM.equals(stage)
-                || stage.startsWith(WAITING_FOR_A_STEP);
+                || stage.startsWith(WAITING_FOR_A_STEP) || WALK_TO_PORTAL.equals(stage);
     }
 
     /** The step's headway on this pass, or null when the step given out has none (F-25c6k3). */
@@ -1215,7 +1244,7 @@ final class StrongholdLeg {
             // the cell over its head cleared (F-25c6r1). Before, the walk in was refused there and nothing else was asked.
             Optional<PortalRunCampaign.Task> stepUp = stepUpInto(body, portal);
             if (stepUp.isPresent()) return stepUp;
-            return Optional.of(PortalRunCampaign.go(portal, 0.4, false, PortalRunCampaign.INTO_PORTAL));
+            return Optional.of(PortalRunCampaign.goInto(portal, 0.4, PortalRunCampaign.INTO_PORTAL));
         }
         boolean stalled = portalWalkFrom >= 0 && off > portalWalkFrom - 2;
         portalWalkFrom = -1;
