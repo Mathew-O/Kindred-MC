@@ -1,10 +1,10 @@
-# Throwaway (STRONGHOLD, F-25c4dh12): the head bffecd82 x20, Sealed and the guards (F-25c4dh7's held-to-fight, the back-off
+# Throwaway (STRONGHOLD, F-25c4dh12): the head 38b6e76f x20, Sealed and the guards (F-25c4dh7's held-to-fight, the back-off
 # family: flip, struck, way off, retreat headway, knockback by lava), each test counted on its own; the last job fails when
 # any test is short of 19 of 20, and lists the deaths. Never merged.
-name: dh12 head bars bffecd82
+name: dh12 head bars 38b6e76f
 on:
   push:
-    branches: [claude/f25c4dh12-reps20-1222]
+    branches: [claude/f25c4dh12-reps20b-1222]
 permissions:
   contents: read
 jobs:
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: bffecd829edf638411a98e90a7270741fceb6c9e
+          ref: 38b6e76f9c524371505651376b7033e2642c1f77
           fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
