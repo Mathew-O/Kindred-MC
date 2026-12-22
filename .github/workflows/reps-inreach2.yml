@@ -1,10 +1,10 @@
-# Throwaway (STRONGHOLD, F-25c4dh12): the STAGED "In reach" case x20 on main 6927f5d8 (the fixture file from 2b931756) and
-# x20 on the branch 2b931756, interleaved jobs; the last job fails unless 20 runs a side were counted and the branch's deaths
+# Throwaway (STRONGHOLD, F-25c4dh12): the STAGED "In reach" case x20 on main 6927f5d8 (the fixture file from b169d7af) and
+# x20 on the branch b169d7af, interleaved jobs; the last job fails unless 20 runs a side were counted and the branch's deaths
 # are not worse than main's at one-sided Fisher p < 0.10 (the lead's test). Never merged.
-name: dh12 In reach, main against 2b931756
+name: dh12 In reach, main against b169d7af
 on:
   push:
-    branches: [claude/f25c4dh12-inreach-1222]
+    branches: [claude/f25c4dh12-inreach2-1222]
 permissions:
   contents: read
 jobs:
@@ -16,13 +16,13 @@ jobs:
       matrix:
         include:
           - {side: main, half: 1, ref: 6927f5d808e9068a0aec32febfef0a2b727e7051}
-          - {side: branch, half: 1, ref: 2b9317567bcd4fb24c5428975c75aaef4f67c3ef}
+          - {side: branch, half: 1, ref: b169d7afe4e045efa4e3a63ea4312cde0a696fd1}
           - {side: main, half: 2, ref: 6927f5d808e9068a0aec32febfef0a2b727e7051}
-          - {side: branch, half: 2, ref: 2b9317567bcd4fb24c5428975c75aaef4f67c3ef}
+          - {side: branch, half: 2, ref: b169d7afe4e045efa4e3a63ea4312cde0a696fd1}
           - {side: main, half: 3, ref: 6927f5d808e9068a0aec32febfef0a2b727e7051}
-          - {side: branch, half: 3, ref: 2b9317567bcd4fb24c5428975c75aaef4f67c3ef}
+          - {side: branch, half: 3, ref: b169d7afe4e045efa4e3a63ea4312cde0a696fd1}
           - {side: main, half: 4, ref: 6927f5d808e9068a0aec32febfef0a2b727e7051}
-          - {side: branch, half: 4, ref: 2b9317567bcd4fb24c5428975c75aaef4f67c3ef}
+          - {side: branch, half: 4, ref: b169d7afe4e045efa4e3a63ea4312cde0a696fd1}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,8 +38,8 @@ jobs:
           set -u
           git log -1 --format='%H %s'
           if [ "${{ matrix.side }}" = main ]; then
-            git fetch -q origin 2b9317567bcd4fb24c5428975c75aaef4f67c3ef || true
-            git checkout 2b9317567bcd4fb24c5428975c75aaef4f67c3ef -- companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeCoverClimbGameTests.java
+            git fetch -q origin b169d7afe4e045efa4e3a63ea4312cde0a696fd1 || true
+            git checkout b169d7afe4e045efa4e3a63ea4312cde0a696fd1 -- companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeCoverClimbGameTests.java
           fi
           CLASSES='["dev.kindred.fabric.NativeCoverClimbGameTests"]'
           python3 - "$CLASSES" <<'PY'
