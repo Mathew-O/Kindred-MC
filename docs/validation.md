@@ -32,7 +32,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   scene is replayed with stone under its lowest captured layer: `ReplayGameTests.groundUnder` fills the layer that
   vanilla's `clearArea` leaves as air under the footprint, and logs "Replay ground (F-27a10)" once per scene. A gate
   runs its branch and main on the same replay, so a branch that predates F-27a10 merges main before its gate. The
-  baseline is re-based on the new replay at the lead's word.
+  baseline and the death bar's caps are from six runs on the new replay; those before it are not comparable.
 - **Death replays (F-27).** A death captured in a run (`replay.snbt` and `replay.json` under
   `kindred/replays/<world>/<player>-<tick>/`, or a seed's `replays/` folder from `run.py`) becomes a test under the
   gametest resources: the structure as `data/kindred_gametest/gametest/structure/replays/<id>.snbt` and the state as
@@ -190,7 +190,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 
 - [F-27a8](evidence/F-27a8.md): tooling only; `tools/corpus/death_count.py` prints recorded and actual kinds; `test_death_count.py` 6 of 6; main `8d5faef8` re-counted (59 scenes differ), caps from its actual counts proposed.
 - [F-27a9](evidence/F-27a9.md) (2026-12-21, Actions run 50719677767): `NativeLogsKeptOutGameTests` alone, main `94f945d9` 0 of 20 failing (3 lines at exactly 8 blocks), the fix `8b60ba32` 20 of 20 with one run on main's failing path rescued; log-only, no corpus gate.
-- [F-27a10](evidence/F-27a10.md) (2026-12-22, the replay's ground; test infrastructure only): `NativeReplayGroundGameTests` (STAGED, a scene of its own) on main `db0152fc` with the hook only (a `groundUnder` that touches no block, called by the fixture alone) fails 10 of 10 on each of the dig-down and the water; the branch `a70bf774` passes 20 of 20 on each; the replay classes 18 of 18. Re-base, the same code on the old and new replay, three runs a side (51039926670, 51031002127): passing scenes 322 → 297, deaths 77/80/73 → 94/95/92; over the caps on the new replay are skeleton (run 3), drowned (all three), creeper (run 1) and other (all three). The new baseline is the lead's.
+- [F-27a10](evidence/F-27a10.md) (2026-12-22, the replay's ground; test infrastructure only): `NativeReplayGroundGameTests` (STAGED, a scene of its own) on main `db0152fc` with the hook only (a `groundUnder` that touches no block, called by the fixture alone) fails 10 of 10 on each of the dig-down and the water; the branch `a70bf774` passes 20 of 20 on each; the replay classes 18 of 18. Re-base on one main (`5395c9f0`), six runs a side (old 51047599640 and 51066892053, new 51054637434 and 51079454790): deaths a run 77/82/77/81/84/79 → 92/88/90/95/80/90. Scenes with a fully solid floor are flat (−10 deaths over six runs, p 0.96; the settle before the body equal in 75 of 77); the rise is where the floor is open (10% to 30% p 0.017, 30% or more p 0.007). Caps re-derived by the counter's own rule and the baseline from the six new runs: 277 pass, 129 intermittent, 66 fail.
 
 ## The walk to a fortress it saw aims at a cell it saw open (F-25c6n) — 20 December 2026 (`claude/movement-1220-fortress-walk-fix`)
 
