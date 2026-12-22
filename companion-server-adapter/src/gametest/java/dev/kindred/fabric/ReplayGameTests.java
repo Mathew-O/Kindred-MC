@@ -345,6 +345,9 @@ public final class ReplayGameTests implements FabricGameTest {
         var server = testWorld.getServer();
         JsonObject state = replay;
         var at = state.getAsJsonArray("at");
+        // When its scene began, for the line that says how long after it the body was made (F-27a10's re-base, timing).
+        int begun = server.getTicks();
+        int[] settleTries = {0};
         // A test's own position is its structure block's, one below the structure, so the structure's corner is (0, 1, 0).
         BlockPos testBox = context.getAbsolutePos(BlockPos.ORIGIN.up()).toImmutable();
         // Played in the dimension it was recorded in (F-27a2): a Nether scene in the Nether, with its heat, its water that
@@ -416,6 +419,7 @@ public final class ReplayGameTests implements FabricGameTest {
                 // runtime as the player was made a few ticks on, no longer one to be made in by then, and the third
                 // run of echo-50149 was never made ("Creation area is no longer available", CI run 387) (F-22c6).
                 .createAndAdd(() -> {
+                    settleTries[0]++;
                     var box = new net.minecraft.util.math.Box(boxOrigin.down()).stretch(sizeOf(state, 0, DeathReplays.WIDTH), sizeOf(state, 1, DeathReplays.HEIGHT),
                             sizeOf(state, 2, DeathReplays.WIDTH));
                     boolean falling = !world.getEntitiesByClass(net.minecraft.entity.FallingBlockEntity.class, box, e -> true).isEmpty();
@@ -441,7 +445,10 @@ public final class ReplayGameTests implements FabricGameTest {
                     if (state.has("dimension") && body.getServerWorld().getRegistryKey().getValue().toString().equals(state.get("dimension").getAsString()))
                         MUST_STAGE_IN_DIMENSION.remove(state.get("player").getAsString());
                     KindredMod.LOGGER.info("Replay {} of {}: made in {}", run, name, body.getServerWorld().getRegistryKey().getValue());
+                    long dayBefore = testWorld.getTimeOfDay();
                     testWorld.setTimeOfDay(state.get("timeOfDay").getAsLong());
+                    KindredMod.LOGGER.info("Replay timing (F-27a10): {} run {}: made {} ticks after its scene began, {} of them settling its ground; world time {} before it was set, {} as recorded",
+                            scene, run, server.getTicks() - begun, settleTries[0], dayBefore, testWorld.getTimeOfDay());
                     // Its weather and difficulty as recorded (the corpus batches scenes that share them, F-27a).
                     if (state.has("raining")) {
                         boolean raining = state.get("raining").getAsBoolean(), thundering = state.has("thundering") && state.get("thundering").getAsBoolean();
