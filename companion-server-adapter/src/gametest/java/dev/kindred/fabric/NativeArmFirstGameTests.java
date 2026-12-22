@@ -55,11 +55,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * (b), the night, is F-25c6k13's. The Dragon goal is switched on for the test (amended with (f): the first trial, uncounted,
  * ended at "Goal accepted"). Two more amendments after the second trial, uncounted too, before any counted run: the zombies on
  * the looks' lines stand at {@value #OUT}, not 20, since the walk to the trees itself passed within {@value #MEETS} of the one at
- * 20 (a look goes 28, so it still meets them); and (c)'s "on with its plan" is told by the step's own words, since with nothing
- * held its plan's next step is for logs too, as on main.
+ * 20 (at 26 too, in the third trial; a look goes 28, so it still meets them); and (c)'s "on with its plan" is told by the step's own words, since with nothing
+ * held its plan's next step is for logs too, as on main. And after the third, uncounted: the gravel lies {@value #GRAVEL} off each
+ * way, not 9, inside the 12 a detour for it goes; at 9 main never took it and (d) passed on main.
  */
 public final class NativeArmFirstGameTests implements FabricGameTest {
-    static final int FIELD = 52, TREES = 24, OUT = 26, GRAVEL = 9, MEETS = 8, FAR = 48, ARM = 3000, GIVEN_UP = 6600, LOOKS = 600, HELD = 40;
+    static final int FIELD = 52, TREES = 24, OUT = 32, GRAVEL = 7, MEETS = 8, FAR = 48, ARM = 3000, GIVEN_UP = 6600, LOOKS = 600, HELD = 40;
     private static final int PREPARE = 0, NO_TREE = 1, WOOD = 2, ARMED = 3, LOST = 4;
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "armFirstPrepare", tickLimit = ARM + 900)
