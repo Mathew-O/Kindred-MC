@@ -1,0 +1,69 @@
+# Throwaway (E-40 on Actions, the lead's trial): one probe job, seed 101, the e40c10/e40c11 scenario line (288,000 ticks,
+# earned, strategist and voice off, keep=none), on main as of this branch, to measure a runner's ticks per second and the
+# wall time against the 6-hour job limit. No secret is used (strategist=off; voice=off: run.py passes no model key).
+# Runs on a push to this branch only; the branch is never merged.
+name: E-40 trial
+on:
+  push:
+    branches: [claude/ci-speed-1222-e40-trial]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    # The job's wall-clock limit (GitHub's 6 hours, less room to upload); run.py's own --timeout stops the server first.
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Machine
+        run: |
+          nproc; free -g; df -h . | tail -1
+          echo "cores $(nproc), memory $(free -g | awk '/Mem/{print $2}') GB" >> "$GITHUB_STEP_SUMMARY"
+      - name: Seed 101, the scenario as e40c11 ran it
+        env:
+          SCENARIO: "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on"
+        run: |
+          git log -1 --format='%H %s'
+          start=$(date +%s)
+          python3 tools/eval/run.py --ref HEAD --name trial --seeds 101 --scenario "$SCENARIO" --parallel 1 --timeout 19800 2>&1 | tee run-output.txt || true
+          end=$(date +%s)
+          echo "wall seconds (build and run): $((end-start))" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -a "seed 101 ended" run-output.txt | tee -a "$GITHUB_STEP_SUMMARY" || true
+          cat run/eval/trial/101/run.json 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Ticks per second from the console
+        if: always()
+        run: |
+          c=run/eval/trial/101/console.txt
+          [ -f "$c" ] || { echo "no console"; exit 0; }
+          ls -la run/eval/trial/101/
+          grep -a -i -m5 "Can't keep up" "$c" || true
+          echo "Can't-keep-up lines: $(grep -a -c "Can't keep up" "$c")" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 - "$c" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import re,sys,json,os
+          lines=open(sys.argv[1],errors='replace').read().splitlines()
+          stamps=[l[1:9] for l in lines if re.match(r'^\[\d\d:\d\d:\d\d\]',l)]
+          print('console lines',len(lines),'first',stamps[:1],'last',stamps[-1:])
+          r='run/eval/trial/101/eval-result.json'
+          if os.path.exists(r):
+              d=json.load(open(r)); print('ticksRun',d.get('ticksRun'),'keys',sorted(d)[:12])
+          PY
+      - if: always()
+        run: |
+          mkdir -p keep; cp run-output.txt keep/ 2>/dev/null || true
+          cp -r run/eval/trial keep/ 2>/dev/null || true
+          find keep -name console.txt -exec gzip -f {} \; || true
+          find keep -name latest.log -exec gzip -f {} \; || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e40-trial-101
+          path: keep/
+          retention-days: 14
