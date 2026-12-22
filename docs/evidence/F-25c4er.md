@@ -1,0 +1,75 @@
+# F-25c4er — A foe fought to no effect is let be, and the player gets on with its work
+
+Date: 2026-12-22
+Agent / branch: Claude (LOOPS) / `claude/f25c4er-unreached-foe-1222`, from main `262cc554c`
+Status: in progress. Built, its fixtures seen once each side; not counted, not gated.
+
+## The case
+
+E-40's iteration 13, seed 8675309, main `2fc0e752` (consoles at `74237c0f`, the world from run 51159588607). Sol fought one creeper for 198 game
+minutes, to the end of the run, at 69, -54, 88 beside its lava cast.
+
+| | |
+| --- | --- |
+| Fights that broke off | 771, all with one target, in the saved action ledger |
+| Hits by Sol | none in any |
+| Sol's health at each fight's end | 20.0 at 651, 17.1 at the last 120 (what cost it 2.9 was not looked for) |
+| What ended each | its own limit, 300 ticks |
+| Time counted stuck | 0: the watchdog counts no fight (F-25c4es) |
+
+**Where the creeper was is worked out, not read:** mobs are not in the saved world. From the blocks and the way Sol faces, it stood on a one-block ledge at
+69, -52, 84, two up, about 4.2 off, over lava that also lies between them. The staged scene built so gives fights ending at 4.0 to 4.3 off.
+
+**Why it went on.** A fight walks straight at its foe. Two cells from the lava it steps up, back from the edge, and up again, to its limit. The foe of a
+failed fight was left alone for 600 ticks already, **but not within five blocks**. A creeper's fight outranks all work, so the player never
+moved off and the distance never changed.
+
+**How common.** Fights in a row with one kind of mob, no health lost, in e40c12r's ten seeds: at most 16 (505 Echo, piglins), 9 (707 Echo, a creeper), 5
+(8675309 Echo, an enderman). In e40c13, 303 Sol fought a creeper 17 times over about 4 minutes.
+
+## What changes
+
+- **A fight that ends by itself with no hit either way leaves its foe alone at any distance:** 600 ticks, doubled each time to 6,000 at most. A hit it
+  lands, or the foe's blow on it or on its shield, and the fight is one like any other. A fight stopped for something else counts for neither.
+- **It is fought again when:**
+  - it hurts the player: at once, with nothing held against it;
+  - it comes nearer by itself: it has moved a block and is a block nearer than any such fight ended at, or has gone three blocks from where it was given
+    up, twice as far each time. The player's own coming nearer is not that;
+  - its time is up.
+- **A creeper let be that the player's work comes within 3.5 of, or whose fuse is lit, is stepped away from,** not fought: at most once in 200 ticks while the fuse is
+  not lit. If the work was beside the creeper, that step is set aside for as long as the creeper is. Behind a shield a lit one is faced, as before.
+- **Not changed:** hoglins and zoglins (their own rules), players, and every fight in which either is hit.
+- **Lines (F-25c4er):** "leaves the … alone for N ticks, D off: fought C time(s) with no hit either way", "no longer leaves the … alone, D off, D0 when it
+  did: why", "steps away from the creeper it leaves alone".
+
+Files: core `tactics/Standoffs` (new); adapter `NativeFightAction` (`touched`, `brokeOff`), `NativePlayerBody` (`FightEnd`), `PortalRunCampaign` (`fightToNoEffect`,
+`leftAlone`, `tooNear`, `stepAway`; `creeperAfter`, `threats`, `defend`, `stopFor`, `outmatchedBy`, `rememberedFoe`).
+
+## Criteria, before any count
+
+`NativeUnreachedFoeGameTests`, all STAGED in an obsidian box:
+
+| Case | What it asks | Main | Branch |
+| --- | --- | --- | --- |
+| `aCreeperAcrossLavaItCannotGetAtIsLetBeForItsWork` | In the 1,000 ticks after the first fight ends by itself, at most 400 in fights, and a step of its work done | at least 7 of 10 fail | at least 19 of 20 pass |
+| `withItsWorkBesideACreeperItCannotGetAtItStillWorks` | The same, the ledge 3.3 from the lava's edge (the lead's second point) | at least 7 of 10 fail | at least 19 of 20 pass |
+| `onceTheCreeperCanComeItIsFought` | Its way over laid, a fight with it starts within 550 ticks | passes (a control) | at least 19 of 20 pass |
+| `aSkeletonAcrossLavaThatHurtsItIsNeverLetBe` | 1,000 ticks from its first hit, never left alone | passes (a control) | at least 19 of 20 pass |
+
+- **It ends (the lead's first point), in core:** `StandoffsTest`, with the player's work nearer the foe than where it gave up and the foe pacing its ledge, a block
+  or twelve long: over three game hours under a tenth of the time goes in fights, and its moves begin a fight again 5 times at most, 3 on the long ledge.
+- **Then** the fight classes ×3 on the branch, and one gate against run 51193824499, the older scenes only (the lead's order). The diff goes to the lead first.
+
+## Seen so far (not counted)
+
+One run a side, 2026-12-22, local. An earlier branch run had passed the skeleton's case with the skeleton dead in the lava, so it showed nothing: it is
+now rooted to its ledge, and its death fails the case.
+
+| Case | Main `262cc554c` | Branch |
+| --- | --- | --- |
+| Across lava | fails: 1,000 of 1,000 ticks in fights, no work done | passes: 307, 40 steps of work |
+| Work beside it | fails: 1,000 of 1,000, no work done | passes: 307, 31 steps |
+| It can come | passes | passes, fought again 70 ticks after |
+| A skeleton that hurts it | passes, 15 hits | passes, 13 hits |
+
+`StandoffsTest` passes, 6 of 6.
