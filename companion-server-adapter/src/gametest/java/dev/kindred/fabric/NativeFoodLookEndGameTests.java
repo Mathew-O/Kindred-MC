@@ -36,8 +36,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * test accessor. Criteria (committed before any run; this commit is named in F-25c6k10's evidence). A target is another way
  * when it lies at least 45 degrees round, from the field's middle, from the first look's.
  * <ul>
- *   <li>(a) Death: once {@value #OUT} out on its first look, killed by a mob's blow (STAGED damage), and respawned in the
- *   field's middle. Pass: within {@value #AFTER} ticks it looks again, every look in that time is another way, and none is
+ *   <li>(a) Death: once {@value #OUT} out on its first look, a zombie is set down as in (b); the look broken off, it is
+ *   killed by a mob's blow (STAGED damage), and respawned in the field's middle. Pass: within {@value #AFTER} ticks it looks again, every look in that time is another way, and none is
  *   the first look's cell.</li>
  *   <li>(b) Fight: once {@value #OUT} out on its first look, a zombie is set down {@value #AHEAD} ahead on that look's line
  *   (STAGED), and taken away, the player healed, {@value #FOUGHT} ticks after the look is broken off. Pass: as (a), within
@@ -45,6 +45,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li>(c) Undisturbed, a guard: its first look is walked to its end, "its one look for animals ended", within
  *   {@value #WALK} ticks, once, and no other look comes within {@value #AFTER} ticks after. It must pass on main too.</li>
  * </ul>
+ * Staging of (a) amended before any counted run, the criteria unchanged: killed on its walk with no fight first, main's walk
+ * ended with the body and its cell was set aside, so main never walked there again. Kindred died in the fights that had
+ * broken its look off, its cell not set aside. How near it comes to the first look's cell is logged too.
  */
 public final class NativeFoodLookEndGameTests implements FabricGameTest {
     static final int FIELD = 36, OUT = 8, AHEAD = 4, FOUGHT = 40, AFTER = 600, WALK = 1200, FIRST = 600;
@@ -71,6 +74,7 @@ public final class NativeFoodLookEndGameTests implements FabricGameTest {
         List<String> lines = new CopyOnWriteArrayList<>();
         List<BlockPos> looks = new ArrayList<>();
         int[] ticks = {0}, ended = {0};
+        double[] nearest = {999};
         BlockPos[] first = new BlockPos[1];
         ServerPlayerEntity[] dead = new ServerPlayerEntity[1];
         ZombieEntity[] zombie = new ZombieEntity[1];
@@ -129,14 +133,7 @@ public final class NativeFoodLookEndGameTests implements FabricGameTest {
                     context.assertTrue(first[0] != null, "It looks for animals within " + FIRST + " ticks: " + progress[0]);
                     var world = context.getWorld();
                     var player = f.player();
-                    if (kind == DEATH) {
-                        // STAGED: a mob's blow that kills.
-                        dead[0] = player;
-                        var killer = EntityType.ZOMBIE.create(world);
-                        killer.refreshPositionAndAngles(player.getX(), player.getY(), player.getZ(), 0, 0);
-                        player.damage(world.getDamageSources().mobAttack(killer), 1000);
-                        context.assertFalse(player.isAlive(), "Killed");
-                    } else if (kind == FIGHT) {
+                    if (kind != UNDISTURBED) {
                         // STAGED: a zombie on its way, helmeted against the day.
                         Vec3d way = Vec3d.ofBottomCenter(first[0]).subtract(player.getPos()).multiply(1, 0, 1).normalize().multiply(AHEAD);
                         zombie[0] = EntityType.ZOMBIE.create(world);
@@ -146,6 +143,16 @@ public final class NativeFoodLookEndGameTests implements FabricGameTest {
                         world.spawnEntity(zombie[0]);
                     }
                     ticks[0] = 0;
+                })
+                .createAndAdd(() -> {
+                    if (kind != DEATH) return;
+                    progress[0] = f.runtime.panelBots(dev.kindred.core.Actor.console()).getFirst().goalProgress();
+                    context.assertTrue(progress[0].contains("fight back") || progress[0].contains("outmatched"), "Its look broken off by the zombie: " + progress[0]);
+                    // STAGED: a mob's blow that kills.
+                    dead[0] = f.player();
+                    dead[0].damage(context.getWorld().getDamageSources().mobAttack(zombie[0]), 1000);
+                    context.assertFalse(dead[0].isAlive(), "Killed");
+                    zombie[0].discard();
                 })
                 .createAndAdd(() -> {
                     if (kind == DEATH) {
@@ -169,12 +176,13 @@ public final class NativeFoodLookEndGameTests implements FabricGameTest {
                     context.getWorld().setTimeOfDay(1000);
                     var look = f.runtime.campaignForTest(f.id).floorLookForTest();
                     if (look != null && (looks.isEmpty() || !looks.getLast().equals(look))) looks.add(look.toImmutable());
+                    nearest[0] = Math.min(nearest[0], Math.sqrt(f.player().getBlockPos().getSquaredDistance(first[0])));
                     int watch = kind == UNDISTURBED ? WALK + AFTER : AFTER;
                     context.assertTrue(ticks[0] >= watch, "Watching its looks: " + ticks[0]);
                 })
                 .createAndAdd(() -> {
                     summary[0] = "first look " + first[0].subtract(o).toShortString() + ", then " + looks.stream().map(l -> l.subtract(o).toShortString()).toList()
-                            + " from the middle; looks walked to an end " + ended[0] + "; lines " + lines;
+                            + " from the middle; nearest it then came to the first " + Math.round(nearest[0]) + "; looks walked to an end " + ended[0] + "; lines " + lines;
                     KindredMod.LOGGER.info("Food look fixture {}: {}", name, GameTestMessages.cap(summary[0]));
                     f.runtime.stop();
                 })
