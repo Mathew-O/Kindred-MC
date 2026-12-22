@@ -46,6 +46,22 @@ on:
         description: Keep each seed's world (run.py --keep-world), as an artifact of its own
         type: boolean
         default: false
+      stop_on:
+        description: 'A stage batch (diagnosis only, never qualifying): stop each seed when a console line matches this regular expression, and keep its whole world'
+        required: false
+        default: ''
+      stop_wait:
+        description: With stop_on, the seconds between the line and the stop
+        required: false
+        default: ''
+      stage_run:
+        description: 'A stage batch: start from the worlds the stop_on batch with this run ID kept, for the seeds given (jar_run must be the same run)'
+        required: false
+        default: ''
+      repeat:
+        description: With stage_run, how many runs from each world, one after another in its seed's job
+        required: false
+        default: ''
 permissions:
   contents: read
   actions: read
@@ -59,6 +75,7 @@ jobs:
       seeds: ${{ steps.plan.outputs.seeds }}
       scenario: ${{ steps.plan.outputs.scenario }}
       ticks: ${{ steps.plan.outputs.ticks }}
+      runs: ${{ steps.plan.outputs.runs }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,19 +91,33 @@ jobs:
           SEEDS: ${{ inputs.seeds }}
           SCENARIO: ${{ inputs.scenario }}
           TICKS: ${{ inputs.ticks }}
+          STOP_ON: ${{ inputs.stop_on }}
+          STOP_WAIT: ${{ inputs.stop_wait }}
+          STAGE_RUN: ${{ inputs.stage_run }}
+          REPEAT: ${{ inputs.repeat }}
+          JAR_RUN: ${{ inputs.jar_run }}
         run: |
           set -euo pipefail
           sha=$(git -C asked rev-parse HEAD)
           batch=${BATCH:-e40r-${sha:0:7}}
           [[ "$batch" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$ ]] || { echo "Refused: not a batch name: $batch" >&2; exit 2; }
-          python3 tools/tools/eval/probe.py plan --seeds="$SEEDS" --scenario="$SCENARIO" --ticks="$TICKS" > plan.json
+          python3 tools/tools/eval/probe.py plan --seeds="$SEEDS" --scenario="$SCENARIO" --ticks="$TICKS" \
+            --stop-on="$STOP_ON" --stop-wait="$STOP_WAIT" --stage-run="$STAGE_RUN" --repeat="$REPEAT" --jar-run="$JAR_RUN" > plan.json
           python3 - "$sha" "$batch" >> "$GITHUB_OUTPUT" <<'PY'
           import json, sys
           p = json.load(open('plan.json'))
-          print('sha=' + sys.argv[1]); print('build=' + sys.argv[2])
+          # run.py names a stage batch's folder so itself; said here too, for the steps that look for it.
+          print('sha=' + sys.argv[1]); print('build=' + sys.argv[2] + ('-stage' if p['staged'] and 'stage' not in sys.argv[2] else ''))
+          print('runs=' + json.dumps(p['runs']))
           print('seeds=' + json.dumps(p['seeds'])); print('scenario=' + p['scenario']); print('ticks=%d' % p['ticks'])
           PY
           { echo "Batch $batch: \`$REF\` as $sha"; echo; echo '```'; cat plan.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e40-plan
+          path: plan.json
+          overwrite: true
+          retention-days: 30
       - name: An earlier batch's jar
         if: inputs.jar_run != ''
         uses: actions/download-artifact@v4
@@ -144,6 +175,7 @@ jobs:
         seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
     env:
       SEED: ${{ matrix.seed }}
+      RUNS: ${{ join(fromJSON(needs.plan.outputs.runs)[matrix.seed], ' ') }}
       BUILD: ${{ needs.plan.outputs.build }}
     steps:
       # The harness is this workflow's own; the jar is the batch's.
@@ -156,9 +188,28 @@ jobs:
         with:
           name: e40-jar
           path: jar
+      - name: The world it starts from
+        if: inputs.stage_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: e40-stage-${{ matrix.seed }}-*
+          path: kept
+          run-id: ${{ inputs.stage_run }}
+          github-token: ${{ github.token }}
+      - name: Put it back as it was kept
+        if: inputs.stage_run != ''
+        run: |
+          set -euo pipefail
+          kept=$(ls kept/e40-stage-"$SEED"-*/stage-world-"$SEED".tar.gz | sort -V | tail -1) || { echo "Seed $SEED: no kept world in that run" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          mkdir -p "from/$SEED" && tar -C "from/$SEED" -xzf "$kept"
+          [ -f "from/$SEED/stage-world/stage.json" ]
       - name: Run the seed
         env:
           SCENARIO: ${{ needs.plan.outputs.scenario }}
+          STOP_ON: ${{ inputs.stop_on }}
+          STOP_WAIT: ${{ inputs.stop_wait }}
+          STAGE_RUN: ${{ inputs.stage_run }}
+          REPEAT: ${{ inputs.repeat }}
           KEEP: ${{ inputs.keep_world && '--keep-world' || '' }}
         run: |
           set -euo pipefail
@@ -166,31 +217,42 @@ jobs:
           api=$(basename jar/fabric-api-*.jar .jar); version=${api#fabric-api-}
           cache="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/$version/batch"
           mkdir -p "$cache" && cp "jar/$api.jar" "$cache/"
-          python3 tools/eval/run.py --jar jar/kindred-mc-*.jar --name "$BUILD" --seeds="$SEED" --scenario "$SCENARIO" --timeout 19800 $KEEP
+          which=(--seeds="$SEED")
+          [ -z "$STAGE_RUN" ] || which=(--from-stage "from/$SEED" --repeat "${REPEAT:-1}")
+          [ -z "$STOP_ON" ] || which+=(--stop-on="$STOP_ON" --stop-wait "${STOP_WAIT:-0}")
+          python3 tools/eval/run.py --jar jar/kindred-mc-*.jar --name "$BUILD" "${which[@]}" --scenario "$SCENARIO" --timeout 19800 $KEEP
       - name: Its pace, and whether it ran all its ticks
         if: always()
         env:
           TICKS: ${{ needs.plan.outputs.ticks }}
+          STOPPED: ${{ inputs.stop_on != '' && '--stop-on' || '' }}
         run: |
-          folder="run/eval/$BUILD/$SEED"
-          [ -d "$folder" ] || { echo "Seed $SEED: no run at all" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
-          [ -f "$folder/run.json" ] && python3 tools/eval/probe.py host "$folder" --jar jar/kindred-mc-*.jar | tee -a "$GITHUB_STEP_SUMMARY"
-          grep -a -m1 "daily activity caps in the store" "$folder/console.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
-          echo "Can't keep up lines: $(grep -a -c "Can't keep up" "$folder/console.txt" || true)" | tee -a "$GITHUB_STEP_SUMMARY"
-          python3 tools/eval/probe.py check "$folder" --ticks "$TICKS" | tee -a "$GITHUB_STEP_SUMMARY"
-          exit "${PIPESTATUS[0]}"
+          bad=0
+          for run in $RUNS; do
+            folder="run/eval/$BUILD/$run"
+            [ -d "$folder" ] || { echo "$run: no run at all" | tee -a "$GITHUB_STEP_SUMMARY"; bad=1; continue; }
+            [ -f "$folder/run.json" ] && python3 tools/eval/probe.py host "$folder" --jar jar/kindred-mc-*.jar | tee -a "$GITHUB_STEP_SUMMARY"
+            grep -a -m1 "daily activity caps in the store" "$folder/console.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+            echo "Can't keep up lines: $(grep -a -c "Can't keep up" "$folder/console.txt" || true)" | tee -a "$GITHUB_STEP_SUMMARY"
+            python3 tools/eval/probe.py check "$folder" --ticks "$TICKS" $STOPPED | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "${PIPESTATUS[0]}" = 0 ] || bad=1
+          done
+          exit $bad
       # A world is an artifact of its own, so the seed's record stays small: --keep-world's (blocks and saves, for reading),
       # and a stage batch's stage-world/ (the whole world, to be started again), where run.py kept one. That one as a tar:
       # an artifact leaves out dot files and empty folders, and a world that is not whole is refused at its next start.
       - name: Set the kept worlds apart
         if: always()
         run: |
-          for kept in world-kept stage-world; do
-            [ -d "run/eval/$BUILD/$SEED/$kept" ] || continue
-            mkdir -p "apart/$kept" && mv "run/eval/$BUILD/$SEED/$kept" "apart/$kept/$SEED"
-            echo "$kept: $(du -sm "apart/$kept" | cut -f1) MB on disk" | tee -a "$GITHUB_STEP_SUMMARY"
-            [ "$kept" = stage-world ] || continue
-            tar -C "apart/$kept/$SEED" --transform 's,^\.,stage-world,' -czf "apart/stage-world-$SEED.tar.gz" .
+          for run in $RUNS; do
+            for kept in world-kept stage-world; do
+              [ -d "run/eval/$BUILD/$run/$kept" ] || continue
+              mkdir -p "apart/$kept" && mv "run/eval/$BUILD/$run/$kept" "apart/$kept/$run"
+              echo "$run $kept: $(du -sm "apart/$kept/$run" | cut -f1) MB on disk" | tee -a "$GITHUB_STEP_SUMMARY"
+              [ "$kept" = stage-world ] || continue
+              tar -C "apart/$kept/$run" --transform 's,^\.,stage-world,' -czf "apart/stage-world-$run.tar.gz" .
+              echo "its stage world is the artifact e40-stage-$SEED, stage-world-$run.tar.gz" > "run/eval/$BUILD/$run/stage-world-apart.txt"
+            done
           done
       - if: always()
         uses: actions/upload-artifact@v4
@@ -232,28 +294,12 @@ jobs:
         with:
           pattern: e40-seed-*
           path: got
-      - name: One folder a seed, from its latest attempt that ran it whole
-        env:
-          SEEDS: ${{ needs.plan.outputs.seeds }}
-          TICKS: ${{ needs.plan.outputs.ticks }}
-        run: |
-          python3 - <<'PY'
-          import json, os, shutil, sys
-          from pathlib import Path
-          sys.path.insert(0, 'tools/eval')
-          import probe
-          out = Path('run/eval') / os.environ['BUILD']; out.mkdir(parents=True, exist_ok=True)
-          ticks, missing = int(os.environ['TICKS']), []
-          for seed in json.loads(os.environ['SEEDS']):
-              tries = sorted(Path('got').glob('e40-seed-%s-*' % seed), key=lambda p: -int(p.name.rsplit('-', 1)[1]))
-              whole = [t for t in tries if probe.check(t / seed, ticks) is None]
-              if not whole:
-                  missing.append('%s (%s)' % (seed, probe.check(tries[0] / seed, ticks) if tries else 'no artifact')); continue
-              shutil.copytree(whole[0] / seed, out / seed)
-              shutil.copy2(whole[0] / 'build.json', out / 'build.json')
-          Path('missing.txt').write_text('\n'.join(missing))
-          print('missing:', missing or 'none')
-          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: e40-plan
+          path: .
+      - name: One folder a run, from its seed's latest attempt that ran it whole
+        run: python3 tools/eval/probe.py gather got "run/eval/$BUILD" --plan plan.json
       - name: Score
         run: |
           set -o pipefail

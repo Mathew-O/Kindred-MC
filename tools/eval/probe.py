@@ -6,6 +6,7 @@ Python 3 standard library only. Usage:
   tools/eval/probe.py plan --seeds 101,202 --scenario "goal=dragon; ticks=288000" [--ticks N]   (JSON: seeds, scenario, ticks)
   tools/eval/probe.py host run/eval/<build>/<seed> [--jar FILE]     (adds the runner, its pace and the jar's sha256 to run.json)
   tools/eval/probe.py check run/eval/<build>/<seed> --ticks N       (exit 1 unless it ran N)
+  tools/eval/probe.py gather got run/eval/<build> --plan plan.json  (the seeds' artifacts put together; missing.txt)
   tools/eval/probe.py note run/eval/<build>                         (writes hosts.md and puts it at the top of summary.md)
 """
 import argparse
@@ -13,10 +14,12 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 from pathlib import Path
 
 ALLOWANCE = 7200  # seconds: the product's default daily activity cap
+KEPT_APART = "stage-world-apart.txt"  # in a seed's folder once its kept world is an artifact of its own
 MOST_SEEDS = 20  # GitHub runs about this many jobs at once for the account: more would hold every other run back
 
 
@@ -50,6 +53,32 @@ def plan(seeds, scenario, ticks=None):
         scenario = re.sub(r"((?:^|;)\s*ticks\s*=\s*)\d+", lambda m: m.group(1) + str(ticks), scenario)
         found = [str(ticks)]
     return {"seeds": listed, "scenario": scenario, "ticks": int(found[0])}
+
+
+def stage(planned, stop_on="", stop_wait="", stage_run="", repeat="", jar_run=""):
+    """A stage batch's inputs (E-40s) added to the plan, ValueError for a wrong one: `stopOn` and `stopWait`, or `stageRun`
+    with `repeat`; `runs`, the folders each seed's job leaves; `staged`. With none of them given the plan is an ordinary batch's."""
+    stop_on, stage_run, wait, times = stop_on, stage_run.strip(), stop_wait.strip(), repeat.strip()
+    if stop_on:
+        if not stop_on.isprintable():
+            raise ValueError("stop_on must be one line")
+        try:
+            re.compile(stop_on)
+        except re.error as wrong:
+            raise ValueError("stop_on is not a regular expression: %s" % wrong) from None
+    if wait and (not stop_on or not re.fullmatch(r"\d{1,4}(?:\.\d+)?", wait)):
+        raise ValueError("stop_wait is a number of seconds, and only with stop_on")
+    if stage_run:
+        if not re.fullmatch(r"\d{1,20}", stage_run):
+            raise ValueError("not a run ID: %r" % stage_run)
+        # run.py refuses a kept world on another jar; said here, before a runner is taken.
+        if jar_run.strip() != stage_run:
+            raise ValueError("stage_run needs jar_run to be the same run: a kept world starts only on the jar that made it")
+    if times not in ("", "1") and (not stage_run or not re.fullmatch(r"[1-9]\d?", times)):
+        raise ValueError("repeat is 1 to 99, and only with stage_run")
+    times = int(times or 1)
+    runs = {seed: ["%s-r%d" % (seed, i) for i in range(1, times + 1)] if stage_run else [seed] for seed in planned["seeds"]}
+    return {**planned, "stopOn": stop_on, "stopWait": wait, "stageRun": stage_run, "repeat": times, "runs": runs, "staged": bool(stop_on or stage_run)}
 
 
 def host(folder, jar=None):
@@ -103,18 +132,49 @@ def note(build):
     return text
 
 
-def check(folder, ticks):
-    """What is wrong with a seed's run, or None: no result, or fewer ticks than asked. A run cut off is not a run."""
+def check(folder, ticks, stop_on=False):
+    """What is wrong with a seed's run, or None: no result, or fewer ticks than asked. A run cut off is not a run. With
+    `stop_on` (E-40s) one stopped at its line with its world kept is right too, and one that never came to its line is right
+    if it ran whole; any other end kept no world, and is wrong."""
     folder = Path(folder)
     try:
         info = json.loads((folder / "run.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return "no run.json: its server was never finished"
+    if stop_on:
+        outcome = (info.get("stage") or {}).get("outcome")
+        if outcome == "kept":
+            return None if (folder / "stage-world" / "stage.json").is_file() or (folder / KEPT_APART).is_file() else "its world was kept but is not there"
+        if outcome != "not reached":
+            return "no world kept: %s" % (outcome or "no stage outcome recorded")
     if not info.get("result"):
         return "no eval-result.json: its server ended (exit %s) before the scenario did" % info.get("exit")
     if info.get("ticksRun") != ticks:
         return "ran %s of %d ticks" % (info.get("ticksRun"), ticks)
     return None
+
+
+def gather(got, build, planned, attempt_of=lambda p: int(p.name.rsplit("-", 1)[1])):
+    """The seeds' artifacts (got/e40-seed-<seed>-<attempt>/<run>/) put together as one build's folder, each run from its
+    latest attempt that is right; the names of those with none, and why. A stage batch's worlds, which each job's build.json
+    names for its own seed alone, are put together too."""
+    got, build, missing, worlds, record = Path(got), Path(build), [], {}, None
+    build.mkdir(parents=True, exist_ok=True)
+    for seed in planned["seeds"]:
+        tries = sorted(got.glob("e40-seed-%s-*" % seed), key=lambda p: -attempt_of(p))
+        for run in planned["runs"][seed]:
+            right = [t for t in tries if check(t / run, planned["ticks"], bool(planned["stopOn"])) is None]
+            if not right:
+                missing.append("%s (%s)" % (run, check(tries[0] / run, planned["ticks"], bool(planned["stopOn"])) if tries else "no artifact"))
+                continue
+            shutil.copytree(right[0] / run, build / run)
+            record = json.loads((right[0] / "build.json").read_text(encoding="utf-8"))
+            worlds.update((record.get("stageBatch") or {}).get("worlds") or {})
+    if record:
+        if record.get("stageBatch"):
+            record["stageBatch"]["worlds"] = worlds
+        (build / "build.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    return missing
 
 
 def main(argv=None):
@@ -124,6 +184,12 @@ def main(argv=None):
     p.add_argument("--seeds", required=True)
     p.add_argument("--scenario", required=True)
     p.add_argument("--ticks", default="")
+    for name in ("--stop-on", "--stop-wait", "--stage-run", "--repeat", "--jar-run"):
+        p.add_argument(name, default="")
+    g = sub.add_parser("gather")
+    g.add_argument("got")
+    g.add_argument("build_dir")
+    g.add_argument("--plan", required=True)
     c = sub.add_parser("check")
     c.add_argument("folder")
     h = sub.add_parser("host")
@@ -132,10 +198,12 @@ def main(argv=None):
     n = sub.add_parser("note")
     n.add_argument("build_dir")
     c.add_argument("--ticks", type=int, required=True)
+    c.add_argument("--stop-on", action="store_true", help="a run stopped at its line, its world kept, is right too (E-40s)")
     args = parser.parse_args(argv)
     if args.command == "plan":
         try:
-            print(json.dumps(plan(args.seeds, args.scenario, args.ticks.strip() or None)))
+            planned = plan(args.seeds, args.scenario, args.ticks.strip() or None)
+            print(json.dumps(stage(planned, args.stop_on, args.stop_wait, args.stage_run, args.repeat, args.jar_run)))
         except ValueError as refused:
             print("Refused: %s" % refused, file=sys.stderr)
             return 2
@@ -147,8 +215,15 @@ def main(argv=None):
     if args.command == "note":
         print(note(args.build_dir) or "no runs")
         return 0
-    wrong = check(args.folder, args.ticks)
-    print("%s: %s" % (Path(args.folder).name, wrong or "ran its %d ticks" % args.ticks))
+    if args.command == "gather":
+        missing = gather(args.got, args.build_dir, json.loads(Path(args.plan).read_text(encoding="utf-8")))
+        Path("missing.txt").write_text("\n".join(missing), encoding="utf-8")
+        print("missing:", missing or "none")
+        return 0
+    wrong = check(args.folder, args.ticks, args.stop_on)
+    reached = None if wrong else (json.loads((Path(args.folder) / "run.json").read_text(encoding="utf-8")).get("stage") or {}).get("outcome")
+    print("%s: %s" % (Path(args.folder).name, wrong or ("stopped at its line, its world kept" if reached == "kept" else
+                                                       "ran its %d ticks%s" % (args.ticks, "; it never came to its line" if reached else ""))))
     return 1 if wrong else 0
 
 

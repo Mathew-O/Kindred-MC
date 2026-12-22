@@ -52,6 +52,25 @@ operator guide.
   when not set), `activityCap` ("set by the scenario (the eval's operator policy)" or "default 2 h, not set") and
   `activityCapsStoredHours`, each player's cap as the store held it a game minute in (halfway through a shorter run);
   `score.py` prints them as one line under the scenario. The cap hands nothing out: a run with it stays earned.
+- **Stage batches (E-40s): diagnosis only, never qualifying.** To study a late stage without playing up to it each time.
+  1. `run.py --stop-on "<regex>"` stops a seed's server when a console line matches, `--stop-wait <seconds>` after it (what
+     a player has just seen is written to its memory a moment later than its line). It is told `stop` on its
+     console, as an operator would, and that saves the world, and the whole of it is kept in the seed's `stage-world/` with `stage.json` (the line, the jar's sha256, the
+     world's sha256). A world is never copied while its server runs. A stop that hung, was killed or did not save keeps
+     no world.
+  2. `run.py --from-stage <seed folder> [...] --repeat N` starts N runs from a copy of each kept world, named
+     `<seed>-r1`, `-r2` and so on. It refuses a world made by another jar, or one whose files have changed since it was
+     kept, and takes no `--policy`, `--recipes` or `--factions`.
+  - **Labelled:** `-stage` is added to the batch's name, `build.json` and the summary say "stage batch, non-qualifying",
+    and `compare.py` refuses it. No rung and no exit batch counts one.
+  - **Read by world:** runs from one world are not independent, so the summary gives a row for each world.
+  - **What a restart loses:** each player's goal (the eval sets it again) and its campaign's working state (the plan,
+    steps set aside or given up, clocks and counts). The world with its mobs and items, the players' inventories, health
+    and places, and their records are saved.
+  - **What a restarted run's own record says:** a milestone the player had already reached is stamped with the run's first
+    look (tick 20), and the item ledger counts one violation for each player that starts holding items. A drop that lay on
+    the ground when the world was saved has lost the tag of its source, so picking it up can count one as well. The summary
+    gives the carried-in ones apart, and the untagged pickups beside any other.
 - **Earned or staged.** A run is earned only when nothing in it is handed out or kept: the starters spawn with empty
   inventories, edits are on under the roaming policy, and `keep=none`. Every other run is staged, and the summary says
   so at the top. A staged run is not earned progress. A run on a server that allowed free travel or free items
@@ -205,3 +224,10 @@ says its host (cores, memory, CPU), its ticks a second and its jar's sha256, and
 - **Compare a runner's batch with a runner's batch.** The line is the same, but what is counted in real time is not. The
   daily activity allowance (2 h a player by default) is charged in real time, so a seed done in half an hour cannot use it
   up, as e40c11's seed 202 did; and the players' thinking is budgeted in milliseconds a tick.
+
+**A stage batch there** (E-40s; diagnosis only, never qualifying) takes two runs of the workflow:
+1. `stop_on`, a regular expression for a console line, and `stop_wait`, the seconds after it. Each seed is stopped at that line
+   and its whole world kept 30 days (`e40-stage-<seed>-<attempt>`). A seed that never comes to the line plays on to its end;
+   that is a result, not a fault. A stop that saved no world fails its job.
+2. `stage_run`, the first run's ID, with the same ID as `jar_run` (a kept world starts only on the jar that made it), the
+   seeds wanted, and `repeat`, the runs from each world. They are named `<seed>-r1`, `-r2` and so on.
