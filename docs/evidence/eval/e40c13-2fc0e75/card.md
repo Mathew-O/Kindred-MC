@@ -86,3 +86,22 @@ Train 59's others change nothing the players do: #796 (replay scenes), #822 (a l
 
 As for e40c12r: long stays by cause; deaths by dimension, armour, first or repeat; every crossing, with F-25c4ea1's flag; Overworld deaths
 by stage, armed or not; players' thinking time refused (CI SPEED's count). Every Nether death becomes a corpus scene.
+
+### Prepare's deaths, by whether the player had just died
+
+Added 2026-12-22 20:43 UTC at the lead's word. The batch had started, two seeds were playing and none had finished, and nothing of it had been
+read. **Descriptive only.** It decides nothing here.
+
+Overworld deaths and player-hours in `End: Prepare`, split by whether the player had died in the 24,000 ticks (20 game minutes) before
+([prepare_recent.py](prepare_recent.py)):
+
+| | e40c11r: hours, deaths, an hour | e40c12r: hours, deaths, an hour |
+| --- | --- | --- |
+| Had died in the 20 minutes before | 7.6, 6, 0.79 | 11.4, **16**, **1.41** |
+| Had not | 56.7, 9, 0.16 | 10.9, 4, 0.37 |
+| **All of Prepare** | 64.3, 15, 0.23 | 22.2, 20, 0.90 |
+
+All 22 of the deaths soon after another were with no armour and no sword. Most of e40c12r's are one seed's, 20261030.
+
+**What it is for.** F-25c6k11 (the order of errands after a death) is aimed at the first row. It is not in this build, so e40c13 is its
+"before", and **e40c14 should show the first row fall.** e40c14's card carries the same table.
