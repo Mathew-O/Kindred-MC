@@ -5108,7 +5108,7 @@ final class PortalRunCampaign {
      */
     /**
      * A cover between its eyes and {@code cell}, out of its sight only for it, that a bare hand clears at once (F-25c4di1k):
-     * replaceable, no fluid, hardness at most 0.2, and {@link #clearableNow}. Null when {@code cell} is in sight, or what is in
+     * no collision, no fluid, hardness at most 0.2, and {@link #clearableNow}. Null when {@code cell} is in sight, or what is in
      * the way is anything else; not a looser sight check, as the cell itself is dug only once it is seen.
      */
     private BlockPos bedCoverSaid;
@@ -5119,7 +5119,10 @@ final class PortalRunCampaign {
         if (first == null) return null;
         var world = body.entity().getServerWorld();
         BlockState state = world.getBlockState(first);
-        if (!state.isReplaceable() || !state.getFluidState().isEmpty() || state.getHardness(world, first) > 0.2f) return null;
+        // No collision, rather than replaceable: a sculk vein, the very cover p11's 303 Echo met, is not replaceable in
+        // 1.21.1 (its settings: solid, no collision, strength 0.2), as glow lichen, a vine or a fern is.
+        if (!state.getCollisionShape(world, first).isEmpty() || !state.getFluidState().isEmpty() || state.getHardness(world, first) < 0
+                || state.getHardness(world, first) > 0.2f) return null;
         return clearableNow(body, first) ? first : null;
     }
 

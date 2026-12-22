@@ -4,7 +4,7 @@ Date: 2026-12-22
 Agent / branch: Claude, LOOPS / `claude/bed-cover-1222`, from main (`f2d3b442`; first stacked on F-25c4di1h's #750 at `ec1ab212`, moved at the lead's word), at the lead's word
 Build: the criteria are committed first, before any run
 Design parent: F-25c4di1 (its bed's room: F-25c4di1c, F-25c4di1d, F-25c4di1g)
-Status: in progress: criteria committed; no runs yet.
+Status: in progress: main ×10 done (10 of 10 fail each); the branch ×20 running.
 
 ## Found
 
@@ -60,4 +60,25 @@ watch. Otherwise the run fails "STAGING" and counts neither way.
 
 ## Results
 
-None yet.
+**Not counted: the first main ×10.** Every run was marked "STAGING". The fixture's check read the action's last result,
+which names only its phase, never the step, so it never saw "Room for its bed". The scene itself had reproduced: in
+run 1, "Room for its bed at …" was refused behind the vein 1,382 times. The check was fixed to read the goal's own step
+(`26f721e7`), with the criteria unchanged, and main was run again.
+
+### Main with F-25c4di1h (`26f721e7`, the fixture only) ×10
+
+| Test | Fails | Staging |
+| --- | --- | --- |
+| Sculk vein | 10 of 10 | 0 |
+| Glow lichen | 10 of 10 | 0 |
+
+Each run had about 2,700 to 2,760 refusals behind the covers (two tests a run): "Room for its bed" refused out of sight
+about once a tick, the cover still there at the watch's end, and no bed down.
+
+### Stopped, not counted: the branch at `1c7b5834` ×20, after 8 runs
+
+Glow lichen passed 8 of 8; the sculk vein failed 8 of 8. The cover test required "replaceable", and in 1.21.1 a sculk vein
+is not replaceable (its settings: `solid()`, `noCollision()`, strength 0.2), unlike glow lichen, a vine or a fern. So the
+very block the census found was excluded. Fixed to "no collision, no fluid, hardness at most 0.2", then `clearableNow`.
+In 2 trials both pass: the vein is cleared and the bed is down in 114 and 115 ticks, the lichen in 78 and 80. The ×20 runs
+again from the fixed head, with the criteria unchanged.
