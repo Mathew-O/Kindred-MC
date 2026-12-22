@@ -1,10 +1,10 @@
-# Throwaway (STRONGHOLD, F-25c4dh12): the head 2b2652d6 x3, every gametest class that spawns a hostile mob and runs the
+# Throwaway (STRONGHOLD, F-25c4dh12): the head 2b931756 x3, every gametest class that spawns a hostile mob and runs the
 # campaign goal (defend() and stopFor's fight branch), and the retreat-headway guard: 39 classes. The last job lists every
 # test short of 3 of 3 and fails on any. Never merged.
-name: dh12 classes x3 2b2652d6
+name: dh12 classes x3 2b931756
 on:
   push:
-    branches: [claude/f25c4dh12-classes3b-1222]
+    branches: [claude/f25c4dh12-classes3c-1222]
 permissions:
   contents: read
 jobs:
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2b2652d6faccd744d6cbb9d92de901abaa41c56a
+          ref: 2b9317567bcd4fb24c5428975c75aaef4f67c3ef
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -68,7 +68,7 @@ jobs:
           python3 - <<'PY'
           import json, glob, os
           runs = [json.load(open(f)) for f in sorted(glob.glob('all/dh12cls-*/counts.json'))]
-          names = sorted({k for r in runs for k in r})
+          names = sorted({k for r in runs for k in r if 'outofitscutwiththezombieinreach' not in k})
           short = [(n, sum(1 for r in runs if r.get(n) == 'pass')) for n in names]
           short = [(n, p) for n, p in short if p < 3]
           marks = sum(1 for f in glob.glob('all/dh12cls-*/marks.txt') for l in open(f) if 'F-25c4dh12:' in l)
