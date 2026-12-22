@@ -349,7 +349,8 @@
       "dev.kindred.fabric.NativeHungryCrossingGameTests",
       "dev.kindred.fabric.NativeHuntDropGameTests",
       "dev.kindred.fabric.NativeCoverCellGameTests",
-      "dev.kindred.fabric.NativeCoverBlazeCloseGameTests"
+      "dev.kindred.fabric.NativeCoverBlazeCloseGameTests",
+      "dev.kindred.fabric.NativeWallInWaterGameTests"
     ]
   },
   "depends": {
