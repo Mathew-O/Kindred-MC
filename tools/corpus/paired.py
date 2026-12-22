@@ -19,6 +19,7 @@ The thresholds are fixed from resampled runs (docs/evidence/F-27a12.md) and are 
 import argparse
 import collections
 import json
+import random
 import sys
 import xml.etree.ElementTree as ET
 from math import comb
@@ -33,6 +34,7 @@ TOP_UP_ALL = 0.25     # after three a side: three more when either is this uncle
 TOP_UP_KIND = 0.30
 ALONE_RUNS = 10       # a single scene's runs alone, a side
 ALONE_P = 0.01
+SPLITS = 200
 KINDS = ["zombie", "skeleton", "drowned", "spider", "creeper", "fall", "lava", "other", "warden", "witch", "slime"]
 
 
@@ -122,6 +124,19 @@ class Unjudged(Exception):
     pass
 
 
+def splits(runs, times, seed=1):
+    """One commit against itself: how many of `times` random splits of its own runs the rules over all scenes and over kinds stop."""
+    rng, stopped = random.Random(seed), 0
+    for _ in range(times):
+        picked = rng.sample(runs, 12)
+        a, b = picked[:6], picked[6:]
+        sides = Sides(a[:3], b[:3])
+        if first(sides)[0]:
+            sides = Sides(a, b)
+        stopped += bool(verdict(sides, {})[0])
+    return stopped
+
+
 def first(sides):
     kind, (_, _, p) = min(sides.kinds().items(), key=lambda kv: kv[1][2])
     whole = sides.all_p()
@@ -165,6 +180,11 @@ def page(sides, alone):
         lines += [f"| {s} | {x} | {y} | {p:.4f} |" for s, (x, y, p) in alone.items()]
     else:
         lines.append("No scene failed enough more on the branch to be run alone.")
+    if sides.runs >= 12:
+        for name, side in (("this side", 0), ("the other side", 1)):
+            runs = [{s: rows[i] for s, rows in zip(sides.scenes, (sides.branch, sides.main)[side])} for i in range(sides.runs)]
+            lines += ["", f"{name[0].upper()}{name[1:]} against itself: {splits(runs, SPLITS)} of {SPLITS} random splits of its runs, 3 and then 6 a side, "
+                      "would have been stopped by the rules over all scenes and kinds. The splits share runs, so this is a check, not an exact rate."]
     for side, only in sides.only.items():
         if only:
             lines += ["", f"Not judged, on {side} only: {', '.join(only)}"]

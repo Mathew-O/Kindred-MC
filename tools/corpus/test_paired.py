@@ -97,6 +97,17 @@ class Judged(unittest.TestCase):
         self.assertIn("on branch only: new", paired.page(sides, {})[0])
 
 
+class AgainstItself(unittest.TestCase):
+    def test_a_commit_split_against_itself_is_seldom_stopped(self):
+        # 20 runs, each scene failing in its own share of them, spread over the runs.
+        same = [{f"s{i}": "zombie" if (r * 7 + i * 3) % 20 < i % 20 else "pass" for i in range(40)} for r in range(20)]
+        self.assertLessEqual(paired.splits(same, 40), 4)
+        self.assertIn("against itself", paired.page(paired.Sides(same, same), {})[0])
+
+    def test_a_gates_own_runs_are_too_few_to_split(self):
+        self.assertNotIn("against itself", paired.page(paired.Sides(runs(6), runs(6)), {})[0])
+
+
 class Unjudged(unittest.TestCase):
     def test_the_sides_must_have_the_same_number_of_runs(self):
         with self.assertRaises(paired.Unjudged):

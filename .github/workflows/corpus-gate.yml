@@ -40,6 +40,10 @@ on:
         description: Paired, whole-corpus runs a side at the start; three more are made when unclear only if this is 3
         required: false
         default: '3'
+      same_replay:
+        description: Paired, run the other side on the ref's own replay code (the weekly run, this week's main against last week's)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -311,6 +315,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.side == 'branch' && needs.resolve.outputs.sha || needs.resolve.outputs.main }}
+      # The scenes and the code that replays them, the ref's on both sides: only the game differs (F-27a12's weekly run).
+      - if: ${{ inputs.same_replay && matrix.side == 'main' }}
+        env:
+          THEIRS: ${{ needs.resolve.outputs.sha }}
+        run: |
+          git fetch -q --depth 1 origin "$THEIRS"
+          rm -rf companion-server-adapter/src/corpus
+          git checkout -q "$THEIRS" -- companion-server-adapter/src/corpus companion-server-adapter/src/gametest/java/dev/kindred/fabric/ReplayGameTests.java
       - uses: actions/checkout@v4
         with:
           path: judge
@@ -366,6 +378,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.side == 'branch' && needs.resolve.outputs.sha || needs.resolve.outputs.main }}
+      # The scenes and the code that replays them, the ref's on both sides: only the game differs (F-27a12's weekly run).
+      - if: ${{ inputs.same_replay && matrix.side == 'main' }}
+        env:
+          THEIRS: ${{ needs.resolve.outputs.sha }}
+        run: |
+          git fetch -q --depth 1 origin "$THEIRS"
+          rm -rf companion-server-adapter/src/corpus
+          git checkout -q "$THEIRS" -- companion-server-adapter/src/corpus companion-server-adapter/src/gametest/java/dev/kindred/fabric/ReplayGameTests.java
       - uses: actions/checkout@v4
         with:
           path: judge
@@ -418,6 +438,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.side == 'branch' && needs.resolve.outputs.sha || needs.resolve.outputs.main }}
+      # The scenes and the code that replays them, the ref's on both sides: only the game differs (F-27a12's weekly run).
+      - if: ${{ inputs.same_replay && matrix.side == 'main' }}
+        env:
+          THEIRS: ${{ needs.resolve.outputs.sha }}
+        run: |
+          git fetch -q --depth 1 origin "$THEIRS"
+          rm -rf companion-server-adapter/src/corpus
+          git checkout -q "$THEIRS" -- companion-server-adapter/src/corpus companion-server-adapter/src/gametest/java/dev/kindred/fabric/ReplayGameTests.java
       - uses: actions/checkout@v4
         with:
           path: judge
