@@ -197,3 +197,20 @@ So at a herd it takes about 6 to 10 s to get there. These are still cows on a fl
 - **Herd, 4 of 8 left:** neither rule nor luck about the herd. It had its 24 points after four cows.
 - **Shared, 2 of 8 left:** by rule. From 12 points it leaves the last two of a kind in sight, and 32 of the stops ended with "the last two left".
 - **The rule does not protect a herd in general.** It holds in this stop only. Under 12 points a player takes the last two. So do the plan's own hunts, which spare none: with a stone pickaxe the plan wants 6 *items*, so a player that stops at 4 raw beef (12 points) hunts on into the last two. And "in sight" is 24 blocks, counted by each player for itself. Filed as F-25c4en.
+
+## Slice B: F-25c6k10's guard, changed
+
+**Before:** an undisturbed look goes to one target, is walked to its end once, and no other target is ever set. **Now:** one whole look goes along up to two headings, then stops. The design's look has two headings, so the old expectation no longer described the right behaviour (the lead's ruling, 2026-12-22). F-25c6k10's own change keeps the old one.
+
+`NativeFoodLookEndGameTests`, case (c), was committed at `e4a63b3e` and then run once on each of five builds of slice B broken on purpose, and once on slice B itself, all local:
+
+| Build | Result |
+|---|---|
+| Slice B | passes |
+| The look is never spent: it looks again and again | fails: "A new look 1 ticks after the last ended" |
+| The same, with no end line and no time limit | fails: "A third heading" |
+| Three headings, the way back allowed | fails: "A third heading" |
+| The second heading taken 12 blocks into the first | fails: "A second heading … before the first was walked out" |
+| It stands with its look unfinished, no time limit | fails: "Still looking past its cap" |
+
+A first try at the three-heading build passed: with both ways back ruled out it had no third way to go, so it never took one. The player here has no iron pickaxe, so the guard holds it to 2 minutes. The 5 minutes for the first look with the pickaxe is held by `FoodStockTest` only.
