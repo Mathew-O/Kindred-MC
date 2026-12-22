@@ -196,7 +196,8 @@ Each run keeps its server's rescue recipes beside its result (`rescue-recipes.js
 name, the seeds, the scenario line (its default is e40c10's and e40c11's), its ticks and whether to keep the worlds. Each seed's folder is an
 artifact (`e40-seed-<seed>-<attempt>`), a kept world another (`e40-world-…`), and a last job runs `score.py` over them
 (`e40-summary-<attempt>`). A seed that did not run all its ticks fails its job, is left out of the summary and fails the score
-job, named; "Re-run failed jobs" runs it again. No model key: a line with `strategist=on` or `voice=on` is refused. Each seed's `run.json`
+job, named; "Re-run failed jobs" runs it again. One job builds the batch's jar and every seed runs it (`e40-jar`, kept 90 days); `jar_run` gives an earlier
+batch's run ID to use its jar again, of the same commit. No model key: a line with `strategist=on` or `voice=on` is refused. Each seed's `run.json`
 says its host (cores, memory, CPU), its ticks a second and its jar's sha256, and the summary opens with them.
 
 - **Pace:** seed 101 ran 288,000 ticks in 31 min 50 s on a runner (4 cores, 15 GB; about 151 ticks a second, one seed),
