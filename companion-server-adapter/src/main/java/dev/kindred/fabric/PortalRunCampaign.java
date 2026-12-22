@@ -11092,6 +11092,23 @@ final class PortalRunCampaign {
     private String wakeBedCause;
     private long wakeBedUntil = -1;
     private boolean wakeBedSaid;
+    /**
+     * Woken at a bed it had left behind (F-25c6k8, part b; the runtime's say): counted as carried again, and taken up first,
+     * as one it was carrying at its death is. One break; refused, it is the morning chore's, set aside there after a few.
+     */
+    void wokeAtLeftBed(ServerPlayerEntity player, BlockPos bed) {
+        if (wakeBedAt != null) return; // Still carried at its death: F-25c4di1's own.
+        carriedBedAt = bed.toImmutable();
+        wakeBedAt = carriedBedAt;
+        var last = deathsSeen.peekLast();
+        wakeBedDeath = last == null ? player.getBlockPos().toImmutable() : last.pos();
+        wakeBedCause = last == null ? "?" : last.cause();
+        wakeBedUntil = Math.max(lastTick, player.getServerWorld().getServer().getTicks()) + WAKE_BED_WINDOW;
+        wakeBedSaid = false;
+        KindredMod.LOGGER.info("F-25c6k8b entry: {} woken below ground at {} by a bed it had left at {}: to take it up", player.getName().getString(),
+                player.getBlockPos().toShortString(), bed.toShortString());
+    }
+
     static final String WAKE_BED_LABEL = "Take its bed back up: woken at it after its death";
 
     /** Its bed set down for the night: the step's label, as the runtime hears how it went. */
@@ -12929,7 +12946,7 @@ final class PortalRunCampaign {
         return broken;
     }
 
-    private static boolean carriesPickaxe(ServerPlayerEntity player) {
+    static boolean carriesPickaxe(ServerPlayerEntity player) {
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) if (inventory.getStack(slot).isIn(ItemTags.PICKAXES)) return true;
         return false;

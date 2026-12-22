@@ -8388,8 +8388,28 @@ final class PlayerRuntime {
         entry.lastTacticalObservation = null;
         entry.blocker = "Respawned after dying.";
         KindredMod.LOGGER.info("{} respawned at {}", entry.data.displayName(), body.entity().getBlockPos().toShortString());
+        wokeAtLeftBed(entry, body.entity());
         captureWaking(entry, body);
         persistNativeSaveReceipt(entry);
+    }
+
+    /**
+     * Woken below ground with no pickaxe at the bed that is its respawn point, and none of its own bases': one it carried
+     * and left there, to be taken up (F-25c6k8, part b). Read from the game's own respawn point, which is saved with the
+     * player, as its campaign forgets a bed left more than 24 behind. That bed may be the home bed remembered here: with no
+     * base of its own, {@link #homeBed} takes the bed it wakes at for its home once the campaign has forgotten it, and
+     * e40c12r's 303 Sol went "home to its bed" 31 deep. So its home is asked of its bases, not of that memory.
+     */
+    private void wokeAtLeftBed(Entry entry, ServerPlayerEntity player) {
+        if (entry.campaign == null || !nightsOn || ownNightRules(entry)) return;
+        var world = player.getServerWorld();
+        if (world.getRegistryKey() != net.minecraft.world.World.OVERWORLD) return;
+        BlockPos bed = spawnBed(world, player);
+        if (bed == null) return;
+        boolean below = PortalRunCampaign.underground(player), pickaxe = PortalRunCampaign.carriesPickaxe(player), base = ownBeds(entry, world).contains(bed);
+        if (!below || pickaxe || base) return;
+        entry.campaign.wokeAtLeftBed(player, bed);
+        if (bed.equals(entry.homeBed)) entry.homeBed = null;
     }
 
     private void beforeNativeTick(Entry entry, NativePlayerBody body) {
