@@ -1107,14 +1107,20 @@ final class StrongholdLeg {
             portalUpFor = portal.toImmutable();
             portalUpFrom = feet.toImmutable();
             portalUpAt = campaign.lastTick();
-            portalUpWalkable = new NativeNavigator(player.getServerWorld()).find(feet, portal, cell -> cell.getSquaredDistance(portal) <= 1,
-                    PORTAL_UP_NODES, 24).complete();
+            // The walk's own search (F-25c6j5b), so "walkable" here is what the walk into the portal will find: before, a plain
+            // navigator from the feet to any cell within one of it said walkable, the walk found no route, and #733's Quarry
+            // waited out its watch in its pit.
+            portalUpWalkable = NativeGoToSkill.walkIntoPortalFinds(player, portal);
         }
-        if (portalUpWalkable) return Optional.empty();
+        if (portalUpWalkable) {
+            climbHandedOver(player, feet, portal, "the walk into it finds its route");
+            return Optional.empty();
+        }
         int dx = portal.getX() - feet.getX(), dz = portal.getZ() - feet.getZ();
         Direction heading = dx == 0 && dz == 0 ? null
                 : Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? Direction.EAST : Direction.WEST) : (dz > 0 ? Direction.SOUTH : Direction.NORTH);
         Optional<PortalRunCampaign.Task> step = campaign.climbUpToward(body, portal.getY(), heading, CLIMB_TO_PORTAL);
+        if (step.isEmpty()) climbHandedOver(player, feet, portal, "no step up (" + campaign.digRefusal() + ")");
         if (step.isPresent() && campaign.lastTick() - climbToPortalToldAt >= 20) {
             climbToPortalToldAt = campaign.lastTick();
             KindredMod.LOGGER.info("{} climbs up to the portal: at {}, the portal at {}, {} above and {} across (F-25c6r)",
@@ -1122,6 +1128,19 @@ final class StrongholdLeg {
                     String.format(java.util.Locale.ROOT, "%.1f", across));
         }
         return step;
+    }
+
+    /** When and from where F-25c6j5b's hand-over line was last said: once a second, or on new feet. */
+    private long climbHandedToldAt = Long.MIN_VALUE / 2;
+    private BlockPos climbHandedFrom;
+
+    /** Why the climb up to its portal gave the turn to the walk in (F-25c6j5b, a diagnostic that acts on nothing). */
+    private void climbHandedOver(ServerPlayerEntity player, BlockPos feet, BlockPos portal, String why) {
+        if (feet.equals(climbHandedFrom) && campaign.lastTick() - climbHandedToldAt < 20) return;
+        climbHandedFrom = feet.toImmutable();
+        climbHandedToldAt = campaign.lastTick();
+        KindredMod.LOGGER.info("F-25c6j5b: {} climb up to the portal hands over at {}, the portal at {}: {}", player.getName().getString(),
+                feet.toShortString(), portal.toShortString(), why);
     }
 
     /** The label of the steps that take a portal's one step up under a low roof (F-25c6r1). */

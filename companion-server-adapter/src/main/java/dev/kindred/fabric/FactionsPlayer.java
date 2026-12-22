@@ -235,6 +235,8 @@ final class FactionsPlayer {
         }
     }
 
+    /** Whether its hold on faction walks in the water was said this spell (F-22c152): once a spell, not every decision. */
+    boolean waterHeldSaid;
     /** Places set aside as open water it saw, for the fixtures. */
     int overWater;
     /** Toward a walk's end beyond its sight, the last this many columns out to the edge of its sight all water it saw: open water. */
