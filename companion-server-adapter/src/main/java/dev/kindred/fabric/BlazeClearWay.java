@@ -22,8 +22,11 @@ final class BlazeClearWay {
     private BlazeClearWay() {
     }
 
+    /** A cell found, and where to walk first: the farthest cell of the way that a straight walk reaches with all of it as clear. */
+    record Way(BlockPos cell, BlockPos next) { }
+
     /** The first cell reached from {@code feet} that {@code wanted} takes, {@code (px, pz)} where the player stands and {@code (bx, bz)} the blaze, or null. */
-    static BlockPos first(BlockPos feet, double px, double pz, double bx, double bz, Predicate<BlockPos> walkable, Predicate<BlockPos> wanted) {
+    static Way first(BlockPos feet, double px, double pz, double bx, double bz, Predicate<BlockPos> walkable, Predicate<BlockPos> wanted) {
         double start = Math.hypot(px - bx, pz - bz), least = Math.min(CLEAR, start);
         var from = new HashMap<BlockPos, BlockPos>();
         var next = new ArrayDeque<BlockPos>();
@@ -35,11 +38,37 @@ final class BlazeClearWay {
                 BlockPos cell = at.add(side[0], dy, side[1]);
                 if (from.containsKey(cell) || Math.hypot(cell.getX() + 0.5 - bx, cell.getZ() + 0.5 - bz) < least || !walkable.test(cell)) continue;
                 from.put(cell, at);
-                if (wanted.test(cell)) return cell;
+                if (wanted.test(cell)) return new Way(cell, leg(from, feet, cell, px, pz, bx, bz, least));
                 next.add(cell);
                 break;
             }
         }
         return null;
+    }
+
+    /**
+     * The farthest cell back along the way to {@code cell} that a straight walk from {@code (px, pz)} reaches over cells the search
+     * took, never nearer the blaze than {@code least}; else the way's first. The walk plans its own route, and to the last cell it
+     * cut a corner the way goes round: 2.49 off, where 2.5 was the limit.
+     */
+    private static BlockPos leg(HashMap<BlockPos, BlockPos> from, BlockPos feet, BlockPos cell, double px, double pz, double bx, double bz, double least) {
+        BlockPos first = cell;
+        for (BlockPos at = cell; !at.equals(feet); at = from.get(at)) {
+            if (straight(from, at, px, pz, bx, bz, least)) return at;
+            first = at;
+        }
+        return first;
+    }
+
+    private static boolean straight(HashMap<BlockPos, BlockPos> from, BlockPos to, double px, double pz, double bx, double bz, double least) {
+        double dx = to.getX() + 0.5 - px, dz = to.getZ() + 0.5 - pz;
+        int steps = Math.max(1, (int) Math.ceil(Math.hypot(dx, dz) / 0.2));
+        for (int i = 0; i <= steps; i++) {
+            double x = px + dx * i / steps, z = pz + dz * i / steps;
+            if (Math.hypot(x - bx, z - bz) < least - 1e-6) return false;
+            int cx = (int) Math.floor(x), cz = (int) Math.floor(z);
+            if (from.keySet().stream().noneMatch(c -> c.getX() == cx && c.getZ() == cz)) return false;
+        }
+        return true;
     }
 }

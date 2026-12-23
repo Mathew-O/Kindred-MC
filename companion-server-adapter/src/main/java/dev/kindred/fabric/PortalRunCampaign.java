@@ -11368,8 +11368,9 @@ final class PortalRunCampaign {
         if (!(onFootInReach(player) instanceof net.minecraft.entity.mob.BlazeEntity blaze) || !hurtSpell(player)
                 || onFootInReach(player, mob -> !(mob instanceof net.minecraft.entity.mob.BlazeEntity)) != null || struckByOther(player) != null
                 || player.getHungerManager().getFoodLevel() >= dev.kindred.core.survival.StrongholdRunPlanner.STARVING_BELOW || snapshot.edibleFood() > 0) return Optional.empty();
-        BlockPos cell = hiddenByAClearWay(player, blaze, null);
-        if (cell == null) return Optional.empty();
+        var way = hiddenByAClearWay(player, blaze, null);
+        if (way == null) return Optional.empty();
+        BlockPos cell = way.cell();
         hurtBlazeEye = blaze.getEyePos();
         hurtBlazeWorld = player.getServerWorld().getRegistryKey();
         hurtBlazeSeenAt = lastTick;
@@ -11380,7 +11381,8 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c6i3f4: {} hides from the blaze in reach ({} off), to {}, {} off", player.getName().getString(),
                     String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(blaze)), cell.toShortString(), Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(cell))));
         }
-        return Optional.of(goWary(cell, 0.5, true, BlazeWalkStop.WITHDRAW, ""));
+        // By the way's own corners: the walk plans its route itself, and would cut one the way goes round.
+        return Optional.of(goWary(way.next(), 0.5, true, BlazeWalkStop.WITHDRAW, ""));
     }
 
     private long hidInReachToldAt = Long.MIN_VALUE / 2, coverWaitEndedAt = Long.MIN_VALUE / 2;
@@ -11392,19 +11394,19 @@ final class PortalRunCampaign {
     private NoClearWay noClearWay, noClearWayTo;
 
     /** The nearest cell out of {@code blaze}'s sight by a way clear of it, over cells it sees open; or, with {@code only}, that cell if its way is. */
-    private BlockPos hiddenByAClearWay(ServerPlayerEntity player, net.minecraft.entity.mob.BlazeEntity blaze, BlockPos only) {
+    private BlazeClearWay.Way hiddenByAClearWay(ServerPlayerEntity player, net.minecraft.entity.mob.BlazeEntity blaze, BlockPos only) {
         long now = player.getServerWorld().getServer().getTicks();
         BlockPos feet = player.getBlockPos().toImmutable(), at = blaze.getBlockPos().toImmutable();
         var none = only == null ? noClearWay : noClearWayTo;
         if (none != null && now - none.at() < NONE_FOUND_KEPT && feet.equals(none.feet()) && at.equals(none.blaze()) && java.util.Objects.equals(only, none.only())) return null;
-        BlockPos found = searchClearWay(player, blaze, only);
+        var found = searchClearWay(player, blaze, only);
         var kept = found == null ? new NoClearWay(now, feet, at, only) : null;
         if (only == null) noClearWay = kept;
         else noClearWayTo = kept;
         return found;
     }
 
-    private BlockPos searchClearWay(ServerPlayerEntity player, net.minecraft.entity.mob.BlazeEntity blaze, BlockPos only) {
+    private BlazeClearWay.Way searchClearWay(ServerPlayerEntity player, net.minecraft.entity.mob.BlazeEntity blaze, BlockPos only) {
         var world = player.getServerWorld();
         Vec3d eye = blaze.getEyePos();
         return BlazeClearWay.first(player.getBlockPos(), player.getX(), player.getZ(), blaze.getX(), blaze.getZ(),

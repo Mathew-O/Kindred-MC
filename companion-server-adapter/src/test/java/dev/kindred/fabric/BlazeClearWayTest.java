@@ -15,6 +15,11 @@ class BlazeClearWayTest {
     private static final BlockPos FEET = new BlockPos(0, 0, 0);
 
     private static BlockPos first(double bx, double bz, Predicate<BlockPos> walkable, BlockPos... wanted) {
+        var way = way(bx, bz, walkable, wanted);
+        return way == null ? null : way.cell();
+    }
+
+    private static BlazeClearWay.Way way(double bx, double bz, Predicate<BlockPos> walkable, BlockPos... wanted) {
         return BlazeClearWay.first(FEET, 0.5, 0.5, bx, bz, cell -> cell.getY() == 0 && Math.abs(cell.getX()) <= 8 && Math.abs(cell.getZ()) <= 8 && walkable.test(cell), Set.of(wanted)::contains);
     }
 
@@ -46,5 +51,21 @@ class BlazeClearWayTest {
         int[] asked = {0};
         assertNull(BlazeClearWay.first(FEET, 0.5, 0.5, 50, 50, cell -> { asked[0]++; return cell.getY() == 0; }, cell -> false));
         assertTrue(asked[0] <= BlazeClearWay.CELLS * 12, "asked " + asked[0]);
+    }
+
+    @Test
+    void itWalksStraightThereWhereThatIsClear() {
+        assertEquals(new BlockPos(-3, 0, -3), way(5.5, 0.5, c -> true, new BlockPos(-3, 0, -3)).next());
+    }
+
+    @Test
+    void whereTheStraightWalkPassesTheBlazeItWalksTheWaysCornerFirst() {
+        // The blaze four east, the cell seven east: straight there leads through the blaze, the way goes round it.
+        BlockPos far = new BlockPos(7, 0, 0);
+        var way = way(4.5, 0.5, c -> true, far);
+        assertEquals(far, way.cell());
+        assertTrue(!way.next().equals(far), "a corner first: " + way.next());
+        double dx = way.next().getX() - 0.0, dz = way.next().getZ() - 0.0;
+        for (double t = 0; t <= 1; t += 0.05) assertTrue(Math.hypot(0.5 + dx * t - 4.5, 0.5 + dz * t - 0.5) >= BlazeClearWay.CLEAR - 1e-6, "clear at " + t + " of the walk to " + way.next());
     }
 }
