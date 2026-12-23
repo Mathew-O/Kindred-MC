@@ -51,7 +51,7 @@ public final class NativeDryStartOpenSeaGameTests implements FabricGameTest {
      * it began on, it has stood on the causeway {@value #STOOD} from the column, when no way to the portal had failed it yet and no dig is begun, and
      * was set back ashore; and as it comes along the causeway, {@value #SET_OFF} from the column and short of the ring, it is set in the
      * water {@value #AFLOAT} from it. That the choice was asked is part of the staging. Set afloat only once in the ring, it had begun
-     * its dig from the causeway in the same tick in 2 of 10, and the choice was never asked.
+     * its dig from the causeway in the same tick in 11 of 40, and the choice was never asked.
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "dryStartCauseway", tickLimit = WATCH + 200)
     public void havingStoodOnDryGroundByItsPortalItIsNotSentBackToAFurtherShore(TestContext context) {
