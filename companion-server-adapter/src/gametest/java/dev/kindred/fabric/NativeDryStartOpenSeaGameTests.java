@@ -47,19 +47,22 @@ public final class NativeDryStartOpenSeaGameTests implements FabricGameTest {
      * Since F-25c6k24 its dig, refused for water on all four sides there, is begun again from well clear of the water, and gets it
      * down. The goal's words for that walk are the same, and by them this guard was red in 10 of 10 on that branch. So it asks the
      * player whose start it is, and asks for more than before: at the portal's level within the watch, which main never was. The
-     * choice is made afloat only, and its dig is now begun and refused from the causeway first; so STAGED: once it has stood there in the
-     * ring, it is set in the water {@value #AFLOAT} from the column, and that the choice was asked is part of the staging.
+     * choice is made afloat only, and its dig is now begun and refused from the causeway first; so STAGED: it has stood on the
+     * causeway {@value #STOOD} from the column as its goal began, when no way to the portal had failed it yet and no dig is begun, and
+     * was set back ashore; and as it comes along the causeway, {@value #SET_OFF} from the column and short of the ring, it is set in the
+     * water {@value #AFLOAT} from it. That the choice was asked is part of the staging. Set afloat only once in the ring, it had begun
+     * its dig from the causeway in the same tick in 2 of 10, and the choice was never asked.
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "dryStartCauseway", tickLimit = WATCH + 200)
     public void havingStoodOnDryGroundByItsPortalItIsNotSentBackToAFurtherShore(TestContext context) {
         run(context, "Causeway", true);
     }
 
-    private static final int TIP = 8, AFLOAT = 4;
+    private static final int TIP = 8, AFLOAT = 4, STOOD = 10, SET_OFF = 16;
 
     private static void run(TestContext context, String name, boolean causeway) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
-        boolean[] stood = {false}, afloat = {false}, set = {false};
+        boolean[] stood = {false}, afloat = {false}, put = {false}, ashore = {false}, set = {false};
         int[] asked = new int[1];
         BlockPos[] origin = new BlockPos[1];
         int[] ticks = new int[1], over = {-1}, back = {-1}, level = {-1};
@@ -110,9 +113,18 @@ public final class NativeDryStartOpenSeaGameTests implements FabricGameTest {
                     if (level[0] < 0 && (through || at.getY() <= -UNDER + 1)) level[0] = ticks[0];
                     // STAGING: it did stand on the causeway within the ring, and was in the water within it after.
                     boolean ring = !through && Math.hypot(at.getX(), at.getZ()) <= StrongholdLeg.PORTAL_BELOW_ACROSS;
-                    stood[0] |= ring && player.isOnGround() && !player.isTouchingWater();
+                    BlockPos tip = origin[0].add(STOOD, 0, 0);
+                    if (causeway && !put[0]) {
+                        put[0] = true;
+                        player.teleport(player.getServerWorld(), tip.getX() + 0.5, tip.getY(), tip.getZ() + 0.5, player.getYaw(), player.getPitch());
+                    }
+                    stood[0] |= ring && player.isOnGround() && !player.isTouchingWater() && f.runtime.campaignForTest(f.id).stoodForTest().contains(tip);
                     afloat[0] |= ring && stood[0] && player.isTouchingWater();
-                    if (causeway && stood[0] && !set[0]) {
+                    if (causeway && stood[0] && !ashore[0]) {
+                        ashore[0] = true;
+                        BlockPos shore = origin[0].add(begin);
+                        player.teleport(player.getServerWorld(), shore.getX() + 0.5, shore.getY(), shore.getZ() + 0.5, player.getYaw(), player.getPitch());
+                    } else if (causeway && ashore[0] && !set[0] && at.getX() <= SET_OFF) {
                         set[0] = true;
                         BlockPos sea = origin[0].add(AFLOAT, -1, 0);
                         player.teleport(player.getServerWorld(), sea.getX() + 0.5, sea.getY(), sea.getZ() + 0.5, player.getYaw(), player.getPitch());
