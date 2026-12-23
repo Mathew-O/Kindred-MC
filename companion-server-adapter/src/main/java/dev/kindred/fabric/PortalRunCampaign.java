@@ -11604,6 +11604,8 @@ final class PortalRunCampaign {
     /** F-25c6p9: the hoglin whose way was chosen, and the way: "seal", "up" or "defend". */
     private java.util.UUID hogChoiceFor;
     private String hogChoice;
+    /** The height of its feet when it chose. */
+    private int hogChoiceY;
     /** F-25c6p9: the climb chosen from a hoglin: its highest feet so far and when (server ticks), a hit on the way, its height reached, and whether the hold on F-25c6i5's stop is over. */
     private int hogClimbTop;
     private long hogClimbHigherAt;
@@ -11745,10 +11747,11 @@ final class PortalRunCampaign {
             if (inItsOwnWay) return Optional.of(intoTheMiddle(hogSealFeet, HOGLIN_SEAL + ": to the middle of its cell"));
             return Optional.of(new Task("native_wait", Map.of("seconds", "1"), HOGLIN_SEAL + ": wait it out"));
         }
-        // Up out of its reach by the way it chose: the hurry is over, and it closes itself in up there against what will
+        // Up out of its reach by the way it chose (two above where it chose it): the hurry is over, and it closes itself in up there against what will
         // hold a block (the wall's face, then its own blocks), the side the blaze was last seen on first, a lid last; a
         // blaze's first shot comes some three seconds after it sees the player, a block takes six ticks.
-        if (hoglin != null && outOfReach(player, hoglin) && "up".equals(hogChoice) && hoglin.getUuid().equals(hogChoiceFor) && player.isOnGround()) {
+        // Seen or not from up there: from a pillar's top the hoglin below is often out of its sight.
+        if ("up".equals(hogChoice) && feet.getY() >= hogChoiceY + 2 && player.isOnGround()) {
             KindredMod.LOGGER.info("{} F-25c6p9: up out of the hoglin's reach at {}, closes itself in up there ({} open beside it, the lid {})", name,
                     feet.toShortString(), sealCells(world, feet).size(), opening(world, feet.up(2)) ? "open" : "closed");
             hogChoice = "up-sealed";
@@ -11774,6 +11777,7 @@ final class PortalRunCampaign {
             boolean time = player.squaredDistanceTo(hoglin) > HOGLIN_CLOSE * HOGLIN_CLOSE && !hitBy(player, hoglin);
             var choice = HoglinUnderFire.choose(sealCells(world, feet).size(), sealingBlocks(player), off, headRoom, hidden, time);
             hogChoice = choice.way().name().toLowerCase(java.util.Locale.ROOT);
+            hogChoiceY = feet.getY();
             hogClimbTop = feet.getY();
             hogClimbHigherAt = world.getServer().getTicks();
             hogClimbHit = hogClimbReached = hogClimbOver = false;
