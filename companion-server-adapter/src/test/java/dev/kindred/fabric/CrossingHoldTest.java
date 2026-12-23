@@ -101,7 +101,7 @@ class CrossingHoldTest {
         assertNull(hold.pass(0, 0, 64, CrossingHold.Step.OTHER, false));
         hold.looked();
         assertFalse(hold.fedEnough(9), "a look with no meal");
-        hold.ate();
+        hold.ate(9);
         assertFalse(hold.fedEnough(9), "the look was before the meal");
         assertTrue(hold.fedEnough(8), "burnt down again");
         assertFalse(hold.fedEnough(6), "too hungry to go");
@@ -109,8 +109,21 @@ class CrossingHoldTest {
         assertTrue(hold.fedEnough(9));
         assertTrue(hold.fedEnough(20));
         assertFalse(hold.fedEnough(6), "too hungry to go");
-        hold.ate();
+        hold.ate(12);
         assertFalse(hold.fedEnough(12), "another meal, another look");
+    }
+
+    @Test
+    void aMealThatLeavesItsBarLowOpensNoWay() {
+        var hold = hold();
+        assertNull(hold.pass(0, 0, 64, CrossingHold.Step.OTHER, false));
+        hold.ate(7); // From 5 to 7.
+        assertFalse(hold.fedEnough(7));
+        hold.looked();
+        assertFalse(hold.fedEnough(7), "as if it had not eaten");
+        hold.ate(9); // From 6 to 9.
+        assertFalse(hold.fedEnough(9), "not yet looked");
+        assertTrue(hold.fedEnough(8), "down to 8 again");
     }
 
     @Test

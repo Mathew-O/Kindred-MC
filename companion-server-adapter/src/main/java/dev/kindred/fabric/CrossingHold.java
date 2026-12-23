@@ -64,9 +64,12 @@ final class CrossingHold {
     long lit() { return lit; }
     long idled() { return idled; }
 
-    /** It has eaten in this hold: a look after this meal is wanted before a full bar lets it through. */
-    void ate() {
-        if (since < 0) return;
+    /**
+     * It has eaten in this hold, its bar {@code food} since: a look after this meal is wanted before it is let through. A meal that leaves the bar at {@value #BURNT_TO}
+     * or less opens no way: let through on it, it would never have looked, and be a point from being called home.
+     */
+    void ate(int food) {
+        if (since < 0 || food <= BURNT_TO) return;
         ate = true;
         looked = false;
     }

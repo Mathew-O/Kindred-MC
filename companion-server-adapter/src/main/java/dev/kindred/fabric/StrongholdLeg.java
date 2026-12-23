@@ -1029,7 +1029,7 @@ final class StrongholdLeg {
      */
     private boolean hungryHome(ServerPlayerEntity player, StrongholdRunSnapshot s) {
         if (heldFood >= 0 && s.foodLevel() > heldFood && crossingHold.held()) {
-            crossingHold.ate();
+            crossingHold.ate(s.foodLevel());
             runningLook = null; // Begun before the meal.
             heldAte += (heldAte.isEmpty() ? "" : ", ") + heldToEat + " (food " + heldFood + " to " + s.foodLevel() + ")";
         }
