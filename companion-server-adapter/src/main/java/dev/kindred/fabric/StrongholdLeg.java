@@ -312,6 +312,8 @@ final class StrongholdLeg {
             upTo = null;
             upSince = -1;
             coverage.clear();
+            coverPassAt = -1;
+            coverBrokenOff = false;
             turnedBack = null;
             clockTurn.reset();
             turned.clear();
@@ -572,6 +574,46 @@ final class StrongholdLeg {
     /** How many frontier chunks lie in the quarter round {@code side} from {@code feet}, within its far sight (F-25c6v). */
     private int frontierToward(BlockPos feet, Direction side) {
         return coverage.toward(feet.getX(), feet.getZ(), side.getOffsetX(), side.getOffsetZ(), COVER_REACH);
+    }
+
+    /** The coverage search's last pass, and whether something else has had the player since it last got on along its way. */
+    private long coverPassAt = -1;
+    private boolean coverBrokenOff;
+    /** Passes this far apart had something else between them (a fight, a meal, the night, a rescue): it is asked every second. */
+    private static final int COVER_GAP = 30;
+    private long coverTurnSaid = Long.MIN_VALUE / 2;
+
+    /** It takes {@link #heading} for the unseen ground counted that way (F-25c6v). */
+    private void coverTake(BlockPos feet) {
+        coverBrokenOff = false;
+        coverage.take(feet.getX(), feet.getZ(), heading.getOffsetX(), heading.getOffsetZ(), COVER_REACH);
+    }
+
+    /** Its way ended, {@code why}: a miss for the unseen ground it was after, unless something else broke it off (F-25c6v). */
+    private void coverEnded(ServerPlayerEntity player, String why) {
+        int out = coverage.leave(!coverBrokenOff);
+        if (out > 0) KindredMod.LOGGER.info("{} leaves out {} unseen chunk(s) it went {} for twice and did not get to: {} at {}; {} (F-25c6v)", player.getName().getString(),
+                out, heading.asString(), why, player.getBlockPos().toShortString(), unseenText(player.getBlockPos()));
+    }
+
+    /** A turn for {@code why} from {@code was} to {@link #heading}, said once a second at most: a pass can try every way (F-25c6v). */
+    private void saidTurn(ServerPlayerEntity player, Direction was, String why) {
+        if (was == heading || campaign.lastTick() - coverTurnSaid < 20) return;
+        coverTurnSaid = campaign.lastTick();
+        BlockPos feet = player.getBlockPos();
+        KindredMod.LOGGER.info("{} its way {} ended, {}, at {}: takes {}; {} (F-25c6v)", player.getName().getString(), was.asString(), why,
+                feet.toShortString(), heading.asString(), unseenText(feet));
+    }
+
+    /** Where it takes the unseen ground to be, for its turns' lines: counted each way, the nearest and how far, how many left out. */
+    private String unseenText(BlockPos feet) {
+        var b = new StringBuilder("unseen");
+        for (Direction side : Direction.Type.HORIZONTAL) b.append(' ').append(side.asString()).append(' ').append(frontierToward(feet, side));
+        int[] nearest = coverage.nearest(feet.getX(), feet.getZ());
+        if (nearest == null) b.append(", none anywhere");
+        else b.append(", the nearest ").append(nearest[0]).append(", ").append(nearest[1]).append(", ")
+                .append(Math.round(Math.hypot(nearest[0] - feet.getX(), nearest[1] - feet.getZ()))).append(" off");
+        return b.append(", ").append(coverage.leftOut()).append(" left out").toString();
     }
 
     /** Whether a look along {@code side} from the eye meets nothing for {@link #COVER_OPEN} blocks: a way it could go. */
@@ -2650,8 +2692,16 @@ final class StrongholdLeg {
         BlockPos feet = player.getBlockPos();
         // Only while it knows of no fortress: with one known and no way planned to it, this explore is on toward it.
         boolean covering = nether(player) && fortress == null && FORTRESS_SEARCH.equals(what);
+        if (covering && turns == 0) {
+            if (coverPassAt >= 0 && campaign.lastTick() - coverPassAt > COVER_GAP) coverBrokenOff = true;
+            coverPassAt = campaign.lastTick();
+            coverage.pass(coverPassAt);
+        }
         if (heading == null || exploreFrom == null) {
-            if (heading == null) heading = covering ? coverHeading(player, Set.of(), null) : openest(player, Set.of());
+            if (heading == null) {
+                heading = covering ? coverHeading(player, Set.of(), null) : openest(player, Set.of());
+                if (covering) coverTake(feet);
+            }
             exploreFrom = feet;
             exploreBest = 0;
             // The way before was given up and this one not yet moved along: its clock runs on (F-25c6v).
@@ -2663,6 +2713,7 @@ final class StrongholdLeg {
         double gained = along(exploreFrom, feet);
         if (gained > exploreBest + 1) {
             exploreBest = gained;
+            coverBrokenOff = false;
             // After a turn on the fortress search, only once it has moved along the new way (F-25c6v): a turn is not headway.
             if (!covering || turned.headway(gained)) {
                 exploreSince = now;
@@ -2674,11 +2725,17 @@ final class StrongholdLeg {
             }
         } else if (turns == 0 && ++stallPasses > STALL_PASSES && now - exploreSince > EXPLORE_PATIENCE) {
             // The clock itself ran out: that way is given up, and the clock starts over for the next.
+            Direction was = heading;
             if (covering) {
                 turned.giveUp(heading.getId(), feet.getX(), feet.getZ());
                 turned.settled();
+                coverEnded(player, "no headway");
             }
             heading = covering ? coverHeading(player, Set.of(heading), heading.getOpposite()) : openest(player, Set.of(heading, heading.getOpposite()));
+            if (covering) {
+                coverTake(feet);
+                saidTurn(player, was, "no headway");
+            }
             exploreFrom = feet;
             exploreBest = 0;
             exploreSince = now;
@@ -2695,9 +2752,11 @@ final class StrongholdLeg {
             for (Direction side : Direction.Type.HORIZONTAL) if (turned.barred(side.getId(), feet.getX(), feet.getZ())) skip.add(side);
             Direction next = skip.size() == 4 ? heading : coverHeading(player, skip, heading.getOpposite());
             if (next != null && !skip.contains(next) && frontierToward(feet, next) > 0) {
-                KindredMod.LOGGER.info("{} its way {} seen out from {}: takes {} (F-25c6v)", player.getName().getString(), heading.asString(),
-                        feet.toShortString(), next.asString());
+                KindredMod.LOGGER.info("{} its way {} seen out from {}: takes {}; {} (F-25c6v)", player.getName().getString(), heading.asString(),
+                        feet.toShortString(), next.asString(), unseenText(feet));
+                coverEnded(player, "seen out");
                 heading = next;
+                coverTake(feet);
                 exploreFrom = feet;
                 exploreBest = 0;
                 turned.turned();
@@ -2725,8 +2784,11 @@ final class StrongholdLeg {
                 heading = other;
                 exploreFrom = feet;
                 exploreBest = 0;
-                if (covering) turned.turned();
-                else {
+                if (covering) {
+                    turned.turned();
+                    coverage.leave(false);
+                    coverTake(feet);
+                } else {
                     exploreSince = now;
                     stallPasses = 0;
                     makePasses = 0;
@@ -2798,9 +2860,15 @@ final class StrongholdLeg {
         if (covering) {
             turned.giveUp(heading.getId(), feet.getX(), feet.getZ());
             turned.turned();
+            coverEnded(player, "no way on");
         } else makePasses = 0;
         if (tried.size() < 4) {
+            Direction was = heading;
             heading = covering ? coverHeading(player, tried, null) : openest(player, tried);
+            if (covering) {
+                coverTake(feet);
+                saidTurn(player, was, "no way on");
+            }
             return explore(body, what, turns + 1, tried);
         }
         return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Look round for a way on"));

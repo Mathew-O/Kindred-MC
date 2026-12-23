@@ -17,16 +17,89 @@ final class NetherCoverage {
     private final Set<Long> seen = new HashSet<>();
     private final Set<Long> frontier = new HashSet<>();
 
+    /** Misses after which an unseen chunk is left out: it went for it twice, and its way ended with it still unseen. */
+    static final int MISSES = 2;
+    /** How long a chunk is left out: two of the watchdog's clocks. */
+    static final long LEFT_OUT = 7_200;
+    /** Two ways that end this soon after each other are one try: a pass can try every way from one spot. */
+    static final long ONE_TRY = 100;
+
+    /** An unseen chunk's misses, when the last was, and until when it is left out (0: it is not). */
+    private record Miss(int count, long last, long until) { }
+    private final java.util.Map<Long, Miss> missed = new java.util.HashMap<>();
+    /** The unseen chunks it took its present way for. */
+    private final Set<Long> wanted = new HashSet<>();
+    private long now;
+
     void clear() {
         seen.clear();
         frontier.clear();
+        missed.clear();
+        wanted.clear();
     }
+
+    /** A pass at {@code tick}: the chunks whose time is up count again. */
+    void pass(long tick) {
+        now = tick;
+        missed.values().removeIf(m -> m.until() != 0 && now >= m.until());
+        neverNone();
+    }
+
+    /** With every unseen chunk left out, the one missed longest ago counts again, so there is always one to go for. */
+    private void neverNone() {
+        if (frontier.isEmpty() || frontier.stream().anyMatch(this::counts)) return;
+        frontier.stream().min(java.util.Comparator.comparingLong((Long k) -> missed.get(k).last()).thenComparing(k -> k)).ifPresent(k -> {
+            Miss m = missed.get(k);
+            missed.put(k, new Miss(MISSES - 1, m.last(), 0));
+        });
+    }
+
+    private boolean counts(long k) {
+        Miss m = missed.get(k);
+        return m == null || m.until() == 0;
+    }
+
+    /** It takes the way {@code (ox, oz)} from the block {@code (fx, fz)}: for the unseen chunks counted that way, or with none, the nearest. */
+    void take(int fx, int fz, int ox, int oz, double reach) {
+        wanted.clear();
+        for (long k : frontier) if (counts(k) && isToward(k, fx, fz, ox, oz, reach)) wanted.add(k);
+        if (wanted.isEmpty()) {
+            int[] nearest = nearest(fx, fz);
+            if (nearest != null) wanted.add(key(chunk(nearest[0]), chunk(nearest[1])));
+        }
+    }
+
+    /**
+     * It leaves the way it took. {@code ended}: the way ended by itself (no way on, seen out, its patience up), and each
+     * chunk it was taken for and has still not seen is a miss; left for anything else (a fight, a meal, the night, a rescue,
+     * the lava sea), none is. Returns how many chunks are left out from now on that were not.
+     */
+    int leave(boolean ended) {
+        int out = 0;
+        if (ended) for (long k : wanted) {
+            if (!frontier.contains(k) || !counts(k)) continue;
+            Miss m = missed.get(k);
+            if (m != null && now - m.last() < ONE_TRY) continue;
+            int count = m == null ? 1 : m.count() + 1;
+            missed.put(k, new Miss(count, now, count >= MISSES ? now + LEFT_OUT : 0));
+            if (count >= MISSES) out++;
+        }
+        wanted.clear();
+        neverNone();
+        return out;
+    }
+
+    /** How many unseen chunks are left out now. */
+    int leftOut() { return (int) frontier.stream().filter(k -> !counts(k)).count(); }
 
     int seenCount() { return seen.size(); }
 
     Set<Long> frontier() { return java.util.Collections.unmodifiableSet(frontier); }
 
     boolean isFrontier(int chunkX, int chunkZ) { return frontier.contains(key(chunkX, chunkZ)); }
+
+    /** The chunk holding the block {@code (x, z)} marked unseen, for the unit test's real cases. */
+    void unseenForTest(int x, int z) { frontier.add(key(chunk(x), chunk(z))); }
 
     boolean isSeen(int chunkX, int chunkZ) { return seen.contains(key(chunkX, chunkZ)); }
 
@@ -50,30 +123,36 @@ final class NetherCoverage {
 
     private void see(int chunkX, int chunkZ) {
         long k = key(chunkX, chunkZ);
-        if (seen.add(k)) frontier.remove(k);
+        if (seen.add(k)) {
+            frontier.remove(k);
+            missed.remove(k);
+        }
     }
 
     /**
      * How many frontier chunks lie in the quarter round the way {@code (ox, oz)} (a unit step along one of the four ways) from
-     * the block {@code (fx, fz)}, within {@code reach} blocks of it.
+     * the block {@code (fx, fz)}, within {@code reach} blocks of it; those left out ({@link #leave}) aside.
      */
     int toward(int fx, int fz, int ox, int oz, double reach) {
         int n = 0;
-        for (long k : frontier) {
-            int dx = centre(chunkX(k)) - fx, dz = centre(chunkZ(k)) - fz;
-            int along = dx * ox + dz * oz;
-            // Across: the way turned a quarter clockwise (east to south, as Minecraft's Direction turns).
-            int aside = dx * -oz + dz * ox;
-            if (along > 0 && Math.abs(aside) <= along && Math.hypot(dx, dz) <= reach) n++;
-        }
+        for (long k : frontier) if (counts(k) && isToward(k, fx, fz, ox, oz, reach)) n++;
         return n;
     }
 
-    /** The frontier chunk nearest the block {@code (fx, fz)}, as its centre {x, z}, or null with none. */
+    private static boolean isToward(long k, int fx, int fz, int ox, int oz, double reach) {
+        int dx = centre(chunkX(k)) - fx, dz = centre(chunkZ(k)) - fz;
+        int along = dx * ox + dz * oz;
+        // Across: the way turned a quarter clockwise (east to south, as Minecraft's Direction turns).
+        int aside = dx * -oz + dz * ox;
+        return along > 0 && Math.abs(aside) <= along && Math.hypot(dx, dz) <= reach;
+    }
+
+    /** The frontier chunk nearest the block {@code (fx, fz)}, as its centre {x, z}, those left out aside; null with none. */
     int[] nearest(int fx, int fz) {
         int[] best = null;
         double bestOff = Double.MAX_VALUE;
         for (long k : frontier) {
+            if (!counts(k)) continue;
             int x = centre(chunkX(k)), z = centre(chunkZ(k));
             double off = Math.hypot(x - fx, z - fz);
             if (off < bestOff) {
