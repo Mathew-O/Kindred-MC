@@ -370,6 +370,7 @@
       "dev.kindred.fabric.NativeFoodFloorGameTests",
       "dev.kindred.fabric.NativeFoodStockGameTests",
       "dev.kindred.fabric.NativeHerdPairGameTests",
+      "dev.kindred.fabric.NativeHuntCornerGameTests",
       "dev.kindred.fabric.NativeFoodLookEndGameTests",
       "dev.kindred.fabric.NativeArmFirstGameTests",
       "dev.kindred.fabric.NativeBlazeWithdrawGameTests",
