@@ -78,6 +78,13 @@ Made by `tools/corpus/scene_history.py` from 92 gate verdicts, 2026-12-20 to 202
 | factions-110-d5057a4-110-sol-115671 | 1 | 2 of 3 (67%) | 2 of 3 (67%) |
 | factions-e40a16seeds-b7b4bec-303-sol-90379 | 1 | 0 of 3 (0%) | 0 of 3 (0%) |
 
+## Where the first heading decides
+
+The way a replayed player first faces comes from its random id, and in these scenes it settles the result. **Run one of them alone and compare like headings only** (F-27a12):
+
+- `diag-factions303-079bdc2-303-echo-36120`: 0 of 45 pairs of runs with the same heading disagreed, 110 of 165 with different ones.
+- `diag-holepit-079bdc2-31102026-echo-11660`: 4 of 55, and 64 of 155.
+
 ## Played on two builds by hand
 
 Written by hand; `scene_history.py --out` keeps this section. No gate above confirmed these six, so they have no row in the table.
