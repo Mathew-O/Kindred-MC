@@ -3,7 +3,7 @@
 Date: 2026-12-22
 Agent / branch: Claude, RUNNER 2 (claude/no-pickaxe-figure-1222), at the lead's word
 Build: the traces are from main `6927f5d8`
-Status: open; filed, no code
+Status: open; the change built, its criteria below set down before any counted run; no count yet
 
 ## What happens
 
@@ -62,6 +62,212 @@ fixture should show which.
 
 - Snapshots: `e40c12r/snapshots/202-Echo-273878/` (its death there).
 
+## The cause (2026-12-22, STRONGHOLD)
+
+Read from the code, four stays of e40c13 and their saved worlds, and one throwaway probe on main `262cc554`.
+
+- The route search offers a move straight down through water (`Navigator`), and the walk could not make it: `NativeGoToSkill`
+  pressed jump whenever the head was under, whatever the way did next. A body that began to sink was swum back up.
+- The water step then picked the next dry cell, and the next. Its other ways out come after that walk, so were not reached.
+- The body never had a player's swim down either: vanilla gives a sneaking player's push down in water on the client only.
+
+| e40c13 stay | Held at | Minutes | How it ended |
+| --- | --- | --- | --- |
+| 606 Sol | 280, 12, -8, a fall of over 20 | 228 | the game's end; 1,173 walks refused |
+| 707 Kindred | -7, 61, 34, a fall of 3 | 53 and 38 | shot there; then another step walked it a block aside |
+| 8675309 Kindred | 27, 46, 65, a fall of 14 | 22 | a zombie came, it left the column and came down |
+
+The ground is as each game ended. 707's water there sits a little differently from what its stuck cell suggests.
+
+Seen live again on train 62's main (2803b8ce), in CI SPEED's kept world 707, as the lead passed it on, not read here: Sol at the top
+of a one-wide shaft with water falling down it, -14, 69 to 70, 63, for about 24,000 ticks, 20 of the run's 30 minutes. Each refused
+walk was searched afresh up to five times: 9.6 of the 13.3 seconds of walk search in its late ticks. CI SPEED is asked to play that
+world on this branch at `57fdfc22`; what comes of it goes here before the gate.
+
+## The change
+
+1. **Swimming down.** `NativePlayerBody.dive` holds sneak and gives vanilla's own push (0.04 a tick) in water. The walk uses it
+   where its way goes down and there is water under it, never in a column of bubbles, and only when `DiveBreath` says the breath
+   it has covers the way to where its head is next out, with 60 ticks kept. It stays in the water all the way; no edge is used.
+2. **No walk asked for over and over.** `WalksOut`: after 3 refused from about one place, or 1 with no other left to ask for,
+   none is asked for from there for a while (1,200 ticks; 200 with none left). It then puts a block of its own under it to stand
+   on, digs a step out of the bank by hand and climbs onto it, keeping to one block until it is through.
+   Only the search for dry ground is left out while it holds: the swims back to where it last stood dry (M-06m3) and to a shore
+   it sees (F-25c4ec) come first, as on main, and a block or a step once begun before those.
+3. **With neither to be done** it waits a second at a time, its head out, says so in the log once a place, and looks again when
+   the hold is over. With a mob after it within 8 it does not wait: the rest of its plan has its turn, a fight. (The lead's
+   review of `1d2818f4`: waiting through it, it would tread water while it was hit.) A meal needs no such turn: in the
+   obsidian well at food 10 with bread, it ate 55 ticks on with that condition and 55 without, two local runs each, so it
+   was taken out.
+
+Speeds, one local run each: 0.09 blocks a tick sinking with no input, up to 0.24 with the push, 15 blocks in about 66 ticks.
+
+Also held by this step in e40c13, from another session's reading of the consoles: 505 Sol at -43, 56, 9 and -46, 56, 12, about
+18,000 ticks. By the saved world that is no fall but a cave lake 9 deep under rock, a shelf a block over it: part 1 does
+nothing there, part 2 may. Why its walks were refused is not read. 8675309 Echo at 27, 33, 65 was at the foot of the same fall
+as Kindred's stay.
+
+## The three water changes as one
+
+F-25c4eo, F-25c4et and F-25c4eu land as one pull request, from `claude/water-three-1222`, where their classes and gate run. The
+merge first had a line of its own that sent a player under rock to air before the hold here. No case failed without it: with it
+the head came out 73 and 77 ticks on, without it 183 and 187, with 115 and 119 ticks of breath left, since walks are held only
+where it had air close by and it goes to that at half its breath already. It was taken out; the case, Sunk, is kept as a guard.
+
+## Criteria, set down before any counted run
+
+`NativeFallTopGameTests`, every scene STAGED. Main is measured on `claude/f25c4eo-main-1222`, main and two label names.
+
+| Case | Passes when | Main x10 | Branch x20 |
+| --- | --- | --- | --- |
+| Deep: 606's shaft, dry ground 15 below | on dry ground, unhurt, in 600 ticks | fails at least 7 | at least 19 |
+| Low: 707's, dry ground 2 below | the same in 400 | fails at least 7 | at least 19 |
+| Well: walled round, the only way under too long for a breath; 8 cobblestone, no pickaxe | the same in 1,800 | fails at least 7 | at least 19 |
+| Shut: the well in obsidian, nothing to put down | waits 600 ticks, head out, unhurt, at most 12 steps before; asks for a walk again in 3,200 | not judged: main has no such step | at least 19 |
+| Drowned: Shut's well, a stone sword, a drowned let in at its foot once it waits | the drowned hit within 100 ticks, the player alive at 600 | for the page only | at least 19 |
+| Sunk (joint branch only): held in the Well with nothing to put down, digging by hand, put under rock beside it | head out in 260 ticks, breath never under 60, alive at 600 | not judged | at least 19 |
+
+Any damage fails the first three. Then the affected classes three times, all passing, and one corpus gate.
+
+Set after seeing local runs: Sunk's 260 ticks and 60 breath (200 and 100 at first, which it met by 13 ticks); Shut's 3,200 (2,600 at first; it looked again at about 2,670, when the dry cells' own set-aside ran
+out). The Well was first a column of bubbles over soul sand, which threw the player about at the surface; it is a flooded bend now.
+
+Local runs, not counted: branch 5 of 5 twice (Deep 87 ticks, Low 38, Well 806 and 807, Shut looked again at 2,650 and 2,667, the
+drowned hit after 23); main 0 of 4 once, before the drowned's case; eight water classes on the branch, 18 of 18 once.
+
+## Counted: met
+
+Actions 51212505042, 2026-12-23, branch `6f0afbc6`, main `39346b3b`: branch 100 of 100, 20 of 20 in each of the five cases; main 0 of
+10 on Deep, Low and Well, and for the page 10 of 10 on Drowned and 0 of 10 on Shut.
+
+## The classes, for the four water changes together: met
+
+Actions 51224168937, 2026-12-23, `57fdfc22` (main 2803b8ce merged in, the Java patch-id 988953861207f84b before it and after): 70 classes,
+292 tests, three times each, 876 of 876.
+
+## The foot of the fall: found by CI SPEED's replay, and mended (2026-12-23)
+
+CI SPEED staged Sol on world 707 at `57fdfc22`, twice, uncounted. It went down the shaft within about a second, and at the foot, -14, 62,
+62, two steps undid each other for about 700 ticks, one block from dry floor: "to dry ground", refused, and "up for air". It got
+out in the end. No case here had such a foot.
+
+**The cause:** the way out there is two high, its lintel level with the water over the player's head. The walk swam up whenever its
+waypoint was level with it or its head was under, so it floated against the lintel and could not go in. Staged by CI SPEED's
+table (Foot), the player **drowned** there on `57fdfc22`, in the one local run, a block from dry ground. Main fails the same scene;
+it seldom comes to such a place, as it cannot swim down to one.
+
+**The change:** out of the water by a dry way two high, at its own level or lower and a step off, the walk keeps to that level: it
+does not swim up, and swims down to it if it is over it. Its breath is not asked: the air is in that cell.
+
+**Criteria, set down before any counted run.** The Java has changed, so nothing counted above for the four carries over: all
+sixteen water cases are counted again x20, each at least 19, and the 70 classes three times, all passing. Main x10 for the two new
+cases, STAGED:
+
+| Case | Passes when | Main x10 | Branch x20 |
+| --- | --- | --- | --- |
+| Foot: at the foot of a fall eight high, a dry way two high beside it | on dry ground, unhurt, in 120 ticks | fails at least 7 | at least 19 |
+| FootShort: the same with 60 ticks of breath | the same | a guard: passes at least 9 | at least 19 |
+
+Local runs, not counted: branch 2 of 2 on both (Foot 19 and 20 ticks, FootShort 15 and 16); main 0 of 1 and 1 of 1. Then CI SPEED's
+stage again on the new head, before the gate.
+
+**Counted against this branch as it was, not main (the lead):** main never swims down to such a foot, so the fault is this branch's own.
+Foot is judged on `ff6058ed`, x10, and must fail at least 7; the count begun against main (51237097654) was stopped, unread.
+
+## Held where its way goes on under water, and three falls of e40c14: mended (2026-12-23)
+
+None is counted yet. The first two were found on `57fdfc22` and `6be5926b` by CI SPEED's and REFACTOR's stages, before the gate.
+
+**1. On a ledge in the water (REFACTOR's flooded cave, `NativeDeepWalkGameTests`).** At Y 31 the walk made no progress a block from the
+next cell of its way, one down. The body stood on the edge of the block it had come over, sneaking: to swim down it holds the sneak,
+and the sneak is what keeps a player from walking off an edge. This branch's own fault. Standing on ground, it now walks off first and
+swims down after.
+
+**2. A way further under water than its breath (world 707, the pool at 22, 61, 73).** Sol was about it for 2,900 ticks. Its way to the
+portal went some 40 cells under water; the dive was refused for breath, rightly, and the walk then hung at the surface until it was
+counted stuck five times, and was asked for again. Now a walk whose dive is refused looks once for a way with its head out all along,
+and with none it ends there ("Route to ... is under water, further than its breath"), so that the plan goes on to its next way. And a
+dive made a leg at a time counts the way back from where it already is: each leg was within its breath, and the swim up from the foot
+was not (seen in this scene before it was walled: 23 down a fall off the recorded ground's edge, health 20 to 14 on the way up).
+
+**STAGED:** `NativePoolGameTests` on the run's own ground (e40c11r's world 707, x -16 to 40, y -58 to 84, z 48 to 96, its outermost
+cells bedrock), its own lit portal in it.
+
+**3. The falls players were held at in e40c14** (main `2803b8ce` and #882; 115 stuck minutes "in deep water, no way to dry ground"): 606
+Kindred at 280, 12, -8, 67 minutes and to the end of its game; 8675309 Sol at 27, 46, 65, 29; 404 Sol at 147, 43, 9, 20 and to the end. All
+three are this row's own fault, the walk down from the top of falling water. Each is staged on that game's own ground, 49 across, as
+it was left, with a pickaxe, 64 cobblestone and bread, its home set elsewhere (set down in the water, a scene's first cell was its home, and
+it swam back up the fall to it in 3 runs before that was seen; and with wood in its bag: with none, its next errand is a climb for logs, and in 2 runs of 19
+it climbed back up 404's wet shaft for them after it was out).
+
+**The low way is wider:** a way two high and no more under a solid block is gone through at its own level, flooded or not. Under a sill with its air
+beyond, it swam up against the block (F-25c4et's page). The walk says so once: "keeps to the low way".
+
+**A flooded tunnel is asked about at its mouth** (the lead's reading of `f498a786`). The low way made wider let a walk into a flooded tunnel at its own level with
+its breath never asked: the check was only on the way down. **STAGED** (`NativeLowTunnelGameTests`): solid stone, a pool, a tunnel two high of thirty blocks out of it, and a
+dry way round so long that the route takes the tunnel first; the walk alone, no goal to stop it. Begun at the tunnel's level on `f498a786` it swam 15 in and
+drowned; begun on the bank it was asked, and went round. Now it is asked wherever the next cell is a flooded low way and there is air straight over the player, and
+never under a roof, where a stop would be worst. Its breath too short, it looks for a way with its head out, straight up from where it is allowed, or the walk ends.
+
+**A level step that cuts a corner under a block** (found, staged and first mended by LOOPS: e40c14's 505 Sol, 81 minutes in a pool at -82, 62, 35, its own shelter's
+cobblestone on the edge). The way out goes one down, then level and slantwise under that block, over neither cell of the step but over a corner of it; the low way looked only
+straight over the next cell, so the player floated up and bobbed there. It now looks over the corners of a level slantwise step too, and asks for breath at the mouth as for the rest.
+**STAGED** (`NativeShelterPoolGameTests`, LOOPS's, on that game's own ground). The one walk is counted and is the only case taken in here; the whole player's stays with LOOPS for F-35c2, as it fails about half the time for that row's reason: once out it goes back in, "Walk to
+the portal" and "Make a way" by turns across the pool, which is F-35c2 (LOOPS). Local: the walk out after 39 ticks in every run; the whole player at most 1,500 of 3,000 ticks in the pool in 6 of 11 runs
+with this mend, 4 of 4 by LOOPS's runs of `f498a786` without it, none of 4 on main.
+
+**Criteria, set down before any counted run.** Everything is counted once, on one head. The counts begun on `f498a786` (51253414019), `89e976c4` (51255592458) and `86ca86c5` (51264406411) were stopped: the code under them has changed. Main 8fbcdc30 is merged in before it.
+
+| Case | Passes when | Before, x10 | Branch x20 |
+| --- | --- | --- | --- |
+| Foot | as above | `ff6058ed` fails at least 7 | at least 19 |
+| 707's portal pool | at most 1,500 of 3,000 ticks about the pool, alive | main fails at least 7 | at least 19 |
+| 606's, 8675309's and 404's falls | out of the water 100 ticks running inside 1,200, unhurt till then; in it at most 1,200 of 2,400 | main fails at least 7, each | at least 19, each |
+| A tunnel of 30, from the bank and from its own level | never in it, there by the dry way, unhurt | `f498a786` x10, from its level: fails at least 7 | at least 19, each |
+| 505's pool, the walk up onto the bank | out of the pool inside 600 ticks | main fails at least 7 | at least 19 |
+| A tunnel of 8 | swum through, unhurt | a guard | at least 19 |
+| The other 17 water cases | as on their pages | counted before | at least 19, each |
+| REFACTOR's flooded cave, x10 | "No spot, in any of the ten, with more than 40 goal lines and 5 or more 'no progress' lines" (the lead's words); its time beside it | `ff6058ed`: held in ten of ten | ten of ten |
+| CI SPEED's staged shaft, twice | in the water no longer than main | `6be5926b`'s two runs | both |
+
+The portal pool's "before" was first written as `ff6058ed`. With the scene walled round, that head passes it narrowly (1,359 ticks about the pool, one
+run; 2,141 unwalled), so it is judged on main, before any count.
+
+**The flooded cave in its whole shard** (REFACTOR's find: on #906's old head `bbdcff0e` it was red 2 of 2 on Actions, about 1 in 37 elsewhere; the ten above play its class alone). The
+shard's 74 classes together, Actions 51270823162: `bbdcff0e` x6, main 8fbcdc30 x4 for the page, `8d390e1b` x6. **Criterion, set down before it ran:** `bbdcff0e` fails the case at least 3 of 6, or
+it proves nothing; `8d390e1b` passes 6 of 6 with no spot over the bar.
+
+Local, not counted. Main fails all five of the live places (1 run); `ff6058ed` fails the Foot, the sill, 404's fall and 707's drowning (1 run). The
+branch passed all 24 cases in its last 2 runs: 606's fall out after 163 ticks, 8675309's 78, 404's 742 (98, 83 and 651 with wood); 749 ticks about 707's pool, at a full breath.
+
+On `84c59443`, a step before this head: REFACTOR's cave x10, no spot over the bar and no "no progress" line in any run, there in 1,901 to 2,298 ticks (`ff6058ed`:
+2,277 to 3,553; main's ten 2,826 to 4,312). CI SPEED's shaft twice: the foot left within some 60 ticks, no water step longer than about a second. Sol started in the pool it
+drowned in was dry by tick 246; main, started there, drowned at tick 601 (one run each).
+
+**404's 742 ticks:** no one step holds it. Its shaft is a stair of single steps with a stream down it: at most of them the walk out makes no progress for 40 ticks, and the climb
+for logs takes a turn between. It goes down all the while.
+
+**Left, and not this row's:** just past the shaft's foot Sol paces a wet corridor (-12, 56, 58 to 62), "Walk to the portal", "Make a way" and "Climb" by turns: some
+3,500 and 600 ticks in those two runs, some 260 on main, which seldom gets down there. It moves all the while; no walk is without progress.
+Started dry beside it (CI SPEED, 6,000 ticks, twice a side), main is about it for longer: 5,434 and 5,097 ticks, `84c59443` 4,223 and 3,712. It is F-35c2 (LOOPS). On `f498a786`, the shaft twice
+more: no water step of 3 seconds, no death in water, dry about a second after going in; the corridor some 5,700 and 400 ticks.
+
+## Counted once, on one head: met (2026-12-23)
+
+Actions 51268895898, `8d390e1b` with main 8fbcdc30 in it. For all four water changes together.
+
+| Set | Result |
+| --- | --- |
+| Branch x20, the 27 water cases | **540 of 540**, 20 of 20 each, the skeleton guard with them |
+| Main x10, the six live places | 0 of 60: 707's two pools, 606's, 8675309's and 404's falls, 505's walk; the three tunnel cases, for the page, 0 of 30 |
+| `ff6058ed` x10 | the Foot 0 of 10, the sill 0 of 10; for the page, 404's fall and 707's drowning 0 of 10 each, 707's portal pool 4 of 10 |
+| `f498a786` x10, the tunnel from its own level | 0 of 10 |
+| The branch without the last mend of F-25c4et x10 | that case 0 of 10 |
+| REFACTOR's flooded cave x10 | 10 of 10, no spot over the bar; at most 2 "no progress" lines at any; there in 1,787 to 2,396 ticks |
+| The classes x3, 78 and the two new | **1,011 of 1,011** |
+
+Counted on the scenes with wood in the bag for the three falls, as written above. CI SPEED's shaft was last run on `f498a786`; it is asked for twice more on this head.
+
 ## Remaining
 
-A fixture with criteria first, then the cause, then the change. Nothing here was run natively.
+One gate for the four, CI SPEED's shaft on this head, and the flooded cave in its whole shard (51270823162).

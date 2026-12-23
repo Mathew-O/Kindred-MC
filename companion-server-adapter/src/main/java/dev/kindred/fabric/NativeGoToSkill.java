@@ -279,6 +279,17 @@ final class NativeGoToSkill implements SkillBody {
         return found.complete() && found.nodes().size() >= 2;
     }
 
+    /** A swim for air (F-25c4et): its way under water is not asked whether its breath covers it, as staying is no better. */
+    private boolean forAir;
+
+    NativeGoToSkill forAir() {
+        forAir = true;
+        return this;
+    }
+
+    /** Its way went under water further than its breath: the rest of this walk is planned with its head out (F-25c4eo). */
+    private boolean noDive;
+
     private boolean plan() {
         var player = body.entity();
         var navigator = new NativeNavigator(player.getServerWorld(), maxDrop).throughDoors();
@@ -292,6 +303,7 @@ final class NativeGoToSkill implements SkillBody {
         }
         if (engage != null) navigator.avoiding(dangers());
         if (shun != null) navigator.shunning(shun);
+        if (noDive) navigator.headOut(BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ()));
         if (enter) {
             navigator.entering(target);
             enterStands = navigator.portalStands(target);
@@ -466,6 +478,23 @@ final class NativeGoToSkill implements SkillBody {
                 next = path.get(index);
             }
         }
+        // Its way goes down under water further than its breath: another is looked for, its head out all the way, and none found
+        // the walk ends there. It hung at the surface over the dive it would not make, asked for again and again: on world
+        // 707 Sol was held about one pool so for 2,900 ticks, its portal's way on some 40 cells under water (F-25c4eo).
+        // The same at the way in to a flooded low way at its own level: asked where there is air over it, never inside, where a
+        // stop would be worst. Unasked, it swam fifteen blocks into a tunnel of thirty and drowned there (staged).
+        boolean goesUnder = pos.y - next.getY() >= 1 && waterUnder(player)
+                || lowWay(player, next) && player.getServerWorld().getFluidState(next.up()).isIn(net.minecraft.registry.tag.FluidTags.WATER) && openOver(player);
+        if (!noDive && player.isTouchingWater() && goesUnder && !breathFor(player)) {
+            noDive = true;
+            KindredMod.LOGGER.info("F-25c4eo: {} at {} no breath for its way under water toward {}; a way with its head out", player.getName().getString(),
+                    feet.toShortString(), target.toShortString());
+            if (!plan()) {
+                body.stopInputs();
+                return Step.blocked("Route to " + target.toShortString() + " is under water, further than its breath", true);
+            }
+            next = path.get(index);
+        }
         // A closed wooden door on the way is opened as a player opens it, and shut again behind once through (M-01b).
         BlockPos door = closedDoor(next) ? next : closedDoor(next.up()) ? next.up() : null;
         if (door != null && player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(door)) <= 4.4 * 4.4) {
@@ -633,6 +662,68 @@ final class NativeGoToSkill implements SkillBody {
         return dx * dx + dz * dz < within * within && Math.abs(pos.y - node.getY()) < 0.9;
     }
 
+    /** Water to swim down into straight under its feet, and no column of bubbles: what one of those does is not swimming. */
+    private static boolean waterUnder(net.minecraft.server.network.ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        for (BlockPos cell : List.of(feet, feet.down())) {
+            if (world.getBlockState(cell).isOf(net.minecraft.block.Blocks.BUBBLE_COLUMN)) return false;
+        }
+        return world.getFluidState(feet.down()).isIn(net.minecraft.registry.tag.FluidTags.WATER)
+                && world.getBlockState(feet.down()).getCollisionShape(world, feet.down()).isEmpty();
+    }
+
+    /** How far up its breath looks for air straight over it: a pool's depth, not a shaft's. */
+    private static final int OPEN_OVER = 12;
+
+    /** Whether straight over its feet there is nothing but water, or none, and then air: no roof between it and a breath. */
+    private static boolean openOver(net.minecraft.server.network.ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos at = player.getBlockPos().up();
+        for (int k = 0; k < OPEN_OVER; k++, at = at.up()) {
+            if (!world.getBlockState(at).getCollisionShape(world, at).isEmpty()) return false;
+            if (world.getFluidState(at).isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /**
+     * A cell two high and no more, flooded or not, a solid block straight over it or, on a level slantwise step, over a corner it cuts: only a
+     * body at its own level goes in. Over the corners alone, a player floated up against its own shelter's cobblestone on a pool's
+     * edge and was held there for 81 minutes (e40c14's 505).
+     */
+    private boolean lowWay(net.minecraft.server.network.ServerPlayerEntity player, BlockPos next) {
+        var world = player.getServerWorld();
+        if (!world.getBlockState(next.up()).getCollisionShape(world, next.up()).isEmpty()) return false;
+        BlockPos from = index > 0 ? path.get(index - 1) : player.getBlockPos();
+        if (from.getY() == next.getY() && Math.abs(from.getX() - next.getX()) == 1 && Math.abs(from.getZ() - next.getZ()) == 1
+                && (solid(world, new BlockPos(from.getX(), next.getY() + 2, next.getZ())) || solid(world, new BlockPos(next.getX(), next.getY() + 2, from.getZ())))) return true;
+        return solid(world, next.up(2));
+    }
+
+    private static boolean solid(net.minecraft.server.world.ServerWorld world, BlockPos at) {
+        return !world.getBlockState(at).getCollisionShape(world, at).isEmpty();
+    }
+
+    /** Whether the breath it has covers the way ahead to the next place its head is out of the water, with a margin. */
+    private boolean breathFor(net.minecraft.server.network.ServerPlayerEntity player) {
+        if (forAir) return true;
+        var world = player.getServerWorld();
+        int down = 0, along = 0;
+        boolean out = false;
+        for (int k = index; k < path.size() && !out; k++) {
+            BlockPos cell = path.get(k);
+            int dy = k == index ? player.getBlockPos().getY() - cell.getY() : path.get(k - 1).getY() - cell.getY();
+            if (dy > 0) down += dy;
+            else along++;
+            out = !world.getFluidState(cell.up()).isIn(net.minecraft.registry.tag.FluidTags.WATER);
+        }
+        return dev.kindred.core.route.DiveBreath.covers(player.getAir(), down, along, out, body.swumUnder());
+    }
+
+    /** Whether it has said that it keeps to a low way. */
+    private boolean lowSaid;
+
     private boolean steer(BlockPos next, Vec3d pos) {
         var player = body.entity();
         var navigator = new NativeNavigator(player.getServerWorld());
@@ -708,11 +799,33 @@ final class NativeGoToSkill implements SkillBody {
         boolean sprintJump = sprinting && grounded && !leapt && turn < 12 && horizontal >= JUMP_RUN && food >= JUMP_FOOD
                 && toGoal > range + JUMP_RUN && straight(navigator, pos, aim, true);
         if (sprintJump) leapt = true;
+        // The way goes down through the water under it: down it swims, its breath enough for it (F-25c4eo). Swum up whenever
+        // its head went under, a body at the top of a fall was lifted back each time it began to sink: on e40c13's 606 Sol
+        // floated there for 228 minutes, sent to walk to dry ground at the fall's foot and refused 1,173 times.
+        // A block or more over the waypoint, or on a leg of the way that goes down and not yet at its foot: by whole blocks
+        // alone it swam up again each time it had sunk a hand's breadth into the next one.
+        double over = pos.y - next.getY();
+        boolean goesDown = over >= 1 || over > 0.3 && from != null && from.getY() > next.getY();
+        if (inWater && goesDown && waterUnder(player) && breathFor(player)) {
+            // Standing on the edge of a block over it, it walks off first: the sneak that swims down keeps a body on its edge.
+            if (grounded) return body.walk(lease.get(), 1.0f, 0, false, false, yaw, 40f);
+            return body.dive(lease.get(), toNext < 0.15 ? 0 : 1.0f, yaw, 40f);
+        }
+        // On by a way no higher than its body, at its own level or lower: gone through at that level. Swum up as for any other, it
+        // floated against the block over the way: it drowned a block from dry ground at the foot of a fall (F-25c4eo), and under a sill
+        // with its air a few blocks on (F-25c4et).
+        boolean low = inWater && next.getY() <= Math.floor(pos.y) && toNext < 1.6 && lowWay(player, next);
+        if (low && !lowSaid) {
+            lowSaid = true; // Once a walk.
+            KindredMod.LOGGER.info("F-25c4eo: {} at {} keeps to the low way at {}, not swum up over it", player.getName().getString(), player.getBlockPos().toShortString(),
+                    next.toShortString());
+        }
+        if (low && over > 0.1 && !grounded) return body.dive(lease.get(), toNext < 0.15 ? 0 : 1.0f, yaw, 10f);
         // Touching a wall at its side is no reason to jump on the level beside lava: the hop took it off the edge (F-25c6n9).
         boolean brushes = player.horizontalCollision && !stepUp && next.getY() == (int) Math.floor(pos.y + 0.01) && harmBy(next, next);
         if (brushes && grounded) sayJump("does not hop", from == null ? next : from, next, "beside a wall on the level");
-        boolean jump = (grounded && (stepUp || player.horizontalCollision && !brushes || sprintJump))
-                || (inWater && (next.getY() >= Math.floor(pos.y) || player.isSubmergedInWater()));
+        boolean jump = !low && (grounded && (stepUp || player.horizontalCollision && !brushes || sprintJump))
+                || !low && (inWater && (next.getY() >= Math.floor(pos.y) || player.isSubmergedInWater()));
         // Eyes a few blocks down the way, a little higher for a step up.
         float pitch = stepUp ? -5f : Math.clamp((float) Math.toDegrees(Math.atan2(player.getStandingEyeHeight() - 0.8, Math.max(2.5, Math.min(horizontal, 6)))), 0f, 25f);
         return body.walk(lease.get(), forward, 0, jump, sprinting, yaw, pitch);

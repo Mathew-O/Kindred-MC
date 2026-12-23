@@ -47,7 +47,7 @@ final class NativePlayerSkills {
     static SkillDescriptor descriptor(String id) {
         return switch (id) {
             // The optional point is what it waits on, looked at as it waits (E-33a).
-            case "native_wait" -> new SkillDescriptor(id, Set.of("seconds"), Set.of("x", "y", "z", "landed", "fallen"), Set.of(), Set.of(),
+            case "native_wait" -> new SkillDescriptor(id, Set.of("seconds"), Set.of("x", "y", "z", "landed", "fallen", "tread"), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
             case "native_eat" -> new SkillDescriptor(id, Set.of("slot"), Set.of(), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
@@ -136,7 +136,7 @@ final class NativePlayerSkills {
             case "native_faction" -> new SkillDescriptor(id, Set.of("kind"), Set.of("target", "amount"), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
             case "native_goto" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of("range", "partial", "nodes", "sprint", "drop", "avoid", "engage", "centre",
-                    "centre_within", "hold", "leg", "safe", "fall", "horse", "ride_slot", "enter"), Set.of("move"), Set.of(),
+                    "centre_within", "hold", "leg", "safe", "fall", "horse", "ride_slot", "enter", "for_air"), Set.of("move"), Set.of(),
                     Duration.ofSeconds(60), Duration.ofSeconds(10), 0);
             case "native_break" -> new SkillDescriptor(id, Set.of("x", "y", "z"), Set.of("collect", "guarded", "underfoot", "over_lava", "carried_bed"), Set.of("break", "pickup"),
                     Set.of(dev.kindred.core.EditPolicy.Kind.BREAK), Duration.ofSeconds(30), Duration.ofSeconds(30), 0);
@@ -222,6 +222,7 @@ final class NativePlayerSkills {
             if (arguments.containsKey("fall")) go.fallingAtMost(Integer.parseInt(arguments.get("fall")));
             if (Boolean.parseBoolean(arguments.getOrDefault("safe", "false"))) go.safely();
             if (Boolean.parseBoolean(arguments.getOrDefault("enter", "false"))) go.entering();
+            if (Boolean.parseBoolean(arguments.getOrDefault("for_air", "false"))) go.forAir();
             SkillBody walk = arguments.containsKey("centre_within") ? go.centredWithin(Double.parseDouble(arguments.get("centre_within")))
                     : Boolean.parseBoolean(arguments.getOrDefault("centre", "false")) ? go.centred() : go;
             // A far walk ridden on its own horse (M-01a), the walk itself kept for the last blocks and any fall-back.
@@ -291,6 +292,8 @@ final class NativePlayerSkills {
         if (id.equals("native_wait") && value >= 1 && value <= 4) {
             // Until it lands, at most the seconds given (F-22c8).
             if (Boolean.parseBoolean(arguments.get("landed"))) return new MovementSkills.Landing(body, value);
+            // Afloat, its head held out of the water as it waits (F-25c4eo).
+            if (Boolean.parseBoolean(arguments.get("tread"))) return new Tread(body, lease, value);
             // Until nothing more comes down on the way to the cell, at most the seconds given (F-25c6k18).
             if (Boolean.parseBoolean(arguments.get("fallen"))) {
                 return new MovementSkills.Fallen(body, value, new net.minecraft.util.math.BlockPos(Integer.parseInt(arguments.get("x")),
@@ -332,7 +335,36 @@ final class NativePlayerSkills {
                 || (task instanceof Swap swap && intent == NativePlayerBody.Intent.SWAP)
                 || (task instanceof Attack attack && (intent == NativePlayerBody.Intent.ATTACK || intent == NativePlayerBody.Intent.SELECT_SLOT))
                 || (task instanceof Block block && intent == NativePlayerBody.Intent.BLOCK)
+                || (task instanceof Tread && intent == NativePlayerBody.Intent.MOVE)
                 || (task instanceof NativeWaitSkill && intent == NativePlayerBody.Intent.LOOK);
+    }
+
+    /** A wait afloat (F-25c4eo): it treads water, its head out, and goes nowhere. */
+    static final class Tread implements SkillBody {
+        private final NativePlayerBody body;
+        private final Supplier<ActionLease> lease;
+        private final int seconds;
+        private int ticks;
+
+        Tread(NativePlayerBody body, Supplier<ActionLease> lease, int seconds) {
+            this.body = body;
+            this.lease = lease;
+            this.seconds = seconds;
+        }
+
+        @Override public Step tick(Map<String, String> arguments, Optional<Checkpoint> resumeFrom, boolean freshStart) {
+            var player = body.entity();
+            if (++ticks >= seconds * 20) {
+                body.stopInputs();
+                return Step.completed(Map.of("trod", String.valueOf(ticks)));
+            }
+            body.move(lease.get(), 0, 0, player.isTouchingWater() && !player.isOnGround(), false, player.getYaw());
+            return Step.running(Map.of("trod", String.valueOf(ticks)), true);
+        }
+
+        @Override public void halt() { body.stopInputs(); }
+
+        @Override public boolean settled() { return true; }
     }
 
     static boolean uncertain(SkillBody task) {
