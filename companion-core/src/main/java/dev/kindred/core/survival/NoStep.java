@@ -79,6 +79,9 @@ public final class NoStep {
 
     public int moves() { return moves; }
 
+    /** What it stands for now, as last told; null when it stands for nothing. */
+    public Purpose held() { return said; }
+
     /** A pass of the plan with no step, at {@code tick}. {@code seen} is asked for only once it has stood its time. */
     public Answer none(long tick, java.util.function.Supplier<Seen> seen) {
         if (since == Long.MIN_VALUE || tick < last) since = tick;

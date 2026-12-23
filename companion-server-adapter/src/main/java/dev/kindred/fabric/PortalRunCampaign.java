@@ -2376,6 +2376,9 @@ final class PortalRunCampaign {
 
     void handingOver(boolean now) { handingOver = now; }
 
+    /** Its stands and early moves (fixtures only). */
+    dev.kindred.core.survival.NoStep noStepForTest() { return noStep; }
+
     /**
      * The watchdog's move elsewhere begun early, when the plan has had no step for {@link dev.kindred.core.survival.NoStep#STAND}
      * ticks on end and the player stands for nothing on purpose (F-25c4fp). Begun as a pacing player's is (F-35k): no spell, and

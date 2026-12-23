@@ -41,8 +41,73 @@ public final class NativeNoStepGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "noStepEcho", tickLimit = WITHIN + 600)
     public void hurtWithNothingToEatItCannotHealSoItGoesOn(TestContext context) { stand(context, "echo-707", new BlockPos(-4, 40, 104)); }
 
+    /** Guards, on Kindred's ground: the same stand with one thing more, for which it stays. Judged over {@value #GUARD} ticks. */
+    static final int GUARD = 700;
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "noStepMob", tickLimit = GUARD + 600)
+    public void aHostileNearHoldsIt(TestContext context) {
+        guard(context, "MOB", replay -> { }, (world, feet, campaign) -> {
+            // STAGED: a zombie that cannot move, in a pocket of its own in the rock four off.
+            for (int up = 0; up <= 1; up++) world.setBlockState(feet.add(4, up, 0), Blocks.AIR.getDefaultState());
+            var zombie = net.minecraft.entity.EntityType.ZOMBIE.create(world);
+            zombie.refreshPositionAndAngles(feet.getX() + 4.5, feet.getY(), feet.getZ() + 0.5, 0, 0);
+            zombie.setAiDisabled(true);
+            zombie.setPersistent();
+            world.spawnEntity(zombie);
+        });
+    }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "noStepHealing", tickLimit = GUARD + 600)
+    public void hurtAndFedItHealsFirst(TestContext context) {
+        guard(context, "HEALING", replay -> {
+            replay.addProperty("health", 6);
+            replay.addProperty("food", 20);
+            replay.addProperty("saturation", 20);
+        }, (world, feet, campaign) -> { });
+    }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "noStepFurnace", tickLimit = GUARD + 600)
+    public void itsFurnaceBurningHoldsIt(TestContext context) {
+        guard(context, "FURNACE", replay -> { }, (world, feet, campaign) -> {
+            // STAGED: a furnace of its own in the rock two off, cobblestone in it over a block of coal.
+            BlockPos at = feet.add(2, 0, 0);
+            world.setBlockState(at, Blocks.FURNACE.getDefaultState());
+            var furnace = (net.minecraft.block.entity.FurnaceBlockEntity) world.getBlockEntity(at);
+            furnace.setStack(0, new net.minecraft.item.ItemStack(net.minecraft.item.Items.COBBLESTONE, 64));
+            furnace.setStack(1, new net.minecraft.item.ItemStack(net.minecraft.item.Items.COAL_BLOCK, 1));
+            campaign.placedWorkstation(at);
+            campaign.knowledge().remember(WorldKnowledge.Kind.FURNACE, at);
+        });
+    }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "noStepEdge", tickLimit = GUARD + 600)
+    public void aDropBesideItHoldsIt(TestContext context) {
+        guard(context, "EDGE", replay -> { }, (world, feet, campaign) -> {
+            for (int down = 0; down <= 10; down++) world.setBlockState(feet.add(0, -down, 1), Blocks.AIR.getDefaultState());
+        });
+    }
+
+    /** The watchdog's clock, set to {@value #CLOCK} here, runs on through an early move and the new ground stood on in it. */
+    static final int CLOCK = 600;
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "noStepClock", tickLimit = CLOCK * 3 + 600)
+    public void anEarlyMoveDoesNotPutTheWatchdogOff(TestContext context) {
+        play(context, "kindred-8675309", new BlockPos(44, 21, 3), "clock", CLOCK * 3, replay -> replay.addProperty("clock", CLOCK), null);
+    }
+
+    private interface Staging { void lay(net.minecraft.server.world.ServerWorld world, BlockPos feet, PortalRunCampaign campaign); }
+
+    private static void guard(TestContext context, String purpose, java.util.function.Consumer<JsonObject> state, Staging staging) {
+        play(context, "kindred-8675309", new BlockPos(44, 21, 3), purpose.toLowerCase(java.util.Locale.ROOT), GUARD, replay -> {
+            replay.addProperty("hold", purpose);
+            state.accept(replay);
+        }, staging);
+    }
+
     /** The capture {@code id} played; {@code home} from the captured box's corner. */
-    private static void stand(TestContext context, String id, BlockPos home) {
+    private static void stand(TestContext context, String id, BlockPos home) { play(context, id, home, "stand", WITHIN, replay -> { }, null); }
+
+    private static void play(TestContext context, String id, BlockPos home, String scene, int within, java.util.function.Consumer<JsonObject> state, Staging staging) {
         JsonObject replay;
         try (var in = NativeNoStepGameTests.class.getResourceAsStream("/data/kindred_gametest/gametest/nostep/" + id + ".json")) {
             replay = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -56,10 +121,16 @@ public final class NativeNoStepGameTests implements FabricGameTest {
             var one = aside.getAsJsonObject();
             one.addProperty("left", one.get("left").getAsLong() + STAND);
         }
+        state.accept(replay);
         BlockPos corner = context.getAbsolutePos(BlockPos.ORIGIN.up()).add(INSET).toImmutable();
         lay(context, id, corner);
-        ReplayGameTests.ON_RESTORE.put(replay.get("player").getAsString(), (campaign, dropped) -> campaign.homeForTest(corner.add(home)));
-        ReplayGameTests.play(context, replay, "nostep-" + id, 1, WITHIN, INSET);
+        ReplayGameTests.ON_RESTORE.put(replay.get("player").getAsString(), (campaign, dropped) -> {
+            campaign.homeForTest(corner.add(home));
+            var at = replay.getAsJsonArray("at");
+            if (staging != null) staging.lay(context.getWorld(), corner.add((int) Math.floor(at.get(0).getAsDouble()), (int) Math.floor(at.get(1).getAsDouble()),
+                    (int) Math.floor(at.get(2).getAsDouble())), campaign);
+        });
+        ReplayGameTests.play(context, replay, "nostep-" + id + "-" + scene, 1, within, INSET);
     }
 
     /** The capture's ground at {@code corner}, stone all round and over it. */

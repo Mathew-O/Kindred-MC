@@ -420,6 +420,7 @@ public final class ReplayGameTests implements FabricGameTest {
         long[] standing = {-1};
         boolean[] stood = {false};
         String[] back = {null};
+        int[] spells = {-1};
         long[] outSince = {-1};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> {
@@ -522,6 +523,35 @@ public final class ReplayGameTests implements FabricGameTest {
                             KindredMod.LOGGER.info("No step replay {} of {}: has stood {} ticks with no step, {} ticks in", run, name, STOOD, context.getTick() - began[0]);
                         }
                         long in = context.getTick() - began[0];
+                        // A guard (F-25c4fp): held where it stands by the purpose named, no early move made, for the whole time.
+                        if (state.has("hold")) {
+                            var stand = runtime.campaignForTest(id[0]).noStepForTest();
+                            if (stand.moves() == 0 && in < ticks) throw new net.minecraft.test.GameTestException("Watching: " + in);
+                            String held = String.valueOf(stand.held());
+                            boolean ok = stand.moves() == 0 && held.equals(state.get("hold").getAsString());
+                            String told = "held for " + held + ", " + stand.moves() + " early moves after " + in + " ticks, health " + body.getHealth() + "; " + progress;
+                            KindredMod.LOGGER.info("No step guard {} of {}: {}; {}", run, name, ok ? "ok" : "wrong", told);
+                            runtime.stop();
+                            if (!ok) throw new net.minecraft.test.GameTestException("Wanted held for " + state.get("hold").getAsString() + ": " + told);
+                            return;
+                        }
+                        // The watchdog's clock through an early move (F-25c4fp): its spell counted when its time is up, no later.
+                        if (state.has("clock")) {
+                            var campaign = runtime.campaignForTest(id[0]);
+                            int bound = state.get("clock").getAsInt();
+                            if (spells[0] < 0) {
+                                spells[0] = campaign.stuckSpells();
+                                runtime.stuckTicksForFixtures(id[0], bound);
+                            }
+                            boolean counted = campaign.stuckSpells() > spells[0];
+                            if (!counted && in < ticks) throw new net.minecraft.test.GameTestException("Watching: " + in);
+                            boolean ok = counted && in >= bound - 20 && in <= bound + 100 && campaign.noStepForTest().moves() == 1;
+                            String told = (counted ? "its spell counted" : "no spell counted") + " after " + in + " ticks, of " + bound + ", " + campaign.noStepForTest().moves() + " early moves; " + progress;
+                            KindredMod.LOGGER.info("No step clock {} of {}: {}; {}", run, name, ok ? "ok" : "wrong", told);
+                            runtime.stop();
+                            if (!ok) throw new net.minecraft.test.GameTestException(told);
+                            return;
+                        }
                         if (back[0] != null || in >= ticks) {
                             String told = String.format(java.util.Locale.ROOT, "%s after %d ticks, %.1f from where it stood; %s", back[0] == null ? "no step of its plan done" : "\"" + back[0] + "\" done",
                                     in, body.getPos().distanceTo(from[0]), progress);
