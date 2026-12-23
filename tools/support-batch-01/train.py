@@ -195,6 +195,23 @@ def changed(root, a, b):
     return +out
 
 
+def own_base(root, before, member):
+    """
+    What a member's own diff is measured from: its merge base with the train, or, where it has more than one, those merged as git's own
+    merge does. A member that holds an earlier member's work and a merge of main has two (train 61, #862 with #834 in it); measured from
+    either alone, the other's lines read as lost. None when they do not merge cleanly.
+    """
+    bases = git(root, 'merge-base', '--all', before, member).split()
+    base = bases[0]
+    for other in bases[1:]:
+        tree = subprocess.run(['git', '-C', str(root), 'merge-tree', '--write-tree', base, other], capture_output=True, text=True, encoding='utf-8')
+        if tree.returncode:
+            return None
+        base = git(root, '-c', 'user.name=train', '-c', 'user.email=train@example.invalid', 'commit-tree', tree.stdout.split()[0],
+                   '-p', base, '-p', other, '-m', 'merge bases').strip()
+    return base
+
+
 def steps(root, base):
     """For each first-parent merge since {@code base}, the lines missing from it and those not its member's."""
     found = []
@@ -202,9 +219,15 @@ def steps(root, base):
         if not line:
             continue
         merge, before, member = line.split()[:3]
-        own = changed(root, git(root, 'merge-base', before, member).strip(), member)
+        subject = git(root, 'log', '-1', '--format=%s', merge).strip()
+        since = own_base(root, before, member)
+        if since is None:
+            found.append({'merge': merge[:9], 'subject': subject, 'unmeasured': 'its merge bases do not merge cleanly: compare it by hand',
+                          'missing': [], 'not_its_own': []})
+            continue
+        own = changed(root, since, member)
         did = changed(root, before, merge)
-        found.append({'merge': merge[:9], 'subject': git(root, 'log', '-1', '--format=%s', merge).strip(),
+        found.append({'merge': merge[:9], 'subject': subject,
                       'missing': [list(k) for k in (own - did)], 'not_its_own': [list(k) for k in (did - own)]})
     return found
 
@@ -221,7 +244,7 @@ def main(argv=None):
             print(json.dumps({'settled': resolve(args.root)}, indent=2))
             return 0
         found = steps(args.root, args.base)
-        wrong = [s for s in found if s['missing'] or s['not_its_own']]
+        wrong = [s for s in found if s['missing'] or s['not_its_own'] or 'unmeasured' in s]
         print(json.dumps({'merges': len(found), 'different': wrong}, indent=2, ensure_ascii=False))
         return 1 if wrong or not found else 0
     except Left as left:
