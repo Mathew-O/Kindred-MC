@@ -11191,10 +11191,6 @@ final class PortalRunCampaign {
         // Two or more after it down a passage in the dark, none in reach yet: seal it, rather than meet them one by one.
         Optional<Task> seal = sealPassage(body, close);
         if (seal.isPresent()) return seal;
-        // Under six, its own block between it and the shooter: it stays there (F-25c6i16). The rule above asks for a shooter that sees it, and
-        // the back-off below only for one after it, so the block doing its work was what sent the player out from behind it.
-        String covered = close == null ? coveredFrom(player) : null;
-        if (covered != null && keepsCovered(player)) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), KEEP_COVERED + covered));
         // Too hurt, or outnumbered and already hurt: get some distance first, rather than take them on one by one in the
         // dark. Cover only from none in reach; with no way off from one that is, it is fought.
         // Not from a mob on foot in reach once backing off from it has gained nothing: that one is fought (A1).
@@ -12280,45 +12276,6 @@ final class PortalRunCampaign {
         return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(20, 10, 20),
                         mob -> mob.isAlive() && mob.getTarget() == player && Threats.ranged(mob) && player.canSee(mob), player, "shooter")
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
-    }
-
-    /** Staying behind its own block from a shooter (F-25c6i16). */
-    static final String KEEP_COVERED = "Keep behind cover from ";
-    /** How near its own block it counts as behind it; how near another mob after it ends the stay; how long it stays with no health won. */
-    private static final double COVERED_BESIDE = 2.5, COVERED_OTHER_NEAR = 6;
-    private static final long COVERED_NO_GAIN = 600;
-    private long coveredSince = Long.MIN_VALUE / 2, coveredLast = Long.MIN_VALUE / 2;
-    private float coveredHealth;
-
-    /**
-     * The shooter its own cover keeps from it, named, or null: under six health, a block it put up as cover beside it, a shooter after it, no
-     * mob after it that it sees shooting, and no other after it within {@value #COVERED_OTHER_NEAR} (F-25c6i16).
-     */
-    private String coveredFrom(ServerPlayerEntity player) {
-        if (player.getHealth() >= 6 || creeperAfter(player) != null) return null;
-        Vec3d eye = player.getEyePos();
-        var world = player.getServerWorld();
-        boolean behind = ownCover.keySet().stream().map(BlockPos::fromLong)
-                .anyMatch(at -> at.toCenterPos().squaredDistanceTo(eye) <= COVERED_BESIDE * COVERED_BESIDE && !world.getBlockState(at).isAir());
-        if (!behind) return null;
-        String from = null;
-        for (MobEntity mob : Threats.in(world, player.getBoundingBox().expand(16, 6, 16), mob -> mob.isAlive() && mob.getTarget() == player, player, "covered")) {
-            if (Threats.ranged(mob)) {
-                if (player.canSee(mob)) return null;
-                from = Registries.ENTITY_TYPE.getId(mob.getType()).getPath();
-            } else if (player.distanceTo(mob) <= COVERED_OTHER_NEAR) return null;
-        }
-        return "blaze".equals(from) ? null : from; // A blaze has its own rules (F-25c6i3).
-    }
-
-    /** Not past {@value #COVERED_NO_GAIN} ticks with no health won: with nothing to eat it would stand there for good. */
-    private boolean keepsCovered(ServerPlayerEntity player) {
-        if (lastTick - coveredLast > 40 || player.getHealth() > coveredHealth) {
-            coveredSince = lastTick;
-            coveredHealth = player.getHealth();
-        }
-        coveredLast = lastTick;
-        return lastTick - coveredSince <= COVERED_NO_GAIN;
     }
 
     /** Block the first open cell beside the player's head or feet along the line from {@code shooter} to it. */
@@ -14331,8 +14288,6 @@ final class PortalRunCampaign {
         List<MobEntity> threats = threats(player);
         boolean creeper = player.getHealth() >= 6 && creeperAfter(player) != null;
         MobEntity inReach = onFootInReach(player, mob -> !leftAlone(player, mob));
-        // Its cover from a shooter no longer keeps it: the stay ends for what is to be done about it (F-25c6i16). Under six threats() is empty.
-        if (running.label().startsWith(KEEP_COVERED) && !running.label().equals("Keep behind cover from blaze") && coveredFrom(player) == null) return FIGHT_BACK_FIRST;
         if (threats.isEmpty() && !creeper && inReach == null) return null;
         // Hurt, getting out of a blaze's sight or keeping behind cover from it, with only a blaze in reach (and only blazes
         // after it): the step goes on. Walking out of its sight is walking away from it, as "Take cover" already is; stopped,
