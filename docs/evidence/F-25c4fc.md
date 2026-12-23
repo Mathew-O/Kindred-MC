@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Agent / branch: Claude (NETHER LAVA), claude/f25c4fc-strike-near-1223, at the lead's word
 Build: on main 8fbcdc30
-Status: in progress; nothing counted
+Status: in progress; counted; the second half of its classes and its gate to come
 
 ## What was read
 
@@ -49,6 +49,21 @@ On the first staging the change passed 23 of 24 and missed one: Nearcubes, one s
 for 20 to 26 ticks of the 129 to 153 each run took, and one in reach waited at most 15 ticks for a blow, about the sword's own recovery. So the scene was slow, not the player. **The scene is mended, not the change or the criteria:** the cubes now start round the place where it comes to a stand. One trial of main and two of the
 change: main struck none in 200 ticks and was at 12.3 health; the change had all three dead by tick 69 and 92. Both sides are counted again from zero, all cases. Main's first ten, on the old staging: Nearone, Nearcubes and Nearedge failed 10, the other three passed 10.
 
+## The count (the change on 8fbcdc30; main is 8fbcdc30 with the same fixture)
+
+| Case | Main ×10 | With the change ×40 |
+| --- | --- | --- |
+| Nearone | **failed 10**: never struck in 200 ticks, the player at 13.4 to 14.8 health | **passed 40**: dead by tick 96 to 121, first struck at 30 to 53, the player at 20 |
+| Nearcubes | **failed 10**: none struck, the player at 5.2 to 12.3 | **passed 40**: all three dead by tick 56 to 105, first struck at 16, the player at 20 |
+| Nearedge | **failed 10**: never struck, in the lava in all ten, by tick 71 to 104 | **passed 40**: dead by tick 107 to 121, never in the lava, the player at 20 |
+| Nearcreeper, Nearpiglin | passed 10 each, never struck | passed 40 each, never struck |
+| Nearalone | passed 10, the foe dead by tick 56 to 58 | passed 40, by tick 54 to 64 |
+
+**Split with F-25c6w1 on top (a538130a, a merge made for the count alone): 40 of 40 pass, no "none of them" line in any,** where train 65's tree had one death and five such lines in sixty. This change struck a near cube in 30 of the 40. Least health over the forty: 7.2, and 11.8 the next. So the player can still be brought low there;
+what is gone is the standing unanswered.
+
+**The fight and edge classes, three times:** the first half, 93 of 93 each time. The second half is running.
+
 ## Remaining
 
-All of the above.
+The second half of the classes; one paired gate, read by this change's line and by the "none of them" lines a run on each side; F-25c6w1 with it; a live read.
