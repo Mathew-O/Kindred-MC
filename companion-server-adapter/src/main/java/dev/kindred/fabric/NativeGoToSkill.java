@@ -716,6 +716,34 @@ final class NativeGoToSkill implements SkillBody {
         return solid(world, next.up(2));
     }
 
+    /** Let go of the low way to breathe, until its breath is back or it is a waypoint on. */
+    private int breathesAt = -1;
+
+    /**
+     * Held to the low way and getting nowhere, its head under and its breath down to {@value #LOW_BREATH} ticks, with air over it in this very
+     * place: it swims up for that. On 404 Kindred, pinned on a corner by the current, was held down so until it drowned, room for its head
+     * over it (gate 51281569594). A swim for air is on its way to some already, and keeps to it.
+     */
+    private boolean upForBreath(net.minecraft.server.network.ServerPlayerEntity player) {
+        if (breathesAt == index && player.getAir() < BREATH_BACK) return true;
+        breathesAt = -1;
+        if (forAir || stuckCounts == 0 || !player.isSubmergedInWater() || player.getAir() > LOW_BREATH || !roomOver(player)) return false;
+        breathesAt = index;
+        KindredMod.LOGGER.info("F-25c4eo: {} at {} gets nowhere on the low way, its breath {}: up for the air over it", player.getName().getString(),
+                player.getBlockPos().toShortString(), player.getAir());
+        return true;
+    }
+    private static final int LOW_BREATH = 200, BREATH_BACK = 280;
+
+    /** Whether the water it is in ends in air straight over it, be it under a block: water that flows does not fill its top cell. */
+    private static boolean roomOver(net.minecraft.server.network.ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos top = player.getBlockPos();
+        for (int k = 0; k < OPEN_OVER && world.getFluidState(top.up()).isIn(net.minecraft.registry.tag.FluidTags.WATER); k++) top = top.up();
+        if (world.getFluidState(top.up()).isIn(net.minecraft.registry.tag.FluidTags.WATER)) return false;
+        return !solid(world, top.up()) || world.getFluidState(top).getHeight(world, top) < 0.95f;
+    }
+
     private static boolean solid(net.minecraft.server.world.ServerWorld world, BlockPos at) {
         return !world.getBlockState(at).getCollisionShape(world, at).isEmpty();
     }
@@ -891,7 +919,7 @@ final class NativeGoToSkill implements SkillBody {
         // On by a way no higher than its body, at its own level or lower: gone through at that level. Swum up as for any other, it
         // floated against the block over the way: it drowned a block from dry ground at the foot of a fall (F-25c4eo), and under a sill
         // with its air a few blocks on (F-25c4et).
-        boolean low = inWater && next.getY() <= Math.floor(pos.y) && toNext < 1.6 && lowWay(player, next);
+        boolean low = inWater && next.getY() <= Math.floor(pos.y) && toNext < 1.6 && lowWay(player, next) && !upForBreath(player);
         if (low && !lowSaid) {
             lowSaid = true; // Once a walk.
             KindredMod.LOGGER.info("F-25c4eo: {} at {} keeps to the low way at {}, not swum up over it", player.getName().getString(), player.getBlockPos().toShortString(),

@@ -367,6 +367,34 @@ fault and is read, not run again as a known one.
   of six looped (479 to 749 ticks). It is F-35c2's.
 - 707's shaft at 24,000 ticks on `375d9a5f`, these changes as on `7cf60103` in it: 6 of 6 through the portal. No set without them, so it does not show their share.
 
+## The gate failed: held down in a pocket until it drowned (2026-12-23)
+
+Gate 51281569594 on `7cf60103` against main `8fbcdc30`: **stopped by one scene,** `e40a20-79a9aad-404-kindred-99080`, 10 of 10 failed alone against main's 0 of 10, and 3 of 3 against 0 of 3 in the whole runs. All else level: all scenes p 0.31, drowned 11 against
+15. `e5cb76f1` fails it too: 5 of 5 played alone here, and 6 of 6 whole runs of LOOPS's gate 51359312506, which also hold #936.
+
+**What happens,** each step logged with its place, its speed and what it touched. The player clears its portal frame's place in rock; water comes in; it steps into the pocket it has cleared, on by a way two high and no more.
+
+1. The current presses it north, its walk goes west: it is pinned on the corner of a block between. The same on main, in the same place, as long.
+2. **On main it swims up as it pushes:** 0.2 of a block higher, its head is out, its breath stays at 300. **With these changes it keeps to the low way,** on the floor, its head under. The walk gives up after some 200 ticks, with 84 ticks of breath left.
+3. Under water with its breath under half counts as a danger, so main's own hazard retreat takes the body from its goal: a step west, onto the same corner. It has no end of its own. "Up for air" is planned, and never gets the body. It drowns with air one block north.
+   On main its head is out, so no retreat begins, and it steps aside.
+
+So "up for air" was not too weak, nor the air out of reach: another task held the body. That its air is said to be "out of reach" one block off comes of the time a swim for air is given, which runs from when it is planned, though the walk still had the body.
+Main's retreat without an end under water is noted for a row of its own; nothing here needs it once the head is out.
+
+**The mend** (`NativeGoToSkill.upForBreath`). A walk held to a low way, that has got nowhere there once (a stuck count), its head under and its breath down to 200 ticks, with air over it in that very place, swims up for that air until its breath is at 280 or it is a waypoint on.
+A swim for air keeps to the low way. It logs a line each time: "gets nowhere on the low way, its breath N: up for the air over it".
+
+Two blunter forms were tried and dropped: letting go at every other stuck count failed the 404 shaft case (it gets through there with its head out), and letting go on a swim for air failed the one under a sill.
+
+### Criteria, written before any counted play
+
+1. **HELD DOWN** (STAGED: the pocket's ground as it was when it stepped in, water and all; its breath never gone and alive 1,000 ticks on): `e5cb76f1` fails 10 of 10, the mend 40 of 40, the line said in each.
+2. **The gate's scene alone:** `e5cb76f1` x10; the mend x20, drowned in none, and failed in no more than 3. Main failed 0 of 10 in the gate and 1 of 12 in two other gates' whole runs. Each failure is read.
+3. TOO LONG and ROUND THE CORNER 40 of 40. The pool class and air first x20, at least 19. The flooded cave x20, at least 19, no spot over its bar.
+4. The classes x3. The new line is reported for every class it is said in.
+5. Then one new gate, on the new head.
+
 ## Remaining
 
-One gate: 51281569594 on `7cf60103`, which stands for the turn-back rule by the four scenes above.
+The count above, and a new gate.

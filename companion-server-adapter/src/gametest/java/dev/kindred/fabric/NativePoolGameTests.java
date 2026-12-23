@@ -73,6 +73,71 @@ public final class NativePoolGameTests implements FabricGameTest {
         top(context, "Shafter", new Ground("e40c14-404-fall", 123, 20, -15, 49, 47, 49), new BlockPos(147, 43, 9));
     }
 
+    /**
+     * HELD DOWN: STAGED as 404 Kindred drowned in gate 51281569594, ten of ten: at its frame's place in rock, the water come in, it steps into the
+     * pocket it has cleared, on by a way two high and no more. The current pins it on a corner there, and there is room for its head over it. It
+     * does not run out of breath, and it is alive 1,000 ticks on.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "poolPocket404", tickLimit = 1700)
+    public void pinnedOnACornerInAPocketItKeepsItsHeadOut(TestContext context) {
+        var ground = new Ground("gate-404-pocket", -12, 34, -12, 25, 19, 25);
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1600);
+        BlockPos[] shift = new BlockPos[1];
+        int[] n = {0, 300, 0};
+        String[] fault = {null};
+        StringBuilder seen = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Pinned"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    BlockPos p = f.player().getBlockPos();
+                    shift[0] = new BlockPos((p.getX() >> 4 << 4) + 4000 - ground.x0(), 0, (p.getZ() >> 4 << 4) - ground.z0());
+                    lay(context, ground, shift[0]);
+                    context.getWorld().setTimeOfDay(6000);
+                    var player = f.player();
+                    var bag = player.getInventory();
+                    bag.clear();
+                    bag.setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                    bag.setStack(1, new ItemStack(Items.COOKED_COD));
+                    bag.setStack(2, new ItemStack(Items.STICK, 18));
+                    bag.setStack(3, new ItemStack(Items.OAK_LOG));
+                    bag.setStack(6, new ItemStack(Items.STONE_SWORD));
+                    bag.setStack(7, new ItemStack(Items.COBBLESTONE, 17));
+                    bag.setStack(8, new ItemStack(Items.STONE_PICKAXE));
+                    bag.setStack(9, new ItemStack(Items.IRON_INGOT, 3));
+                    bag.setStack(14, new ItemStack(Items.WATER_BUCKET));
+                    bag.setStack(21, new ItemStack(Items.LAVA_BUCKET));
+                    bag.setStack(23, new ItemStack(Items.CRAFTING_TABLE));
+                    bag.setStack(28, new ItemStack(Items.STONE_PICKAXE));
+                    bag.setStack(31, new ItemStack(Items.COBBLESTONE, 64));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(17);
+                    player.refreshPositionAndAngles(shift[0].getX() + 0.5, 40.17, shift[0].getZ() + 0.2, 0, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(6000);
+                    var player = f.player();
+                    if (fault[0] == null && (player == null || player.isDead())) fault[0] = "Drowned after " + n[0] + " ticks; ";
+                    context.assertTrue(fault[0] == null, fault[0] + seen);
+                    if (n[0]++ % 20 == 0) seen.append(n[0]).append(": ").append(player.getBlockPos().subtract(shift[0]).toShortString()).append(" air ").append(player.getAir()).append("; ");
+                    n[1] = Math.min(n[1], player.getAir());
+                    if (player.isSubmergedInWater()) n[2]++;
+                    if (n[1] <= 0) fault[0] = "Its breath gone after " + n[0] + " ticks; ";
+                    context.assertTrue(fault[0] == null, fault[0] + seen);
+                    context.assertTrue(n[0] >= 1000, "Watching");
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("POOL Pinned: least air {}, {} of {} ticks with its head under, at the end at {}", n[1], n[2], n[0], f.player().getBlockPos().subtract(shift[0]).toShortString());
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     private static void top(TestContext context, String name, Ground ground, BlockPos at) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2800);
         BlockPos[] shift = new BlockPos[1];
