@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (MODES on MOVEMENT), `claude/movement-1223-food-look`, at the lead's word
-Read: e40c14 (`7e487ead`, run 51222108962), ten games. **Built; nothing counted yet.**
+Read: e40c14 (`7e487ead`, run 51222108962), ten games. **Built and counted; its gate to come.**
 
 ## Why the bags were still empty
 
@@ -60,6 +60,21 @@ Related classes ×3, all to pass; then the paired gate.
 **Two older limits follow the lead's three minutes,** and nothing else in them moved: `NativeFoodStockGameTests` NONE_CAP 2,640 to 3,960, `NativeFoodLookEndGameTests` CAP 2,400 to 3,600. Neither sits at its limit: over three local runs NONE's work began at 471 to 472 ticks, and the undisturbed look ended at 217. In `FoodStockTest`, two tests of the shared two-minute clock now test the two clocks.
 
 **Local runs, not counted:** the branch 6 of 6 cases; main fails FIRST DIG, SECOND LIFE, PAST THE RING and BELOW GROUND, and passes both guards. NO GAME: a stone pickaxe at 180 to 208 ticks on main, 489 to 589 on the branch.
+
+## The count (run 51254877482, 2026-12-23): every bar met
+
+Main `22138cf8` with the fixture ×10, the branch `fb02e705` ×20.
+
+| Case | Main | Branch |
+|---|---|---|
+| FIRST DIG | 0 of 10 (down for stone with nothing) | 20 of 20 |
+| SECOND LIFE | 0 of 10 (no look) | 20 of 20 |
+| PAST THE RING | 0 of 10 (no look) | 20 of 20 |
+| BELOW GROUND | 0 of 10 (through its portal) | 20 of 20, one climb in each |
+| NO GAME | 10 of 10, a stone pickaxe at 179 to 208 ticks | 20 of 20, at 488 to 694 |
+| NIGHT | 10 of 10 | 20 of 20 |
+
+Nine related classes ×3, all passed: food stock, look end, food floor, hungry crossing, herd pair, outing, tools first, stranded return, manhunt.
 
 ## What is expected of it live
 
