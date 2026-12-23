@@ -55,6 +55,9 @@ import java.util.Locale;
 public final class NativeBlazeInReachGameTests implements FabricGameTest {
     static final int STILL = 40, WATCH = 200, LONG_SPELL = 40, FRESH = 3, QUICK = 6, COVERED = 15, GUARD_WATCH = 60, STAGE_BY = 600, HURT = 5, FOOD = 16, OFF = 10, SETTLE = 10;
     static final double CLOSE_X = 1.99, CLOSE_Z = 2.03, CLOSE_WEST = 0.8, MOVED = 0.03;
+    /** COMES ROUND and STAY ({@link NativeBlazeShadowGameTests}): hidden this long before the blaze sets off; where from and to, from the hall's middle; STAY's watch. */
+    static final int HIDDEN = 40, STAY_WATCH = 160;
+    static final double FACE_X = 2.55, FACE_FROM_Z = 5.9, FACE_TO_Z = 3.6;
     /** UNSEEN: out of the blaze's sight this long, then seen by one this near. */
     static final int UNSEEN_FOR = 40;
     static final double UNSEEN_NEAR = 2.5;
@@ -62,7 +65,7 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
     /** Where the blaze stood as it saw the player again, from the hall's middle, on record (F-25c6i3f1's table). */
     private static final double[][] SEEN_FROM = {{8.0, -2.6}, {10.0, -4.6}, {7.7, 8.9}, {8.7, -8.5}, {-1.6, 8.5}};
 
-    enum Case { CLOSE, STEP_BACK, NO_CELL }
+    enum Case { CLOSE, STEP_BACK, NO_CELL, COMES_ROUND, STAY }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeInReachStep", tickLimit = 3800)
     public void seenBehindItsCoverItStepsBackAtOnce(TestContext context) { run(context, "Blazestep", Case.STEP_BACK); }
@@ -75,9 +78,10 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
         List<String> lines = NativeBlazeHurtGameTests.watch(context, name);
         BlockPos[] p = new BlockPos[1], c = new BlockPos[1];
         BlazeEntity[] blaze = new BlazeEntity[1];
-        long[] arrived = {-1}, set = {-1}, at = {-1}, stillSince = {-1}, waitBegan = {-1};
+        long[] offAt = {-1}, arrived = {-1}, set = {-1}, at = {-1}, stillSince = {-1}, waitBegan = {-1};
         Vec3d[] stood = {null};
         String[] verdict = {null}, was = {""};
+        boolean[] there = {false};
         int[] spell = {0}, longest = {0}, seenAll = {0}, balls = {0}, hiddenFor = {0}, hiddenBefore = {0};
         double[] near = {99}, seenAt = {99};
         // STEP BACK: the cells about the player with no block in them as the blaze is set, and how soon it moved.
@@ -125,7 +129,12 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                     } else {
                         NativeFortressWalkGameTests.portal(context, nether, p[0]);
                     }
-                    player.refreshPositionAndAngles(c[0].getX() + 0.5, c[0].getY(), c[0].getZ() + 0.5, -90, 0);
+                    if (kind == Case.STAY) {
+                        // One cell to hide in: brick from the wall eastward, and from beside that cell northward.
+                        for (BlockPos cell : BlockPos.iterate(c[0].add(3, 0, -SIDE), c[0].add(EAST, ROOF, SIDE)))
+                            if (cell.getX() > c[0].getX() + 3 || cell.getZ() < c[0].getZ() + 2) nether.setBlockState(cell, Blocks.NETHER_BRICKS.getDefaultState());
+                    }
+                    player.refreshPositionAndAngles(c[0].getX() + 0.5, c[0].getY(), c[0].getZ() + (kind == Case.STAY ? 4.5 : 0.5), -90, 0);
                     player.fallDistance = 0;
                     player.setHealth(HURT);
                     player.getHungerManager().setFoodLevel(FOOD);
@@ -134,14 +143,17 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                     for (int i = 0; i < inventory.size(); i++) if (inventory.getStack(i).contains(net.minecraft.component.DataComponentTypes.FOOD)) inventory.setStack(i, ItemStack.EMPTY);
                     var mob = new BlazeEntity(EntityType.BLAZE, nether);
                     if (kind == Case.NO_CELL) mob.refreshPositionAndAngles(c[0].getX() + 3.0, c[0].getY(), c[0].getZ() + 0.5, 90, 0);
-                    else mob.refreshPositionAndAngles(c[0].getX() + 0.5 + OFF, c[0].getY() + 3, c[0].getZ() + 0.5, 90, 0);
+                    else if (kind == Case.STAY) {
+                        mob.refreshPositionAndAngles(c[0].getX() + 0.5 + CLOSE_X, c[0].getY(), c[0].getZ() + 4.5 + CLOSE_Z, 90, 0);
+                        mob.setAiDisabled(true); // STAGED: it does not come, so what the player does alone is judged.
+                    } else mob.refreshPositionAndAngles(c[0].getX() + 0.5 + OFF, c[0].getY() + 3, c[0].getZ() + 0.5, 90, 0);
                     mob.setPersistent();
                     context.assertTrue(nether.spawnEntity(mob), "Blaze set");
                     mob.setTarget(player); // STAGED: set on the player.
                     blaze[0] = mob;
                     lines.clear();
                     set[0] = context.getTick();
-                    if (kind == Case.NO_CELL) at[0] = set[0];
+                    if (kind == Case.NO_CELL || kind == Case.STAY) at[0] = set[0];
                 })
                 // Behind the wall, still, out of its sight; then the blaze comes round it (STAGED: set there).
                 .createAndAdd(() -> {
@@ -166,8 +178,14 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                         waitBegan[0] = context.getTick();
                     }
                     if (context.getTick() - stillSince[0] < STILL || kind == Case.STEP_BACK && context.getTick() - waitBegan[0] >= FRESH) throw new GameTestException("Not yet still: " + t + " " + progress);
+                    if (kind == Case.COMES_ROUND) {
+                        // In the cell west of the wall's own, as in all four: from the other it hides elsewhere.
+                        player.refreshPositionAndAngles(c[0].getX() + 0.5, c[0].getY(), c[0].getZ() + 4.3, player.getYaw(), player.getPitch());
+                        here = player.getPos();
+                        stood[0] = here;
+                    }
                     Vec3d to = null;
-                    if (kind == Case.CLOSE) {
+                    if (kind == Case.CLOSE || kind == Case.COMES_ROUND) {
                         // From the wall's east cell its corner may be between them there: then a little further west, to where it sees the player.
                         for (double west = 0; west <= CLOSE_WEST && to == null; west += 0.1) {
                             var place = new Vec3d(here.x + CLOSE_X - west, c[0].getY(), here.z + CLOSE_Z);
@@ -219,6 +237,23 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                             }
                             for (var ball : mob.getWorld().getEntitiesByClass(SmallFireballEntity.class, new Box(c[0]).expand(24), e -> true)) if (known.add(ball.getId())) balls[0]++;
                         }
+                        // COMES ROUND: once hidden a while and forgotten by the blaze (it hovers till then, and cannot walk; in the four it had been), up the wall's west face by its own walking, to where it saw the player, and no farther by us.
+                        if (kind == Case.COMES_ROUND && offAt[0] < 0 && !died && hiddenFor[0] >= HIDDEN && (mob.getTarget() == null && mob.isOnGround() || hiddenFor[0] >= 3 * HIDDEN)) {
+                            mob.setTarget(null);
+                            offAt[0] = context.getTick();
+                            mob.refreshPositionAndAngles(c[0].getX() + FACE_X, c[0].getY(), c[0].getZ() + FACE_FROM_Z, 180, 0);
+                            mob.setVelocity(Vec3d.ZERO);
+                        }
+                        long since = offAt[0] < 0 ? -1 : context.getTick() - offAt[0];
+                        // Its walk's end lies past that place, as in the four; the order is given again while it is not walking, and taken back there.
+                        if (kind == Case.COMES_ROUND && since >= 0 && !there[0] && !died) {
+                            there[0] = mob.getZ() - c[0].getZ() <= FACE_TO_Z || since > 60;
+                            if (there[0]) mob.getNavigation().stop();
+                            else if (mob.getNavigation().isIdle()) mob.getNavigation().startMovingTo(c[0].getX() + FACE_X, c[0].getY(), c[0].getZ() + FACE_TO_Z - 1.1, 1.0);
+                        }
+                        if (kind == Case.COMES_ROUND && since >= 0 && since % 10 == 0) KindredMod.LOGGER.info("Comes round {}: blaze {} {}, {} off, sees it {}", since,
+                                String.format(Locale.ROOT, "%.2f", mob.getX() - c[0].getX()), String.format(Locale.ROOT, "%.2f", mob.getZ() - c[0].getZ()), String.format(Locale.ROOT, "%.1f", player.distanceTo(mob)), seen(mob, player));
+                        boolean nearSeen = since > 0 && !died && seen(mob, player) && player.distanceTo(mob) <= UNSEEN_NEAR;
                         double moved = stood[0] == null ? 0 : player.getPos().distanceTo(stood[0]);
                         if (movedAt[0] < 0 && moved >= MOVED) movedAt[0] = t;
                         boolean covered = kind == Case.STEP_BACK && !died && mob.isAlive() && open.contains(stoppedBy(player, mob.getEyePos()));
@@ -226,6 +261,8 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                         String end = switch (kind) {
                             case CLOSE -> died ? "Died" : longest[0] > LONG_SPELL ? "Over " + LONG_SPELL + " ticks in the blaze's sight" : t >= WATCH ? seenAll[0] > 0 ? "" : "NOT TESTED: never in the blaze's sight" : null;
                             case STEP_BACK -> died ? "Died" : movedAt[0] >= 0 && movedAt[0] <= QUICK || covered && t <= COVERED ? "" : t >= COVERED ? "Stood still in the blaze's sight, no block of its own put up" : null;
+                            case COMES_ROUND -> died ? "Died" : nearSeen ? "Seen within " + UNSEEN_NEAR : since >= WATCH ? "" : t >= WATCH + 200 ? "NOT TESTED: never hidden " + HIDDEN + " ticks" : null;
+                            case STAY -> died ? "Died" : seenAll[0] > 0 && hiddenFor[0] == 0 && hiddenBefore[0] > 0 ? "Walked into the blaze's sight" : t >= STAY_WATCH ? hiddenFor[0] >= STAY_WATCH / 2 ? "" : "NOT TESTED: hidden only " + hiddenFor[0] + " ticks" : null;
                             case NO_CELL -> defends ? "" : died || t >= GUARD_WATCH ? "No defence of its own" : null;
                         };
                         if (end == null) throw new GameTestException("Watching: " + t + " " + progress);
