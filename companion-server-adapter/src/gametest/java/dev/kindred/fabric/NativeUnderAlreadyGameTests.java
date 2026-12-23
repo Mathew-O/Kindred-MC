@@ -42,13 +42,24 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
         run(context, "Honester", new Scene(5, false, true, false), List.of(new BlockPos(0, 0, 0)), 0, 400, true);
     }
 
-    /** AIR TOO FAR BACK: the air it has been in 25 blocks behind, its breath gone, the way out on by the same passage five more. On, and out alive. */
+    /** AIR TOO FAR BACK: the air it has been in 35 blocks behind, its breath gone, the way out on by the same passage ten more. On, and out alive. */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underTooFarBack", tickLimit = 900)
     public void withTheAirItHasBeenInTooFarBackToLiveToItGoesOn(TestContext context) {
+        run(context, "Farther", new Scene(40, true, false, false), in(30), 0, 400, true);
+    }
+
+    /** AIR JUST IN REACH: that air 20 blocks behind, its breath gone, the way on forty more and no air seen on it. Back in its last air, alive. */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underJustInReach", tickLimit = 900)
+    public void withTheAirItHasBeenInJustNearEnoughToLiveToItGoesBack(TestContext context) {
+        run(context, "Nearer", new Scene(55, true, false, false), in(15), 0, 400, false);
+    }
+
+    /** From the pocket over the shaft down and {@code along} blocks into the passage. */
+    private static List<BlockPos> in(int along) {
         var way = new java.util.ArrayList<BlockPos>();
         for (int y = 1; y >= -4; y--) way.add(new BlockPos(0, y, 0));
-        for (int x = 1; x <= 20; x++) way.add(new BlockPos(x, -4, 0));
-        run(context, "Farther", new Scene(25, true, false, false), way, 0, 400, true);
+        for (int x = 1; x <= along; x++) way.add(new BlockPos(x, -4, 0));
+        return way;
     }
 
     /** AIR ON THE WAY: none known as it begins, the way out ten along; a pocket beside the passage comes in sight on it. Up into that. */
@@ -66,7 +77,7 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
     /** Put along {@code way}, a cell a tick, then {@code air} left. {@code through}: out by the pool within {@code within} ticks; else in or back at the pocket. */
     private static void run(TestContext context, String name, Scene scene, List<BlockPos> way, int air, int within, boolean through) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 800);
-        BlockPos o = context.getAbsolutePos(new BlockPos(16, 14, 24)).toImmutable();
+        BlockPos o = context.getAbsolutePos(new BlockPos(11, 14, 24)).toImmutable();
         int[] n = {0, 0, 0}; // Ticks, the way put along, ticks with its head out at the end.
         String[] fault = {null};
         StringBuilder seen = new StringBuilder();
@@ -110,7 +121,7 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
                     // Dead and made again elsewhere, or in the water where it should not be; dug out over the scene is neither.
                     if (fault[0] == null && player.getServerWorld() == context.getWorld() && at.getSquaredDistance(BlockPos.ORIGIN) > 60 * 60) fault[0] = "Drowned after " + n[0] + " ticks; ";
                     if (fault[0] == null && player.isTouchingWater() && at.getX() < -1) fault[0] = "Behind the rock, to air it had not seen; ";
-                    if (fault[0] == null && !through && player.isTouchingWater() && at.getX() > (scene.onTheWay ? 9 : 3)) fault[0] = "On by the long way; ";
+                    if (fault[0] == null && !through && player.isTouchingWater() && at.getX() > (scene.onTheWay ? 9 : way.getLast().getX() + 3)) fault[0] = "On by the long way; ";
                     context.assertTrue(fault[0] == null, fault[0] + seen);
                     if (through) context.assertTrue(out && at.getX() > scene.length, "Its head out at the far end: " + seen);
                     else {
@@ -119,7 +130,7 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
                         if (out && there) n[2]++;
                         // On the way: that air taken before the far end's is all; its breath back, it swims on, as it should.
                         context.assertTrue(n[0] >= within || scene.onTheWay && n[2] >= 20, "Watching");
-                        context.assertTrue(n[2] >= 20 && player.getHealth() >= (scene.onTheWay ? 1 : 10), "Its head out in the pocket, " + n[2] + " ticks of it: " + seen);
+                        context.assertTrue(n[2] >= 20 && player.getHealth() >= (air == 0 ? 1 : 10), "Its head out in the pocket, " + n[2] + " ticks of it: " + seen);
                     }
                     context.assertTrue(n[0] <= within + 5, "Out, but only after " + n[0] + " ticks: " + seen);
                 })

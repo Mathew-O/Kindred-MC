@@ -82,11 +82,12 @@ class WalksOutTest {
 
     @Test
     void onItsBreathAndThenItsHealthItLivesSoFar() {
-        assertTrue(DiveBreath.alive(0, 20, 16), "200 ticks of health");
-        assertFalse(DiveBreath.alive(0, 20, 17));
-        assertTrue(DiveBreath.alive(-15, 20, 16), "its breath gone a while: no less than none");
-        assertTrue(DiveBreath.alive(60, 20, 21));
-        assertFalse(DiveBreath.alive(60, 4, 9));
+        assertTrue(DiveBreath.alive(0, 20, 20), "200 ticks of health");
+        assertFalse(DiveBreath.alive(0, 20, 21));
+        assertTrue(DiveBreath.alive(-15, 20, 20), "its breath gone a while: no less than none");
+        assertTrue(DiveBreath.alive(100, 20, 12), "breath for ten blocks, health for the rest: back, not on");
+        assertTrue(DiveBreath.alive(60, 20, 26));
+        assertFalse(DiveBreath.alive(60, 4, 11));
         assertFalse(DiveBreath.alive(0, 20, Integer.MAX_VALUE));
     }
 }

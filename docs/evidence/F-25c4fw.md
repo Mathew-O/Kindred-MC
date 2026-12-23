@@ -37,9 +37,24 @@ walks are not refused (`NativeGoToSkill`, `NativePlayerBody.Under`, `PortalRunCa
 **Changed after the lead read it** (2026-12-23, not counted):
 
 - **The question is answered first in the plan,** before anything there can hand the turn on. A second need in the same time under, whoever planned the walk, is not a second refusal: it goes on.
-- **Air it would not live to counts as none known:** 12 ticks a block, against the breath it has and then 10 ticks for each point of health (`DiveBreath.alive`). It is a cautious sum: staged, 25 blocks back with no breath took all but 4 of its 20 health.
+- **Air it would not live to counts as none known:** 10 ticks a block, against the breath it has and then 10 ticks for each point of health (`DiveBreath.alive`). The figure is measured, below.
 - **Point 4 is `PortalRunCampaign.airAskedFor`,** asked again as it goes on (about once a second), **and the stop in `stopFor`** that ends the walk under way for it. The first without the second did nothing: the plan said "up for air" and the walk ran on past the pocket.
-- **Point 5 is in `NativeGoToSkill.turnsBack`,** whether or not it has been asked: turned round 25 blocks from its last air with no breath, it was sent all the way back.
+- **Point 5 is in `NativeGoToSkill.turnsBack`,** by the same test: it goes on only where it would not be alive back at its last air. A first version went on as soon as its breath alone did not bring it back (count 51364741881, stopped at the
+  lead's word before it was read): twelve blocks from air with 100 ticks left, on into the unknown, where going back costs some health.
+
+**Ticks a block on a swim for air, head under.** 36 swims in the fixtures (the cases here, air first, pool, and 505 Sol four times), each timed from its head going under to its head out. Many are the same swim again: about ten are different.
+
+| Swim | Blocks | Ticks | A block | Times |
+| --- | --- | --- | --- | --- |
+| Along the passage and up (AIR JUST IN REACH) | 19 | 189 | 9.9 | 4 |
+| Up (pool) | 10 | 73 | 7.3 | 5 |
+| Air first | 9 | 88 | 9.8 | 4 |
+| Air first, held up on its way | 10 | 285 | 28.5 | 5 |
+| 505 Sol | 6 | 83 | 13.8 | 1 |
+| All shorter ones | 2 to 4 | 22 to 49 | 7.3 to 13.7 | 17 |
+
+The median of all 36 is 12.25, of the 19 of five blocks or more 9.95. **Taken: 10,** the longer ones' rounded up: the short ones have the setting off in them, and how far it lives is a question of the long ones. The lead had expected 8 and asked for the median over all;
+by that, 13, air 20 blocks back would be out of reach with no breath and whole health, and it was swum to with health to spare in each of four plays.
 
 ## Criteria
 
@@ -47,7 +62,8 @@ Built on #929's head, without F-25c4fl's ledge, so that each is measured alone.
 
 1. **NO AIR LEFT** (STAGED: under rock in a flooded passage, its air at 0, health whole, the way out seven blocks on round a corner, a pickaxe in its bag): `e5cb76f1` fails at least 7 of 10, drowned; the new Java 40 of 40, its head out and alive.
 2. **AIR BEHIND** (STAGED: under water with 60 ticks left, air it has been in three blocks back, a way of twenty ahead): 40 of 40 back at its last air, not on.
-   **AIR TOO FAR BACK** (STAGED: the air it has been in 25 blocks back, its breath at 0, health whole, its way out five on): 40 of 40 on and out, alive.
+   **AIR TOO FAR BACK** (STAGED: the air it has been in 35 blocks back, its breath at 0, health whole, its way out ten on): 40 of 40 on and out, alive.
+   **AIR JUST IN REACH** (STAGED: that air 20 back, its breath at 0, health whole, no air seen ahead, its way on 40 long): 40 of 40 back in its last air and alive.
    **AIR ON THE WAY** (STAGED: none known as it begins, the way out ten along, a pocket beside the passage in sight only from in it): 40 of 40, its head out in that pocket for 20 ticks and not past it first. What it does with its breath back is its own.
    **AIR UNSEEN** (STAGED: no air known, the nearest behind rock off its way, open water on its way): its own way, not the one behind the rock, 20 of 20. It guards point 3.
 3. **HEAD OUT** (STAGED: at the mouth of a way further than its breath, its head in air): refused as now, 40 of 40; the rule says nothing.
