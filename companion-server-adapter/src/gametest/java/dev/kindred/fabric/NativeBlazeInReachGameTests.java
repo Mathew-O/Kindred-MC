@@ -46,12 +46,17 @@ import java.util.Locale;
  *   <li><b>NO CELL</b>, a guard: the hall without its wall and with its portal taken away, the blaze set 2.5 off the player as it is set
  *   down. Passes when, within {@value #GUARD_WATCH} ticks, it backs off from the blaze, fights it or puts up cover, as before.</li>
  * </ul>
- * A STAGING ERROR when it dies, or never keeps still behind the wall, before the blaze is set, or no such place sees it; CLOSE is NOT TESTED, which fails, if the blaze never saw it. The blaze's sight is the
+ * A STAGING ERROR when it dies, or never keeps still behind the wall, before the blaze is set, or no such place sees it; CLOSE is NOT TESTED, which fails, if the blaze never saw it. A CLOSE failure
+ * says its kind: UNSEEN, a blaze come unseen (F-25c6i3f2: out of its sight {@value #UNSEEN_FOR} ticks or more, then seen by one within
+ * {@value #UNSEEN_NEAR}), or not. The blaze's sight is the
  * fixture's own reading; each case tells the longest spell, the shots in it, how near the blaze came and what killed the player.
  */
 public final class NativeBlazeInReachGameTests implements FabricGameTest {
     static final int STILL = 40, WATCH = 200, LONG_SPELL = 40, FRESH = 3, QUICK = 6, GUARD_WATCH = 60, STAGE_BY = 600, HURT = 5, FOOD = 16, OFF = 10, SETTLE = 10;
     static final double CLOSE_X = 1.99, CLOSE_Z = 2.03, CLOSE_WEST = 0.8, MOVED = 0.03;
+    /** UNSEEN: out of the blaze's sight this long, then seen by one this near. */
+    static final int UNSEEN_FOR = 40;
+    static final double UNSEEN_NEAR = 2.5;
     private static final int WEST = 10, EAST = 16, SIDE = 9, ROOF = 9, PORTAL_BACK = NativeBlazeWorldCoverGameTests.PORTAL_BACK;
     /** Where the blaze stood as it saw the player again, from the hall's middle, on record (F-25c6i3f1's table). */
     private static final double[][] SEEN_FROM = {{8.0, -2.6}, {10.0, -4.6}, {7.7, 8.9}, {8.7, -8.5}, {-1.6, 8.5}};
@@ -72,8 +77,8 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
         long[] arrived = {-1}, set = {-1}, at = {-1}, stillSince = {-1}, waitBegan = {-1};
         Vec3d[] stood = {null};
         String[] verdict = {null}, was = {""};
-        int[] spell = {0}, longest = {0}, seenAll = {0}, balls = {0};
-        double[] near = {99};
+        int[] spell = {0}, longest = {0}, seenAll = {0}, balls = {0}, hiddenFor = {0}, hiddenBefore = {0};
+        double[] near = {99}, seenAt = {99};
         var known = new java.util.HashSet<Integer>();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -196,8 +201,16 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                             near[0] = Math.min(near[0], player.distanceTo(mob));
                             if (seen(mob, player)) {
                                 seenAll[0]++;
+                                if (spell[0] == 0) {
+                                    hiddenBefore[0] = hiddenFor[0];
+                                    seenAt[0] = player.distanceTo(mob);
+                                }
+                                hiddenFor[0] = 0;
                                 longest[0] = Math.max(longest[0], ++spell[0]);
-                            } else spell[0] = 0;
+                            } else {
+                                spell[0] = 0;
+                                hiddenFor[0]++;
+                            }
                             for (var ball : mob.getWorld().getEntitiesByClass(SmallFireballEntity.class, new Box(c[0]).expand(24), e -> true)) if (known.add(ball.getId())) balls[0]++;
                         }
                         double moved = stood[0] == null ? 0 : player.getPos().distanceTo(stood[0]);
@@ -208,6 +221,9 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                             case NO_CELL -> defends ? "" : died || t >= GUARD_WATCH ? "No defence of its own" : null;
                         };
                         if (end == null) throw new GameTestException("Watching: " + t + " " + progress);
+                        // Which kind (the lead's, before any count): both fail alike, and are counted apart.
+                        if (kind == Case.CLOSE && (died || longest[0] > LONG_SPELL)) end += (hiddenBefore[0] >= UNSEEN_FOR && seenAt[0] <= UNSEEN_NEAR ? ", UNSEEN" : ", not unseen")
+                                + String.format(Locale.ROOT, " (its last spell in sight began %.1f off, after %d ticks out of it)", seenAt[0], hiddenBefore[0]);
                         String cause = lines.stream().filter(l -> l.startsWith(name + " died at ")).findFirst().map(l -> l.contains("slain by") ? "a strike" : l.contains("fireball") || l.contains("burn") ? "a shot or its fire" : l).orElse("nothing");
                         String steps = String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList());
                         String told = String.format(Locale.ROOT, "%d ticks after the blaze was set (it %d ticks in, the player at %s), killed by %s; in sight %d ticks, the longest %d, %d shot(s); nearest %.1f; moved %.2f; steps: %s",
