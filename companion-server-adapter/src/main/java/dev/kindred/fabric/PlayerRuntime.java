@@ -11311,7 +11311,7 @@ final class PlayerRuntime {
         if (self.getInventory().count(made) == 0 && held > was.held()) why = "it holds more " + piece.material();
         if (why == null && mate != null && mate.getWorld() == self.getWorld()) {
             double away = self.distanceTo(mate);
-            if (away <= TEAM_RANGE && (was.distance() > TEAM_RANGE || away <= was.distance() - LET_GO_NEARER || (away <= 3 && self.canSee(mate)))) {
+            if (away <= TEAM_RANGE && (was.distance() > TEAM_RANGE || away <= was.distance() - LET_GO_NEARER || handsOver(self, mate))) {
                 why = "its teammate " + Math.round(away) + " blocks off, " + (was.distance() == Double.MAX_VALUE ? "out of its world" : Math.round(was.distance()))
                         + " when it let go";
             } else if (!member(was.to(), was.to().toString(), mate).kit().equals(was.kit())) {
