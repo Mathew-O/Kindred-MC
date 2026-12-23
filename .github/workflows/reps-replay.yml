@@ -1,0 +1,70 @@
+# Throwaway (STRONGHOLD, F-25c4dh12): the corpus scene Rcc4772_1 alone, x10 a side. Branch c73292cc3c858be5cda9fad4624e4fe9fd6efcc2, main 23cf683f522e465847fb900096ee530c42596229. Never merged.
+name: Rcc4772_1 alone x10 a side
+on:
+  push:
+    branches: [claude/f25c4dh12-replay-1223]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: branch, part: 1, ref: c73292cc3c858be5cda9fad4624e4fe9fd6efcc2}
+          - {side: branch, part: 2, ref: c73292cc3c858be5cda9fad4624e4fe9fd6efcc2}
+          - {side: main, part: 1, ref: 23cf683f522e465847fb900096ee530c42596229}
+          - {side: main, part: 2, ref: 23cf683f522e465847fb900096ee530c42596229}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          mkdir -p out
+          for i in 1 2 3 4 5; do
+            rm -rf companion-server-adapter/build/corpus/world companion-server-adapter/build/corpus/kindred companion-server-adapter/build/corpus-results.xml
+            KINDRED_CORPUS_ONLY=Rcc4772_1 bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/corpus-results.xml out/run-$i.xml 2>/dev/null || true
+            gzip -f out/run-$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.side }}-${{ matrix.part }}
+          path: out/
+          retention-days: 7
+  bar:
+    needs: reps
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - run: |
+          python3 - <<'PY'
+          import glob, gzip, os, xml.etree.ElementTree as ET
+          from math import comb
+          F={}; marks={}
+          for side in ('branch','main'):
+              f=n=0; marks[side]=0
+              for x in sorted(glob.glob(f'all/{side}-*/run-*.xml')):
+                  cs=list(ET.parse(x).iter('testcase'))
+                  if len(cs)!=1: continue
+                  n+=1; f+=cs[0].find('failure') is not None or cs[0].find('error') is not None
+                  marks[side]+='F-25c4dh12' in gzip.open(x[:-4]+'.log.gz','rt',errors='replace').read()
+              F[side]=(f,n)
+          (a,n1),(b,n2)=F['branch'],F['main']
+          P=sum(comb(n1,k)*comb(n2,a+b-k) for k in range(a,min(n1,a+b)+1) if 0<=a+b-k<=n2)/comb(n1+n2,a+b) if n1 and n2 else 0
+          ok=n1==10 and n2==10 and P>=0.10
+          s='\n'.join(['| side | failed | runs | runs with an F-25c4dh12 marker |','| --- | --- | --- | --- |']+[f'| {k} | {v[0]} | {v[1]} | {marks[k]} |' for k,v in F.items()]+['',f'Branch not worse: one-sided p={P:.3f}, {"met" if ok else "NOT met"}. The markers against where the sides part: read by hand.'])
+          print(s); open(os.environ['GITHUB_STEP_SUMMARY'],'a').write(s+'\n'); raise SystemExit(0 if ok else 1)
+          PY
