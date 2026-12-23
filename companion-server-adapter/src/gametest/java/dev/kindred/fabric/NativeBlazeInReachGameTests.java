@@ -41,8 +41,9 @@ import java.util.Locale;
  *   {@value #CLOSE_X} east and {@value #CLOSE_Z} south of the player, as in the clearest of the deaths on record as it saw the player, 2.8 off (up to {@value #CLOSE_WEST} further west where the wall's corner is between them),
  *   its AI on (a new one in the first one's place, no shot loaded, as after a while unseen). Fails on a death, or on more than {@value #LONG_SPELL} ticks in the blaze's sight in one spell, within {@value #WATCH}.</li>
  *   <li><b>STEP BACK</b>: the same, but the blaze is set at the first of the places on record from which it sees the player and is
- *   over four off, within {@value #FRESH} ticks of a new second's wait begun. Fails when the player has not moved {@value #MOVED} of a block
- *   within {@value #QUICK} ticks.</li>
+ *   over four off, within {@value #FRESH} ticks of a new second's wait begun. Passes when the player has moved {@value #MOVED} of a block
+ *   within {@value #QUICK} ticks or, for a cell with no ground out of the blaze's sight near it, when within {@value #COVERED} a block it put up itself stands on
+ *   the line from the blaze's eyes to its own: a block where there was none as the blaze was set, by the fixture's own reading.</li>
  *   <li><b>NO CELL</b>, a guard: the hall without its wall and with its portal taken away, the blaze set 2.5 off the player as it is set
  *   down. Passes when, within {@value #GUARD_WATCH} ticks, it backs off from the blaze, fights it or puts up cover, as before.</li>
  * </ul>
@@ -52,7 +53,7 @@ import java.util.Locale;
  * fixture's own reading; each case tells the longest spell, the shots in it, how near the blaze came and what killed the player.
  */
 public final class NativeBlazeInReachGameTests implements FabricGameTest {
-    static final int STILL = 40, WATCH = 200, LONG_SPELL = 40, FRESH = 3, QUICK = 6, GUARD_WATCH = 60, STAGE_BY = 600, HURT = 5, FOOD = 16, OFF = 10, SETTLE = 10;
+    static final int STILL = 40, WATCH = 200, LONG_SPELL = 40, FRESH = 3, QUICK = 6, COVERED = 15, GUARD_WATCH = 60, STAGE_BY = 600, HURT = 5, FOOD = 16, OFF = 10, SETTLE = 10;
     static final double CLOSE_X = 1.99, CLOSE_Z = 2.03, CLOSE_WEST = 0.8, MOVED = 0.03;
     /** COMES ROUND and STAY ({@link NativeBlazeShadowGameTests}): hidden this long before the blaze sets off; where from and to, from the hall's middle; STAY's watch. */
     static final int HIDDEN = 40, STAY_WATCH = 160;
@@ -83,6 +84,9 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
         boolean[] there = {false};
         int[] spell = {0}, longest = {0}, seenAll = {0}, balls = {0}, hiddenFor = {0}, hiddenBefore = {0};
         double[] near = {99}, seenAt = {99};
+        // STEP BACK: the cells about the player with no block in them as the blaze is set, and how soon it moved.
+        var open = new java.util.HashSet<BlockPos>();
+        long[] movedAt = {-1};
         var known = new java.util.HashSet<Integer>();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -205,6 +209,8 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                     context.assertTrue(player.getServerWorld().spawnEntity(next), "Blaze set again");
                     next.setTarget(player);
                     blaze[0] = next;
+                    for (BlockPos cell : BlockPos.iterateOutwards(player.getBlockPos(), 5, 3, 5))
+                        if (player.getServerWorld().getBlockState(cell).getCollisionShape(player.getServerWorld(), cell).isEmpty()) open.add(cell.toImmutable());
                     lines.clear();
                     at[0] = context.getTick();
                 })
@@ -249,10 +255,12 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                                 String.format(Locale.ROOT, "%.2f", mob.getX() - c[0].getX()), String.format(Locale.ROOT, "%.2f", mob.getZ() - c[0].getZ()), String.format(Locale.ROOT, "%.1f", player.distanceTo(mob)), seen(mob, player));
                         boolean nearSeen = since > 0 && !died && seen(mob, player) && player.distanceTo(mob) <= UNSEEN_NEAR;
                         double moved = stood[0] == null ? 0 : player.getPos().distanceTo(stood[0]);
+                        if (movedAt[0] < 0 && moved >= MOVED) movedAt[0] = t;
+                        boolean covered = kind == Case.STEP_BACK && !died && mob.isAlive() && open.contains(stoppedBy(player, mob.getEyePos()));
                         boolean defends = lines.stream().anyMatch(l -> l.contains("Back off from blaze") || l.contains("Fight blaze") || l.contains("Take cover from blaze"));
                         String end = switch (kind) {
                             case CLOSE -> died ? "Died" : longest[0] > LONG_SPELL ? "Over " + LONG_SPELL + " ticks in the blaze's sight" : t >= WATCH ? seenAll[0] > 0 ? "" : "NOT TESTED: never in the blaze's sight" : null;
-                            case STEP_BACK -> died ? "Died" : moved >= MOVED ? "" : t >= QUICK ? "Stood still in the blaze's sight" : null;
+                            case STEP_BACK -> died ? "Died" : movedAt[0] >= 0 && movedAt[0] <= QUICK || covered && t <= COVERED ? "" : t >= COVERED ? "Stood still in the blaze's sight, no block of its own put up" : null;
                             case COMES_ROUND -> died ? "Died" : nearSeen ? "Seen within " + UNSEEN_NEAR : since >= WATCH ? "" : t >= WATCH + 200 ? "NOT TESTED: never hidden " + HIDDEN + " ticks" : null;
                             case STAY -> died ? "Died" : seenAll[0] > 0 && hiddenFor[0] == 0 && hiddenBefore[0] > 0 ? "Walked into the blaze's sight" : t >= STAY_WATCH ? hiddenFor[0] >= STAY_WATCH / 2 ? "" : "NOT TESTED: hidden only " + hiddenFor[0] + " ticks" : null;
                             case NO_CELL -> defends ? "" : died || t >= GUARD_WATCH ? "No defence of its own" : null;
@@ -263,8 +271,8 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                                 + String.format(Locale.ROOT, " (its last spell in sight began %.1f off, after %d ticks out of it)", seenAt[0], hiddenBefore[0]);
                         String cause = lines.stream().filter(l -> l.startsWith(name + " died at ")).findFirst().map(l -> l.contains("slain by") ? "a strike" : l.contains("fireball") || l.contains("burn") ? "a shot or its fire" : l).orElse("nothing");
                         String steps = String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList());
-                        String told = String.format(Locale.ROOT, "%d ticks after the blaze was set (it %d ticks in, the player at %s), killed by %s; in sight %d ticks, the longest %d, %d shot(s); nearest %.1f; moved %.2f; steps: %s",
-                                t, at[0] - set[0], stood[0] == null ? "the middle" : String.format(Locale.ROOT, "%.1f, %.1f", stood[0].x - c[0].getX(), stood[0].z - c[0].getZ()), cause, seenAll[0], longest[0], balls[0], near[0], moved, steps);
+                        String told = String.format(Locale.ROOT, "%d ticks after the blaze was set (it %d ticks in, the player at %s), killed by %s; in sight %d ticks, the longest %d, %d shot(s); nearest %.1f; moved %.2f, first after %d; %s; steps: %s",
+                                t, at[0] - set[0], stood[0] == null ? "the middle" : String.format(Locale.ROOT, "%.1f, %.1f", stood[0].x - c[0].getX(), stood[0].z - c[0].getZ()), cause, seenAll[0], longest[0], balls[0], near[0], moved, movedAt[0], covered ? "behind a block of its own" : "no block of its own on the line", steps);
                         KindredMod.LOGGER.info("Blaze-in-reach fixture ({}): {}; {}", name, end.isEmpty() ? "PASS" : end, GameTestMessages.cap(told));
                         verdict[0] = end.isEmpty() ? "" : GameTestMessages.cap(end + ": " + told);
                     }
@@ -287,8 +295,11 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
     /** Whether a sight line from the blaze's eyes reaches the player's (the fixture's own reading; the player is never told). */
     private static boolean seen(BlazeEntity mob, ServerPlayerEntity player) { return line(player, mob.getEyePos()); }
 
-    private static boolean line(ServerPlayerEntity player, Vec3d eye) {
-        return player.getServerWorld().raycast(new RaycastContext(eye, player.getEyePos(), RaycastContext.ShapeType.COLLIDER,
-                RaycastContext.FluidHandling.NONE, player)).getType() == HitResult.Type.MISS;
+    private static boolean line(ServerPlayerEntity player, Vec3d eye) { return stoppedBy(player, eye) == null; }
+
+    /** The first block on the line from {@code eye} to the player's eyes, or null with a clear line. */
+    private static BlockPos stoppedBy(ServerPlayerEntity player, Vec3d eye) {
+        var hit = player.getServerWorld().raycast(new RaycastContext(eye, player.getEyePos(), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == HitResult.Type.MISS ? null : hit.getBlockPos();
     }
 }
