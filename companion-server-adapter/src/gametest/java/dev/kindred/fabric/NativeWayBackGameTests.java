@@ -75,7 +75,9 @@ public final class NativeWayBackGameTests implements FabricGameTest {
             + "4,10,7 5,9,7 5,8,6 6,7,6 6,6,5 7,5,5 7,4,4 7,3,3 8,2,3 8,1,2 9,0,2 9,1,1 9,2,0 9,3,0 9,4,0 9,5,1 9,6,2 9,7,3 9,8,4 9,9,5 9,10,6 9,11,7 "
             + "9,12,8 9,13,9 9,14,10 9,15,11 9,16,12 9,17,13 9,18,14 9,19,15 9,20,16 9,21,17 9,22,18 9,23,19 9,24,20 9,25,21 9,26,22 9,27,23 9,28,24 "
             + "9,29,25 9,30,26 9,31,27 9,32,28 9,33,29 9,34,30 9,35,31 9,36,32 9,37,33 9,38,34 9,39,35 9,40,36 9,41,37";
-    static final int OUT = 2_400, OUT_LONG = 3_600, GIVEN_UP = 600, WATCHED = 1_200, LOWER = 3;
+    /** A plain stair, 24 up, for {@link Kind#HOME}. */
+    private static final String STAIR = java.util.stream.IntStream.rangeClosed(0, 24).mapToObj(i -> "4," + i + "," + (28 - i)).collect(java.util.stream.Collectors.joining(" "));
+    static final int OUT = 2_400, OUT_LONG = 3_600, GIVEN_UP = 600, WATCHED = 1_200, LOWER = 3, HOME = 2_000, HELD_BELOW = 600;
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "wayBackDip", tickLimit = OUT + 400)
     public void itsPickaxesGoneItWalksOutByItsOwnWayThroughADip(TestContext context) {
@@ -117,7 +119,12 @@ public final class NativeWayBackGameTests implements FabricGameTest {
         run(context, "Stayshigh", FOOT, WATCHED, Kind.FOOT);
     }
 
-    private enum Kind { OPEN, FILLED, LAKE, SEALED, SOL, FOOT, PICKAXES, SHUT }
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "wayBackHome", tickLimit = HOME + 400)
+    public void walkedBackDownFromTheTopItIsNotBroughtStraightUpAgain(TestContext context) {
+        run(context, "Walkshome", STAIR, HOME, Kind.HOME);
+    }
+
+    private enum Kind { OPEN, FILLED, LAKE, SEALED, SOL, FOOT, PICKAXES, SHUT, HOME }
 
     private static List<BlockPos> cells(String way, BlockPos low) {
         var cells = new ArrayList<BlockPos>();
@@ -136,6 +143,8 @@ public final class NativeWayBackGameTests implements FabricGameTest {
         BlockPos start = way.getFirst(), daylight = way.getLast();
         long[] began = {-1};
         int[] ownWayLast = {-1}, ownWaySteps = {0}, handDug = {0}, lowest = {0};
+        // HOME: the top reached, then the tick it was last at the top before being 8 or more below it again, and its legs since.
+        int[] top = {-1}, down = {-1}, legsSince = {0};
         String[] last = {""}, first = {null}, verdict = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -192,22 +201,30 @@ public final class NativeWayBackGameTests implements FabricGameTest {
                     if (!progress.equals(last[0])) {
                         if (progress.endsWith("its own way back")) {
                             ownWaySteps[0]++;
+                            if (down[0] >= 0) legsSince[0]++;
                             ownWayLast[0] = on;
                         }
                         if (progress.contains("by hand")) handDug[0]++;
                     }
                     last[0] = progress;
                     BlockPos feet = f.player().getBlockPos();
+                    if (feet.getY() >= daylight.getY() - 1) top[0] = on;
+                    else if (down[0] < 0 && top[0] >= 0 && feet.getY() <= start.getY() + 4) {
+                        down[0] = on;
+                        KindredMod.LOGGER.info("Way back fixture HOME: at the top at {}, at the foot again at {}: {}", top[0], on, progress);
+                    }
                     lowest[0] = Math.min(lowest[0], feet.getY() - start.getY());
                     boolean out = context.getWorld().isSkyVisible(feet.up()) && feet.getY() >= daylight.getY() - 1;
                     String said = on + " ticks on at " + feet.subtract(start).toShortString() + " of " + daylight.subtract(start).toShortString() + ", "
-                            + ownWaySteps[0] + " legs of its own way back, " + handDug[0] + " dug by hand, lowest " + lowest[0] + "; first " + first[0] + "; last " + progress;
-                    boolean guard = kind == Kind.PICKAXES || kind == Kind.SHUT || kind == Kind.FOOT;
-                    context.assertTrue(on >= watched || !guard && out || kind == Kind.FOOT && lowest[0] < -LOWER, "Still below: " + said);
+                            + ownWaySteps[0] + " legs of its own way back, " + handDug[0] + " dug by hand, lowest " + lowest[0] + (kind == Kind.HOME ? ", at the foot again at " + down[0] + ", legs since " + legsSince[0] : "") + "; first " + first[0] + "; last " + progress;
+                    boolean guard = kind == Kind.PICKAXES || kind == Kind.SHUT || kind == Kind.FOOT || kind == Kind.HOME;
+                    context.assertTrue(on >= watched || !guard && out || kind == Kind.FOOT && lowest[0] < -LOWER
+                            || kind == Kind.HOME && down[0] >= 0 && on >= down[0] + HELD_BELOW, "Still below: " + said);
                     boolean held = switch (kind) {
                         case PICKAXES -> first[0] != null && ownWaySteps[0] == 0;
                         case SHUT -> first[0] != null && ownWayLast[0] <= GIVEN_UP && handDug[0] > 0;
                         case FOOT -> first[0] != null && lowest[0] >= -LOWER && ownWaySteps[0] == 0 && handDug[0] > 0;
+                        case HOME -> down[0] >= 0 && legsSince[0] == 0;
                         default -> out && on <= watched;
                     };
                     verdict[0] = held ? "" : kind + " failed: " + said + "; its own way back last asked for at " + ownWayLast[0];
@@ -250,6 +267,12 @@ public final class NativeWayBackGameTests implements FabricGameTest {
         // Dirt set down in its way since, as the kept world has it.
         if (kind == Kind.SOL) for (int[] at : new int[][]{{9, 1, 30}, {9, 1, 28}, {9, 2, 29}, {9, 4, 25}})
             world.setBlockState(start.add(-SOL_START[0] + at[0], -SOL_START[1] + at[1], -SOL_START[2] + at[2]), Blocks.DIRT.getDefaultState());
+        // Its top a pocket open to the sky and to its own stair, bedrock round it three high: nothing to climb, and no walk on.
+        if (kind == Kind.HOME) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = -1; y <= 3; y++) {
+            boolean stair = x == 0 && z == 1;
+            if (x == 0 && z == 0 && y >= 0 || stair) continue;
+            world.setBlockState(daylight.add(x, y, z), Blocks.BEDROCK.getDefaultState());
+        }
         if (kind == Kind.SHUT) for (BlockPos at : BlockPos.iterate(way.get(SHUT).add(-1, -1, -1), way.get(SHUT).add(1, 2, 1)))
             if (!at.equals(start) && !at.equals(start.up())) world.setBlockState(at, Blocks.BEDROCK.getDefaultState());
     }

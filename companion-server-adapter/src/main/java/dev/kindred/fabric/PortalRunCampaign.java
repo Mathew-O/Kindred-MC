@@ -923,6 +923,8 @@ final class PortalRunCampaign {
     void taskStarted(Task task, ServerPlayerEntity player) {
         answers.bump(); // A task started: a new decision due (F-25c6j8).
         stronghold.taskStarted(task); // The onward step running, if it is this one (F-25c6p1).
+        // A walk but a leg of its own way back, which has dips of its own: noted where it set out (F-25c6k16).
+        walkedDown.setOut(task != null && "native_goto".equals(task.skill()) && !task.label().endsWith(OWN_WAY_BACK) ? cell(player.getBlockPos()) : null);
         // A swim for the shore it sees, set out from here: the next for the same stand must set out nearer (F-25c4ec).
         if (task != null && TO_SEEN_SHORE_LABEL.equals(task.label()) && shoreOffered != null) {
             BlockPos at = player.getBlockPos();
@@ -1375,6 +1377,7 @@ final class PortalRunCampaign {
         waysIn.clear();
         wayFooting.clear();
         endWayBack();
+        walkedDown.forget();
         logHold.clear(); // F-25c4cr3: nothing held into a new life.
         holedUpSince = -1;
         holdingSince = -1;
@@ -3296,6 +3299,7 @@ final class PortalRunCampaign {
             trailHere = here == trailDimension ? Math.min(trailHere + 1, trail.size()) : 1;
             trailDimension = here;
         }
+        noteWalkedDown(body.entity());
         noteWayIn(body.entity());
         if (exploredFrom != null) {
             exploreStalls = exploredFrom.getSquaredDistance(lastFeet) < 4 * 4 ? exploreStalls + 1 : 0;
@@ -7391,6 +7395,33 @@ final class PortalRunCampaign {
     private int wayEndedAt = -1, wayLegTo = -1, wayTries, wayGivenUpAt = -1, wayClears;
     private net.minecraft.registry.RegistryKey<net.minecraft.world.World> wayBackWorld;
 
+    /** Where its own walks took it down from lately, and in which world; when a way back held for one was last said (F-25c6k16). */
+    private final dev.kindred.core.route.WalkedDown walkedDown = new dev.kindred.core.route.WalkedDown();
+    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> walkedDownWorld;
+    private long walkedDownSaid = Long.MIN_VALUE / 2;
+
+    private void noteWalkedDown(ServerPlayerEntity player) {
+        var world = player.getServerWorld().getRegistryKey();
+        if (!world.equals(walkedDownWorld)) walkedDown.forget();
+        walkedDownWorld = world;
+        walkedDown.at(cell(player.getBlockPos()), lastTick);
+    }
+
+    /**
+     * Its way back ends where one of its own walks took it down from lately: not taken, and today's climb goes on as if it had
+     * none (Amendment 4). Nothing of the way back is changed, so it is taken up as it was once the time is out.
+     */
+    private boolean walkedDownFrom(ServerPlayerEntity player, Cell daylight) {
+        Cell from = walkedDown.near(daylight, lastTick);
+        if (from == null) return false;
+        if (lastTick - walkedDownSaid >= 1200) {
+            walkedDownSaid = lastTick;
+            KindredMod.LOGGER.info("{} its own way back held at {}: it leads to {}, by {} its own walk took it down from (F-25c6k16)",
+                    player.getName().getString(), lastFeet.toShortString(), pos(daylight).toShortString(), pos(from).toShortString());
+        }
+        return true;
+    }
+
     /** Each tick of its plan: where it stands added to its way in, begun afresh under open sky. */
     private void noteWayIn(ServerPlayerEntity player) {
         var world = player.getServerWorld();
@@ -7472,6 +7503,7 @@ final class PortalRunCampaign {
         if (retraceBarred || way == null || way.size() < 3 || !underground(player)) return Optional.empty();
         Cell feet = cell(lastFeet), daylight = way.getFirst();
         if (carriesPickaxe(player) && digsLeft(player) >= DUG_A_BLOCK * Math.max(1, daylight.y() - feet.y())) return Optional.empty();
+        if (walkedDownFrom(player, daylight)) return Optional.empty();
         if (!world.getRegistryKey().equals(wayBackWorld)) {
             endWayBack();
             wayBackWorld = world.getRegistryKey();
