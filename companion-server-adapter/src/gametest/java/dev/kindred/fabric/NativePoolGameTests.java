@@ -95,6 +95,8 @@ public final class NativePoolGameTests implements FabricGameTest {
                     inventory.setStack(0, new ItemStack(Items.STONE_PICKAXE));
                     inventory.setStack(1, new ItemStack(Items.COBBLESTONE, 64));
                     inventory.setStack(2, new ItemStack(Items.BREAD, 8));
+                    // Wood enough: with none, its next errand is a climb for logs, back up the very shaft it got out of.
+                    inventory.setStack(3, new ItemStack(Items.OAK_LOG, 32));
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
                     BlockPos to = at.add(shift[0]);

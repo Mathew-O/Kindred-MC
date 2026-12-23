@@ -6817,6 +6817,10 @@ final class PortalRunCampaign {
         legRelocateSince = lastTick;
     }
 
+    /** Its home set at {@code at} (fixtures only, F-25c4eo): else it is where its first plan finds it, in the water in a scene begun there. */
+    void homeForTest(BlockPos at) { home = at.toImmutable(); }
+
+
     /** For fixtures: the explore step for logs from where {@code player} stands, with {@code at} as its home. */
     Optional<Task> exploreForTest(ServerPlayerEntity player, BlockPos at) {
         home = at;
