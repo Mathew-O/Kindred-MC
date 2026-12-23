@@ -2,11 +2,11 @@
 
 Written by Claude (RUNNER 2), 2026-12-23, at the lead's word, before the build exists. **The lead has read it and fixed the marks and both rules (2026-12-23).** It is filled in with
 the build, and pushed, before the batch starts. No mark moves once it plays. Before that, two marks and the
-start rule were set again on 2026-12-23, at the lead's word: 89 of 505 Sol's minutes were in a pool, not over the flooded cave (LOOPS), so 142 became 98 and 57 became 102.
+start rule were set again on 2026-12-23 (the rule once more that day, for F-25c6k16d), at the lead's word: 89 of 505 Sol's minutes were in a pool, not over the flooded cave (LOOPS), so 142 became 98 and 57 became 102.
 
 | | |
 | --- | --- |
-| Build | not cut. **It starts on the first main that has all of these (the lead, 2026-12-23):** F-25c4ew; the water changes (F-25c4eo, ep, et, eu, with 505 Sol's pool); the climb that refuses its own steps (F-25c6k22, k23). F-25c6k24, the flooded cave, goes in if it is on main by then, and the lead may hold the build a few hours for it. **If it is not in, the flooded cave's 196 is counted and not judged** |
+| Build | not cut. **It starts on the first main that has all of these (the lead, 2026-12-23):** F-25c4ew; the water changes (F-25c4eo, ep, et, eu, with 505 Sol's pool); the climb that refuses its own steps (F-25c6k22, k23); **F-25c6k16d** (CI SPEED), because F-25c6k16, on main since train 64, can walk a player with no pickaxe in a circle: it climbs a step out of a hollow, and its own way back leads it down again to the lit cell it started from, about 75 times in one test. F-25c6k24, the flooded cave, goes in if it is on main by then, and the lead may hold the build a few hours for it. **If it is not in, the flooded cave's 196 is counted and not judged** |
 | Compared with | [`e40c14-7e487ea`](../e40c14-7e487ea/notes.md) (main `2803b8ce` and #882), the same ten seeds, scenario and runners |
 | Seeds | 101, 202, 20261030, 303, 31102026, 404, 505, 606, 707, 8675309 |
 | Length | 288,000 ticks each (four game hours; 40 seed-hours in all) |
@@ -50,7 +50,7 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 | --- | --- | --- | --- | --- | --- | --- |
 | A flooded cave under it, and a climb that refuses its own steps | 196 | 0 | 98 or fewer | F-25c6k24 **and** F-25c6k22/k23 (neither cures it alone) | `(F-25c6k24)`; `F-25c6k22`, `F-25c6k23` | k22/k23 must be; k24 ? |
 | In deep water, no way to dry ground (505 Sol's pool with it, 89) | 205 | 0 | 102 or fewer | F-25c4eo, ep, and the rest of that build for the pool | `F-25c4eo:`, `F-25c4ep:` | must be |
-| No pickaxe, below ground, far from its portal | 96 | 0 | 48 or fewer | #841, F-25c6k16 | `its own way back` … `(F-25c6k16)` | ? |
+| No pickaxe, below ground, far from its portal | 96 | 0 | 48 or fewer | #841, F-25c6k16 | `its own way back` … `(F-25c6k16)` | yes, train 64 |
 | Gravel round its feet | 88 | 0 | 44 or fewer | #898, F-25c4ew | its line, to be named by CI SPEED | must be |
 | Food wanted in Prepare, no step gives a task | 73 | 0 | 36 or fewer | MODES, slice E | to come | ? |
 | Hoglins: waited out, or behind cover from a blaze with one after it | 69 | 0 | 34 or fewer | F-25c6p9 (FACTIONS A) | to come | ? |
@@ -73,6 +73,7 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 | Change | The count | e40c14 | Mark | Marker | In the build |
 | --- | --- | --- | --- | --- | --- |
 | #843, F-25c6k15a | errands for flint or gravel begun with no pickaxe since the start or a death (goal lines) | 363 of 4,106, on nine seeds | 4.4% or fewer | `(F-25c6k15a)` | yes, train 63 |
+| F-25c6k16d, on #841's F-25c6k16 | circles: one player's own way back set out on from one cell five times or more, by the cell in `its own way back from <cell> to daylight`; each with its times and minutes | not in that build | **0** | F-25c6k16d's, to come; the line counted is `(F-25c6k16)` | must be |
 | **Its own walk, whatever the cause** | Nether deaths by its own walk into lava or over an edge, per visit | 6 in 40, 15% | 7.5% or fewer, judged only if fixes for more than F-25c6n12's case are in | those fixes' own | ? |
 | F-25c6n12 (NETHER LAVA) | of those, falls down a shaft its walk meant to jump: listed one by one | 1 of the 6 shown to be its case (101 Kindred 268172); three others did not fall on their staged ground | not judged: too few | `(F-25c6n12)` | ? |
 | #892, F-25c6n9 | its own looks and stops, by its line | new | counted only: none of the six above is its case | `(F-25c6n9)` | ? |
@@ -116,6 +117,6 @@ CI SPEED: thinking time. Reported, deciding nothing: ticks over 50 ms, falls, an
 ## To settle before the start
 
 1. The build, and each "?" above.
-2. CI SPEED's marker line (F-25c4ew), slice E's, F-25c6p9's and F-25c6k19's.
+2. CI SPEED's marker lines (F-25c4ew, F-25c6k16d), slice E's, F-25c6p9's and F-25c6k19's.
 3. The counts others hold: CENSUS 2 (F-25c6k7b, F-25c4ey), FACTIONS A (F-25c6p4, p8), LOOPS and STRONGHOLD (#888, #840, #794, #884), NETHER LAVA (what else answers its own walk).
 4. The most each seed could fall, for this build.
