@@ -129,6 +129,43 @@ class TrainTest(unittest.TestCase):
         self.assertEqual([[train.TRACKER, '+', '- [ ] F-3 — theirs']], said['different'][0]['missing'])
         self.assertEqual([[train.TRACKER, '-', '- [ ] F-1 — ours']], said['different'][0]['not_its_own'])
 
+    def stacked(self, first, second):
+        """Two members, the second holding the first's early work and main; main moved on, both merged. Returns the train's start."""
+        self.commit('a.txt', 'base\n')
+        self.git('checkout', '-q', '-b', 'first')
+        self.commit('b.txt', first)
+        self.git('checkout', '-q', '-b', 'second')
+        self.commit('c.txt', 'second\n')
+        self.git('checkout', '-q', 'main')
+        self.commit('b.txt' if second else 'd.txt', second or 'main\n')
+        start = self.git('rev-parse', 'HEAD').strip()
+        for member in ('first', 'second'):
+            self.git('checkout', '-q', member)
+            self.git('merge', '-q', '--no-ff', '-X', 'ours', '-m', 'main in', 'main')
+        self.git('checkout', '-q', 'main')
+        self.git('merge', '-q', '--no-ff', '-m', 'one', 'first')
+        self.git('merge', '-q', '--no-ff', '-X', 'ours', '-m', 'two', 'second')
+        self.assertEqual(2, len(self.git('merge-base', '--all', 'HEAD^1', 'HEAD^2').split()))
+        return start
+
+    def test_steps_measures_a_member_that_holds_an_earlier_one_from_all_its_bases(self):
+        # Train 61, #862 with #834's early work and main in it: from one base alone, #834's lines read as lost.
+        start = self.stacked('first\n', None)
+        self.assertEqual((0, {'merges': 2, 'different': []}), self.run_main('steps', start))
+
+    def test_steps_still_names_a_line_lost_from_such_a_member(self):
+        start = self.stacked('first\n', None)
+        (self.root / 'c.txt').write_text('')
+        self.git('commit', '-q', '-a', '--amend', '--no-edit')
+        code, out = self.run_main('steps', start)
+        self.assertEqual((1, [['c.txt', '+', 'second']]), (code, out['different'][0]['missing']))
+
+    def test_steps_does_not_pass_a_member_whose_bases_conflict(self):
+        start = self.stacked('first\n', 'other\n')
+        code, out = self.run_main('steps', start)
+        self.assertEqual((1, 'two'), (code, out['different'][-1]['subject']))
+        self.assertIn('by hand', out['different'][-1]['unmeasured'])
+
     def test_steps_with_no_merges_is_no_pass(self):
         self.commit('a', 'a\n')
         self.assertEqual(1, self.run_main('steps', 'HEAD')[0])
