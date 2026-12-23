@@ -34,8 +34,11 @@ import net.minecraft.world.World;
 public final class NativeGhastRestGameTests implements FabricGameTest {
     /** The hall's reach each way, its roof over the floor, and how far off the mob is set. */
     static final int HALL = 20, ROOF = 14, GHAST_OFF = 15, BLAZE_OFF = 10;
-    /** The ticks in which it is out of the mob's sight, and those after in which it must still be alive. */
-    static final int HIDDEN_BY = 60, ALIVE_ON = 100;
+    /**
+     * The ticks in which it is out of the mob's sight, and those after in which it must still be alive: long enough to heal
+     * and go on; and round a corner from a ghast with no blocks, fewer, as it flies round the corner in time.
+     */
+    static final int HIDDEN_BY = 60, ALIVE_ON = 600, ALIVE_ON_CORNER = 100;
     /** In the guard, the ticks watched and the most walks to get out of its sight. */
     static final int WATCH = 300, WALKS = 3;
 
@@ -60,6 +63,7 @@ public final class NativeGhastRestGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3000);
         List<String> lines = listen(context, name);
         MobEntity[] mob = {null};
+        BlockPos[] out = {null};
         long[] set = {-1}, hidden = {-1};
         int[] seen = {0}, resting = {0};
         String[] verdict = {null};
@@ -69,7 +73,12 @@ public final class NativeGhastRestGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
-                    NativeStrongholdGameTests.litPortal(context);
+                    BlockPos lit = NativeStrongholdGameTests.litPortal(context);
+                    // Where it will come out, at one height whatever the seed: a portal of its own there in the hall (F-25c6n4a).
+                    var over = context.getWorld().getServer().getWorld(World.NETHER);
+                    out[0] = NativeFortressWalkGameTests.standFor(lit);
+                    NetherHall.build(context, over, out[0], HALL, ROOF, 2, Blocks.NETHER_BRICKS.getDefaultState(), null, false);
+                    NativeFortressWalkGameTests.portal(context, over, out[0]);
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
@@ -82,6 +91,8 @@ public final class NativeGhastRestGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     var nether = player.getServerWorld();
+                    context.assertTrue(player.getBlockPos().isWithinDistance(out[0], 4), "Came out in the hall: at " + player.getBlockPos() + ", the hall at " + out[0]);
+                    player.refreshPositionAndAngles(out[0].getX() + 0.5, out[0].getY(), out[0].getZ() + 0.5, -90, 0);
                     BlockPos feet = NetherHall.build(context, player, HALL, ROOF, 2, Blocks.NETHER_BRICKS.getDefaultState(),
                             (x, y, z) -> ground == Ground.CORNER && x == 4 && z >= 2 && z <= 6 && y >= 0 && y < 5 ? Blocks.NETHER_BRICKS.getDefaultState() : null, false);
                     player.equipStack(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
@@ -115,7 +126,7 @@ public final class NativeGhastRestGameTests implements FabricGameTest {
                         boolean guard = ground == Ground.OPEN;
                         String failure = guard ? (walks > WALKS ? "Back and forth, " + walks + " walks" : dead || t >= WATCH ? "" : null)
                                 : dead ? "Died" : hidden[0] < 0 && t > HIDDEN_BY ? "Not out of its sight in " + HIDDEN_BY + " ticks"
-                                : hidden[0] >= 0 && t >= hidden[0] + ALIVE_ON ? "" : null;
+                                : hidden[0] >= 0 && t >= hidden[0] + (ghast && ground == Ground.CORNER ? ALIVE_ON_CORNER : ALIVE_ON) ? "" : null;
                         if (failure == null) throw new net.minecraft.test.GameTestException("Watching: " + t);
                         String counts = String.format(Locale.ROOT, "%s, %s, %s: %d ticks in, first out of its sight at %d, in its sight %d ticks, resting there %d, %d walk(s) out of it, %s, health %.1f; %s",
                                 name, ghast ? "ghast" : "blaze", ground, t, hidden[0], seen[0], resting[0], walks, dead ? "dead" : "alive", player.getHealth(),
