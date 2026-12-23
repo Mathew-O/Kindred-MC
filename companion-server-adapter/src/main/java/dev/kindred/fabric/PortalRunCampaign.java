@@ -9483,6 +9483,8 @@ final class PortalRunCampaign {
     private BlockPos closeInFrom;
     private FartherIn closeInWay;
     private final java.util.Set<BlockPos> closeInStood = new java.util.HashSet<>();
+    /** The open cells it has stood beside tonight, until it stands beside them shut (F-22c186). */
+    private final java.util.Set<BlockPos> closeInOpen = new java.util.HashSet<>();
     private float closeInHealth = -1;
     private boolean closeInHit;
     private String closeInSaid;
@@ -9527,6 +9529,7 @@ final class PortalRunCampaign {
         closeInFrom = null;
         closeInWay = null;
         closeInStood.clear();
+        closeInOpen.clear();
         closeInWalk.reset();
         closeInHealth = -1;
         closeInHit = false;
@@ -9583,6 +9586,7 @@ final class PortalRunCampaign {
             closeInWay = null;
             closeInHit = false;
         }
+        standsBeside(world, feet);
         var ways = waysIn(world, List.of(feet), java.util.Set.of());
         if (ways.isEmpty()) {
             if (closeInSteps > 0) closeInSays(player, "closed in");
@@ -9673,6 +9677,22 @@ final class PortalRunCampaign {
         return cell.getManhattanDistance(feet) <= 1 || cell.getManhattanDistance(feet.up()) <= 1 || seenOpenFrom(player, cell);
     }
 
+    /** The cells touching the one it stands in and the one its head is in, open or shut as they are now, kept for tonight (F-22c186). */
+    private void standsBeside(ServerWorld world, BlockPos feet) {
+        for (BlockPos own : List.of(feet, feet.up())) for (Direction side : Direction.values()) {
+            BlockPos cell = own.offset(side);
+            if (passable(world, cell)) closeInOpen.add(cell);
+            else closeInOpen.remove(cell);
+        }
+    }
+
+    /**
+     * {@link #seenOpen}, or open when it stood beside it tonight. In the corner of its first cell into the rock, pushed there by
+     * the arrows, it saw no line to the open cells it had just left on the ledge, took them for rock and dug along the cliff's
+     * edge, where it was shot dead (F-22c186: 3 of 3 plays that went so).
+     */
+    private boolean knownOpen(ServerPlayerEntity player, BlockPos cell) { return closeInOpen.contains(cell) || seenOpen(player, cell); }
+
     /** To the middle of {@code cell}: across its edge, its body fills an opening and the seal counts both cells' ways in. */
     private static Task intoTheMiddle(BlockPos cell, String label) {
         return new Task("native_goto", Map.of("x", String.valueOf(cell.getX()), "y", String.valueOf(cell.getY()), "z", String.valueOf(cell.getZ()),
@@ -9695,8 +9715,8 @@ final class PortalRunCampaign {
      * how soon it is off the open cell, and a step down has a block more to dig there (F-25c6k13's ledge: Stone ended at 3 and
      * 4 health with the step down first). Or, with
      * blocks to shut them all and no more than {@link #seal} will shut, the one with least to dig; of those alike, the one
-     * with less to dig, and round a corner from an open side before straight on from it. Only what it sees open is open
-     * ({@link #seenOpen}): the floor under the cell it would dig to and what lies past it are rock until it is there. Its end
+     * with less to dig, and round a corner from an open side before straight on from it. Only what it sees open is open,
+     * or stood beside open tonight ({@link #knownOpen}): the floor under the cell it would dig to and what lies past it are rock until it is there. Its end
      * cell is solid now and so is the floor under it, as far as it sees; no liquid by a cell to dig, nothing that falls over them, and each its own to break. Never back into a cell it stood in tonight, or under one.
      */
     private FartherIn fartherIn(NativePlayerBody body, BlockPos feet, java.util.Set<Direction> open) {
@@ -9709,11 +9729,11 @@ final class PortalRunCampaign {
         for (boolean down : new boolean[] {false, true}) for (Direction way : Direction.Type.HORIZONTAL) {
             var step = new FartherIn(way, down);
             BlockPos to = step.to(feet);
-            if (seenOpen(player, to) || seenOpen(player, to.down()) || closeInStood.contains(to) || closeInStood.contains(to.up())) continue;
+            if (knownOpen(player, to) || knownOpen(player, to.down()) || closeInStood.contains(to) || closeInStood.contains(to.up())) continue;
             int dig = 0;
             boolean may = true;
             for (BlockPos cell : step.cells(feet)) {
-                if (seenOpen(player, cell)) continue;
+                if (knownOpen(player, cell)) continue;
                 dig++;
                 // A step down's last cell is hidden by the one over it: what it is, and whether it breaks, is found once it is
                 // dug to. Liquid and what falls are the shared guards' own reads.
@@ -9723,11 +9743,11 @@ final class PortalRunCampaign {
                         && !(world.getBlockState(cell.up()).getBlock() instanceof net.minecraft.block.FallingBlock);
             }
             if (!may) continue;
-            int left = down || seenOpen(player, to.up(2)) ? 1 : 0;
+            int left = down || knownOpen(player, to.up(2)) ? 1 : 0;
             for (Direction side : Direction.Type.HORIZONTAL) {
                 if (side == way.getOpposite()) continue;
-                if (seenOpen(player, to.offset(side))) left++;
-                if (seenOpen(player, to.up().offset(side))) left++;
+                if (knownOpen(player, to.offset(side))) left++;
+                if (knownOpen(player, to.up().offset(side))) left++;
             }
             int cost = (left + (down ? 1 : 2) <= Math.min(blocks, 4) ? dig * 10 + left : 1_000 + left * 100 + dig * 10) + (open.contains(way.getOpposite()) ? 1 : 0);
             if (cost < least) {
