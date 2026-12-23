@@ -96,6 +96,9 @@ class DiggerTest {
         @Override public String settle(String label) { return "wait " + label; }
         @Override public String pillar(Cell feet, int slot, String label) { return "pillar " + label; }
         @Override public String swap(int slot, String label) { return "swap " + label; }
+        final java.util.Set<Cell> portal = new java.util.HashSet<>();
+        @Override public boolean portal(Cell cell) { return portal.contains(cell); }
+        @Override public Optional<String> outOfPortal(String label) { return Optional.of("out " + label); }
         @Override public Optional<String> fill(Cell cell, String label) { return Optional.of("place " + label); }
     }
 
@@ -114,6 +117,28 @@ class DiggerTest {
         assertEquals(Optional.of("break Up: clear 0, 1, -1"), digger.climb(body, "Up"), "the landing ahead, north");
         scene.set(0, 1, -1, Block.AIR).set(0, 2, -1, Block.AIR);
         assertEquals(Optional.of("go 0, 1, -1 Up: step up"), digger.climb(body, "Up"));
+    }
+
+    /**
+     * F-25c6k22: in one cell of a portal two wide, in rock it cannot dig, it does not walk to the other for its wall but gets
+     * out; and from the ground before it, a step lower, the portal's foot is no step up.
+     */
+    @Test
+    void aClimbNeitherTakesAPortalsCellForItsWallNorStepsUpIntoIt() {
+        var scene = pocket().set(1, 0, 0, Block.AIR).set(1, 1, 0, Block.AIR);
+        var in = new Body(scene, new Cell(0, 0, 0));
+        in.pickaxe = false;
+        in.portal.add(new Cell(0, 0, 0));
+        in.portal.add(new Cell(1, 0, 0));
+        assertEquals(Optional.of("out Up"), new Digger().climb(in, "Up"));
+        // Before it, facing it: a floor one lower to the south, open three high.
+        scene.set(0, -1, 1, Block.AIR).set(0, 0, 1, Block.AIR).set(0, 1, 1, Block.AIR);
+        var before = new Body(scene, new Cell(0, -1, 1));
+        before.portal.addAll(in.portal);
+        var step = new Digger().climb(before, "Up");
+        assertTrue(step.isPresent() && !step.get().contains("0, 0, 0 "), "another way up than the portal's foot: " + step);
+        before.portal.clear();
+        assertEquals(Optional.of("go 0, 0, 0 Up: step up"), new Digger().climb(before, "Up"), "with no portal there, up onto it as before");
     }
 
     /**

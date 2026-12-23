@@ -7844,6 +7844,11 @@ final class PortalRunCampaign {
         @Override public boolean islandEdge(Cell cell) { return PortalRunCampaign.this.islandEdge(player, pos(cell)); }
         @Override public boolean dangerBelow(Cell cell) { return PortalRunCampaign.this.dangerBelow(pos(cell)); }
         @Override public int wayBlockSlot() { return PortalRunCampaign.this.wayBlockSlot(player.getInventory()); }
+        @Override public boolean portal(Cell cell) {
+            var at = player.getServerWorld();
+            return at.getBlockState(pos(cell)).isOf(Blocks.NETHER_PORTAL) || at.getBlockState(pos(cell.up())).isOf(Blocks.NETHER_PORTAL);
+        }
+        @Override public Optional<Task> outOfPortal(String label) { return stronghold.stepOutToClimb(body, label); }
         @Override public Task go(Cell to, double range, boolean partial, String label) { return PortalRunCampaign.go(pos(to), range, partial, label); }
         @Override public Task clear(Cell cell, String label) { return clearAt(pos(cell), label); }
         @Override public Task openOverLava(Cell cell, String label) {

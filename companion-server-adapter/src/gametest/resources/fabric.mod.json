@@ -168,6 +168,7 @@
       "dev.kindred.fabric.NativeNetherHomeGameTests",
       "dev.kindred.fabric.NativeStopCrossingGameTests",
       "dev.kindred.fabric.NativePortalStepOutGameTests",
+      "dev.kindred.fabric.NativePortalWallGameTests",
       "dev.kindred.fabric.NativeStrongholdGameTests",
       "dev.kindred.fabric.NativeEndLegWatchdogGameTests",
       "dev.kindred.fabric.NativeBlazeReachGameTests",

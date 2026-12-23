@@ -76,6 +76,10 @@ public final class Digger {
         T pillar(Cell feet, int slot, String label);
         /** The block in {@code slot} brought onto the hotbar. */
         T swap(int slot, String label);
+        /** A portal's own cell, at the feet or the head: no wall of a climb's (F-25c6k22). None by default. */
+        default boolean portal(Cell cell) { return false; }
+        /** Out of the portal it stands in, to climb from beside it; nothing by default (F-25c6k22). */
+        default Optional<T> outOfPortal(String label) { return Optional.empty(); }
         /** One of its own blocks put into {@code cell}, or nothing when it cannot place one there. */
         Optional<T> fill(Cell cell, String label);
         /** A line for its log of what the dig found and why it stopped; nothing by default. */
@@ -799,7 +803,8 @@ public final class Digger {
             Cell step = feet.offset(heading);
             Cell landing = step.up();
             // Nothing to climb onto this way, or a landing it already failed to reach (live run 49 tried one 232 times).
-            boolean refused = passable(world, step) || body.blocked(landing);
+            // Nor a portal's foot, a step up from the ground before it: that is into the portal, not up (F-25c6k22).
+            boolean refused = passable(world, step) || body.blocked(landing) || body.portal(landing);
             for (Cell cell : List.of(feet.up(2), landing, landing.up())) {
                 if (refused || passable(world, cell) && walk.passable(cell)) continue;
                 // The climb for water (F-25c4dz): a cell of its own step refused only for water above or beside it is dug
@@ -993,6 +998,10 @@ public final class Digger {
         for (Side side : Side.HORIZONTAL) {
             for (int n = 1; n <= 4 && n < nearest; n++) {
                 Cell cell = feet.add(side.dx * n, 0, side.dz * n);
+                // Never through a portal's cell nor to one (F-25c6k22): a walk there costs what going through the portal does, and its
+                // search runs out first. In e40c12r's seed 202 two players, each in one cell of a lit portal, were refused the
+                // walk to the other 2,331 times in six minutes of play.
+                if (body.portal(cell)) break;
                 if (!passable(world, cell)) {
                     if (n > 1) {
                         nearest = n;
@@ -1003,7 +1012,8 @@ public final class Digger {
                 if (!passable(world, cell.up()) || passable(world, cell.down()) && !swimming) break;
             }
         }
-        if (toWall == null) return Optional.empty();
+        // Standing in a portal with no wall to go to: out of it first, and the climb goes on from beside it (F-25c6k22).
+        if (toWall == null) return body.portal(feet) ? body.outOfPortal(label) : Optional.empty();
         // Not over to the wall of the cell it has just stepped aside out of, whose head room it may not dig: there it
         // steps aside again, and back, for good (F-25c4cq).
         Cell wall = feet.add(toWall.dx * (nearest - 1), 0, toWall.dz * (nearest - 1));
