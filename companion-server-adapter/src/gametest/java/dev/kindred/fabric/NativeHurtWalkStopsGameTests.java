@@ -61,7 +61,7 @@ public final class NativeHurtWalkStopsGameTests implements FabricGameTest {
     private static void run(TestContext context, String name, Kind kind) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1500);
         SkeletonEntity[] skeleton = {null};
-        int[] ticks = {-1}, walking = {0}, decided = {-1}, ended = {-1}, begun = {-1}, byRule = {0}, fed = {-1}, food = {0};
+        int[] ticks = {-1}, walking = {0}, decided = {-1}, ended = {-1}, begun = {-1}, byRule = {0}, lastEnd = {-9}, fed = {-1}, food = {0};
         boolean[] dead = {false}, said = {false};
         String[] walk = {""}, told = {""}, plan = {""}, why = {""};
         List<String> ends = new CopyOnWriteArrayList<>();
@@ -71,6 +71,7 @@ public final class NativeHurtWalkStopsGameTests implements FabricGameTest {
                 if (ticks[0] < 0 || !line.contains(name)) return;
                 if (line.contains("(F-25c4ey2)")) byRule[0]++;
                 if (line.startsWith(name + " native_goto ") && line.contains("[Explore ")) {
+                    lastEnd[0] = ticks[0];
                     if (decided[0] >= 0 && ended[0] < 0) { ended[0] = ticks[0]; why[0] = line; }
                     if (ends.size() < 8) ends.add("@" + ticks[0] + " " + line);
                 }
@@ -143,6 +144,8 @@ public final class NativeHurtWalkStopsGameTests implements FabricGameTest {
                         if (decided[0] < 0 && now.contains("fight back") && now.contains("skeleton")) {
                             decided[0] = ticks[0];
                             plan[0] = now;
+                            // Its line is read a tick after it was decided: a walk ended in that tick ended for it.
+                            if (lastEnd[0] >= ticks[0] - 2) ended[0] = lastEnd[0];
                             walk[0] = f.runtime.nativeTaskForTest(f.id)[0];
                         }
                         String[] task = f.runtime.nativeTaskForTest(f.id);
