@@ -26,8 +26,8 @@ import static dev.kindred.fabric.NativeNetherCoverageGameTests.progress;
  *
  * STAGED: HOME's ground, cell and clock ({@link NativeNetherCoverageGameTests}): open netherrack round its portal, a bedrock
  * cell it is shut in until it turns, then opened; its goal, kit, crossing and place; mobs taken away each second. Its timing
- * too: after its {@code CLOCK_SPELLS - 1}th spell the watchdog's clock is held, and let go on the tick one of its search
- * walks ends, so the last spell and the next walk come in one pass and the turn is taken in the next.
+ * too: after its {@code CLOCK_SPELLS - 1}th spell the watchdog's clock is held; on the tick the next search walk is
+ * dispatched, before it begins, the plan is had to count the last spell and is asked again, which takes the turn.
  */
 public final class NativeTurnStopGameTests implements FabricGameTest {
     /** The clock held: no spell in the test's time. */
@@ -46,21 +46,21 @@ public final class NativeTurnStopGameTests implements FabricGameTest {
         var walks = NativeNetherCoverageGameTests.SearchWalkEnds.watch(context, name);
         var mayGo = NativeNetherCoverageGameTests.Said.watch(context, "mayGo-" + name, name + " may go back through");
         var ended = NativeNetherCoverageGameTests.Said.watch(context, "endedWalk-" + name, name + " ends a search walk given before its turn back");
-        // The clock let go as a search walk ends, before anything else is planned.
-        String head = name + " native_goto COMPLETED [";
-        new Release().listen(context, "release-" + name, line -> {
-            if (held[0] && !letGo[0] && line.startsWith(head) && line.endsWith("]")
-                    && NativeNetherCoverageGameTests.searchWalk(line.substring(head.length(), line.length() - 1))) {
-                letGo[0] = true;
-                f.runtime.campaignForTest(f.id).stuckTicksForTest(1);
-            }
-            return null;
-        });
-        // The runtime's test-only start hook: a task dispatched, before it runs.
+        // The runtime's test-only start hook: a task dispatched, before it runs. The turn is taken here, on that very tick.
         f.runtime.taskStartedForTest = (id, label) -> {
             if (set[0] < 0 || !id.equals(f.id) || !NativeNetherCoverageGameTests.searchWalk(label)) return;
             sent.add(context.getTick());
-            if (letGo[0]) f.runtime.campaignForTest(f.id).stuckTicksForTest(CLOCK_TICKS);
+            if (!held[0] || letGo[0]) return;
+            letGo[0] = true;
+            var campaign = f.runtime.campaignForTest(f.id);
+            var body = f.runtime.nativeBodyForTest(f.id);
+            var policy = new dev.kindred.core.EditPolicy.ServerPolicy(true, true);
+            long tick = context.getWorld().getServer().getTicks();
+            campaign.stuckTicksForTest(1);
+            campaign.decide(body, policy, tick); // Counts its last spell.
+            campaign.stuckTicksForTest(CLOCK_TICKS);
+            campaign.elsewhere(); // A new decision due, this same tick.
+            campaign.decide(body, policy, tick); // Turns back.
         };
         FixtureGround.whenDone(context, () -> f.runtime.taskStartedForTest = null);
         NativeNetherCoverageGameTests.crossed(context, f, name, stand -> {
@@ -116,6 +116,7 @@ public final class NativeTurnStopGameTests implements FabricGameTest {
                     turned == null || backIn[0] < 0 ? "never" : backIn[0] - turned, second, endedSecond, progress(f));
             decided.once(() -> {
                 context.assertTrue(turned != null, GameTestMessages.cap("LATE: no turn back for its clock in " + CLOCK_WATCH + " ticks; " + progress(f)));
+                context.assertTrue(before == 0, "LATE: not staged, no search walk dispatched on the tick it turned back (the last " + before + " before)");
                 context.assertTrue(late == 0, "LATE: " + late + " search walk(s) ran to their end after the turn, before it was home");
                 context.assertTrue(out >= turned && out - turned <= HOME_WATCH, GameTestMessages.cap("LATE: not across its portal in " + HOME_WATCH + " ticks of the turn; " + progress(f)));
                 context.assertTrue(second > 0, GameTestMessages.cap("LATE: no search walk run to its end on its second trip, " + HOME_WATCH + " ticks from being let back; " + progress(f)));
@@ -124,7 +125,4 @@ public final class NativeTurnStopGameTests implements FabricGameTest {
             f.runtime.stop();
         });
     }
-
-    /** A listener that acts on a line and keeps none. */
-    private static final class Release extends NativeNetherCoverageGameTests.Lines { }
 }
