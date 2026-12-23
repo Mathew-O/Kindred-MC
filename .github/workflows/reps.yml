@@ -1,0 +1,67 @@
+# Throwaway (F-25c6v): the 77 related GameTest classes x3 a side, the head and main (with the head's fixtures), one after the
+# other in the same job. Runs on a push to this branch only; the branch is never merged.
+name: F-25c6v classes part 3 again
+on:
+  push:
+    branches: [claude/f25c6v-classes-reps-1223p3]
+permissions:
+  contents: read
+jobs:
+  classes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {part: 3, classes: "NativePortalCampaignGameTests NativeNetherSearchLoopGameTests NativeOwnRanchGameTests NativeSealedPortalGameTests NativeRescueGameTests NativeWaterBoxGameTests NativeBranchAwayGameTests NativeRelocateUpGameTests NativeShelterSealGameTests"}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6d9ee1a829da85275170617e1a7ce09b3950c617
+          path: main
+      - uses: actions/checkout@v4
+        with:
+          ref: 62bcdf4cd1f56d13a05ca020493aa72998a43c28
+          path: head
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Three runs a side, main and head alternating
+        run: |
+          for side in main head; do
+            (cd $side && git log -1 --format="$side %H %s" && python3 - "${{ matrix.classes }}" <<'PY'
+          import json,sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); want=set(sys.argv[1].split()); have=[c for c in d['entrypoints']['fabric-gametest'] if c.split('.')[-1] in want]
+          assert len(have)==len(want), want-{c.split('.')[-1] for c in have}
+          d['entrypoints']['fabric-gametest']=have; json.dump(d,open(p,'w'),indent=2)
+          PY
+            )
+          done
+          mkdir -p out; results=0
+          for i in 1 2 3; do
+            for side in main head; do
+              (cd $side && rm -rf companion-server-adapter/build/gametest companion-server-adapter/build/gametest-results.xml
+               bash ./gradlew --no-daemon :companion-server-adapter:runGametest > ../out/$side-$i.log 2>&1) || true
+              cp $side/companion-server-adapter/build/gametest-results.xml out/$side-$i.xml 2>/dev/null || true
+              if grep -aqE "All [0-9]+ required tests passed" out/$side-$i.log; then r=pass
+              elif grep -aqE "required tests? failed" out/$side-$i.log; then r="fail: $(grep -a -A40 'required tests\? failed' out/$side-$i.log | grep -a -o ' - [a-z0-9_]*\.[a-z0-9_]*' | tr '\n' ' ')"
+              else r=none; fi
+              [ "$r" = none ] || results=$((results+1))
+              echo "part ${{ matrix.part }} run $i $side: $r" | tee -a out/summary.txt
+              gzip -f out/$side-$i.log
+            done
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "RESULTS=$results" >> "$GITHUB_ENV"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: classes-${{ matrix.part }}
+          path: out/
+          retention-days: 7
+      - name: Bar - all 6 runs gave a result
+        run: test "$RESULTS" = 6
