@@ -1387,9 +1387,7 @@ final class PortalRunCampaign {
         // way back for what it had dropped before).
         boolean again = dropSite != null && tick <= dropSiteUntil;
         if (again && !burned) event("leaves what it dropped at " + pos.toShortString().replace(",", "") + ": it died again before it had its things back");
-        cornerTo = null; // A spell of the life that ended (F-25c6i13).
-        ghastSeenAt = Long.MIN_VALUE / 2;
-        ghastHidFrom = false;
+        forgetGhast(); // A spell of the life that ended (F-25c6i13).
         dropSite = burned || again ? null : pos.toImmutable();
         dropSiteUntil = tick + 5_000;
         dropsGuarded = killedByMob;
@@ -10723,6 +10721,14 @@ final class PortalRunCampaign {
      * four seconds, so ten would send it out at twelve. And the longest it rests on past ten health for one in all.
      */
     static final int GHAST_ABOUT = 600, GHAST_REST_MOST = 900;
+    /** The spell before a ghast over, and the corner it went to with it: at a death, and in another world. */
+    private void forgetGhast() {
+        cornerTo = null;
+        ghastSeenAt = ghastRestSince = Long.MIN_VALUE / 2;
+        ghastHidFrom = ghastTold = false;
+    }
+
+    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> ghastWorld;
     /** Whether it is out of the ghast's sight or on its way there: not in the open with nowhere to go. */
     private boolean ghastHidFrom;
     /** Whether this spell's line has been said. */
@@ -10736,6 +10742,8 @@ final class PortalRunCampaign {
      * so it is no new way to stand still. Going on at ten, it walked back out in front of the same ghast.
      */
     private boolean ghastRest(ServerPlayerEntity player) {
+        // Through a portal, that ghast is left behind.
+        if (ghastHidFrom && ghastWorld != player.getServerWorld().getRegistryKey()) forgetGhast();
         return player.isAlive() && ghastHidFrom && lastTick - ghastSeenAt <= GHAST_ABOUT && lastTick - ghastRestSince <= GHAST_REST_MOST;
     }
 
@@ -10763,7 +10771,7 @@ final class PortalRunCampaign {
                 .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
         if (onFootInReach(player) != null) return Optional.empty();
         if (ghast == null) {
-            if (!ghastHidFrom && lastTick - ghastSeenAt <= GHAST_ABOUT) ghastHidFrom = true; // Out of its sight, whichever way.
+            if (!ghastHidFrom && lastTick - ghastSeenAt <= GHAST_ABOUT && ghastWorld == player.getServerWorld().getRegistryKey()) ghastHidFrom = true; // Out of its sight, whichever way.
             return ghastRest(player) ? boxIn(body, null) : Optional.empty();
         }
         if (lastTick - ghastSeenAt > GHAST_ABOUT) {
@@ -10771,6 +10779,7 @@ final class PortalRunCampaign {
             ghastTold = false;
         }
         ghastSeenAt = lastTick;
+        ghastWorld = player.getServerWorld().getRegistryKey();
         Optional<Task> step = cover(body, ghast).or(() -> boxIn(body, ghast)).or(() -> roundTheCorner(player, ghast));
         ghastHidFrom = step.isPresent(); // In the open with nowhere to go, it rests no longer than it does today.
         if (step.isPresent() && !ghastTold) {
