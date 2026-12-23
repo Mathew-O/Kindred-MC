@@ -49,7 +49,7 @@ Ways out, against e40c12's 8 A1 cases and e40a22's 5 A1 deaths: no way out held 
 
 **Gate:** one corpus gate on the PR head; death bar as for every MOVEMENT change.
 
-**Live check:** reported in e40c13. It counts unarmed fights begun at 6 health or less, against e40c12's 3.
+**Live check:** to be reported in e40c13. It counts unarmed fights begun at 6 health or less, against e40c12's 3.
 
 ## The F-25c6k7 overlap
 
@@ -111,4 +111,28 @@ Bars: main at least 7 of 10 failing, met (10); the branch at least 19 of 20, met
 
 Both are unarmed and held. The fixture does not cover "held, unarmed, a skeleton in the line of fire, a zombie 3 to 5 off": its skeleton is out of sight and its other mob is a spider 5.5 off. It is not widened for them.
 
-Gate and live check: pending (one corpus gate on the PR head; the live check in e40c13).
+## The corpus gate (run 51093071347, PR head `65ccff60`)
+
+**The corpus showed no benefit.** The change acted in 16 scenes. In those, over all three runs, the branch died in 35 of 48 and main in 69 of 96 (72.9% against 71.9%, one-sided p = 0.53). In the 26 scene-runs where it acted, 22 died against about 17.7 expected from main's rate. Its evidence is its fixture. Merged in train 59 (#814, main `2fc0e752`).
+
+Deaths by kind, held to the mean of the three runs (`death_count.py`, actual):
+
+| Kind | Runs 1/2/3 | Mean | Cap |
+|---|---|---|---|
+| zombie | 39/34/37 | 36.7 | 42 |
+| skeleton | 13/19/23 | 18.3 | 22 |
+| creeper | 7/5/5 | **5.67** | 5 |
+| drowned | 10/10/10 | 10 | 10 |
+| lava | 6/8/6 | 6.7 | 7.0 |
+| spider | 3/3/5 | 3.7 | 8 |
+| fall | 3/0/1 | 1.3 | 2 |
+| warden, witch | 1 each | 1 | 1 |
+| other | 0/0/1 | 0.3 | 1 |
+
+Creeper was the only kind over, and cleared by the lead: no F-25c4ee line anywhere in the scenes of its 17 deaths.
+
+**Two extra checks,** outside the bar:
+- Rcef7f04_1, run 3, shot by a skeleton: three lines within 10 s, none giving a step ("every way spent, it fights"). Main dies in 2 of 6 runs of this scene, the branch in 3 of 3: too few to call. Cleared by the lead, since no step was given.
+- Rc170d84_1: slain by a zombie in all three runs; main too by a zombie in 4 of 6.
+
+**Live check:** still to come, in e40c13, the first batch with it.
