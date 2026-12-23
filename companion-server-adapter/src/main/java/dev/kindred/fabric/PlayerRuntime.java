@@ -21297,6 +21297,7 @@ final class PlayerRuntime {
         private final Map<UUID, net.minecraft.entity.passive.TameableEntity> petsSeen = new HashMap<>();
         private final Map<UUID, String> petNames = new HashMap<>();
         private long petsAt;
+        long petFromFarSaid = Long.MIN_VALUE / 2;
         private List<dev.kindred.core.PetPolicy.Blocker> petBlockers = List.of();
         /** The strategist's combat proposals for this player's fights (E-41f), and the health at the last question. */
         private final dev.kindred.core.tactics.CombatProposals.Gate combatGate = new dev.kindred.core.tactics.CombatProposals.Gate();
@@ -22597,11 +22598,10 @@ final class PlayerRuntime {
                 int free = 8;
                 for (int slot = 0; slot < 9; slot++) if (inventory.getStack(slot).isEmpty()) { free = slot; break; }
                 return List.of(new NativeTaskCandidate(task, "native_swap", Map.of("source", String.valueOf(tag), "target", String.valueOf(free))));
-            } else if (player.distanceTo(unnamed) > 2.5) {
-                BlockPos to = unnamed.getBlockPos();
-                return List.of(new NativeTaskCandidate(task, "native_goto", Map.of("x", String.valueOf(to.getX()), "y", String.valueOf(to.getY()),
-                        "z", String.valueOf(to.getZ()), "range", "2")));
+            } else if (!player.canInteractWithEntity(unnamed, 0)) {
+                return List.of(toPet(task, player, unnamed));
             } else {
+                petFromFar(entry, player, unnamed, "names");
                 return List.of(new NativeTaskCandidate(task, "native_pet", Map.of("target", unnamed.getUuid().toString(), "slot", String.valueOf(tag), "mode", "name")));
             }
         }
@@ -22631,12 +22631,28 @@ final class PlayerRuntime {
             for (int slot = 0; slot < 9; slot++) if (inventory.getStack(slot).isEmpty()) { free = slot; break; }
             return List.of(new NativeTaskCandidate(task, "native_swap", Map.of("source", String.valueOf(bone), "target", String.valueOf(free))));
         }
-        if (player.distanceTo(wild) > 2.5) {
-            BlockPos to = wild.getBlockPos();
-            return List.of(new NativeTaskCandidate(task, "native_goto", Map.of("x", String.valueOf(to.getX()), "y", String.valueOf(to.getY()),
-                    "z", String.valueOf(to.getZ()), "range", "2")));
-        }
+        if (!player.canInteractWithEntity(wild, 0)) return List.of(toPet(task, player, wild));
+        petFromFar(entry, player, wild, "gives a bone to");
         return List.of(new NativeTaskCandidate(task, "native_pet", Map.of("target", wild.getUuid().toString(), "slot", String.valueOf(bone), "mode", "tame")));
+    }
+
+    /**
+     * A walk to {@code pet} until the game would take a click on it (F-22c177), the one measure its naming and taming ask by.
+     * The walk ends within 2 by whole blocks, up to 3.16 centre to centre, and they asked for 2.5 centre to centre: beside a
+     * sitting wolf it was sent on the same ended walk for a minute. There already and still out of reach, over a step say, it goes nearer.
+     */
+    private static NativeTaskCandidate toPet(dev.kindred.core.TaskPreferences.Candidate task, ServerPlayerEntity player, net.minecraft.entity.Entity pet) {
+        BlockPos to = pet.getBlockPos();
+        return new NativeTaskCandidate(task, "native_goto", Map.of("x", String.valueOf(to.getX()), "y", String.valueOf(to.getY()),
+                "z", String.valueOf(to.getZ()), "range", player.getBlockPos().getSquaredDistance(to) <= 2 * 2 ? "1" : "2"));
+    }
+
+    /** Said where it reaches a pet from past the 2.5 it used to ask for, once a second at most (F-22c177). */
+    private void petFromFar(Entry entry, ServerPlayerEntity player, net.minecraft.entity.Entity pet, String does) {
+        if (player.distanceTo(pet) <= 2.5 || server.getTicks() - entry.petFromFarSaid < 20) return;
+        entry.petFromFarSaid = server.getTicks();
+        KindredMod.LOGGER.info("{} {} the {} from {} off, within the game's own reach (F-22c177)", entry.data.displayName(), does, petKind(pet),
+                String.format(java.util.Locale.ROOT, "%.2f", player.distanceTo(pet)));
     }
 
     private static String petKind(net.minecraft.entity.Entity pet) {
