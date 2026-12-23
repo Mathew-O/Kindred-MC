@@ -1569,7 +1569,7 @@ final class PortalRunCampaign {
         var under = new java.util.ArrayList<Danger>();
         for (DangerZone zone : dangerZones) {
             BlockPos at = zone.center();
-            if (zone.until() <= lastTick || at.getY() > feet.getY() + 4 || at.getY() < lowest - reach) continue;
+            if (zone.until() <= lastTick || at.getY() > feet.getY() + 4 || at.getY() < lowest - 1 - reach) continue; // A step down is one lower.
             if (Math.hypot(at.getX() - feet.getX(), at.getZ() - feet.getZ()) < reach + 1) under.add(new Danger(at, lastTick - zone.since(), zone.until()));
         }
         return under;
