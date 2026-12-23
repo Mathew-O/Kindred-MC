@@ -144,7 +144,8 @@ public final class NativeRodsHomeGameTests implements FabricGameTest {
     /**
      * At home by its lit portal with a rod, at ten health and food 16 with nothing to eat, its trip's gathering given up
      * (STAGED, as {@link NativeHungryCrossingGameTests}'): for {@value #WAITS} ticks with no animal about it does not go
-     * through; a cow then set by it, it eats, and goes through with something eaten.
+     * through; a cow then set by it, it eats, and goes through with something eaten. The cow is kept from crossing (STAGED): struck
+     * and running by the lit portal, a cow goes through it now and then, and there is nothing left to eat.
      */
     static final int WAITS = 300;
 
@@ -154,7 +155,8 @@ public final class NativeRodsHomeGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3500);
         List<String> lines = listen(context, name);
         long[] set = {-1};
-        boolean[] cow = {false}, ate = {false};
+        boolean[] cow = {false}, ate = {false}, inPortal = {false};
+        net.minecraft.entity.passive.CowEntity[] herd = {null};
         String[] verdict = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -182,12 +184,19 @@ public final class NativeRodsHomeGameTests implements FabricGameTest {
                         context.getWorld().setTimeOfDay(1000);
                         var player = f.player();
                         long t = context.getTick() - set[0];
+                        if (herd[0] != null && herd[0].isAlive()) {
+                            herd[0].resetPortalCooldown();
+                            if (!inPortal[0] && context.getWorld().getStatesInBox(herd[0].getBoundingBox()).anyMatch(s -> s.isOf(Blocks.NETHER_PORTAL))) {
+                                inPortal[0] = true;
+                                KindredMod.LOGGER.info("Rods home (EATS): the cow is in the portal, {} ticks in, and kept from crossing", t);
+                            }
+                        }
                         boolean through = player.getServerWorld().getRegistryKey() == World.NETHER;
                         ate[0] |= cow[0] && player.getHungerManager().getFoodLevel() > 16;
                         String at = String.format(Locale.ROOT, " %d ticks in, %.1f health, food %d: %s", t, player.getHealth(),
                                 player.getHungerManager().getFoodLevel(), f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                         if (!player.isAlive()) verdict[0] = "Died" + at;
-                        else if (through) verdict[0] = ate[0] ? "" : "Through low with nothing eaten" + at;
+                        else if (through) verdict[0] = ate[0] ? "" : "Through low with nothing eaten" + at + (herd[0] == null ? "; no cow yet" : herd[0].isAlive() ? "; the cow alive" : "; the cow gone: " + herd[0].getRemovalReason());
                         else if (t >= 3000) verdict[0] = "Not through" + at;
                         if (!cow[0] && t >= WAITS && verdict[0] == null) {
                             cow[0] = true;
@@ -196,6 +205,7 @@ public final class NativeRodsHomeGameTests implements FabricGameTest {
                             mob.refreshPositionAndAngles(by.getX() + 0.5, player.getY(), by.getZ() + 0.5, 0, 0);
                             mob.setPersistent();
                             context.getWorld().spawnEntity(mob);
+                            herd[0] = mob;
                         }
                         if (verdict[0] == null) throw new net.minecraft.test.GameTestException("Watching:" + at);
                         KindredMod.LOGGER.info("Rods home (EATS): {}{}; {}", verdict[0].isEmpty() ? "as wanted," : verdict[0], at,
