@@ -60,8 +60,8 @@ final class FollowUps {
         final Set<Need> waived = new HashSet<>();
     }
 
-    /** The Nether trip's kit after a death (F-25c6k7). */
-    private final KitHold kit = new KitHold(STALL_TICKS);
+    /** The Nether trip's gate's own bounds, side by side: its weapon's (F-25c6j6), its kit's after a death (F-25c6k7). */
+    private final GateClocks clocks = new GateClocks(IDLE_TICKS, STALL_TICKS);
 
     private final PortalRunCampaign campaign;
     private final Map<Objective, Gate> gates = new EnumMap<>(Objective.class);
@@ -151,10 +151,10 @@ final class FollowUps {
      * broken into chunks, those it can get at now, and for each task whose gate it stands at ({@code atGate}), what
      * that task alone still lacks, while its gathering has neither stalled nor ended. {@code onTheWay} keeps the
      * chunks at hand to those that spend nothing another task is short of (the portal's route plans its own iron and
-     * wood).
+     * wood). {@code armed}: a sword or an axe of stone or better held, for the Nether trip's gate (F-25c6j6).
      */
     StrongholdRunPlanner.Provisions assess(ServerPlayerEntity player, PortalRunSnapshot p, Set<Objective> ahead, Set<Objective> atGate,
-                                           int swordTier, boolean onTheWay) {
+                                           int swordTier, boolean onTheWay, boolean armed) {
         this.ahead = Set.copyOf(ahead);
         var held = heldNow(player, p);
         TaskQueue queue = campaign.queue().settle(held, ahead);
@@ -187,7 +187,9 @@ final class FollowUps {
         // After a death, the kit the first crossing had (F-25c6k7): its tiers' clocks decide what is still wanted.
         List<String> kitWanted = List.of();
         if (atGate.contains(Objective.NETHER_TRIP)) {
-            var verdict = kit.pass(now, campaign.deaths(), p.shields() == 0, p.chestArmorTier() < 3, p.ironIngots());
+            var pass = clocks.pass(now, campaign.deaths(), armed, p.shields() == 0, p.chestArmorTier() < 3, p.ironIngots());
+            weaponLine(pass.weapon(), player);
+            var verdict = pass.kit();
             kitWanted = verdict.wanted();
             if (verdict.deadline()) {
                 // Everything still missing is waived together, the trip's food with the kit, in one line.
@@ -206,7 +208,8 @@ final class FollowUps {
                         String.join(", ", verdict.waived().stream().map(KitHold::words).toList()));
             }
         }
-        provisions = new StrongholdRunPlanner.Provisions(chunks, gated, atHand(player, p, swordTier, chunks, onTheWay), held, spareOver, kitWanted);
+        provisions = new StrongholdRunPlanner.Provisions(chunks, gated, atHand(player, p, swordTier, chunks, onTheWay), held, spareOver, kitWanted,
+                clocks.weapon.over());
         return provisions;
     }
 
@@ -224,7 +227,7 @@ final class FollowUps {
 
     /** The re-armed kit's firm tier holds the Nether trip's food from the gate's own clocks (F-25c6k7). */
     private boolean firmHolds(Objective objective) {
-        return objective == Objective.NETHER_TRIP && kit.firm();
+        return objective == Objective.NETHER_TRIP && clocks.kit.firm();
     }
 
     /**
@@ -252,11 +255,34 @@ final class FollowUps {
     void reopen(Objective objective) {
         gates.remove(objective);
         if (objective == Objective.NETHER_TRIP) {
-            kit.reset();
+            clocks.reset();
             spareOver = false;
             spareSince = -1;
             spareIdleSince = -1;
         }
+    }
+
+    /** The weapon's clock started, or its weapon given up (F-25c6j6): a line for each, once. */
+    private void weaponLine(WeaponHold.Verdict verdict, ServerPlayerEntity player) {
+        String name = player.getName().getString();
+        if (verdict == WeaponHold.Verdict.START) {
+            KindredMod.LOGGER.info("{}: no weapon as Prepare's gate opens; {} ticks to have one before it goes on without (F-25c6j6)", name,
+                    WeaponHold.BOUND_TICKS);
+        } else if (verdict == WeaponHold.Verdict.THROUGH) {
+            KindredMod.LOGGER.info("{}: none had in {} ticks since Prepare's gate opened; goes on without, for the Nether trip: a weapon (F-25c6j6)",
+                    name, WeaponHold.BOUND_TICKS);
+        }
+    }
+
+    /**
+     * A pass that came to Prepare's sword step (F-25c6j6): {@code nothingToDo}, neither it nor any step after it gave a task.
+     * Idle so for {@link #IDLE_TICKS} in all, a move elsewhere for a weapon's makings, inside the weapon's own bound.
+     */
+    void weapon(ServerPlayerEntity player, boolean nothingToDo) {
+        if (!clocks.weapon.move(campaign.lastTick(), nothingToDo)) return;
+        KindredMod.LOGGER.info("{}: nothing toward a weapon to be had here; a move elsewhere for its makings ({} of {}) (F-25c6j6)",
+                player.getName().getString(), clocks.weapon.moves(), WeaponHold.MOVES);
+        campaign.moveForWeapon(player, clocks.weapon.moves());
     }
 
     /** The spare pickaxe's gathering given up for this trip (F-25c6j5). */
@@ -553,7 +579,7 @@ final class FollowUps {
     Optional<PortalRunCampaign.Task> onTheWay(NativePlayerBody body, PortalRunSnapshot p, EditPolicy.ServerPolicy policy, Set<Objective> ahead) {
         var player = body.entity();
         // A hunter's kit comes before the portal route's own iron and wood: it is what the hunter is gearing up for.
-        assess(player, p, ahead, Set.of(), p.swordTier(), !campaign.huntersKit());
+        assess(player, p, ahead, Set.of(), p.swordTier(), !campaign.huntersKit(), false);
         for (var chunk : provisions.chunks()) {
             if (!provisions.now(chunk)) continue;
             Optional<PortalRunCampaign.Task> task = realize(chunk.need(), chunk.count(), false, "", p, body, policy, p.swordTier());
