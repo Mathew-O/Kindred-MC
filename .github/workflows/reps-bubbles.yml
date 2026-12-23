@@ -1,0 +1,72 @@
+# Throwaway (STRONGHOLD, F-25c4eu): branch a6ff8a5255f24533a80983d307454085cb9fed04, main as 7e5cb0236360b5b4ef4a31747a108e5ea8b73211. Never merged.
+name: bubble column main x10 branch x20
+on:
+  push:
+    branches: [claude/f25c4eu-reps-branch-1222]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {kind: main10, part: 1, n: 5, ref: 7e5cb0236360b5b4ef4a31747a108e5ea8b73211, cls: "NativeBubbleColumnGameTests"}
+          - {kind: main10, part: 2, n: 5, ref: 7e5cb0236360b5b4ef4a31747a108e5ea8b73211, cls: "NativeBubbleColumnGameTests"}
+          - {kind: x20, part: 1, n: 5, ref: a6ff8a5255f24533a80983d307454085cb9fed04, cls: "NativeBubbleColumnGameTests"}
+          - {kind: x20, part: 2, n: 5, ref: a6ff8a5255f24533a80983d307454085cb9fed04, cls: "NativeBubbleColumnGameTests"}
+          - {kind: x20, part: 3, n: 5, ref: a6ff8a5255f24533a80983d307454085cb9fed04, cls: "NativeBubbleColumnGameTests"}
+          - {kind: x20, part: 4, n: 5, ref: a6ff8a5255f24533a80983d307454085cb9fed04, cls: "NativeBubbleColumnGameTests"}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          python3 - ${{ matrix.cls }} <<'PY'
+          import json, sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+c for c in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq ${{ matrix.n }}); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            gzip -f out/run-$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.kind }}-${{ matrix.part }}
+          path: out/
+          retention-days: 7
+  bar:
+    needs: reps
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - run: |
+          python3 - <<'PY'
+          import glob, os, collections, xml.etree.ElementTree as ET
+          ok=True; T=['| set | test | passed | runs | bar |','| --- | --- | --- | --- | --- |']
+          for kind,want,need in (('main10',10,None),('x20',20,19)):
+              n=collections.Counter(); p=collections.Counter(); fs=glob.glob(f'all/{kind}-*/run-*.xml')
+              for f in fs:
+                  for tc in ET.parse(f).iter('testcase'):
+                      k=tc.get('name'); n[k]+=1; p[k]+=tc.find('failure') is None and tc.find('error') is None
+              short=[k for k in n if n[k]!=want or ((p[k]>3 if any(x in k.lower() for x in ('column',)) else False) if need is None else p[k]<need)]; ok&=len(fs)==want and bool(n) and not short
+              T.append(f'| {kind} | {len(n)} tests, all runs | {sum(p.values())} | {sum(n.values())} | {len(fs)} of {want} result files; {len(short)} below |')
+              for k in (sorted(n) if kind!='classes' else short): T.append(f'| {kind} | {k} | {p[k]} | {n[k]} | {"met" if k not in short else "NOT met"} |')
+          s='\n'.join(T); print(s); open(os.environ['GITHUB_STEP_SUMMARY'],'a').write(s+'\n'); raise SystemExit(0 if ok else 1)
+          PY
