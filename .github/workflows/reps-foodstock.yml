@@ -2,7 +2,7 @@
 name: MODES life look (F-25c4ej slice E)
 on:
   push:
-    branches: [claude/movement-1222-food-reps-ab]
+    branches: [claude/movement-1222-food-reps-ac]
 permissions:
   contents: read
 jobs:
@@ -14,9 +14,9 @@ jobs:
       matrix:
         include:
           - {side: main, part: 1, n: 10, classes: "NativeLifeLookGameTests", sha: 2049a7d1b96ee37c6ac0738887a3858e851b7445}
-          - {side: branch, part: 1, n: 10, classes: "NativeLifeLookGameTests", sha: b63bba4c6f0cc63f9b80522e4c6e936c74b473d7}
-          - {side: branch, part: 2, n: 10, classes: "NativeLifeLookGameTests", sha: b63bba4c6f0cc63f9b80522e4c6e936c74b473d7}
-          - {side: related, part: 1, n: 3, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests NativeFoodFloorGameTests NativeHungryCrossingGameTests NativeHerdPairGameTests NativeOutingGameTests NativeToolsFirstGameTests NativeStrandedReturnGameTests", sha: b63bba4c6f0cc63f9b80522e4c6e936c74b473d7}
+          - {side: branch, part: 1, n: 10, classes: "NativeLifeLookGameTests", sha: fb02e7059bdd2e1761ccc29862dfa684601c052e}
+          - {side: branch, part: 2, n: 10, classes: "NativeLifeLookGameTests", sha: fb02e7059bdd2e1761ccc29862dfa684601c052e}
+          - {side: related, part: 1, n: 3, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests NativeFoodFloorGameTests NativeHungryCrossingGameTests NativeHerdPairGameTests NativeOutingGameTests NativeToolsFirstGameTests NativeStrandedReturnGameTests NativeManhuntGameTests", sha: fb02e7059bdd2e1761ccc29862dfa684601c052e}
     steps:
       - uses: actions/checkout@v4
         with:
