@@ -44,7 +44,7 @@ Why it waits:
 
 So the first gain is not the pickaxe but the logs themselves: two of the seven, and it walks out by the tunnel. No swim, nothing unseen.
 
-## Part 3: under water already, the start check refuses it
+## Part 3: under water already, the start check refuses it (now its own row, F-25c4fw)
 
 505's Sol (`f29e-on-4h-505-sol-40984`) begins the scene under water. In the one drowning read on `bf278b49`, the check refused two swims to dry ground for breath, a third way made no headway for some three
 seconds, and it drowned where it was. Staying is no safer there. Drowned, ten a side: main 10, `7cf60103` 5, `bf278b49` 3.
@@ -91,7 +91,7 @@ Built in the core's `LedgeStep` (the geometry and the end, six unit tests) and `
 
 "No further up to the ledge" was said in none of the 103 logs, so the mend made after the count was sent (`5dd3bce4`) cannot have acted in it, and the count stands for it. The gate is to come, against #929's head.
 
-## Criteria for part 1, the measuring, for the lead to read before anything is built
+## Criteria for part 1, the measuring: written, not started (the lead: it waits until something shows it is needed)
 
 **What it would still buy is less than when it was ordered.** Echo gets out by the ledge now, 30 of 30, with no swim. The turn-back line was said in 4 of 488 corpus scenes, three of them that pocket, and in none of eleven long runs of 707's
 shaft on `e5cb76f1`. So the first step is a measurement, and building waits on it.
