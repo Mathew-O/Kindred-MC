@@ -2278,7 +2278,7 @@ final class PlayerRuntime {
                         !"false".equals(arguments.get("tactics")),
                         entry.meleeTendencies ? entry.tendencies.computeIfAbsent(UUID.fromString(arguments.get("target")), t -> new dev.kindred.core.tactics.Tendencies()) : null,
                         entry.meleePrediction, arguments.get("style"), meleeModel)
-                        .advised((self, opponent) -> combatProposal(entry, self, opponent));
+                        .advised((self, opponent) -> combatProposal(entry, self, opponent)).forPearl("true".equals(arguments.get("pearl")));
             } else if (skill.equals("native_attack")) {
                 UUID targetId = UUID.fromString(arguments.get("target"));
                 Integer slot = arguments.containsKey("slot") ? Integer.parseInt(arguments.get("slot")) : null;
@@ -12433,11 +12433,43 @@ final class PlayerRuntime {
         }
     }
 
+    /**
+     * Log only (E-40t), read by no rule: said when a player loses {@link dev.kindred.core.survival.HurtWindow#MUCH} health or more
+     * within a hundred ticks, with what took it, how it stands, the foes it sees, how many of its four sides are shut, and
+     * what it was doing. The console gave health only at fights, hazards and hurt spells, so a fall between two was seen late.
+     */
+    private void hurtFast(Entry entry, net.minecraft.entity.damage.DamageSource source, float taken) {
+        if (entry.nativeBody == null || entry.nativeBody.entity() == null) return;
+        var player = entry.nativeBody.entity();
+        var by = source.getAttacker();
+        String what = by == null ? source.getName() : Registries.ENTITY_TYPE.getId(by.getType()).getPath()
+                + (source.getSource() == null || source.getSource() == by ? "" : "'s " + Registries.ENTITY_TYPE.getId(source.getSource().getType()).getPath());
+        var burst = entry.hurts.hit(player.getServerWorld().getTime(), taken, what).orElse(null);
+        if (burst == null) return;
+        var seen = new java.util.TreeMap<String, Integer>();
+        for (var mob : Threats.in(player.getServerWorld(), player.getBoundingBox().expand(HURT_SIGHT), m -> m.isAlive() && player.canSee(m)))
+            seen.merge(Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), 1, Integer::sum);
+        BlockPos feet = player.getBlockPos();
+        int shut = 0;
+        for (Direction side : Direction.Type.HORIZONTAL)
+            if (!player.getServerWorld().getBlockState(feet.offset(side)).getCollisionShape(player.getServerWorld(), feet.offset(side)).isEmpty()
+                    && !player.getServerWorld().getBlockState(feet.up().offset(side)).getCollisionShape(player.getServerWorld(), feet.up().offset(side)).isEmpty()) shut++;
+        var task = entry.activeCampaignTask != null ? entry.activeCampaignTask : entry.activeBuildTask;
+        KindredMod.LOGGER.info("{} hurt fast: {} in {} ticks, {} hit(s), by {}; {}; sees {}; {} of 4 sides shut; at {} in {}; doing \"{}\" in \"{}\" (E-40t)",
+                entry.data.displayName(), String.format(java.util.Locale.ROOT, "%.1f", burst.taken()), burst.ticks(), burst.hits(), burst.by(),
+                fightState(player), seen.isEmpty() ? "no foe" : seen, shut, feet.toShortString(), player.getServerWorld().getRegistryKey().getValue().getPath(),
+                task == null ? "nothing" : task.label(), entry.campaign == null ? "no goal" : entry.campaign.progress());
+    }
+
+    /** How far off a foe in sight is counted in {@link #hurtFast}: a ghast's reach is about sixty, a blaze's under fifty. */
+    private static final double HURT_SIGHT = 48;
+
     /** Harm that got through (E-49): within ten seconds of arriving where someone asked it to come, theirs to answer for. */
     private void harmed(Entry entry, net.minecraft.entity.damage.DamageSource source, float taken) {
         if (taken > 0 && running && entry.campaign != null && entry.nativeBody != null && entries.get(entry.data.id()) == entry) {
             entry.campaign.errandLookout().struck(entry.nativeBody.entity(), source, server.getTicks()); // Log only (F-25c4ey1).
         }
+        if (taken > 0 && running && entries.get(entry.data.id()) == entry) hurtFast(entry, source, taken);
         if (entry.cameTo == null || taken <= 0 || !running || entries.get(entry.data.id()) != entry) return;
         UUID led = entry.cameTo;
         entry.cameTo = null; // Once for each arrival.
@@ -21404,6 +21436,8 @@ final class PlayerRuntime {
         /** Where it last died, in which dimension and how, for the scene cut as it wakes (F-27a4); null before any death. */
         private BlockPos lastDeathAt;
         private String lastDeathWorld, lastDeathCause;
+        /** What it lost to hits close together, for a log line (E-40t). */
+        private final dev.kindred.core.survival.HurtWindow hurts = new dev.kindred.core.survival.HurtWindow();
         /** The server tick of that death, and whether a hostile mob killed it, as its campaign's {@code died} heard them (F-27a5). */
         private long lastDeathTick = -1;
         private boolean lastDeathByMob;
