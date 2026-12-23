@@ -1,0 +1,45 @@
+# F-25c4fc — It strikes the mob that is on it while its foe is out of reach
+
+Date: 2026-12-23
+Agent / branch: Claude (NETHER LAVA), claude/f25c4fc-strike-near-1223, at the lead's word
+Build: on main 8fbcdc30
+Status: in progress; nothing counted
+
+## What was read
+
+A fight strikes its own foe and nothing else. While the player walks at one out of reach, another that is on it strikes it unanswered.
+
+**Train 65's CI (run 51269737378), #812's Split:** four small magma cubes in reach and after the player for 40 ticks, its swing full in all 40; it walked at a fifth 3.4 off, by the lava's edge, and was dead some 60 ticks later.
+
+**e40c14, ten games:** nine lines "has not swung in 40 ticks … none of them" (E-07e5's), from seven fights, two of them logged twice. The swing was full in all 40 ticks in eight of the nine. **In four of the seven fights the player died within six seconds of the line:** 505 Kindred
+(its foe a skeleton, killed by a zombie), 606 Kindred and 606 Sol (magma cubes), 606 Echo (cave spiders). That is what followed; it does not show that a blow would have saved them.
+
+## The change, in `NativeFightAction`
+
+On a tick when it would close in on its foe, or step back from an edge on the way, and its swing is full:
+
+1. It strikes the nearest other mob that is after it, in sight and in a blow's reach, asked from the eyes as `attack` asks. "After it" is asked as E-07e5's line and the back-off ask it.
+2. From the ground, with no jump, and it stands for that tick, because the blow turns it to face the mob.
+3. Then it goes on. Its foe stays its foe: the blow is not in the fight's hits and not in F-25c4er's "ever touched".
+
+Never a creeper, a mob not after it, or a player; not on a tick when the shield is wanted against its foe's shot. A line, at most once a second. **It does not change foes:** that would be a second rule.
+
+## Fixture and criteria, fixed before any counted run
+
+STAGED, `NativeNearFoeGameTests`: a walled floor, a fence across it 3 east of the player, the foe 6 east behind it: a zombie held still, seen and never in reach. NORMAL, 20 health, iron sword and armour, no shield. The fight is asked for directly, and again whenever it ends. 200 ticks.
+
+| Case | Passes when | Bar |
+| --- | --- | --- |
+| Nearone, a zombie on it | that zombie dead, the player alive | main fails at least 7 of 10; the change 40 of 40 |
+| Nearcubes, three small magma cubes on it | all three dead, the player alive | the same |
+| Nearedge, as Nearone, lava a block beside its way | the same, and never in the lava | the same |
+| Nearcreeper, a creeper on it; Nearpiglin, a zombified piglin at peace in reach | never struck by the player | main 9 of 10; the change 40 of 40 |
+| Nearalone, no fence, only the foe | the foe dead, the player alive | the same |
+
+An iron sword kills this zombie in four blows, one each 13 ticks, and a small cube in one, so 200 ticks are enough. Reported with no bar: the tick of the first blow at a near one, and the player's health at the end.
+
+Then `NativeMagmaCubeGameTests`' Split at 40 of 40 with F-25c6w1 on top; the fight and edge classes three times; one paired gate, read by this change's line and by E-07e5's "none of them" lines a run on each side.
+
+## Remaining
+
+All of the above.

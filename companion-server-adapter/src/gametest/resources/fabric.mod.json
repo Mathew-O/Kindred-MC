@@ -394,6 +394,7 @@
       "dev.kindred.fabric.NativeEdgeFightControlGameTests",
       "dev.kindred.fabric.NativeLavaSideWalkGameTests",
       "dev.kindred.fabric.NativeEdgeStrikeGameTests",
+      "dev.kindred.fabric.NativeNearFoeGameTests",
       "dev.kindred.fabric.NativeStaleRetryGameTests",
       "dev.kindred.fabric.NativeStaleUnloadGameTests",
       "dev.kindred.fabric.NativeSupportHazardGameTests",
