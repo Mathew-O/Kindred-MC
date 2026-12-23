@@ -68,7 +68,7 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH);
         BlockPos[] origin = new BlockPos[1];
         int[] n = {0, 0, 0, 0, 0}; // Ticks; highest over its start; climb steps asked for; steps undone; the tick it was out.
-        int[] idle = {0, 0, 0}; // Ticks on end with no step, up out of an open pit; the most; jumps down asked for there.
+        int[] idle = {0, 0, 0}; // Ticks on end with nothing under way since its goal began; the most; jumps down asked for once up out of an open pit.
         int[] step = {Integer.MIN_VALUE, 0}; // The height its last climb step was asked at, and whether a way to the portal was asked for from over it since.
         String[] was = {""};
         StringBuilder trace = new StringBuilder();
@@ -125,11 +125,9 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                         step[1] = 1;
                     }
                     if (!goal.equals(was[0]) && trace.length() < 3000) trace.append(n[0]).append(": ").append(at.toShortString()).append(' ').append(goal.replaceFirst("End: Nether: ", "")).append("; ");
-                    if (open > 0 && at.getY() >= open) {
-                        idle[0] = goal.contains("waiting for a feasible step") || goal.contains("looks for its way from here") ? idle[0] + 1 : 0;
-                        idle[1] = Math.max(idle[1], idle[0]);
-                        if (goal.contains("no way on from here") && goal.contains("ump") && !goal.equals(was[0])) idle[2]++;
-                    }
+                    idle[0] = f.runtime.nativeActivityStatus(Actor.console(), f.id).phase().equals("IDLE") ? idle[0] + 1 : 0;
+                    idle[1] = Math.max(idle[1], idle[0]);
+                    if (open > 0 && at.getY() >= open && goal.contains("no way on from here") && goal.contains("ump") && !goal.equals(was[0])) idle[2]++;
                     was[0] = goal;
                     n[0]++;
                     boolean out = at.getY() >= (open > 0 ? open : OUT) && player.isOnGround();
@@ -140,13 +138,13 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     KindredMod.LOGGER.info("KEPT CLIMB {}: out at {}, {} ticks watched, {} up at most, {} climb steps asked for, {} undone, at {}", name, n[4], n[0], n[1], n[2], n[3],
                             f.player().getBlockPos().subtract(origin[0]).toShortString());
-                    if (open > 0) KindredMod.LOGGER.info("KEPT CLIMB {} in the open: {} ticks on end without a step at most, {} jumps down asked for", name, idle[1], idle[2]);
+                    KindredMod.LOGGER.info("KEPT CLIMB {} idle: {} ticks on end at most, {} jumps down asked for from up there", name, idle[1], idle[2]);
                     KindredMod.LOGGER.info("KEPT CLIMB {} trace: {}", name, trace);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> context.assertTrue(n[4] > 0, name + ": not out of its hole in " + WATCH + " ticks, " + n[1] + " up at most, " + n[3] + " of " + n[2] + " climb steps undone"))
-                .createAndAdd(() -> context.assertTrue(idle[1] <= 40 && idle[2] == 0, name + ": out in the open it stood " + idle[1] + " ticks on end without a step, and was asked to jump down " + idle[2] + " times"))
+                .createAndAdd(() -> context.assertTrue(idle[1] <= 40 && idle[2] == 0, name + ": it stood " + idle[1] + " ticks on end with nothing under way, and was asked to jump down " + idle[2] + " times"))
                 .completeIfSuccessful();
     }
 }
