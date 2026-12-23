@@ -76,17 +76,23 @@ class WoodSearchTest {
         var trip = out(true);
         trip.begin(500, false);
         assertTrue(trip.nearMiss());
-        assertFalse(trip.noneNear(600, false));
-        assertFalse(trip.noneNear(700, true), "in sight again");
-        assertFalse(trip.noneNear(800, false));
-        assertFalse(trip.noneNear(799 + WoodSearch.NONE_NEAR, false));
-        assertTrue(trip.noneNear(800 + WoodSearch.NONE_NEAR, false));
+        assertFalse(trip.noneNear(600, false, false));
+        assertFalse(trip.noneNear(700, true, false), "in sight again");
+        assertFalse(trip.noneNear(800, false, false));
+        assertFalse(trip.noneNear(799 + WoodSearch.NONE_NEAR, false, false));
+        assertTrue(trip.noneNear(800 + WoodSearch.NONE_NEAR, false, false));
+        assertTrue(trip.givenUp(true));
+    }
+
+    @Test void aNearMissDoesNotSetOutForATreeFarOff() {
+        var trip = out(true);
+        assertTrue(trip.noneNear(10, true, true));
         assertTrue(trip.givenUp(true));
     }
 
     @Test void aTripThatMustHaveWoodGoesAsFarAsItTakes() {
         var trip = out(false);
-        assertFalse(trip.noneNear(0, false));
-        assertFalse(trip.noneNear(5_000, false));
+        assertFalse(trip.noneNear(0, false, false));
+        assertFalse(trip.noneNear(5_000, false, true));
     }
 }

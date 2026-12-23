@@ -2297,7 +2297,7 @@ final class StrongholdLeg {
         woodFor = portal;
         Optional<PortalRunCampaign.Task> step = woodPickaxe ? campaign.logsFor(body, policy, "Wood for the pickaxes its dig down lacks")
                 : campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue);
-        if (woodSearch.noneNear(now, near && step.map(this::nearWood).orElse(true)) && woodPickaxe) {
+        if (woodPickaxe && woodSearch.noneNear(now, near, step.isPresent() && !nearWood(step.get()))) {
             KindredMod.LOGGER.info("{} looked for wood before a dig: no tree left within {} of {} in {} ticks away; digs with what it has, {} uses for {} levels (F-25c6k6a)",
                     player.getName().getString(), dev.kindred.core.survival.DigBudget.TREE_NEAR, woodFrom.toShortString(), woodSearch.spent(), has, below);
             woodTripOver();

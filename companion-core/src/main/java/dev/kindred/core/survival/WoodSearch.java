@@ -50,14 +50,17 @@ public final class WoodSearch {
         return true;
     }
 
-    /** On a near miss's trip, at tick {@code now}, whether what it goes for is {@code withinReach} of where it began: false for long enough, the trip is over. */
-    public boolean noneNear(long now, boolean withinReach) {
-        if (!on || !near || withinReach) {
+    /**
+     * On a near miss's trip, at tick {@code now}: whether it is over, with no {@code tree} near where it began for {@link #NONE_NEAR}
+     * ticks, or at once when its next step goes {@code beyond} what is near.
+     */
+    public boolean noneNear(long now, boolean tree, boolean beyond) {
+        if (!on || !near || tree && !beyond) {
             noneSince = -1;
             return false;
         }
         if (noneSince < 0) noneSince = now;
-        if (now - noneSince < NONE_NEAR) return false;
+        if (!beyond && now - noneSince < NONE_NEAR) return false;
         over = true;
         on = false;
         return true;
