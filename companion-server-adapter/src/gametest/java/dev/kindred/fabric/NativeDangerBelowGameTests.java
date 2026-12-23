@@ -29,7 +29,7 @@ public final class NativeDangerBelowGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "dangerBelowDeep", tickLimit = WATCH + 200)
     public void byADeathFarBelowItStillGetsDown(TestContext context) {
-        run(context, "Deepmark", 0, List.of(new BlockPos(10, -63, 0)), 24_000, false);
+        run(context, "Deepmark", 1, List.of(new BlockPos(10, -62, 0)), 24_000, false);
     }
 
     /**
@@ -54,7 +54,7 @@ public final class NativeDangerBelowGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "dangerBelowCave", tickLimit = WATCH + 200)
     public void aCaveOfMobsUnderItIsNotOpened(TestContext context) {
-        run(context, "Caveshy", 0, List.of(new BlockPos(2, -40, 0)), 24_000, true);
+        run(context, "Caveshy", 1, List.of(new BlockPos(2, -39, 0)), 24_000, true);
     }
 
     /** The guard (d): no danger marked: straight down, as before. */
@@ -67,7 +67,8 @@ public final class NativeDangerBelowGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
         BlockPos[] origin = new BlockPos[1];
         int[] ticks = new int[1], deaths = new int[1];
-        boolean[] marked = new boolean[1], opened = new boolean[1];
+        boolean[] dead = new boolean[1];
+        boolean[] marked = new boolean[1], opened = new boolean[1], said = new boolean[1];
         MobEntity[] mobs = new MobEntity[cave ? 4 : 0];
         StringBuilder trace = new StringBuilder();
         context.createTimedTaskRunner()
@@ -113,11 +114,12 @@ public final class NativeDangerBelowGameTests implements FabricGameTest {
                     BlockPos at = player.getBlockPos().subtract(origin[0]);
                     if (!marked[0] && at.getY() <= -after) {
                         marked[0] = true;
-                        // At its own level as it is met; else from the top.
-                        BlockPos from = after == 0 ? origin[0] : player.getBlockPos();
+                        // From where it stands by then, its goal begun: marked before, the mark was on a clock not yet running.
+                        BlockPos from = player.getBlockPos().withY(origin[0].getY() + at.getY());
                         for (BlockPos mark : marks) f.runtime.campaignForTest(f.id).markDangerForTest(from.add(mark), ticksMarked);
                     }
-                    if (player.isDead()) deaths[0]++;
+                    if (player.isDead() && !dead[0]) deaths[0]++;
+                    dead[0] = player.isDead();
                     if (cave && !opened[0] && !through) for (BlockPos p : BlockPos.iterate(-10, -41, -10, 10, -35, 10)) {
                         boolean wall = Math.abs(p.getX()) == 10 || Math.abs(p.getZ()) == 10 || p.getY() == -35 || p.getY() == -41;
                         if (wall && context.getWorld().getBlockState(origin[0].add(p)).isAir()) opened[0] = true;
@@ -127,8 +129,9 @@ public final class NativeDangerBelowGameTests implements FabricGameTest {
                     context.assertTrue(ticks[0] <= WATCH && (through || at.getY() <= -UNDER + 1), "At the portal's level in " + WATCH + " ticks: at " + at.toShortString() + "; " + trace);
                 })
                 .createAndAdd(() -> {
-                    KindredMod.LOGGER.info("DANGER {} at the portal's level in {} ticks, at {}, deaths {}, cave opened {}", name, ticks[0],
+                    if (!said[0]) KindredMod.LOGGER.info("DANGER {} at the portal's level in {} ticks, at {}, deaths {}, cave opened {}", name, ticks[0],
                             f.player().getBlockPos().subtract(origin[0]).toShortString(), deaths[0], opened[0]);
+                    said[0] = true;
                     context.assertTrue(deaths[0] == 0, "Lived: deaths " + deaths[0]);
                     context.assertTrue(!opened[0], "The cave of mobs not opened");
                     f.runtime.stop();
