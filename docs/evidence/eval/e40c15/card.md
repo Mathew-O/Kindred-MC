@@ -12,7 +12,7 @@ start rule were set again on 2026-12-23, at the lead's word: 89 of 505 Sol's min
 | Length | 288,000 ticks each (four game hours; 40 seed-hours in all) |
 | Scenario | `goal=dragon; ticks=288000; cap=24` (earned; strategist off, no key) |
 | **The numbers it should move** | **stuck minutes, official plus missed: down.** Deaths a game hour: read by the same rule as before |
-| Stop rule | none on results: all ten seeds run. A seed cut by its runner is not counted and is re-run whole on the same build. No seed is read before all ten are in, but a hungry crossing that ends starving, or in death at food 6 or less, and a rise in deaths by the test, are told at once |
+| Stop rule | none on results: all ten seeds run. A seed cut by its runner is not counted and is re-run whole on the same build. No seed is read before all ten are in, but a hungry crossing that ends starving, or in death at food 6 or less, a rise in deaths by the test, and a stay in water where the swim lifted a player (below), are told at once |
 
 ## Two rules, set now
 
@@ -101,7 +101,8 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 - A goal line counts when its words hold "out of the water" or "deep water". Its time runs to that player's next goal line or its death, by the console's clock where the "asked again at tick" marks are sparse.
 - **A stay** is one place, within 6 across and 14 up or down of where it began; it ends at a goal further off or a death. The longest are read by hand.
 - **Begun by a climb or a retreat:** the goal just before is "Climb …", "Back off …" or "Hole up …", and its target ("walk toward x, y, z") is well above where the player went in.
-- **Lifted:** the target was below or level, and the player rose all the same. Counted apart.
+- **Lifted:** the target was below or level, and the player rose all the same. Counted apart. **With the water changes in, one such stay is a fault in them: the lead and STRONGHOLD are told at once, before the table.**
+- **The total begun by a climb or a retreat decides F-25c4ez:** under about 10 minutes over the ten seeds, that row closes.
 - Water steps only, good to a few minutes, and **not to be added to the stuck minutes above.**
 
 ### Marks not met in e40c14, read a second time
