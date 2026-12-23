@@ -14890,6 +14890,7 @@ final class PortalRunCampaign {
         // Famished, run 7 of the diagnostic: a cow's one beef, which the loose pickup passes over as not worth its detour).
         for (ItemEntity drop : drops) {
             BlockPos at = drop.getBlockPos();
+            if (fallingAt != null && fallingRefused && drop.getUuid().equals(fallingId)) continue; // After those at rest (F-25c6j3a).
             if (refusedPickup != null && refusedPickup.equals(at)) {
                 refusedPickup = null;
                 Optional<Task> leaves = leavesToDrop(body, at, "Pick up food");
@@ -14941,7 +14942,7 @@ final class PortalRunCampaign {
     /**
      * Food whose walk was refused while it fell is not set aside (F-25c6j3a): nothing stands in a cell of air, and it comes to rest
      * elsewhere. To within two of where it last saw it, down first where it can stand below that place, and a look again; seen at
-     * rest, it is asked for as any drop. Not within two of lava nor for a drop over three. After {@value #FALLEN_FOR} ticks with nothing
+     * rest, it is asked for as any drop. Other food at rest in its sight comes first. Not within two of lava nor for a drop over three. After {@value #FALLEN_FOR} ticks with nothing
      * seen it is set aside, as F-25c6j3 does. Empty with none such.
      */
     private Optional<Task> fallenFood(ServerPlayerEntity player, List<ItemEntity> drops) {
@@ -14967,6 +14968,11 @@ final class PortalRunCampaign {
         if (!fallingRefused) {
             // Its walk still under way, or done with nothing there: no refusal, nothing to make good.
             if (lastTick - fallingSince > FALLEN_FOR) fallingAt = null;
+            return Optional.empty();
+        }
+        // Other food at rest in its sight first; the time for the one that fell runs from then.
+        if (drops.stream().anyMatch(drop -> !drop.getUuid().equals(fallingId) && drop.isOnGround())) {
+            fallingSince = lastTick;
             return Optional.empty();
         }
         String why = lastTick - fallingSince > FALLEN_FOR ? "seen falling, not seen since" : lavaAround(world, fallingAt, 2) || lavaUnder(world, fallingAt) ? "it fell by lava"
