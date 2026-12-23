@@ -1,5 +1,7 @@
 # AI-player development validation
 
+**A corpus gate that passes says "no broad harm", and nothing more. Small faults stay the business of fixtures, of reading the change, and of play.** Its rules are under [Conventions](#conventions-for-evaluation-runs-and-death-replays).
+
 New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entries-by-id), in ID order; the entries below it are kept as written.
 
 ## Conventions for evaluation runs and death replays
@@ -16,25 +18,40 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   `tools/corpus/import.py` and run with `./gradlew :companion-server-adapter:runCorpus` (about 40 minutes on a 4-core container), each run from an empty corpus world
   (`build/corpus/world` and `build/corpus/kindred` are deleted first; the gate reports what each held). Scenes run up to ten
   to a batch, sharing difficulty and weather, and only with scenes whose nights fall on the same ticks of their runs
-  under any batch-mate's time, by vanilla's `isNight` (`CorpusGameTests.clockFits`; `tools/corpus/batches.py` lists them). A change that
-  touches what a player decides runs `tools/corpus/gate.sh` in its own container. The gate makes three full runs and
-  flags a scene that passed every run in `tools/corpus/baseline.json` and now fails 2 of 3. Each flagged scene is then
-  run alone, in a run of its own with no other scene to share its batch's clock, ×3 on the branch and ×3 on main as the
-  branch has it, its merge-base with origin/main, so merges that land while the gate runs are not counted against it
-  (`KINDRED_CORPUS_ONLY`, one id a run: N flags × 3 × 2 server starts; `--main-ref REF` picks another, and the report
-  names the one used). It blocks only if the branch fails it 2 of 3
-  or more and main passes it 2 of 3 or more; otherwise it is cleared, and the report lists both. The baseline is six
-  runs on main's tip, recorded with its sha: pass is 6 of 6, fail is 0 of 6, anything else intermittent. It is renewed
-  at least once a day. The daily number is the baseline's pass rate: passing, failing and intermittent, an intermittent
-  scene never a pass, and staged scenes and each game mode listed apart. A scene is never removed or loosened to pass
-  the gate.
+  under any batch-mate's time, by vanilla's `isNight` (`CorpusGameTests.clockFits`; `tools/corpus/batches.py` lists them). Staged
+  scenes and each game mode are listed apart, and a scene is never removed or loosened to pass the gate.
+- **The corpus gate (F-27a12; the rule from the merge that puts this line on main).** **A gate that passes says "no broad harm", and nothing more. Small faults stay the
+  business of fixtures, of reading the change, and of play.** It finds about 10 more failing scenes a run 9 times in 10, 4 more about 1 time in 4, and stops about 5% of harmless
+  branches ([evidence](evidence/F-27a12.md)).
+  - **What it does.** A change that touches what a player decides is sent to `corpus-gate.yml` on GitHub, one gate a branch, by its full commit: the branch and its merge-base with main are run in the same gate, three whole
+    runs a side, three more when those are unclear, and any scene that failed enough more on the branch alone, ten times a side. It is stopped by all scenes together (p at most 0.03), by a
+    death kind (corrected p at most 0.02) or by one scene alone (p at most 0.01). No stored baseline or cap is read for that.
+  - **A stopped branch is not sent again without a change to its code.** To clear an alarm, show that the scenes where the change acted cannot account for the excess; that it looks like
+    noise is not enough.
+  - **"To read" beside a pass goes to the branch's own session first,** then to the lead with its reading. It is a death kind, a scene, or a death soon after one of the change's own log lines, and it
+    clears when none of the change's own lines fired near those deaths. **"Not checked"** for those lines counts as sent for a read, never as clear. About every other harmless gate is
+    sent for some read.
+  - **A scene only one side has** is named on the page and not judged. New scenes are judged once both sides have them.
+  - **Sunday 04:17 UTC, this week's main against last week's,** 20 runs a side (`corpus-weekly.yml`). If it is stopped, it goes to the lead and the gates pause. When last week's main does not build
+    with this week's replay code it says "Not judged this week", makes no run, and the gates go on.
+  - **Worlds** are kept a week for the first three runs of each side, as `corpus-world-<side>-<run>`.
+  - **Gates sent before the switch,** queued ones too, stay under the rule and caps they were sent under. Nobody runs a branch under both.
+- **The gate before it (F-27a), at the lead's word only:** `old_rule` in `corpus-gate.yml`, or `tools/corpus/gate.sh` in a container. Three runs of the branch flag a scene that passed every run in
+  `tools/corpus/baseline.json` and now fails 2 of 3; each is run alone ×3 on the branch and on its merge-base with main (`KINDRED_CORPUS_ONLY`; `--main-ref REF` picks another), and blocks only if the branch fails 2 of 3 or
+  more and main passes 2 of 3 or more. The baseline is main's own whole runs, with their sha and number: pass is every run, fail is none, anything else intermittent. Nothing in today's gate reads
+  it; the simulator's `tools/sim/corpus_scenes.py` does.
 - **Replay ground (F-27a10; it lands 2026-12-22, and this line's date moves if its train merges later).** An Overworld
   scene is replayed with stone under its lowest captured layer: `ReplayGameTests.groundUnder` fills the layer that
   vanilla's `clearArea` leaves as air under the footprint, and logs "Replay ground (F-27a10)" once per scene. A gate
-  runs its branch and main on the same replay, so a branch that predates F-27a10 merges main before its gate. The
-  baseline and the death bar's caps are from six runs on the new replay; those before it are not comparable.
-  A gate is read against the baseline and caps in its own tree. Gates already cleared on the old replay stand, and merging
+  runs its branch and main on the same replay, so a branch that predates F-27a10 merges main before its gate. Gates already cleared on the old replay stand, and merging
   main does not need a new one if the branch's `-U0` Java patch-id is unchanged.
+  **Under the old rule, a death kind over its stored cap is not a finding on its own.** With nothing wrong, some kind goes over one in 93%
+  of gates (F-27a12, by resampling). It only starts a check of the markers.
+- **A fixture's ground (F-27a10, the lead's rule, 2026-12-22).** Vanilla leaves the layer one below a test's structure (Y
+  −60) as air. A new fixture where a player digs, mines the floor or falls fills that layer with stone, by one call at its
+  start: `ReplayGameTests.groundUnder(world, corner, w, d, name)`. An existing fixture does so only when somebody changes
+  it, with its counts taken again on both sides. The old ones are not swept, and there is no blanket fill: some may use
+  that layer on purpose.
 - **Death replays (F-27).** A death captured in a run (`replay.snbt` and `replay.json` under
   `kindred/replays/<world>/<player>-<tick>/`, or a seed's `replays/` folder from `run.py`) becomes a test under the
   gametest resources: the structure as `data/kindred_gametest/gametest/structure/replays/<id>.snbt` and the state as
@@ -124,6 +141,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 - [F-25c4ee](evidence/F-25c4ee.md) (2026-12-22): part (a), criteria first: unarmed and held to fight by A1's gainless hold with no mob in reach, it keeps away before it fights; `NativeUnarmedHeldGameTests` (STAGED from e40c12 #8): main fails 10 of 10, the branch passes 20 of 20; guard `NativeBackOffFlipGameTests` main 10 of 10, branch 20 of 20; gate pending.
 - [F-25c6i3f3](evidence/F-25c6i3f3.md) (2026-12-22): hurt with a blaze in sight, other work under way stops for the step away from it, a way home through the portal counted as one and never cut; `NativeBlazeWalkStopGameTests` (STAGED): main fails 20 of 20, the branch passes 20 of 20; the withdraw and point-blank fixtures 20 of 20.
 - [F-25c6i7](evidence/F-25c6i7.md) (2026-12-23): hurt and unfed more than 96 blocks from its portal, a player walks home leg by leg; `NativeHomeFarGameTests` (STAGED, from 174 and 331 off): F-25c6i3f3 without it passes 0 of 10 at each, with it 20 of 20; main passes 9 of 10 by a walk that happened to be under way, which F-25c6i3f3 stops, so the two land together; the gate, no line of it logged.
+- [F-25c4en](evidence/F-25c4en.md) (2026-12-22): holding 12 food points or more, a player leaves the last two of a kind in its sight in every hunt; `NativeHerdPairGameTests` (STAGED): main fails Pair 10 of 10, the branch passes every case 20 of 20; two older tests restaged with three cows, their checks unchanged, and shown to keep their teeth; the gate passes, though the corpus barely tests it.
 - [F-25c4ej](evidence/F-25c4ej.md) (2026-12-22), slice A: beside a herd by day a player hunts on to 24 food points, 12 with a teammate short, before it walks off; `NativeFoodStockGameTests` (STAGED): main fails 10 and 9 of 10, slice A passes 20 of 20; not tested by the corpus (it hunted in none of 472 scenes), so e40c14 is its first real test.
 - [F-25c4ej](evidence/F-25c4ej.md) (2026-12-22), slice B with C: with under 12 food points and no game in sight, a player looks up to 160 blocks out on up to two headings before its work below, and keeps up to 4 rotten flesh while short; `NativeFoodStockGameTests` (STAGED): main fails Far and Flesh 10 of 10 each, slice B passes both 20 of 20; F-25c6k10's undisturbed-look guard changed to one whole look, at the lead's ruling.
 - [F-25c4dh6](evidence/F-25c4dh6.md) (2026-12-19): with no walkable way off, fight for a hazard straight away (a) or one melee mob alone (b′); Wallend and the tunnel pass, the gate 0 confirmed, the death bar failed (zombie 41.33 against 41, creeper 4.33 against 4, through (b′)); unshipped, open.
@@ -205,6 +223,7 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
 - [F-27a8](evidence/F-27a8.md): tooling only; `tools/corpus/death_count.py` prints recorded and actual kinds; `test_death_count.py` 6 of 6; main `8d5faef8` re-counted (59 scenes differ), caps from its actual counts proposed.
 - [F-27a9](evidence/F-27a9.md) (2026-12-21, Actions run 50719677767): `NativeLogsKeptOutGameTests` alone, main `94f945d9` 0 of 20 failing (3 lines at exactly 8 blocks), the fix `8b60ba32` 20 of 20 with one run on main's failing path rescued; log-only, no corpus gate.
 - [F-27a10](evidence/F-27a10.md) (2026-12-22, the replay's ground; test infrastructure only): `NativeReplayGroundGameTests` (STAGED, a scene of its own) on main `db0152fc` with the hook only (a `groundUnder` that touches no block, called by the fixture alone) fails 10 of 10 on each of the dig-down and the water; the branch `a70bf774` passes 20 of 20 on each; the replay classes 18 of 18. Re-base on one main (`5395c9f0`), six runs a side (old 51047599640 and 51066892053, new 51054637434 and 51079454790): deaths a run 77/82/77/81/84/79 → 92/88/90/95/80/90. Scenes with a fully solid floor are flat (−10 deaths over six runs, p 0.96; the settle before the body equal in 75 of 77); the rise is where the floor is open (10% to 30% p 0.017, 30% or more p 0.007). Caps re-derived by the counter's own rule and the baseline from the six new runs: 277 pass, 129 intermittent, 66 fail.
+- [e40c12's Nether scenes](evidence/F-27a-nether-scenes.md) (2026-12-23, test infrastructure only): 16 STAGED corpus scenes from Nether deaths, 14 with their portals and fortress put back from the consoles. Three runs on main `262cc554`: seven die every time, four never. `tools/corpus/death_count.py` names piglins, hoglins, blazes, magma cubes and burning apart from "other"; over nine runs every older kind counts as before.
 
 ## The walk to a fortress it saw aims at a cell it saw open (F-25c6n) — 20 December 2026 (`claude/movement-1220-fortress-walk-fix`)
 
@@ -4056,6 +4075,7 @@ After the block's first merge from main, CI on PR #25 found:
 - [E-40c12a](evidence/E-40c12a.md) (2026-12-22, eval-only): a scenario's `cap=<hours>` (1 to 24) sets each player's daily activity cap through the operator's path, logged and read back into `eval-result.json`; no key, the default untouched and said; `EvalScenarioTest` and `EvalRecordTest` ×3, the eval GameTests (`NativeEvalCapGameTests` new) ×3 6 of 6, `test_eval` 58 of 58.
 - [F-25c6p1](evidence/F-25c6p1.md) (2026-12-22, piglins seen and no gold worn: the running step on stops, no jump down toward them): `PortalRunCampaign.stopFor` stops the very task given for an onward step, `jumpDown` refuses landings within a seen piglin's follow range; `PiglinOnwardStopTest` 6/6; `NativePiglinLedgeGameTests` LEDGE and RUNNING main 0/10, branch 20/20; armed deaths 12/30 against main's 7/10 (not worse); Nether classes ×3 132/132; gate 51064584809 cleared by the lead.
 - [F-25c6p2](evidence/F-25c6p2.md) (2026-12-22, a piglin it lost sight of still holds it): `PiglinSightMemory` keeps a piglin where it was last seen until its spot is seen empty, it is seen dead, or 600 ticks pass; F-25c6p's hold and F-25c6p1's stop read seen or remembered; `PiglinSightMemoryTest` 8/8 (each cell decided from the ray alone); REMEMBERED F-25c6p1's head 0/10, branch 20/20 and again 20/20 on 6c6cd796; the look about 24 µs a tick per player in the Nether; classes ×3 141/141.
+- [F-25c6p5](evidence/F-25c6p5.md) (2026-12-23, log-only diagnostic): a piglin fight's start and its first piglin blow each print health, armour, piglins seen within 8/16/at all, remembered unseen, the hitter seen or not, and whether the trail gives a way back; the never-seen count is marked a diagnostic no rule reads; the four piglin classes ×3 15/15, both lines in every run
 - [E-40s](evidence/E-40s.md) (2026-12-22, eval-only): stage batches, a world kept at a console line and short runs from it, never qualifying; `StageBatchTest` 7 of 7; a real-server trial on `6927f5d8`: seed 202's world kept as Kindred saw a fortress, the fortress still known after both restarts, the kept world unchanged. No GameTests run.
 - [F-25c4dh4](evidence/F-25c4dh4.md) (2026-11-22, log-only diagnostic): a fight's start and end, and a meal held back by a mob, each print how the player stood (health, food, saturation, armour, weapon, mobs within 8, light and Y); the fixture prints all three; `NativeBackOffFlipGameTests` 6 of 6 with it; the state line 13.5 us a call, twice a fight.
 - [F-25c4dh5](evidence/F-25c4dh5.md) (2026-11-28): a back-off or creeper run takes the nearest walkable heading that still gains when straight away can't be walked, straight as before with a bowman after it, a turned back-off 6 blocks; `WayOffHeadingTest` 6 of 6; `NativeWayOffGameTests` 7 of 7 (tunnel, creeper and cap fail on main); 11 classes ×3 139 of 139, and 141 of 141 ×3 with two more after the merge with main 70a77e03; corpus 309 of 472, 6 flagged, all cleared; 43893 ×10 3 of 10 against main 4 of 10.
