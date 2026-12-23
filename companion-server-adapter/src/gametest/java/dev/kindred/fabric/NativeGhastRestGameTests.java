@@ -8,7 +8,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.mob.BlazeEntity;
 import net.minecraft.entity.mob.GhastEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.test.GameTest;
@@ -17,30 +20,48 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 /**
- * In plain terms: a player hurt in the Nether with a ghast shooting at it gets out of the ghast's sight before it rests, and
- * does not stand resting in front of it.
+ * In plain terms: a player hurt in the Nether with a ghast or a blaze shooting at it gets out of its sight, behind a block of
+ * its own or round a corner, before it rests; it does not stand resting in front of it.
  *
  * Technical: F-25c6i13. e40c13's 303 Echo, at 9.5 health with a ghast after it, was given "Rest to heal" where it stood, took
- * two more fireballs and burned to death about 110 ticks later; cover was given once, under six health, and refused. STAGED:
- * across on its own goal through its own lit portal; a closed hall of netherrack laid round where it came out, {@value #HALL}
- * each way; the player in its middle at nine health and food 20, full enough to heal and not to eat, with cobblestone and no
- * bow; a ghast {@value #OFF} off, its AI on, set on the player. Every block is put back as the case ends.
+ * two more fireballs and burned to death; its other player's rest "behind cover from blaze" had no cover there. STAGED: across
+ * on its own goal through its own lit portal; a closed hall of nether bricks laid round where it came out, {@value #HALL} each
+ * way, the player in its middle at food 20, full enough to heal and not to eat; a ghast {@value #GHAST_OFF} off or a blaze
+ * {@value #BLAZE_OFF} off to the east, its AI on, set on the player. CORNER: no blocks, and a wall five high and five long to
+ * the player's south-east, two steps from it, whose near side it can see and the mob cannot. BLOCKS: a stack of cobblestone and no wall. OPEN, the guard: no blocks and no wall, so
+ * nowhere to go. Nine health before a ghast, as Echo's; five before a blaze, a hurt spell. Every block is put back as the case ends.
  */
 public final class NativeGhastRestGameTests implements FabricGameTest {
-    /** The hall's reach each way, its roof over the floor, and how far off the ghast is set. */
-    static final int HALL = 20, ROOF = 14, OFF = 15;
-    /** The ticks watched from the ghast's being set. */
-    static final int WATCH = 600;
+    /** The hall's reach each way, its roof over the floor, and how far off the mob is set. */
+    static final int HALL = 20, ROOF = 14, GHAST_OFF = 15, BLAZE_OFF = 10;
+    /** The ticks in which it is out of the mob's sight, and those after in which it must still be alive. */
+    static final int HIDDEN_BY = 60, ALIVE_ON = 100;
+    /** In the guard, the ticks watched and the most walks to get out of its sight. */
+    static final int WATCH = 300, WALKS = 3;
+
+    private enum Ground { CORNER, BLOCKS, OPEN }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ghastRest", tickLimit = 3500)
-    public void hurtWithAGhastAfterItItGetsOutOfItsSightBeforeItRests(TestContext context) {
-        String name = "Seared";
+    public void hurtWithAGhastAfterItItGetsOutOfItsSightBeforeItRests(TestContext context) { run(context, "Seared", true, Ground.BLOCKS); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ghastRestCorner", tickLimit = 3500)
+    public void hurtWithAGhastAfterItAndNoBlocksItGoesRoundTheCorner(TestContext context) { run(context, "Singed", true, Ground.CORNER); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeRestCorner", tickLimit = 3500)
+    public void hurtWithABlazeAfterItAndNoBlocksItGoesRoundTheCorner(TestContext context) { run(context, "Charred", false, Ground.CORNER); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ghastRestOpen", tickLimit = 3500)
+    public void hurtWithAGhastAfterItAndNowhereToGoItDoesNotGoBackAndForth(TestContext context) { run(context, "Exposed", true, Ground.OPEN); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeRestOpen", tickLimit = 3500)
+    public void hurtWithABlazeAfterItAndNowhereToGoItDoesNotGoBackAndForth(TestContext context) { run(context, "Baredhead", false, Ground.OPEN); }
+
+    private static void run(TestContext context, String name, boolean ghast, Ground ground) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3000);
         List<String> lines = listen(context, name);
-        GhastEntity[] ghast = {null};
-        long[] set = {-1};
-        int[] resting = {0}, seen = {0}, hits = {0}, last = {0};
-        float[] health = {20};
+        MobEntity[] mob = {null};
+        long[] set = {-1}, hidden = {-1};
+        int[] seen = {0}, resting = {0};
         String[] verdict = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -61,44 +82,48 @@ public final class NativeGhastRestGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     var nether = player.getServerWorld();
-                    BlockPos feet = NetherHall.build(context, player, HALL, ROOF, 2, Blocks.NETHERRACK.getDefaultState(), null, false);
-                    player.equipStack(net.minecraft.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-                    player.setHealth(9);
+                    BlockPos feet = NetherHall.build(context, player, HALL, ROOF, 2, Blocks.NETHER_BRICKS.getDefaultState(),
+                            (x, y, z) -> ground == Ground.CORNER && x == 4 && z >= 2 && z <= 6 && y >= 0 && y < 5 ? Blocks.NETHER_BRICKS.getDefaultState() : null, false);
+                    player.equipStack(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+                    if (ground != Ground.BLOCKS) player.getInventory().setStack(4, ItemStack.EMPTY); // Its cobblestone.
+                    player.setYaw(-90);
+                    player.setHealth(ghast ? 9 : 5);
                     player.getHungerManager().setFoodLevel(20);
                     player.getHungerManager().setSaturationLevel(0);
-                    health[0] = 9;
-                    var mob = new GhastEntity(EntityType.GHAST, nether);
-                    mob.refreshPositionAndAngles(feet.getX() + 0.5 + OFF, feet.getY() + 3, feet.getZ() + 0.5, 90, 0);
-                    mob.setPersistent();
-                    context.assertTrue(nether.spawnEntity(mob), "Ghast set");
-                    mob.setTarget(player); // STAGED: set on the player.
-                    ghast[0] = mob;
+                    mob[0] = ghast ? new GhastEntity(EntityType.GHAST, nether) : new BlazeEntity(EntityType.BLAZE, nether);
+                    mob[0].refreshPositionAndAngles(feet.getX() + 0.5 + (ghast ? GHAST_OFF : BLAZE_OFF), feet.getY() + 3, feet.getZ() + 0.5, 90, 0);
+                    mob[0].setPersistent();
+                    context.assertTrue(nether.spawnEntity(mob[0]), "Set");
+                    mob[0].setTarget(player); // STAGED: set on the player, and kept on it.
                     lines.clear();
                     set[0] = context.getTick();
-                    context.runAtEveryTick(() -> {
-                        var pl = f.player();
-                        if (verdict[0] != null || pl == null || !pl.isAlive() || !mob.isAlive()) return;
-                        if (mob.getTarget() == null) mob.setTarget(pl);
-                        boolean inSight = mob.canSee(pl);
-                        if (inSight) seen[0]++;
-                        if (inSight && f.runtime.panelBots(Actor.console()).getFirst().goalProgress().contains("heal before going on")) resting[0]++;
-                        if (pl.getHealth() < health[0] - 1.5f) hits[0]++;
-                        health[0] = pl.getHealth();
-                    });
                 })
                 .createAndAdd(() -> {
                     if (verdict[0] == null) {
                         var player = f.player();
                         long t = context.getTick() - set[0];
                         boolean dead = !player.isAlive() || lines.stream().anyMatch(l -> l.startsWith(name + " died at "));
-                        if (!dead && t < WATCH) throw new net.minecraft.test.GameTestException("Watching: " + t);
-                        String counts = String.format(Locale.ROOT, "%d ticks, in its sight %d, resting in its sight %d, %d hit(s), health %.1f; %s", t, seen[0], resting[0], hits[0],
-                                player.getHealth(), GameTestMessages.cap(String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at "))
-                                        .map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList())));
-                        verdict[0] = dead ? "Died: " + counts : "";
-                        KindredMod.LOGGER.info("Ghast rest: {}{}", dead ? "" : "ALIVE: ", dead ? verdict[0] : counts);
+                        String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                        if (!dead) {
+                            if (mob[0].isAlive() && mob[0].getTarget() == null) mob[0].setTarget(player);
+                            boolean inSight = mob[0].isAlive() && NativeBlazeWithdrawGameTests.seen(mob[0], player);
+                            if (inSight) seen[0]++;
+                            else if (hidden[0] < 0 && t > 0) hidden[0] = t;
+                            if (inSight && (progress.contains("heal before going on") || progress.contains("Rest behind cover"))) resting[0]++;
+                        }
+                        long walks = lines.stream().filter(l -> l.startsWith(name + " goal at ") && l.contains("Withdraw out of")).count();
+                        boolean guard = ground == Ground.OPEN;
+                        String failure = guard ? (walks > WALKS ? "Back and forth, " + walks + " walks" : dead || t >= WATCH ? "" : null)
+                                : dead ? "Died" : hidden[0] < 0 && t > HIDDEN_BY ? "Not out of its sight in " + HIDDEN_BY + " ticks"
+                                : hidden[0] >= 0 && t >= hidden[0] + ALIVE_ON ? "" : null;
+                        if (failure == null) throw new net.minecraft.test.GameTestException("Watching: " + t);
+                        String counts = String.format(Locale.ROOT, "%s, %s, %s: %d ticks in, first out of its sight at %d, in its sight %d ticks, resting there %d, %d walk(s) out of it, %s, health %.1f; %s",
+                                name, ghast ? "ghast" : "blaze", ground, t, hidden[0], seen[0], resting[0], walks, dead ? "dead" : "alive", player.getHealth(),
+                                GameTestMessages.cap(String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList())));
+                        verdict[0] = failure.isEmpty() ? "" : GameTestMessages.cap(failure + ": " + counts);
+                        KindredMod.LOGGER.info("Ghast rest: {}: {}", failure.isEmpty() ? "PASS" : failure, counts);
                     }
-                    if (ghast[0].isAlive()) ghast[0].discard();
+                    if (mob[0].isAlive()) mob[0].discard();
                     context.assertTrue(verdict[0].isEmpty(), verdict[0]);
                     f.runtime.stop();
                 })
