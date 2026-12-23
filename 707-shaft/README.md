@@ -58,3 +58,6 @@ They also answer LOOPS's question about #929's new turn-back rule in the corrido
 (`tools/circle.py`). longR1: 14,202 ticks, 9,257 to 24,000. The base's six and the trial: none, but for 1,445 in all3L4, up a pillar over a hoglin.
 
 `pit/` is longR1's stuck recording at tick 10,900, inside that circle: 33 x 17 x 33 blocks from -21, 49, 46, with Sol's bag and memory as they were. Of about tick 9,300 there is no record. Of the world only the end, tick 24,000, was kept.
+
+`pit/world-24000/` holds the two region files of longR1's Overworld round the pit (x -512..511, z 0..511) as the run left them at tick 24,000, gzipped: Sol dug and placed there for some 13,000 ticks after the recording above.
+`tools/starts.py` counts REFACTOR's sign that a player's dig-down starts are spent (F-25c4fu): longR1 and baseA5, of 25 finished runs.
