@@ -39,6 +39,8 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     private static final int WATCH = 2400, WATCH_LONG = 4800;
     /** The ground: an open stone floor; sealed in obsidian; the portal in a chamber with its own stair up, no animal; the same with a cow loose up top. */
     private static final int OPEN = 0, SEALED = 2, SHAFT = 3, FORAGE = 4;
+    /** The last and the sealed one, the player set down at its portal's foot (F-25c6j2a). */
+    private static final int FORAGE_AT_FOOT = 5, SEALED_AT_FOOT = 6;
 
     /** Hungry with food held: it eats, then goes through, as on main. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryCrossingHeld", tickLimit = 3000)
@@ -90,6 +92,33 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
         });
     }
 
+    /**
+     * Doorstep (F-25c6j2a). As Forager, but it starts at its portal's foot, (3, 2, 4) on the plot, where Forager wanders in about one
+     * play in eighty: up on the bottom row of its own portal's frame every step of its climb out was refused, till its look for food
+     * gave up after 600 ticks and it went through at food 6. Criterion, fixed before any run of it here: Forager's own. Main is
+     * expected to fail at least 7 of 10 (10 of 10 at 2fc0e752); the branch passes at least 19 of 20, and 40 of 40 to join CI.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryCrossingDoorstep", tickLimit = 6000)
+    public void hungryAtItsPortalsFootItStillClimbsOutAndEats(TestContext context) {
+        run(context, "Doorstep", 6, 0f, 0, FORAGE_AT_FOOT, WATCH_LONG, (crossed, food, held, holds, lowest, done) -> {
+            context.assertTrue(crossed >= 0, "Through to the Nether within " + WATCH_LONG + " ticks: " + done);
+            context.assertTrue(food > 6, "Ate before going through: food " + food + "; " + done);
+            context.assertTrue(!holds.isEmpty(), "Its crossing held for food: " + done);
+        });
+    }
+
+    /**
+     * Shutin (F-25c6j2a's guard). As Starveling, sealed in with nothing to climb for, but at its portal's foot: its hold gives up
+     * and it goes through, as Starveling does. Criterion, fixed before any run: Starveling's own, on both sides, main at least 9 of 10.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryCrossingShutin", tickLimit = 3000)
+    public void hungryAtItsPortalsFootWithNothingToClimbForItGoesThrough(TestContext context) {
+        run(context, "Shutin", 6, 0f, 0, SEALED_AT_FOOT, WATCH, (crossed, food, held, holds, done) -> {
+            context.assertTrue(crossed >= 0, "Through to the Nether within " + WATCH + " ticks: " + done);
+            context.assertTrue(holds.stream().anyMatch(line -> line.contains("crossing held: given up")), "Its hold given up before it went through: " + holds + "; " + done);
+        });
+    }
+
     /** How far round its plot a portal is looked for: past what a player sees from its start. */
     private static final int STRAY_WITHIN = 48;
 
@@ -126,7 +155,9 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
         run(context, name, food, saturation, bread, ground, watch, (crossed, atFood, held, holds, lowest, done) -> check.check(crossed, atFood, held, holds, done));
     }
 
-    private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch, DepthCheck check) {
+    private static void run(TestContext context, String name, int food, float saturation, int bread, int where, int watch, DepthCheck check) {
+        boolean foot = where == FORAGE_AT_FOOT || where == SEALED_AT_FOOT;
+        int ground = where == FORAGE_AT_FOOT ? FORAGE : where == SEALED_AT_FOOT ? SEALED : where;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> holds = new CopyOnWriteArrayList<>(), steps = new CopyOnWriteArrayList<>();
         var appender = new AbstractAppender("hungryCrossing" + name, null, null, true, Property.EMPTY_ARRAY) {
@@ -189,7 +220,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                         }
                     }
                     var player = f.player();
-                    BlockPos stand = context.getAbsolutePos(ground == SHAFT ? new BlockPos(19, 13, 7) : new BlockPos(3, 2, 7));
+                    BlockPos stand = context.getAbsolutePos(ground == SHAFT ? new BlockPos(19, 13, 7) : new BlockPos(3, 2, foot ? 4 : 7));
                     player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180, 0);
                     player.getInventory().clear();
                     NativeStrongholdGameTests.stockedForTheNether(player);
