@@ -10,6 +10,7 @@
       "dev.kindred.fabric.GameTestPacing"
     ],
     "fabric-gametest": [
+      "dev.kindred.fabric.NativeBasaltShaftWalkGameTests",
       "dev.kindred.fabric.CompanionGameTests",
       "dev.kindred.fabric.PlayerArchitectureGameTests",
       "dev.kindred.fabric.NativeCapabilitiesGameTests",
