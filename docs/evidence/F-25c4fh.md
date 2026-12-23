@@ -1,0 +1,67 @@
+# F-25c4fh — Against a blaze, what its fire will still take counts as taken
+
+Date: 2026-12-23
+Agent / branch: Claude (NETHER LAVA), claude/f25c4fh-fire-counts-1223, at the lead's word; from F-25c6i3e's read
+Status: a read and a proposal; no code
+
+## What was read
+
+The third fortress batch (`claude/eval-data-s1-fortress-3-1223`, fdeab793): 36 runs of nine kept worlds, builds 6aaaa9b4 and 8fbcdc30. The fight records were deleted as each run ended, so this is the consoles alone: health as a fight starts and ends, and in the lines "alight", "badly hurt" and
+"goes home for food". **A blow in the middle of a fight is not seen.** What the batch's 55 blaze fights with both ends logged can't tell is marked.
+
+**What one fireball costs, from the readings:** 3.5 at once with no armour, 2.9 at 6 armour, 2.3 at 10; then 4 to 5 more by burning, which armour does not lessen. A fresh fireball sets the fire back to its full length. So one hit is 7 to 8 health, and it is told at first as 3.
+
+## The 13 deaths
+
+"Counted" is health less one for each 20 ticks of fire left.
+
+| Run | Armour, food | Its last fight's health at the start (counted, where known) | Broke off at (counted) | Hit again after, and where | Would counting have helped? |
+| --- | --- | --- | --- | --- | --- |
+| with 121616477 r1, Sol | 0, 7 | 10.5; had gone to close on the blaze at that | never: dead in a second, three blazes within 8 | | **not begun:** yes, if it had stayed away. Can't tell: it was sought out in the end |
+| with 1530142077 r1, Sol | 0, 16 | 9.0, begun again just after a fight from 20 to 9 | 5.5 (1.5) | yes, some 6,000 ticks on, at one spot, a block of its own up | **not begun again:** 9.0 kept and not 5.5. Can't tell if it had lived; it had no way off that spot |
+| with 1530142077 r2, Sol | 0, 17 | no fight: 16.5, then 11.4 | | hit waiting in the open, then fell 36 into lava | no: a fall |
+| with 31102026 r1, Echo | 6, 12 | 13.8, just after a rod won | 4.0 (0) | no; burned | **broken off earlier:** likely yes. By one fireball it is at 10.9 (5.9), and one more on the way leaves about 3. A cell out of sight was 2 off |
+| with 31102026 r2, Echo | 6, 14 | 9.9 (6.9), begun again at once | 4.0 (0) | no; burned | **not begun again:** yes. A cell out of sight was 4 off |
+| with 848677377 r1, Kindred | 10, 17 | 7.9, begun again, three blazes within 8 | 5.6, held to the fight | yes, on its way | not begun: right, but can't tell; three were on it. A cell was 6 off |
+| with 848677377 r2, Kindred | 10, 20 | 11.0 (about 9) | 5.7, then 3.0 (0) | yes, resting in the open: its block had been refused | **not begun:** likely |
+| without 101 r2, Echo | 6, 20 | 10.7, then 11.3 (9.3), each begun again at once | 5.6 (2.6) | yes, behind blocks of its own, three put up in two seconds | **not begun again:** likely |
+| without 1530142077 r2, Sol | 0, 16 | 20 | 5.5 (1.5), four seconds later | yes, a minute on, at one spot, its ways out refused | broken off earlier: can't tell, the blows between aren't logged; it had no way off that spot |
+| without 31102026 r1, Echo | 6, 12 | 6.9; had gone to close on the blaze at that | 4.0 (0) | yes, backing off in the open | **not begun:** yes, it went to it |
+| without 31102026 r2, Echo | 6, 15 | no fight: 10.9 (5.9) | | hit looking round in the open, then fell 35 into lava | no: a fall |
+| without 606 r1, Sol | 6, 4 | 7.2, twice | 4.3 (0.3) | yes, on its way, after getting out of sight | not begun: can't tell, the blaze came to it on its way to gold. A cell was 4 off |
+| without 848677377 r1, Kindred | 10, 20 | 15.9 | no hurt break: lost sight of it at 11.5 | hit climbing, at 17.2, then fell 20 to 0.4 | no: a fall |
+
+**So: ten died of the fight or its fire, three of a fall after a fireball off the fight.**
+- **In eight of the ten the last fight was begun with under 12 health,** seven of the eight straight after another fight with a blaze (5) or by going to it (2).
+- **Hit again after breaking off: six,** at one spot with no way off (2), on the way (1), backing off (1), in the open where a block had been refused (1), and behind its own blocks (1). A seventh, 848677377 r1, was given the withdraw and held to the fight together. **Cover that lets shots through is seen for sure in none
+and possible in two** (101 r2; 1530142077 r1, whose block it had up): the console doesn't say where the blaze was. Not enough for a row yet.
+
+## Every blaze fight, by the health it was begun with
+
+| Begun with | Fights | Runs | Blaze down | Broke off hurt, or died in it | Ended another way |
+| --- | --- | --- | --- | --- | --- |
+| 16 or more | 35 | 10 | 11 | 1 | 23 |
+| 12 to 16 | 9 | 7 | 6 | 1 | 2 |
+| **under 12** | **11** | **9** | **1** | **8** | 2 |
+
+- **A won fight costs 1.9 health on average, 7 at most,** and no won fight ended under 6.
+- **The one won from under 12 was won from 6.2, and it gave a rod: one of the batch's four.** That is what the rule would have cost here.
+- **Breaking off in mid-fight is dearer.** Of the 18 won, 2 ended with under 8 counted and 3 with under 10, so a high line there gives up wins. None ended under 6 counted.
+
+**What this doesn't show:** the 12 was chosen after looking, by one batch of nine worlds, four runs each, so its fights are not independent. Health and food go together, too: a player that begins at 7 is often one that can't heal. e40c14's ten seeds have three blaze fights with both ends logged: begun at 16, 16 and 10.7, they
+ended at 16, 5 and 2.1. Too few to add.
+
+## Proposed, for the lead's word
+
+1. **Begin on a blaze only with 12 or more counted.** Under that it is not gone after ("A blaze in sight: its rod", "Close on the blaze") and not fought back at from afar: the steps of the hurt spell come instead, cover or the walk out of sight. With a blaze within its reach it still strikes. Its rods are not given up: it heals first and comes back.
+2. **Break off at under 6 counted,** where today it is under 6 as it stands. It gives up no fight won here, and it breaks off one fireball earlier.
+3. **The two are one number read in two places,** `health - fire ticks / 20`, asked in the goal's step and in the defence.
+
+**What could go wrong:** a player that can't heal (food under 18, nothing to eat) never gets back to 12, and would stay away from blazes for good. It goes home for food as today; whether it then comes back is to be watched in the count.
+
+**How I'd prove it:** STAGED, a blaze and a player at 9 health with food to heal, a corner near: main begins and dies in at least 7 of 10; with it, alive and healed. A guard at 14: the blaze fought and killed as on main. Then the nine kept worlds again, both builds, rods and blaze deaths counted together; that batch
+decides, not the corpus.
+
+## Not in it
+
+**Three of the thirteen fell** after a fireball struck them on a climb or a perch with no fight on. That is another fault, and the same fire: a row of its own if the lead wants it.
