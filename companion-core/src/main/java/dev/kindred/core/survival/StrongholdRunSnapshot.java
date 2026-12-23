@@ -71,6 +71,14 @@ public record StrongholdRunSnapshot(
 
     public enum Dimension { OVERWORLD, NETHER, END }
 
+    /**
+     * Whether it goes home with its rods (F-25c6i8): sent home, and with a portal here to go to. With none known the way
+     * home has no step to give, and it does as it would without.
+     */
+    public boolean goesHomeWithRods() {
+        return rodsHome && portalKnown && dimension == Dimension.NETHER;
+    }
+
     /** Whether it carries a blaze rod's worth: a rod, or the two powder of one (F-25c6i8). */
     public boolean carriesRod() {
         return blazeRods > 0 || blazePowder >= 2;

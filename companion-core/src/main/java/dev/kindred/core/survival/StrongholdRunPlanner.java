@@ -170,7 +170,7 @@ public final class StrongholdRunPlanner {
         if (s.dimension() == StrongholdRunSnapshot.Dimension.NETHER) {
             // Badly hurt, or low with nothing to eat, with a rod in its bag (F-25c6i8): home with what it has. The first rods won
             // in twenty worlds were lost with players who stayed by the spawner (e40c13's 303, Echo with one and Sol with three).
-            if (s.rodsHome()) return Stage.RETURN;
+            if (s.goesHomeWithRods()) return Stage.RETURN;
             if (rodsShort(s)) return s.fortressSeen() ? Stage.BLAZE_RODS : Stage.FORTRESS;
             if (!netherDone(s)) return Stage.PEARLS;
             return Stage.RETURN;
@@ -224,16 +224,16 @@ public final class StrongholdRunPlanner {
                 return steps;
             }
         }
+        // On its way home with its rods it picks no fight, enderman or blaze (F-25c6i8); what comes at it is still fought.
         // Pearls are the scarce part: an enderman met anywhere is worth the fight while they are short. Not in a hurt spell
         // (F-25c6k3i), as for the blaze: given there, ahead of the way home for food, the fight was broken off "Badly hurt" at
         // once and given again (e40c10 606 Echo, 7,247 times at food 15 with nothing to eat).
-        if (s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && s.swordTier() >= 2 && !s.hurt()) {
+        if (s.endermanSeen() && s.enderPearls() + s.eyes() < PEARLS_TARGET && s.swordTier() >= 2 && !s.hurt() && !s.goesHomeWithRods()) {
             steps.add(Step.of(Action.FIGHT_ENDERMAN, stage, "An enderman in sight: its pearl"));
         }
         // Not in a hurt spell (F-25c6i3): given there, the fight was broken off "Badly hurt" at once and given again, about
         // twenty times a second until a fireball killed it (e40c8 606 Echo, 108 times, no food left).
-        // Nor on its way home with its rods (F-25c6i8).
-        if (nether && s.blazeSeen() && rodsShort(s) && s.swordTier() >= 2 && !s.hurt() && !s.rodsHome()) {
+        if (nether && s.blazeSeen() && rodsShort(s) && s.swordTier() >= 2 && !s.hurt() && !s.goesHomeWithRods()) {
             steps.add(Step.of(Action.FIGHT_BLAZE, stage, "A blaze in sight: its rod"));
         }
         // In the Nether, hurt and unfed (F-25c6i3a): back through its own portal for food, by the way it knows, before its
@@ -243,7 +243,7 @@ public final class StrongholdRunPlanner {
             return steps;
         }
         // Home with its rods (F-25c6i8): no detour on the way.
-        if (nether && s.rodsHome()) {
+        if (s.goesHomeWithRods()) {
             steps.add(Step.of(Action.ENTER_PORTAL, stage, RODS_HOME));
             return steps;
         }

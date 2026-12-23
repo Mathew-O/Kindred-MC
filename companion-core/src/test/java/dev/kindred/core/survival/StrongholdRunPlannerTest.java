@@ -44,6 +44,7 @@ class StrongholdRunPlannerTest {
         Builder blaze() { blazeSeen = true; return this; }
         Builder hurt() { hurt = true; return this; }
         Builder rodsHome() { rodsHome = true; return this; }
+        Builder noPortal() { portalKnown = false; return this; }
         Builder enderman() { endermanSeen = true; return this; }
         Builder stalled() { stalled = true; return this; }
         Builder estimate() { estimate = true; return this; }
@@ -317,17 +318,22 @@ class StrongholdRunPlannerTest {
     }
 
     /**
-     * F-25c6i8: sent home hurt with a rod in its bag, in the Nether it goes home, whatever it still wants there: no new blaze
-     * fight, no detour. Without that, a rod or none, it stays for more as before; and at home it is as before.
+     * F-25c6i8: sent home hurt with a rod in its bag, in the Nether it goes home, whatever it still wants there: no new fight,
+     * blaze or enderman, no detour. Without that, a rod or none, it stays for more as before; and at home it is as before.
      */
     @Test
-    void sentHomeWithItsRodsItGoesHomeAndStartsNoBlazeFight() {
+    void sentHomeWithItsRodsItGoesHomeAndPicksNoFight() {
         for (int rods : new int[] {1, 3, 6, 9}) {
-            var home = justLit().ready().in(Dimension.NETHER).fortress().blaze().rods(rods).rodsHome().build();
+            var home = justLit().ready().in(Dimension.NETHER).fortress().blaze().enderman().rods(rods).rodsHome().build();
             assertEquals(Stage.RETURN, StrongholdRunPlanner.stage(home), rods + " rods");
             assertEquals(List.of(Action.ENTER_PORTAL), actions(home), rods + " rods: home, and nothing before it");
             assertEquals(StrongholdRunPlanner.RODS_HOME, StrongholdRunPlanner.plan(home).getFirst().why());
         }
+        // No portal known here: no way home to give, so it does as without.
+        var lost = justLit().ready().in(Dimension.NETHER).fortress().blaze().enderman().rods(1).rodsHome().noPortal().build();
+        var asBefore = justLit().ready().in(Dimension.NETHER).fortress().blaze().enderman().rods(1).noPortal().build();
+        assertEquals(Stage.BLAZE_RODS, StrongholdRunPlanner.stage(lost));
+        assertEquals(StrongholdRunPlanner.plan(asBefore), StrongholdRunPlanner.plan(lost), "no portal known: as without");
         var well = justLit().ready().in(Dimension.NETHER).fortress().blaze().rods(1).build();
         assertEquals(Stage.BLAZE_RODS, StrongholdRunPlanner.stage(well), "one rod and well: stays for more");
         assertEquals(Action.FIGHT_BLAZE, actions(well).getFirst());
