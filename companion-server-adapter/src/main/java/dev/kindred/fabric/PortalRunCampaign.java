@@ -262,6 +262,17 @@ final class PortalRunCampaign {
         return trail.stream().skip(skip).map(PortalRunCampaign::cell).toList();
     }
 
+    /** The columns here it has been in the water in, by its own body, not its eyes (F-25c6k21). */
+    private final dev.kindred.core.route.WaterItWasIn waterItWasIn = new dev.kindred.core.route.WaterItWasIn();
+
+    dev.kindred.core.route.WaterItWasIn waterItWasIn() { return waterItWasIn; }
+
+    /** In the water, or bobbing: its feet a cell over it for a moment and on no ground (F-25c6k4, F-25c6k21). */
+    static boolean afloat(ServerPlayerEntity player, BlockPos feet) {
+        return player.isTouchingWater()
+                || !player.isOnGround() && player.getServerWorld().getFluidState(feet.down()).isIn(net.minecraft.registry.tag.FluidTags.WATER);
+    }
+
     /** The cells it has stood in this life, oldest first (fixtures only). */
     List<BlockPos> stoodForTest() { return List.copyOf(trail); }
     /** A run from a creeper found no way out: until then, wall it off or fight it instead. */
@@ -1482,6 +1493,7 @@ final class PortalRunCampaign {
         wayFooting.clear();
         endWayBack();
         walkedDown.forget();
+        waterItWasIn.clear();
         logHold.clear(); // F-25c4cr3: nothing held into a new life.
         closeInOver(); // F-25c6k13: a new life has its own steps in.
         holedUpSince = -1;
@@ -3431,6 +3443,7 @@ final class PortalRunCampaign {
         }
         noteWalkedDown(body.entity());
         noteWayIn(body.entity());
+        waterItWasIn.note(body.entity().getServerWorld().getRegistryKey(), cell(lastFeet), afloat(body.entity(), lastFeet), body.entity().isOnGround());
         if (exploredFrom != null) {
             exploreStalls = exploredFrom.getSquaredDistance(lastFeet) < 4 * 4 ? exploreStalls + 1 : 0;
             exploredFrom = null;

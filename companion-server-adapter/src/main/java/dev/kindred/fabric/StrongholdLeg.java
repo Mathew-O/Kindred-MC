@@ -1104,6 +1104,8 @@ final class StrongholdLeg {
     private String budgetSaid = "";
     /** Dry starts tried for {@link #approachPortal}, never chosen again for it (F-25c6k4). */
     private final Set<dev.kindred.core.route.Cell> dryStartsSpent = new HashSet<>();
+    /** The portal it has said why it chose no dry start for (F-25c6k21): once a portal, though {@link #noHeadway} forgets {@link #approachPortal}. */
+    private BlockPos noDryStartSaid;
     static final String TO_DRY_START = "Back to dry ground to dig down to the portal";
     /**
      * Walks to a dry start in a row that did not get there or set out no nearer than the last, before it is given up as not
@@ -2111,14 +2113,22 @@ final class StrongholdLeg {
      * life to begin from instead, if there is one in reach by stairs and none within the dig's own ring (F-25c6k4,
      * {@link dev.kindred.core.route.DryStart}). In e40c12's 101 the portal lay 112 under a sea, the shore 34 across: its dig
      * was refused twice over the water and given up, and it swam about over the portal for the rest of the run.
+     *
+     * F-25c6k21: the water it is in or was in counts as the water it has seen does ({@link dev.kindred.core.route.WaterItWasIn}).
+     * Afloat it looks about, not down, and its own column was not yet seen as water at either of its two tries.
      */
     private boolean chooseDryStart(ServerPlayerEntity player, BlockPos portal, BlockPos feet) {
         // In the water, its feet's cell or, bobbing, the one under: a dig underneath a sea is on a seen water column too.
         if (!player.isTouchingWater() && !player.getServerWorld().getFluidState(feet.down()).isIn(net.minecraft.registry.tag.FluidTags.WATER)) return false;
         var knowledge = campaign.knowledge();
-        var chosen = dev.kindred.core.route.DryStart.choose(campaign.stoodHere(), c -> knowledge.seenWaterColumn(NativeNavigator.pos(c)),
+        var was = campaign.waterItWasIn();
+        java.util.function.Predicate<dev.kindred.core.route.Cell> water = c -> knowledge.seenWaterColumn(NativeNavigator.pos(c)) || was.water(c);
+        var chosen = dev.kindred.core.route.DryStart.choose(campaign.stoodHere(), water,
                 NativeNavigator.cell(feet), NativeNavigator.cell(portal), PORTAL_BELOW_ACROSS, dryStartsSpent);
-        if (chosen.isEmpty()) return false;
+        if (chosen.isEmpty()) {
+            sayNoDryStart(player, portal, feet, water);
+            return false;
+        }
         dryStart = NativeNavigator.pos(chosen.get());
         dryStartWho = player.getName().getString();
         dryStartFrom = Double.MAX_VALUE;
@@ -2127,10 +2137,33 @@ final class StrongholdLeg {
                 player.getName().getString(), dryStart.toShortString(),
                 String.format(java.util.Locale.ROOT, "%.1f", Math.hypot(dryStart.getX() - portal.getX(), dryStart.getZ() - portal.getZ())),
                 dryStart.getY() - portal.getY(), portal.toShortString(), feet.toShortString());
-        if (dev.kindred.core.route.DryStart.backFromWater(chosen.get(), c -> knowledge.seenWaterColumn(NativeNavigator.pos(c)))) {
+        if (!knowledge.seenWaterColumn(feet)) {
+            KindredMod.LOGGER.info("{} dry start for its dig down to the portal: the water at {} is known by its being in it, not by sight (F-25c6k21)",
+                    player.getName().getString(), feet.toShortString());
+        }
+        if (dev.kindred.core.route.DryStart.backFromWater(chosen.get(), water)) {
             KindredMod.LOGGER.info("{} dry start for its dig down to the portal: {} is back from the water (F-25c6k4b)", player.getName().getString(), dryStart.toShortString());
         }
         return true;
+    }
+
+    /** Why no dry start was chosen, once a portal (F-25c6k21): its own column not known as water, dry ground in the dig's own ring, or none in reach. */
+    private void sayNoDryStart(ServerPlayerEntity player, BlockPos portal, BlockPos feet, java.util.function.Predicate<dev.kindred.core.route.Cell> water) {
+        if (portal.equals(noDryStartSaid)) return;
+        noDryStartSaid = portal;
+        String why;
+        if (!water.test(NativeNavigator.cell(feet))) {
+            why = "its own column is not known as water";
+        } else {
+            var inRing = campaign.stoodHere().stream().filter(c -> !water.test(c)
+                    && Math.hypot(c.x() - portal.getX(), c.z() - portal.getZ()) <= PORTAL_BELOW_ACROSS).distinct().toList();
+            var stood = inRing.stream().filter(campaign.waterItWasIn()::stoodDry).toList();
+            why = inRing.isEmpty() ? "no dry ground it stood on is in reach by stairs, or all of it was tried"
+                    : "dry ground in the dig's own ring, " + inRing.size() + " cells, " + stood.size() + " of them stood on and the rest only passed, the first at "
+                            + NativeNavigator.pos(stood.isEmpty() ? inRing.getFirst() : stood.getFirst()).toShortString();
+        }
+        KindredMod.LOGGER.info("{} dry start for its dig down to the portal at {}: none from {}: {} (F-25c6k21)",
+                player.getName().getString(), portal.toShortString(), feet.toShortString(), why);
     }
 
     /** To {@link #dryStart}, and there its dig down begun (F-25c6k4); empty once that start is spent. */

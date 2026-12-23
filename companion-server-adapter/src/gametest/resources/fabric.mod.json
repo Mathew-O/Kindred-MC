@@ -206,6 +206,7 @@
       "dev.kindred.fabric.NativeToolsFirstGameTests",
       "dev.kindred.fabric.NativeRoomForCraftGameTests",
       "dev.kindred.fabric.NativeDryStartGameTests",
+      "dev.kindred.fabric.NativeDryStartOpenSeaGameTests",
       "dev.kindred.fabric.NativeDigBudgetGameTests",
       "dev.kindred.fabric.NativeDigNoWoodGameTests",
       "dev.kindred.fabric.NativeDeepWalkGameTests",
