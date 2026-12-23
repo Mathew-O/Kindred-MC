@@ -101,6 +101,8 @@ public final class NativeLifeLookGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     context.assertTrue(f.player().isOnGround(), "Set in place");
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, kind == Case.BELOW ? SurvivalGoal.STRONGHOLD : SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    // Its climb and look want up to 6,000 ticks of day before 12,500: begun later, it would not climb by rule.
+                    if (kind == Case.BELOW) context.assertTrue(context.getWorld().getTimeOfDay() % 24_000 <= 6500, "STAGING ERROR: too late in the day for its climb");
                     if (kind == Case.PAST_RING) write(f.runtime.campaignForTest(f.id), "home", o.west(HOME_OFF));
                     if (kind == Case.BELOW) {
                         // STAGED: its gathering for the trip given up, by its own call, as it is after its time.
