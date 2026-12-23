@@ -29,28 +29,49 @@ import java.util.List;
  * after it; out of its reach first [Keep behind cover from blaze]" 15,273 times in 36 minutes, then into lava. The runtime
  * stops the cover for the hoglin; the campaign's cover (F-25c6i3a) comes before {@code defend}'s hoglin handling and gives
  * the cover again. STAGED: {@link NativeBlazeWorldCoverGameTests}' hall and crossing, at {@value #HURT} health, food
- * {@value NativeBlazeWorldCoverGameTests#FOOD} with nothing to eat, a stone sword and a shield, the blaze as there; once a
- * step of its cover is under way, a live adult hoglin {@value #HOGLIN_OFF} off on the floor, on the side away from the
- * blaze, after it.
+ * {@value NativeBlazeWorldCoverGameTests#FOOD} with nothing to eat, a stone sword and a shield, the blaze as there; once
+ * "Keep behind cover from blaze" is under way (or {@value #LATE} ticks), a live adult hoglin on the floor, on the side away
+ * from the blaze as far as the hall allows and beyond its portal's shun box, after it. Its distance is the case's: e40c14's
+ * hoglins were first after their players at 6.7 (202 Sol, behind this cover), 7.6 (404 Sol), 8.9 (202 Echo) and 12.5
+ * (505 Echo) off.
  * <ul>
- * <li>HURT (counted): with its blocks. At {@value #JUDGED} ticks after the hoglin: alive, and no more than {@value #LOOP}
- * cancels "A hoglin is after it; out of its reach first". Then the hoglin is taken away, and within {@value #OUT} ticks it
- * is out and on its way: not closed in on every side at its feet, and its step no hole-up. The base is to fail at least 7 of
- * 10; the change is to pass at least 19 of 20 (40 of 40 on the branch for CI, the first 20 counted).</li>
- * <li>NO BLOCKS (the change only; the base reported): no blocks to set. The same judging at {@value #JUDGED} ticks.</li>
+ * <li>HURT (counted): with its blocks, the hoglin {@value #NEAR} off. At {@value #JUDGED} ticks after the hoglin: alive, and
+ * no more than {@value #LOOP} cancels "A hoglin is after it; out of its reach first". Then the hoglin is taken away, and
+ * within {@value #OUT} ticks it is out and on its way: not closed in on every side at its feet, and its step no hole-up.
+ * The base is to fail at least 7 of 10; the change is to pass at least 19 of 20 (40 of 40 on the branch for CI, the first
+ * 20 counted).</li>
+ * <li>SEAL (counted, the same bars): the hoglin {@value #FAR} off, time to set its blocks. As HURT, and it sealed itself in
+ * (its F-25c6p9 line says so).</li>
+ * <li>NO BLOCKS (the change only; the base reported): no blocks to set, the hoglin {@value #NEAR} off. The same judging at
+ * {@value #JUDGED} ticks.</li>
+ * <li>OPEN (a figure, ten runs a side, no bar): the first staging, the hoglin {@value #OPEN_OFF} off as the cover's first
+ * step begins, the player still in the open. As HURT.</li>
  * <li>NO HOGLIN (guard): no hoglin. At {@value #JUDGED} ticks, no step of a seal or a way up for a hoglin was given.</li>
  * </ul>
  */
 public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
-    static final int HURT = 3, HOGLIN_OFF = 6, JUDGED = 1200, OUT = 600, LOOP = 20;
+    static final int HURT = 3, JUDGED = 1200, OUT = 600, LOOP = 20, LATE = 600;
+    /** The hoglin's distance across: as e40c14's nearest common (6.7, 7.6); farther, with time to seal; the first staging's. */
+    static final int NEAR = 7, FAR = 16, OPEN_OFF = 6;
     /** A hoglin shuns a portal within eight blocks across (its sensor's box); the hoglin is set beyond this. */
     static final int SHUNNED = 9;
     static final String CANCEL = "A hoglin is after it; out of its reach first";
 
-    enum Case { HURT, NO_BLOCKS, NO_HOGLIN }
+    enum Case {
+        HURT(NEAR, false), SEAL(FAR, false), NO_BLOCKS(NEAR, false), OPEN(OPEN_OFF, true), NO_HOGLIN(NEAR, false);
+        final int off;
+        final boolean early;
+        Case(int off, boolean early) { this.off = off; this.early = early; }
+    }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinBlazeCoverHurt", tickLimit = 6000)
     public void badlyHurtBehindBlazeCoverAHoglinDoesNotHoldItInALoop(TestContext context) { run(context, "Coverhog", Case.HURT); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinBlazeCoverSeal", tickLimit = 6000)
+    public void badlyHurtBehindBlazeCoverAFarHoglinItSealsItselfInAndComesOut(TestContext context) { run(context, "Coverseal", Case.SEAL); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinBlazeCoverOpen", tickLimit = 6000)
+    public void badlyHurtInTheOpenAHoglinOnItAtOnceIsAFigure(TestContext context) { run(context, "Coveropen", Case.OPEN); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinBlazeCoverNoBlocks", tickLimit = 6000)
     public void withNoBlocksBehindBlazeCoverAHoglinDoesNotHoldItInALoop(TestContext context) { run(context, "Coverbare", Case.NO_BLOCKS); }
@@ -136,11 +157,13 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                         steps.append(" @").append(t).append(' ').append(progress).append(';');
                     }
                     // The hoglin, once a step of its cover is under way (or, for NO HOGLIN, the clock starts then).
-                    if (came[0] < 0 && (progress.contains("Keep behind cover from blaze") || progress.contains("Withdraw out of the blaze's sight")
-                            || progress.contains("Out of the blaze's sight") || t >= 600)) {
+                    boolean coverOn = kase.early ? progress.contains("Keep behind cover from blaze") || progress.contains("Withdraw out of the blaze's sight")
+                            || progress.contains("Out of the blaze's sight") : progress.contains("Keep behind cover from blaze");
+                    if (came[0] < 0 && (coverOn || t >= LATE)) {
                         came[0] = t;
                         if (kase != Case.NO_HOGLIN) {
-                            BlockPos spot = spotAway(nether, player.getBlockPos(), blaze[0], p[0]);
+                            BlockPos spot = spotAway(nether, player.getBlockPos(), blaze[0], p[0], kase.off);
+                            context.assertTrue(spot != null, "No floor " + kase.off + " off for the hoglin");
                             var hog = EntityType.HOGLIN.create(nether);
                             hog.refreshPositionAndAngles(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0, 0);
                             hog.setBaby(false);
@@ -163,7 +186,7 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                         gone[0] = t;
                         outFrom[0] = player.getBlockPos();
                     }
-                    if (!died[0] && gone[0] >= 0 && kase == Case.HURT && outAt[0] < 0) {
+                    if (!died[0] && gone[0] >= 0 && kase != Case.NO_BLOCKS && kase != Case.NO_HOGLIN && outAt[0] < 0) {
                         if (!closedIn(nether, player.getBlockPos()) && !progress.contains("Hole up")) outAt[0] = t;
                         else if (t - gone[0] < OUT) throw new net.minecraft.test.GameTestException("Waiting for it to come out: " + t);
                     }
@@ -172,13 +195,15 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                     boolean alive = !died[0];
                     boolean sealOrUp = lines.stream().anyMatch(l -> l.contains(name + " F-25c6p9")) || steps.toString().contains("Hole up: seal")
                             || steps.toString().contains("Out of the hoglin's reach");
+                    boolean sealed = lines.stream().anyMatch(l -> l.startsWith(name + " F-25c6p9: ") && l.contains("seals itself in"));
                     boolean pass = switch (kase) {
-                        case HURT -> alive && noLoop && outAt[0] >= 0;
+                        case HURT, OPEN -> alive && noLoop && outAt[0] >= 0;
+                        case SEAL -> alive && noLoop && outAt[0] >= 0 && sealed;
                         case NO_BLOCKS -> alive && noLoop;
                         case NO_HOGLIN -> !sealOrUp;
                     };
-                    String done = String.format(java.util.Locale.ROOT, "hoglin came @%d, judged @%d: %s, health %.1f, %d hoglin cancels; the hoglin at the judging: %s; at the judging: %s; out and on its way @%d",
-                            came[0], came[0] + JUDGED, alive ? "alive" : "died", player.getHealth(), cancels, hogAtJudge[0], atJudge[0], outAt[0]) + "; its steps:" + steps;
+                    String done = String.format(java.util.Locale.ROOT, "hoglin came @%d, judged @%d: %s, health %.1f, %d hoglin cancels, %s; the hoglin at the judging: %s; at the judging: %s; out and on its way @%d",
+                            came[0], came[0] + JUDGED, alive ? "alive" : "died", player.getHealth(), cancels, sealed ? "sealed itself in" : "no seal", hogAtJudge[0], atJudge[0], outAt[0]) + "; its steps:" + steps;
                     if (!said[0]) KindredMod.LOGGER.info("{} F-25c6p9 {}: {}; {}", name, kase, pass ? "PASS" : "FAIL", GameTestMessages.cap(done));
                     said[0] = true;
                     // Counted across runs from the line above; asserted only what every run must show (the guard).
@@ -225,13 +250,12 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
     }
 
     /**
-     * A floor cell {@value #HOGLIN_OFF} off the player on the side away from the blaze, open two high and more than
-     * {@value #SHUNNED} across from its portal, which a hoglin shuns; the nearest such.
+     * A floor cell {@code off} off the player (to two more), as near the side away from the blaze as there is one, open two
+     * high and more than {@value #SHUNNED} across from its portal, which a hoglin shuns; null if the hall has none.
      */
-    private static BlockPos spotAway(ServerWorld world, BlockPos feet, BlazeEntity blaze, BlockPos portal) {
+    private static BlockPos spotAway(ServerWorld world, BlockPos feet, BlazeEntity blaze, BlockPos portal, int distance) {
         double ax = feet.getX() - blaze.getX(), az = feet.getZ() - blaze.getZ();
-        double len = Math.max(1e-3, Math.sqrt(ax * ax + az * az));
-        for (int off = HOGLIN_OFF; off <= HOGLIN_OFF + 4; off++) {
+        for (int off = distance; off <= distance + 2; off++) {
             for (int turn = 0; turn < 16; turn++) {
                 double a = Math.atan2(az, ax) + (turn % 2 == 0 ? 1 : -1) * (turn / 2) * Math.PI / 8;
                 BlockPos at = BlockPos.ofFloored(feet.getX() + 0.5 + Math.cos(a) * off, feet.getY(), feet.getZ() + 0.5 + Math.sin(a) * off);
@@ -239,6 +263,6 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                 if (world.getBlockState(at).isAir() && world.getBlockState(at.up()).isAir() && !world.getBlockState(at.down()).isAir()) return at;
             }
         }
-        return feet.add((int) Math.round(ax / len * HOGLIN_OFF), 0, (int) Math.round(az / len * HOGLIN_OFF));
+        return null;
     }
 }
