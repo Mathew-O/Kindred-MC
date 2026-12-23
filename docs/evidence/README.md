@@ -51,7 +51,9 @@ Canonical checkbox updated only after all criteria pass:
 The lead's rule (2026-12-23), for every case whose count begins after train 65 is on main. It is there because 39 of 147 full CI runs, about 27%, were red only for scenes their PR can't have touched: [the count and its causes](ci-intermittents-1223.md).
 
 1. **40 of 40 to join.** A new case passes 40 of 40 on the code it lands with. The 20 that prove the change are the first half. A failure among the 40 is read and its cause mended, in the player or in the scene, and the count starts again from zero. A change does not land without its case, and no case lands that fails now and then.
+   On Actions, not on a session's own machine (CI SPEED's limits): all of a feature's new cases in one job, in the same workflow as the first 20 unless the code has changed since, and split where it would pass about 30 minutes.
 2. **Counted again after its first 50 CI runs,** by CI GREEN. Over 1 in 50, it gets a row and is mended before its owner's next new piece of work.
+   40 of 40 does not prove a case steady: one that fails 1 in 50 passes it almost half the time.
 3. **Nothing already in CI is loosened, repeated or taken out for this.**
 4. **The other bars stay:** main fails a staged case at least 7 of 10, and a guard passes on main at least 9 of 10.
 
