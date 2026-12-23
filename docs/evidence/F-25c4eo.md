@@ -225,6 +225,7 @@ drowned in was dry by tick 246; main, started there, drowned at tick 601 (one ru
 
 **Left, and not this row's:** just past the shaft's foot Sol paces a wet corridor (-12, 56, 58 to 62), "Walk to the portal", "Make a way" and "Climb" by turns: some
 3,500 and 600 ticks in those two runs, some 260 on main, which seldom gets down there. It moves all the while; no walk is without progress.
+Started dry beside it (CI SPEED, 6,000 ticks, twice a side), main is about it for longer: 5,434 and 5,097 ticks, `84c59443` 4,223 and 3,712. A row of its own.
 
 ## Remaining
 
