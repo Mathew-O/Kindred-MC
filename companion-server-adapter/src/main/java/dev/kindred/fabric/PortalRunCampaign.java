@@ -7563,6 +7563,8 @@ final class PortalRunCampaign {
      */
     private Optional<Task> brushedOff(NativePlayerBody body, String label, String dig, String row) {
         for (Cell cell : digger.unbroken()) {
+            // Not over ground it could not dig once it saw it, a roof or a floor that is not its own, or rock its bag has nothing for (F-25c6k26; the lead's).
+            if (!diggableLater(body, pos(cell)) && !handClearableLater(body, pos(cell))) continue;
             BlockPos cover = coverOnLine(body, pos(cell));
             // One that would not go, set aside as a cell of the dig's is: not asked for again, and the start given up as ever (the lead's review).
             if (cover == null || blocked(cover)) continue;

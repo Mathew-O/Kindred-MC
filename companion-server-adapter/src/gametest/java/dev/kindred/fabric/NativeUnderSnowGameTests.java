@@ -75,6 +75,30 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bareNight", tickLimit = NIGHT + 400)
     public void caughtByNightOnBareGroundItDigsInAsBefore(TestContext context) { night(context, "Barenight", (x, z) -> Blocks.AIR.getDefaultState()); }
 
+    /** The same with nothing at all in its bag, as one just come back from a death: its dig for the night goes by hand. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "underSnowNightHands", tickLimit = NIGHT + 400)
+    public void caughtByNightUnderSnowWithEmptyHandsItDigsInAndIsShutIn(TestContext context) { night(context, "Snowhands", (x, z) -> Blocks.SNOW.getDefaultState()); }
+
+    /** Its control, on bare ground. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bareNightHands", tickLimit = NIGHT + 400)
+    public void caughtByNightOnBareGroundWithEmptyHandsItDigsInAsBefore(TestContext context) { night(context, "Barehands", (x, z) -> Blocks.AIR.getDefaultState()); }
+
+    /**
+     * A guard: snow over ground it could not dig is left lying (the lead's). STAGED: the field at night, obsidian under the snow, which a stone pickaxe does not
+     * get through. No layer round it is gone after {@value #FLOOR_WATCH} ticks.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "snowOnFloor", tickLimit = NIGHT + 400)
+    public void overGroundItCannotDigItLeavesTheSnowLying(TestContext context) {
+        out(context, "Snowfloor", 14_000, (x, z) -> Blocks.SNOW.getDefaultState(), (f, at, tick) -> {
+            int gone = 0;
+            for (BlockPos cell : BlockPos.iterate(at.add(-8, 0, -8), at.add(8, 0, 8))) if (!context.getWorld().getBlockState(cell).isOf(Blocks.SNOW)) gone++;
+            context.assertTrue(gone == 0 && tick >= FLOOR_WATCH, "Snow left lying: " + gone + " gone by tick " + tick);
+            KindredMod.LOGGER.info("UNDERSNOW Snowfloor watched {} ticks, no snow gone", tick);
+        });
+    }
+
+    private static final int FLOOR_WATCH = 600;
+
     /**
      * The line for every other dig down (F-25c6k24f; the lead's), of which nothing depends: by day the same player wants stone, cannot dig for it, and its log says
      * once what hid the ground, however often it is asked.
@@ -106,7 +130,7 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
 
     private interface Watch { void at(NativePaidSkillsGameTests.Fixture f, BlockPos field, int tick); }
 
-    /** A player out on the field at {@code time}, a stone pickaxe and nothing else in its bag, its goal a portal; {@code watch} asked each tick. */
+    /** A player out on the field at {@code time}, a stone pickaxe and nothing else in its bag, or nothing at all, its goal a portal; {@code watch} asked each tick. */
     private static void out(TestContext context, String name, long time, Cover cover, Watch watch) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, NIGHT + 300);
         BlockPos[] at = new BlockPos[1];
@@ -122,7 +146,7 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
                     player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 0, 0);
                     player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                     player.getInventory().clear();
-                    player.getInventory().setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                    if (!name.endsWith("hands")) player.getInventory().setStack(0, new ItemStack(Items.STONE_PICKAXE));
                     context.getWorld().setTimeOfDay(time);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(at[0]), "On the field"))
@@ -173,7 +197,7 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
         for (BlockPos cell : BlockPos.iterate(low, o.add(REACH, 0, REACH))) {
             int down = cell.getY() - o.getY();
             BlockState over = cover.at(cell.getX() - o.getX(), cell.getZ() - o.getZ());
-            world.setBlockState(cell, down == 0 ? over : down == -1 ? Blocks.GRASS_BLOCK.getDefaultState().with(Properties.SNOWY, over.isOf(Blocks.SNOW))
+            world.setBlockState(cell, down == 0 ? over : down == -1 && name.equals("Snowfloor") ? Blocks.OBSIDIAN.getDefaultState() : down == -1 ? Blocks.GRASS_BLOCK.getDefaultState().with(Properties.SNOWY, over.isOf(Blocks.SNOW))
                     : (down >= -4 ? Blocks.DIRT : Blocks.STONE).getDefaultState(), quiet);
         }
         if (name.equals("Snowfast")) holdFast(context, low, top);
