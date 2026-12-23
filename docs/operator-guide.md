@@ -124,7 +124,7 @@ The log shows `<name> in the End: N crystals left (C caged), the dragon at H hea
 - **Without a goal:** it never starts a fight with a hoglin.
 
 **Gold for piglins (E-07e).** One piece of gold armour worn keeps piglins neutral.
-- **What it makes:** a golden helmet, five gold ingots, which guards as well as an iron helmet.
+- **What it makes:** golden boots at four gold ingots (F-25c6p4), or a golden helmet at five, which guards as well as an iron helmet.
 - **Where the gold comes from:** nether gold ore mined with any pickaxe gives two to six nuggets a block, and nine nuggets make an ingot at its crafting table.
 - **When it gets it:** with the Nether ahead it takes the gold as the chance comes, from ore within twelve blocks. In the Nether with no gold on it goes up to 48 blocks for ore it knows of.
 - **When it wears it:** in the Nether it puts the gold on, carrying the iron piece it swapped out. Out of the Nether the better piece goes back on.
