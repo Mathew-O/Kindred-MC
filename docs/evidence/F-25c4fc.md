@@ -11,7 +11,7 @@ A fight strikes its own foe and nothing else. While the player walks at one out 
 
 **Train 65's CI (run 51269737378), #812's Split:** four small magma cubes in reach and after the player for 40 ticks, its swing full in all 40; it walked at a fifth 3.4 off, by the lava's edge, and was dead some 60 ticks later.
 
-**The same case forty times alone, on that train's head 8ce48308 (RUNNER 2's count and reading of its logs):** no death, 40 of 40 pass, but the line came in three runs, and those three have the lowest health of the forty: 5.1, 3.8 and 8.7, no other under 12.8. So Split is judged by that line as well as
+**The same case forty times alone, on that train's head 8ce48308 (RUNNER 2's count and reading of its logs):** no death, 40 of 40 pass, but the line came in three runs, and those three have the lowest health of the forty: 5.1, 3.8 and 8.7, no other under 12.8. The third is a weaker case: its foe 3.0 off, its swing full in 35 of the 40 ticks and one strike made; in the other two it was full in all 40. So Split is judged by that line as well as
 by its bar: 3 in 40 without this change. Alone, 3 against 0 of 40 would not be shown (one-sided p 0.12); the staged cases below are what shows it.
 
 **e40c14, ten games:** nine lines "has not swung in 40 ticks … none of them" (E-07e5's), from seven fights, two of them logged twice. The swing was full in all 40 ticks in eight of the nine. **In four of the seven fights the player died within six seconds of the line:** 505 Kindred
