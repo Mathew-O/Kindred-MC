@@ -61,3 +61,9 @@ They also answer LOOPS's question about #929's new turn-back rule in the corrido
 
 `pit/world-24000/` holds the two region files of longR1's Overworld round the pit (x -512..511, z 0..511) as the run left them at tick 24,000, gzipped: Sol dug and placed there for some 13,000 ticks after the recording above.
 `tools/starts.py` counts REFACTOR's sign that a player's dig-down starts are spent (F-25c4fu): longR1 and baseA5, of 25 finished runs.
+
+**A second window, added 2026-12-23 after six of the twenty were read, because the first is shorter than it looks on this build.** In all five that crossed, Sol goes to and fro between 8, 34, 5 and 9, 34, 5, two cells by the portal, for some 650 ticks (105 to 109 "walks onto" lines), and
+is first over 5 blocks from the portal 810 to 928 ticks after crossing. On `375d9a5f` that was 0 to 454 ticks, without a single such line. So of the 1,200 ticks the bar counts, the new build has 270 to 390 left for the way by the shore, where the base had 750 to 1,200, and
+both of the base's deaths came 407 and 621 ticks after leaving. The bar stays as fixed and is reported. Beside it: deaths by lava or burning within 1,200 ticks **of leaving the portal** (`tools/leave.py`). Base: the same 2 of 6. A 0 on the bar alone is not to be read as fewer deaths.
+
+The circle measure does not see this: the step has one name throughout, and it asks for three.
