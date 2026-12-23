@@ -457,8 +457,10 @@ final class NativeFightAction extends NativeRecordedAction {
     private boolean closeIn(net.minecraft.server.network.ServerPlayerEntity player, LivingEntity target, NativeNavigator navigator,
                             float yaw, double dx, double dz, boolean visible) {
         boolean moved;
-        // A step away from lava is finished though the mob is out of reach for a moment (E-07e4): not begun and left, back and forth.
-        if (lavaStep != null && player.isOnGround() && stillStepping(player, navigator)) {
+        // Thrown toward lava and out of a heavy hitter's reach, it steps away before it closes in again, and finishes a step it was
+        // on (E-07e4): waiting for the mob where it came down, it was struck there again, 4 from the lava.
+        if (heavy(target) && player.isOnGround() && stepsFromLava(player, target, navigator,
+                dev.kindred.core.route.KnockbackGuard.lava(navigator.core(), player.getX(), player.getY(), player.getZ(), yaw + 180))) {
             guard(false);
             decision = "step away from the lava";
             return walkStep(player, yaw);
@@ -567,7 +569,8 @@ final class NativeFightAction extends NativeRecordedAction {
         long started = System.nanoTime();
         double clear = (target.getWidth() + player.getWidth()) / 2;
         var shore = lavaShoreSeen(player, navigator.core(), (int) Math.ceil(standing) + dev.kindred.core.route.LavaStep.FARTHEST);
-        lavaStep = dev.kindred.core.route.LavaStep.away(navigator.core(), shore, player.getX(), player.getY(), player.getZ(), target.getX(), target.getZ(), clear, standing).orElse(null);
+        lavaStep = dev.kindred.core.route.LavaStep.away(navigator.core(), shore, player.getX(), player.getY(), player.getZ(), target.getX(), target.getZ(), clear,
+                standing + dev.kindred.core.route.LavaStep.WORTH).orElse(null);
         lavaLongest = Math.max(lavaLongest, System.nanoTime() - started);
         if (lavaSaid == null) {
             lavaSaid = String.format(java.util.Locale.ROOT, "with lava %.1f behind it: %s", lava, lavaStep == null ? "stayed, no better ground"

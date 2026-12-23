@@ -44,7 +44,7 @@ public final class LavaStep {
     /** The step away from {@code lava} worth taking from x, y, z, with a mob at {@code mx, mz}; empty for none. */
     public static Optional<Spot> away(Navigator navigator, List<Cell> lava, double x, double y, double z, double mx, double mz, double clear, double enough) {
         double here = room(lava, x, z, enough);
-        if (here + WORTH > enough) return Optional.empty();
+        if (here + WORTH > enough) return Optional.empty(); // Counted to a block past what is wanted, so that one just short of it may step.
         double keep = Math.min(clear, Math.hypot(x - mx, z - mz));
         float push = away(x, z, mx, mz);
         // The ends by their room alone, best first; the ground under a walk is read only for the ones that come up.

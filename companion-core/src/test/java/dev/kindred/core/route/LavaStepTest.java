@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Technical: E-07e4, {@link LavaStep#away} on ground x -8 to 20, z -8 to 8, made cell by cell.
  */
 class LavaStepTest {
-    private static final double ENOUGH = KnockbackGuard.HEAVY_STANDING, CLEAR = 1.0;
+    private static final double ENOUGH = KnockbackGuard.HEAVY_STANDING + LavaStep.WORTH, CLEAR = 1.0;
     private static final RoutePlannerTest.Block STONE = RoutePlannerTest.Block.STONE, LAVA = RoutePlannerTest.Block.LAVA, AIR = RoutePlannerTest.Block.AIR;
 
     private interface Ground { RoutePlannerTest.Block at(int x, int z); }
@@ -92,5 +92,12 @@ class LavaStepTest {
     void roomIsCountedOnlyAsFarAsItMatters() {
         assertEquals(ENOUGH, LavaStep.room(List.of(new Cell(-5, -1, 0)), 6, 0.5, ENOUGH), 1.0E-6);
         assertEquals(2, LavaStep.room(List.of(new Cell(-1, -1, 0)), 2, 0.5, ENOUGH), 1.0E-6);
+    }
+
+    @Test
+    void justShortOfAThrowsReachItMayStepToo() {
+        // Six from the lava, with the floor going on: a block more is out of a throw's reach.
+        var spot = away((x, z) -> x < 0 ? LAVA : STONE, 6, 0.5, 8, 0.5).orElseThrow();
+        assertTrue(spot.room() >= 7 && spot.room() >= KnockbackGuard.HEAVY_STANDING, "room " + spot.room());
     }
 }
