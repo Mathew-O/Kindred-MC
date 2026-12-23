@@ -70,16 +70,29 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "underSeenOnce", tickLimit = 2200)
     public void airItSawAsItTurnedBackItGoesToTheNextTime(TestContext context) {
+        seenOnce(context, "Riser", false);
+    }
+
+    /**
+     * SEEN ONCE, TOO FAR: the same, and as it goes by that way again, four blocks down from its pocket, its breath is set to 70 ticks and its health
+     * to 2: enough to live back to the pocket, not on to the air it remembers. It turns back, and its head is out in the pocket, alive.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "underSeenTooFar", tickLimit = 2200)
+    public void toAirItRemembersButWouldNotLiveToItDoesNotGoOn(TestContext context) {
+        seenOnce(context, "Weigher", true);
+    }
+
+    private static void seenOnce(TestContext context, String name, boolean cut) {
         var ground = new NativePoolGameTests.Ground("f29e-505-sol-pool", 0, 46, -65, 33, 17, 33);
         BlockPos pocket = new BlockPos(21, 56, -52);
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2100);
         BlockPos[] shift = new BlockPos[1];
-        int[] n = {0, 300};
+        int[] n = {0, 300, -1}; // Ticks, the least air, when its breath was cut.
         String[] fault = {null};
         StringBuilder seen = new StringBuilder();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
-                .createAndAdd(() -> f.runtime.createNative(f.source, "Riser"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
@@ -113,12 +126,26 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
                     BlockPos at = player.getBlockPos().subtract(shift[0]);
                     if (n[0]++ % 40 == 0) seen.append(n[0]).append(": ").append(at.toShortString()).append(" air ").append(player.getAir()).append("; ");
                     n[1] = Math.min(n[1], player.getAir());
+                    if (cut) {
+                        var body = f.runtime.nativeBodyForTest(f.id);
+                        if (n[2] < 0 && player.isSubmergedInWater() && at.getY() == 52 && at.getX() >= 20 && at.getZ() <= -51 && body.sawItsEnd(new BlockPos(18, 47, -47).add(shift[0]))) {
+                            n[2] = n[0];
+                            player.setAir(70);
+                            player.setHealth(2);
+                        }
+                        if (n[2] >= 0 && n[0] > n[2] + 200) fault[0] = "Its head not out in 200 ticks; ";
+                        if (n[2] >= 0 && !player.isSubmergedInWater() && at.getY() < 54) fault[0] = "On, not back; ";
+                        context.assertTrue(fault[0] == null, fault[0] + seen);
+                        context.assertTrue(n[2] >= 0 && n[0] <= 1500, "Cut on its way: " + seen);
+                        context.assertTrue(!player.isSubmergedInWater(), "Its head out in its pocket: " + seen);
+                        return;
+                    }
                     if (n[0] > 1500) fault[0] = "Not beyond the bend in 1,500 ticks; ";
                     context.assertTrue(fault[0] == null, fault[0] + seen);
                     context.assertTrue(!player.isSubmergedInWater() && at.getZ() >= -47, "Its head out beyond the bend");
                 })
                 .createAndAdd(() -> {
-                    KindredMod.LOGGER.info("UNDER Riser: out beyond the bend after {} ticks, least air {}, health {}", n[0], n[1], f.player().getHealth());
+                    KindredMod.LOGGER.info("UNDER {}: head out after {} ticks (cut at {}), at {}, least air {}, health {}", name, n[0], n[2], f.player().getBlockPos().subtract(shift[0]).toShortString(), n[1], f.player().getHealth());
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
