@@ -2278,7 +2278,7 @@ final class PlayerRuntime {
                         !"false".equals(arguments.get("tactics")),
                         entry.meleeTendencies ? entry.tendencies.computeIfAbsent(UUID.fromString(arguments.get("target")), t -> new dev.kindred.core.tactics.Tendencies()) : null,
                         entry.meleePrediction, arguments.get("style"), meleeModel)
-                        .advised((self, opponent) -> combatProposal(entry, self, opponent));
+                        .advised((self, opponent) -> combatProposal(entry, self, opponent)).forPearl("true".equals(arguments.get("pearl")));
             } else if (skill.equals("native_attack")) {
                 UUID targetId = UUID.fromString(arguments.get("target"));
                 Integer slot = arguments.containsKey("slot") ? Integer.parseInt(arguments.get("slot")) : null;
@@ -5068,7 +5068,8 @@ final class PlayerRuntime {
                                 }
                             }
                         }
-                        if (body.planCraft(actualRecipe, craftTable).isPresent()) {
+                        var plan = body.planCraft(actualRecipe, craftTable);
+                        if (plan.isPresent() && !spendsPromised(entry, plan.get(), player)) {
                             UUID taskId = UUID.nameUUIDFromBytes(("craft_" + actualRecipe + ":" + entry.data.id()).getBytes(StandardCharsets.UTF_8));
                             var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, rec.priority(), rec.need(),
                                     rec.affinities(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
@@ -11024,6 +11025,7 @@ final class PlayerRuntime {
     private void shareOutFinds(Entry entry, NativePlayerBody body) {
         var player = body.entity();
         UUID self = entry.data.id();
+        refreshBringHold(entry, player); // Here too, so that one left too long lets go whatever else it is at (F-22c169).
         for (var task : teamCoordinator.listProjects().stream().flatMap(p -> p.tasks().values().stream()).toList()) {
             if (!HandOvers.givenBy(task, self)) continue;
             boolean open = task.state() == SharedTask.TaskState.OPEN || task.state() == SharedTask.TaskState.REVOKED;
@@ -12432,8 +12434,40 @@ final class PlayerRuntime {
         }
     }
 
+    /**
+     * Log only (E-40t), read by no rule: said when a player loses {@link dev.kindred.core.survival.HurtWindow#MUCH} health or more
+     * within a hundred ticks, with what took it, how it stands, the foes it sees, how many of its four sides are shut, and
+     * what it was doing. The console gave health only at fights, hazards and hurt spells, so a fall between two was seen late.
+     */
+    private void hurtFast(Entry entry, net.minecraft.entity.damage.DamageSource source, float taken) {
+        if (entry.nativeBody == null || entry.nativeBody.entity() == null) return;
+        var player = entry.nativeBody.entity();
+        var by = source.getAttacker();
+        String what = by == null ? source.getName() : Registries.ENTITY_TYPE.getId(by.getType()).getPath()
+                + (source.getSource() == null || source.getSource() == by ? "" : "'s " + Registries.ENTITY_TYPE.getId(source.getSource().getType()).getPath());
+        var burst = entry.hurts.hit(player.getServerWorld().getTime(), taken, what).orElse(null);
+        if (burst == null) return;
+        var seen = new java.util.TreeMap<String, Integer>();
+        for (var mob : Threats.in(player.getServerWorld(), player.getBoundingBox().expand(HURT_SIGHT), m -> m.isAlive() && player.canSee(m)))
+            seen.merge(Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), 1, Integer::sum);
+        BlockPos feet = player.getBlockPos();
+        int shut = 0;
+        for (Direction side : Direction.Type.HORIZONTAL)
+            if (!player.getServerWorld().getBlockState(feet.offset(side)).getCollisionShape(player.getServerWorld(), feet.offset(side)).isEmpty()
+                    && !player.getServerWorld().getBlockState(feet.up().offset(side)).getCollisionShape(player.getServerWorld(), feet.up().offset(side)).isEmpty()) shut++;
+        var task = entry.activeCampaignTask != null ? entry.activeCampaignTask : entry.activeBuildTask;
+        KindredMod.LOGGER.info("{} hurt fast: {} in {} ticks, {} hit(s), by {}; {}; sees {}; {} of 4 sides shut; at {} in {}; doing \"{}\" in \"{}\" (E-40t)",
+                entry.data.displayName(), String.format(java.util.Locale.ROOT, "%.1f", burst.taken()), burst.ticks(), burst.hits(), burst.by(),
+                fightState(player), seen.isEmpty() ? "no foe" : seen, shut, feet.toShortString(), player.getServerWorld().getRegistryKey().getValue().getPath(),
+                task == null ? "nothing" : task.label(), entry.campaign == null ? "no goal" : entry.campaign.progress());
+    }
+
+    /** How far off a foe in sight is counted in {@link #hurtFast}: a ghast's reach is about sixty, a blaze's under fifty. */
+    private static final double HURT_SIGHT = 48;
+
     /** Harm that got through (E-49): within ten seconds of arriving where someone asked it to come, theirs to answer for. */
     private void harmed(Entry entry, net.minecraft.entity.damage.DamageSource source, float taken) {
+        if (taken > 0 && running && entries.get(entry.data.id()) == entry) hurtFast(entry, source, taken);
         if (entry.cameTo == null || taken <= 0 || !running || entries.get(entry.data.id()) != entry) return;
         UUID led = entry.cameTo;
         entry.cameTo = null; // Once for each arrival.
@@ -12777,6 +12811,8 @@ final class PlayerRuntime {
          */
         long waitFrom = -1;
         BlockPos waitColumn;
+        /** F-22c172: what the line back from where it stands would want of plain blocks, where Hal has too few for its bridge; else null. */
+        String shortOfBridge;
         /** Every rail it has put down, to take up again; and how often it has laid the line again. */
         final Set<BlockPos> laid = new HashSet<>();
         int replans;
@@ -12988,9 +13024,13 @@ final class PlayerRuntime {
     private List<NativeTaskCandidate> bringCandidates(Entry entry, NativePlayerBody body) {
         var player = body.entity();
         long now = server.getTicks();
-        if (!worldEditsEnabled() || matches.running(player.getUuid()).isPresent()) return null;
+        if (!worldEditsEnabled() || matches.running(player.getUuid()).isPresent()) {
+            letBringHoldGo(entry);
+            return null;
+        }
         var world = player.getServerWorld();
         if (entry.bring == null) {
+            refreshBringHold(entry, player);
             // Getting iron for them: on at it between plans, which look again every ten seconds whether it is still wanted.
             if (now < entry.bringAt) return entry.bringIron > 0 ? ironForBring(entry, body) : null;
             // Not before the work it was at before a restart is read, as its base waits (F-13).
@@ -12999,11 +13039,16 @@ final class PlayerRuntime {
             var hall = entry.bases.hall;
             if (hall == null || !hall.complete() || !hall.dimension().equals(world.getRegistryKey().getValue().toString())) {
                 entry.bringIron = 0;
+                letBringHoldGo(entry);
                 return null;
             }
             entry.bringMake = null;
             entry.bringIron = 0;
+            entry.bringWants = java.util.Map.of();
             entry.bring = planBring(entry, body, hall);
+            // F-22c169: kept for it from here on, also while it is put off; let go once the plan no longer wants it.
+            bringHold(entry).want(entry.bringWants, now);
+            refreshBringHold(entry, player);
             if (entry.bring == null) {
                 if (entry.bringIron > 0) return ironForBring(entry, body);
                 if (entry.bringMake == null) return null;
@@ -13482,12 +13527,25 @@ final class PlayerRuntime {
                         if (now - b.waitFrom < BRING_WANDER_WAIT) return List.of(waitTask(task, "For the " + b.noun + " to stand where a line starts"));
                         KindredMod.LOGGER.info("{} bringing: F-22c156: the wait for the {} ended, {} ticks on, no line from {}", entry.data.displayName(),
                                 b.noun, now - b.waitFrom, villager.getBlockPos().toShortString());
-                        return giveUp(entry, body, "No rail line from where the " + b.noun + " wandered to.");
+                        return giveUp(entry, body, noLineBack(b));
                     }
                     var again = dev.kindred.core.construction.RailRoute.plan(bringGround(world, b), villager.getBlockX(), villager.getBlockZ(),
                             new dev.kindred.core.construction.Pos(b.origin.getX(), b.origin.getY(), b.origin.getZ()), b.cells, b.layout,
                             dev.kindred.core.construction.TradingHall.cells(b.cells, b.layout).get(b.cellIndex), heldBoat(world, b) != null
                                     ? dev.kindred.core.construction.RailRoute.BOAT_ROOM : dev.kindred.core.construction.RailRoute.CART_ROOM);
+                    // F-22c172: its bridge counted as the first plan's is, one more to shut the cell with: a line there are too few blocks
+                    // for is no line to begin.
+                    b.shortOfBridge = null;
+                    if (again.isPresent()) {
+                        int open = (int) again.get().bridge().stream().filter(p -> world.getBlockState(new BlockPos(p.x(), p.y(), p.z())).isReplaceable()).count();
+                        int plain = shutterSlot(player) < 0 ? 0 : plainBlocks(player);
+                        if (open > 0 && plain < 1 + open) {
+                            b.shortOfBridge = (1 + open) + " plain blocks I can take back (I have " + plain + ")";
+                            if (b.waitFrom < 0) KindredMod.LOGGER.info("{} bringing: F-22c172: the line back from the {} at {} wants {} plain blocks and it has {}; not begun",
+                                    entry.data.displayName(), b.noun, villager.getBlockPos().toShortString(), 1 + open, plain);
+                            again = Optional.empty();
+                        }
+                    }
                     if (again.isEmpty()) {
                         // F-22c156: one loose may stroll on to where a line starts: waited for, a while from the first empty plan.
                         if (loose && (b.waitFrom < 0 || now - b.waitFrom < BRING_WANDER_WAIT)) {
@@ -13501,7 +13559,7 @@ final class PlayerRuntime {
                         }
                         if (loose) KindredMod.LOGGER.info("{} bringing: F-22c156: the wait for the {} ended, {} ticks on, no line from {}",
                                 entry.data.displayName(), b.noun, now - b.waitFrom, villager.getBlockPos().toShortString());
-                        return giveUp(entry, body, "No rail line from where the " + b.noun + " wandered to.");
+                        return giveUp(entry, body, noLineBack(b));
                     }
                     if (b.waitFrom >= 0) {
                         KindredMod.LOGGER.info("{} bringing: F-22c156: the wait for the {} ended, {} ticks on, a line from {}", entry.data.displayName(),
@@ -14304,6 +14362,7 @@ final class PlayerRuntime {
             int railsNeeded = (int) rails.stream().filter(at -> !world.getBlockState(at).isIn(net.minecraft.registry.tag.BlockTags.RAILS)).count();
             // Short of rails or a minecart: made from its own iron, as a player makes them, where it has the iron to spare.
             if ((railsHeld < railsNeeded || carts < 1) && jobs >= 1 && shutters >= 1) {
+                entry.bringWants = bringWants(railsNeeded - railsHeld, carts < 1);
                 String make = toMake(entry, player, railsNeeded - railsHeld, carts < 1);
                 if (make != null) {
                     entry.bringMake = make;
@@ -14363,6 +14422,58 @@ final class PlayerRuntime {
             return planks >= 2 ? "stick" : null;
         }
         return cartShort ? "minecart" : null;
+    }
+
+    /** F-22c169: what the rails and minecart it lacks take: six iron and a stick for sixteen rails, five iron for the cart. */
+    private static java.util.Map<String, Integer> bringWants(int railsShort, boolean cartShort) {
+        int batches = railsShort > 0 ? (railsShort + 15) / 16 : 0;
+        return java.util.Map.of("minecraft:iron_ingot", batches * 6 + (cartShort ? 5 : 0), "minecraft:stick", batches);
+    }
+
+    private dev.kindred.core.team.StockHold bringHold(Entry entry) {
+        if (entry.bringHold == null) entry.bringHold = new dev.kindred.core.team.StockHold(teamCoordinator.stockLedger(), entry.data.id(), "bring");
+        return entry.bringHold;
+    }
+
+    /** F-22c169: what it holds now of what the bring wants, set aside; a hold left too long lets go. */
+    private void refreshBringHold(Entry entry, ServerPlayerEntity player) {
+        if (entry.bringHold != null) entry.bringHold.refresh(item -> countOf(player, item), server.getTicks());
+    }
+
+    private static void letBringHoldGo(Entry entry) {
+        if (entry.bringHold != null) entry.bringHold.letGo();
+        entry.bringHoldSaid.clear();
+    }
+
+    private static int countOf(ServerPlayerEntity player, String item) {
+        return player.getInventory().count(Registries.ITEM.get(net.minecraft.util.Identifier.of(item)));
+    }
+
+    /**
+     * F-22c169: whether a craft of the routine's would spend what is promised, to a teammate or to a bring of its own. Only a
+     * pickaxe for a player with none comes before a promise: without one it gets no iron or stone for anything. Said once an
+     * item and amount held.
+     */
+    private boolean spendsPromised(Entry entry, NativePlayerBody.CraftPlan plan, ServerPlayerEntity player) {
+        var used = new java.util.TreeMap<String, Integer>();
+        for (int grid = 0; grid < plan.gridSize(); grid++) {
+            int slot = plan.sourceSlotForGrid(grid);
+            if (slot >= 0) used.merge(Registries.ITEM.getId(player.getInventory().getStack(slot).getItem()).toString(), 1, Integer::sum);
+        }
+        var broken = dev.kindred.core.team.StockHold.breaks(teamCoordinator.stockLedger(), entry.data.id(), used, item -> countOf(player, item));
+        if (broken.isEmpty() || plan.expectedResult().isIn(ItemTags.PICKAXES) && !has(player, stack -> stack.isIn(ItemTags.PICKAXES))) return false;
+        int promised = teamCoordinator.stockLedger().reservedCount(HandOvers.held(entry.data.id(), broken.get()));
+        if (entry.bringHoldSaid.add(broken.get() + ":" + promised)) {
+            KindredMod.LOGGER.info("{} does not make {}: {} of its {} {} are promised; it has {} (F-22c169)", entry.data.displayName(),
+                    Registries.ITEM.getId(plan.expectedResult().getItem()).getPath(), promised, countOf(player, broken.get()), broken.get(),
+                    has(player, stack -> stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)) ? "a weapon" : "no weapon");
+        }
+        return true;
+    }
+
+    private static boolean has(ServerPlayerEntity player, java.util.function.Predicate<ItemStack> kind) {
+        for (int slot = 0; slot < player.getInventory().size(); slot++) if (kind.test(player.getInventory().getStack(slot))) return true;
+        return false;
     }
 
     /** The iron ingots it holds to make the rails and minecart it lacks, besides what its run keeps for itself. */
@@ -14591,6 +14702,12 @@ final class PlayerRuntime {
     private static final net.minecraft.util.math.Direction[] BRIDGE_FACES = {net.minecraft.util.math.Direction.NORTH, net.minecraft.util.math.Direction.SOUTH,
             net.minecraft.util.math.Direction.WEST, net.minecraft.util.math.Direction.EAST, net.minecraft.util.math.Direction.DOWN};
 
+    /** Why no line is laid again from where the villager is: none there, or a bridge it has too few blocks for (F-22c172). */
+    private static String noLineBack(Bring b) {
+        return b.shortOfBridge == null ? "No rail line from where the " + b.noun + " wandered to."
+                : "To bring the " + b.noun + " home from where it wandered to, over the water, I need " + b.shortOfBridge + ".";
+    }
+
     /** The ground for a line laid again: its own bridge's blocks count as ground, whatever they are made of. */
     private static dev.kindred.core.construction.BaseSite.Ground bringGround(net.minecraft.server.world.ServerWorld world, Bring b) {
         var ground = ground(world);
@@ -14740,6 +14857,7 @@ final class PlayerRuntime {
         KindredMod.LOGGER.info("{} bringing: {}", entry.data.displayName(), said);
         say(entry, said, "");
         noteBring(entry, done ? "Brought home" : said);
+        letBringHoldGo(entry);
         entry.bring = null;
         entry.bringAt = server.getTicks() + (done ? 200 : 6000);
         return null;
@@ -21368,6 +21486,10 @@ final class PlayerRuntime {
         private String bringMake;
         /** The iron ingots it goes to hold to make them, where it has too little (0 when it is not getting iron); and its steps for them. */
         private int bringIron;
+        /** F-22c169: the iron and sticks gathered for the rails and the cart, kept from its other crafts; and the holds it has said kept one back. */
+        private dev.kindred.core.team.StockHold bringHold;
+        private java.util.Map<String, Integer> bringWants = java.util.Map.of();
+        private final Set<String> bringHoldSaid = new HashSet<>();
         private final Map<UUID, PortalRunCampaign.Task> bringIronTasks = new LinkedHashMap<>() {
             @Override
             protected boolean removeEldestEntry(Map.Entry<UUID, PortalRunCampaign.Task> eldest) {
@@ -21400,6 +21522,8 @@ final class PlayerRuntime {
         /** Where it last died, in which dimension and how, for the scene cut as it wakes (F-27a4); null before any death. */
         private BlockPos lastDeathAt;
         private String lastDeathWorld, lastDeathCause;
+        /** What it lost to hits close together, for a log line (E-40t). */
+        private final dev.kindred.core.survival.HurtWindow hurts = new dev.kindred.core.survival.HurtWindow();
         /** The server tick of that death, and whether a hostile mob killed it, as its campaign's {@code died} heard them (F-27a5). */
         private long lastDeathTick = -1;
         private boolean lastDeathByMob;
