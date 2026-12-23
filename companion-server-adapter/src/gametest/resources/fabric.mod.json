@@ -169,6 +169,7 @@
       "dev.kindred.fabric.NativeStopCrossingGameTests",
       "dev.kindred.fabric.NativeStrongholdGameTests",
       "dev.kindred.fabric.NativeNetherCoverageGameTests",
+      "dev.kindred.fabric.NativeTurnStopGameTests",
       "dev.kindred.fabric.NativeSeenOutLedgeGameTests",
       "dev.kindred.fabric.NativeEndLegWatchdogGameTests",
       "dev.kindred.fabric.NativeBlazeReachGameTests",
