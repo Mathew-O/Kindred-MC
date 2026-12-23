@@ -1,8 +1,8 @@
 # F-25c4fs — Its water bucket is on the hotbar, not in the bag, where a fall can be broken with it
 
 Date: 2026-12-23
-Agent / branch: filed by Claude, CI SPEED (claude/ci-speed-1223-hotbar-slots), at the lead's word; unclaimed
-Status: open (a count from recordings; no code)
+Agent / branch: filed by Claude, CI SPEED (claude/ci-speed-1223-hotbar-slots), at the lead's word, and taken by it
+Status: open (a count from recordings and the bars; the code after F-25c4fr)
 
 A fall is broken with water only from the hotbar (`PlayerRuntime.clutchSlot`, E-07d). What e40c14's ten players that died by a fall
 (F-25c4fn's list) carried, from their death recordings in run 51222108962:
@@ -29,5 +29,15 @@ falls already died of. Neither of the two had it.
 last slot holding no tool or weapon (`PlayerRuntime`), and `NativeBreakAction.swapDestination` takes slot 8 whatever it holds. F-25c4fr
 keeps it from every other "Ready".
 
-**A rule to start from:** outside the Nether, a water bucket in the bag goes to the hotbar when a slot is free by F-25c4fr's choice, habit or
-no habit; and those two rules pass over the only one there.
+**How often it is in the bag.** The consoles do not log what is carried, so there is no time to give. In e40c14's death and stuck recordings outside the Nether
+the player had a water bucket in 44: on the hotbar in 22, in the bag with a slot free in 9, in the bag with the hotbar full in 13. Those are bad moments,
+not a fair sample of the game.
+
+**The fall rule already breaks a fall that would leave two health or less** (`FallClutch.worth`), so 8675309's four-block falls count from three health down. Its
+health was 3.7 where its death recording opens.
+
+**The rule (the lead's, 2026-12-23; the code comes after F-25c4fr, whose choice of slot it uses):** outside the Nether a water bucket in the bag goes to the hotbar,
+habit or no habit, into a free slot or one F-25c4fr's order gives up, but never one needed now, the sword's or the only food's. The two older rules pass over the only bucket there.
+
+**Two cases, with a fall of 11 blocks and the bucket in the bag:** a slot free, and the hotbar full of things not needed. Main: at least 7 of 10 dead.
+The change: 40 of 40 alive. In F-25c4fr's gate if that has not begun, otherwise its own.
