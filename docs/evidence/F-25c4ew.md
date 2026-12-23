@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (CI SPEED), `claude/ci-speed-1223-feet-in-gravel`, at the lead's word
-Status: counted, every bar met; its gate passed (LOOPS's reading of the run's files; the run's own verdict page not out yet)
+Status: counted, every bar met; its gate passed
 
 ## Why
 A player digs the gravel ahead, walks in, and the block above comes down round its feet. Its head is clear, so it does not suffocate, and nothing told it that it was stuck.
@@ -58,7 +58,7 @@ On `6857027a`, and main at `2803b8ce` beside it. Every bar met.
 | Gravel round its feet, at the middle | 0 of 10 | 20 of 20 |
 | The three classes beside it (six cases) | not asked for | 3 of 3 each |
 
-## The gate (run 51240689339, on `28930e8f`; read by LOOPS from its files with main's `paired.py`; the run's own verdict page not out yet)
+## The gate (run 51240689339, on `28930e8f`; the run's own verdict and LOOPS's reading of its files agree)
 Three whole-corpus runs a side: 385 failures in 488 scenes over the branch's three, 394 over main's, p 0.76 (LOOPS's count). "Dig its feet out at": 23, 24 and 16 lines on the branch's side, none on main's.
 
 | Rule | It stops at | This gate |
