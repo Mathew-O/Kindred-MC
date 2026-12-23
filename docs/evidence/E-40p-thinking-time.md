@@ -90,3 +90,18 @@ The wait is for plans that end no nearer than the player has stood. Four in five
 - **What would prove the reading wrong:** the older build making fewer than 150 long plans. 500 or more supports it. Between them is unclear, and said so.
 
 **Today's main** (`23cf683f`, train 61) is run on the first world, 36,000 ticks, with the older build beside it, and read as the trains were.
+
+### Result (2026-12-23): the reading holds
+36,000 ticks each on the second world, with nothing else running on the machine:
+
+| Build | Long plans | Seconds in them | µs a slice | Slices refused | Wall seconds |
+|---|---|---|---|---|---|
+| Older (`97a9e8f7`) | **3,820** | 81 | 2,016 | 7.7% | 545 |
+| Newer (`2fc0e752`) | 1,089 | 30 | 826 | 2.0% | 1,047, its stop hung |
+
+- **500 or more was to support it; the older build made 3,820.** Here it is the slower of the two. So the slow thinking follows the world and where a player stands in it, not the train. One run each; which build is worse on this world is not shown.
+- **Nearly all are one player's:** Sol, planning toward a portal cell again and again (in the older run 1,894 toward -2, -33, 65 and 1,075 toward -3, -34, 65).
+- **The newer run's stop hung at "Saving worlds"** past its game's end; that build lacks #859. Its wall seconds include the wait and are not read.
+- **A first try is not used:** 546 on the older build and 1,423 on the newer, with builds and tests running beside both.
+
+**The first world again:** the older build made 135 long plans in 36,000 ticks (tests ran beside it for part), and train 61's main 292, 9.1 s of them, 529 µs a slice, 3.9% refused. In main's run 42% of the samples in late ticks were in the walk skill's own search (`NativeGoToSkill.plan`), which F-25c6k1b does not touch.
