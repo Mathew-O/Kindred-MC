@@ -1,0 +1,55 @@
+# Throwaway (F-25c6v): LATE x10 before its fix and x20 after, on runners. Runs on a push to this branch only; never merged.
+name: F-25c6v LATE restaged, before x10 after x20
+on:
+  push:
+    branches: [claude/f25c6v-late-reps-1223b]
+permissions:
+  contents: read
+jobs:
+  late:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 30b0c6a2e06d6bb1b37e8fd3228b2384204ca09c, path: before}
+      - uses: actions/checkout@v4
+        with: {ref: 3a3e95d9ec6efce2d6373039d8b8a00a5d7287bb, path: after}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Two runs before and four after, mixed
+        run: |
+          for side in before after; do
+            (cd $side && git log -1 --format="$side %H %s" && python3 - <<'PY'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); have=[c for c in d['entrypoints']['fabric-gametest'] if c.endswith('.NativeTurnStopGameTests')]
+          assert len(have)==1
+          d['entrypoints']['fabric-gametest']=have; json.dump(d,open(p,'w'),indent=2)
+          PY
+            )
+          done
+          mkdir -p out; results=0; i=0
+          for side in after before after after before after; do
+            i=$((i+1))
+            (cd $side && rm -rf companion-server-adapter/build/gametest companion-server-adapter/build/gametest-results.xml
+             bash ./gradlew --no-daemon :companion-server-adapter:runGametest > ../out/$side-$i.log 2>&1) || true
+            cp $side/companion-server-adapter/build/gametest-results.xml out/$side-$i.xml 2>/dev/null || true
+            if grep -aqE "All 1 required tests passed" out/$side-$i.log; then r=pass
+            elif grep -aqE "required tests? failed" out/$side-$i.log; then r=fail
+            else r=none; fi
+            [ "$r" = none ] || results=$((results+1))
+            echo "part ${{ matrix.part }} run $i $side: $r; $(grep -a -m1 -o 'Turn stop (LATE).*' out/$side-$i.log | cut -c1-420)" | tee -a out/summary.txt
+            gzip -f out/$side-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "RESULTS=$results" >> "$GITHUB_ENV"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "late-${{ matrix.part }}", path: out/, retention-days: 7}
+      - name: Bar - all 6 runs gave a result
+        run: test "$RESULTS" = 6
