@@ -1640,7 +1640,7 @@ final class StrongholdLeg {
                     Optional<PortalRunCampaign.Task> on = goAside(body, portal, feet);
                     if (on.isPresent()) return on;
                 }
-                Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), headingDown(feet, descentShaft != null ? descentShaft : portal), DIG_TO_PORTAL);
+                Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), winding(feet, descentShaft != null ? descentShaft : portal), DIG_TO_PORTAL);
                 if (down.isPresent()) return down;
                 String why = campaign.digRefusal();
                 boolean far = descentShaft != null;
@@ -1963,6 +1963,37 @@ final class StrongholdLeg {
         return across >= DOWN_RING_OUTER ? toward : across >= DOWN_RING_INNER ? toward.rotateYClockwise() : toward.getOpposite();
     }
 
+    /** The column it stands in on its way down to its portal, and the one it stepped down from to there: {@link #winding}. */
+    private BlockPos windingAt, windingFrom;
+    private boolean windingSaid;
+
+    /**
+     * {@link #headingDown}, but never straight back under the cell it stepped down from (F-25c6k24a). At the ring's edge that rule
+     * alone turned it out one step and back the next, for good: a shaft two cells wide, each step's floor dug from under the
+     * one before, that nobody climbs out of. From every place within the dig's reach its staircase came to that. Turned on
+     * once more instead, it winds all the way round, and what it came down it can go up again.
+     */
+    private Direction winding(BlockPos feet, BlockPos round) {
+        // By columns: it steps out over the next one before it comes down in it.
+        if (windingAt == null || feet.getX() != windingAt.getX() || feet.getZ() != windingAt.getZ()) {
+            windingFrom = windingAt;
+            windingAt = feet;
+        }
+        Direction way = winding(feet, windingFrom, round);
+        if (!windingSaid && way != headingDown(feet, round)) {
+            windingSaid = true;
+            KindredMod.LOGGER.info("{} dig down to the portal: winds on at {} rather than back under its own stairs (F-25c6k24a)", descentWho, feet.toShortString());
+        }
+        return way;
+    }
+
+    /** Which way the next step down from {@code feet} goes, stepped down to from {@code from} (null for none), winding round {@code round}. */
+    static Direction winding(BlockPos feet, BlockPos from, BlockPos round) {
+        Direction way = headingDown(feet, round);
+        BlockPos next = feet.offset(way);
+        return from != null && next.getX() == from.getX() && next.getZ() == from.getZ() ? way.rotateYClockwise() : way;
+    }
+
     /** The uses left on every pickaxe it holds (F-25c6k6). */
     static int pickaxeUses(ServerPlayerEntity player) {
         int uses = 0;
@@ -2096,7 +2127,10 @@ final class StrongholdLeg {
     private Optional<PortalRunCampaign.Task> beginDescent(NativePlayerBody body, BlockPos portal, BlockPos feet, int below, double across) {
         var player = body.entity();
         Direction before = campaign.digHeading();
-        Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), headingDown(feet, farShaft != null ? farShaft : portal), DIG_TO_PORTAL);
+        windingAt = null;
+        windingFrom = null;
+        windingSaid = false;
+        Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), winding(feet, farShaft != null ? farShaft : portal), DIG_TO_PORTAL);
         if (down.isPresent()) {
             descentShaft = farShaft;
             asideWay = null;
