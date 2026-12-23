@@ -45,6 +45,7 @@ reached by two runs.
 Which run of main to compare a gate with (2026-12-22, the lead's word):
   - A branch on main 262cc554 (train 60) or later: run 51193824499, three runs of ec3e0422, which is 262cc554 plus 16 new e40c12 Nether
     scenes and no other change. Read the older scenes alone against the caps above: the 16 would raise lava, fall and other for no fault.
+    For a branch that has the 16 as well, read all 488 against the caps that go with them.
   - The six runs above are main from before train 59's own code (5395c9f0 and F-27a10). They fit the ground of a gate on train 59 or later,
     and not what train 59 or 60 did to play.
   - Not a gate from before F-27a10: against one, four scenes go from 0 of 15 failing to 4 of 4 with no fault of the branch
