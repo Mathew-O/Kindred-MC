@@ -58,7 +58,7 @@ public final class LateNote implements ModInitializer {
     static final Map<String, long[]> CROSSED = new HashMap<>();
     static final Map<String, String> SAID = new HashMap<>();
     static final Map<String, String> STOOD = new HashMap<>();
-    /** Each player's first 1,300 ticks in the Nether: a line whenever the block it stands on, or whether it is in lava or on fire, changes. Reads only. */
+    /** Each player's first 4,000 ticks in the Nether: a line whenever the block it stands on, or whether it is in lava or on fire, changes. Reads only. */
     static void steps(net.minecraft.server.MinecraftServer s) {
         try { if (stepsOut == null) stepsOut = new PrintWriter(Files.newBufferedWriter(Path.of("steps.jsonl"))); } catch (IOException e) { throw new UncheckedIOException(e); }
         for (var p : s.getPlayerManager().getPlayerList()) {
@@ -67,7 +67,7 @@ public final class LateNote implements ModInitializer {
             long[] c = CROSSED.get(name);
             if (c == null) { if (!nether) continue; CROSSED.put(name, c = new long[]{s.getTicks()}); }
             long since = s.getTicks() - c[0];
-            if (since > 1300) continue;
+            if (since > 4000) continue;
             boolean ground = p.isOnGround(), dead = p.isDead();
             String under = "-";
             if (ground) { var at = p.getSteppingPos(); under = at.toShortString() + " " + net.minecraft.registry.Registries.BLOCK.getId(p.getWorld().getBlockState(at).getBlock()).getPath(); }

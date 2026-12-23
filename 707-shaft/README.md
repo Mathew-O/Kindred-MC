@@ -67,3 +67,15 @@ is first over 5 blocks from the portal 810 to 928 ticks after crossing. On `375d
 both of the base's deaths came 407 and 621 ticks after leaving. The bar stays as fixed and is reported. Beside it: deaths by lava or burning within 1,200 ticks **of leaving the portal** (`tools/leave.py`). Base: the same 2 of 6. A 0 on the bar alone is not to be read as fewer deaths.
 
 The circle measure does not see this: the step has one name throughout, and it asks for three.
+
+## The first ten of the twenty (longR1–10), read 2026-12-23 13:32 UTC
+
+Nine crossed. Died in lava or burned within 1,200 ticks: 0 of 9 after crossing, 0 of 9 after leaving the portal.
+
+**They did not go by the shore, so this does not test it.** Within 1,200 ticks of leaving the portal, the nearest any of the nine came to the base's deaths (36, 32, 5) was 10 blocks (longR5), the rest 26. In the base only two of six came near it, all3L1 and all3L2, and both died there (`tools/shore.py`).
+What sends the new runs another way is the wait at the portal: it ends when Sol is given a new target, 11, 40, 17, up the slope to the south.
+So a 0 of the twenty may be read as "this build's players did not die of lava early", and not as anything about that shore or about #911.
+
+Thinking in the first 12,000 ticks: 9.3 to 11.5 seconds, as on `375d9a5f` (8 to 11). The 25 seconds seen on main are not in this build.
+
+**For longR11–20** the add-on's step note runs to 4,000 ticks after crossing instead of 1,300, since the players leave the portal late. It reads only; no bar uses the longer part.
