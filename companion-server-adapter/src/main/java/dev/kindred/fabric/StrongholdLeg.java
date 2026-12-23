@@ -1589,10 +1589,10 @@ final class StrongholdLeg {
             if (!stepThroughLogged) {
                 stepThroughLogged = true;
                 var hunger = player.getHungerManager();
-                KindredMod.LOGGER.info("{} steps through the portal from {}: food {}, saturation {}, food held {} (F-25c6j), health {}",
+                KindredMod.LOGGER.info("{} steps through the portal from {}: food {}, saturation {}, food held {} (F-25c6j), health {}, {} (E-40u)",
                         player.getName().getString(), world.getRegistryKey().getValue().getPath(), hunger.getFoodLevel(),
                         String.format(java.util.Locale.ROOT, "%.1f", hunger.getSaturationLevel()), PortalRunCampaign.foodHeld(player),
-                        String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+                        String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), PortalRunCampaign.crossingKit(player));
             }
             if (descentPortal != null) endPortalDescent(player, feet, "in the portal");
             dugToPortalWalkFrom = -1;
