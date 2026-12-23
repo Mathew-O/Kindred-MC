@@ -729,7 +729,8 @@ final class NativeGoToSkill implements SkillBody {
      * It had gone by the world's own word that there was air: down eleven blocks to a gap it had not seen, and out under a wall.
      */
     private boolean turnsBack(net.minecraft.server.network.ServerPlayerEntity player) {
-        if (forAir || !player.isSubmergedInWater()) return false;
+        // Its way back is known only with a goal to keep it, which also swims it back: a walk alone goes on as it did.
+        if (forAir || !player.isSubmergedInWater() || body.swumUnder() == 0) return false;
         BlockPos air = nextAir();
         if (seenAir.contains(air)) return false;
         if (!headUnder(air) && PortalRunCampaign.seenOpenFrom(player, air.up())) {
