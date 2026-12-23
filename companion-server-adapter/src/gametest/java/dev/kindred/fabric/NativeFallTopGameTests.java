@@ -126,6 +126,83 @@ public final class NativeFallTopGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * STAGED, for the two changes together (F-25c4eo with F-25c4et): the well in stone, nothing to put down and no pickaxe,
+     * with an alcove of water beside it a block under its top, rock over that. Once its walks are held and it digs its step out
+     * by hand, it is put in the alcove, its head under rock, as a current would carry it. Its head out within 260 ticks, its
+     * breath never under 60, and alive at 600: to the air beside it, not digging on under the rock because its walks are held.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "fallTopSunk", tickLimit = 3200)
+    public void itsWalksHeldAndItsHeadUnderRockItGoesToAirFirst(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 700);
+        BlockPos o = context.getAbsolutePos(new BlockPos(40, 8, 40));
+        int[] n = {0, -1, -1, 300}; // ticks watched, ticks since it was put under, when its head came out, least air
+        StringBuilder seen = new StringBuilder();
+        begin(context, f, o, 6, false, false, (world, at) -> {
+            well(world, at, Blocks.STONE);
+            for (int y = 4; y <= 5; y++) world.setBlockState(at.add(0, y, 1), Blocks.WATER.getDefaultState());
+        })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(6000);
+                    var player = f.player();
+                    context.assertTrue(player != null && !player.isDead(), "It drowned: " + seen);
+                    var bots = f.runtime.panelBots(Actor.console());
+                    String step = bots.isEmpty() ? "" : bots.getFirst().goalProgress();
+                    n[0]++;
+                    if (n[1] < 0) {
+                        context.assertTrue(step.contains("Climb out of the water: clear"), "Not digging yet: " + step);
+                        player.refreshPositionAndAngles(o.getX() + 0.5, o.getY() + 4, o.getZ() + 1.5, 0, 0);
+                        player.setVelocity(Vec3d.ZERO);
+                        player.setAir(player.getMaxAir());
+                        n[1] = 0;
+                        context.assertTrue(false, "Put under the rock");
+                    }
+                    n[1]++;
+                    n[3] = Math.min(n[3], player.getAir());
+                    if (n[1] % 30 == 1) seen.append(n[1]).append(": ").append(step).append(" @ ").append(player.getBlockPos().subtract(o).toShortString()).append(" air ").append(player.getAir()).append("; ");
+                    if (n[2] < 0 && n[1] > 5 && !player.isSubmergedInWater()) n[2] = n[1];
+                    context.assertTrue(n[3] >= 60, "Down to " + n[3] + " air: " + seen);
+                    context.assertTrue(n[2] >= 0 || n[1] <= 260, "Its head still under after 260 ticks: " + seen);
+                    context.assertTrue(n[2] >= 0 && n[1] >= 600, "Watching");
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("F-25c4eo Sunk: head out after {} ticks, least air {}", n[2], n[3]);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    /**
+     * STAGED as CI SPEED's kept world 707 has it at -14, 62, 62, by its table: the foot of a fall eight high, two cells of
+     * falling water with solid floor under one of them, and beside it a dry way two high, its lintel level with the water over
+     * the player's head. Set at the foot, it is on dry ground, unhurt, within 120 ticks: through the way at its floor's level,
+     * not floated up against the lintel.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "fallFoot", tickLimit = 1000)
+    public void atAFallsFootItGoesOutByTheLowWayBesideIt(TestContext context) {
+        run(context, "Foot", 0, 120, true, NativeFallTopGameTests::foot);
+    }
+
+    /** STAGED: the same foot, with 60 ticks of breath left as its walk is under way. On dry ground, unhurt, within 120 ticks. */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "fallFootShort", tickLimit = 1000)
+    public void atAFallsFootWithLittleBreathItGoesOutByTheLowWay(TestContext context) {
+        run(context, "FootShort", 0, 120, true, NativeFallTopGameTests::foot);
+    }
+
+    /** The foot at {@code o}: x and z by the table's -14 and 62, a fall down x 0 at z 1, and one from three up at z 0. */
+    private static void foot(ServerWorld world, BlockPos o) {
+        for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) for (int y = -4; y <= 14; y++) world.setBlockState(o.add(x, y, z), Blocks.STONE.getDefaultState());
+        for (int y = 0; y <= 8; y++) world.setBlockState(o.add(0, y, 1), Blocks.AIR.getDefaultState());
+        for (int y = 0; y <= 3; y++) world.setBlockState(o.add(0, y, 0), Blocks.AIR.getDefaultState());
+        for (int z = 0; z <= 1; z++) for (int y = -1; y <= 1; y++) world.setBlockState(o.add(1, y, z), Blocks.AIR.getDefaultState());
+        for (int x = 0; x <= 1; x++) for (int y = 0; y <= 1; y++) for (int z = -5; z <= -1; z++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
+        world.setBlockState(o.add(1, -1, -1), Blocks.AIR.getDefaultState());
+        world.setBlockState(o.add(0, 8, 1), Blocks.WATER.getDefaultState());
+        world.setBlockState(o.add(0, 3, 0), Blocks.WATER.getDefaultState());
+    }
+
     private interface Scene { void build(ServerWorld world, BlockPos o); }
 
     /** A shaft open to the west of a rock wall, the fall down the wall at {@code o}, dry ground from {@code ledge} up west of it. */
@@ -180,7 +257,7 @@ public final class NativeFallTopGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(20);
                     player.fallDistance = 0;
                 })
-                .createAndAdd(() -> context.assertTrue(PlayerRuntime.inDeepWater(f.player()) && !f.player().isOnGround(), "Afloat"))
+                .createAndAdd(() -> context.assertTrue(PlayerRuntime.inDeepWater(f.player()) && (top == 0 || !f.player().isOnGround()), "Afloat"))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted"));
     }
 
@@ -195,6 +272,7 @@ public final class NativeFallTopGameTests implements FabricGameTest {
                     context.getWorld().setTimeOfDay(6000);
                     var player = f.player();
                     context.assertTrue(player != null && !player.isDead(), "The player died or is gone; " + seen);
+                    if (watched[0] == 0 && name.equals("FootShort")) player.setAir(60);
                     least[0] = Math.min(least[0], player.getHealth());
                     least[1] = Math.min(least[1], player.getAir());
                     var bots = f.runtime.panelBots(Actor.console());
