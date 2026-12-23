@@ -25,6 +25,7 @@ import signal
 import socket
 import subprocess
 import sys
+import tarfile
 import time
 import urllib.request
 from pathlib import Path
@@ -227,6 +228,31 @@ def run_player_ids(folder):
     return {entry["uuid"] for entry in cache if isinstance(entry, dict) and entry.get("name") in names and "uuid" in entry}
 
 
+FIGHTS = "encounters.tar.gz"
+
+
+def keep_fights(folder):
+    """The game's own fight records (E-41a), health and blows tick by tick, packed beside the console before the server's files go (F-27a16):
+    <player's id>/<fight>.jsonl, the newest fifty a player, which is all the game keeps. Called once the server has stopped. A copy that fails
+    costs the run nothing: one warning, and no half-written file. Returns how many were kept, or None for none."""
+    source, target = folder / "kindred" / "encounters", folder / FIGHTS
+    try:
+        files = sorted(source.glob("*/*.jsonl")) if source.is_dir() else []
+        if not files:
+            return None
+        with tarfile.open(target, "w:gz") as packed:
+            for path in files:
+                packed.add(path, arcname=path.relative_to(source).as_posix())
+        return len(files)
+    except Exception as wrong:  # noqa: BLE001 - whatever it is, the run counts without them.
+        print("warning: the fight records of %s were not kept: %s" % (folder.name, wrong), flush=True)
+        try:
+            target.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return None
+
+
 def finish(folder, process, started, keep_world=False, factions=None):
     """Keeps the log and the result beside the run, and removes the world and the server's own files."""
     logs = folder / "logs"
@@ -237,6 +263,7 @@ def finish(folder, process, started, keep_world=False, factions=None):
     replays = folder / "kindred" / "replays"
     if replays.is_dir():
         shutil.copytree(replays, folder / "replays", dirs_exist_ok=True)
+    keep_fights(folder)
     # The server's rescue recipes (F-29d), every player's, as the run left them: candidates for the starter set, each
     # with the stuck replay of the scene it was learned in.
     for recipes in sorted(folder.glob("*/kindred/rescue-recipes.json"))[:1]:

@@ -14,6 +14,9 @@ printed only the cause the scene was recorded with ("died again, as it did (…)
 
 **Of the 64 deaths, magma blocks have 19 and magma cubes 22,** with 6 falls and 1 lava death more in getting away from a cube. Skeletons have 9.
 
+**These counts are of players that had forgotten the lava they knew** ([F-27a14](F-27a14.md)): until that mend a replayed player lost every block it knew on its first tick. Eight of the ten scenes have known blocks, and all
+eight have known lava, 1 to 130 blocks of it; 404-echo-133904 and 707-echo-257523 have none. **So the 64 of 100 and the causes are not to be quoted** as what a player does there. The hundred games are to be played again with the mend.
+
 | Scene (`e40c14-7e487ea-…`) | What it is | Died | By | Can show |
 | --- | --- | --- | --- | --- |
 | 101-kindred-268172 | falls down the shaft it died in | 10 | magma, at the recorded cells: it lives through the fall and burns on the magma at the foot | a fix |
@@ -75,7 +78,7 @@ One run of all 498 on this branch (`22138cf8` with these scenes), beside two run
 ## Their first use, set down before it is played (the lead, 2026-12-23)
 
 **Two sides, played at once, for #812 (F-25c6w1, magma cubes):** the last main without it and the first main with it. The same ten, ten games each, alone, on the same machine, the sides taking
-turns to go first. Magma cubes had a hand in 29 of the 64 deaths above, so the pair shows whether #812 does what it was built for.
+turns to go first. Magma cubes had a hand in 29 of the 64 deaths above, played without that mend, so the pair shows whether #812 does what it was built for. **Both sides with F-27a14's mend** (the lead).
 
 - **The headline:** all ten pooled, deaths of 100 with #812 against deaths of 100 without, with Fisher's exact p, one-sided for fewer.
 - **Beside it:** the deaths a cube had a hand in, by the replays' own causes. Each scene's two counts and its own p. **No claim from one scene unless its p is 0.01 or less.**
