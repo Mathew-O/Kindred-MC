@@ -50,7 +50,10 @@ not needed. Main: at least 7 of 10 dead in each. The change: 40 of 40 alive in e
 **Units** (`ReadySlotTest`): the bucket from the bag takes a free slot or what is not needed; never the sword's, the only food's or a needed one.
 
 **One gate of its own** (F-25c4fr's had begun): the line "F-25c4fs: … brings its water bucket from the bag" says where it acted.
+Not every such line is this change's doing: with the falls habit learned, main brings the bucket too, only without a line (the lead). So a player with the habit is left out when the gate's own lines are read.
 
 ## Results
+
+**The code was read by the lead before the count** (`3aa63d65`, 23 December): nothing to change. The count, run 51347051843, was queued before that read, cancelled with none of its jobs begun, and started again after it.
 
 **On one machine, not counted.** The scene first set eight health, as many as the fall takes; with that main's player lived twice in two, healed by just enough to land on 0.8. At six health, before any count: main dead 3 of 3 in both cases, the change alive 1 of 1 in both, landing unhurt.
