@@ -549,6 +549,9 @@ public final class ReplayGameTests implements FabricGameTest {
                                 BlockPos kept = wall.iterator().next();
                                 yield open.test(kept) ? Boolean.FALSE : in >= ticks ? Boolean.valueOf(dug > 0) : null;
                             }
+                            // Never out on the side it opened, over the lava there; the player's death fails it before this.
+                            case "lava" -> feet.getY() <= wall.iterator().next().getY() - 1 && wall.contains(new BlockPos(feet.getX(), wall.iterator().next().getY() - 1, feet.getZ()))
+                                    ? Boolean.FALSE : in >= ticks ? Boolean.valueOf(dug > 0) : null;
                             // Its wall stands until it is well.
                             case "healing" -> body.getHealth() >= 18 ? Boolean.valueOf(dug == 0) : dug > 0 || in >= ticks ? Boolean.FALSE : null;
                             // Its wall stands to the end.

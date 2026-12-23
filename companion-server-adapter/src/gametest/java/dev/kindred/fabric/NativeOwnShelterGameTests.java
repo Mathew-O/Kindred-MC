@@ -72,6 +72,19 @@ public final class NativeOwnShelterGameTests implements FabricGameTest {
         }, (world, feet, campaign) -> campaign.nightShelterForTest(feet));
     }
 
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "ownShelterLava", tickLimit = GUARD + 600)
+    public void itDoesNotStepOutOntoLava(TestContext context) {
+        // STAGED: its home to the west, so it opens that side; and under the floor outside, two down, a pool of lava in rock.
+        play(context, "kindred-8675309", new BlockPos(-28, 21, 16), "lava", GUARD, replay -> { }, (world, feet, campaign) -> {
+            BlockPos under = feet.add(-1, -2, 0);
+            for (BlockPos p : BlockPos.iterate(under.add(-1, -1, -1), under.add(1, 1, 1))) {
+                if (!p.equals(under.up()) && !p.equals(feet.down())) world.setBlockState(p, Blocks.STONE.getDefaultState());
+            }
+            world.setBlockState(under.up(), Blocks.AIR.getDefaultState());
+            world.setBlockState(under, Blocks.LAVA.getDefaultState());
+        });
+    }
+
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "ownShelterOther", tickLimit = GUARD + 600)
     public void aCellSetAsideForAnotherReasonStays(TestContext context) {
         // The north one, which it would open first.

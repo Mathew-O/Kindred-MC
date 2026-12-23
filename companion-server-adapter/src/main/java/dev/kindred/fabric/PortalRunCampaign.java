@@ -13765,7 +13765,8 @@ final class PortalRunCampaign {
             // cell over it was refused (5 of the first 26 counted). Deeper, or anything but air on the way, it does not step off.
             BlockPos to = pos(stepOut.get());
             for (int down = 0; down < 3 && passable(world, to.down()); down++) to = to.down();
-            if (!passable(world, to.down()) && world.getFluidState(to).isEmpty()) return Optional.of(go(to, 0.4, false, OPEN_WALL_OUT));
+            // A place to stand by the walk's own measure: lava under it is no floor, nor is fire or a bush it would stand in a place.
+            if (new NativeNavigator(world).standable(to) && world.getFluidState(to).isEmpty()) return Optional.of(go(to, 0.4, false, OPEN_WALL_OUT));
             ownShelter.giveUp();
         }
         if (hostile) ownShelter.giveUp();
