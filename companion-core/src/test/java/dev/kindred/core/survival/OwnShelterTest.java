@@ -50,7 +50,7 @@ class OwnShelterTest {
     void aRefusedDigIsNotAskedForAgain() {
         var shelter = new OwnShelter();
         Cell head = new Cell(-1, 1, 0), foot = new Cell(-1, 0, 0);
-        shelter.open(0, FEET, List.of(head, foot));
+        shelter.open(0, FEET, new OwnShelter.Way(List.of(head, foot), foot));
         assertEquals(java.util.Optional.of(head), shelter.next(cell -> false));
         assertEquals(java.util.Optional.of(foot), shelter.next(head::equals), "the first dug, the next");
         shelter.giveUp();
@@ -58,19 +58,38 @@ class OwnShelterTest {
         assertFalse(shelter.opening());
     }
 
+    private static final OwnShelter.Way ONE = new OwnShelter.Way(List.of(FEET), null);
+
+    /** Dug through, it steps out there, offered until that step has ended: left to its plan, it cut a stair of its own on another side. */
+    @Test
+    void onceDugItStepsOutThere() {
+        var shelter = new OwnShelter();
+        Cell foot = new Cell(-1, 0, 0);
+        shelter.open(0, FEET, new OwnShelter.Way(List.of(foot), foot));
+        assertEquals(java.util.Optional.empty(), shelter.stepOut(FEET), "not before it is dug");
+        shelter.next(foot::equals);
+        assertTrue(shelter.opening());
+        assertEquals(java.util.Optional.of(foot), shelter.stepOut(FEET));
+        assertEquals(java.util.Optional.of(foot), shelter.stepOut(FEET), "a look before it ran: the same again");
+        assertEquals(java.util.Optional.empty(), shelter.stepOut(foot), "there");
+        assertFalse(shelter.opening());
+    }
+
     @Test
     void openedAgainSoonAndNearIsCounted() {
         var shelter = new OwnShelter();
-        assertEquals(-1, shelter.open(0, FEET, List.of(FEET)));
-        assertEquals(1_200, shelter.open(1_200, new Cell(8, 0, 0), List.of(FEET)));
-        assertEquals(-1, shelter.open(2_401, new Cell(8, 0, 0), List.of(FEET)), "too long after");
-        assertEquals(-1, shelter.open(2_500, new Cell(17, 0, 0), List.of(FEET)), "too far off");
+        assertEquals(-1, shelter.open(0, FEET, ONE));
+        assertEquals(1_200, shelter.open(1_200, new Cell(8, 0, 0), ONE));
+        assertEquals(-1, shelter.open(2_401, new Cell(8, 0, 0), ONE), "too long after");
+        assertEquals(-1, shelter.open(2_500, new Cell(17, 0, 0), ONE), "too far off");
         assertEquals(1, shelter.again());
     }
 
-    private static List<Cell> way(Cell toward, Set<Cell> open, Set<Cell> wall) {
+    private static OwnShelter.Way out(Cell toward, Set<Cell> open, Set<Cell> wall) {
         return OwnShelter.wayOut(FEET, toward, open::contains, wall::contains);
     }
+
+    private static List<Cell> way(Cell toward, Set<Cell> open, Set<Cell> wall) { return out(toward, open, wall).dig(); }
 
     @Test
     void theSideTowardWhereItWantsToGo() {
@@ -79,6 +98,8 @@ class OwnShelterTest {
         Set<Cell> wall = Set.of(new Cell(0, 1, -1), new Cell(0, 2, 0), new Cell(-1, 0, 0), new Cell(-1, 1, 0));
         assertEquals(List.of(new Cell(0, 2, 0), new Cell(0, 1, -1)), way(new Cell(28, 13, -13), open, wall));
         assertEquals(List.of(new Cell(-1, 1, 0), new Cell(-1, 0, 0)), way(new Cell(-28, 0, 3), open, wall));
+        assertEquals(new Cell(0, 1, -1), out(new Cell(28, 13, -13), open, wall).out(), "up onto the step");
+        assertEquals(new Cell(-1, 0, 0), out(new Cell(-28, 0, 3), open, wall).out(), "level");
         Set<Cell> held = Set.of(new Cell(0, 2, 0), new Cell(-1, 0, 0), new Cell(-1, 1, 0));
         assertEquals(List.of(new Cell(-1, 1, 0), new Cell(-1, 0, 0)), way(new Cell(28, 13, -13), open, held), "a cell held for another reason: the other side");
     }

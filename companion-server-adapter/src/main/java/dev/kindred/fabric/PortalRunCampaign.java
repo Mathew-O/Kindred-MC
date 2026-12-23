@@ -1241,7 +1241,7 @@ final class PortalRunCampaign {
             }
             retraceChosenAt = null; // The run of offers ends with the walk.
         }
-        if (task != null && !completed && task.label().startsWith(OPEN_WALL)) ownShelter.giveUp(); // Refused or cut short: not asked for again (F-25c4ft).
+        if (task != null && (!completed && task.label().startsWith(OPEN_WALL) || task.label().equals(OPEN_WALL_OUT))) ownShelter.giveUp(); // Refused or cut short: not asked for again (F-25c4ft).
         if (task != null && completed && "native_place".equals(task.skill()) && task.label().startsWith("Seal the shelter at")
                 && position(task.args()) != null) {
             if (ownSeals.size() > 64) ownSeals.clear();
@@ -13733,7 +13733,7 @@ final class PortalRunCampaign {
     private final dev.kindred.core.survival.OwnShelter ownShelter = new dev.kindred.core.survival.OwnShelter();
     /** The walk last refused since the wall went up, or null. */
     private BlockPos wallRefusedToward;
-    static final String OPEN_WALL = "Open its shelter: dig ";
+    static final String OPEN_WALL = "Open its shelter: dig ", OPEN_WALL_OUT = "Open its shelter: step out";
     /** The most cells a pocket behind its own wall has. */
     private static final int POCKET = 12;
 
@@ -13758,6 +13758,10 @@ final class PortalRunCampaign {
             }
             ownShelter.giveUp();
         }
+        // Dug through, it steps out there: left to its plan, it cut a stair of its own on another side.
+        var stepOut = hostile ? Optional.<Cell>empty() : ownShelter.stepOut(cell(feet));
+        if (stepOut.isPresent()) return Optional.of(go(pos(stepOut.get()), 0.4, false, OPEN_WALL_OUT));
+        if (hostile) ownShelter.giveUp();
         if (!player.isOnGround() || !insideOwnWall(world, feet)) {
             ownShelter.outside();
             return Optional.empty();
@@ -13766,13 +13770,14 @@ final class PortalRunCampaign {
                 hostile, world.isNight() && underOpenSky(world, feet) || night(world) && inNightShelter(player));
         if (!ownShelter.ready(lastTick, seen)) return Optional.empty();
         BlockPos toward = wallRefusedToward != null ? wallRefusedToward : home != null ? home : feet.offset(digDirection(), 16);
-        var dig = dev.kindred.core.survival.OwnShelter.wayOut(cell(feet), cell(toward), at -> passable(world, pos(at)), at -> {
+        var way = dev.kindred.core.survival.OwnShelter.wayOut(cell(feet), cell(toward), at -> passable(world, pos(at)), at -> {
             BlockPos cell = pos(at);
             var wall = ownWall.get(cell.asLong());
             return wall != null && !liquidNear(world, cell) && cellsAside.blockedUntil().getOrDefault(cell.asLong(), Long.MIN_VALUE) <= wall.until()
                     && (breakableNow(body, cell) || handClearable(body, cell));
         });
-        if (dig.isEmpty()) return Optional.empty();
+        if (way.dig().isEmpty()) return Optional.empty();
+        var dig = way.dig();
         long since = ownWall.values().stream().mapToLong(Wall::since).max().orElse(lastTick);
         for (var wall : ownWall.entrySet()) {
             if (cellsAside.blockedUntil().getOrDefault(wall.getKey(), Long.MIN_VALUE) == wall.getValue().until()) {
@@ -13781,7 +13786,7 @@ final class PortalRunCampaign {
         }
         ownWall.clear();
         holedUpSince = -1;
-        long again = ownShelter.open(lastTick, cell(feet), dig);
+        long again = ownShelter.open(lastTick, cell(feet), way);
         BlockPos first = pos(dig.getFirst());
         KindredMod.LOGGER.info("F-25c4ft: {} opens its own wall at {} toward {}, {} cells to dig from {}, {} ticks after its last block: health {}, food {}",
                 player.getName().getString(), feet.toShortString(), toward.toShortString(), dig.size(), first.toShortString(), lastTick - since,

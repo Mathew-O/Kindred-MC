@@ -44,16 +44,17 @@ public final class OwnShelter {
 
     private final ArrayDeque<Cell> opening = new ArrayDeque<>();
     private long openedAt = Long.MIN_VALUE;
-    private Cell openedFrom;
+    private Cell openedFrom, out;
     private int again;
 
     /**
-     * Its wall opened from {@code feet}: {@code cells} to dig, in order. Whether it opened one within {@link #AGAIN_WITHIN} ticks and
+     * Its wall opened from {@code feet}: {@code way}, its cells to dig in order and then the step out. Whether it opened one within {@link #AGAIN_WITHIN} ticks and
      * {@link #AGAIN_NEAR} blocks of here before: the ticks since, else -1.
      */
-    public long open(long tick, Cell feet, List<Cell> cells) {
+    public long open(long tick, Cell feet, Way way) {
         opening.clear();
-        opening.addAll(cells);
+        opening.addAll(way.dig());
+        out = way.out();
         outside();
         long since = openedFrom != null && tick - openedAt <= AGAIN_WITHIN && openedFrom.squaredDistance(feet) <= AGAIN_NEAR * AGAIN_NEAR ? tick - openedAt : -1;
         if (since >= 0) again++;
@@ -69,24 +70,38 @@ public final class OwnShelter {
     }
 
     /** The opening given up: a dig of it failed or was refused, a hostile, or a cell out of reach. It is not asked for again. */
-    public void giveUp() { opening.clear(); }
+    public void giveUp() {
+        opening.clear();
+        out = null;
+    }
 
-    public boolean opening() { return !opening.isEmpty(); }
+    public boolean opening() { return !opening.isEmpty() || out != null; }
+
+    /** Its cells all dug: the cell to step out into, until that step has ended ({@link #giveUp}) or {@code feet} stand there; none for overhead. */
+    public Optional<Cell> stepOut(Cell feet) {
+        if (feet.equals(out)) out = null;
+        return opening.isEmpty() ? Optional.ofNullable(out) : Optional.empty();
+    }
 
     /** How often it opened a wall again so soon and so near. */
     public int again() { return again; }
 
+    /** A way out through its wall: the cells to dig, in order, and the cell it steps out into, null for overhead only. */
+    public record Way(List<Cell> dig, Cell out) { }
+
     /**
      * The cells of its wall to dig, nearest its head first, for the way out of {@code feet} that goes most toward {@code toward}: level, a
      * step up where the cell ahead is rock, or, with neither, overhead. {@code open} holds for a cell a body fits through,
-     * {@code wall} for one of its wall that may be dug. Empty when no way out is its wall's alone.
+     * {@code wall} for one of its wall that may be dug. No cells when no way out is its wall's alone.
      */
-    public static List<Cell> wayOut(Cell feet, Cell toward, Predicate<Cell> open, Predicate<Cell> wall) {
+    public static Way wayOut(Cell feet, Cell toward, Predicate<Cell> open, Predicate<Cell> wall) {
         List<Cell> best = List.of();
+        Cell out = null;
         long most = Long.MIN_VALUE;
         for (Side side : Side.HORIZONTAL) {
             Cell ahead = feet.offset(side);
-            List<Cell> cells = open.test(ahead) || wall.test(ahead) ? List.of(ahead.up(), ahead) : List.of(feet.up(2), ahead.up(2), ahead.up());
+            boolean level = open.test(ahead) || wall.test(ahead);
+            List<Cell> cells = level ? List.of(ahead.up(), ahead) : List.of(feet.up(2), ahead.up(2), ahead.up());
             List<Cell> dig = new ArrayList<>();
             boolean way = true;
             for (Cell cell : cells) {
@@ -99,9 +114,10 @@ public final class OwnShelter {
             if (along > most) {
                 most = along;
                 best = dig;
+                out = level ? ahead : ahead.up();
             }
         }
         if (best.isEmpty() && wall.test(feet.up(2))) best = List.of(feet.up(2));
-        return List.copyOf(best);
+        return new Way(List.copyOf(best), out);
     }
 }

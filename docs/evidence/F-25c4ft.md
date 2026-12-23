@@ -21,7 +21,7 @@ Inside a wall of its own, below ground, a player opens it when all of these hold
 
 Then:
 
-- **By its ordinary dig,** the side it wants to leave by first: toward the walk it was last refused, else home, else the way it was digging. A side is its feet's and its head's cell; overhead counts only when it has no side.
+- **By its ordinary dig,** the side it wants to leave by first: toward the walk it was last refused, else home, else the way it was digging. A side is its feet's and its head's cell; overhead counts only when it has no side. **Then it steps out there** (added after the first look on the right ground, before any count: having opened the north side, 8675309 Kindred cut a stair of its own to the east).
 - **Only the blocks it put up for that shelter.** The rest of that wall stands, but is no longer set aside, so a stair may be cut through it. A cell set aside since for another reason stays aside, and the cave stays marked dangerous as before.
 - **The blocks it digs go back in the bag.**
 - **A dig of it that is refused or fails ends the opening** (the lead's): it is not asked for again.
