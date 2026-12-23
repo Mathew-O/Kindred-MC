@@ -110,7 +110,7 @@ Built on #929's mended head `ddd7a8ea`, without F-25c4fl's ledge, so that each i
    - it drowns 11 or more: a one-sided p of 0.05 or under as well;
    - it drowns fewer: this change drowns no more than it does. What the change does is then shown by SEEN ONCE, NO AIR LEFT and the stopped walks, not by this scene.
 
-   The other side was `e5cb76f1` in the first count and drowned 16. #929's mend may have brought that down by itself, and then no result here could reach 0.05: the lead's split, written while count 51411738325 waited, before any play of this scene was in.
+   The other side was `e5cb76f1` in the first count and drowned 16. #929's mend may have brought that down by itself, and then no result here could reach 0.05: the lead's split, given at 18:52 UTC, before the first of count 51411738325's plays of this scene began (18:56). It was put on this page at 19:12, when one of their eight jobs, ten plays with the change, was done and not yet looked at.
 5. No second refusal in one time under, in any play of any set. Over all plays, asked twice for the same next air within 1,200 ticks: none. Each play's walks stopped for air it has come to see are reported.
 6. F-25c4eo's TOO LONG and ROUND THE CORNER 40 of 40; its other water cases x3, and x20 where the new line is said, at least 19; the flooded cave x10, no spot over its bar.
    The pool class (`NativePoolGameTests`) and the deep walk (`NativeDeepWalkGameTests`), which now ask for known air, x20.
