@@ -72,25 +72,32 @@ class BlazeWalkStopTest {
 
     @Test
     void badlyHurtAWalkEndsForTheMobItsPlanGetsAwayFrom() {
-        assertEquals("skeleton", BlazeWalkStop.stopsForMob(true, COVER, GOTO, LOOK, false));
-        assertEquals("zombie_villager", BlazeWalkStop.stopsForMob(true, "Back off from zombie_villager the way it came", GOTO, LOOK, false));
-        assertEquals("creeper", BlazeWalkStop.stopsForMob(true, "Run from creeper", GOTO, "Walk to gravel at 1, 2, 3", false));
+        assertEquals("skeleton", BlazeWalkStop.stopsForMob(true, true, COVER, GOTO, LOOK, false));
+        assertEquals("zombie_villager", BlazeWalkStop.stopsForMob(true, true, "Back off from zombie_villager the way it came", GOTO, LOOK, false));
+        assertEquals("creeper", BlazeWalkStop.stopsForMob(true, true, "Run from creeper", GOTO, "Walk to gravel at 1, 2, 3", false));
     }
 
     @Test
     void notWhenLessHurtOrWithNoSuchDecisionOrForABlaze() {
-        assertNull(BlazeWalkStop.stopsForMob(false, COVER, GOTO, LOOK, false));
-        for (String latest : new String[] {null, LOOK, "Fight skeleton", "Hole up: seal 1, 2, 3", "Take cover from blaze"}) assertNull(BlazeWalkStop.stopsForMob(true, latest, GOTO, LOOK, false), latest);
+        assertNull(BlazeWalkStop.stopsForMob(false, true, COVER, GOTO, LOOK, false));
+        for (String latest : new String[] {null, LOOK, "Fight skeleton", "Hole up: seal 1, 2, 3", "Take cover from blaze"}) assertNull(BlazeWalkStop.stopsForMob(true, true, latest, GOTO, LOOK, false), latest);
     }
 
     @Test
     void neverAMealABlockADefenceAClimbsStepOrAStepHome() {
         for (String skill : new String[] {"native_eat", "native_break", "native_place", "native_stair", "native_pillar", "native_bridge", "native_wait"}) {
-            assertNull(BlazeWalkStop.stopsForMob(true, COVER, skill, LOOK, false), skill);
+            assertNull(BlazeWalkStop.stopsForMob(true, true, COVER, skill, LOOK, false), skill);
         }
-        assertNull(BlazeWalkStop.stopsForMob(true, COVER, GOTO, "Back off from skeleton", true));
-        assertNull(BlazeWalkStop.stopsForMob(true, COVER, GOTO, "Climb toward the surface for food: step up", false));
-        for (String home : HOME) assertNull(BlazeWalkStop.stopsForMob(true, COVER, GOTO, home, false), home);
+        assertNull(BlazeWalkStop.stopsForMob(true, true, COVER, GOTO, "Back off from skeleton", true));
+        assertNull(BlazeWalkStop.stopsForMob(true, true, COVER, GOTO, "Climb toward the surface for food: step up", false));
+        for (String home : HOME) assertNull(BlazeWalkStop.stopsForMob(true, true, COVER, GOTO, home, false), home);
+    }
+
+    @Test
+    void theWalkToThePortalEndsInTheOverworldAloneAndNoOtherStepHome() {
+        assertNull(BlazeWalkStop.stopsForMob(true, true, COVER, GOTO, StrongholdLeg.TO_PORTAL, false), "in the Nether it is the way home");
+        assertEquals("skeleton", BlazeWalkStop.stopsForMob(true, false, COVER, GOTO, StrongholdLeg.TO_PORTAL, false), "in the Overworld it is work");
+        for (String home : HOME) if (!home.equals(StrongholdLeg.TO_PORTAL)) assertNull(BlazeWalkStop.stopsForMob(true, false, COVER, GOTO, home, false), home);
     }
 
     @Test

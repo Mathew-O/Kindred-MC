@@ -14239,7 +14239,7 @@ final class PortalRunCampaign {
      * kind that the player itself sees, and not one a walk was ended for within {@link BlazeWalkStop#MOB_HOLD} ticks.
      */
     private boolean stopsForMobSeen(ServerPlayerEntity player, Task running) {
-        String kind = BlazeWalkStop.stopsForMob(player.getHealth() < 6, lastGiven == null ? null : lastGiven.label(), running.skill(), running.label(), defenceStep(running));
+        String kind = BlazeWalkStop.stopsForMob(player.getHealth() < 6, player.getServerWorld().getRegistryKey() == net.minecraft.world.World.NETHER, lastGiven == null ? null : lastGiven.label(), running.skill(), running.label(), defenceStep(running));
         if (kind == null) return false;
         double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
         var seen = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, range / 2, range), mob -> mob.isAlive()

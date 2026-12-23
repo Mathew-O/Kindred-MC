@@ -46,11 +46,13 @@ final class BlazeWalkStop {
      * name, and the walk is work. Under six health a walk ended only for a mob on foot in reach: with a skeleton shooting, the plan
      * said take cover and the walk out to look for animals went on, 8 to 145 ticks, to the player's death in 9 of 163 deaths. A walk
      * alone: a break, a placement, a stair and a meal under way are never ended, nor a step home through its portal, a climb's step up,
-     * or a defence. A blaze has its own rule ({@link #stops}).
+     * or a defence. In the Overworld the walk to the portal is work, often a hundred blocks of it, and ends as any other: home is
+     * on this side. The last steps into it and the ways made to it do not. A blaze has its own rule ({@link #stops}).
      */
-    static String stopsForMob(boolean badlyHurt, String latest, String runningSkill, String running, boolean runningDefence) {
+    static String stopsForMob(boolean badlyHurt, boolean nether, String latest, String runningSkill, String running, boolean runningDefence) {
         if (!badlyHurt || latest == null || running == null || runningDefence || !"native_goto".equals(runningSkill)) return null;
-        if (blazeAway(running) || running.endsWith(": step up")) return null;
+        boolean toWork = !nether && running.startsWith(StrongholdLeg.TO_PORTAL);
+        if (blazeAway(running) && !toWork || running.endsWith(": step up")) return null;
         var from = AWAY_FROM.matcher(latest);
         return from.find() && !from.group(1).equals("blaze") ? from.group(1) : null;
     }
