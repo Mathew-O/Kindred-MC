@@ -103,6 +103,16 @@ class KeptWayTest {
         assertEquals(MAKE, kept.ask(40, 92.5), "nearer than ashore, no nearer than it had been");
     }
 
+    @Test
+    void anotherPlaceBeginsWithAWalkAndItsOwnNearest() {
+        makes(20);
+        kept.reset(); // The portal is now another, farther off.
+        assertEquals(WALK, kept.ask(2, 90));
+        kept.started(WALK);
+        kept.ended(WALK, true);
+        assertEquals(WALK, kept.ask(60, 80), "nearer to this one, though never as near as it was to the other");
+    }
+
     private void makes(double off) {
         kept.ask(0, off);
         kept.ended(WALK, false);

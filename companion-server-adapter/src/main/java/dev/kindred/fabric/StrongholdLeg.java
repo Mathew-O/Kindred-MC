@@ -817,6 +817,9 @@ final class StrongholdLeg {
     /** It died: whatever was found of its way to the portal was found from elsewhere (F-35c2). */
     void died() { keptWay.reset(); }
 
+    /** For the unit test: the way to the portal it keeps to (F-35c2). */
+    dev.kindred.core.route.KeptWay keptWayForTest() { return keptWay; }
+
     /** Its step was cut short for a fight: no verdict on its way to the portal (F-35c2). */
     void taskCutShort() { keptWay.cutShort(); }
 
