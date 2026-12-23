@@ -90,11 +90,17 @@ The ground is as each game ended. 707's water there sits a little differently fr
    Only the search for dry ground is left out while it holds: the swims back to where it last stood dry (M-06m3) and to a shore
    it sees (F-25c4ec) come first, as on main, and a block or a step once begun before those.
 3. **With neither to be done** it waits a second at a time, its head out, says so in the log once a place, and looks again when
-   the hold is over. With a mob after it within 8, or its food at 14 or less with some to eat, it does not wait: the rest of
-   its plan has its turn, a fight or a meal. (The lead's review of `1d2818f4`: waiting through those, it would tread water
-   while it was hit.)
+   the hold is over. With a mob after it within 8 it does not wait: the rest of its plan has its turn, a fight. (The lead's
+   review of `1d2818f4`: waiting through it, it would tread water while it was hit.) A meal needs no such turn: in the
+   obsidian well at food 10 with bread, it ate 55 ticks on with that condition and 55 without, two local runs each, so it
+   was taken out.
 
 Speeds, one local run each: 0.09 blocks a tick sinking with no input, up to 0.24 with the push, 15 blocks in about 66 ticks.
+
+Also held by this step in e40c13, from another session's reading of the consoles: 505 Sol at -43, 56, 9 and -46, 56, 12, about
+18,000 ticks. By the saved world that is no fall but a cave lake 9 deep under rock, a shelf a block over it: part 1 does
+nothing there, part 2 may. Why its walks were refused is not read. 8675309 Echo at 27, 33, 65 was at the foot of the same fall
+as Kindred's stay.
 
 ## Criteria, set down before any counted run
 

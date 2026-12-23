@@ -4045,9 +4045,9 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c4eo: {} has no way out of the water at {} it can take: waits with its head out, looks again in a while",
                     player.getName().getString(), feet.toShortString());
         }
-        // Nothing to be done for the water itself: a mob after it is fought, and a meal in its bag eaten, as with any other plan
-        // that finds no step out. Waiting through it, it would tread water while it was hit.
-        if (hostileAfterWithin(player, AFLOAT_FIGHT) || player.getHungerManager().getFoodLevel() <= AFLOAT_HUNGRY && lastSnapshot != null && lastSnapshot.edibleFood() > 0) {
+        // Nothing to be done for the water itself: a mob after it is fought, as with any other plan that finds no step out.
+        // Waiting through it, it would tread water while it was hit. A meal needs no such turn: the runtime eats of itself.
+        if (hostileAfterWithin(player, AFLOAT_FIGHT)) {
             return Optional.empty();
         }
         return tread("1", AFLOAT_LABEL);
@@ -4057,9 +4057,8 @@ final class PortalRunCampaign {
     private BlockPos outDig;
     private int outStandTries;
     private static final int OUT_STAND_TRIES = 4;
-    /** How near a mob after it, and how low its food with some to eat, for the wait afloat to give way to the rest of its plan. */
+    /** How near a mob after it is for the wait afloat to give way to the rest of its plan. */
     private static final double AFLOAT_FIGHT = 8;
-    private static final int AFLOAT_HUNGRY = 14;
 
     private static Optional<Task> tread(String seconds, String label) {
         return Optional.of(new Task("native_wait", Map.of("seconds", seconds, "tread", "true"), label));
