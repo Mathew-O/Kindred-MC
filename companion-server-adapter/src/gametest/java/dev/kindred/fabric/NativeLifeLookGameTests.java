@@ -36,7 +36,7 @@ import net.minecraft.util.math.Direction;
  *   farther from it. Passes when it is {@value #OUT} blocks out within {@value #AGAIN} ticks.</li>
  *   <li><b>BELOW GROUND</b>: the End goal, its lit portal by it in a room {@value #DEPTH} below the surface, by day, and its gathering of food
  *   for the trip given up. Passes when it has been up on the ground and {@value #OUT} blocks out within {@value #UP_BY} ticks, and
- *   climbed out no second time by then.</li>
+ *   no second climb for the look was begun by then.</li>
  *   <li><b>NO GAME</b>, a guard: FIRST DIG with no cows. Passes when it has its stone pickaxe within {@value #STONE_BY} ticks: main's
  *   median, {@value #MAIN_STONE}, and three minutes and a half.</li>
  *   <li><b>NIGHT</b>, a guard: FIRST DIG by night, no cows. Passes when no look for animals is given in {@value #WATCH_NIGHT} ticks.</li>
@@ -44,7 +44,7 @@ import net.minecraft.util.math.Direction;
  */
 public final class NativeLifeLookGameTests implements FabricGameTest {
     static final int LONG = 75, WIDTH = 21, COWS = 60, LOW = 12, OUT = 28, AGAIN = 1200, HOME_OFF = 230, DEPTH = 10, UP_BY = 4800;
-    static final int MAIN_STONE = 600, STONE_BY = MAIN_STONE + 4200, WATCH_NIGHT = 1200, WATCH = 7000;
+    static final int MAIN_STONE = 200, STONE_BY = MAIN_STONE + 4200, WATCH_NIGHT = 1200, WATCH = 7000;
     private static final int MID = 60;
 
     private enum Case { FIRST_DIG, SECOND_LIFE, PAST_RING, BELOW, NO_GAME, NIGHT }
@@ -75,7 +75,6 @@ public final class NativeLifeLookGameTests implements FabricGameTest {
         long[] began = {-1}, again = {-1};
         double[] far = {0};
         boolean[] up = {false};
-        int[] climbs = {0};
         String[] verdict = {null}, was = {""};
         ServerPlayerEntity[] dead = {null};
         context.createTimedTaskRunner()
@@ -102,7 +101,11 @@ public final class NativeLifeLookGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     context.assertTrue(f.player().isOnGround(), "Set in place");
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, kind == Case.BELOW ? SurvivalGoal.STRONGHOLD : SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
-                    if (kind == Case.PAST_RING) home(f.runtime.campaignForTest(f.id), o.west(HOME_OFF));
+                    if (kind == Case.PAST_RING) write(f.runtime.campaignForTest(f.id), "home", o.west(HOME_OFF));
+                    if (kind == Case.BELOW) {
+                        // STAGED: its gathering for the trip given up, by its own call, as it is after its time.
+                        f.runtime.campaignForTest(f.id).followUps().end(dev.kindred.core.guide.Objective.NETHER_TRIP, f.player(), "STAGED: gathering for the Nether trip has stalled");
+                    }
                     began[0] = context.getTick();
                 })
                 // SECOND LIFE: its first look over, killed, and set back as it was.
@@ -136,27 +139,28 @@ public final class NativeLifeLookGameTests implements FabricGameTest {
                         long since = context.getTick() - (kind == Case.SECOND_LIFE ? again[0] : began[0]);
                         var player = f.player();
                         String progress = progress(f);
-                        if (!progress.equals(was[0]) && progress.contains("Climb out to look for animals") && !was[0].contains("Climb out to look for animals")) climbs[0]++;
                         if (!progress.isEmpty()) was[0] = progress;
                         boolean alive = player != null && player.isAlive();
                         int points = alive ? NativeFoodStockGameTests.points(player) : 0;
                         if (alive && player.getBlockY() >= o.getY()) {
                             up[0] = true;
-                            far[0] = Math.max(far[0], Math.hypot(player.getX() - o.getX(), player.getZ() - o.getZ()));
+                            // Only what it goes on a look: its way to a cave for iron is no look.
+                            if (progress.contains("look for animals")) far[0] = Math.max(far[0], Math.hypot(player.getX() - o.getX(), player.getZ() - o.getZ()));
                         }
                         boolean stone = alive && player.getInventory().count(Items.STONE_PICKAXE) > 0;
+                        long climbs = lines.stream().filter(l -> l.contains("climbs out for its look")).count();
                         long looks = lines.stream().filter(l -> l.contains("goal at") && l.contains("Explore") && l.contains("animals")).count();
                         verdict[0] = !alive ? "Died" : switch (kind) {
                             case FIRST_DIG -> points >= LOW ? "" : stone || progress.contains(" - ") && progress.contains("Mine cobblestone for a stone pickaxe") ? "Down for stone short of food" : null;
                             case SECOND_LIFE, PAST_RING -> far[0] >= OUT ? "" : since >= AGAIN ? "No look " + OUT + " out" : null;
-                            case BELOW -> far[0] >= OUT ? "" : since >= UP_BY ? up[0] ? "Up, and no look " + OUT + " out" : "Never up" : null;
+                            case BELOW -> far[0] >= OUT ? climbs > 1 ? "A second climb for one look" : "" : player.getServerWorld().getRegistryKey() != net.minecraft.world.World.OVERWORLD ? "Through its portal with no look" : since >= UP_BY ? up[0] ? "Up, and no look " + OUT + " out" : "Never up" : null;
                             case NO_GAME -> stone ? "" : since >= STONE_BY ? "No stone pickaxe" : null;
                             case NIGHT -> looks > 0 ? "A look by night" : since >= WATCH_NIGHT ? "" : null;
                         };
                         if (verdict[0] == null && since >= WATCH) verdict[0] = "NOT TESTED: never came to it";
                         if (verdict[0] == null) throw new GameTestException("Watching: " + since + " " + progress);
                         String told = String.format(Locale.ROOT, "at %d ticks, %d points, %.0f blocks out at the farthest, up %s, %d climb(s) out, %d look step(s) (%s); %s", since, points, far[0], up[0],
-                                climbs[0], looks, was[0], String.join("; ", lines.stream().filter(l -> l.contains("(F-25c4e") && !l.contains("not offered") && !l.contains("before going")).limit(5).toList()));
+                                climbs, looks, was[0], String.join("; ", lines.stream().filter(l -> l.contains("(F-25c4e") && !l.contains("not offered") && !l.contains("before going")).limit(5).toList()));
                         KindredMod.LOGGER.info("Life look ({}): {}; {}", name, verdict[0].isEmpty() ? "PASS" : verdict[0], GameTestMessages.cap(told));
                         if (!verdict[0].isEmpty()) verdict[0] = GameTestMessages.cap(verdict[0] + ": " + told);
                     }
@@ -182,12 +186,12 @@ public final class NativeLifeLookGameTests implements FabricGameTest {
         for (int i = 0; i < items.length; i++) inventory.setStack(i, new ItemStack(items[i], counts[i]));
     }
 
-    /** STAGED: its home, as if its first plan had been made there. */
-    private static void home(PortalRunCampaign campaign, BlockPos home) {
+    /** STAGED: a field of the campaign's written: its home, as if its first plan had been made there. */
+    private static void write(PortalRunCampaign campaign, String name, Object value) {
         try {
-            var field = PortalRunCampaign.class.getDeclaredField("home");
+            var field = PortalRunCampaign.class.getDeclaredField(name);
             field.setAccessible(true);
-            field.set(campaign, home);
+            field.set(campaign, value);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }

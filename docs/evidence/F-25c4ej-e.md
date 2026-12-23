@@ -1,0 +1,69 @@
+# F-25c4ej, slice E: each life looks for food while it still can
+
+Date: 2026-12-23
+Agent / branch: Claude (MODES on MOVEMENT), `claude/movement-1223-food-look`, at the lead's word
+Read: e40c14 (`7e487ead`, run 51222108962), ten games. **Built; nothing counted yet.**
+
+## Why the bags were still empty
+
+F-25c4ej's slices A to C were in e40c14 and missed both marks: 21 of 40 visits to the Nether began with no food held (52.5%, the mark 29%), and play with no food in the bag was 54.6% (the mark 26.0%; 65.0% with the new "food in the bag" line counted too).
+
+**The question comes when the player can no longer act on it.** By `tools/corpus/food_looks.py`:
+
+| The 21 empty visits | |
+|---|---|
+| Never asked: the first dig, for a stone pickaxe, came before the floor's first question, and below ground it gives nothing | 6 |
+| Asked, and a look of that life had no time left | 7 |
+| Asked, looked, found none (2 of them past the ring, below) | 7 |
+| The look broken off by a fight | 1 |
+
+- **Not deaths.** 13 of the 21 came after a death (62%), and 11 of the 19 fed visits (58%). What tells them apart is food gathered in that life: 12 points or more in 18 of 19 fed visits, in 9 of 21 empty ones.
+- **Asked before the first dig: 0 of 29 first lives.**
+- **The look's time was the whole game's,** two minutes without an iron pickaxe, shared with the stops at herds. 43 of 97 looks ended "its time up" with no step taken, 39 of them after a death.
+- **Past 192 blocks from home every way was refused, the way home too:** 52 of the 69 headings that ended 0 blocks out. 36 of the 52 are on seed 101, which had no empty visit, so this weighs less than its number.
+- **Stops at herds are no fault:** taken together when within ten seconds, 67 of 91 meetings ended with meat. The line "no game in sight" is an animal out of sight for a moment.
+- **Waiting in Prepare with no food step giving a task:** 99 minutes by the WAITING lines. Below ground or in a pit by day 51, night 21, the look spent 15, hurt 9, other 3.
+
+The consoles cannot say whether game stood nearer than a look went.
+
+## The change
+
+1. **Its time is the life's:** three minutes for looks and three for herds, each its own, without an iron pickaxe; both afresh at a death. With 12 points in the bag a herd spends none of it.
+2. **The floor is asked before the first dig too,** by day, on the ground, not hurt.
+3. **A look keeps within 160 blocks of where the looks began,** not 192 of home. The centre stays for 12,000 ticks unless the player works more than 96 off or dies, so that look after look does not carry it away.
+4. **The way back toward the centre is always open, in every `explore`,** however far out.
+5. **Before going through its portal, below ground by day with a look still to take, it climbs out for it:** once a look, five minutes at most. Not at the work below, whose look came before it dug.
+
+Under 12 health is F-25c4ey's (CENSUS 2). Looks while held at the portal are wired by F-25c4ea1 (NETHER LAVA), whose hold has the food steps there.
+
+**Lines a gate reads it by:** `its looks keep within 160 of`; `climbs out for its look from`; `up at … for its look`; `its climb for a look given up`; `F-25c4ej: <name> at … explores … back toward`. **Silent:** a longer clock, or the floor asked before the first dig, shows only as `food floor: … before going below` lines with `Explore for animals` where main has none.
+
+## Criteria (the lead's, 2026-12-23), before any counted run
+
+`NativeLifeLookGameTests`; the staging is in its class comment.
+
+| Case | Main ×10 | Branch ×20 |
+|---|---|---|
+| FIRST DIG: 12 points or more in the bag before its first dig | fails at least 7 | at least 19 |
+| SECOND LIFE: its look 28 blocks out | fails at least 7 | at least 19 |
+| PAST THE RING: its look 28 blocks out | fails at least 7 | at least 19 |
+| BELOW GROUND: up, its look 28 out, no second climb for it | fails at least 7 | at least 19 |
+| Guard, NO GAME: a stone pickaxe at most 3.5 minutes after main's median | reported | at least 19 |
+| Guard, NIGHT: no look given | at least 9 | at least 19 |
+
+Core tests: three looks in a row never more than 160 from the first one's start; the way back open past the ring; one climb a look; a new life's time.
+Related classes ×3, all to pass; then the paired gate.
+
+**Changed from the criteria as sent:** FIRST DIG has four cows, not two, as two can drop less than 12 points.
+**Two older limits follow the lead's three minutes,** and nothing else in them moved: `NativeFoodStockGameTests` NONE_CAP 2,640 to 3,960, `NativeFoodLookEndGameTests` CAP 2,400 to 3,600. In `FoodStockTest`, two tests of the shared two-minute clock now test the two clocks.
+
+**Local runs, not counted:** the branch 6 of 6 cases; main fails FIRST DIG, SECOND LIFE, PAST THE RING and BELOW GROUND, and passes both guards. NO GAME: a stone pickaxe at 180 to 208 ticks on main, 489 to 589 on the branch.
+
+## What is expected of it live
+
+**Slice E alone is not expected to meet the old mark of 29%.** If all 15 visits it reaches came good, 6 of 40 would be empty. A look that sets out found game about 1 time in 3, so nearer 16 of 40. In the next ten games:
+
+- the team's first iron pickaxe under 30 minutes at the median (24.0 in e40c14);
+- asked before the first dig in at least 25 of 30 first lives;
+- looks ended "its time up" with no step taken: at most 5;
+- empty visits and the 99 minutes: reported.
