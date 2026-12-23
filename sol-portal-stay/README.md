@@ -35,3 +35,6 @@ y -51 (rows: z; columns: x 57 to 62)
   z 76 deepslate | air | air | air | air | air
   z 77 deepslate | deepslate | deepslate | deepslate | deepslate | deepslate
 ```
+
+## Echo in the same portal (run held62)
+`held62-echo-lines.txt`: the same kind of extract, naming Echo or the refused walk. The same kept world (e40c11r's 8675309 at its end), F-25c6k1b's branch at 2ad57f4f on train 62's main, 36,000 ticks. Echo came through at about tick 4,265 and stood in 60, -53, 75 asking for 59, -53, 75 from about 4,399 to 7,974: 1,154 refusals of 6,000 cells each.
