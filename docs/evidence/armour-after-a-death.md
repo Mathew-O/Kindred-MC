@@ -34,7 +34,17 @@ Added 2026-12-23. 77 lives began with a respawn; Prepare's gate opened in 66.
   "Walk into the portal" was refused over and over. In six of the eight whose place was looked up the player stood 65 to 114 blocks above a portal built
   down at the lava: 505 Kindred stood straight above its own, at Y 64 over Y -23, and was refused 290 times. Night, hunger and a wait "for a feasible step" took the rest.
 - **Seven of the 24 had lost their last pickaxe and made no other,** six of them among the longest. The dig down to the portal was refused, twice, and given up.
-  F-25c6k6 makes a pickaxe before that dig; it was not in this build. Not explained by it: water beside the dig (505 and 606 Kindred), 505 Sol, 101 Sol and 404 Kindred.
+  F-25c6k6 makes a pickaxe before that dig; it was not in this build.
+
+Every one of the eleven has a row, so no new one was filed (the lead's table, from REFACTOR's read of e40c13's stuck minutes; 303 Kindred, 101 Kindred and 404 Echo matched to it here):
+
+| Life | What held it | Row |
+| --- | --- | --- |
+| 404 Sol, 20261030 Sol, 303 Kindred, 101 Kindred | over the portal with no pickaxe, every dig refused | F-25c6k6 |
+| 505 Sol | has a pickaxe; the walk to a deep portal gets no nearer | F-25c6k5 |
+| 101 Sol, 606 Echo, 404 Echo | below ground or far from the portal, no pickaxe for part of it | F-25c6k16 |
+| 505 Kindred, 606 Kindred (404 Echo at times) | over the portal in or by water, digs refused for liquid | F-25c6k4b |
+| 404 Kindred | at the portal's level, its ways in spent | F-25c6k18 |
 
 `stop.py`, `held.py` and `nopick.py` made this section's last three points; the refusals are counted over a whole run, the places read from one line each.
 
