@@ -72,6 +72,8 @@ Built in the core's `LedgeStep` (the geometry and the end, six unit tests) and `
 4. **LOW LEDGE** (the ledge at the water's edge): 20 of 20 out by a walk, no block used.
 5. The three 202 scenes alone x10: Echo out in at least 24 of 30 (`7cf60103` 6 of 30, main and `bf278b49` 0 of 30).
 6. The water cases of F-25c4eo x3 and the classes x3, all pass; one gate. The air-first class (F-25c4et) x20, as the rule acts in one of its cases: at least 19 each, and its ticks and least air beside those of `8d390e1b`
-   x20. In a first run its Overhang came to 227 air once, where it had been 273 or 274 in all twenty.
+   x20. In first runs its Overhang came to 227 air in two of three, where it had been 273 or 274 in all twenty.
+   Read before the count: not of this rule. It says no ledge line there, and `e5cb76f1` without the rule came to 227 in one of four, the class alone; the new Java 273 in four of four. The player goes back under the overhang
+   as it explores south for logs. The case's own bar is 100.
 
 Each part has its own case, its criteria before any run. **No number may let it swim blind again:** a way out has to be seen, as now.
