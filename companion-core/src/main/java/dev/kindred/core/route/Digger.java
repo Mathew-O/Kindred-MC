@@ -444,6 +444,12 @@ public final class Digger {
         return laid;
     }
 
+    /** What the last staircase down could not break, its heading's way first: what it was refused for on that side (F-25c6k24f). */
+    private final List<Cell> unbroken = new ArrayList<>();
+
+    /** The cells {@link #digDown} could not break when it was last asked, one a side at most, in the order it turned. */
+    public List<Cell> unbroken() { return List.copyOf(unbroken); }
+
     /**
      * Staircase one step down along the heading: clear head, feet and step-down cells ahead, then step.
      * Every break is still a separate recorded action with the lava and support checks.
@@ -455,6 +461,7 @@ public final class Digger {
     /** As {@link #digDown(Body, int, String)}, digging only cells {@code allowed} lets it. */
     public <T> Optional<T> digDown(Body<T> body, int targetY, String label, Predicate<Cell> allowed) {
         steppedDown = false;
+        unbroken.clear();
         Cell feet = body.feet();
         if (feet.y() <= targetY) return tunnel(body, label);
         var world = body.world();
@@ -502,6 +509,7 @@ public final class Digger {
                 }
                 refused = true;
                 no = "cannot break " + at(cell);
+                unbroken.add(cell);
                 break;
             }
             if (!refused) {

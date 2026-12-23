@@ -7516,11 +7516,36 @@ final class PortalRunCampaign {
         portalDig = true;
         passedOver = null;
         try {
-            return digDown(body, targetY, label);
+            Optional<Task> down = digDown(body, targetY, label);
+            return down.isPresent() ? down : brushedOff(body, label);
         } finally {
             portalDig = false;
         }
     }
+
+    /**
+     * No step down for want of a block it could break: the cover on the line to the first such block brushed off by hand, by the carried bed's rule
+     * ({@link #coverOnLine}), and the step dug once it is seen (F-25c6k24f). On ground under snow no other face of it shows: tenR6's Sol stood at two
+     * sound starts on 707, was refused all four sides at each, and both were spent.
+     */
+    private Optional<Task> brushedOff(NativePlayerBody body, String label) {
+        for (Cell cell : digger.unbroken()) {
+            BlockPos cover = coverOnLine(body, pos(cell));
+            if (cover == null) continue;
+            String what = Registries.BLOCK.getId(body.entity().getServerWorld().getBlockState(cover).getBlock()).getPath().replace('_', ' ');
+            if (lastTick - brushedTick > BRUSH_SPELL) {
+                KindredMod.LOGGER.info("{} dig down to the portal: brushes the {} off at {}, which hides the ground at {} (F-25c6k24f)",
+                        body.entity().getName().getString(), what, cover.toShortString(), pos(cell).toShortString());
+            }
+            brushedTick = lastTick;
+            return Optional.of(clearAt(cover, label + ": brush off the " + what + " at " + cover.toShortString()));
+        }
+        return Optional.empty();
+    }
+
+    /** When it last brushed a cover off for its dig down to a portal; said once a spell of it (F-25c6k24f). */
+    private long brushedTick = Long.MIN_VALUE / 2;
+    private static final int BRUSH_SPELL = 200;
 
     /** Why the last dig down or tunnel gave no step: each way's refusal, as the "waiting" line gives it (F-25c6k's log). */
     String digRefusal() {
