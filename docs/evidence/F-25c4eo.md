@@ -369,7 +369,7 @@ fault and is read, not run again as a known one.
 
 ## The gate's five deaths near a line of these changes, read (2026-12-23)
 
-From gate 51281569594's six whole runs. The lead read them by hand with `paired.py` before its last stage: 392 failures a side against 384, p 0.31, no kind of death over a threshold.
+From gate 51281569594's six whole runs. The lead read them by hand with `paired.py` before its last stage: 392 failures against main's 384, p 0.31, no kind of death over a threshold.
 
 - `31102026-kindred-22521` dies 3 of 3 on both sides, `707-sol-10569` 1 of 3 on both. Not of these changes.
 - **`31102026-kindred-17463`:** slain by a spider 3 of 3 with the changes, 1 of 3 on main, with 2 health, no weapon, in the water as it begins. **Two of its three deaths came within 200 ticks of an F-25c4ep line** (127 and 4), and
