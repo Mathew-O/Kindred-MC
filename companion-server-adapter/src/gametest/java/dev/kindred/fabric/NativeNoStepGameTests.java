@@ -60,17 +60,19 @@ public final class NativeNoStepGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "noStepHealing", tickLimit = GUARD + 600)
     public void hurtAndFedItHealsFirst(TestContext context) {
         guard(context, "HEALING", replay -> {
-            replay.addProperty("health", 6);
-            replay.addProperty("food", 20);
-            replay.addProperty("saturation", 20);
+            replay.addProperty("health", 2);
+            replay.addProperty("food", 18);
+            replay.addProperty("saturation", 0);
+            replay.addProperty("untilWell", true);
+            replay.getAsJsonArray("inventory").add(JsonParser.parseString("{\"slot\": 20, \"stack\": {\"id\": \"minecraft:bread\", \"count\": 8}}"));
         }, (world, feet, campaign) -> { });
     }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "noStepFurnace", tickLimit = GUARD + 600)
     public void itsFurnaceBurningHoldsIt(TestContext context) {
         guard(context, "FURNACE", replay -> { }, (world, feet, campaign) -> {
-            // STAGED: a furnace of its own in the rock two off, cobblestone in it over a block of coal.
-            BlockPos at = feet.add(2, 0, 0);
+            // STAGED: a furnace of its own beside it, cobblestone in it over a block of coal.
+            BlockPos at = feet.add(1, 0, 0);
             world.setBlockState(at, Blocks.FURNACE.getDefaultState());
             var furnace = (net.minecraft.block.entity.FurnaceBlockEntity) world.getBlockEntity(at);
             furnace.setStack(0, new net.minecraft.item.ItemStack(net.minecraft.item.Items.COBBLESTONE, 64));

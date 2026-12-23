@@ -421,6 +421,7 @@ public final class ReplayGameTests implements FabricGameTest {
         boolean[] stood = {false};
         String[] back = {null};
         int[] spells = {-1};
+        String[] lastHold = {null};
         long[] outSince = {-1};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> {
@@ -526,10 +527,13 @@ public final class ReplayGameTests implements FabricGameTest {
                         // A guard (F-25c4fp): held where it stands by the purpose named, no early move made, for the whole time.
                         if (state.has("hold")) {
                             var stand = runtime.campaignForTest(id[0]).noStepForTest();
+                            if (stand.moves() == 0 && stand.held() != null) lastHold[0] = stand.held().name();
                             if (stand.moves() == 0 && in < ticks) throw new net.minecraft.test.GameTestException("Watching: " + in);
                             String heldFor = String.valueOf(stand.held());
-                            boolean ok = stand.moves() == 0 && heldFor.equals(state.get("hold").getAsString());
-                            String told = "held for " + heldFor + ", " + stand.moves() + " early moves after " + in + " ticks, health " + body.getHealth() + "; " + progress;
+                            // One that heals moves on once it is well, and not before (untilWell).
+                            boolean well = state.has("untilWell") && body.getHealth() >= body.getMaxHealth() - 1 && state.get("hold").getAsString().equals(lastHold[0]);
+                            boolean ok = well || stand.moves() == 0 && heldFor.equals(state.get("hold").getAsString());
+                            String told = "held for " + heldFor + " (last " + lastHold[0] + "), " + stand.moves() + " early moves after " + in + " ticks, health " + body.getHealth() + "; " + progress;
                             KindredMod.LOGGER.info("No step guard {} of {}: {}; {}", run, name, ok ? "ok" : "wrong", told);
                             runtime.stop();
                             if (!ok) throw new net.minecraft.test.GameTestException("Wanted held for " + state.get("hold").getAsString() + ": " + told);
