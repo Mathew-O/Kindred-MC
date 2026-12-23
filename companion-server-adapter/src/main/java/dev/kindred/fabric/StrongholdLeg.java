@@ -1077,12 +1077,20 @@ final class StrongholdLeg {
     }
 
     private final HoldGains holdGains = new HoldGains();
+    /** When its last line of a gain was said, at most one a second. */
+    private long gainSaidAt = Long.MIN_VALUE / 2;
 
     /** Whether its hold has gained anything since its last pass ({@link HoldGains}): of its bag, food and what a shield and iron armour are made of, never stone. */
     private boolean holdGains(ServerPlayerEntity player, StrongholdRunSnapshot s, PortalRunSnapshot p, BlockPos target) {
         int[] wanted = {s.foodPoints(), 4 * p.logs() + p.planks(), p.coal(), p.rawIron() + p.ironIngots() + p.furnaceOutput(), s.shields(), s.armorPieces(), s.swordTier()};
         BlockPos feet = player.getBlockPos();
-        return holdGains.gained(wanted, feet.getX(), feet.getY(), feet.getZ(), target == null ? null : new int[] {target.getX(), target.getY(), target.getZ()}) != null;
+        String gain = holdGains.gained(wanted, feet.getX(), feet.getY(), feet.getZ(), target == null ? null : new int[] {target.getX(), target.getY(), target.getZ()});
+        if (gain != null && campaign.lastTick() - gainSaidAt >= 20) {
+            gainSaidAt = campaign.lastTick();
+            KindredMod.LOGGER.info("{} crossing held: gained, {}, {} ticks in, at {}{} (F-25c4ea1)", player.getName().getString(), gain, crossingHold.ticks(), feet.toShortString(),
+                    target == null ? "" : ", on its way to " + target.toShortString());
+        }
+        return gain != null;
     }
 
     /**

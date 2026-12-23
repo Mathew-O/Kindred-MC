@@ -14,11 +14,11 @@ import java.util.Map;
  * done twice counts twice.
  */
 final class HoldGains {
-    /** This far from everywhere it has stood in this hold is new ground. */
+    /**
+     * This far from everywhere it has stood in this hold is new ground, and a target there, when first asked for, is somewhere to walk to. One nearer is ground it has
+     * already: across the sealed chamber of Starveling's case, eight blocks corner to corner, it gained by it 357 ticks in, and once by some 650, and gave up too late.
+     */
     static final int NEW_GROUND = 16;
-    /** A target first asked for nearer than this is work at hand, a block to break or a step, not a walk to somewhere. */
-    static final int A_WALK = 8;
-
     private int[] bag;
     private int topY;
     private final List<int[]> stood = new ArrayList<>();
@@ -59,14 +59,14 @@ final class HoldGains {
         return gain;
     }
 
-    /** A block nearer than it has been to a target that was a walk off when first asked for. */
+    /** A block nearer than it has been to a target that was new ground when first asked for. */
     private boolean toward(int x, int y, int z, int[] target) {
         if (target == null) return false;
         var key = Arrays.stream(target).boxed().toList();
         double off = off(target, x, y, z);
         Double best = nearest.get(key);
         if (best == null) {
-            if (off >= A_WALK) nearest.put(key, off);
+            if (stood.stream().allMatch(at -> off(at, target[0], target[1], target[2]) >= NEW_GROUND)) nearest.put(key, off);
             return false;
         }
         if (off > best - 1) return false;

@@ -45,7 +45,7 @@ class HoldGainsTest {
     @Test
     void nearerToWhereItGoesCountsAndPacingDoesNot() {
         var gains = begun();
-        int[] far = {12, 64, 0}, other = {-12, 64, 0};
+        int[] far = {25, 64, 0}, other = {-25, 64, 0};
         assertNull(gains.gained(NONE, 0, 64, 0, far));
         assertEquals("nearer to where it goes", gains.gained(NONE, 1, 64, 0, far));
         assertNotNull(gains.gained(NONE, 5, 64, 0, far));
@@ -59,8 +59,15 @@ class HoldGainsTest {
     }
 
     @Test
-    void aBlockAtHandIsNoWalk() {
+    void aTargetOnGroundItHasIsNoWalk() {
         var gains = begun();
+        // Starveling's sealed chamber: corner to corner and back.
+        assertNull(gains.gained(NONE, 0, 64, 0, new int[] {7, 64, 6}));
+        assertNull(gains.gained(NONE, 6, 64, 5, new int[] {7, 64, 6}));
+        assertNull(gains.gained(NONE, 7, 64, 6, new int[] {0, 64, 0}));
+        assertNull(gains.gained(NONE, 1, 64, 1, new int[] {0, 64, 0}));
+        assertNull(gains.gained(NONE, 0, 64, 0, new int[] {15, 64, 0}));
+        assertNull(gains.gained(NONE, 5, 64, 0, new int[] {15, 64, 0}));
         assertNull(gains.gained(NONE, 0, 64, 0, new int[] {3, 64, 0}));
         assertNull(gains.gained(NONE, 2, 64, 0, new int[] {3, 64, 0}));
     }
