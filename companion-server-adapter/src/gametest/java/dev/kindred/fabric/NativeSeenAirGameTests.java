@@ -172,6 +172,9 @@ public final class NativeSeenAirGameTests implements FabricGameTest {
             }
             world.setBlockState(o.add(9, -1, 0), Blocks.WATER.getDefaultState());
         }
+        // Round the corner: only a block of the water open at the near bank, a wall behind it from three over the causeway down to the
+        // channel's floor, so that it goes in by the one way down. Without it some runs crossed at the top and never dived.
+        else for (int y = -12; y <= 2; y++) for (int z = -4; z <= 4; z++) world.setBlockState(o.add(27, y, z), Blocks.STONE.getDefaultState());
         for (int x = 3; x <= 4; x++) world.setBlockState(o.add(x, 0, 4), Blocks.IRON_ORE.getDefaultState());
     }
 
