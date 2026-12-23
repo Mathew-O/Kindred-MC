@@ -2,7 +2,7 @@
 name: MODES blaze shadow (F-25c6i3f2)
 on:
   push:
-    branches: [claude/movement-1223-shadow-count-2]
+    branches: [claude/movement-1223-close-base]
 permissions:
   contents: read
 jobs:
@@ -13,15 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: 1, n: 10, classes: "NativeBlazeShadowGameTests", sha: f0837be8be214003a4a4636aa873c218cd8157d6}
-          - {side: branch, part: 1, n: 10, classes: "NativeBlazeShadowGameTests NativeBlazeRoundWallGameTests", sha: b729ab63060d5958da2d6446b795fb43e2f47d93}
-          - {side: branch, part: 2, n: 10, classes: "NativeBlazeShadowGameTests NativeBlazeRoundWallGameTests", sha: b729ab63060d5958da2d6446b795fb43e2f47d93}
-          - {side: branch, part: 3, n: 10, classes: "NativeBlazeShadowGameTests NativeBlazeRoundWallGameTests", sha: b729ab63060d5958da2d6446b795fb43e2f47d93}
-          - {side: branch, part: 4, n: 10, classes: "NativeBlazeShadowGameTests NativeBlazeRoundWallGameTests", sha: b729ab63060d5958da2d6446b795fb43e2f47d93}
-          - {side: wall, part: 1, n: 10, classes: "NativeBlazeWorldCoverGameTests", sha: b729ab63060d5958da2d6446b795fb43e2f47d93}
-          - {side: wall, part: 2, n: 10, classes: "NativeBlazeWorldCoverGameTests", sha: b729ab63060d5958da2d6446b795fb43e2f47d93}
-          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeInReachGameTests NativeBlazeLavaRimGameTests NativeBlazePointBlankGameTests NativeBlazeReachGameTests NativeBlazeSeekSeenGameTests NativeBlazeWalkStopGameTests NativeBlazeWithdrawGameTests NativeBlazeWorldCoverGameTests NativeCoverBlazeCloseGameTests NativeCoverStaleGameTests NativeHomeFarGameTests", sha: b729ab63060d5958da2d6446b795fb43e2f47d93}
-          - {side: related, part: 2, n: 3, classes: "NativeFightForDropGameTests NativeNetherGameTests NativeNetherLavaExploreGameTests NativeStaleRetryGameTests", sha: b729ab63060d5958da2d6446b795fb43e2f47d93}
+          - {side: main, part: 1, n: 10, classes: "NativeBlazeRoundWallGameTests", sha: f0837be8be214003a4a4636aa873c218cd8157d6}
+          - {side: main, part: 2, n: 10, classes: "NativeBlazeRoundWallGameTests", sha: f0837be8be214003a4a4636aa873c218cd8157d6}
+          - {side: main, part: 3, n: 10, classes: "NativeBlazeRoundWallGameTests", sha: f0837be8be214003a4a4636aa873c218cd8157d6}
+          - {side: main, part: 4, n: 10, classes: "NativeBlazeRoundWallGameTests", sha: f0837be8be214003a4a4636aa873c218cd8157d6}
     steps:
       - uses: actions/checkout@v4
         with:
