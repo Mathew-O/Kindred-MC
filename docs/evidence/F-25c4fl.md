@@ -57,12 +57,15 @@ seconds, and it drowned where it was. Staying is no safer there. Drowned, ten a 
 
 ## Criteria for part 2, for the lead to read before anything is built
 
-**The rule:** afloat with no walk out, a ledge in its sight that stands one block too high over the water, and no stone, dirt, sand or gravel in its bag: it puts down logs or planks of its own to stand on, as few as reach, first
-against a solid face it can reach and then against that block, and steps up from there. It takes them back only if they are in its way. With any of the usual blocks in its bag, those go first, by the same steps.
+**The rule** (accepted by the lead, 2026-12-23): afloat with no walk out, a ledge it has seen that stands one block too high over the water: a block of its own goes into the water's top cell beside it, or two where the
+first needs one to go against, and it goes up from there. It puts down stone, dirt and the like first, then planks, then logs; never its table, and its last log only with its health or its air going. Only what it has
+seen or touches this time in the water counts: the ledge, the cells over it, the face a block goes against. With nothing to put down it says once what it lacks ("nothing to stand on") and waits as before.
+
+Built in the core's `LedgeStep` (the geometry, three unit tests) and `PortalRunCampaign.upToTheLedge`. It is asked both where walks out were refused, as Echo's were, and where there was never one to ask for.
 
 1. **POCKET** (STAGED: a flooded room, a pocket of air, the ledge two over the water's top cell, 7 logs and a table): `e5cb76f1` 0 of 10 out in 1,200 ticks; the new Java 20 of 20, on the ledge, unhurt, at most 3 logs used.
 2. **STONE** (the same with 7 cobblestone): the new Java 20 of 20.
-3. **BARE** (the same with nothing to put down): it waits as now, 20 of 20 alive, no log line of the rule.
+3. **BARE** (the same with nothing to put down): it waits as now, 20 of 20 alive, its table kept, and says once what it lacks.
 4. **LOW LEDGE** (the ledge at the water's edge): 20 of 20 out by a walk, no block used.
 5. The three 202 scenes alone x10: Echo out in at least 24 of 30 (`7cf60103` 6 of 30, main and `bf278b49` 0 of 30).
 6. The water cases of F-25c4eo x3 and the classes x3, all pass; one gate.
