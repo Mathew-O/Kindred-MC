@@ -1,0 +1,377 @@
+{
+  "kind": "death",
+  "player": "Kindred",
+  "tick": 72777,
+  "dimension": "minecraft:the_nether",
+  "origin": [
+    -72,
+    37,
+    -93
+  ],
+  "size": [
+    33,
+    17,
+    33
+  ],
+  "at": [
+    16.625865466783893,
+    8.899424088213685,
+    16.615131231755385
+  ],
+  "yaw": 82.012596,
+  "pitch": 15.504673,
+  "health": 2.9499989,
+  "food": 0,
+  "saturation": 0.0,
+  "air": 300,
+  "absorption": 0.0,
+  "effects": [],
+  "inventory": [
+    {
+      "slot": 0,
+      "stack": {
+        "id": "minecraft:iron_sword",
+        "count": 1
+      }
+    },
+    {
+      "slot": 1,
+      "stack": {
+        "id": "minecraft:furnace",
+        "count": 1
+      }
+    },
+    {
+      "slot": 2,
+      "stack": {
+        "id": "minecraft:stone_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 19
+        }
+      }
+    },
+    {
+      "slot": 3,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 17
+      }
+    },
+    {
+      "slot": 4,
+      "stack": {
+        "id": "minecraft:water_bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 5,
+      "stack": {
+        "id": "minecraft:flint_and_steel",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 1
+        }
+      }
+    },
+    {
+      "slot": 6,
+      "stack": {
+        "id": "minecraft:torch",
+        "count": 2
+      }
+    },
+    {
+      "slot": 7,
+      "stack": {
+        "id": "minecraft:bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 8,
+      "stack": {
+        "id": "minecraft:soul_sand",
+        "count": 17
+      }
+    },
+    {
+      "slot": 9,
+      "stack": {
+        "id": "minecraft:flint",
+        "count": 12
+      }
+    },
+    {
+      "slot": 10,
+      "stack": {
+        "id": "minecraft:clay_ball",
+        "count": 64
+      }
+    },
+    {
+      "slot": 11,
+      "stack": {
+        "id": "minecraft:coal",
+        "count": 3
+      }
+    },
+    {
+      "slot": 12,
+      "stack": {
+        "id": "minecraft:clay_ball",
+        "count": 40
+      }
+    },
+    {
+      "slot": 13,
+      "stack": {
+        "id": "minecraft:arrow",
+        "count": 4
+      }
+    },
+    {
+      "slot": 14,
+      "stack": {
+        "id": "minecraft:clay_ball",
+        "count": 64
+      }
+    },
+    {
+      "slot": 15,
+      "stack": {
+        "id": "minecraft:raw_iron",
+        "count": 2
+      }
+    },
+    {
+      "slot": 16,
+      "stack": {
+        "id": "minecraft:ender_pearl",
+        "count": 1
+      }
+    },
+    {
+      "slot": 17,
+      "stack": {
+        "id": "minecraft:moss_block",
+        "count": 8
+      }
+    },
+    {
+      "slot": 18,
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 8
+      }
+    },
+    {
+      "slot": 19,
+      "stack": {
+        "id": "minecraft:iron_ingot",
+        "count": 3
+      }
+    },
+    {
+      "slot": 20,
+      "stack": {
+        "id": "minecraft:bow",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 347
+        }
+      }
+    },
+    {
+      "slot": 21,
+      "stack": {
+        "id": "minecraft:bow",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 103
+        }
+      }
+    },
+    {
+      "slot": 22,
+      "stack": {
+        "id": "minecraft:clay_ball",
+        "count": 64
+      }
+    },
+    {
+      "slot": 24,
+      "stack": {
+        "id": "minecraft:clay_ball",
+        "count": 64
+      }
+    },
+    {
+      "slot": 26,
+      "stack": {
+        "id": "minecraft:clay_ball",
+        "count": 64
+      }
+    },
+    {
+      "slot": 27,
+      "stack": {
+        "id": "minecraft:lapis_lazuli",
+        "count": 23
+      }
+    },
+    {
+      "slot": 28,
+      "stack": {
+        "id": "minecraft:oak_sapling",
+        "count": 1
+      }
+    },
+    {
+      "slot": 29,
+      "stack": {
+        "id": "minecraft:dirt",
+        "count": 12
+      }
+    },
+    {
+      "slot": 30,
+      "stack": {
+        "id": "minecraft:moss_carpet",
+        "count": 1
+      }
+    },
+    {
+      "slot": 32,
+      "stack": {
+        "id": "minecraft:jungle_boat",
+        "count": 1
+      }
+    },
+    {
+      "slot": 33,
+      "stack": {
+        "id": "minecraft:clay_ball",
+        "count": 64
+      }
+    },
+    {
+      "slot": 34,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 35,
+      "stack": {
+        "id": "minecraft:stick",
+        "count": 39
+      }
+    },
+    {
+      "slot": 38,
+      "stack": {
+        "id": "minecraft:iron_chestplate",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 7
+        }
+      }
+    },
+    {
+      "slot": 39,
+      "stack": {
+        "id": "minecraft:iron_helmet",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 7
+        }
+      }
+    },
+    {
+      "slot": 40,
+      "stack": {
+        "id": "minecraft:shield",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 16
+        }
+      }
+    }
+  ],
+  "selected": 3,
+  "timeOfDay": 777,
+  "raining": false,
+  "thundering": false,
+  "difficulty": "easy",
+  "goal": "DRAGON",
+  "stage": "End: Fortress: fight back - Back off from skeleton the way it came (tried elsewhere 2 times)",
+  "task": "Back off from skeleton the way it came",
+  "stance": "PRESS_ON",
+  "habits": "[SPARE_PICKAXE]",
+  "cause": "Kindred was shot by Skeleton",
+  "ticks": 1200,
+  "memory": {
+    "version": 1,
+    "blocked": [],
+    "failures": [],
+    "approaches": [],
+    "unreachable": [],
+    "coverHeld": [],
+    "treesGivenUp": [],
+    "dug": [],
+    "tunnelled": [],
+    "visitedCaves": [
+      [
+        32,
+        15,
+        9
+      ]
+    ],
+    "setAside": [],
+    "known": {},
+    "exploreStalls": 1,
+    "exploreFailures": 17,
+    "stuckSpells": 2,
+    "legLatchedTicks": 0,
+    "stuckLevel": 2,
+    "leg": {
+      "dimension": "minecraft:the_nether",
+      "overworldPortal": [
+        -48,
+        -52,
+        -123
+      ],
+      "netherPortal": [
+        55,
+        4,
+        93
+      ]
+    },
+    "leftOut": 13317
+  },
+  "log": [
+    "[02:26:52] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress]",
+    "[02:26:52] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress]",
+    "[02:26:52] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress]",
+    "[02:26:52] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress]",
+    "[02:26:52] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress]",
+    "[02:26:52] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress]",
+    "[02:26:52] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress]",
+    "[02:26:52] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress]",
+    "[02:26:52] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress]",
+    "[02:26:52] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress]",
+    "[02:26:52] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress]",
+    "[02:26:53] [Server thread/INFO]: Kindred native_goto COMPLETED [Cut through east for a fortress: advance]",
+    "[02:26:53] [Server thread/INFO]: Kindred native_goto COMPLETED [Cut through east for a fortress: advance]",
+    "[02:26:55] [Server thread/INFO]: Kindred native_goto COMPLETED [Explore east for a fortress]",
+    "[02:26:56] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress: walk on]",
+    "[02:26:56] [Server thread/INFO]: Kindred native_pillar COMPLETED [Climb above the lava sea for a fortress: pillar up]",
+    "[02:26:56] [Server thread/INFO]: Kindred native_goto COMPLETED [Climb above the lava sea for a fortress]",
+    "[02:26:58] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way north for a fortress: walk on]",
+    "[02:27:05] [Server thread/INFO]: Kindred native_goto CANCELLED: A hostile mob is attacking; fight back first [Walk to the portal]",
+    "[02:27:05] [Server thread/INFO]: Kindred native_goto CANCELLED: The player died [Back off from skeleton the way it came]"
+  ]
+}

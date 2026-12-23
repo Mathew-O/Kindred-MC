@@ -1,0 +1,660 @@
+{
+  "kind": "death",
+  "player": "Echo",
+  "tick": 52626,
+  "dimension": "minecraft:the_nether",
+  "origin": [
+    -19,
+    60,
+    -54
+  ],
+  "size": [
+    33,
+    17,
+    33
+  ],
+  "at": [
+    16.592826258427383,
+    8.0,
+    16.30000001192093
+  ],
+  "yaw": 177.87387,
+  "pitch": 10.00002,
+  "health": 6.739999,
+  "food": 6,
+  "saturation": 0.0,
+  "air": 300,
+  "absorption": 0.0,
+  "effects": [],
+  "inventory": [
+    {
+      "slot": 0,
+      "stack": {
+        "id": "minecraft:birch_log",
+        "count": 3
+      }
+    },
+    {
+      "slot": 2,
+      "stack": {
+        "id": "minecraft:netherrack",
+        "count": 1
+      }
+    },
+    {
+      "slot": 3,
+      "stack": {
+        "id": "minecraft:iron_sword",
+        "count": 1
+      }
+    },
+    {
+      "slot": 4,
+      "stack": {
+        "id": "minecraft:stone_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 14
+        }
+      }
+    },
+    {
+      "slot": 5,
+      "stack": {
+        "id": "minecraft:basalt",
+        "count": 64
+      }
+    },
+    {
+      "slot": 6,
+      "stack": {
+        "id": "minecraft:flint_and_steel",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 1
+        }
+      }
+    },
+    {
+      "slot": 7,
+      "stack": {
+        "id": "minecraft:water_bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 8,
+      "stack": {
+        "id": "minecraft:bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 9,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 13
+      }
+    },
+    {
+      "slot": 10,
+      "stack": {
+        "id": "minecraft:furnace",
+        "count": 1
+      }
+    },
+    {
+      "slot": 11,
+      "stack": {
+        "id": "minecraft:diorite",
+        "count": 7
+      }
+    },
+    {
+      "slot": 12,
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 1
+      }
+    },
+    {
+      "slot": 13,
+      "stack": {
+        "id": "minecraft:flint",
+        "count": 11
+      }
+    },
+    {
+      "slot": 14,
+      "stack": {
+        "id": "minecraft:netherrack",
+        "count": 64
+      }
+    },
+    {
+      "slot": 15,
+      "stack": {
+        "id": "minecraft:basalt",
+        "count": 64
+      }
+    },
+    {
+      "slot": 16,
+      "stack": {
+        "id": "minecraft:iron_ingot",
+        "count": 2
+      }
+    },
+    {
+      "slot": 17,
+      "stack": {
+        "id": "minecraft:dirt",
+        "count": 30
+      }
+    },
+    {
+      "slot": 18,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 19,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 20,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 21,
+      "stack": {
+        "id": "minecraft:blackstone",
+        "count": 30
+      }
+    },
+    {
+      "slot": 22,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 23,
+      "stack": {
+        "id": "minecraft:basalt",
+        "count": 64
+      }
+    },
+    {
+      "slot": 24,
+      "stack": {
+        "id": "minecraft:basalt",
+        "count": 46
+      }
+    },
+    {
+      "slot": 25,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 26,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 28,
+      "stack": {
+        "id": "minecraft:string",
+        "count": 2
+      }
+    },
+    {
+      "slot": 29,
+      "stack": {
+        "id": "minecraft:oak_planks",
+        "count": 2
+      }
+    },
+    {
+      "slot": 31,
+      "stack": {
+        "id": "minecraft:coal",
+        "count": 2
+      }
+    },
+    {
+      "slot": 32,
+      "stack": {
+        "id": "minecraft:birch_planks",
+        "count": 3
+      }
+    },
+    {
+      "slot": 33,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 34,
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 7
+      }
+    },
+    {
+      "slot": 35,
+      "stack": {
+        "id": "minecraft:stick",
+        "count": 35
+      }
+    },
+    {
+      "slot": 38,
+      "stack": {
+        "id": "minecraft:iron_chestplate",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 7
+        }
+      }
+    },
+    {
+      "slot": 40,
+      "stack": {
+        "id": "minecraft:shield",
+        "count": 1
+      }
+    }
+  ],
+  "selected": 2,
+  "timeOfDay": 4626,
+  "raining": false,
+  "thundering": false,
+  "difficulty": "easy",
+  "goal": "DRAGON",
+  "stage": "End: Fortress: waiting for a feasible step",
+  "task": "nothing",
+  "stance": "PRESS_ON",
+  "habits": "[SPARE_PICKAXE]",
+  "cause": "Echo tried to swim in lava",
+  "ticks": 1200,
+  "memory": {
+    "version": 1,
+    "blocked": [
+      {
+        "at": [
+          10,
+          3,
+          29
+        ],
+        "left": 1353
+      }
+    ],
+    "failures": [
+      {
+        "at": [
+          10,
+          3,
+          29
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          31,
+          2,
+          6
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          29,
+          3,
+          8
+        ],
+        "n": 1
+      }
+    ],
+    "approaches": [],
+    "unreachable": [],
+    "coverHeld": [],
+    "treesGivenUp": [],
+    "dug": [
+      [
+        31,
+        9,
+        22
+      ],
+      [
+        31,
+        8,
+        22
+      ],
+      [
+        29,
+        8,
+        13
+      ],
+      [
+        29,
+        8,
+        12
+      ],
+      [
+        29,
+        8,
+        11
+      ],
+      [
+        29,
+        8,
+        10
+      ],
+      [
+        29,
+        8,
+        9
+      ],
+      [
+        29,
+        9,
+        14
+      ],
+      [
+        29,
+        9,
+        13
+      ],
+      [
+        29,
+        9,
+        12
+      ],
+      [
+        29,
+        9,
+        11
+      ],
+      [
+        29,
+        9,
+        10
+      ],
+      [
+        29,
+        9,
+        9
+      ],
+      [
+        29,
+        9,
+        7
+      ],
+      [
+        30,
+        9,
+        0
+      ],
+      [
+        30,
+        9,
+        4
+      ],
+      [
+        30,
+        9,
+        2
+      ],
+      [
+        30,
+        9,
+        1
+      ],
+      [
+        30,
+        9,
+        6
+      ],
+      [
+        30,
+        8,
+        1
+      ],
+      [
+        30,
+        8,
+        0
+      ]
+    ],
+    "tunnelled": [
+      [
+        31,
+        8,
+        23
+      ],
+      [
+        31,
+        8,
+        22
+      ],
+      [
+        29,
+        8,
+        18
+      ],
+      [
+        29,
+        8,
+        14
+      ],
+      [
+        29,
+        8,
+        13
+      ],
+      [
+        29,
+        8,
+        12
+      ],
+      [
+        29,
+        8,
+        11
+      ],
+      [
+        29,
+        8,
+        10
+      ],
+      [
+        29,
+        8,
+        9
+      ],
+      [
+        29,
+        8,
+        7
+      ],
+      [
+        30,
+        8,
+        6
+      ],
+      [
+        30,
+        8,
+        0
+      ],
+      [
+        30,
+        8,
+        4
+      ],
+      [
+        30,
+        8,
+        2
+      ],
+      [
+        30,
+        8,
+        1
+      ]
+    ],
+    "visitedCaves": [],
+    "setAside": [],
+    "known": {
+      "LAVA": [
+        [
+          16,
+          8,
+          16
+        ],
+        [
+          20,
+          7,
+          18
+        ]
+      ],
+      "WARPED": [
+        [
+          2,
+          15,
+          32
+        ],
+        [
+          3,
+          0,
+          32
+        ],
+        [
+          4,
+          16,
+          30
+        ],
+        [
+          4,
+          15,
+          32
+        ],
+        [
+          4,
+          0,
+          32
+        ],
+        [
+          3,
+          15,
+          31
+        ],
+        [
+          3,
+          15,
+          32
+        ],
+        [
+          5,
+          0,
+          31
+        ],
+        [
+          5,
+          1,
+          32
+        ],
+        [
+          6,
+          0,
+          31
+        ],
+        [
+          6,
+          1,
+          32
+        ],
+        [
+          7,
+          0,
+          30
+        ],
+        [
+          7,
+          1,
+          31
+        ],
+        [
+          7,
+          1,
+          32
+        ]
+      ]
+    },
+    "strandedAt": [
+      16,
+      8,
+      16
+    ],
+    "strandedWalks": 3,
+    "strandedAgo": 9,
+    "exploreStalls": 4,
+    "exploreFailures": 16,
+    "stuckSpells": 0,
+    "legLatchedTicks": 0,
+    "stuckLevel": 0,
+    "leg": {
+      "dimension": "minecraft:the_nether",
+      "overworldPortal": [
+        190,
+        -53,
+        -70
+      ],
+      "netherPortal": [
+        32,
+        7,
+        40
+      ]
+    },
+    "leftOut": 10527
+  },
+  "log": [
+    "[02:23:31] [Server thread/INFO]: Echo native_stair COMPLETED [Make a way west for a fortress: stairs up 3]",
+    "[02:23:31] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way west for a fortress: walk on]",
+    "[02:23:32] [Server thread/INFO]: Echo native_stair COMPLETED [Make a way west for a fortress: stairs up 1]",
+    "[02:23:32] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way north for a fortress: walk on]",
+    "[02:23:32] [Server thread/INFO]: Echo native_stair COMPLETED [Make a way north for a fortress: stairs up 2]",
+    "[02:23:33] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way east for a fortress: walk on]",
+    "[02:23:33] [Server thread/INFO]: Echo native_stair COMPLETED [Make a way south for a fortress: stairs up 2]",
+    "[02:23:34] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way south for a fortress: walk on]",
+    "[02:23:34] [Server thread/INFO]: Echo native_goto COMPLETED [Explore north for a fortress]",
+    "[02:23:34] [Server thread/INFO]: Echo native_stair COMPLETED [Make a way north for a fortress: stairs up 3]",
+    "[02:23:36] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way west for a fortress: walk on]",
+    "[02:23:36] [Server thread/INFO]: Echo native_bridge COMPLETED [Make a way north for a fortress: bridge 1]",
+    "[02:23:36] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way north for a fortress: walk on]",
+    "[02:23:37] [Server thread/INFO]: Echo native_goto BLOCKED: Route to -3, 80, -53 is blocked [Explore north for a fortress]",
+    "[02:23:37] [Server thread/INFO]: Echo native_goto BLOCKED: No walkable route toward -13, 79, -38 [Explore west for a fortress]",
+    "[02:23:37] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Look round for a way on]",
+    "[02:23:37] [Server thread/INFO]: Echo native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Walk to the portal]",
+    "[02:23:37] [Server thread/INFO]: Echo native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Walk to the portal]",
+    "[02:23:37] [Server thread/INFO]: Echo native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Walk to the portal]",
+    "[02:23:37] [Server thread/INFO]: Echo died at -3, 68, -38: Echo tried to swim in lava (tick 52626, day, under cover, hunger 6, armour 6, holding netherrack, a shield; doing \"native_goto\" in \"End: Fortress: waiting for a feasible step\"; stance PRESS_ON, focus NONE, habits [SPARE_PICKAXE])"
+  ]
+}

@@ -1,0 +1,713 @@
+{
+  "kind": "death",
+  "player": "Kindred",
+  "tick": 268172,
+  "dimension": "minecraft:the_nether",
+  "origin": [
+    -171,
+    55,
+    -110
+  ],
+  "size": [
+    33,
+    17,
+    33
+  ],
+  "at": [
+    16.30000001192093,
+    8.0,
+    16.48558442732694
+  ],
+  "yaw": -277.51794,
+  "pitch": 10.001479,
+  "health": 20.0,
+  "food": 20,
+  "saturation": 0.20000005,
+  "air": 300,
+  "absorption": 0.0,
+  "effects": [],
+  "inventory": [
+    {
+      "slot": 0,
+      "stack": {
+        "id": "minecraft:arrow",
+        "count": 1
+      }
+    },
+    {
+      "slot": 1,
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 38
+      }
+    },
+    {
+      "slot": 2,
+      "stack": {
+        "id": "minecraft:dirt",
+        "count": 5
+      }
+    },
+    {
+      "slot": 3,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 4,
+      "stack": {
+        "id": "minecraft:diorite",
+        "count": 5
+      }
+    },
+    {
+      "slot": 5,
+      "stack": {
+        "id": "minecraft:stone_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 22
+        }
+      }
+    },
+    {
+      "slot": 6,
+      "stack": {
+        "id": "minecraft:dirt",
+        "count": 20
+      }
+    },
+    {
+      "slot": 7,
+      "stack": {
+        "id": "minecraft:stick",
+        "count": 10
+      }
+    },
+    {
+      "slot": 8,
+      "stack": {
+        "id": "minecraft:mutton",
+        "count": 3
+      }
+    },
+    {
+      "slot": 9,
+      "stack": {
+        "id": "minecraft:granite",
+        "count": 14
+      }
+    },
+    {
+      "slot": 10,
+      "stack": {
+        "id": "minecraft:raw_copper",
+        "count": 13
+      }
+    },
+    {
+      "slot": 11,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 12,
+      "stack": {
+        "id": "minecraft:andesite",
+        "count": 16
+      }
+    },
+    {
+      "slot": 13,
+      "stack": {
+        "id": "minecraft:coal",
+        "count": 2
+      }
+    },
+    {
+      "slot": 14,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 15
+      }
+    },
+    {
+      "slot": 15,
+      "stack": {
+        "id": "minecraft:oak_planks",
+        "count": 1
+      }
+    },
+    {
+      "slot": 16,
+      "stack": {
+        "id": "minecraft:white_wool",
+        "count": 1
+      }
+    },
+    {
+      "slot": 17,
+      "stack": {
+        "id": "minecraft:porkchop",
+        "count": 4
+      }
+    },
+    {
+      "slot": 18,
+      "stack": {
+        "id": "minecraft:black_wool",
+        "count": 1
+      }
+    },
+    {
+      "slot": 19,
+      "stack": {
+        "id": "minecraft:gray_wool",
+        "count": 1
+      }
+    },
+    {
+      "slot": 35,
+      "stack": {
+        "id": "minecraft:flint",
+        "count": 12
+      }
+    }
+  ],
+  "selected": 2,
+  "timeOfDay": 5395,
+  "raining": false,
+  "thundering": false,
+  "difficulty": "easy",
+  "goal": "DRAGON",
+  "stage": "End: Fortress: heal before going on",
+  "task": "nothing",
+  "stance": "PRESS_ON",
+  "habits": "[SPARE_PICKAXE]",
+  "cause": "Kindred discovered the floor was lava",
+  "ticks": 1200,
+  "memory": {
+    "version": 1,
+    "blocked": [
+      {
+        "at": [
+          16,
+          8,
+          16
+        ],
+        "left": 2274
+      },
+      {
+        "at": [
+          16,
+          8,
+          17
+        ],
+        "left": 1074
+      },
+      {
+        "at": [
+          17,
+          8,
+          16
+        ],
+        "left": 2271
+      }
+    ],
+    "failures": [
+      {
+        "at": [
+          6,
+          12,
+          11
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          6,
+          12,
+          13
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          22,
+          16,
+          12
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          30,
+          16,
+          12
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          6,
+          16,
+          13
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          5,
+          12,
+          12
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          16,
+          8,
+          16
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          7,
+          12,
+          12
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          17,
+          8,
+          16
+        ],
+        "n": 1
+      }
+    ],
+    "approaches": [],
+    "unreachable": [],
+    "coverHeld": [],
+    "treesGivenUp": [],
+    "dug": [],
+    "tunnelled": [],
+    "visitedCaves": [],
+    "setAside": [
+      {
+        "skill": "native_wait",
+        "label": "Rest to heal",
+        "args": {
+          "seconds": "4"
+        },
+        "left": 1159
+      },
+      {
+        "skill": "native_wait",
+        "label": "Look round for a way on",
+        "args": {
+          "seconds": "1"
+        },
+        "left": 1083
+      }
+    ],
+    "known": {
+      "LAVA": [
+        [
+          18,
+          16,
+          5
+        ],
+        [
+          18,
+          16,
+          7
+        ],
+        [
+          18,
+          7,
+          18
+        ],
+        [
+          19,
+          7,
+          18
+        ],
+        [
+          20,
+          16,
+          2
+        ],
+        [
+          20,
+          16,
+          3
+        ],
+        [
+          20,
+          16,
+          4
+        ],
+        [
+          19,
+          16,
+          3
+        ],
+        [
+          19,
+          16,
+          4
+        ],
+        [
+          19,
+          16,
+          9
+        ],
+        [
+          19,
+          16,
+          10
+        ],
+        [
+          22,
+          16,
+          1
+        ],
+        [
+          22,
+          16,
+          2
+        ],
+        [
+          22,
+          15,
+          8
+        ],
+        [
+          22,
+          15,
+          9
+        ],
+        [
+          22,
+          15,
+          10
+        ],
+        [
+          21,
+          16,
+          0
+        ],
+        [
+          21,
+          16,
+          1
+        ],
+        [
+          21,
+          16,
+          2
+        ],
+        [
+          21,
+          16,
+          3
+        ],
+        [
+          21,
+          15,
+          13
+        ],
+        [
+          24,
+          14,
+          13
+        ],
+        [
+          24,
+          15,
+          6
+        ],
+        [
+          24,
+          15,
+          7
+        ],
+        [
+          24,
+          15,
+          8
+        ],
+        [
+          24,
+          15,
+          9
+        ],
+        [
+          23,
+          15,
+          7
+        ],
+        [
+          23,
+          15,
+          8
+        ],
+        [
+          23,
+          15,
+          9
+        ],
+        [
+          26,
+          14,
+          12
+        ],
+        [
+          26,
+          14,
+          11
+        ],
+        [
+          26,
+          15,
+          4
+        ],
+        [
+          25,
+          14,
+          13
+        ],
+        [
+          25,
+          15,
+          5
+        ],
+        [
+          25,
+          15,
+          6
+        ],
+        [
+          28,
+          14,
+          9
+        ],
+        [
+          28,
+          14,
+          10
+        ],
+        [
+          28,
+          14,
+          11
+        ],
+        [
+          28,
+          15,
+          2
+        ],
+        [
+          27,
+          14,
+          10
+        ],
+        [
+          27,
+          14,
+          11
+        ],
+        [
+          27,
+          14,
+          12
+        ],
+        [
+          27,
+          15,
+          3
+        ],
+        [
+          30,
+          14,
+          7
+        ],
+        [
+          30,
+          14,
+          8
+        ],
+        [
+          30,
+          14,
+          9
+        ],
+        [
+          30,
+          14,
+          10
+        ],
+        [
+          30,
+          15,
+          1
+        ],
+        [
+          30,
+          15,
+          2
+        ],
+        [
+          30,
+          15,
+          0
+        ],
+        [
+          29,
+          14,
+          8
+        ],
+        [
+          29,
+          14,
+          9
+        ],
+        [
+          29,
+          14,
+          10
+        ],
+        [
+          29,
+          14,
+          11
+        ],
+        [
+          29,
+          15,
+          1
+        ],
+        [
+          29,
+          15,
+          2
+        ],
+        [
+          32,
+          14,
+          6
+        ],
+        [
+          32,
+          14,
+          7
+        ],
+        [
+          32,
+          14,
+          8
+        ],
+        [
+          32,
+          14,
+          9
+        ],
+        [
+          32,
+          14,
+          5
+        ],
+        [
+          32,
+          15,
+          2
+        ],
+        [
+          31,
+          14,
+          6
+        ],
+        [
+          31,
+          14,
+          7
+        ],
+        [
+          31,
+          14,
+          8
+        ],
+        [
+          31,
+          14,
+          9
+        ],
+        [
+          31,
+          15,
+          2
+        ],
+        [
+          31,
+          15,
+          1
+        ]
+      ]
+    },
+    "strandedAt": [
+      16,
+      9,
+      16
+    ],
+    "strandedWalks": 1,
+    "strandedAgo": 129,
+    "exploreStalls": 0,
+    "exploreFailures": 40,
+    "stuckSpells": 4,
+    "legLatchedTicks": 17920,
+    "stuckLevel": 0,
+    "leg": {
+      "dimension": "minecraft:the_nether",
+      "overworldPortal": [
+        -511,
+        64,
+        -350
+      ],
+      "netherPortal": [
+        106,
+        15,
+        66
+      ]
+    },
+    "leftOut": 26293
+  },
+  "log": [
+    "[02:53:08] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:53:08] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:53:08] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:53:08] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:53:08] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:53:09] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+    "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+    "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+    "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+    "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+    "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+    "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+    "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+    "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+    "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+    "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+    "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+    "[02:53:09] [Server thread/INFO]: Kindred native_eat dropped before it ran: paid\u003dfalse/false generation\u003dtrue stop\u003dfalse cancelling\u003dfalse hazard\u003dfalse connected\u003dtrue ledger\u003dKNOWN_LEDGER_CLEAR blocker\u003d",
+    "[02:53:09] [Server thread/INFO]: Kindred died at -155, 63, -94: Kindred discovered the floor was lava (tick 268172, day, under cover, hunger 19, armour 0, holding dirt, no shield; doing \"native_eat\" in \"End: Fortress: heal before going on\"; stance PRESS_ON, focus NONE, habits [SPARE_PICKAXE])"
+  ]
+}

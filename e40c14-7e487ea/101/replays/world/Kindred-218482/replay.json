@@ -1,0 +1,482 @@
+{
+  "kind": "death",
+  "player": "Kindred",
+  "tick": 218482,
+  "dimension": "minecraft:the_nether",
+  "origin": [
+    -181,
+    58,
+    -114
+  ],
+  "size": [
+    33,
+    17,
+    33
+  ],
+  "at": [
+    16.30000001192093,
+    8.0,
+    16.326850050132748
+  ],
+  "yaw": 77.78742,
+  "pitch": 8.340457,
+  "health": 20.0,
+  "food": 20,
+  "saturation": 1.8000001,
+  "air": 300,
+  "absorption": 0.0,
+  "effects": [],
+  "inventory": [
+    {
+      "slot": 0,
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 12
+      }
+    },
+    {
+      "slot": 1,
+      "stack": {
+        "id": "minecraft:oak_planks",
+        "count": 1
+      }
+    },
+    {
+      "slot": 2,
+      "stack": {
+        "id": "minecraft:dirt",
+        "count": 12
+      }
+    },
+    {
+      "slot": 3,
+      "stack": {
+        "id": "minecraft:white_wool",
+        "count": 1
+      }
+    },
+    {
+      "slot": 4,
+      "stack": {
+        "id": "minecraft:raw_iron",
+        "count": 2
+      }
+    },
+    {
+      "slot": 5,
+      "stack": {
+        "id": "minecraft:beef",
+        "count": 2
+      }
+    },
+    {
+      "slot": 6,
+      "stack": {
+        "id": "minecraft:wheat_seeds",
+        "count": 1
+      }
+    },
+    {
+      "slot": 7,
+      "stack": {
+        "id": "minecraft:white_bed",
+        "count": 1
+      }
+    },
+    {
+      "slot": 8,
+      "stack": {
+        "id": "minecraft:wooden_pickaxe",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 48
+        }
+      }
+    },
+    {
+      "slot": 9,
+      "stack": {
+        "id": "minecraft:leather",
+        "count": 2
+      }
+    },
+    {
+      "slot": 10,
+      "stack": {
+        "id": "minecraft:chicken",
+        "count": 1
+      }
+    },
+    {
+      "slot": 11,
+      "stack": {
+        "id": "minecraft:stick",
+        "count": 12
+      }
+    },
+    {
+      "slot": 12,
+      "stack": {
+        "id": "minecraft:sand",
+        "count": 4
+      }
+    },
+    {
+      "slot": 13,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 43
+      }
+    },
+    {
+      "slot": 14,
+      "stack": {
+        "id": "minecraft:arrow",
+        "count": 2
+      }
+    },
+    {
+      "slot": 15,
+      "stack": {
+        "id": "minecraft:porkchop",
+        "count": 1
+      }
+    },
+    {
+      "slot": 16,
+      "stack": {
+        "id": "minecraft:basalt",
+        "count": 64
+      }
+    },
+    {
+      "slot": 17,
+      "stack": {
+        "id": "minecraft:blackstone",
+        "count": 17
+      }
+    },
+    {
+      "slot": 18,
+      "stack": {
+        "id": "minecraft:magma_block",
+        "count": 1
+      }
+    },
+    {
+      "slot": 19,
+      "stack": {
+        "id": "minecraft:netherrack",
+        "count": 2
+      }
+    },
+    {
+      "slot": 20,
+      "stack": {
+        "id": "minecraft:basalt",
+        "count": 36
+      }
+    },
+    {
+      "slot": 35,
+      "stack": {
+        "id": "minecraft:flint",
+        "count": 8
+      }
+    }
+  ],
+  "selected": 2,
+  "timeOfDay": 17072,
+  "raining": false,
+  "thundering": false,
+  "difficulty": "easy",
+  "goal": "DRAGON",
+  "stage": "End: Fortress: heal before going on",
+  "task": "nothing",
+  "stance": "PRESS_ON",
+  "habits": "[]",
+  "cause": "Kindred tried to swim in lava",
+  "ticks": 1200,
+  "memory": {
+    "version": 1,
+    "blocked": [
+      {
+        "at": [
+          16,
+          9,
+          15
+        ],
+        "left": 2367
+      },
+      {
+        "at": [
+          16,
+          9,
+          17
+        ],
+        "left": 2352
+      },
+      {
+        "at": [
+          32,
+          13,
+          16
+        ],
+        "left": 2361
+      },
+      {
+        "at": [
+          16,
+          13,
+          17
+        ],
+        "left": 2349
+      },
+      {
+        "at": [
+          15,
+          9,
+          16
+        ],
+        "left": 2370
+      },
+      {
+        "at": [
+          17,
+          9,
+          16
+        ],
+        "left": 2358
+      }
+    ],
+    "failures": [
+      {
+        "at": [
+          16,
+          9,
+          15
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          16,
+          9,
+          17
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          32,
+          13,
+          16
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          16,
+          13,
+          17
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          15,
+          9,
+          16
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          17,
+          9,
+          16
+        ],
+        "n": 1
+      }
+    ],
+    "approaches": [],
+    "unreachable": [],
+    "coverHeld": [],
+    "treesGivenUp": [],
+    "dug": [],
+    "tunnelled": [],
+    "visitedCaves": [],
+    "setAside": [
+      {
+        "skill": "native_wait",
+        "label": "Rest to heal",
+        "args": {
+          "seconds": "4"
+        },
+        "left": 1197
+      }
+    ],
+    "known": {
+      "LAVA": [
+        [
+          18,
+          13,
+          5
+        ],
+        [
+          18,
+          13,
+          6
+        ],
+        [
+          18,
+          13,
+          7
+        ],
+        [
+          28,
+          13,
+          9
+        ],
+        [
+          28,
+          13,
+          11
+        ],
+        [
+          30,
+          13,
+          6
+        ],
+        [
+          30,
+          13,
+          7
+        ],
+        [
+          29,
+          13,
+          7
+        ],
+        [
+          29,
+          13,
+          8
+        ],
+        [
+          29,
+          13,
+          13
+        ],
+        [
+          29,
+          13,
+          14
+        ],
+        [
+          32,
+          13,
+          5
+        ],
+        [
+          32,
+          13,
+          6
+        ],
+        [
+          32,
+          12,
+          14
+        ],
+        [
+          32,
+          12,
+          12
+        ],
+        [
+          32,
+          12,
+          13
+        ],
+        [
+          31,
+          13,
+          4
+        ],
+        [
+          31,
+          13,
+          5
+        ],
+        [
+          31,
+          13,
+          6
+        ],
+        [
+          31,
+          13,
+          7
+        ],
+        [
+          31,
+          12,
+          16
+        ],
+        [
+          31,
+          12,
+          17
+        ]
+      ]
+    },
+    "strandedAt": [
+      16,
+      8,
+      16
+    ],
+    "strandedWalks": 3,
+    "strandedAgo": 36,
+    "exploreStalls": 0,
+    "exploreFailures": 38,
+    "stuckSpells": 4,
+    "legLatchedTicks": 17920,
+    "stuckLevel": 0,
+    "leg": {
+      "dimension": "minecraft:the_nether",
+      "overworldPortal": [
+        -511,
+        64,
+        -350
+      ],
+      "netherPortal": [
+        116,
+        12,
+        70
+      ]
+    },
+    "leftOut": 24494
+  },
+  "log": [
+    "[02:44:40] [Server thread/INFO]: Kindred native_goto BLOCKED: Route to -165, 80, -89 is blocked [Explore south for a fortress]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_break CANCELLED: Hazard/threat detected: urgent retreat required [Cut through south for a fortress: clear -165, 71, -97]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_break CANCELLED: Hazard/threat detected: urgent retreat required [Cut through south for a fortress: clear -165, 67, -97]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Explore east for a fortress]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_break CANCELLED: Hazard/threat detected: urgent retreat required [Cut through east for a fortress: clear -164, 67, -98]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Explore east for a fortress]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Explore north for a fortress]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_break CANCELLED: Hazard/threat detected: urgent retreat required [Cut through north for a fortress: clear -165, 67, -99]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_break CANCELLED: Hazard/threat detected: urgent retreat required [Cut through west for a fortress: clear -166, 67, -98]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:44:40] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:44:40] [Server thread/INFO]: Kindred died at -165, 66, -98: Kindred tried to swim in lava (tick 218482, day, under cover, hunger 20, armour 0, holding dirt, no shield; doing \"native_wait\" in \"End: Fortress: heal before going on\"; stance PRESS_ON, focus NONE, habits [])"
+  ]
+}

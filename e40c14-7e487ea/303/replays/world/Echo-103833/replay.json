@@ -1,0 +1,384 @@
+{
+  "kind": "death",
+  "player": "Echo",
+  "tick": 103833,
+  "dimension": "minecraft:the_nether",
+  "origin": [
+    -39,
+    34,
+    5
+  ],
+  "size": [
+    33,
+    17,
+    33
+  ],
+  "at": [
+    16.638509164883253,
+    8.0,
+    16.29578734266955
+  ],
+  "yaw": 176.1375,
+  "pitch": 80.0,
+  "health": 20.0,
+  "food": 19,
+  "saturation": 0.0,
+  "air": 300,
+  "absorption": 0.0,
+  "effects": [],
+  "inventory": [
+    {
+      "slot": 0,
+      "stack": {
+        "id": "minecraft:dandelion",
+        "count": 2
+      }
+    },
+    {
+      "slot": 1,
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 8
+      }
+    },
+    {
+      "slot": 2,
+      "stack": {
+        "id": "minecraft:dirt",
+        "count": 11
+      }
+    },
+    {
+      "slot": 3,
+      "stack": {
+        "id": "minecraft:torch",
+        "count": 3
+      }
+    },
+    {
+      "slot": 4,
+      "stack": {
+        "id": "minecraft:flint_and_steel",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 1
+        }
+      }
+    },
+    {
+      "slot": 5,
+      "stack": {
+        "id": "minecraft:stone_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 41
+        }
+      }
+    },
+    {
+      "slot": 6,
+      "stack": {
+        "id": "minecraft:cooked_porkchop",
+        "count": 4
+      }
+    },
+    {
+      "slot": 7,
+      "stack": {
+        "id": "minecraft:stone_pickaxe",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 11
+        }
+      }
+    },
+    {
+      "slot": 8,
+      "stack": {
+        "id": "minecraft:iron_pickaxe",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 3
+        }
+      }
+    },
+    {
+      "slot": 9,
+      "stack": {
+        "id": "minecraft:bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 10,
+      "stack": {
+        "id": "minecraft:water_bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 11,
+      "stack": {
+        "id": "minecraft:leather",
+        "count": 7
+      }
+    },
+    {
+      "slot": 12,
+      "stack": {
+        "id": "minecraft:flint",
+        "count": 10
+      }
+    },
+    {
+      "slot": 13,
+      "stack": {
+        "id": "minecraft:white_bed",
+        "count": 1
+      }
+    },
+    {
+      "slot": 14,
+      "stack": {
+        "id": "minecraft:furnace",
+        "count": 1
+      }
+    },
+    {
+      "slot": 15,
+      "stack": {
+        "id": "minecraft:crafting_table",
+        "count": 1
+      }
+    },
+    {
+      "slot": 16,
+      "stack": {
+        "id": "minecraft:porkchop",
+        "count": 3
+      }
+    },
+    {
+      "slot": 17,
+      "stack": {
+        "id": "minecraft:coal",
+        "count": 1
+      }
+    },
+    {
+      "slot": 18,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 19,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 20,
+      "stack": {
+        "id": "minecraft:netherrack",
+        "count": 1
+      }
+    },
+    {
+      "slot": 21,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 22,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 23,
+      "stack": {
+        "id": "minecraft:lapis_lazuli",
+        "count": 12
+      }
+    },
+    {
+      "slot": 24,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 25,
+      "stack": {
+        "id": "minecraft:andesite",
+        "count": 50
+      }
+    },
+    {
+      "slot": 26,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 27,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 34
+      }
+    },
+    {
+      "slot": 28,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 29,
+      "stack": {
+        "id": "minecraft:light_gray_wool",
+        "count": 1
+      }
+    },
+    {
+      "slot": 30,
+      "stack": {
+        "id": "minecraft:beef",
+        "count": 2
+      }
+    },
+    {
+      "slot": 32,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 33,
+      "stack": {
+        "id": "minecraft:cooked_mutton",
+        "count": 3
+      }
+    },
+    {
+      "slot": 35,
+      "stack": {
+        "id": "minecraft:stick",
+        "count": 16
+      }
+    },
+    {
+      "slot": 38,
+      "stack": {
+        "id": "minecraft:iron_chestplate",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 7
+        }
+      }
+    },
+    {
+      "slot": 40,
+      "stack": {
+        "id": "minecraft:shield",
+        "count": 1
+      }
+    }
+  ],
+  "selected": 6,
+  "timeOfDay": 2136,
+  "raining": false,
+  "thundering": false,
+  "difficulty": "easy",
+  "goal": "DRAGON",
+  "stage": "End: Fortress: inventory full - Drop surplus cobblestone",
+  "task": "Drop surplus cobblestone",
+  "stance": "PRESS_ON",
+  "habits": "[SPARE_PICKAXE]",
+  "cause": "Echo was doomed to fall",
+  "ticks": 1200,
+  "memory": {
+    "version": 1,
+    "blocked": [],
+    "failures": [],
+    "approaches": [],
+    "unreachable": [],
+    "coverHeld": [],
+    "treesGivenUp": [],
+    "dug": [],
+    "tunnelled": [],
+    "visitedCaves": [],
+    "setAside": [
+      {
+        "skill": "native_discard",
+        "label": "Drop surplus cobblestone",
+        "args": {
+          "count": "64",
+          "slot": "18"
+        },
+        "left": 1198
+      },
+      {
+        "skill": "native_wait",
+        "label": "Rest to heal",
+        "args": {
+          "seconds": "4"
+        },
+        "left": 1172
+      }
+    ],
+    "known": {},
+    "exploreHeading": "south",
+    "exploreStalls": 2,
+    "exploreFailures": 1,
+    "stuckSpells": 1,
+    "legLatchedTicks": 0,
+    "stuckLevel": 0,
+    "leg": {
+      "dimension": "minecraft:the_nether",
+      "overworldPortal": [
+        76,
+        89,
+        -94
+      ],
+      "netherPortal": [
+        33,
+        55,
+        -26
+      ]
+    },
+    "leftOut": 3647
+  },
+  "log": [
+    "[02:21:10] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:21:10] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:21:10] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:21:10] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:21:11] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:21:11] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:21:11] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:21:11] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:21:11] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:21:11] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:21:11] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:21:11] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:21:11] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:21:11] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:21:11] [Server thread/INFO]: Echo native_discard CANCELLED: Hazard/threat detected: urgent retreat required [Drop surplus cobblestone]",
+    "[02:21:11] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+    "[02:21:11] [Server thread/INFO]: Echo native_discard CANCELLED: Hazard/threat detected: urgent retreat required [Drop surplus andesite]",
+    "[02:21:11] [Server thread/INFO]: Echo native_discard CANCELLED: Hazard/threat detected: urgent retreat required [Drop surplus andesite]",
+    "[02:21:11] [Server thread/INFO]: Echo native_discard CANCELLED: Hazard/threat detected: urgent retreat required [Drop surplus cobblestone]",
+    "[02:21:11] [Server thread/INFO]: Echo native_discard CANCELLED: Hazard/threat detected: urgent retreat required [Drop surplus cobblestone]"
+  ]
+}
