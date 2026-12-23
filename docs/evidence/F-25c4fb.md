@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS) / `claude/f25c4fb-low-foe-1223`, at the lead's word; found in #917's CI
-Status: staged and mended; the count is running.
+Status: staged and mended; the count and the gate are running side by side (the lead). If the count changes the code, this gate is void.
 
 ## The case
 
@@ -64,6 +64,11 @@ Then the fight, cover and way-off classes ×3, and one gate.
 
 - **It may never show this acting.** No such fight is in e40c14's ten games. The proof is the cases above, and the near starts of `NativeWayInGameTests` in F-25c6k20's forty runs, where a fight without a swing is
   counted apart (the lead).
+- **What is expected, written before the gate was sent.** The sign of the fault, ten or more refused strikes in 40 ticks, is in none of 18 corpus runs at hand (the gates 51240689339, 51240924263 and 51252800154, both
+  sides). Those runs have about 5 fights with silverfish or cave spiders each, and 37 with spiders of any kind. So: **"goes closer to the …" from none to a few a run.** Where it isn't in a scene's log, that
+  scene's result is not this change's doing.
+- **"Strike at the … refused" is not the change acting.** It only logs, once a fight, what was silent before. It can come in any ordinary fight where a strike is tried too high in a jump, so it may be common. The own-lines
+  tool will take it for one of the change's lines, and deaths after it alone are cleared by that.
 - **What it touches,** from the bodies' sizes (the lead's reading): only a low foe below the player. A zombie or a creeper two down is always within a blow when it is within 2.8 by the feet. A silverfish, a cave spider, and
   a spider in part of the range are not.
 - **A hunt doesn't use this fight.** It strikes with `native_attack`, so no "goes closer to the chicken" is to be expected. Its blows can be refused in the
