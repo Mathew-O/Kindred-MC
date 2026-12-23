@@ -11192,10 +11192,11 @@ final class PlayerRuntime {
                 return java.util.Optional.empty();
             } else if (slot >= 0 && mate != null && mate.isAlive() && mate.getWorld() == player.getWorld()) {
                 String name = mateEntry.data.displayName();
-                step = player.squaredDistanceTo(mate) <= 3 * 3 && player.canSee(mate)
+                step = handsOver(player, mate)
                         ? new PortalRunCampaign.Task("native_toss", Map.of("slot", String.valueOf(slot), "count", "1", "target", mate.getUuid().toString()),
                                 "Hand " + task.title())
-                        : PortalRunCampaign.go(mate.getBlockPos(), 2.5, true, "To " + name + " with " + task.title());
+                        : PortalRunCampaign.go(mate.getBlockPos(), handOverWalk(player, mate), true, "To " + name + " with " + task.title());
+                if ("native_toss".equals(step.skill())) handOverFromFar(entry, player, mate);
             }
         }
         if (step == null) {
@@ -11238,7 +11239,7 @@ final class PlayerRuntime {
             var mate = mateEntry != null && mateEntry.nativeBody != null && mateEntry.nativeBody.connected() ? mateEntry.nativeBody.entity() : null;
             var self = entry.nativeBody != null ? entry.nativeBody.entity() : null;
             double away = mate != null && self != null && mate.getWorld() == self.getWorld() ? self.distanceTo(mate) : Double.MAX_VALUE;
-            boolean inReach = away <= 3 && self.canSee(mate);
+            boolean inReach = away < Double.MAX_VALUE && handsOver(self, mate); // The one measure of a hand-over (F-22c178).
             fruitless = !inReach && away >= entry.handOverLastDistance - 1;
             entry.handOverLastDistance = inReach ? Double.MAX_VALUE : away;
         }
@@ -15855,6 +15856,41 @@ final class PlayerRuntime {
         return List.of(new NativeTaskCandidate(task, "native_craft", Map.of("recipe", recipe)));
     }
 
+    /**
+     * How far off it hands over (F-22c178): a little inside the four the toss itself takes, which a step away on the way to
+     * the click would put out of range, a failed hand-over; and past the 3.61 its walk can leave between them.
+     */
+    private static final double HAND_OVER = 3.75;
+    /** Within this a clear look is enough, as it always was: over a fence, say. */
+    private static final double HAND_OVER_CLOSE = 3;
+
+    /**
+     * Whether a toss to {@code to} from here would arrive (F-22c178): the one measure both hand-overs ask by, to one who asked
+     * and to a teammate. The walk ends within 2.5 by whole blocks, up to 3.61 centre to centre, and they asked for 3: beside someone
+     * standing still at the far corner of its block it was sent on the same ended walk for good. From past 3 the way down to their
+     * feet must be clear as well as the look, so nothing is thrown at a wall.
+     */
+    private static boolean handsOver(ServerPlayerEntity player, ServerPlayerEntity to) {
+        double off = player.squaredDistanceTo(to);
+        if (off > HAND_OVER * HAND_OVER || !player.canSee(to)) return false;
+        return off <= HAND_OVER_CLOSE * HAND_OVER_CLOSE || player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(player.getEyePos(),
+                to.getPos().add(0, 0.25, 0), net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player))
+                .getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+    }
+
+    /** How near its walk to {@code to} goes: 2.5 as before; where that has ended and it still cannot hand over, 1. */
+    private static double handOverWalk(ServerPlayerEntity player, ServerPlayerEntity to) {
+        return player.getBlockPos().getSquaredDistance(to.getBlockPos()) <= 2.5 * 2.5 ? 1 : 2.5;
+    }
+
+    /** Said where it hands over from past the 3 it used to ask for, once a second at most (F-22c178). */
+    private void handOverFromFar(Entry entry, ServerPlayerEntity player, ServerPlayerEntity to) {
+        if (player.distanceTo(to) <= HAND_OVER_CLOSE || server.getTicks() - entry.handOverFarSaid < 20) return;
+        entry.handOverFarSaid = server.getTicks();
+        KindredMod.LOGGER.info("{} hands over to {} from {} off, within its toss (F-22c178)", entry.data.displayName(), to.getName().getString(),
+                String.format(java.util.Locale.ROOT, "%.2f", player.distanceTo(to)));
+    }
+
     /** Supplies it was asked to bring (E-01): what, how many, to whom, and how many it has handed over. */
     private static final class Delivery {
         final String item;
@@ -16002,11 +16038,12 @@ final class PlayerRuntime {
         }
         var to = server.getPlayerManager().getPlayer(delivery.to);
         if (to == null || !to.isAlive() || to.getWorld() != player.getWorld()) return null;
-        if (player.squaredDistanceTo(to) > 3 * 3 || !player.canSee(to)) {
+        if (!handsOver(player, to)) {
             BlockPos at = to.getBlockPos();
             return List.of(new NativeTaskCandidate(step.apply("walk"), "native_goto", Map.of("x", String.valueOf(at.getX()), "y", String.valueOf(at.getY()),
-                    "z", String.valueOf(at.getZ()), "range", "2.5")));
+                    "z", String.valueOf(at.getZ()), "range", String.valueOf(handOverWalk(player, to)))));
         }
+        handOverFromFar(entry, player, to);
         int slot = -1;
         for (int i = 0; i < 36 && slot < 0; i++) if (inventory.getStack(i).isOf(item)) slot = i;
         int toss = Math.min(owed, inventory.getStack(slot).getCount());
@@ -21296,6 +21333,7 @@ final class PlayerRuntime {
         private final Set<UUID> petsKnown = new HashSet<>(), petsNamed = new HashSet<>();
         private final Map<UUID, net.minecraft.entity.passive.TameableEntity> petsSeen = new HashMap<>();
         private final Map<UUID, String> petNames = new HashMap<>();
+        private int handOverFarSaid = Integer.MIN_VALUE / 2;
         private long petsAt;
         private List<dev.kindred.core.PetPolicy.Blocker> petBlockers = List.of();
         /** The strategist's combat proposals for this player's fights (E-41f), and the health at the last question. */
