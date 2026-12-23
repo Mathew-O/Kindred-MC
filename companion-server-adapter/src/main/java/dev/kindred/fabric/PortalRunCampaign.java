@@ -3924,9 +3924,14 @@ final class PortalRunCampaign {
         // only if it breaks and the way is swum on the breath it has. In e40c13 the dig came first, whatever its breath: 31102026
         // Kindred drowned twice under an overhang, by hand at sandstone, the open air it had dropped in from three blocks back.
         Optional<BlockPos> breath = Optional.empty();
+        Optional<AirWay> nearestAir = Optional.empty();
         if (player.isSubmergedInWater() && above == null) {
-            breath = airToSwimTo(player, feet);
-            var gap = breath.isPresent() ? Optional.<LowGap>empty() : lowGapToAir(world, feet, seenWater(player, feet));
+            long began = System.nanoTime();
+            var look = airLook(player, feet);
+            nearestAir = nearestAir(look);
+            breath = nearestAir.filter(air -> airReached(player, air)).map(AirWay::cell);
+            var gap = breath.isPresent() ? Optional.<LowGap>empty() : look.gap();
+            airSearchWorstNanos = Math.max(airSearchWorstNanos, System.nanoTime() - began);
             if (gap.isPresent() && !blocked(gap.get().block()) && !(world.getBlockState(gap.get().block().up()).getBlock() instanceof net.minecraft.block.FallingBlock)) {
                 BlockPos block = gap.get().block();
                 String label = "Get out of the water: open the way up at " + block.toShortString();
@@ -3941,7 +3946,17 @@ final class PortalRunCampaign {
         // the water to the nearest air, round the bend, before anything is dug. Under water a pickaxe works at a fifth of
         // its pace, afloat at a twenty-fifth, and a step dug beside water floods. In F-27's capture run on seed 101 Echo,
         // two blocks below such a bend, dug at its shaft's wall until it drowned (F-27's drowning replay).
-        if (shortOfBreath && breath.isPresent()) return Optional.of(go(breath.get(), 0.5, true, "Get out of the water: up for air"));
+        // Then the roof over its head, if its breath covers that; and only then the nearest air it knows though it is too far.
+        if (shortOfBreath && above == null) {
+            if (breath.isPresent()) return Optional.of(go(breath.get(), 0.5, true, "Get out of the water: up for air"));
+            Optional<Task> roof = roofInTime(body, feet);
+            if (roof.isPresent()) return roof;
+            if (nearestAir.isPresent()) {
+                sayBreath(player, "nothing in reach of its breath; the nearest air it knows, at " + nearestAir.get().cell().toShortString() + ", "
+                        + nearestAir.get().blocks() + " blocks");
+                return Optional.of(go(nearestAir.get().cell(), 0.5, true, "Get out of the water: up for air"));
+            }
+        }
         // Not dry ground a walk out has failed to get to: in a stream down a hillside the current carried Echo past it each
         // time, and it set out for the same spot 173 times in the live pair on a4df9b4, Sol 375 times on 458d192 (F-25c4aa).
         // Dry ground clear of the water first, no water round it at its feet or head: a stand at the edge of moving water
@@ -3984,10 +3999,10 @@ final class PortalRunCampaign {
         // Its head under: to the air it knows first, and with none in reach the dig is all there is (F-25c4et).
         if (breath.isPresent()) return Optional.of(go(breath.get(), 0.5, true, "Get out of the water: up for air"));
         if (player.isSubmergedInWater() && above == null) {
-            Optional<Task> roof = roofOver(body, feet);
-            boolean inTime = roof.isPresent() && dev.kindred.core.route.AirMemory.reaches(player.getAir(), 2, digTicks(body, position(roof.get().args())));
-            sayBreath(player, "no air it has seen or swum from is in reach; it digs" + (inTime ? " the roof" : ""));
-            return inTime ? roof : climb(body, "Climb out of the water").or(() -> roof);
+            Optional<Task> roof = roofInTime(body, feet);
+            if (roof.isPresent()) return roof;
+            sayBreath(player, "no air and no dig in reach of its breath; it digs what it can");
+            return climb(body, "Climb out of the water").or(() -> roofOver(body, feet));
         }
         return climb(body, "Climb out of the water");
     }
@@ -4091,23 +4106,47 @@ final class PortalRunCampaign {
         KindredMod.LOGGER.info("F-25c4et: {} its head under at {}, breath {}", player.getName().getString(), line, player.getAir());
     }
 
-    /**
-     * The air to swim to with its head under and rock over it (F-25c4et): the nearer of the air it sees through water its body
-     * fits and the air it last had, if its breath reaches either. Neither in reach but one known, the nearer all the same
-     * once no more than half its breath is left: nothing dug saves it then.
-     */
-    private Optional<BlockPos> airToSwimTo(ServerPlayerEntity player, BlockPos feet) {
-        var seen = airThroughTheWater(player.getServerWorld(), feet, seenWater(player, feet));
-        int toSeen = seen.map(AirWay::blocks).orElse(Integer.MAX_VALUE), back = airMemory.blocks() == 0 ? Integer.MAX_VALUE : airMemory.blocks();
-        if (toSeen == Integer.MAX_VALUE && back == Integer.MAX_VALUE) return Optional.empty();
-        boolean toSeenFirst = toSeen <= back;
-        BlockPos to = toSeenFirst ? seen.get().cell() : pos(airMemory.air().orElseThrow());
-        int blocks = Math.min(toSeen, back);
-        boolean reaches = dev.kindred.core.route.AirMemory.reaches(player.getAir(), blocks, 0);
-        if (!reaches && player.getAir() > player.getMaxAir() / 2 || to.equals(feet)) return Optional.empty();
-        sayBreath(player, (toSeenFirst ? "air by water it knows at " : "back to the air it had at ") + to.toShortString() + ", " + blocks + " blocks"
-                + (reaches ? "" : ", further than its breath, the nearest it knows"));
-        return Optional.of(to);
+    /** The longest one plan has taken to look for air under water, in nanoseconds (for the cost read, F-25c4et). */
+    static long airSearchWorstNanos;
+    /** What one look for air under water found: a way its body fits, and a low place on the shortest way (F-25c4et). */
+    private record AirLook(BlockPos from, long at, Optional<AirWay> seen, Optional<LowGap> gap) { }
+    private AirLook airLooked;
+
+    /** A look for air from {@code feet}; one that found no way is not taken again from the same cell for a second, as the dry searches are not. */
+    private AirLook airLook(ServerPlayerEntity player, BlockPos feet) {
+        var world = player.getServerWorld();
+        long now = world.getTime();
+        if (airLooked != null && airLooked.seen().isEmpty() && airLooked.from().equals(feet) && now >= airLooked.at() && now - airLooked.at() < DRY_MISS_TICKS) return airLooked;
+        var known = seenWater(player, feet);
+        var seen = airThroughTheWater(world, feet, known);
+        boolean reached = seen.isPresent() && dev.kindred.core.route.AirMemory.reaches(player.getAir(), seen.get().blocks(), 0);
+        airLooked = new AirLook(feet.toImmutable(), now, seen, reached ? Optional.empty() : lowGapToAir(world, feet, known));
+        return airLooked;
+    }
+
+    /** The nearer of the air it sees through water its body fits and the air it last had, as far as it is; none known, none. */
+    private Optional<AirWay> nearestAir(AirLook look) {
+        int back = airMemory.blocks();
+        if (back == 0 || back == Integer.MAX_VALUE || look.seen().isPresent() && look.seen().get().blocks() <= back) return look.seen();
+        return Optional.of(new AirWay(pos(airMemory.air().orElseThrow()), back));
+    }
+
+    /** Whether its breath swims to {@code air}; said once a place when it does. */
+    private boolean airReached(ServerPlayerEntity player, AirWay air) {
+        if (!dev.kindred.core.route.AirMemory.reaches(player.getAir(), air.blocks(), 0)) return false;
+        sayBreath(player, "to the air it knows at " + air.cell().toShortString() + ", " + air.blocks() + " blocks");
+        return true;
+    }
+
+    /** The roof over its head, if it breaks and is swum through on the breath it has. */
+    private Optional<Task> roofInTime(NativePlayerBody body, BlockPos feet) {
+        var player = body.entity();
+        Optional<Task> roof = roofOver(body, feet);
+        if (roof.isEmpty()) return roof;
+        int ticks = digTicks(body, position(roof.get().args()));
+        if (!dev.kindred.core.route.AirMemory.reaches(player.getAir(), 2, ticks)) return Optional.empty();
+        sayBreath(player, "no air in reach of its breath; it digs the roof, " + ticks + " ticks");
+        return roof;
     }
 
     /**
@@ -4115,7 +4154,9 @@ final class PortalRunCampaign {
      * air, and those its eyes see through the water. Any other counts as rock.
      */
     private Predicate<BlockPos> seenWater(ServerPlayerEntity player, BlockPos feet) {
-        return cell -> cell.getManhattanDistance(feet) <= 1 || cell.getManhattanDistance(feet.up()) <= 1 || airMemory.swam(cell(cell)) || seenOpenFrom(player, cell);
+        var looked = new java.util.HashMap<Long, Boolean>(); // One look a cell, for all of a plan's searches.
+        return cell -> looked.computeIfAbsent(cell.asLong(), key -> cell.getManhattanDistance(feet) <= 1 || cell.getManhattanDistance(feet.up()) <= 1
+                || airMemory.swam(cell(cell)) || seenOpenFrom(player, cell));
     }
 
     /** The block straight over its head under water, dug to see what is over it: with no air known, the shortest way there may be. */
@@ -4149,7 +4190,7 @@ final class PortalRunCampaign {
     /** The block that makes a way to air too low for its body, and how many blocks' swim the whole way is. */
     record LowGap(BlockPos block, int blocks) { }
     /** Water cells one search for air looks at: only water in sight is searched, each cell a sight line. */
-    private static final int AIR_CELLS = 800;
+    private static final int AIR_CELLS = 400;
 
     /**
      * The water cell nearest to {@code feet} by swimming, through water {@code known} to it alone and nowhere too low for a body
