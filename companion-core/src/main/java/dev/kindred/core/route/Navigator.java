@@ -475,6 +475,31 @@ public final class Navigator {
         return true;
     }
 
+    /**
+     * How far along {@code yawDegrees} the first lava is that a push that way would carry a body at x, y, z into, up to
+     * {@code reach}, or infinite: in the cells it goes through, under them, or under an open drop no deeper than a safe one. A wall
+     * ends the push (E-07e4). Sampled as {@link #safeKnockback} is.
+     */
+    public double lavaAlong(double x, double y, double z, double yawDegrees, double reach) {
+        double radians = Math.toRadians(yawDegrees);
+        double sx = -Math.sin(radians), sz = Math.cos(radians);
+        int fy = (int) Math.floor(y + 0.2);
+        for (double r = 0.6; r <= reach + 0.01; r += 0.5) {
+            Cell cell = new Cell((int) Math.floor(x + sx * r), fy, (int) Math.floor(z + sz * r));
+            if (lava(cell)) return r;
+            if (!clear(cell)) return Double.POSITIVE_INFINITY;
+            for (int k = 1; k <= MAX_SAFE_DROP + 1; k++) {
+                if (lava(cell.down(k))) return r;
+                if (!passable(cell.down(k))) break;
+            }
+        }
+        return Double.POSITIVE_INFINITY;
+    }
+
+    private boolean lava(Cell cell) {
+        return loaded(cell) && terrain.fluid(cell.x(), cell.y(), cell.z()) == Terrain.Fluid.LAVA;
+    }
+
     public boolean safeToEnter(Cell ahead) {
         if (hazard(ahead) || hazard(ahead.down())) return false;
         if (standable(ahead) || swimmable(ahead)) return true;
