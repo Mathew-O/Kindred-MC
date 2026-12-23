@@ -79,6 +79,8 @@ public final class Digger {
          * walk to, neither of which steps back down.
          */
         default boolean refused(Cell cell) { return blocked(cell); }
+        /** How many ticks ago {@code cell} was climbed from, when it is set aside for that alone; -1 otherwise (F-25c6k23, for the log). */
+        default long leftBehindAgo(Cell cell) { return -1; }
         /** The block in {@code slot} brought onto the hotbar. */
         T swap(int slot, String label);
         /** A portal's own cell, at the feet or the head: no wall of a climb's (F-25c6k22). None by default. */
@@ -136,6 +138,20 @@ public final class Digger {
     private long wallTick;
     /** The walls it found no step up at and when, each no way up for a while: all of them, or three were gone round for good (F-25c6k23). */
     private final java.util.Map<Cell, Long> deadWalls = new java.util.LinkedHashMap<>();
+
+    /** When a step or a wall was last taken though climbed from before: said once a spell of them (F-25c6k23). */
+    private long againTick = Long.MIN_VALUE / 2;
+    private static final long AGAIN_SPELL = 600;
+
+    /** Says that the climb takes {@code to}, set aside only for having been climbed from: what it refused before F-25c6k23. Log only. */
+    private <T> void sayAgain(Body<T> body, Cell to, String what, long now) {
+        long ago = body.leftBehindAgo(to);
+        if (ago < 0) return;
+        if (now - againTick > AGAIN_SPELL) {
+            body.diagnostic("climb: " + what + to.x() + ", " + to.y() + ", " + to.z() + ", left behind " + ago + " ticks ago (F-25c6k23)");
+        }
+        againTick = now;
+    }
 
     private boolean deadWall(Cell wall, long now) {
         Long at = deadWalls.get(wall);
@@ -880,6 +896,7 @@ public final class Digger {
             if (!refused) {
                 underWaterHeading = null;
                 underWaterFrom = null;
+                sayAgain(body, landing, "up again by ", now);
                 return Optional.of(body.go(landing, 0.4, false, label + ": step up"));
             }
             heading = heading.clockwise();
@@ -1073,6 +1090,7 @@ public final class Digger {
         wallFrom = feet;
         wallTo = wall;
         wallTick = now;
+        sayAgain(body, wall, "to the wall again at ", now);
         return Optional.of(body.go(wall, 0.4, false, label + ": to the wall"));
     }
 

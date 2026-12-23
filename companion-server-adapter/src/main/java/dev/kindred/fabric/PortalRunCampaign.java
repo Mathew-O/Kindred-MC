@@ -111,6 +111,8 @@ final class PortalRunCampaign {
     private final Set<Long> ownWorkstations = new HashSet<>();
     /** Cells and columns given up on for now (F-35e: the core's ledger). */
     private final dev.kindred.core.route.SetAside cellsAside = new dev.kindred.core.route.SetAside();
+    /** How long a cell the fallback climb climbed from is not stepped back down into. */
+    static final long LEFT_BEHIND = 2400;
     /**
      * Who last set each cell aside, and until when (F-22c135i1, log only): the call into the set-aside and the campaign's
      * method and line that made it, the last 512 cells. Said where a drop is left lying in a cell set aside.
@@ -3941,7 +3943,7 @@ final class PortalRunCampaign {
             Optional<Task> up = climb(body, "Climb to find another way");
             if (up.isPresent()) {
                 paced(tick);
-                cellsAside.leftBehind(lastFeet.asLong(), lastTick + 2400); // A dead end: do not step back down into it.
+                cellsAside.leftBehind(lastFeet.asLong(), lastTick + LEFT_BEHIND); // A dead end: do not step back down into it.
                 progress = stageLabel(stage) + ": no way on from here - " + up.get().label();
                 if (rim && rimClimbFrom == null) {
                     rimClimbFrom = feetNow;
@@ -7898,6 +7900,10 @@ final class PortalRunCampaign {
         @Override public boolean groundBelow() { return PortalRunCampaign.groundBelow(player); }
         @Override public boolean blocked(Cell cell) { return keep.contains(cell.asLong()) || PortalRunCampaign.this.blocked(pos(cell)); }
         @Override public boolean refused(Cell cell) { return keep.contains(cell.asLong()) || coverHeld.contains(cell.asLong()) || cellsAside.refused(cell.asLong(), lastTick); }
+        @Override public long leftBehindAgo(Cell cell) {
+            if (refused(cell) || !cellsAside.blocked(cell.asLong(), lastTick)) return -1;
+            return Math.max(0, LEFT_BEHIND - (cellsAside.blockedUntil().get(cell.asLong()) - lastTick));
+        }
         @Override public void setAside(Cell cell, long until) { cellsAside.until(cell.asLong(), until); }
         @Override public boolean breakableNow(Cell cell) { return PortalRunCampaign.this.breakableNow(body, pos(cell)); }
         @Override public boolean handClearable(Cell cell) { return PortalRunCampaign.this.handClearable(body, pos(cell)); }
