@@ -91,6 +91,7 @@ public final class NativeFactionLeavesGameTests implements FabricGameTest {
                     context.assertTrue(broken >= 1 && broken <= FactionsPlayer.LEAF_BREAKS, "Between 1 and " + FactionsPlayer.LEAF_BREAKS + " leaves broken in its sight line: " + broken);
                     context.assertTrue(gone >= broken, "The leaves it broke gone from the hedge: " + gone + " of " + broken);
                     context.assertTrue(blocked[0] == 0, "No faction walk refused: " + blocked[0]);
+                    KeptLimit.took("faction leaves, its leg on the plateau", server.getTicks() - start[0], WITHIN);
                     start[0] = server.getTicks();
                 })
                 .createAndAdd(() -> {
@@ -100,6 +101,7 @@ public final class NativeFactionLeavesGameTests implements FabricGameTest {
                     context.assertTrue(server.getTicks() - start[0] <= WITHIN || ended >= 1, "Its walk done within " + WITHIN + " ticks: none, at "
                             + f.player().getBlockPos().toShortString());
                     context.assertTrue(ended >= 1, "Its walk done");
+                    KeptLimit.took("faction leaves, its walk done", server.getTicks() - start[0], WITHIN);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))

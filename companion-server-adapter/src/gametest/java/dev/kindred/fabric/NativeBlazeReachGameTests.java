@@ -102,6 +102,8 @@ public final class NativeBlazeReachGameTests implements FabricGameTest {
         BlazeEntity[] blaze = new BlazeEntity[1];
         long[] set = {-1}, closed = {-1};
         boolean far = off > NativeFightAction.REACH;
+        var limit = new KeptLimit();
+        var limit2 = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Blazer"))
@@ -153,10 +155,11 @@ public final class NativeBlazeReachGameTests implements FabricGameTest {
                         context.assertTrue(!(progress.endsWith("Fight blaze") && distance > NativeFightAction.REACH + 1),
                                 "No fight asked from beyond its reach: " + progress + " at " + String.format("%.1f", distance) + " blocks, " + since + " ticks in");
                         if (closed[0] < 0 && progress.contains("Close on the blaze")) closed[0] = since;
-                        context.assertTrue(closed[0] >= 0 || since <= PLANNED, "Its plan closes on the blaze within " + PLANNED + " ticks: " + progress);
+                        limit.holds(context, closed[0] >= 0 || since <= PLANNED, "Its plan closes on the blaze within " + PLANNED + " ticks: " + progress);
                     }
+                    limit2.still(context);
                     if (mob.getHealth() >= mob.getMaxHealth() || mob.isAlive() && mob.getHealth() <= 0) {
-                        context.assertTrue(since <= BOUND, "The blaze hurt within " + BOUND + " ticks: " + progress + " at "
+                        limit2.holds(context, since <= BOUND, "The blaze hurt within " + BOUND + " ticks: " + progress + " at "
                                 + String.format("%.1f", distance) + " blocks, its health " + mob.getHealth());
                         throw new net.minecraft.test.GameTestException("Not hurt yet: " + progress);
                     }
