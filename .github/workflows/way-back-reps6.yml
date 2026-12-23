@@ -1,9 +1,10 @@
-# Throwaway (F-25c6k16, Amendment 3, its final code): the eight fixtures x20 and the thirteen other classes x3, at 438ed28ec20a1a67e16bc704a053d86feb75ea83.
+# Throwaway (F-25c6k16, Amendment 4): the nine fixtures x20 and the thirteen other classes x3, at 7211fffcc474bc4e5ac289b15d2fec42bf340d35;
+# the walk home (HOME) x10 with 438ed28e's campaign as well, which must fail it.
 # Main's and 4d6a44a6's arms stand from runs 51167257121 and 51200749262. The last job counts, and fails below the bars.
-name: F-25c6k16 way back reps 5
+name: F-25c6k16 way back reps 6
 on:
   push:
-    branches: [claude/ci-speed-1222-way-back-reps5]
+    branches: [claude/ci-speed-1223-way-back-reps6]
 permissions:
   contents: read
 jobs:
@@ -20,10 +21,12 @@ jobs:
           - {arm: branch, set: fixtures, part: 3, reps: 5}
           - {arm: branch, set: fixtures, part: 4, reps: 5}
           - {arm: branch, set: others, part: 1, reps: 3}
+          - {arm: before, set: fixtures, part: 1, reps: 5}
+          - {arm: before, set: fixtures, part: 2, reps: 5}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 438ed28ec20a1a67e16bc704a053d86feb75ea83
+          ref: 7211fffcc474bc4e5ac289b15d2fec42bf340d35
           fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
@@ -36,9 +39,9 @@ jobs:
           J=companion-server-adapter/src/gametest/resources/fabric.mod.json
           C=companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
           if [ "${{ matrix.arm }}" = before ]; then
-            git show 4d6a44a6265b12f63f0f9680ae0b9bcd8ebdd3f6:$C > $C
-            sed -i 's/^    void wayInForTest(BlockPos feet, List<BlockPos> way) {$/    void wayInForTest(ServerWorld world, BlockPos feet, List<BlockPos> way) { wayInForTest(feet, way); }\n&/' $C
-            grep -c 'void wayInForTest(ServerWorld world' $C
+            # The head before Amendment 4, whole, with this one's fixtures.
+            git checkout -q 0e5be927445df7b758be1b3d352491501c5676c7
+            git checkout 7211fffcc474bc4e5ac289b15d2fec42bf340d35 -- companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeWayBackGameTests.java
           fi
           git diff --stat
           python3 - "$J" "${{ matrix.set }}" <<'PY'
@@ -97,9 +100,11 @@ jobs:
           bad = []
           def bar(ok, what):
               if not ok: bad.append(what)
-          for k in ('OPEN', 'FILLED', 'LAKE', 'SEALED', 'SOL', 'FOOT'):
+          for k in ('OPEN', 'FILLED', 'LAKE', 'SEALED', 'SOL', 'FOOT', 'HOME'):
               b = n.get(('branch', k), [])
               bar(len(b) == 20 and sum(b) >= 19, k + ': the branch holds at least 19 of 20')
+          h = n.get(('before', 'HOME'), [])
+          bar(len(h) == 10 and h.count(False) >= 7, 'HOME: the head before fails at least 7 of 10')
           bar(sum(n.get(('branch', 'PICKAXES'), [])) == 20, 'good pickaxes on the branch, every run')
           bar(sum(n.get(('branch', 'SHUT'), [])) == 20, 'its way shut, on the branch, every run')
           bar(others.get('branch', [0, 0])[0] == 3, 'the other classes on the branch 3 of 3')
