@@ -12949,7 +12949,7 @@ final class PortalRunCampaign {
     /**
      * Whether a mob's attack waits for the jump its step is in to land (F-25c6n13): off the ground, a deep drop or lava under it or beside, no blow
      * taken in the air, and at most {@link #LAND_WAIT} ticks. Its inputs let go in mid-jump, e40c13's 707 Sol fell from its own staircase
-     * into the lava sea, a magma cube 3.2 off.
+     * into the lava sea, a magma cube 3.2 off. So it waits in any fall by such a drop, one stepped into off an edge as well: nobody can fight from there.
      */
     private boolean landsFirst(ServerPlayerEntity player, Task running) {
         if (player.isOnGround() || player.isTouchingWater() || player.isInLava() || player.isClimbing() || player.hasVehicle()) {
