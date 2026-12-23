@@ -24,6 +24,10 @@ This is read from the code and shown on staged ground. **Where Echo's spider sto
 - **With no way to walk, the walk is refused.** Then no back-off is asked for 100 ticks, as with any way off that failed, and the player goes on to what comes next: cover, a fight or its work. So the same nothing is not asked twice running.
 - **Nor is it asked again from the same cell** while no way off there can be walked: it is taken as refused, with the same 100 ticks' rest. Asked again after each rest, it broke off a fight at three health, in the guard below, for one more refusal.
 
+**It says so, once a spell (log only, added after the counted build, at the lead's word):** "backs off along the ground from the … over it" (or under) where the old way off would have ended within the walk's range, and "does not ask again for the back-off … refused at …".
+
+**In its gate,** zombie and spider deaths are read first (the lead).
+
 ## Criteria, before any count
 
 `NativeBackOffLevelGameTests`, STAGED: a lit hall, the player with nothing in hand; a zombie in a pen of iron bars and glass it cannot leave, set on the player. Watched for 600 ticks from the first back-off. *In place:* a back-off done within a

@@ -269,6 +269,9 @@ final class PortalRunCampaign {
     private long backOffFailedUntil;
     /** Where the last back-off was refused for want of any route: not asked again from there while no way off can be walked (F-25c4ev). */
     private BlockPos backOffRefusedFrom;
+    /** The cell its line for that was last said for, and when a way off was last taken level: each said once a spell (F-25c4ev). */
+    private BlockPos backOffHeldSaid;
+    private long levelWayAt = Long.MIN_VALUE / 2;
     /** When a back-off last ended as walked; and until when one that ended with a mob on foot still in reach holds (e40a22's A1). */
     private long backOffEndedAt = Long.MIN_VALUE, backOffGainlessUntil = Long.MIN_VALUE;
     /** How long a back-off that opened no distance keeps the player from backing off or holing up again, in ticks. */
@@ -1393,7 +1396,10 @@ final class PortalRunCampaign {
         if (task.label().equals("Run from creeper")) runFailedUntil = tick + 200;
         if (task.label().startsWith("Back off")) {
             backOffFailedUntil = tick + 100; // No way off: cover instead, for now.
-            if (!task.label().endsWith("the way it came") && why != null && why.startsWith("No walkable route")) backOffRefusedFrom = lastFeet;
+            if (!task.label().endsWith("the way it came") && why != null && why.startsWith("No walkable route")) {
+                if (!lastFeet.equals(backOffRefusedFrom)) backOffHeldSaid = null;
+                backOffRefusedFrom = lastFeet;
+            }
         }
         if (task.label().startsWith("Cut through")) exploreStalls = 0; // That way is closed too; walk and look again.
         // A foe in a hole or across a ravine cannot be reached; leave it be for a while rather than try forever.
@@ -10995,14 +11001,23 @@ final class PortalRunCampaign {
         Vec3d away = Vec3d.ZERO;
         for (MobEntity mob : hunters) away = away.add(player.getPos().subtract(mob.getPos()).normalize());
         if (away.lengthSquared() < 1.0E-4) return Optional.empty();
+        String name = Registries.ENTITY_TYPE.getId(hunters.getFirst().getType()).getPath();
         // Along the ground, whatever the mob's height (F-25c4ev): with one nearly overhead the way off was nearly all height, its
         // end within the walk's own range, and in e40c13 101 Echo was "backed off" to its own feet 3,268 times running.
+        // Said where it changes something: the way off with its height kept would have ended within the walk's range of three.
+        boolean overhead = Math.hypot(away.x, away.z) * 10 <= 3 * away.length();
+        if (overhead) {
+            if (lastTick - levelWayAt > WAY_OFF_KEEP) {
+                KindredMod.LOGGER.info("F-25c4ev: {} backs off along the ground from the {} {} it, {} off (tick {})", player.getName().getString(), name,
+                        away.y > 0 ? "under" : "over", String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(hunters.getFirst())), lastTick);
+            }
+            levelWayAt = lastTick;
+        }
         away = away.multiply(1, 0, 1);
         if (away.lengthSquared() < 1.0E-4) {
             if (hunters.size() > 1) return Optional.empty();
             away = Vec3d.fromPolar(0, player.getYaw()); // Right overhead or below: any way will do.
         }
-        String name = Registries.ENTITY_TYPE.getId(hunters.getFirst().getType()).getPath();
         // Back the way it came first, ground it knows it can walk: straight away from the mobs led live run 59 down
         // into a dark cave beyond its staircase, onto a creeper.
         // Melee hunters only, one already within three: a way off that ends by lava it sees is not taken. Its blow, at the end
@@ -11025,6 +11040,11 @@ final class PortalRunCampaign {
         // 100 ticks, it broke off a fight in a hole at three health for one more refusal (F-25c4ev).
         if (wayOffNone && lastFeet != null && lastFeet.equals(backOffRefusedFrom)) {
             backOffFailedUntil = lastTick + 100; // As refused: the same rest from it.
+            if (!lastFeet.equals(backOffHeldSaid)) {
+                backOffHeldSaid = lastFeet;
+                KindredMod.LOGGER.info("F-25c4ev: {} does not ask again for the back-off from the {} refused at {}, still no way off there (tick {})",
+                        player.getName().getString(), name, lastFeet.toShortString(), lastTick);
+            }
             return Optional.empty();
         }
         // A turned way off is kept short: off the wall, not across the cave with the mob keeping pace and striking.
