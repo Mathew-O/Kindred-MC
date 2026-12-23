@@ -1,4 +1,4 @@
-# Throwaway (STRONGHOLD, F-25c4dh12): the corpus scene Rcc4772_1 alone, x10 a side. Branch c73292cc3c858be5cda9fad4624e4fe9fd6efcc2, main 23cf683f522e465847fb900096ee530c42596229. Never merged.
+# Throwaway (STRONGHOLD, F-25c4dh12): the corpus scene f29e-on-891567637-kindred-93075 (its player Rcc4772_1) alone, x10 a side. Branch c73292cc3c858be5cda9fad4624e4fe9fd6efcc2, main 23cf683f522e465847fb900096ee530c42596229. Never merged.
 name: Rcc4772_1 alone x10 a side
 on:
   push:
@@ -31,7 +31,7 @@ jobs:
           mkdir -p out
           for i in 1 2 3 4 5; do
             rm -rf companion-server-adapter/build/corpus/world companion-server-adapter/build/corpus/kindred companion-server-adapter/build/corpus-results.xml
-            KINDRED_CORPUS_ONLY=Rcc4772_1 bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > out/run-$i.log 2>&1 || true
+            KINDRED_CORPUS_ONLY=f29e-on-891567637-kindred-93075 bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > out/run-$i.log 2>&1 || true
             cp companion-server-adapter/build/corpus-results.xml out/run-$i.xml 2>/dev/null || true
             gzip -f out/run-$i.log
           done
@@ -57,7 +57,7 @@ jobs:
           for side in ('branch','main'):
               f=n=0; marks[side]=0
               for x in sorted(glob.glob(f'all/{side}-*/run-*.xml')):
-                  cs=list(ET.parse(x).iter('testcase'))
+                  cs=[c for c in ET.parse(x).iter('testcase') if c.get('name')=='corpus.f29e-on-891567637-kindred-93075']
                   if len(cs)!=1: continue
                   n+=1; f+=cs[0].find('failure') is not None or cs[0].find('error') is not None
                   marks[side]+='F-25c4dh12' in gzip.open(x[:-4]+'.log.gz','rt',errors='replace').read()
