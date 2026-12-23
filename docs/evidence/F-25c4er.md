@@ -104,16 +104,32 @@ Since then only the words of one log line have changed ("it left its spot or cam
 
 ## The gate (run 51215157516, 2026-12-23), judged by hand
 
-Three whole-corpus runs of `1f91f6a5d` beside three of main's (run 51193824499, `ec3e0422d`), on the 472 scenes both have, by the paired gate's own count (`tools/corpus/paired.py`). The two sides were not run in one gate, so this is a hand comparison, not its verdict.
+Three whole-corpus runs of `1f91f6a5d` beside three of main's (run 51193824499, `ec3e0422d`), on the 472 scenes both have. The two sides were not run in one gate, so this is a hand comparison, not a verdict.
 
-| | Branch | Main |
-| --- | --- | --- |
-| Failing a run | 115, 122, 114 (117.0) | 132, 122, 122 (125.3) |
-| Creeper deaths, three runs | 9 | 12 |
-| Zombie deaths | 112 | 113 |
-| Skeleton deaths | 57 | 58 |
+**Failing a run:** 115, 122, 114 (117.0) on the branch; 132, 122, 122 (125.3) on main; p = 0.97 that the branch is worse, by the paired gate's test.
 
-- **All scenes together:** p = 0.97 that the branch is worse; no death kind is over (creeper the nearest, corrected p = 0.73). By the paired rule no more runs were wanted. The creeper and zombie rows were looked at first, being the change's own.
+**Deaths, by what killed the player in these runs** (each kind's mean is held to its cap; the caps are train 60's, of F-27a10):
+
+| Kind | Branch | Mean | Cap | Main |
+| --- | --- | --- | --- | --- |
+| **creeper** | 5, 5, 4 | **4.67** | **3: over** | 3, 2, 2 (2.33) |
+| lava | 8, 6, 6 | 6.67 | 7.67 | 7, 7, 7 |
+| zombie | 29, 39, 38 | 35.33 | 42 | 40, 37, 36 |
+| skeleton | 23, 25, 15 | 21.00 | 25 | 23, 19, 25 |
+| drowned and water | 12, 11, 11 | 11.33 | 14 | 11, 12, 14 |
+| spider | 1, 0, 6 | 2.33 | 6 | 6, 4, 3 |
+| fall | 2, 1, 0 | 1.00 | 3 | 2, 2, 0 |
+| other | 2, 3, 3 | 2.67 | 4 | 4, 4, 2 |
+| warden; witch; slime | 1; 1; 0 each run | 1; 1; 0 | 1; 2; 0 | 1.00; 1.33; 0 |
+
+**Creeper is over its cap, and it is the change's own kind, so all 14 deaths were gone through:**
+- **The change was in none of them.** They are in 11 scenes, and none of the 11 has a line of the change in any run. Nothing in it acts before its line "leaves the … alone" for that foe: every changed place asks `leftAlone` or `Standoffs`, which say no until then
+  (read in the diff again for this).
+- **Other branches have as many.** Ten other gates of the same evening (28 runs, the same 472 scenes, none this change): 2 to 7 a run, 3.96 on the mean, and gate means from 2.0 to 5.33. The two scenes that made most of the rise die to creepers there too:
+  `606-kindred-127222` (3 of 3 here, 0 of 3 on main's side) in 11 of the 28, `505-echo-129201` (2 of 3 here) in 7. The cap of 3 looks low, and main's three runs lucky; whether it moves is the lead's.
+
+An earlier version of this page gave creeper 9 against 12 and zombie 112 against 113. Those were the deaths as each scene's message has them recorded, not what killed the player here.
+
 - **Where the change acted:** 7 scenes, 29 lines over the three runs. It acted in **none** of the 14 scenes the branch failed at least twice more than main (17 went the other way), so those 14 were not run alone.
 - **Two of the 7 failed once on the branch and never on main,** both stuck and not killed. In `8675309-kindred-130860` the failing run has no line of the change. In `8675309-kindred-87020` it has four; the player had already "tried elsewhere 4 times" before the first,
   let a zombie be 8.1 off that it had no safe way to, and was stuck on for some 3,600 ticks after the last. Not a harm seen, and not shown to be none.
