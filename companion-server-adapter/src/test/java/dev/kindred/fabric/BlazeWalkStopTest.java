@@ -2,7 +2,9 @@ package dev.kindred.fabric;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -64,6 +66,31 @@ class BlazeWalkStopTest {
             assertTrue(BlazeWalkStop.stops(true, true, home, "Walk along the fortress for blazes", false), home);
             assertFalse(BlazeWalkStop.stops(true, false, home, WALK, false), home);
         }
+    }
+
+    static final String GOTO = "native_goto", LOOK = "Explore south for animals", COVER = "Take cover from skeleton";
+
+    @Test
+    void badlyHurtAWalkEndsForTheMobItsPlanGetsAwayFrom() {
+        assertEquals("skeleton", BlazeWalkStop.stopsForMob(true, COVER, GOTO, LOOK, false));
+        assertEquals("zombie_villager", BlazeWalkStop.stopsForMob(true, "Back off from zombie_villager the way it came", GOTO, LOOK, false));
+        assertEquals("creeper", BlazeWalkStop.stopsForMob(true, "Run from creeper", GOTO, "Walk to gravel at 1, 2, 3", false));
+    }
+
+    @Test
+    void notWhenLessHurtOrWithNoSuchDecisionOrForABlaze() {
+        assertNull(BlazeWalkStop.stopsForMob(false, COVER, GOTO, LOOK, false));
+        for (String latest : new String[] {null, LOOK, "Fight skeleton", "Hole up: seal 1, 2, 3", "Take cover from blaze"}) assertNull(BlazeWalkStop.stopsForMob(true, latest, GOTO, LOOK, false), latest);
+    }
+
+    @Test
+    void neverAMealABlockADefenceAClimbsStepOrAStepHome() {
+        for (String skill : new String[] {"native_eat", "native_break", "native_place", "native_stair", "native_pillar", "native_bridge", "native_wait"}) {
+            assertNull(BlazeWalkStop.stopsForMob(true, COVER, skill, LOOK, false), skill);
+        }
+        assertNull(BlazeWalkStop.stopsForMob(true, COVER, GOTO, "Back off from skeleton", true));
+        assertNull(BlazeWalkStop.stopsForMob(true, COVER, GOTO, "Climb toward the surface for food: step up", false));
+        for (String home : HOME) assertNull(BlazeWalkStop.stopsForMob(true, COVER, GOTO, home, false), home);
     }
 
     @Test

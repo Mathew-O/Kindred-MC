@@ -14015,6 +14015,7 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c6i3f3: {} stops {} for {}", body.entity().getName().getString(), running.label(), lastGiven.label());
             return BlazeWalkStop.REASON;
         }
+        if (stop == null && running != null && stopsForMobSeen(body.entity(), running)) return BlazeWalkStop.MOB_REASON;
         if (stop != null || running == null || !"native_goto".equals(running.skill())) return stop;
         // A drop it held for a hostile close by (F-25c6y), now clear: a walk begun meanwhile ends, so it is not walked away
         // from and lost for good. In the fixture the walk out to look for logs went on past it once the cube was gone.
@@ -14227,6 +14228,29 @@ final class PortalRunCampaign {
             return null;
         }
         return FIGHT_BACK_FIRST;
+    }
+
+    /** The mob a walk was last ended for, and when (F-25c4ey2). */
+    private java.util.UUID walkEndedFor;
+    private long walkEndedAt = Long.MIN_VALUE / 2;
+
+    /**
+     * Whether its walk ends for the mob it has decided to get away from (F-25c4ey2, {@link BlazeWalkStop#stopsForMob}): one of that
+     * kind that the player itself sees, and not one a walk was ended for within {@link BlazeWalkStop#MOB_HOLD} ticks.
+     */
+    private boolean stopsForMobSeen(ServerPlayerEntity player, Task running) {
+        String kind = BlazeWalkStop.stopsForMob(player.getHealth() < 6, lastGiven == null ? null : lastGiven.label(), running.skill(), running.label(), defenceStep(running));
+        if (kind == null) return false;
+        double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
+        var seen = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(range, range / 2, range), mob -> mob.isAlive()
+                        && Registries.ENTITY_TYPE.getId(mob.getType()).getPath().equals(kind) && player.canSee(mob)).stream()
+                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        if (seen == null || seen.getUuid().equals(walkEndedFor) && lastTick - walkEndedAt <= BlazeWalkStop.MOB_HOLD) return false;
+        walkEndedFor = seen.getUuid();
+        walkEndedAt = lastTick;
+        KindredMod.LOGGER.info("{} ends \"{}\" for \"{}\": it sees the {} {} off, at {} health (F-25c4ey2)", player.getName().getString(), running.label(), lastGiven.label(), kind,
+                String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(seen)), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+        return true;
     }
 
     /** A blaze it sees within sight range (F-25c6i3f3), as {@link #coverFromBlaze} looks for one. */

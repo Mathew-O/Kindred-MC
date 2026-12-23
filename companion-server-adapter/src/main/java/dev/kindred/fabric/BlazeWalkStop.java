@@ -24,6 +24,12 @@ final class BlazeWalkStop {
     /** The stop's reason, said through the shared cancellation barrier. */
     static final String REASON = "Hurt in a blaze's sight; out of it first";
 
+    /** The stop's reason for any other mob it has decided to get away from (F-25c4ey2). */
+    static final String MOB_REASON = "Badly hurt and in a mob's sight; what it decided first";
+    /** Ticks the same mob does not stop a second walk for, so that work and getting away cannot take turns (F-25c4ey2). */
+    static final int MOB_HOLD = 100;
+    private static final java.util.regex.Pattern AWAY_FROM = java.util.regex.Pattern.compile("^(?:Back off|Take cover|Run) from (\\w+)");
+
     private BlazeWalkStop() {
     }
 
@@ -33,6 +39,20 @@ final class BlazeWalkStop {
      */
     static boolean stops(boolean hurtSpell, boolean blazeInSight, String latest, String running, boolean runningDefence) {
         return hurtSpell && blazeInSight && latest != null && blazeAway(latest) && running != null && !blazeAway(running) && !runningDefence;
+    }
+
+    /**
+     * The kind of mob whose sight ends a running walk, or null (F-25c4ey2): badly hurt, the goal's latest step gets away from it by
+     * name, and the walk is work. Under six health a walk ended only for a mob on foot in reach: with a skeleton shooting, the plan
+     * said take cover and the walk out to look for animals went on, 8 to 145 ticks, to the player's death in 9 of 163 deaths. A walk
+     * alone: a break, a placement, a stair and a meal under way are never ended, nor a step home through its portal, a climb's step up,
+     * or a defence. A blaze has its own rule ({@link #stops}).
+     */
+    static String stopsForMob(boolean badlyHurt, String latest, String runningSkill, String running, boolean runningDefence) {
+        if (!badlyHurt || latest == null || running == null || runningDefence || !"native_goto".equals(runningSkill)) return null;
+        if (blazeAway(running) || running.endsWith(": step up")) return null;
+        var from = AWAY_FROM.matcher(latest);
+        return from.find() && !from.group(1).equals("blaze") ? from.group(1) : null;
     }
 
     /**
