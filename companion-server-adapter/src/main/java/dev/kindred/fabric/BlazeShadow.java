@@ -36,6 +36,24 @@ final class BlazeShadow {
     /** Where to go on to, the cells of the way there in order, and the blaze's way round to it and to where it stood. */
     record Further(BlockPos cell, List<BlockPos> way, int round, int here) { }
 
+    /**
+     * One search in two halves, a tick each: the blaze's way first, then the player's walk over it. Both together took up to 42 ms of a
+     * tick's 50. Dropped with its first half when the blaze sees the player in between.
+     */
+    static final class Search {
+        private final Map<BlockPos, Integer> flown;
+
+        /** The first half: the blaze's way from {@code from}, where it was last seen. */
+        Search(BlockPos from, Predicate<BlockPos> open) { flown = BlazeShadow.flown(from, open); }
+
+        /** The second: as {@link BlazeShadow#further}. */
+        Further further(BlockPos feet, Predicate<BlockPos> shadow, BiPredicate<BlockPos, BlockPos> sees) { return BlazeShadow.further(feet, flown, shadow, sees); }
+
+        int round(BlockPos cell, BiPredicate<BlockPos, BlockPos> sees) { return BlazeShadow.round(flown, cell, sees); }
+
+        int cells() { return flown.size(); }
+    }
+
     static Map<BlockPos, Integer> flown(BlockPos from, Predicate<BlockPos> open) {
         var far = new HashMap<BlockPos, Integer>();
         var next = new ArrayDeque<BlockPos>();

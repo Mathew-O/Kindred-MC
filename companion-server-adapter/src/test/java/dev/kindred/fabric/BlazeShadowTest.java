@@ -78,4 +78,16 @@ class BlazeShadowTest {
         assertNull(BlazeShadow.next(way, start, new BlockPos(5, 0, 5)), "off the way");
         assertEquals(b, BlazeShadow.next(way, start, a.up()), "jumping as it sprints");
     }
+
+    @Test
+    void inTwoHalvesItFindsTheSameCell() {
+        for (int end = 1; end <= 6; end++) for (int z = -4; z <= end; z++) for (int x = 1; x <= 3; x++) {
+            int wall = end;
+            BlockPos feet = new BlockPos(x, 0, z), blaze = new BlockPos(-2, 0, end - 2);
+            Predicate<BlockPos> shadow = c -> hall(wall).test(c) && c.getX() > 0 && c.getZ() <= wall;
+            var once = BlazeShadow.further(feet, BlazeShadow.flown(blaze, hall(end)), shadow, sees(end));
+            var search = new BlazeShadow.Search(blaze, hall(end));
+            assertEquals(once, search.further(feet, shadow, sees(end)), "wall to " + end + ", from " + feet);
+        }
+    }
 }

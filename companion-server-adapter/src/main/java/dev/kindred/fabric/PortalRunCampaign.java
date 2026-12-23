@@ -11554,6 +11554,7 @@ final class PortalRunCampaign {
             withdrawnAt = lastTick;
             tellWithdraw(name, "out of the blaze's sight at " + player.getBlockPos().toShortString() + "; a moment there");
             further = null;
+            furtherSearch = null;
             furtherAsked = false;
         }
         // Not where its way home is open: that is walked instead, as before.
@@ -11649,9 +11650,14 @@ final class PortalRunCampaign {
     private BlockPos furtherFrom;
     private long furtherAt;
     private boolean furtherAsked;
+    /** The search's first half, kept for the next tick asked, and what it cost; null with none under way. */
+    private BlazeShadow.Search furtherSearch;
+    private String furtherFirst = "";
+    /** The wait between its two halves. */
+    static final String LOOKING_ON = "Out of the blaze's sight: a moment, to look on";
     /** How long the walk on may take before it is let go. */
     static final int FURTHER_TICKS = 300;
-    /** How many sight lines the blaze's way may ask, and as many again the way walked: past them, blocks count as open to it and no cell as hidden. */
+    /** How many sight lines each half of the search may ask, the blaze's way and the player's: past them, blocks count as open to it and no cell as hidden. */
     static final int FURTHER_LINES = 1200;
 
     /**
@@ -11667,26 +11673,34 @@ final class PortalRunCampaign {
         if (!furtherAsked) {
             // Hidden on its way to the cell it withdraws to, that walk ends first: looked for from part-way, it stayed for a place it then
             // walked away from.
-            if (withdrawTo != null && !BlazeShadow.over(withdrawTo, feet) && lastTick - withdrawnAt < WITHDRAWN_HOLD) return Optional.empty();
+            if (withdrawTo != null && !BlazeShadow.over(withdrawTo, feet) && lastTick - withdrawnAt < WITHDRAWN_HOLD)
+                return Optional.of(goWary(withdrawTo, 0.5, true, BlazeWalkStop.WITHDRAW, ""));
+            long began = System.nanoTime();
+            int[] lines = {0};
+            // The blaze's way on this tick, the walk over it on the next one asked: the wait given now ends for it (stopFor).
+            if (furtherSearch == null) {
+                furtherSearch = new BlazeShadow.Search(BlockPos.ofFloored(eye), cell -> passable(world, cell) || lines[0] >= FURTHER_LINES || !knownBlock(player, cell, lines));
+                furtherFirst = String.format(java.util.Locale.ROOT, "%d cells flown, %d sight lines, %.1f ms", furtherSearch.cells(), lines[0], (System.nanoTime() - began) / 1e6);
+                return Optional.of(new Task("native_wait", Map.of("seconds", "1"), LOOKING_ON));
+            }
             furtherAsked = true;
             furtherFrom = feet;
             furtherAt = lastTick;
-            long began = System.nanoTime();
-            int[] lines = {0};
-            var flown = BlazeShadow.flown(BlockPos.ofFloored(eye), cell -> passable(world, cell) || lines[0] >= FURTHER_LINES || !knownBlock(player, cell, lines));
-            further = BlazeShadow.further(feet, flown, cell -> {
-                if (lines[0] >= 2 * FURTHER_LINES) return false;
-                lines[0] += 6;
-                return standable(world, cell) && seenOpenFrom(player, cell) && seenOpenFrom(player, cell.up()) && hidden(player, eye, cell);
-            }, (place, cell) -> {
+            java.util.function.BiPredicate<BlockPos, BlockPos> sees = (place, cell) -> {
                 lines[0]++;
                 return !outOfSight(player, new Vec3d(place.getX() + 0.5, place.getY() + 1.5, place.getZ() + 0.5), cell);
-            });
-            int here = further != null ? further.here() : BlazeShadow.round(flown, feet, (place, cell) -> !outOfSight(player, new Vec3d(place.getX() + 0.5, place.getY() + 1.5, place.getZ() + 0.5), cell));
-            KindredMod.LOGGER.info("F-25c6i3f2: {} hidden at {}, {} ({} cells flown, {} sight lines, {} ms)", name, feet.toShortString(),
-                    further == null ? "stays: the blaze " + here + " round" + (here >= BlazeShadow.ROUND ? "" : ", and no longer to anywhere it can walk to") : "goes on in the shadow to " + further.cell().toShortString() + ", " + further.way().size()
-                            + " off: the blaze " + further.round() + " round, not " + here, flown.size(), lines[0],
+            };
+            further = furtherSearch.further(feet, cell -> {
+                if (lines[0] >= FURTHER_LINES) return false;
+                lines[0] += 6;
+                return standable(world, cell) && seenOpenFrom(player, cell) && seenOpenFrom(player, cell.up()) && hidden(player, eye, cell);
+            }, sees);
+            int here = further != null ? further.here() : furtherSearch.round(feet, sees);
+            KindredMod.LOGGER.info("F-25c6i3f2: {} hidden at {}, {} ({}; then {} sight lines, {} ms)", name, feet.toShortString(),
+                    further == null ? "stays: the blaze " + here + " round" + (here >= BlazeShadow.ROUND ? "" : ", and no longer to anywhere it can walk to") : "goes on in the shadow to "
+                            + further.cell().toShortString() + ", " + further.way().size() + " off: the blaze " + further.round() + " round, not " + here, furtherFirst, lines[0],
                     String.format(java.util.Locale.ROOT, "%.1f", (System.nanoTime() - began) / 1e6));
+            furtherSearch = null;
         }
         if (further == null) return Optional.empty();
         // Seen on the way, the nearest hidden cell from there: not back to the one by the wall's end.
@@ -14150,6 +14164,9 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c6i3f3: {} stops {} for {}", body.entity().getName().getString(), running.label(), lastGiven.label());
             return BlazeWalkStop.REASON;
         }
+        // The search for a cell further from the blaze has its first half (F-25c6i3f2): the wait given with it ends, for the second, or
+        // for the way that found (asked for ahead of the wait's end, it had the answer and still waited its second out).
+        if (stop == null && running != null && LOOKING_ON.equals(running.label())) return "The way on in the shadow to look for";
         // Seen again behind its cover, or backing off from the blaze, with the withdraw its latest step: the withdraw starts now
         // (F-25c6i3f4), a back-off only for a cell whose way keeps clear of the blaze.
         if (stop == null && running != null && lastGiven != null && hurtSpell) {
