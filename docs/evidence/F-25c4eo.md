@@ -5,6 +5,9 @@ Agent / branch: Claude, RUNNER 2 (claude/no-pickaxe-figure-1222), at the lead's 
 Build: the traces are from main `6927f5d8`
 Status: open; the change built, its criteria below set down before any counted run; no count yet
 
+**What the four changes do, in one figure:** 505's Sol, under water when its scene begins (`f29e-on-4h-505-sol-40984`), drowns 10 of 10 on main `8fbcdc30` and 3 of 10 with them (`bf278b49`; one-sided p 0.0015).
+**And their price:** 202's Echo, shut in an air pocket, got out late in 6 of 30 before the turn-back rule and in 0 of 30 with it, as on main ([F-25c4fl](F-25c4fl.md)).
+
 ## What happens
 
 Seed 202, two separate runs of the same build, the same cell both times: **-94, 36, 46**.

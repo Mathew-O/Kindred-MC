@@ -38,6 +38,10 @@ Its bag (`-138700`): a crafting table, **7 oak logs**, a shield. Enough for a wo
 505's Sol (`f29e-on-4h-505-sol-40984`) begins the scene under water. In the one drowning read on `bf278b49`, the check refused two swims to dry ground for breath, a third way made no headway for some three
 seconds, and it drowned where it was. Staying is no safer there. Drowned, ten a side: main 10, `7cf60103` 5, `bf278b49` 3.
 
-## Next
+## Order of work (the lead's)
 
-Part 1 first. Criteria before any run, for the lead to read.
+1. **Part 2, the pocket:** a pickaxe's worth of logs in the bag of a player that waits to the end. Read why it waits.
+2. **Part 1, the measuring:** a diagonal as 1.4; ten ticks a block out and eleven and a half back in place of twelve; the 60 kept as they are. Shown on the 202 scenes against 6 of 30.
+3. **Part 3, the start check:** its eyes in water and no air where it is, the best way there is gets taken, long or not. Only a player that can breathe where it stands may refuse a swim.
+
+Each with its own case, its criteria before any run. **No number may let it swim blind again:** a way out has to be seen, as now.
