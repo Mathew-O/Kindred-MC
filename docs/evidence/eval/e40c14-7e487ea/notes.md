@@ -120,7 +120,7 @@ Cut by REFACTOR's rules for [e40c13](../../E-40-e40c13-stuck.md), by its section
 
 | Cause | Minutes | Who | Row | Where the fix is |
 | --- | --- | --- | --- | --- |
-| A flooded cave between it and its portal | 285 | 505 Echo 131, 505 Sol 121, 101 Echo 33 (its world not looked at) | F-25c6k24 | being built |
+| A flooded cave between it and its portal, then a climb that refuses its own steps | 285 | 505 Echo 131, 505 Sol 121, 101 Echo 33 (its world not looked at) | F-25c6k24 **and** F-25c6k22/k23 | all being built; neither cures it alone |
 | In deep water, no way to dry ground | 115 | 606 Kindred 67, 8675309 Sol 29, 404 Sol 20 | F-25c4eo, F-25c4ep | built; classes and gate to come |
 | No pickaxe, below ground, far from its portal | 96 | 20261030 Echo 51, 202 Sol 15, 202 Kindred 9, five others 3 each | F-25c6k16 | #841, train 64 |
 | Gravel round its feet | 88 | 303 Sol | F-25c4ew | #898, waiting for a gate |
@@ -151,11 +151,15 @@ Cut by REFACTOR's rules for [e40c13](../../E-40-e40c13-stuck.md), by its section
 | Now | 1,077 | 82 | 153 | 81 | 149 | 28 | 74 | 299 | 103 | 49 | 59 |
 | #841 and F-25c4ew | 893 | 82 | 126 | 30 | 58 | 22 | 71 | 299 | 96 | 49 | 59 |
 | #895 to #897 as well | 872 | 73 | 123 | 30 | 58 | 22 | 65 | 299 | 93 | 49 | 59 |
-| F-25c6k24 and the water changes as well | 471 | 40 | 123 | 30 | 58 | 22 | 45 | 47 | 27 | 49 | 30 |
+| F-25c6k24 with k22/k23, and the water changes, as well | 471 | 40 | 123 | 30 | 58 | 22 | 45 | 47 | 27 | 49 | 30 |
+
+**Everything in hand, working fully, still leaves only one seed of ten under the bar.** Seven more would then be within 25 minutes of it: 606 (3 over), 20261030 and
+8675309 (6), 101 (16), 404 (21), 505 (23) and 707 (25); 303 would be 34 over and 202 99.
 
 - **303 Sol:** 26,346 walks refused, each with its feet in gravel at -87, 23, 67 (CI SPEED's finding, counted again here).
-- **505 Echo and Sol** stood at the foot of a pit over the water, "to the wall" refused, Echo's over 6,600 times (F-25c6k23 is about such a refusal). The cause is the
-  flooded cave under them (REFACTOR's reading of the kept world); e40c13's 505 was turned back by the same water.
+- **505 Echo and Sol: two causes.** The flooded cave under them put them there: every dig met water (REFACTOR's reading of the kept world; e40c13's 505 was turned
+  back by the same water). The climb kept them there: it had marked its own steps on the last climb and refused them on the next, in 141 of Echo's 146 stays at that
+  foot, 104 minutes (LOOPS's finding, not counted again here).
 - **202 Sol** stood behind cover for most of 45 minutes, at 3 health and food 5. Its wait there was cancelled 10,344 times: "A hoglin is after it; out of its reach first".
 
 **F-25c6k4b's lines:** 2 starts chosen (404 Sol, 505 Sol), both back from the water, **no dig begun from either.** One was left for "stage Nether", and one ended
