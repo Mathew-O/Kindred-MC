@@ -11,7 +11,7 @@ A player digs the gravel ahead, walks in, and the block above comes down round i
 - No walk leaves a filled cell. Each was refused: "No route from … its middle in 112, 34, 182 at Block{minecraft:gravel}".
 - The route planner does not look at the cell it starts from, so it went on giving one-cell walks. Refused again and again, they were set aside, and the goal fell to "waiting for a feasible step".
 
-Found on 8675309's kept world (F-25c6k1b's runs, `2fc0e752`): Sol stood **3,601 ticks at 112, 34, 182 and 2,431 at 112, 35, 179**, 1,117 walks "to the wall" refused.
+**Seen live:** e40c14's seed 303, below: 88 minutes, to the end of the game. First found on 8675309's kept world (F-25c6k1b's runs, `2fc0e752`): Sol stood **3,601 ticks at 112, 34, 182 and 2,431 at 112, 35, 179**, 1,117 walks "to the wall" refused.
 
 ## What it's worth
 Stays of 400 ticks or more in gravel or sand, from the same log line, first refused walk to last, in the 24 whole games of e40c12 (10 seeds) and e40c13 (14):
@@ -33,10 +33,8 @@ About 13,300 ticks in all: **11 player-minutes in 24 games**. A player that left
 | Seed | Player | Where | Block | Ticks | Refused walks |
 |---|---|---|---|---|---|
 | **303** | **Sol** | -87, 23, 67 | gravel | **105,672**, from 182,484 to the game's end | **26,346** |
-| 8675309 | not read | -137, 81, -50 | gravel | 10,689 | 31 |
-| 606 | not read | 224, 57, -40 | gravel | 6,821 | 11 |
 
-On 303 no two refused walks were more than 600 ticks apart: one stay of 88 minutes, more than a third of the game, nearly all of it on "Climb to find another way: to the wall". The other two have few refused walks for their length, so the player may have left and come back.
+On 303 no two refused walks were more than 600 ticks apart: one stay of 88 minutes, more than a third of the game, nearly all of it on "Climb to find another way: to the wall". Two more cells had 400 ticks or more between their first refused walk and their last (8675309 at -137, 81, -50: 10,689 ticks, 31 refusals; 606 at 224, 57, -40: 6,821, 11). So few in all that time is not this fault, and they are **left out of the count** (the lead).
 
 ## The change
 Feet in a full block, on the ground, its eyes clear, the block one it may break and has the tool for: that block is dug ("Dig its feet out at …"). Slabs, farmland, soul sand and the like are not full blocks and are left alone.
