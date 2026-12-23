@@ -90,6 +90,49 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
         });
     }
 
+    // F-25c4ea1's gate. Criteria, fixed before any counted run: on each, the code without it fails at least 7 of 10 and the change passes at least 19 of 20; Gatelimit
+    // and Fedgate: the change at least 19 of 20, Fedgate the code without it at least 9 of 10.
+
+    /** Hungrygate (F-25c4ea1): at night, food 12, nothing to eat, on the open floor by its portal: not through in {@value #WATCH} ticks. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateNight", tickLimit = 3000)
+    public void atNightWithNothingToEatItIsNotLetThrough(TestContext context) {
+        run(context, "Hungrygate", 12, 0f, 0, OPEN, WATCH, 14_000, -1, (crossed, food, held, holds, lowest, done) -> {
+            context.assertTrue(crossed < 0, "Not through to the Nether in " + WATCH + " ticks: " + done);
+            context.assertTrue(!holds.isEmpty(), "Its crossing held: " + done);
+        });
+    }
+
+    /** Fullgate (F-25c4ea1): the same with its food bar full: some minutes in, the bar would send it home. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateFull", tickLimit = 3000)
+    public void withAFullBarAndNothingToEatItIsNotLetThrough(TestContext context) {
+        run(context, "Fullgate", 20, 5f, 0, OPEN, WATCH, 14_000, -1, (crossed, food, held, holds, lowest, done) -> {
+            context.assertTrue(crossed < 0, "Not through to the Nether in " + WATCH + " ticks: " + done);
+            context.assertTrue(!holds.isEmpty(), "Its crossing held: " + done);
+        });
+    }
+
+    /** Gatelimit (F-25c4ea1): by day, its light held STAGED to 200 short of the whole day: let through within 1,200 ticks, and not back within the {@value #STAYS} after. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateLimit", tickLimit = 4000)
+    public void afterAWholeDayHeldItIsLetThroughAndStays(TestContext context) {
+        run(context, "Gatelimit", 12, 0f, 0, OPEN, WATCH, 1000, 200, (crossed, food, held, holds, lowest, done) -> {
+            context.assertTrue(crossed >= 0 && crossed <= 1200, "Let through within 1200 ticks: " + done);
+            context.assertTrue(holds.stream().anyMatch(line -> line.contains("ended: let through")), "By its hold's end: " + holds + "; " + done);
+            context.assertTrue(!done.contains("back at"), "Not back within " + STAYS + " ticks: " + done);
+        });
+    }
+
+    /** Fedgate (F-25c4ea1): at food 12 with bread: through within 600 ticks, never held. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateFed", tickLimit = 3000)
+    public void withBreadItIsLetThroughAtOnce(TestContext context) {
+        run(context, "Fedgate", 12, 0f, 8, OPEN, WATCH, 1000, -1, (crossed, food, held, holds, lowest, done) -> {
+            context.assertTrue(crossed >= 0 && crossed <= 600, "Through to the Nether within 600 ticks: " + done);
+            context.assertTrue(holds.isEmpty(), "No crossing held with food in hand: " + holds);
+        });
+    }
+
+    /** How long it is watched over there once let through hungry. */
+    private static final int STAYS = 1000;
+
     interface Check {
         void check(int crossed, int food, int held, List<String> holds, String done);
     }
@@ -104,6 +147,11 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     }
 
     private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch, DepthCheck check) {
+        run(context, name, food, saturation, bread, ground, watch, 1000, -1, check);
+    }
+
+    /** As above at {@code time} of day; with {@code lightLeft} 0 or more, that much light left of its hold once it is on (STAGED), and watched {@link #STAYS} ticks more once through. */
+    private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch, long time, int lightLeft, DepthCheck check) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> holds = new CopyOnWriteArrayList<>(), steps = new CopyOnWriteArrayList<>();
         var appender = new AbstractAppender("hungryCrossing" + name, null, null, true, Property.EMPTY_ARRAY) {
@@ -119,8 +167,8 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
         root.addAppender(appender, null, null);
         logContext.updateLoggers();
         FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
-        int[] ticks = {0}, crossed = {-1}, atFood = {-1}, atHeld = {-1}, lowest = {Integer.MAX_VALUE};
-        boolean[] logged = {false};
+        int[] ticks = {0}, crossed = {-1}, atFood = {-1}, atHeld = {-1}, back = {-1}, lowest = {Integer.MAX_VALUE};
+        boolean[] logged = {false}, lit = {false};
         StringBuilder trail = new StringBuilder();
         String[] last = {""};
         context.createTimedTaskRunner()
@@ -143,7 +191,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                     }
                     NativeStrongholdGameTests.litPortal(context);
                     // The chamber's roof: litPortal opens Y 2 to 7 over the floor; the rock above it closes it in.
-                    world.setTimeOfDay(1000);
+                    world.setTimeOfDay(time);
                     if (ground == SHAFT || ground == FORAGE) {
                         // Its own stair from the chamber up to the surface, along z 7 eastward, three high (as its climb out
                         // leaves one), its top at (19, 13, 7) on the grass.
@@ -179,7 +227,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var player = f.player();
-                    context.getWorld().setTimeOfDay(1000);
+                    context.getWorld().setTimeOfDay(time);
                     ticks[0]++;
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (!progress.equals(last[0]) && trail.length() < 900) {
@@ -193,16 +241,22 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                             && player.getServerWorld().getRegistryKey() == World.OVERWORLD) {
                         lowest[0] = Math.min(lowest[0], player.getBlockY() - context.getAbsolutePos(BlockPos.ORIGIN).getY());
                     }
+                    var hold = f.runtime.campaignForTest(f.id).stronghold().crossingHoldForFixtures();
+                    if (lightLeft >= 0 && !lit[0] && hold.held()) {
+                        hold.litForFixtures(CrossingHold.LIGHT - lightLeft);
+                        lit[0] = true;
+                    }
+                    if (crossed[0] >= 0 && back[0] < 0 && player.getServerWorld().getRegistryKey() == World.OVERWORLD) back[0] = ticks[0];
                     if (crossed[0] < 0 && player.getServerWorld().getRegistryKey() == World.NETHER) {
                         crossed[0] = ticks[0];
                         atFood[0] = player.getHungerManager().getFoodLevel();
                         String held = PortalRunCampaign.foodHeld(player);
                         atHeld[0] = held.equals("none") ? 0 : held.split(",").length;
                     }
-                    context.assertTrue(crossed[0] >= 0 || ticks[0] >= watch, "Watching for the crossing: " + ticks[0]);
+                    context.assertTrue((crossed[0] >= 0 && (lightLeft < 0 || back[0] >= 0 || ticks[0] >= crossed[0] + STAYS)) || crossed[0] < 0 && ticks[0] >= watch, "Watching for the crossing: " + ticks[0]);
                 })
                 .createAndAdd(() -> {
-                    String done = "crossed at " + crossed[0] + ", food " + atFood[0] + ", " + atHeld[0] + " food kind(s) held; " + holds.size()
+                    String done = "crossed at " + crossed[0] + (back[0] < 0 ? "" : ", back at " + back[0]) + ", food " + atFood[0] + ", " + atHeld[0] + " food kind(s) held; " + holds.size()
                             + " hold line(s) " + (holds.isEmpty() ? "" : holds.getFirst()) + "; lowest while held " + lowest[0] + "; step lines " + steps + "; its steps:" + trail;
                     if (!logged[0]) {
                         logged[0] = true;

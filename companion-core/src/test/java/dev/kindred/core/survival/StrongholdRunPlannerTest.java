@@ -413,6 +413,30 @@ class StrongholdRunPlannerTest {
         assertEquals(Stage.NETHER, StrongholdRunPlanner.stage(justLit().ready().eyes(0).throwsRecorded(1).build()));
     }
 
+    /** F-25c4ea1: with nothing to eat and too hungry to heal, home before a blaze or a pearl; its work after it, for when there is no way. */
+    @Test
+    void hungryInTheNetherItGoesHomeWellAndHasItsWorkAfter() {
+        var s = justLit().ready().in(Dimension.NETHER).food(0, 15).fortress().blaze().enderman().build();
+        assertEquals(Action.FIGHT_ENDERMAN, actions(s).getFirst());
+        var home = StrongholdRunPlanner.plan(s, Provisions.of(s), true);
+        assertEquals(Action.ENTER_PORTAL, home.getFirst().action());
+        assertEquals(StrongholdRunPlanner.HOME_FOR_FOOD, home.getFirst().why());
+        assertTrue(home.stream().anyMatch(step -> step.action() == Action.SEEK_BLAZE));
+        // Never on the Overworld's side of it.
+        var above = justLit().ready().food(0, 15).build();
+        assertEquals(StrongholdRunPlanner.plan(above), StrongholdRunPlanner.plan(above, Provisions.of(above), true));
+    }
+
+    /** F-25c4ea1: only the crossing is held: the kit it lacks is worked on meanwhile, and never the way through. */
+    @Test
+    void heldForFoodItWorksOnTheKitItLacks() {
+        var bare = justLit().ready().food(0, 20).build();
+        var steps = StrongholdRunPlanner.whileHeld(bare, Provisions.NONE);
+        assertTrue(steps.stream().anyMatch(step -> step.item().equals("shield")));
+        assertTrue(steps.stream().noneMatch(step -> step.action() == Action.ENTER_PORTAL));
+        assertTrue(steps.stream().noneMatch(step -> step.item().equals("iron_chestplate")), "it has a piece of armour");
+    }
+
     @Test
     void outOfFoodComesFirstAboveGround() {
         assertEquals(Action.HUNT, actions(justLit().eyes(12).food(0, 10).build()).getFirst());

@@ -213,6 +213,14 @@ public final class StrongholdRunPlanner {
      * the Nether while rods are short, follow-ups the player can do now on the way, then the stage's own steps.
      */
     public static List<Step> plan(StrongholdRunSnapshot s, Provisions provisions) {
+        return plan(s, provisions, false);
+    }
+
+    /**
+     * As {@link #plan(StrongholdRunSnapshot, Provisions)}; with {@code homeHungry}, in the Nether, home for food before anything else there at whatever
+     * health (F-25c4ea1), its stage's own steps after it for when there is no way: with nothing to eat and too little food to heal it only runs down.
+     */
+    public static List<Step> plan(StrongholdRunSnapshot s, Provisions provisions, boolean homeHungry) {
         Objects.requireNonNull(s);
         Objects.requireNonNull(provisions);
         var steps = new ArrayList<Step>();
@@ -235,6 +243,7 @@ public final class StrongholdRunPlanner {
                 return steps;
             }
         }
+        if (nether && homeHungry && !starving) steps.add(Step.of(Action.ENTER_PORTAL, stage, HOME_FOR_FOOD));
         // Pearls are the scarce part: an enderman met anywhere is worth the fight while they are short. Not in a hurt spell
         // (F-25c6k3i), as for the blaze: given there, ahead of the way home for food, the fight was broken off "Badly hurt" at
         // once and given again (e40c10 606 Echo, 7,247 times at food 15 with nothing to eat).
@@ -249,7 +258,7 @@ public final class StrongholdRunPlanner {
         // In the Nether, hurt and unfed (F-25c6i3a): back through its own portal for food, by the way it knows, before its
         // stage's steps; F-25c6i3 kept it behind a block for the rest of a spell that could not end (590 ticks, to the end).
         if (nether && starving) {
-            steps.add(Step.of(Action.ENTER_PORTAL, stage, "Back through the portal for food"));
+            steps.add(Step.of(Action.ENTER_PORTAL, stage, HOME_FOR_FOOD));
             return steps;
         }
         // The queue's chunks the chance has come for: a detour of a few seconds, not a stop to the route.
@@ -287,6 +296,25 @@ public final class StrongholdRunPlanner {
             case PORTAL_ROOM -> steps.add(Step.of(Action.FIND_PORTAL_ROOM, stage, "Find the portal room"));
             default -> { }
         }
+        return steps;
+    }
+
+    /** The way home from the Nether for food, by its why. */
+    public static final String HOME_FOR_FOOD = "Back through the portal for food";
+    /** A step taken while its crossing is held for food (F-25c4ea1), by its why's start. */
+    public static final String HELD_WHY = "Held for food meanwhile: ";
+
+    /**
+     * What else there is to do while the crossing is held for food (F-25c4ea1), after the food itself: Prepare's own crafts from what it holds, what its queue
+     * wants and it can get at, then a shield and an iron chestplate if it lacks them, with all they are made of: wood, stone, iron. Only the
+     * crossing is barred, not the player.
+     */
+    public static List<Step> whileHeld(StrongholdRunSnapshot s, Provisions provisions) {
+        var steps = new ArrayList<Step>();
+        prepare(s, provisions, steps);
+        for (var chunk : provisions.chunks()) if (chunk.need() != Need.FOOD && provisions.now(chunk)) steps.add(Step.followUp(chunk, Stage.NETHER));
+        if (s.shields() == 0) steps.add(Step.craft("shield", 1, Stage.PREPARE, HELD_WHY + "a shield"));
+        if (s.armorPieces() == 0) steps.add(Step.craft("iron_chestplate", 1, Stage.PREPARE, HELD_WHY + "an iron chestplate"));
         return steps;
     }
 
