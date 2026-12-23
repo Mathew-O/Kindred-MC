@@ -14926,13 +14926,14 @@ final class PortalRunCampaign {
     private final Map<dev.kindred.core.atlas.Atlas.Place, Long> watersLeft = new HashMap<>();
     private dev.kindred.core.survival.FishingBout bout;
     private long boutAskedAt;
-    /** The way to where it could cast from found none, at the water of this bout. */
+    /** The way to where it could cast from found none, at the water of this bout; how many fishings running got no line onto it. */
     private boolean boutNoWay;
+    private int boutOffWater;
 
     /**
      * On the errand hurt and out of food, as {@link #fish} but with an end (F-25c4ey3): five casts running with nothing to eat, or
      * {@value dev.kindred.core.survival.FishingBout#LONGEST} ticks there no better fed, and that water is left for {@value #WATER_ASIDE} ticks.
-     * None with a hostile in its own sight within {@value #WATER_CLEAR}, or a drowned in its sight at all; the drowned's water is left as well.
+     * None with a hostile in its own sight within {@value #WATER_CLEAR}, or a drowned in its sight at all: that water is left as well.
      */
     private Optional<Task> fishForItsFood(NativePlayerBody body) {
         var player = body.entity();
@@ -14942,19 +14943,20 @@ final class PortalRunCampaign {
         if (waterLeft(here, 16)) return Optional.empty();
         String mob = waterWatchedBy(player);
         if (mob != null) {
-            if (mob.equals("drowned")) leaveWater(player, here, "a drowned in sight");
+            leaveWater(player, here, "a " + mob + " in sight");
             return Optional.empty();
         }
         // Away from it a good while, a fight or a night between: another bout.
-        if (bout != null && (lastTick - boutAskedAt > 1200 || bout.at().flatDistance(here) > 24)) boutOver(player, "broken off");
+        if (bout != null && (lastTick - boutAskedAt > 2400 || bout.at().flatDistance(here) > 24)) boutOver(player, "broken off");
         int food = player.getHungerManager().getFoodLevel(), held = foodPoints(player);
         if (bout == null) {
             bout = new dev.kindred.core.survival.FishingBout(here, lastTick, food, held);
             boutNoWay = false;
+            boutOffWater = 0;
         }
         boutAskedAt = lastTick;
         bout.has(food, held, lastTick);
-        String over = boutNoWay ? "no way to where it could cast" : bout.over(lastTick);
+        String over = boutNoWay ? "no way to where it could cast" : boutOffWater >= 2 ? "its line does not get onto it" : bout.over(lastTick);
         if (over == null) return cast;
         leaveWater(player, here, over);
         return Optional.empty();
@@ -14993,8 +14995,8 @@ final class PortalRunCampaign {
                 at.toShortString(), Math.round(step.off()), player.getHungerManager().getFoodLevel(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
                 player.getInventory().count(Items.FISHING_ROD) > 0 ? "a rod held" : "a rod to make");
         String mob = waterWatchedBy(player);
-        if ("drowned".equals(mob)) {
-            leaveWater(player, step.herd().at(), "a drowned in sight");
+        if (mob != null) {
+            leaveWater(player, step.herd().at(), "a " + mob + " in sight");
             return Optional.empty();
         }
         // By it, and no still open water to fish within reach of it.
@@ -15039,7 +15041,10 @@ final class PortalRunCampaign {
 
     private void waterWalkEnded(Task task, boolean completed, String why, long tick) {
         if (task == null) return;
-        if (bout != null && task.skill().equals("native_fish")) bout.castEnded();
+        if (bout != null && task.skill().equals("native_fish")) {
+            bout.castEnded();
+            boutOffWater = !completed && why != null && why.contains("could not cast onto the water") ? boutOffWater + 1 : 0;
+        }
         boolean noWay = !completed && why != null && (why.contains("No walkable route") || why.contains("is blocked"));
         if (noWay && task.label().equals("To the water to fish")) boutNoWay = true;
         if (task.label().startsWith(TO_WATER)) waterWalk.ended(tick, noWay);
