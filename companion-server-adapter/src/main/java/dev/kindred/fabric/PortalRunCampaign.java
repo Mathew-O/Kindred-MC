@@ -10270,12 +10270,6 @@ final class PortalRunCampaign {
             hurtBlazeSeenAt = lastTick;
             Optional<Task> wall = cover(body, blaze);
             if (wall.isPresent()) return wall;
-            // No block to be put up and the blaze sees it: out of its sight, not a rest in the open called cover (F-25c6i12; e40c13's 303 Echo).
-            BlockPos hidden = player.canSee(blaze) ? lookForCover(player, blaze.getEyePos()) : null;
-            if (hidden != null) {
-                tellWithdraw(player.getName().getString(), "no cover to be put up; out of the blaze's sight to " + hidden.toShortString() + " (F-25c6i12)");
-                return Optional.of(goWary(hidden, 0.5, true, "Withdraw out of the blaze's sight", ""));
-            }
         } else if (hurtBlazeSeenAt == Long.MIN_VALUE) {
             return Optional.empty();
         }
@@ -11051,7 +11045,10 @@ final class PortalRunCampaign {
             // Its own body reaches into it, where vanilla puts no block: to the middle of its own block first, then the block (F-25c6i12).
             if (ownBodyIn(player, cell)) {
                 Optional<Task> middle = toTheMiddle(player, "Take cover from " + Registries.ENTITY_TYPE.getId(shooter.getType()).getPath());
-                if (middle.isPresent()) return middle;
+                if (middle.isPresent()) {
+                    coverRefused.remove(cell.asLong()); // What was in its way is gone once it is there: tried again at once, not passed over (F-25c6i12).
+                    return middle;
+                }
             }
             if (refusedForCover(cell)) continue;
             String body0 = bodyIn(world, cell, player);
