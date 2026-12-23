@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (NETHER LAVA), claude/f25c4fh-fire-counts-1223, at the lead's word; from F-25c6i3e's read
-Status: approved by the lead, 23 December; built on F-25c6i3f4 (9944a5c6a), read whole and approved by the lead at 3e4b39b9c; counted there, 40 of 40; mended since at the lead's word; the fifth start failed at its fortieth run, one death, with the lead
+Status: approved by the lead, 23 December; built on F-25c6i3f4 (9944a5c6a), read whole and approved by the lead at 3e4b39b9c; counted there, 40 of 40; mended since at the lead's word; the fifth start 39 of 40, one death; the hand-over under six health left as a known limit by the terms set before its ten
 
 ## What was read
 
@@ -184,6 +184,21 @@ None of the rule's own steps failed in the forty. Over them: "nothing to get beh
 **Blazestruck, the case for the hand-over under six (the lead's terms, fixed before any run).** STAGED: 11 health, a block to put up, the blaze 14 off. Once it has rested hidden for 20 ticks at six health or more, the blaze is set down a block and a half behind it and one blow of 6 from 9.8 health is dealt by the case. It passes when alive 400 ticks on, never having stood over 20 ticks on end in the blaze's sight neither moving, placing nor fighting.
 **The code as it is (7d8c3649) plays ten.** Fails at least 7: the healing spell keeps its steps under six health (the block, the hidden cell, the back-off, no rest in its sight, meals only hidden; with none of these to be had, as main does), and Blazestruck and every case in which a player fell under six in such a spell are counted forty times from zero. Fails fewer: nothing is built, 39 of 40 stands here as it is, and Blazeover stays out of CI.
 **Which case fell under six in such a spell, over the forty of 7d8c3649:** Blazeover, once, in the run it died. Blazeupon is under six in 39 of 40, but from the blaze's first blow, with no healing spell begun. In the other five no player was ever under six.
+
+**Blazestruck's ten, at 7d8c3649: 6 failed, one short of 7, so nothing is built** (the lead, 23 December). Two plays before them, begun twice in one directory and thrown away, had both died; they are not counted.
+
+| run | struck, tick | dead by, tick | blocks up before the next fireball |
+|---|---|---|---|
+| 1 | 68 | 128 | 1 |
+| 3 | 66 | 118 | 1 |
+| 5 | 64 | 116 | 1 |
+| 6 | 66 | 117 | 1 |
+| 9 | 69 | 121 | 1 |
+| 10 | 66 | 130 | 3 |
+
+No block was refused in any of the six. Struck to 3.8 behind its cover, each backed off and began a new cover with the blaze about 4 off; a fireball left it 0.3 to 0.5 and the burning killed it.
+**In the same ten Blazeover failed once, run 8:** under six its block was refused once, no other was tried for a long while, and it stood idle in the blaze's sight for up to 230 ticks. It lived and killed the blaze. With the fortieth run above, whose block was refused too, Blazeover is 48 of 50 on this code, both failures under six in the older hurt spell.
+**Known limit:** under six health in a healing spell the player is main's again, and may be left in the open. The refused block is F-25c6i3k's. Both cases run apart from the suite, in `NativeBlazeUnderSixGameTests`.
 
 **Beside it:** "nothing to get behind, a block in hand", with more than 2 of 40 to the lead as before.
 

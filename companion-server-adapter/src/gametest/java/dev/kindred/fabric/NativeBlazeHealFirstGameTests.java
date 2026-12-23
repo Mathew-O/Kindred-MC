@@ -41,6 +41,7 @@ import java.util.List;
  * a meal counted as neither; over {@value #IDLE} fails the case. STRUCK: as WORN with {@value #STRUCK_AT} health and no fire; once it has rested hidden {@value #RESTED} ticks at six health or more the blaze is set down
  * a block and a half behind it, off its block's side, and strikes it once for six from 9.8 (STAGED: the blow is dealt by the case), so under six; passes when alive
  * {@value #AFTER} ticks on, never having stood {@value #STRUCK_IDLE} on end in the blaze's sight doing nothing. CORNER also asks for its first bite within {@value #BITE_IN} ticks of hiding.
+ * OVER and STRUCK run apart from the suite, in {@link NativeBlazeUnderSixGameTests}.
  */
 public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
     static final int WORN = 10, FAIR = 16, FIRE = 60, OFF = 14, WATCH = 2400, SOON = 100, HIGH = 4, CORNER = 9, NEAR = 8, HIDDEN_IN = 200, SPENT = 99, ALIGHT = 80, IDLE = 10, BITE_IN = 60;
@@ -76,23 +77,13 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
         run(context, "Blazealight", CORNER, ALIGHT, NEAR, false, false);
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealOver", tickLimit = 5200)
-    public void brokenOffWithTheBlazeSeeingOverItsBlockItHealsFirst(TestContext context) {
-        run(context, "Blazeover", WORN, SPENT, 4, true, true);
-    }
-
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealStruck", tickLimit = 5200)
-    public void struckUnderSixWhileItRestsItDoesNotRestInTheBlazesSight(TestContext context) {
-        run(context, "Blazestruck", STRUCK_AT, 0, OFF, true, true);
-    }
-
     /** A roof of nether brick over {@value #HIGH} of air, laid once the player is through and its portal taken away. */
     private static void lid(ServerWorld world, BlockPos p) {
         for (BlockPos at : BlockPos.iterate(p.add(-NativeBlazeHurtGameTests.WEST, HIGH, -NativeBlazeHurtGameTests.SIDE),
                 p.add(NativeBlazeHurtGameTests.EAST, HIGH, NativeBlazeHurtGameTests.SIDE))) world.setBlockState(at, net.minecraft.block.Blocks.NETHER_BRICKS.getDefaultState());
     }
 
-    private static void run(TestContext context, String name, int health, int fire, double off, boolean blocks, boolean toTheEnd) {
+    static void run(TestContext context, String name, int health, int fire, double off, boolean blocks, boolean toTheEnd) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> lines = NativeBlazeHurtGameTests.watch(context, name);
         BlockPos[] p = new BlockPos[1];
