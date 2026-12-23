@@ -35,16 +35,37 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roundTheWater", tickLimit = WATCH + 200)
     public void aFloodedCaveOverItsPortalIsDugDownPastFromFurtherOff(TestContext context) {
-        run(context, "Rounder", LAKE);
+        run(context, "Rounder", LAKE, 0, 0);
     }
 
     /** The guard: the same ground with no water in it, dug straight down to the portal as without F-25c6k24. */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roundTheWaterDry", tickLimit = WATCH + 200)
     public void withNoWaterMetItDigsDownByItsPortalAsBefore(TestContext context) {
-        run(context, "Straightdown", 0);
+        run(context, "Straightdown", 0, 0, 0);
     }
 
-    private static void run(TestContext context, String name, int lake) {
+    /**
+     * In plain terms: well clear of the water, the way down comes out over a tall dark cave. It goes aside through the rock and on
+     * down from there, rather than give up.
+     *
+     * Technical: F-25c6k24. On 505's kept world about four in ten of the shafts clear of the lake end at a cave's ceiling, a drop
+     * no step down takes. STAGED: the same lake and portal, its dry cave {@value #HALL_TOWARD} long toward the player and
+     * {@value #HALL_HIGH} high, so that it lies under where the first farther start goes down.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roundTheWaterHall", tickLimit = WATCH + 200)
+    public void overATallCaveItGoesAsideAndOnDown(TestContext context) {
+        run(context, "Asider", LAKE, HALL_TOWARD, 0);
+    }
+
+    /** The other guard: a pool {@value #POOL} wide under where its first dig goes costs one farther start, not three. */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roundTheWaterPool", tickLimit = WATCH + 200)
+    public void aSmallPoolCostsItOneMoreStart(TestContext context) {
+        run(context, "Pooler", 0, 0, POOL);
+    }
+
+    private static final int HALL_TOWARD = 44, HALL_HIGH = 20, POOL = 6;
+
+    private static void run(TestContext context, String name, int lake, int hall, int pool) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
         BlockPos[] origin = new BlockPos[1];
         int[] ticks = new int[1], over = {-1}, furthest = {-1};
@@ -61,19 +82,22 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                     // Far off the test grid: its chunks are let go at the end, and the grid's own must not be.
                     BlockPos o = origin[0] = context.getAbsolutePos(new BlockPos(40, 6, 40)).add(4000, 120, 0).toImmutable();
                     int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
-                    BlockPos low = o.add(back, floor - 2, -along), high = o.add(front, 4, along);
-                    for (int x = low.getX() >> 4; x <= high.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= high.getZ() >> 4; z++) world.setChunkForced(x, z, true);
+                    BlockPos low = o.add(back, floor - 2, -along), top = o.add(front, 4, along);
+                    for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, true);
                     FixtureGround.whenDone(context, () -> {
-                        for (BlockPos p : BlockPos.iterate(low, high)) if (!world.getBlockState(p).isAir()) world.setBlockState(p, Blocks.AIR.getDefaultState(), quiet);
-                        for (int x = low.getX() >> 4; x <= high.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= high.getZ() >> 4; z++) world.setChunkForced(x, z, false);
+                        for (BlockPos p : BlockPos.iterate(low, top)) if (!world.getBlockState(p).isAir()) world.setBlockState(p, Blocks.AIR.getDefaultState(), quiet);
+                        for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, false);
                     });
                     var stone = Blocks.STONE.getDefaultState();
                     var water = Blocks.WATER.getDefaultState();
                     for (BlockPos p : BlockPos.iterate(low, o.add(front, -1, along))) {
                         int x = p.getX() - o.getX(), y = p.getY() - o.getY(), z = p.getZ() - o.getZ();
-                        if (lake > 0 && y <= -ROOF && y >= -BED && Math.abs(x) <= lake && Math.abs(z) <= lake) {
+                        // The pool lies where its first dig comes down: begun some twelve from the portal's column on the side it came from.
+                        boolean pond = pool > 0 && y <= -ROOF && y > -ROOF - 4 && x >= 12 - pool && x < 12 && z >= -pool / 2 && z < pool / 2;
+                        int toward = hall > 0 ? hall : CAVE_TOWARD, high = hall > 0 && x > 8 ? HALL_HIGH : CAVE_HIGH;
+                        if (pond || lake > 0 && y <= -ROOF && y >= -BED && Math.abs(x) <= lake && Math.abs(z) <= lake) {
                             world.setBlockState(p, water, quiet);
-                        } else if (!(y >= floor && y < floor + CAVE_HIGH && x >= -4 && x <= CAVE_TOWARD && Math.abs(z) <= CAVE_ALONG)) {
+                        } else if (!(y >= floor && y < floor + high && x >= -4 && x <= toward && Math.abs(z) <= CAVE_ALONG)) {
                             world.setBlockState(p, stone, quiet);
                         }
                     }

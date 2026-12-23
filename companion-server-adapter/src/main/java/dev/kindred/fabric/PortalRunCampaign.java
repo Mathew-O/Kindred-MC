@@ -262,6 +262,11 @@ final class PortalRunCampaign {
 
     dev.kindred.core.route.WaterItWasIn waterItWasIn() { return waterItWasIn; }
 
+    /** Where its digs down broke into water (F-25c6k24): of the ground, so kept past a death, as what it has seen is. */
+    private final dev.kindred.core.route.WaterMarks waterMarks = new dev.kindred.core.route.WaterMarks();
+
+    dev.kindred.core.route.WaterMarks waterMarks() { return waterMarks; }
+
     /** In the water, or bobbing: its feet a cell over it for a moment and on no ground (F-25c6k4, F-25c6k21). */
     static boolean afloat(ServerPlayerEntity player, BlockPos feet) {
         return player.isTouchingWater()
