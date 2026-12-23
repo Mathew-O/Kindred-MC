@@ -11762,14 +11762,18 @@ final class PortalRunCampaign {
     private void forgetGhast() {
         cornerTo = null;
         ghastSeenAt = ghastRestSince = Long.MIN_VALUE / 2;
-        ghastHidFrom = ghastTold = inPortalTold = false;
+        if (ghastRestTold) KindredMod.LOGGER.info("F-25c6i13: {} ends that rest: a death, or another world", ghastRestName);
+        ghastHidFrom = ghastTold = ghastRestTold = inPortalTold = false;
     }
 
     private net.minecraft.registry.RegistryKey<net.minecraft.world.World> ghastWorld;
     /** Whether it is out of the ghast's sight or on its way there: not in the open with nowhere to go. */
     private boolean ghastHidFrom;
-    /** Whether this spell's line has been said. */
-    private boolean ghastTold;
+    /** Whether this spell's line has been said; and whether that of a rest come to with no step of its own has, its end not yet. */
+    private boolean ghastTold, ghastRestTold;
+    /** Where it stood when a ghast last saw it hurt; for that line only. */
+    private BlockPos ghastSeenFrom;
+    private String ghastRestName;
     /** When a ghast last saw it hurt, and since when that has been so without a break of {@link #GHAST_ABOUT}. */
     private long ghastSeenAt = Long.MIN_VALUE / 2, ghastRestSince = Long.MIN_VALUE / 2;
 
@@ -11815,7 +11819,15 @@ final class PortalRunCampaign {
      */
     private Optional<Task> outOfGhastsSight(NativePlayerBody body, boolean heals) {
         var player = body.entity();
-        if (!heals) return Optional.empty();
+        if (!heals) {
+            if (ghastRestTold) {
+                ghastRestTold = false;
+                KindredMod.LOGGER.info("F-25c6i13: {} ends that rest ({} health, food {}): {}", player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                        player.getHungerManager().getFoodLevel(), player.getHealth() >= HURT_SPELL_END ? "healed" : lastTick - ghastRestSince > GHAST_REST_MOST ? "its longest"
+                                : lastTick - ghastSeenAt > GHAST_ABOUT ? "no ghast has seen it for a while" : "nothing to heal on, or in its portal");
+            }
+            return Optional.empty();
+        }
         double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
         var ghast = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.GhastEntity.class, player.getBoundingBox().expand(range, range / 2, range),
                         mob -> mob.isAlive() && mob.getTarget() == player && player.canSee(mob)).stream()
@@ -11828,7 +11840,17 @@ final class PortalRunCampaign {
             return ghast == null ? Optional.empty() : cover(body, ghast);
         }
         if (ghast == null) {
-            if (!ghastHidFrom && lastTick - ghastSeenAt <= GHAST_ABOUT && ghastWorld == player.getServerWorld().getRegistryKey()) ghastHidFrom = true; // Out of its sight, whichever way.
+            if (!ghastHidFrom && lastTick - ghastSeenAt <= GHAST_ABOUT && ghastWorld == player.getServerWorld().getRegistryKey()) {
+                ghastHidFrom = true; // Out of its sight, whichever way.
+                // Log only: what it was seen hurt with nowhere to go says no line of its own, yet from here it rests to sixteen.
+                if (!ghastTold) {
+                    ghastRestTold = true;
+                    ghastRestName = player.getName().getString();
+                    KindredMod.LOGGER.info("F-25c6i13: {} seen hurt by a ghast with nowhere to go, out of its sight {} ticks later without a step of its own, {} ({} health): rests on to {}",
+                            player.getName().getString(), lastTick - ghastSeenAt, player.getBlockPos().equals(ghastSeenFrom) ? "the ghast gone from where it saw it" : "gone from where it was seen",
+                            String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), Math.round(HURT_SPELL_END));
+                }
+            }
             return ghastRest(player) ? boxIn(body, null) : Optional.empty();
         }
         if (lastTick - ghastSeenAt > GHAST_ABOUT) {
@@ -11836,6 +11858,7 @@ final class PortalRunCampaign {
             ghastTold = inPortalTold = false;
         }
         ghastSeenAt = lastTick;
+        ghastSeenFrom = player.getBlockPos().toImmutable();
         ghastWorld = player.getServerWorld().getRegistryKey();
         Optional<Task> step = cover(body, ghast).or(() -> boxIn(body, ghast)).or(() -> roundTheCorner(player, ghast));
         // In the open with nowhere to go, it rests no longer than it does today. In its box but for a gap no block will go in
