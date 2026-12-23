@@ -41,6 +41,11 @@ public final class DiveBreath {
      */
     public static final int TO_AIR_TICKS = 10;
 
+    /** Whether it goes on to air it remembers {@code ahead} blocks on, not back to its last {@code behind}: its breath alone gets there, or that is no farther (F-25c4fw). */
+    public static boolean on(int air, int ahead, int behind) {
+        return (long) ahead * TO_AIR_TICKS <= Math.max(0, air) || ahead <= behind;
+    }
+
     /** Whether it is alive when it has swum {@code blocks} with its head under, on its breath and then on its health (F-25c4fw). */
     public static boolean alive(int air, float health, int blocks) {
         return (long) blocks * TO_AIR_TICKS <= Math.max(0, air) + (long) (HEALTH_TICKS * health);

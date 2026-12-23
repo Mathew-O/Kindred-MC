@@ -77,7 +77,8 @@ Count 51370521551 on `4f27a090`, against `e5cb76f1`.
 **Two changes for that, so all is counted again:**
 
 1. **Air once seen stays seen** (`NativePlayerBody.sawItsEnd`). Staged on 505 Sol's own ground it circled in F-25c4eo's rule before it ever asked: turned back for want of air in sight, it saw that air as it rose, which freed the way; it dived again, had "not seen" it, and turned back at the same place. Remembered, it goes on.
-   Only while it would live to get there from where it is, by its breath, its health and the blocks left on its way, asked at each step (the lead's condition): air in sight is near and straight ahead, air it remembers may be a long way round.
+   Only while its breath alone gets it there (10 ticks a block left on its way), or while that air is no farther than its last; asked at each step (the lead's conditions). Air in sight is near and straight ahead; air it remembers may be a long way round. Its health is not counted: it has other
+   air, and going back costs less. Counted in, it swam on to come out with half a point of health where it could have turned round.
 2. **Asked a second time for the same air within 1,200 ticks, having set out with nearly full breath (240 ticks or more), that way is too long for it from then on,** as one it turned back from (`NativePlayerBody.askForAir`). A first ask proves nothing of the way: its breath may have gone on something else (the lead).
    No case stages this: with the first change the second ask no longer comes up on that ground. If 505 Sol's forty show no second ask at all, it is taken out again.
 
@@ -94,8 +95,9 @@ Built on #929's mended head `ddd7a8ea`, without F-25c4fl's ledge, so that each i
    comparison. It is the only case here that goes through `turnsBack`: in AIR BEHIND and AIR JUST IN REACH the plan itself sends the player back.
    **AIR ON THE WAY** (STAGED: none known as it begins, the way out ten along, a pocket beside the passage in sight only from in it): 40 of 40, its head out in that pocket for 20 ticks and not past it first. What it does with its breath back is its own.
    **SEEN ONCE** (STAGED on 505 Sol's own ground, in the pocket it came back to each time): its head out beyond the bend within 1,500 ticks, alive, 40 of 40; #929's head without this change fails at least 7 of 10.
-   **SEEN ONCE, TOO FAR** (STAGED: a level passage under rock, the air at its far end put in the player's memory as seen; walking on by itself, eight blocks from its last air and fourteen from that, its breath is cut to 60 ticks and its health to 3, enough to live back and not
-   on): back in its last air, alive, 20 of 20; without the condition at least 7 of 10 go on. Its health is cut too: with whole health it lives either way. Staged first in 505 Sol's shaft, it passed without the condition as well, for on a way down this row's own question sends the player back; so it is on the level.
+   **SEEN ONCE, TOO FAR** (STAGED: a level passage under rock, the air at its far end put in the player's memory as seen; walking on by itself, eight blocks from its last air and fourteen from that, its breath is cut to 60 ticks): back in its last air with at least 14 of 20 health,
+   20 of 20; without the condition at least 7 of 10 not. It is on the level because on a way down this row's own question sends the player back in any case.
+   **NEARER AHEAD** (STAGED: the same, twelve blocks from its last air and seven from the remembered one, its breath cut to 60): on, and out alive, 20 of 20. Seven, not fewer: out of the passage the water is five deep.
    **AIR UNSEEN** (STAGED: no air known, the nearest behind rock off its way, open water on its way): its own way, not the one behind the rock, 20 of 20. It guards point 3.
 3. **HEAD OUT** (STAGED: at the mouth of a way further than its breath, its head in air): refused as now, 40 of 40; the rule says nothing.
 4. **505's Sol, forty a side,** `e5cb76f1` against the new Java: drowned at most 4 of 40, and fewer than the other side at a one-sided p of 0.05 or under.

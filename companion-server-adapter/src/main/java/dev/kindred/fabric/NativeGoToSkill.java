@@ -800,8 +800,9 @@ final class NativeGoToSkill implements SkillBody {
         if (forAir || !player.isSubmergedInWater() || body.swumUnder() == 0) return false;
         BlockPos air = nextAir();
         if (seenAir.contains(air)) return false;
-        // Seen before, from somewhere else: on while it would live to get there from here, asked at each step (F-25c4fw).
-        if (!headUnder(air) && body.sawItsEnd(air) && dev.kindred.core.route.DiveBreath.alive(player.getAir(), player.getHealth(), blocksTo(air))) {
+        // Seen before, from somewhere else, it may be a long way round: on while its breath alone gets there from here, or while it is no farther
+        // than the air behind; asked at each step (F-25c4fw). Its health is not counted: there is other air, and that costs less.
+        if (!headUnder(air) && body.sawItsEnd(air) && dev.kindred.core.route.DiveBreath.on(player.getAir(), blocksTo(air), body.swumUnder())) {
             if (!rememberSaid) KindredMod.LOGGER.info("F-25c4fw: {} at {} goes on under water to {}, its air there seen as it turned back before: {} blocks on, breath {}, health {}",
                     player.getName().getString(), player.getBlockPos().toShortString(), air.toShortString(), blocksTo(air), player.getAir(),
                     String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));

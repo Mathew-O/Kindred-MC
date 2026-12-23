@@ -81,6 +81,16 @@ class WalksOutTest {
     }
 
     @Test
+    void toAirItRemembersItGoesOnItsBreathAloneOrWhereThatIsNoFarther() {
+        assertTrue(DiveBreath.on(297, 15, 3));
+        assertTrue(DiveBreath.on(150, 15, 10), "just");
+        assertFalse(DiveBreath.on(60, 14, 8));
+        assertTrue(DiveBreath.on(60, 7, 12), "nearer than its last");
+        assertTrue(DiveBreath.on(-10, 8, 8), "as near");
+        assertFalse(DiveBreath.on(-10, 9, 8));
+    }
+
+    @Test
     void onItsBreathAndThenItsHealthItLivesSoFar() {
         assertTrue(DiveBreath.alive(0, 20, 20), "200 ticks of health");
         assertFalse(DiveBreath.alive(0, 20, 21));
