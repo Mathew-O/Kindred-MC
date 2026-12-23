@@ -1,6 +1,6 @@
 # Stage batch card: s1-fortress-4 (F-25c4fh, with F-25c4fi's read)
 
-**DRAFT.** Written 2026-12-23 by Claude (RUNNER 2) with Claude (NETHER LAVA), at the lead's word. **STAGED: a read, not the ladder.** Every "?" is filled in, and pushed, before main's side plays.
+**DRAFT, but for the base's commit.** Written 2026-12-23 by Claude (RUNNER 2) with Claude (NETHER LAVA), who has read it, at the lead's word. **STAGED: a read, not the ladder.** Every "?" is filled in, and pushed, before main's side plays.
 
 **The questions**
 1. **F-25c4fh, judged:** a player breaks off a blaze fight by the health it has now, with the burning still to come not counted. With that mended, do fewer die to blazes?
@@ -10,7 +10,7 @@
 | --- | --- |
 | Worlds | 848677377, 101, 1530142077, 31102026. **Picked from [the last batch](../s1-fortress-3/card.md) because a blaze was met there** in 3 of 4 runs each; in the other five worlds in 1 of 4 or none. So nothing here is a rate for whole crossings |
 | Runs | nine a world a side, 36 a side; 9,600 ticks; `goal=dragon; cap=24`, no key; `--other-build` |
-| **Without (the base), played first** | **?** the first main that has both F-27a16's harness (#941) and **F-25c4fj** (NETHER LAVA, log only: where the blaze is, the player's fire, and a `killed` event). F-25c4fh will stand on it (NETHER LAVA), so both sides carry it; whatever else is on main by then is on both sides too |
+| **Without (the base), played first** | **?** the first main that has both F-27a16's harness (#941) and **F-25c4fj** (#943, NETHER LAVA, log only: where the blaze is, the player's fire, and a `killed` event). F-25c4fh will stand on it (NETHER LAVA), so both sides carry it; whatever else is on main by then is on both sides too |
 | **With** | that same commit and F-25c4fh's own lines, nothing else. Main may move meanwhile |
 | Played on | GitHub's runners, both sides, after trains and gates; in halves if it would hold them up. Not compared with s1-fortress-3, which ran in a session's container |
 | Kept | `encounters.tar.gz` of every run |
@@ -38,6 +38,8 @@
 - **"fight ends COMPLETED" beside "killed",** fight by fight, to learn how far the console can be trusted.
 - **Blazes killed,** in all and a fight. NETHER LAVA expects the change to cost a rod or two: one of the last four came from a fight begun at 6.2 health. More rods is not its claim.
 - **A fight, from its record:** health and fire in the first frame, and in the last before it broke off; each blow taken, with the health before and after; blows landed, and the tick of the first; how it ended.
+- **Where a record has them** (NETHER LAVA, from a trial record): `killed target=<id>` in the fight's last frame, beside its `hit-landed`; `dx`, `dy`, `dz` in the foe's entry in `seen`, null while it is not
+  visible; `fireTicks` last in `self`.
 - **For F-25c4fi, over the frames in which the blaze is seen:** its height over the player and its distance across; the share of frames with it more than 4 up, and of the rest more than 3 across; which decision filled the
   time ("close in", "back from the edge", "close in out of sight").
 - Fights with no blow landed, counted apart. Ticks alive, by the death line's own tick. What killed the rest.
