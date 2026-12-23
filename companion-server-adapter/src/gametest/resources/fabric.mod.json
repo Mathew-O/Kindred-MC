@@ -203,6 +203,9 @@
       "dev.kindred.fabric.NativeSealedPortalGameTests",
       "dev.kindred.fabric.NativeToolsFirstGameTests",
       "dev.kindred.fabric.NativeDryStartGameTests",
+      "dev.kindred.fabric.NativeDigBudgetGameTests",
+      "dev.kindred.fabric.NativeDigNoWoodGameTests",
+      "dev.kindred.fabric.NativeDeepWalkGameTests",
       "dev.kindred.fabric.NativePrepareMakingsGameTests",
       "dev.kindred.fabric.NativeStrongholdTravelGameTests",
       "dev.kindred.fabric.NativeHurtPearlGameTests",
@@ -358,6 +361,7 @@
       "dev.kindred.fabric.NativeFoodFloorGameTests",
       "dev.kindred.fabric.NativeFoodStockGameTests",
       "dev.kindred.fabric.NativeFoodLookEndGameTests",
+      "dev.kindred.fabric.NativeArmFirstGameTests",
       "dev.kindred.fabric.NativeBlazeWithdrawGameTests",
       "dev.kindred.fabric.NativeRimClimbGameTests",
       "dev.kindred.fabric.NativeCarriedTableGameTests",
@@ -379,6 +383,7 @@
       "dev.kindred.fabric.NativeCoverStaleGameTests",
       "dev.kindred.fabric.NativeEdgeFightAirborneGameTests",
       "dev.kindred.fabric.NativeEdgeFightControlGameTests",
+      "dev.kindred.fabric.NativeEdgeStrikeGameTests",
       "dev.kindred.fabric.NativeStaleRetryGameTests",
       "dev.kindred.fabric.NativeStaleUnloadGameTests",
       "dev.kindred.fabric.NativeSupportHazardGameTests",
@@ -390,6 +395,7 @@
       "dev.kindred.fabric.NativeCrystalCageGameTests",
       "dev.kindred.fabric.NativeDistractionGameTests",
       "dev.kindred.fabric.NativeDragonSightGameTests",
+      "dev.kindred.fabric.NativeWeaponGiveUpGameTests",
       "dev.kindred.fabric.NativeReplayGroundGameTests"
     ]
   },

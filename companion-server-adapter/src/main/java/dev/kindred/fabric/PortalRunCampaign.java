@@ -898,6 +898,102 @@ final class PortalRunCampaign {
                         .map(task -> Map.entry(step, task)));
     }
 
+    /** Its clock and its reach for arming itself first after a death (F-25c6k11). */
+    private final ArmFirst armFirst = new ArmFirst();
+    private long armSaidAt = Long.MIN_VALUE / 2, armStepAt = Long.MIN_VALUE / 2;
+    /** Why a walk on another errand is stopped for a weapon (F-25c6k11). */
+    static final String WEAPON_FIRST = "No weapon held; one first";
+
+    /** Its plan has a step toward a weapon now, and {@code running} is a walk out on another errand (F-25c6k11). */
+    private boolean weaponFirstStops(Task running) {
+        if (lastTick - armStepAt > 40) return false;
+        String label = running.label();
+        return label.startsWith("Explore ") && label.contains("animals") || label.startsWith("Walk to gravel") || label.startsWith("To where it last saw game");
+    }
+    private String armSaid = "";
+    /** While it digs for the stone of its first weapon: dangers on its own level or over it are not below it (F-25c6k11). */
+    private boolean armDig;
+    /** For its line only: the last such danger that would have kept it from digging, and when it was last said. */
+    private BlockPos armPassed;
+    private long armPassedSaidAt = Long.MIN_VALUE / 2;
+
+    /** A sword or an axe of stone or better held, as {@code StrongholdRunPlanner.armed} has it (F-25c6j6). */
+    static boolean holdsWeapon(ServerPlayerEntity player) {
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) if (weapon(inventory.getStack(slot))) return true;
+        return false;
+    }
+
+    private static boolean weapon(ItemStack stack) {
+        return (stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)) && tier(stack.getItem()) >= 2;
+    }
+
+    /**
+     * The next step toward a weapon with none held after a death (F-25c6k11): game in sight first when hungry, then the run's
+     * own chain to a stone sword. A tree farther from where it woke than {@link ArmFirst} allows gives nothing, and its plan
+     * goes on. What it dropped at its death comes before this, as it did.
+     */
+    private Optional<Task> armStep(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
+        var player = body.entity();
+        if (player.getHungerManager().getFoodLevel() <= 14) {
+            Optional<Task> game = hunt(body).filter(task -> !task.label().contains("last saw") && !task.label().contains("where it saw"));
+            if (game.isPresent() && setAside.getOrDefault(game.get(), Long.MIN_VALUE) <= tick) return armSaid(player, game.get());
+        }
+        Optional<Task> task = makingsFor(body, policy, "stone_sword").map(Map.Entry::getValue);
+        // Stone lies under it: a mob met or its killer on the ground it stands on is no danger below, so it digs down there all
+        // the same, never a walk out unarmed to look for stone. A danger truly lower down keeps it off, as before.
+        if (task.isPresent() && task.get().label().endsWith(" for stone") && task.get().label().startsWith("Explore ") && groundBelow(player)) {
+            Direction before = digDirection();
+            armDig = true;
+            armPassed = null;
+            Optional<Task> dig = digDown(body, player.getBlockY() - 6, "Dig for stone");
+            armDig = false;
+            if (dig.isPresent() && armPassed != null && lastTick - armPassedSaidAt >= 20) {
+                armPassedSaidAt = lastTick;
+                KindredMod.LOGGER.info("{} digs for its first weapon's stone at {} with a danger marked at {}, not below it (F-25c6k11)",
+                        player.getName().getString(), player.getBlockPos().toShortString(), armPassed.toShortString());
+            }
+            if (dig.isEmpty()) digDirection(before);
+            else task = dig;
+        }
+        if (task.isEmpty() || setAside.getOrDefault(task.get(), Long.MIN_VALUE) > tick) return Optional.empty();
+        BlockPos to = position(task.get().args());
+        boolean look = task.get().label().startsWith("Explore ") || task.get().label().startsWith("Cut through ");
+        if (to != null && !armFirst.near(to.getX(), to.getZ(), look)) return Optional.empty();
+        armFirst.step(tick, look);
+        return armSaid(player, task.get());
+    }
+
+    /** The step said when it changes, at most once a second. */
+    private Optional<Task> armSaid(ServerPlayerEntity player, Task task) {
+        if (!task.label().equals(armSaid) && lastTick - armSaidAt >= 20) {
+            armSaid = task.label();
+            armSaidAt = lastTick;
+            KindredMod.LOGGER.info("{} has no weapon: one first, {} of {} ticks of daylight spent: {} (F-25c6k11)",
+                    player.getName().getString(), armFirst.spent(), ArmFirst.BOUND_TICKS, task.label());
+        }
+        return Optional.of(task);
+    }
+
+    /** Logs for the pickaxes its dig down to the portal lacks (F-25c6k6), by this run's own step for them. */
+    Optional<Task> logsFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, String why) {
+        this.policy = policy;
+        lastFeet = body.entity().getBlockPos().toImmutable();
+        return realize(new PortalRunPlanner.Step(PortalRunPlanner.Action.GATHER_LOGS, "", 2, PortalRunPlanner.Stage.WOOD, why), snapshot(body), body, policy);
+    }
+
+    /** A tree it remembers within {@code reach}, or sees from afar within it (F-25c6k6): its own knowledge only. */
+    boolean treeWithin(ServerPlayerEntity player, int reach) {
+        BlockPos feet = player.getBlockPos();
+        return knowledge.nearest(player.getServerWorld(), WorldKnowledge.Kind.LOG, feet, p -> p.getSquaredDistance(feet) <= (double) reach * reach).isPresent()
+                || treeSeen != null && treeSeen.isWithinDistance(feet, reach) || toldTrees != null && toldTrees.isWithinDistance(feet, reach);
+    }
+
+    /** Its own table, set down for a pickaxe on the way down, back in hand (F-25c6k6); empty with one carried, or none of its own in reach. */
+    Optional<Task> tableBack(NativePlayerBody body) {
+        return pickUpWorkstation(body, snapshot(body)).filter(task -> task.label().equals("Pick up the crafting table"));
+    }
+
     /** Bounded perception each tick; cheap enough to run while other work proceeds. */
     void observe(ServerPlayerEntity player) {
         if (forgetsAs == null) {
@@ -924,7 +1020,7 @@ final class PortalRunCampaign {
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
     void taskStarted(Task task, ServerPlayerEntity player) {
         answers.bump(); // A task started: a new decision due (F-25c6j8).
-        stronghold.taskStarted(task); // The onward step running, if it is this one (F-25c6p1).
+        stronghold.taskStarted(task); // The onward step running, if it is this one (F-25c6p1); what the leg's clocks count (F-25c6k5).
         // A swim for the shore it sees, set out from here: the next for the same stand must set out nearer (F-25c4ec).
         if (task != null && TO_SEEN_SHORE_LABEL.equals(task.label()) && shoreOffered != null) {
             BlockPos at = player.getBlockPos();
@@ -1419,7 +1515,9 @@ final class PortalRunCampaign {
         for (DangerZone zone : dangerZones) {
             if (zone.until() <= lastTick || zone.center().getY() > pos.getY() + 4) continue;
             double dx = zone.center().getX() - pos.getX(), dz = zone.center().getZ() - pos.getZ();
-            if (dx * dx + dz * dz < 24 * 24) return true;
+            if (dx * dx + dz * dz >= 24 * 24) continue;
+            if (!armDig || zone.center().getY() < pos.getY() - 2) return true;
+            armPassed = zone.center();
         }
         return false;
     }
@@ -3001,6 +3099,19 @@ final class PortalRunCampaign {
     }
 
     /**
+     * F-25c6j6: the leg's move elsewhere for a weapon's makings, {@code n} of {@link WeaponHold#MOVES}: a move along where it
+     * is (never home nor up), taken and bounded as the leg's own move after a spell (F-25c6k3), on its own heading.
+     */
+    void moveForWeapon(ServerPlayerEntity player, int n) {
+        lastFeet = player.getBlockPos().toImmutable();
+        relocateFor(stuckLevel + n, false);
+        if (relocate == null) return;
+        legRelocate = true;
+        legRelocateWorld = player.getServerWorld().getRegistryKey();
+        legRelocateSince = lastTick;
+    }
+
+    /**
      * The end of a move elsewhere, however it ends: the plan has a whole spell of its own before the next. Counted on
      * from the spell, the clock had always run out with it, and the next began at once: in the live pairs on `64c298d`
      * and `c432fba` Echo's and Sol's spells came back to back for 29 and 8 minutes, their plans' own steps never run
@@ -3581,10 +3692,22 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": light the way - " + light.get().label();
             return light;
         }
+        // No weapon after a death, or its weapon gone: whether arming comes first now, its clock on daylight in the Overworld (F-25c6k11).
+        ArmFirst.Verdict arming = armFirst.pass(tick, deathCount, holdsWeapon(player), !night(player.getServerWorld())
+                && player.getServerWorld().getRegistryKey() == net.minecraft.world.World.OVERWORLD,
+                player.getBlockX(), player.getBlockZ());
+        if (arming == ArmFirst.Verdict.WITHOUT) {
+            KindredMod.LOGGER.info("{}: no weapon in {} ticks of daylight without one; goes on without a weapon: {} (F-25c6k11)",
+                    player.getName().getString(), ArmFirst.BOUND_TICKS, armFirst.cost(tick).orElse("-"));
+        } else if (arming == ArmFirst.Verdict.NONE && holdsWeapon(player)) {
+            armFirst.cost(tick).ifPresent(cost -> KindredMod.LOGGER.info("{} has a weapon again: {} (F-25c6k11)", player.getName().getString(), cost));
+        }
         // Leaving to gather: take the table and an emptied furnace along, as a player would. Not while it is to make a
         // rod at the table to fish for food it has none of (E-05): picked up as it was put down, the rod was never made.
-        // Nor while meat is to be cooked in its furnace first (F-25c4e).
-        if (TRAVEL.contains(steps.getLast().action()) && !(snapshot.edibleFood() == 0 && rodMakings(player))
+        // Nor while meat is to be cooked in its furnace first (F-25c4e). Nor with the stone for a sword in hand and none held, the
+        // sword coming first (F-25c6k11): the table set down for it was picked up again for the stage's own next gathering.
+        boolean swordDue = arming == ArmFirst.Verdict.FIRST && snapshot.cobble() >= 2;
+        if (!swordDue && TRAVEL.contains(steps.getLast().action()) && !(snapshot.edibleFood() == 0 && rodMakings(player))
                 && steps.stream().noneMatch(queued -> queued.action() == PortalRunPlanner.Action.COOK)) {
             Optional<Task> pickup = pickUpWorkstation(body, snapshot);
             if (pickup.isPresent()) {
@@ -3685,6 +3808,18 @@ final class PortalRunCampaign {
         if (loose.isPresent()) {
             progress = stageLabel(stage) + ": " + loose.get().label();
             return loose;
+        }
+        // No weapon after a death, or its weapon gone: one before every other errand (F-25c6k11), in every stage. Not before
+        // what it dropped at its death, above as it was: its weapon and pickaxe are often in it, and it lies five minutes. Nor
+        // before the night's shelter, or the climb and hunt for food when hurt and unfed, above.
+        if (arming == ArmFirst.Verdict.FIRST) {
+            Optional<Task> arm = armStep(body, policy, tick);
+            if (arm.isPresent()) {
+                armStepAt = tick;
+                progress = stageLabel(stage) + ": a weapon first - " + arm.get().label();
+                return arm;
+            }
+            armStepAt = Long.MIN_VALUE / 2; // No step toward one now: another errand's walk is not stopped for it.
         }
         // Food for the work ahead while animals are at hand (F-25c4ej), before anything takes it away from them.
         if (!night) {
@@ -13029,6 +13164,7 @@ final class PortalRunCampaign {
                 }
             }
         }
+        if (weaponFirstStops(running)) return WEAPON_FIRST;
         if (running.label().startsWith("Explore ") && running.label().endsWith(" for logs")) {
             var player = body.entity();
             if (knowledge.nearest(player.getServerWorld(), WorldKnowledge.Kind.LOG, player.getBlockPos(),
@@ -13071,10 +13207,12 @@ final class PortalRunCampaign {
         // a way home, cover, eating or a fight back. In e40c11's seed 202 Sol's walk on, set out a moment before F-25c6p's
         // hold fired, ran on, and the piglins struck within the second.
         if (running != null && stronghold.onwardRunning(running) && player.getServerWorld().getRegistryKey() == net.minecraft.world.World.NETHER) {
-            var piglin = StrongholdLeg.piglinSeenNoGold(player);
+            // Seen, or remembered where it lost sight of one (F-25c6p2 (i)).
+            var piglin = PiglinSight.nearestWithinReach(player);
             if (piglin != null) {
-                KindredMod.LOGGER.info("{} F-25c6p1: its step on stopped, a piglin seen {} off, no gold worn - {}", player.getName().getString(),
-                        String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(piglin.squaredDistanceTo(player))), running.label());
+                KindredMod.LOGGER.info("{} F-25c6p1: its step on stopped, a piglin {} {} off, no gold worn{} - {}", player.getName().getString(),
+                        piglin.how(), String.format(java.util.Locale.ROOT, "%.1f", piglin.distance()),
+                        piglin.seen() ? "" : " (F-25c6p2: remembered, none seen)", running.label());
                 return PIGLIN_STOP;
             }
         }
