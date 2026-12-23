@@ -28,7 +28,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * <li>Hotlevel, Hotdown, Hotup: solid ground after the magma, on its level, one down, one up. Passes when it stands on it, alive. Each kept if the code without the change fails at least 7 of 10; the
  * change at least 19 of 20.</li>
  * <li>Hotnowhere: magma all the way. Passes when it is alive at the end. The same bar.</li>
- * <li>Hotfire: as Hotlevel at full health, with a skeleton at the far end, its helmet on, shooting along the way. Passes as Hotlevel. The change at least 19 of 20; the count without reported. By {@link NativePlayerBody}'s
+ * <li>Hotfire: as Hotlevel at full health, with a skeleton in the end wall, its helmet on, shooting along the way (a STAGING ERROR if it is never seen). Passes as Hotlevel. The change at least 19 of 20; the count without reported. By {@link NativePlayerBody}'s
  * rule it walks upright here.</li>
  * <li>Hotbeside: only its first cell magma. Passes when it is off it within {@value #BESIDE} ticks with no line of F-25c6n15's. The code without at least 9 of 10; the change 19 of 20.</li>
  * </ul>
@@ -72,6 +72,7 @@ public final class NativeHotFloorGameTests implements FabricGameTest {
         FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logging.updateLoggers(); appender.stop(); });
         int[] tick = {0};
         String[] end = {null};
+        boolean[] seen = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -92,8 +93,9 @@ public final class NativeHotFloorGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(FOOD);
                     player.getHungerManager().setSaturationLevel(0);
                     if (fire) {
-                        // On the end wall's top, over the way, looking along it.
-                        var skeleton = context.spawnEntity(net.minecraft.entity.EntityType.SKELETON, new BlockPos(7, 8, 3));
+                        // In an alcove in the end wall, on the way's own level, looking along it.
+                        for (int y = 4; y <= 6; y++) context.setBlockState(7, y, 3, Blocks.AIR);
+                        var skeleton = context.spawnEntity(net.minecraft.entity.EntityType.SKELETON, new BlockPos(7, 4, 3));
                         skeleton.equipStack(net.minecraft.entity.EquipmentSlot.HEAD, new net.minecraft.item.ItemStack(net.minecraft.item.Items.IRON_HELMET));
                         skeleton.equipStack(net.minecraft.entity.EquipmentSlot.MAINHAND, new net.minecraft.item.ItemStack(net.minecraft.item.Items.BOW));
                         skeleton.setPersistent();
@@ -105,6 +107,7 @@ public final class NativeHotFloorGameTests implements FabricGameTest {
                     var player = f.player();
                     if (end[0] == null) {
                         tick[0]++;
+                        seen[0] |= player.isAlive() && PlayerRuntime.shooterSeen(player);
                         BlockPos goal = context.getAbsolutePos(new BlockPos(6, 4 + (hot >= 6 ? 0 : rise), 3));
                         String state = f.runtime.nativeTaskForTest(f.id)[1];
                         if (player.isAlive() && (state == null || Set.of("COMPLETED", "BLOCKED", "CANCELLED", "").contains(state)) && tick[0] % 10 == 0)
@@ -116,6 +119,7 @@ public final class NativeHotFloorGameTests implements FabricGameTest {
                         else if (off && hot < 6) said = hot > 1 || tick[0] <= BESIDE && lines.isEmpty() ? "passed: off it" : "failed: late, or by F-25c6n15's";
                         else if (tick[0] >= WATCH) said = hot >= 6 ? "passed: alive" : "failed: still on it";
                         if (said != null) {
+                            if (name.equals("Hotfire") && !seen[0]) said = "STAGING ERROR: the skeleton never seen";
                             end[0] = String.format(Locale.ROOT, "%s, %d ticks, health %.1f, %.2f along; %d line(s): %s", said, tick[0], player.getHealth(),
                                     player.getX() - context.getAbsolutePos(new BlockPos(1, 4, 3)).getX() - 0.5, lines.size(), lines.isEmpty() ? "" : lines.getFirst());
                             KindredMod.LOGGER.info("Hot floor ({}): {}", name, end[0]);
