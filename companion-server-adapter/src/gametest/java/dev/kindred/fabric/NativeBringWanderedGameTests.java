@@ -64,4 +64,24 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     public void aBoatStillMovingAlongTheBankIsLetComeToRestFirst(TestContext context) {
         NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 20);
     }
+
+    /**
+     * F-22c169. As the one whose iron is mined and smelted first, no crafting table near as Hal comes to make the rails, so that it puts
+     * the bring off a while, as in F-22c156e's run a-1, and a table by the ore from then on. Hal made an iron pickaxe there of the rails'
+     * iron and its only two sticks (in CI too, runs 51007774839 and 51000286303), and never had a stick for the rails. The iron and the
+     * sticks are kept for the rails, and the librarian is brought home. Staged: the table, put there once Hal has found none.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringIronPutOff", tickLimit = 30000)
+    public void theRailsIronIsNotMadeIntoAPickaxeWhileTheBringIsPutOff(TestContext context) {
+        NativeBringGameTests.scene(context, true, false, false, true, false, false, false, false, false, false, false, false, false, 21);
+    }
+
+    /**
+     * F-22c169. As the last, its only pickaxe gone as the table comes: with no pickaxe at all, it makes itself one of the iron and
+     * sticks held for the rails, a first pickaxe coming before any rails. Staged: the table, and the pickaxe taken from its bag.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringNoPickaxe", tickLimit = 30000)
+    public void aPlayerWithNoPickaxeMakesOneOfTheRailsIron(TestContext context) {
+        NativeBringGameTests.scene(context, true, false, false, true, false, false, false, false, false, false, false, false, false, 22);
+    }
 }
