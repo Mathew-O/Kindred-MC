@@ -26,8 +26,8 @@ import java.util.List;
  *
  * STAGED: {@link NativeBlazeWithdrawGameTests}' crossing, hall, passage, hurt, hunger and blaze; but its portal, the one it came out by,
  * stands lit flush in the hall's west wall, north of the passage's mouth, open to where the blaze is, not to the passage it hides in. {@value #SETTLE} ticks after it comes
- * out it is set in the hall {@value #BACK} west of its middle, by the passage's mouth, the blaze {@value #OFF} east of it. (In the middle, as first staged, it found no ground out of the
- * blaze's sight in two of the first four trials, kept its cover and died in some 75 ticks with and without the change, before what is judged here begins. With the portal standing free in the hall, in either of two places, it hid behind the portal's own frame, so there was no walk home to judge.)
+ * out it is set {@value #BACK} west of the hall's middle, two cells into the passage, the blaze {@value #OFF} east of it. (In the middle, as first staged, it found no ground out of the
+ * blaze's sight in two of the first four trials, kept its cover and died in some 75 ticks with and without the change, before what is judged here begins. With the portal standing free in the hall, in either of two places, it hid behind the portal's own frame, so there was no walk home to judge. By the passage's mouth, one of five with the change died in the open in 264 ticks, before it had hidden at all.)
  * <ul>
  * <li>Near: once the blaze has not seen it for {@value #GONE} ticks the blaze is taken away. Passes when it is in the Overworld within
  * {@value #WATCH} ticks of that; fails when it is not, or dies. A STAGING ERROR when it is not out of the blaze's sight in {@value #OUT_BY} ticks, or
@@ -37,7 +37,7 @@ import java.util.List;
  * </ul>
  */
 public final class NativeBlazeBarGameTests implements FabricGameTest {
-    static final int HURT = 5, FOOD = 16, OFF = 10, BACK = 9, SETTLE = 10, GONE = 20, OUT_BY = 400, WATCH = 1000, GUARD = 3000;
+    static final int HURT = 5, FOOD = 16, OFF = 10, BACK = 12, SETTLE = 10, GONE = 20, OUT_BY = 400, WATCH = 1000, GUARD = 3000;
     /** The portal from the hall's middle: flush in its west wall, north of the passage's mouth, with nothing beside it to hide behind. */
     private static final int PORTAL_X = -11, PORTAL_Z = -6;
 
