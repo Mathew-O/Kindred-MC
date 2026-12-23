@@ -47,8 +47,8 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 
 | Cause | e40c14 | If all worked | Mark | Fix | Marker | In the build |
 | --- | --- | --- | --- | --- | --- | --- |
-| A flooded cave under it, and a climb that refuses its own steps | 285 | 0 | 142 or fewer | F-25c6k24 **and** F-25c6k22/k23 (neither cures it alone) | `(F-25c6k24)`; `F-25c6k22`, `F-25c6k23` | ? |
-| In deep water, no way to dry ground | 115 | 0 | 57 or fewer | F-25c4eo, ep | `F-25c4eo:`, `F-25c4ep:` | ? |
+| A flooded cave under it, and a climb that refuses its own steps | 196 | 0 | 98 or fewer | F-25c6k24 **and** F-25c6k22/k23 (neither cures it alone) | `(F-25c6k24)`; `F-25c6k22`, `F-25c6k23` | ? |
+| In deep water, no way to dry ground (505 Sol's pool with it, 89) | 204 | 0 | 102 or fewer | F-25c4eo, ep, and the rest of that build for the pool | `F-25c4eo:`, `F-25c4ep:` | ? |
 | No pickaxe, below ground, far from its portal | 96 | 0 | 48 or fewer | #841, F-25c6k16 | `its own way back` … `(F-25c6k16)` | ? |
 | Gravel round its feet | 88 | 0 | 44 or fewer | #898, F-25c4ew | its line, to be named by CI SPEED | must be |
 | Food wanted in Prepare, no step gives a task | 73 | 0 | 36 or fewer | MODES, slice E | to come | ? |
