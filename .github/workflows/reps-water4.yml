@@ -1,8 +1,8 @@
-# Throwaway (STRONGHOLD): the four water changes on 8d390e1b1dde7d63519016cdf003d1bd4e17e3b8, the branch as it was 610194f2afee9c9845c8269d17cbb9ef8a23caff, main 4056df386ce755034174cc53e787d74ddeb29e5a. Never merged.
-name: water four, before x10 branch x20 cave x10 classes x3
+# Throwaway (STRONGHOLD): air it has not seen, bf278b49640e3d958960f130f37fab1dee25fcbf, against 7cf60103 with the two new cases (38819628b32a8a57eaf1fd17f635aee6d29792e3); the corpus on the new head alone. Never merged.
+name: seen air, before x10 cases x40 iron x20 said x20 cave x10 classes x3 corpus x3
 on:
   push:
-    branches: [claude/water-four-reps-1223]
+    branches: [claude/water-seen-reps-1223]
 permissions:
   contents: read
 jobs:
@@ -13,23 +13,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {kind: old10, part: 1, n: 5, ref: 610194f2afee9c9845c8269d17cbb9ef8a23caff, cls: "NativeFallTopGameTests NativeAirFirstGameTests NativePoolGameTests"}
-          - {kind: old10, part: 2, n: 5, ref: 610194f2afee9c9845c8269d17cbb9ef8a23caff, cls: "NativeFallTopGameTests NativeAirFirstGameTests NativePoolGameTests"}
-          - {kind: tun10, part: 1, n: 5, ref: 74adb9feca43fce36e422085cc1eafa6023e9d82, cls: "NativeLowTunnelGameTests"}
-          - {kind: tun10, part: 2, n: 5, ref: 74adb9feca43fce36e422085cc1eafa6023e9d82, cls: "NativeLowTunnelGameTests"}
-          - {kind: spent10, part: 1, n: 5, ref: 8c81795faeaf7bfc3ce06721ae4c4134f65d56a9, cls: "NativeAirFirstGameTests"}
-          - {kind: spent10, part: 2, n: 5, ref: 8c81795faeaf7bfc3ce06721ae4c4134f65d56a9, cls: "NativeAirFirstGameTests"}
-          - {kind: main10, part: 1, n: 5, ref: 4056df386ce755034174cc53e787d74ddeb29e5a, cls: "NativeShelterPoolGameTests NativePoolGameTests NativeLowTunnelGameTests"}
-          - {kind: main10, part: 2, n: 5, ref: 4056df386ce755034174cc53e787d74ddeb29e5a, cls: "NativeShelterPoolGameTests NativePoolGameTests NativeLowTunnelGameTests"}
-          - {kind: x20, part: 1, n: 5, ref: 8d390e1b1dde7d63519016cdf003d1bd4e17e3b8, cls: "NativeShelterPoolGameTests NativeLowTunnelGameTests NativePoolGameTests NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests NativeCoveGameTests"}
-          - {kind: x20, part: 2, n: 5, ref: 8d390e1b1dde7d63519016cdf003d1bd4e17e3b8, cls: "NativeShelterPoolGameTests NativeLowTunnelGameTests NativePoolGameTests NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests NativeCoveGameTests"}
-          - {kind: x20, part: 3, n: 5, ref: 8d390e1b1dde7d63519016cdf003d1bd4e17e3b8, cls: "NativeShelterPoolGameTests NativeLowTunnelGameTests NativePoolGameTests NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests NativeCoveGameTests"}
-          - {kind: x20, part: 4, n: 5, ref: 8d390e1b1dde7d63519016cdf003d1bd4e17e3b8, cls: "NativeShelterPoolGameTests NativeLowTunnelGameTests NativePoolGameTests NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests NativeCoveGameTests"}
-          - {kind: cave10, part: 1, n: 5, ref: 8d390e1b1dde7d63519016cdf003d1bd4e17e3b8, cls: "NativeDeepWalkGameTests"}
-          - {kind: cave10, part: 2, n: 5, ref: 8d390e1b1dde7d63519016cdf003d1bd4e17e3b8, cls: "NativeDeepWalkGameTests"}
-          - {kind: classes, part: 1, n: 1, ref: 8d390e1b1dde7d63519016cdf003d1bd4e17e3b8, cls: "NativeShelterPoolGameTests NativeLowTunnelGameTests NativeFishGameTests NativeBoatGameTests NativeSeabedWaterGameTests NativeSeaShoreGameTests NativeSwimBackGameTests NativeSwimUpGameTests NativeDryMissGameTests NativeDrySpawnGameTests NativeDryStartGameTests NativeFactionOpenWaterGameTests NativeFactionWalkFromWaterGameTests NativeFactionWaterRefusalGameTests NativeFloodedShaftGameTests NativeSealedUnderSeaGameTests NativeWallInWaterGameTests NativeWaterBoxGameTests NativeWaterCutGameTests NativeWaterEdgeGameTests NativeWaterExitGameTests NativeWaterFightGameTests NativeWaterHillGameTests NativeWaterOverGameTests NativeCastPoolGameTests NativeCastWaterLostGameTests NativeClutchPoolGameTests NativeFallGameTests NativeTripDownGameTests NativeLongWalkGameTests NativeLowTopWalkGameTests NativeCoveredWalkGameTests NativeRelocateUpGameTests NativeObsidianPickupGameTests NativeBucketGameTests NativeSurvivalGameTests NativePortalCampaignGameTests NativeStaleRetryGameTests NativeBridgeGameTests NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests NativeGatherGameTests NativeGatherTargetGameTests NativeDropInLeavesGameTests NativeHuntDropGameTests NativeKitBeforeNightGameTests NativeKnownLogsKeptOutGameTests NativeLogsKeptOutGameTests NativeLakeBedClimbGameTests NativeRimClimbGameTests NativeTreeSightGameTests NativeToldTreesGameTests NativeTaggedWoodGameTests NativeTreeFarmGameTests NativeTripWoodGameTests NativeBreakOutcomeGameTests NativeDigFillGameTests NativeCoverClimbGameTests NativeReserveClimbGameTests NativeClimbLoopGameTests NativeCoveGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeKnockbackLavaGameTests NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeFightLogGameTests NativeTacticalGameTests NativeLastResortFoodGameTests NativePoolGameTests NativeDeepWalkGameTests NativeEndLegWatchdogGameTests NativeRelocateColumnGameTests NativeSpireGameTests NativeStuckSpellReplayGameTests NativeRescueGameTests NativeRescueRoundsGameTests"}
-          - {kind: classes, part: 2, n: 1, ref: 8d390e1b1dde7d63519016cdf003d1bd4e17e3b8, cls: "NativeShelterPoolGameTests NativeLowTunnelGameTests NativeFishGameTests NativeBoatGameTests NativeSeabedWaterGameTests NativeSeaShoreGameTests NativeSwimBackGameTests NativeSwimUpGameTests NativeDryMissGameTests NativeDrySpawnGameTests NativeDryStartGameTests NativeFactionOpenWaterGameTests NativeFactionWalkFromWaterGameTests NativeFactionWaterRefusalGameTests NativeFloodedShaftGameTests NativeSealedUnderSeaGameTests NativeWallInWaterGameTests NativeWaterBoxGameTests NativeWaterCutGameTests NativeWaterEdgeGameTests NativeWaterExitGameTests NativeWaterFightGameTests NativeWaterHillGameTests NativeWaterOverGameTests NativeCastPoolGameTests NativeCastWaterLostGameTests NativeClutchPoolGameTests NativeFallGameTests NativeTripDownGameTests NativeLongWalkGameTests NativeLowTopWalkGameTests NativeCoveredWalkGameTests NativeRelocateUpGameTests NativeObsidianPickupGameTests NativeBucketGameTests NativeSurvivalGameTests NativePortalCampaignGameTests NativeStaleRetryGameTests NativeBridgeGameTests NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests NativeGatherGameTests NativeGatherTargetGameTests NativeDropInLeavesGameTests NativeHuntDropGameTests NativeKitBeforeNightGameTests NativeKnownLogsKeptOutGameTests NativeLogsKeptOutGameTests NativeLakeBedClimbGameTests NativeRimClimbGameTests NativeTreeSightGameTests NativeToldTreesGameTests NativeTaggedWoodGameTests NativeTreeFarmGameTests NativeTripWoodGameTests NativeBreakOutcomeGameTests NativeDigFillGameTests NativeCoverClimbGameTests NativeReserveClimbGameTests NativeClimbLoopGameTests NativeCoveGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeKnockbackLavaGameTests NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeFightLogGameTests NativeTacticalGameTests NativeLastResortFoodGameTests NativePoolGameTests NativeDeepWalkGameTests NativeEndLegWatchdogGameTests NativeRelocateColumnGameTests NativeSpireGameTests NativeStuckSpellReplayGameTests NativeRescueGameTests NativeRescueRoundsGameTests"}
-          - {kind: classes, part: 3, n: 1, ref: 8d390e1b1dde7d63519016cdf003d1bd4e17e3b8, cls: "NativeShelterPoolGameTests NativeLowTunnelGameTests NativeFishGameTests NativeBoatGameTests NativeSeabedWaterGameTests NativeSeaShoreGameTests NativeSwimBackGameTests NativeSwimUpGameTests NativeDryMissGameTests NativeDrySpawnGameTests NativeDryStartGameTests NativeFactionOpenWaterGameTests NativeFactionWalkFromWaterGameTests NativeFactionWaterRefusalGameTests NativeFloodedShaftGameTests NativeSealedUnderSeaGameTests NativeWallInWaterGameTests NativeWaterBoxGameTests NativeWaterCutGameTests NativeWaterEdgeGameTests NativeWaterExitGameTests NativeWaterFightGameTests NativeWaterHillGameTests NativeWaterOverGameTests NativeCastPoolGameTests NativeCastWaterLostGameTests NativeClutchPoolGameTests NativeFallGameTests NativeTripDownGameTests NativeLongWalkGameTests NativeLowTopWalkGameTests NativeCoveredWalkGameTests NativeRelocateUpGameTests NativeObsidianPickupGameTests NativeBucketGameTests NativeSurvivalGameTests NativePortalCampaignGameTests NativeStaleRetryGameTests NativeBridgeGameTests NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests NativeGatherGameTests NativeGatherTargetGameTests NativeDropInLeavesGameTests NativeHuntDropGameTests NativeKitBeforeNightGameTests NativeKnownLogsKeptOutGameTests NativeLogsKeptOutGameTests NativeLakeBedClimbGameTests NativeRimClimbGameTests NativeTreeSightGameTests NativeToldTreesGameTests NativeTaggedWoodGameTests NativeTreeFarmGameTests NativeTripWoodGameTests NativeBreakOutcomeGameTests NativeDigFillGameTests NativeCoverClimbGameTests NativeReserveClimbGameTests NativeClimbLoopGameTests NativeCoveGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeKnockbackLavaGameTests NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeFightLogGameTests NativeTacticalGameTests NativeLastResortFoodGameTests NativePoolGameTests NativeDeepWalkGameTests NativeEndLegWatchdogGameTests NativeRelocateColumnGameTests NativeSpireGameTests NativeStuckSpellReplayGameTests NativeRescueGameTests NativeRescueRoundsGameTests"}
+          - {kind: before10, part: 1, n: 5, ref: 38819628b32a8a57eaf1fd17f635aee6d29792e3, cls: "NativeSeenAirGameTests"}
+          - {kind: before10, part: 2, n: 5, ref: 38819628b32a8a57eaf1fd17f635aee6d29792e3, cls: "NativeSeenAirGameTests"}
+          - {kind: seen40, part: 1, n: 10, ref: bf278b49640e3d958960f130f37fab1dee25fcbf, cls: "NativeSeenAirGameTests"}
+          - {kind: seen40, part: 2, n: 10, ref: bf278b49640e3d958960f130f37fab1dee25fcbf, cls: "NativeSeenAirGameTests"}
+          - {kind: seen40, part: 3, n: 10, ref: bf278b49640e3d958960f130f37fab1dee25fcbf, cls: "NativeSeenAirGameTests"}
+          - {kind: seen40, part: 4, n: 10, ref: bf278b49640e3d958960f130f37fab1dee25fcbf, cls: "NativeSeenAirGameTests"}
+          - {kind: iron20, part: 1, n: 10, ref: bf278b49640e3d958960f130f37fab1dee25fcbf, cls: "NativeAtlasGameTests"}
+          - {kind: iron20, part: 2, n: 10, ref: bf278b49640e3d958960f130f37fab1dee25fcbf, cls: "NativeAtlasGameTests"}
+          - {kind: said20, part: 1, n: 10, ref: bf278b49640e3d958960f130f37fab1dee25fcbf, cls: "NativePoolGameTests NativeFallTopGameTests"}
+          - {kind: said20, part: 2, n: 10, ref: bf278b49640e3d958960f130f37fab1dee25fcbf, cls: "NativePoolGameTests NativeFallTopGameTests"}
+          - {kind: cave10, part: 1, n: 5, ref: bf278b49640e3d958960f130f37fab1dee25fcbf, cls: "NativeDeepWalkGameTests"}
+          - {kind: cave10, part: 2, n: 5, ref: bf278b49640e3d958960f130f37fab1dee25fcbf, cls: "NativeDeepWalkGameTests"}
+          - {kind: classes, part: 1, n: 1, ref: bf278b49640e3d958960f130f37fab1dee25fcbf, cls: "NativeShelterPoolGameTests NativeLowTunnelGameTests NativeFishGameTests NativeBoatGameTests NativeSeabedWaterGameTests NativeSeaShoreGameTests NativeSwimBackGameTests NativeSwimUpGameTests NativeDryMissGameTests NativeDrySpawnGameTests NativeDryStartGameTests NativeFactionOpenWaterGameTests NativeFactionWalkFromWaterGameTests NativeFactionWaterRefusalGameTests NativeFloodedShaftGameTests NativeSealedUnderSeaGameTests NativeWallInWaterGameTests NativeWaterBoxGameTests NativeWaterCutGameTests NativeWaterEdgeGameTests NativeWaterExitGameTests NativeWaterFightGameTests NativeWaterHillGameTests NativeWaterOverGameTests NativeCastPoolGameTests NativeCastWaterLostGameTests NativeClutchPoolGameTests NativeFallGameTests NativeTripDownGameTests NativeLongWalkGameTests NativeLowTopWalkGameTests NativeCoveredWalkGameTests NativeRelocateUpGameTests NativeObsidianPickupGameTests NativeBucketGameTests NativeSurvivalGameTests NativePortalCampaignGameTests NativeStaleRetryGameTests NativeBridgeGameTests NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests NativeGatherGameTests NativeGatherTargetGameTests NativeDropInLeavesGameTests NativeHuntDropGameTests NativeKitBeforeNightGameTests NativeKnownLogsKeptOutGameTests NativeLogsKeptOutGameTests NativeLakeBedClimbGameTests NativeRimClimbGameTests NativeTreeSightGameTests NativeToldTreesGameTests NativeTaggedWoodGameTests NativeTreeFarmGameTests NativeTripWoodGameTests NativeBreakOutcomeGameTests NativeDigFillGameTests NativeCoverClimbGameTests NativeReserveClimbGameTests NativeClimbLoopGameTests NativeCoveGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeKnockbackLavaGameTests NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeFightLogGameTests NativeTacticalGameTests NativeLastResortFoodGameTests NativePoolGameTests NativeDeepWalkGameTests NativeEndLegWatchdogGameTests NativeRelocateColumnGameTests NativeSpireGameTests NativeStuckSpellReplayGameTests NativeRescueGameTests NativeRescueRoundsGameTests NativeSeenAirGameTests NativeAtlasGameTests"}
+          - {kind: classes, part: 2, n: 1, ref: bf278b49640e3d958960f130f37fab1dee25fcbf, cls: "NativeShelterPoolGameTests NativeLowTunnelGameTests NativeFishGameTests NativeBoatGameTests NativeSeabedWaterGameTests NativeSeaShoreGameTests NativeSwimBackGameTests NativeSwimUpGameTests NativeDryMissGameTests NativeDrySpawnGameTests NativeDryStartGameTests NativeFactionOpenWaterGameTests NativeFactionWalkFromWaterGameTests NativeFactionWaterRefusalGameTests NativeFloodedShaftGameTests NativeSealedUnderSeaGameTests NativeWallInWaterGameTests NativeWaterBoxGameTests NativeWaterCutGameTests NativeWaterEdgeGameTests NativeWaterExitGameTests NativeWaterFightGameTests NativeWaterHillGameTests NativeWaterOverGameTests NativeCastPoolGameTests NativeCastWaterLostGameTests NativeClutchPoolGameTests NativeFallGameTests NativeTripDownGameTests NativeLongWalkGameTests NativeLowTopWalkGameTests NativeCoveredWalkGameTests NativeRelocateUpGameTests NativeObsidianPickupGameTests NativeBucketGameTests NativeSurvivalGameTests NativePortalCampaignGameTests NativeStaleRetryGameTests NativeBridgeGameTests NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests NativeGatherGameTests NativeGatherTargetGameTests NativeDropInLeavesGameTests NativeHuntDropGameTests NativeKitBeforeNightGameTests NativeKnownLogsKeptOutGameTests NativeLogsKeptOutGameTests NativeLakeBedClimbGameTests NativeRimClimbGameTests NativeTreeSightGameTests NativeToldTreesGameTests NativeTaggedWoodGameTests NativeTreeFarmGameTests NativeTripWoodGameTests NativeBreakOutcomeGameTests NativeDigFillGameTests NativeCoverClimbGameTests NativeReserveClimbGameTests NativeClimbLoopGameTests NativeCoveGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeKnockbackLavaGameTests NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeFightLogGameTests NativeTacticalGameTests NativeLastResortFoodGameTests NativePoolGameTests NativeDeepWalkGameTests NativeEndLegWatchdogGameTests NativeRelocateColumnGameTests NativeSpireGameTests NativeStuckSpellReplayGameTests NativeRescueGameTests NativeRescueRoundsGameTests NativeSeenAirGameTests NativeAtlasGameTests"}
+          - {kind: classes, part: 3, n: 1, ref: bf278b49640e3d958960f130f37fab1dee25fcbf, cls: "NativeShelterPoolGameTests NativeLowTunnelGameTests NativeFishGameTests NativeBoatGameTests NativeSeabedWaterGameTests NativeSeaShoreGameTests NativeSwimBackGameTests NativeSwimUpGameTests NativeDryMissGameTests NativeDrySpawnGameTests NativeDryStartGameTests NativeFactionOpenWaterGameTests NativeFactionWalkFromWaterGameTests NativeFactionWaterRefusalGameTests NativeFloodedShaftGameTests NativeSealedUnderSeaGameTests NativeWallInWaterGameTests NativeWaterBoxGameTests NativeWaterCutGameTests NativeWaterEdgeGameTests NativeWaterExitGameTests NativeWaterFightGameTests NativeWaterHillGameTests NativeWaterOverGameTests NativeCastPoolGameTests NativeCastWaterLostGameTests NativeClutchPoolGameTests NativeFallGameTests NativeTripDownGameTests NativeLongWalkGameTests NativeLowTopWalkGameTests NativeCoveredWalkGameTests NativeRelocateUpGameTests NativeObsidianPickupGameTests NativeBucketGameTests NativeSurvivalGameTests NativePortalCampaignGameTests NativeStaleRetryGameTests NativeBridgeGameTests NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests NativeGatherGameTests NativeGatherTargetGameTests NativeDropInLeavesGameTests NativeHuntDropGameTests NativeKitBeforeNightGameTests NativeKnownLogsKeptOutGameTests NativeLogsKeptOutGameTests NativeLakeBedClimbGameTests NativeRimClimbGameTests NativeTreeSightGameTests NativeToldTreesGameTests NativeTaggedWoodGameTests NativeTreeFarmGameTests NativeTripWoodGameTests NativeBreakOutcomeGameTests NativeDigFillGameTests NativeCoverClimbGameTests NativeReserveClimbGameTests NativeClimbLoopGameTests NativeCoveGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeKnockbackLavaGameTests NativeFightForDropGameTests NativeFightForDropProgressGameTests NativeFightLogGameTests NativeTacticalGameTests NativeLastResortFoodGameTests NativePoolGameTests NativeDeepWalkGameTests NativeEndLegWatchdogGameTests NativeRelocateColumnGameTests NativeSpireGameTests NativeStuckSpellReplayGameTests NativeRescueGameTests NativeRescueRoundsGameTests NativeSeenAirGameTests NativeAtlasGameTests"}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,6 +57,41 @@ jobs:
           name: ${{ matrix.kind }}-${{ matrix.part }}
           path: out/
           retention-days: 7
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bf278b49640e3d958960f130f37fab1dee25fcbf
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          mkdir -p out; log=out/corpus-${{ matrix.run }}.log
+          for attempt in 1 2 3; do
+            rm -rf companion-server-adapter/build/corpus/world companion-server-adapter/build/corpus/kindred
+            rm -f companion-server-adapter/build/corpus-results.xml
+            bash ./gradlew --no-daemon --max-workers=2 :companion-server-adapter:runCorpus > "$log" 2>&1 || true
+            if [ -f companion-server-adapter/build/corpus-results.xml ] && grep -q "GAME TESTS COMPLETE" "$log"; then
+              cp companion-server-adapter/build/corpus-results.xml out/corpus-${{ matrix.run }}.xml; break
+            fi
+            sleep $((attempt * 30))
+          done
+          grep -aE "turns back, no air seen| dives, [0-9]+ blocks down" "$log" | cut -c1-330 | tee -a "$GITHUB_STEP_SUMMARY" || true
+          gzip -f "$log"; [ -f out/corpus-${{ matrix.run }}.xml ]
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-${{ matrix.run }}
+          path: out/
+          retention-days: 7
   bar:
     needs: reps
     if: always()
@@ -71,9 +104,9 @@ jobs:
           python3 - <<'PY'
           import glob, gzip, os, re, collections, xml.etree.ElementTree as ET
           ok=True; T=['| set | test | passed | runs | bar |','| --- | --- | --- | --- | --- |']
-          # Which cases a "before" set must fail at least 7 of 10; the rest of that set is for the page.
-          fails={'spent10':('swimstimegone',),'tun10':('atthelevelof',),'old10':('atafallsfootitgoesout','underasill'),'main10':('thewalkupontothebank','aboutapool','of606s','of8675309s','in404s','onamoveelsewhere')}
-          for kind,want,need in (('old10',10,None),('tun10',10,None),('spent10',10,None),('main10',10,None),('x20',20,19),('cave10',10,10),('classes',3,3)):
+          # Which cases the before set must fail at least 7 of 10; the rest of that set is for the page.
+          fails={'before10':('halfabreathitturnsback',)}
+          for kind,want,need in (('before10',10,None),('seen40',40,40),('iron20',20,20),('said20',20,19),('cave10',10,10),('classes',3,3)):
               n=collections.Counter(); p=collections.Counter(); fs=glob.glob(f'all/{kind}-*/run-*.xml')
               for f in fs:
                   for tc in ET.parse(f).iter('testcase'):
