@@ -22,8 +22,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *
  * Technical: F-25c6d's diagnostic, log only. E-40c4's Nether players froze 37 to 130 game minutes with every task
  * cancelled ("urgent retreat required") and no retreat offered, and the console did not say which block or trigger.
- * Staged: a magma block in a shaft one block wide, stone on its four sides, so the hazard retreat has no cell; a goal
- * running so a task is in hand.
+ * Staged: a sweet berry bush on dirt in a shaft one block wide, stone on its four sides, so the hazard retreat has no cell; a
+ * goal running so a task is in hand. A bush since F-25c6n15, by which a player on magma there is no longer held with every task
+ * cancelled ({@link NativeHotFloorGameTests} has the magma).
  */
 public final class NativeHazardSpellLogGameTests implements FabricGameTest {
     private static final int MID = 8;
@@ -49,6 +50,7 @@ public final class NativeHazardSpellLogGameTests implements FabricGameTest {
         FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
         BlockPos[] at = new BlockPos[1];
         int[] after = {0};
+        boolean[] bushGone = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> {
@@ -62,8 +64,9 @@ public final class NativeHazardSpellLogGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> {
-                    // The shaft: magma at its foot, stone two high on its four sides, open above.
-                    context.setBlockState(MID, 1, MID, Blocks.MAGMA_BLOCK);
+                    // The shaft: a bush on dirt at its foot, stone two high on its four sides, open above.
+                    context.setBlockState(MID, 1, MID, Blocks.DIRT);
+                    context.setBlockState(MID, 2, MID, Blocks.SWEET_BERRY_BUSH);
                     for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
                         context.setBlockState(MID + d[0], 2, MID + d[1], Blocks.STONE);
                         context.setBlockState(MID + d[0], 3, MID + d[1], Blocks.STONE);
@@ -82,14 +85,16 @@ public final class NativeHazardSpellLogGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     // A while on in the same spell: still one line.
                     f.player().setHealth(20);
+                    if (!context.getWorld().getBlockState(at[0]).isOf(Blocks.SWEET_BERRY_BUSH)) bushGone[0] = true;
                     context.assertTrue(++after[0] >= 60, "The spell going on");
                 })
                 .createAndAdd(() -> {
+                    context.assertTrue(!bushGone[0], "STAGING ERROR: the bush did not stand");
                     String line = lines.getFirst();
                     context.assertTrue(line.contains("at " + at[0].toShortString() + " in overworld"), "Its place: " + line);
                     context.assertTrue(line.contains("trigger hazard"), "The trigger: " + line);
-                    context.assertTrue(line.contains("saw magma_block under it (0, -1, 0)"), "What the hazard test saw: " + line);
-                    context.assertTrue(line.contains("floor magma_block"), "The floor: " + line);
+                    context.assertTrue(line.contains("saw sweet_berry_bush at its feet (0, 0, 0)"), "What the hazard test saw: " + line);
+                    context.assertTrue(line.contains("floor dirt"), "The floor: " + line);
                     for (String dir : new String[] {"north", "south", "east", "west"}) {
                         context.assertTrue(line.contains(dir + " no room (stone, stone above)"), "The " + dir + " cell refused for want of room: " + line);
                     }
@@ -97,7 +102,7 @@ public final class NativeHazardSpellLogGameTests implements FabricGameTest {
                     context.assertTrue(line.contains("creepers: none"), "No creeper trigger: " + line);
                     context.assertTrue(lines.size() == 1 || lines.stream().skip(1).allMatch(l -> !l.contains("at " + at[0].toShortString())),
                             "Once a spell, not once a cancel: " + lines.size() + " lines at its spot");
-                    // Off the magma onto the stone: the spell is over, said once with its length and its cancels.
+                    // Out of the bush onto the stone: the spell is over, said once with its length and its cancels.
                     var out = context.getAbsolutePos(new BlockPos(MID + 4, 2, MID));
                     f.player().refreshPositionAndAngles(out.getX() + 0.5, out.getY(), out.getZ() + 0.5, 0, 0);
                     f.player().setVelocity(net.minecraft.util.math.Vec3d.ZERO);

@@ -31,10 +31,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * <li>Hotfire: as Hotlevel at full health, with a skeleton in the end wall, its helmet on, shooting along the way (a STAGING ERROR if it is never seen). Passes as Hotlevel. The change at least 19 of 20; the count without reported. By {@link NativePlayerBody}'s
  * rule it walks upright here.</li>
  * <li>Hotbeside: only its first cell magma. Passes when it is off it within {@value #BESIDE} ticks with no line of F-25c6n15's. The code without at least 9 of 10; the change 19 of 20.</li>
+ * <li>Hotshaft: F-25c6d's shaft, magma at its foot and stone two high round it, health {@value #SHAFT_HEALTH}, a stone pickaxe, bread, a goal of its own running. Passes when it is alive at the end, has stood on ground
+ * that does not burn outside the shaft, and no more than {@value #SHAFT_CANCELS} tasks were called off for the hazard. The code without fails at least 7 of 10; the change 40 of 40.</li>
  * </ul>
  */
 public final class NativeHotFloorGameTests implements FabricGameTest {
-    static final int WATCH = 600, BESIDE = 60, HEALTH = 10, FOOD = 17;
+    static final int WATCH = 600, BESIDE = 60, HEALTH = 10, FOOD = 17, SHAFT_HEALTH = 20, SHAFT_CANCELS = 5;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hotFloorLevel", tickLimit = 1200)
     public void onMagmaWithGroundFartherOnItWalksOff(TestContext context) { run(context, "Hotlevel", 4, 0); }
@@ -53,6 +55,82 @@ public final class NativeHotFloorGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hotFloorFire", tickLimit = 1200)
     public void onMagmaUnderFireItWalksOffAlive(TestContext context) { run(context, "Hotfire", 4, 0); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hotFloorShaft", tickLimit = 1200)
+    public void inAShaftOnMagmaItGetsItselfOutAndItsTasksAreNotCalledOffForGood(TestContext context) {
+        final int mid = 8;
+        String name = "Hotshaft";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        java.util.concurrent.atomic.AtomicInteger cancelled = new java.util.concurrent.atomic.AtomicInteger();
+        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("hotFloor" + name, null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
+            @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                if (line.startsWith(name + " native_") && line.contains("CANCELLED: Hazard/threat detected")) cancelled.incrementAndGet();
+            }
+        };
+        var logging = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
+        var root = logging.getConfiguration().getRootLogger();
+        appender.start();
+        root.addAppender(appender, null, null);
+        logging.updateLoggers();
+        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logging.updateLoggers(); appender.stop(); });
+        BlockPos[] at = new BlockPos[1];
+        int[] tick = {0}, out = {-1};
+        String[] end = {null};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> {
+                    FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(mid - 6, 0, mid - 6)), context.getAbsolutePos(new BlockPos(mid + 6, 8, mid + 6)));
+                    for (int x = mid - 6; x <= mid + 6; x++) for (int z = mid - 6; z <= mid + 6; z++) {
+                        context.setBlockState(x, 0, z, Blocks.STONE);
+                        context.setBlockState(x, 1, z, Blocks.STONE);
+                        for (int y = 2; y <= 8; y++) context.setBlockState(x, y, z, Blocks.AIR);
+                    }
+                    f.runtime.createNative(f.source, name);
+                })
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    context.setBlockState(mid, 1, mid, Blocks.MAGMA_BLOCK);
+                    for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                        context.setBlockState(mid + d[0], 2, mid + d[1], Blocks.STONE);
+                        context.setBlockState(mid + d[0], 3, mid + d[1], Blocks.STONE);
+                    }
+                    at[0] = context.getAbsolutePos(new BlockPos(mid, 2, mid));
+                    var player = f.player();
+                    player.refreshPositionAndAngles(at[0].getX() + 0.5, at[0].getY(), at[0].getZ() + 0.5, 0, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    inventory.setStack(0, new net.minecraft.item.ItemStack(net.minecraft.item.Items.STONE_PICKAXE));
+                    inventory.setStack(1, new net.minecraft.item.ItemStack(net.minecraft.item.Items.BREAD, 8));
+                    player.setHealth(SHAFT_HEALTH);
+                    player.getHungerManager().setFoodLevel(FOOD);
+                    player.getHungerManager().setSaturationLevel(0);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    if (end[0] == null) {
+                        tick[0]++;
+                        boolean dead = !player.isAlive();
+                        if (!dead && out[0] < 0 && player.isOnGround() && !player.getBlockPos().equals(at[0])
+                                && !player.getWorld().getBlockState(PlayerRuntime.supportOf(player)).isOf(Blocks.MAGMA_BLOCK)) out[0] = tick[0];
+                        if (dead || tick[0] >= WATCH) {
+                            String said = dead ? "failed: died" : out[0] < 0 ? "failed: still in the shaft" : cancelled.get() > SHAFT_CANCELS ? "failed: its tasks called off for the hazard" : "passed: out of the shaft";
+                            end[0] = String.format(Locale.ROOT, "%s, %d ticks, health %.1f, out at %d, %d task(s) called off for the hazard", said, tick[0], player.getHealth(), out[0], cancelled.get());
+                            KindredMod.LOGGER.info("Hot floor ({}): {}", name, end[0]);
+                        }
+                    }
+                    context.assertTrue(end[0] != null, "Watching: " + tick[0]);
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(end[0].startsWith("passed"), GameTestMessages.cap(name + ": " + end[0]));
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
 
     /** The way runs from x 1 to 6 at z 3, its floor at y 3 (feet 4); {@code hot} cells of magma, then stone {@code rise} over that level. */
     private static void run(TestContext context, String name, int hot, int rise) {
