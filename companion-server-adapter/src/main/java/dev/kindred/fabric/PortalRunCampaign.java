@@ -7687,6 +7687,14 @@ final class PortalRunCampaign {
     private final Map<net.minecraft.registry.RegistryKey<net.minecraft.world.World>, java.util.ArrayList<Cell>> waysIn = new HashMap<>();
     /** For each dimension, what bore it in the cells of its way in; none for a cell it only fell through. */
     private final Map<net.minecraft.registry.RegistryKey<net.minecraft.world.World>, Map<Cell, dev.kindred.core.route.WayBack.Footing>> wayFooting = new HashMap<>();
+    /**
+     * Where its way in says it last stood under open sky, once it has come back there and found none: roofed over since, or
+     * its light read before it had settled. Its way back ended there and the climb took it a step up, two cells off, from
+     * where the way back brought it down again: some 75 rounds, to the end of a case's 3,000 ticks (F-25c6k16d).
+     */
+    private Cell roofedDaylight;
+    /** From this far below such a place its way back is still worth the walk. */
+    private static final int ROOFED_BELOW = 8;
     /** Until when a way back it would not start down is not worked out again, and when that was last said. */
     private long wayVetoedUntil = -1, wayVetoSaid = Long.MIN_VALUE / 2;
     /** The way back it follows, from where it was worked out to daylight, the joins found broken, and where its last leg ended and this one goes. */
@@ -7736,7 +7744,13 @@ final class PortalRunCampaign {
             way.add(feet);
             noteFooting(footing, world, lastFeet);
             endWayBack();
+            roofedDaylight = null;
             return;
+        }
+        if (way.size() > 1 && way.getFirst().equals(feet) && !feet.equals(roofedDaylight)) {
+            roofedDaylight = feet;
+            KindredMod.LOGGER.info("{} its own way back is at its end at {} with no open sky over it: not walked back to from within {} blocks below (F-25c6k16d)",
+                    player.getName().getString(), lastFeet.toShortString(), ROOFED_BELOW);
         }
         if (way.isEmpty() || way.getLast().equals(feet)) return; // No daylight known: nothing to go back to.
         if (way.getLast().squaredDistance(feet) > WAY_GAP * WAY_GAP) {
@@ -7803,6 +7817,8 @@ final class PortalRunCampaign {
         if (retraceBarred || way == null || way.size() < 3 || !underground(player)) return Optional.empty();
         Cell feet = cell(lastFeet), daylight = way.getFirst();
         if (carriesPickaxe(player) && digsLeft(player) >= DUG_A_BLOCK * Math.max(1, daylight.y() - feet.y())) return Optional.empty();
+        // It has stood there since and seen no sky: the climb's from here, not walked back down to after each step up.
+        if (daylight.equals(roofedDaylight) && feet.y() > daylight.y() - ROOFED_BELOW) return Optional.empty();
         if (walkedDownFrom(player, daylight)) return Optional.empty();
         if (!world.getRegistryKey().equals(wayBackWorld)) {
             endWayBack();
@@ -12477,6 +12493,15 @@ final class PortalRunCampaign {
             // A cell a mob's box is in takes no block, nor one refused so just now: on down the line (F-25c4eb). A cell its own
             // box is in is tried once, refused, and passed over a while as any refused cell is: passed over at once, a blaze
             // above it left no cell on the line, and it kept behind cover with no block put up (F-25c6i3e's ALIGHT, stacked).
+            // Its own body reaches into it, where vanilla puts no block: to the middle of its own block first, then the block (F-25c6i12).
+            // Not before a creeper: its fuse is 30 ticks, and a step takes some of them.
+            if (!(shooter instanceof net.minecraft.entity.mob.CreeperEntity) && ownBodyIn(player, cell)) {
+                Optional<Task> middle = toTheMiddle(player, "Take cover from " + Registries.ENTITY_TYPE.getId(shooter.getType()).getPath());
+                if (middle.isPresent()) {
+                    coverRefused.remove(cell.asLong()); // What was in its way is gone once it is there: tried again at once, not passed over (F-25c6i12).
+                    return middle;
+                }
+            }
             if (refusedForCover(cell)) continue;
             String body0 = bodyIn(world, cell, player);
             if (body0 != null) {
@@ -12501,6 +12526,30 @@ final class PortalRunCampaign {
         return world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class, new net.minecraft.util.math.Box(cell),
                 e -> e != self && e.isAlive() && !e.isSpectator()).stream().findFirst()
                 .map(e -> e instanceof ServerPlayerEntity ? e.getName().getString() : Registries.ENTITY_TYPE.getId(e.getType()).getPath()).orElse(null);
+    }
+
+    /** Whether the player's own body reaches into that cell. */
+    private static boolean ownBodyIn(ServerPlayerEntity player, BlockPos cell) {
+        return new Box(cell).intersects(player.getBoundingBox());
+    }
+
+    /** How near its block's middle it stops to put a block beside it: its half width, 0.3, and this are under a half (F-25c6i12). */
+    private static final double MIDDLE = 0.15;
+    private long middleAskedAt = Long.MIN_VALUE / 2;
+
+    /**
+     * A step to the middle of the block it stands on, for a block to go in beside it (F-25c6i12); empty with no ground under that middle, off the
+     * ground, or one asked for in the last {@value #COVER_REFUSED_FOR} ticks. It never leaves its own block, so it goes over no edge and no nearer lava. Not in a passage
+     * {@link #holeUp} could wall it into: there a block goes up as soon without it, one cell on.
+     */
+    private Optional<Task> toTheMiddle(ServerPlayerEntity player, String label) {
+        BlockPos feet = player.getBlockPos();
+        if (!player.isOnGround() || lastTick - middleAskedAt < COVER_REFUSED_FOR || !new NativeNavigator(player.getServerWorld()).standable(feet)
+                || underground(player) && sealable(openings(player.getServerWorld(), feet))) return Optional.empty();
+        middleAskedAt = lastTick;
+        KindredMod.LOGGER.info("{} steps to the middle of its block at {}, {} from it, for its cover to go in beside it (F-25c6i12)", player.getName().getString(), feet.toShortString(),
+                String.format(java.util.Locale.ROOT, "%.2f", Math.hypot(player.getX() - feet.getX() - 0.5, player.getZ() - feet.getZ() - 0.5)));
+        return Optional.of(new Task("native_goto", coords(feet, Map.of("range", "0", "centre_within", String.valueOf(MIDDLE))), label + ": to the middle"));
     }
 
     /** Whether {@code cell} was refused for cover "no effect or obstructed" in the last {@value #COVER_REFUSED_FOR} ticks (F-25c4eb). */
@@ -13589,6 +13638,9 @@ final class PortalRunCampaign {
     /** Since when it has been waiting in a passage for a mob to come to it; negative when it is not. */
     private long holdingSince = -1;
 
+    /** Few enough ways in for it to wall itself in where it stands: what {@link #holeUp} asks of a place, and the step to the middle keeps out of. */
+    private static boolean sealable(List<BlockPos> openings) { return openings.size() <= 4; }
+
     /**
      * Underground and outmatched for its gear (a creeper or a shooter without a shield, several mobs after it, low
      * health), the player does what players do when a dig breaks into a busy cave: it walls off the ways in where it
@@ -13627,7 +13679,7 @@ final class PortalRunCampaign {
         if (danger != null) {
             markDanger(danger.getBlockPos(), lastTick + CAVE_DANGER_TICKS);
             if (holedUpSince < 0) holedUpSince = lastTick;
-            if (open.size() <= 4) {
+            if (sealable(open)) {
                 // Walled in a minute with it still about, as by a spawner's stream: it digs away from it on its own level, the
                 // cells toward it sealed behind it and the way on left open. Waiting for it to go, Kindred stood walled in
                 // beside a mineshaft's cave spiders for the last twenty-two minutes of the live pair on `00e98f5` (F-25c4au).
@@ -13655,7 +13707,7 @@ final class PortalRunCampaign {
         MobEntity peril = pressed ? null : peril(player);
         if (peril != null) {
             markDanger(peril.getBlockPos(), lastTick + CAVE_DANGER_TICKS);
-            if (open.size() <= 4) {
+            if (sealable(open)) {
                 Vec3d toward = peril.getPos().subtract(Vec3d.ofBottomCenter(feet));
                 for (BlockPos cell : open) {
                     if (Vec3d.ofCenter(cell).subtract(Vec3d.ofCenter(feet)).dotProduct(toward) <= 0 || occupied(world, cell)) continue; // The way back stays open.
@@ -13691,7 +13743,7 @@ final class PortalRunCampaign {
                 holedUpSince = -1;
                 return Optional.empty();
             }
-            if (open.size() <= 4) {
+            if (sealable(open)) {
                 for (BlockPos cell : open) {
                     if (occupied(world, cell)) continue;
                     Optional<Task> place = placeBlock(body, cell, "Hole up: seal " + cell.toShortString());

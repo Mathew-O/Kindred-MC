@@ -58,6 +58,7 @@ public final class Navigator {
      * What one search has worked out, so each test is made once: a search asks the same few hundred cells about many
      * times over. A navigator lives for one search or one tick, so nothing here goes stale.
      */
+    private int shores;
     private final CellMemo passables = new CellMemo(), standables = new CellMemo(), costs = new CellMemo(), leaves = new CellMemo();
     private final int maxDrop;
     private List<Danger> dangers = List.of();
@@ -547,7 +548,8 @@ public final class Navigator {
     /**
      * A body can stand at {@code feet}: solid support below and room for the body, and no lava beside the body or
      * just above it, which would flow in. A hole left by a bucket filled at the edge of a lava pool fills again
-     * from the sources around it within a couple of seconds.
+     * from the sources around it within a couple of seconds. On soul sand the body stands lower than lava's surface, so
+     * lava beside the floor counts as well: e40c12r's 20261030 Kindred walked its side into it along such a shore (F-25c6n11).
      */
     public boolean standable(Cell feet) {
         long key = feet.asLong();
@@ -566,8 +568,15 @@ public final class Navigator {
         int x = below.x(), y = below.y(), z = below.z();
         if (terrain.harms(x, y, z) || terrain.scorches(x, y, z)) return false;
         if (terrain.fluid(x, y, z) == Terrain.Fluid.LAVA) return false;
-        return terrain.supports(x, y, z);
+        if (!terrain.supports(x, y, z)) return false;
+        if (terrain.belowLava(x, y, z)) {
+            for (Side side : Side.HORIZONTAL) if (lavaAt(below.offset(side))) { shores++; return false; }
+        }
+        return true;
     }
+
+    /** How many cells it has refused as a stand for lava level with a low floor (F-25c6n11), for the walk's line. */
+    public int shoresRefused() { return shores; }
 
     /**
      * A stand to end a walk on that someone else asked for (E-49): one it can stand on with nothing that harms beside it,
