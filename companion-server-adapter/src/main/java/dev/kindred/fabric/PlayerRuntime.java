@@ -13008,6 +13008,8 @@ final class PlayerRuntime {
         boolean fetchTold;
         /** When it began waiting in the front, under its trapdoor, for the front rail's drop to be picked up; -1 before (F-22c64). */
         long underFrom = -1;
+        /** When it was first found in the cell as its front was to be shut (F-22c187); -1 before. */
+        long outFrom = -1;
         /**
          * Where the rolling cart was two seconds ago, when, and whether it had moved a quarter of a block since the time
          * before: a cart pressed against something, or rocking in a dip, keeps a speed it gets nowhere by.
@@ -13067,6 +13069,33 @@ final class PlayerRuntime {
      */
     /** How long it waits in a cell's front, under its trapdoor, for the front rail's drop to be picked up (F-22c64). */
     static final int UNDER_TRAPDOOR_TICKS = 100;
+
+    /** Whether any of the player is in its villager's cell: its front, its floor, or on its bed behind, to the cell's full height (F-22c64, F-22c187). */
+    private static boolean inItsCell(Bring b, ServerPlayerEntity player) {
+        return player.getBoundingBox().intersects(new net.minecraft.util.math.Box(b.slot).union(new net.minecraft.util.math.Box(b.floor.north(2))).stretch(0, 2, 0));
+    }
+
+    /** The next step out of its villager's cell, under its trapdoor, to the stand across the corridor; {@code from}: since when it has been to go out. */
+    private List<NativeTaskCandidate> outOfItsCell(Entry entry, Bring b, ServerPlayerEntity player, net.minecraft.entity.passive.VillagerEntity villager,
+                                                   long now, long from, String walk) {
+        if (player.getY() > b.floor.getY() + 0.1) {
+            // Up on the bed's foot behind the floor (shoved there by the villager it walked in against, in CI on
+            // #318): no flat walk starts there, so down on to the middle of the floor first, and out from there.
+            // The way down is planned only with the floor clear: while the villager stands on it, the route there
+            // is blocked, so it is waited for, under the while given.
+            if (villager != null && !villager.hasVehicle() && now - from < UNDER_TRAPDOOR_TICKS
+                    && villager.getBoundingBox().intersects(new net.minecraft.util.math.Box(b.floor))) {
+                return List.of(waitTask(bringTask(entry, "step"), "For the " + b.noun + " to step off its cell's floor"));
+            }
+            return List.of(new NativeTaskCandidate(bringTask(entry, "down on to the floor"), "native_goto", Map.of("x", String.valueOf(b.floor.getX()),
+                    "y", String.valueOf(b.floor.getY()), "z", String.valueOf(b.floor.getZ()), "range", "0", "partial", "false", "centre_within", "0.2")));
+        }
+        // Back to the stand across the corridor, by as far as it is from it, never past its middle by more than a
+        // fifth of a block: the corridor's far wall is just beyond it (the break's own pickup can leave it only just
+        // into the front, and rounded up from there, two blocks met the wall).
+        long blocks = Math.max(1, Math.min(3, (long) Math.floor(Vec3d.ofBottomCenter(b.slot.south(2)).z - player.getZ() + 0.2)));
+        return List.of(new NativeTaskCandidate(bringTask(entry, walk), "native_walk", Map.of("direction", "south", "blocks", String.valueOf(blocks))));
+    }
 
     /** The slot of a wooden trapdoor it holds, or -1 (F-22c64). */
     private static int trapdoorSlot(ServerPlayerEntity player) {
@@ -13982,7 +14011,7 @@ final class PlayerRuntime {
                     // Anywhere in the cell, under the trapdoor's hold: its front, its floor, or up on its bed behind, to the cell's
                     // full height (#318: up on the bed, or its feet a jump off the floor's block, it was taken to be out, and the
                     // job block went in with it inside).
-                    boolean inside = player.getBoundingBox().intersects(new net.minecraft.util.math.Box(b.slot).union(new net.minecraft.util.math.Box(b.floor.north(2))).stretch(0, 2, 0));
+                    boolean inside = inItsCell(b, player);
                     var cell = new net.minecraft.util.math.Box(b.slot).union(new net.minecraft.util.math.Box(b.floor.north(2))).expand(0.5, 1, 0.5);
                     var lying = world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, cell,
                             item -> item.isAlive() && (item.getStack().isOf(Items.RAIL) || item.getStack().isOf(Items.MINECART)
@@ -14029,25 +14058,10 @@ final class PlayerRuntime {
                     }
                     // Out: done, or the while given is up, or inside with nothing lying in its reach (left there by the break's own
                     // pickup, only just in the front): out to the stand, and in again from there, where it reaches what lies.
-                    if (inside && player.getY() > b.floor.getY() + 0.1) {
-                        // Up on the bed's foot behind the floor (shoved there by the villager it walked in against, in CI on
-                        // #318): no flat walk starts there, so down on to the middle of the floor first, and out from there.
-                        // The way down is planned only with the floor clear: while the villager stands on it, the route there
-                        // is blocked, so it is waited for, under the while given (counted from now if not yet begun).
-                        if (b.underFrom < 0) b.underFrom = now;
-                        if (villager != null && !villager.hasVehicle() && now - b.underFrom < UNDER_TRAPDOOR_TICKS
-                                && villager.getBoundingBox().intersects(new net.minecraft.util.math.Box(b.floor))) {
-                            return List.of(waitTask(task, "For the " + b.noun + " to step off its cell's floor"));
-                        }
-                        return List.of(new NativeTaskCandidate(bringTask(entry, "down on to the floor"), "native_goto", Map.of("x", String.valueOf(b.floor.getX()),
-                                "y", String.valueOf(b.floor.getY()), "z", String.valueOf(b.floor.getZ()), "range", "0", "partial", "false", "centre_within", "0.2")));
-                    }
                     if (inside) {
-                        // Back to the stand across the corridor, by as far as it is from it, never past its middle by more than a
-                        // fifth of a block: the corridor's far wall is just beyond it (the break's own pickup can leave it only just
-                        // into the front, and rounded up from there, two blocks met the wall).
-                        long blocks = Math.max(1, Math.min(3, (long) Math.floor(Vec3d.ofBottomCenter(b.slot.south(2)).z - player.getZ() + 0.2)));
-                        return List.of(new NativeTaskCandidate(bringTask(entry, "out of the front"), "native_walk", Map.of("direction", "south", "blocks", String.valueOf(blocks))));
+                        // Up on the bed, its while given counts from now if not yet begun.
+                        if (b.underFrom < 0 && player.getY() > b.floor.getY() + 0.1) b.underFrom = now;
+                        return outOfItsCell(entry, b, player, villager, now, b.underFrom, "out of the front");
                     }
                 }
                 var cell = new net.minecraft.util.math.Box(b.floor).union(new net.minecraft.util.math.Box(b.floor.north(2))).expand(0, 1, 0);
@@ -14172,13 +14186,24 @@ final class PlayerRuntime {
                     if (!player.canInteractWithEntity(shoved.getFirst(), 0)) return List.of(standAt(bringTask(entry, "by the front"), b.slot.south(2)));
                     return List.of(new NativeTaskCandidate(bringTask(entry, "shoved cart"), "native_cart", Map.of("mode", "break", "target", shoved.getFirst().getUuid().toString())));
                 }
-                // Out of the front, and its job block put there behind the villager.
-                if (player.getBoundingBox().intersects(new net.minecraft.util.math.Box(b.slot))) {
+                // Out of the front, and its job block put there behind the villager. Out of the whole cell under its trapdoor, as KEEP goes out of
+                // it (F-22c187): its while to fetch what lay in the cell once ran out as its walk in began, the walk went on, and it shut itself in.
+                boolean underTrapdoor = world.getBlockState(b.slot.up()).isIn(net.minecraft.registry.tag.BlockTags.WOODEN_TRAPDOORS);
+                boolean inFront = player.getBoundingBox().intersects(new net.minecraft.util.math.Box(b.slot));
+                if (!inFront && inItsCell(b, player)) {
+                    if (b.outFrom < 0) {
+                        b.outFrom = now;
+                        KindredMod.LOGGER.info("{} bringing: F-22c187: in the {}'s cell at {} as its front is to be shut, {} ticks after its while to fetch what lay there began; out first",
+                                entry.data.displayName(), b.noun, player.getPos(), b.underFrom < 0 ? "no" : now - b.underFrom);
+                    }
+                    if (underTrapdoor) return outOfItsCell(entry, b, player, villager, now, b.outFrom, "out from under the trapdoor");
+                }
+                if (inFront || inItsCell(b, player)) {
                     var out = b.slot.south(2);
                     // Under its own shut trapdoor (F-22c96a): no walk is planned from a cell whose head is a shut trapdoor, so it
                     // walks straight out south, as KEEP does from inside, the trapdoor left shut over the villager. Planned, the
                     // walk out was refused three times in a second and the bring given up (F-22c96's line, CI on #429).
-                    if (world.getBlockState(b.slot.up()).isIn(net.minecraft.registry.tag.BlockTags.WOODEN_TRAPDOORS)) {
+                    if (underTrapdoor) {
                         long blocks = Math.max(1, Math.min(3, (long) Math.floor(Vec3d.ofBottomCenter(out).z - player.getZ() + 0.2)));
                         return List.of(new NativeTaskCandidate(bringTask(entry, "out from under the trapdoor"), "native_walk",
                                 Map.of("direction", "south", "blocks", String.valueOf(blocks))));
@@ -15092,6 +15117,23 @@ final class PlayerRuntime {
         requireThread();
         Entry entry = entries.get(id);
         return entry == null ? Set.of() : Set.copyOf(entry.brought);
+    }
+
+    /**
+     * For the fixtures (F-22c187): the while its villager's cell gives it to fetch what lies there runs out as its walk in begins, as it did in CI:
+     * held from running until then, and out at once when it has set out and is not in the front yet. Whether it was so, and did.
+     */
+    boolean bringFetchTimeOutForTest(UUID id) {
+        requireThread();
+        Entry entry = entries.get(id);
+        if (entry == null || entry.bring == null || entry.nativeBody == null || entry.bring.phase != Bring.Phase.KEEP) return false;
+        if (entry.currentTaskId == null || !entry.currentTaskId.equals(bringTaskId(entry, "into the front"))) {
+            entry.bring.underFrom = -1;
+            return false;
+        }
+        if (entry.nativeBody.entity().getBoundingBox().intersects(new net.minecraft.util.math.Box(entry.bring.slot))) return false;
+        entry.bring.underFrom = 0;
+        return true;
     }
 
     String bringNote(UUID id) {
