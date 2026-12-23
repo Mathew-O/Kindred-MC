@@ -3569,7 +3569,7 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": " + fromHoglin.get().label();
             return fromHoglin;
         }
-        boolean hoglinHolds = hoglinAfter(player) != null || treedSince >= 0;
+        boolean hoglinHolds = hoglinAfter(player) != null || treedSince >= 0 || heldAfterTreed(player);
         Optional<Task> outOfFire = onFootInReach(player) == null && !hoglinHolds ? coverFromBlaze(body, snapshot) : Optional.empty();
         if (outOfFire.isPresent()) {
             progress = stageLabel(stage) + ": " + outOfFire.get().label();
@@ -11550,6 +11550,13 @@ final class PortalRunCampaign {
     static final long TREED_TICKS = 600;
     /** Up there this long with a hoglin near but not after it, or after it from beyond strike reach (F-25c6f), the player goes on with its work. */
     static final long TREED_GIVE_UP = 1800;
+    /** When its last treed spell ended (F-25c6p9's hold on the cover after it). */
+    private long treedEndedAt = Long.MIN_VALUE / 2;
+    /** After a treed spell, the cover is held back this long at most while a hoglin is seen within {@link #NEAR_AFTER_TREED} (F-25c6p9). */
+    static final long HOLD_AFTER_TREED = 600;
+    static final double NEAR_AFTER_TREED = 8;
+    /** When the last F-25c6p9 hold of the cover after a treed spell was said. */
+    private long heldAfterTreedSaid = Long.MIN_VALUE;
     /** When the player got up out of a hoglin's reach, or -1. */
     private long treedSince = -1;
     /** The treed spell's decisions to wait and to strike from above (a decision, not a two-second wait: it is decided again often), its next "still on" note, and its last hoglin as seen (F-25c6f, log only). */
@@ -11572,6 +11579,7 @@ final class PortalRunCampaign {
 
     /** The treed spell's end, as the decision ended it: no hoglin after the player, nor one near within the give-up time. */
     private void treedOver(ServerPlayerEntity player) {
+        treedEndedAt = lastTick;
         KindredMod.LOGGER.info("{} treed spell over at {} after {} ticks, {} wait decision(s), {} strike(s); last: {}", player.getName().getString(),
                 player.getBlockPos().toShortString(), lastTick - treedSince, treedWaits, treedStrikes, treedLast);
     }
@@ -11654,6 +11662,23 @@ final class PortalRunCampaign {
         hogChoice = null;
         hogClimbHit = hogClimbReached = false;
         hogClimbOver = true;
+    }
+
+    /**
+     * After a treed spell it could not close itself in for (F-25c6p9): the cover is held back while a hoglin is seen within
+     * {@link #NEAR_AFTER_TREED}, for at most {@link #HOLD_AFTER_TREED} ticks after the spell; after that, as before. In a
+     * try the spell ended with the hoglin 4.6 off, the cover took it down, and the hoglin killed it.
+     */
+    private boolean heldAfterTreed(ServerPlayerEntity player) {
+        if (treedSince >= 0 || lastTick - treedEndedAt > HOLD_AFTER_TREED) return false;
+        var near = hoglinNear(player);
+        if (near == null || player.distanceTo(near) > NEAR_AFTER_TREED) return false;
+        if (lastTick - heldAfterTreedSaid >= 200) {
+            heldAfterTreedSaid = lastTick;
+            KindredMod.LOGGER.info("{} F-25c6p9: cover held back, a hoglin {} off, {} ticks after its treed spell", player.getName().getString(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(near)), lastTick - treedEndedAt);
+        }
+        return true;
     }
 
     /** Whether its hurt this moment is that hoglin's blow, not a burn or another mob's. */
@@ -11745,6 +11770,16 @@ final class PortalRunCampaign {
                 }
             }
             if (inItsOwnWay) return Optional.of(intoTheMiddle(hogSealFeet, HOGLIN_SEAL + ": to the middle of its cell"));
+            // Up there with a side still open that nothing will take a block in: it could not close itself in. The treed
+            // spell goes on as before, and the cover is held back after it while a hoglin is near.
+            if (hogSealUp && !sealCells(world, hogSealFeet).isEmpty()) {
+                KindredMod.LOGGER.info("{} F-25c6p9: could not close itself in up there at {}: {} set, {} open that take no block; the treed spell goes on",
+                        name, hogSealFeet.toShortString(), hogSealCells.size(), sealCells(world, hogSealFeet).size());
+                hogSealFeet = null;
+                hogSealUp = false;
+                hogSealCells.clear();
+                return Optional.empty();
+            }
             return Optional.of(new Task("native_wait", Map.of("seconds", "1"), HOGLIN_SEAL + ": wait it out"));
         }
         // Up out of its reach by the way it chose (two above where it chose it): the hurry is over, and it closes itself in up there against what will
@@ -11798,13 +11833,13 @@ final class PortalRunCampaign {
 
     /**
      * The cells a seal sets, in order: those beside its feet and head nearest where it last saw the blaze first, then the
-     * rest, then the lid over its head. Each only if it will take a block from where it stands ({@link #placeBlock}).
+     * rest, then, up there only, the lid over its head (the seal on the ground has none: no death came inside one). Each only if it will take a block from where it stands ({@link #placeBlock}).
      */
     private List<BlockPos> sealOrder(ServerWorld world, BlockPos feet) {
         var cells = new java.util.ArrayList<>(sealCells(world, feet));
         Vec3d eye = hurtBlazeEye;
         if (eye != null) cells.sort(java.util.Comparator.comparingDouble(cell -> eye.squaredDistanceTo(Vec3d.ofCenter(cell))));
-        if (opening(world, feet.up(2))) cells.add(feet.up(2));
+        if (hogSealUp && opening(world, feet.up(2))) cells.add(feet.up(2));
         return cells;
     }
 
