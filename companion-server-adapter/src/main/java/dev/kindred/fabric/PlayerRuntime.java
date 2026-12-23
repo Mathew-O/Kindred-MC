@@ -11535,7 +11535,9 @@ final class PlayerRuntime {
         // jump lifted its feet clear of the water for a tick, and one walk was asked between two holds ("asked at y -52, at
         // the surface": CI, 2 in about 149 runs). Not "touching no water": wading one deep on a river bed touches water, and
         // there it would hold for good. Its dry ground gone, the hold ends as before.
-        boolean waterHeld = play.waterHeldSaid && !(player.isOnGround() && !inTheWater(player));
+        // In a boat it is out of the water as main reads it, and players board one from the water (a launch as its way out):
+        // the hold ends there, as on main, rather than holding for as long as it sits in it.
+        boolean waterHeld = play.waterHeldSaid && !(player.isOnGround() && !inTheWater(player)) && !player.hasVehicle();
         if (move.kind() != dev.kindred.core.factions.FactionPlay.Kind.DEFEND && (inTheWater(player) || waterHeld) && entry.campaign != null) {
             var dry = entry.campaign.dryRemembered(player);
             if (dry.isPresent()) {
