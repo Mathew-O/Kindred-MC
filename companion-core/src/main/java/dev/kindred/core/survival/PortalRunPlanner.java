@@ -885,6 +885,34 @@ public final class PortalRunPlanner {
         return Optional.of(stone(s, facts, cobble - s.cobble(), Stage.DONE, "Mine cobblestone for a " + word));
     }
 
+    /** The ingots a step of the End trip's Prepare spends on {@code item}; 0 for anything it spends none on (F-25c6k7b). */
+    static int ironSpent(String item) {
+        return switch (item) {
+            case "shield" -> 1;
+            case "iron_sword" -> 2;
+            case "iron_boots" -> 4;
+            case "iron_helmet" -> 5;
+            case "iron_chestplate" -> CHESTPLATE_IRON;
+            default -> 0;
+        };
+    }
+
+    /**
+     * Before the End trip's Prepare spends iron on {@code item}, what the furnace near it has finished taken out (F-25c6k7b).
+     * {@link PortalRunSnapshot#ironIngots()} counts that iron as held, so the step looks ready and goes on to its wood and its
+     * table, and the ingots stay behind: on e40c13, 18 lives after a death loaded iron 31 times and took it out 4. By
+     * {@link #ironFor}'s rule, once the furnace is done, or once what is in it makes the number, not an ingot at a time; and only
+     * while what it carries is short of the number, so iron in its pack is spent first. Empty for an item that takes no iron.
+     * {@link PortalRunSnapshot#furnaceOutput()} counts whatever is in the slot: the caller sees that it is iron.
+     */
+    public static Optional<Step> smeltedFirst(PortalRunSnapshot s, String item) {
+        int wanted = ironSpent(item);
+        if (wanted == 0 || !s.furnaceNearby() || s.furnaceOutput() <= 0) return Optional.empty();
+        if (s.ironIngots() - s.furnaceOutput() >= wanted) return Optional.empty();
+        if (s.furnaceSmelting() && s.ironIngots() < wanted) return Optional.empty();
+        return Optional.of(Step.of(Action.COLLECT_SMELTED, Stage.IRON, "Collect the smelted iron"));
+    }
+
     /**
      * The next step toward a shield or an iron chestplate for the Nether trip's kit (F-25c6k7): its iron by {@link #ironFor}
      * (the furnace's iron collected, waited for, mined, fuelled, smelted), a stone pickaxe first with none that mines iron,
