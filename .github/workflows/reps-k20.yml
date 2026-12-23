@@ -13,19 +13,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: wayin-joint-1, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 5, kind: WAY}
-          - {name: wayin-joint-2, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 5, kind: WAY}
-          - {name: wayin-joint-3, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 5, kind: WAY}
-          - {name: wayin-joint-4, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 5, kind: WAY}
+          - {name: wayin-joint-1, ref: 18ef1049a76e77a013b512d911d3fba0f913fab0, runs: 5, kind: WAY}
+          - {name: wayin-joint-2, ref: 18ef1049a76e77a013b512d911d3fba0f913fab0, runs: 5, kind: WAY}
+          - {name: wayin-joint-3, ref: 18ef1049a76e77a013b512d911d3fba0f913fab0, runs: 5, kind: WAY}
+          - {name: wayin-joint-4, ref: 18ef1049a76e77a013b512d911d3fba0f913fab0, runs: 5, kind: WAY}
           - {name: wayin-main-1, ref: 3e5bfac107a55a3358e403c8889cc16328cf7f84, runs: 5, kind: WAY}
           - {name: wayin-main-2, ref: 3e5bfac107a55a3358e403c8889cc16328cf7f84, runs: 5, kind: WAY}
-          - {name: dry-joint-1, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 5, kind: DRY}
-          - {name: dry-joint-2, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 5, kind: DRY}
-          - {name: sea-joint-1, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 10, kind: SEA}
-          - {name: sea-joint-2, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 10, kind: SEA}
-          - {name: sea-joint-3, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 10, kind: SEA}
-          - {name: slice-joint-1, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 1, kind: SLA}
-          - {name: classes-joint-1, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 1, kind: CL}
+          - {name: dry-joint-1, ref: 18ef1049a76e77a013b512d911d3fba0f913fab0, runs: 5, kind: DRY}
+          - {name: dry-joint-2, ref: 18ef1049a76e77a013b512d911d3fba0f913fab0, runs: 5, kind: DRY}
+          - {name: sea-joint-1, ref: 18ef1049a76e77a013b512d911d3fba0f913fab0, runs: 10, kind: SEA}
+          - {name: sea-joint-2, ref: 18ef1049a76e77a013b512d911d3fba0f913fab0, runs: 10, kind: SEA}
+          - {name: sea-joint-3, ref: 18ef1049a76e77a013b512d911d3fba0f913fab0, runs: 10, kind: SEA}
+          - {name: slice-joint-1, ref: 18ef1049a76e77a013b512d911d3fba0f913fab0, runs: 1, kind: SLA}
+          - {name: classes-joint-1, ref: 18ef1049a76e77a013b512d911d3fba0f913fab0, runs: 1, kind: CL}
     steps:
       - uses: actions/checkout@v4
         with:
