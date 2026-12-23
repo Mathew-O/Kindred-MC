@@ -134,6 +134,32 @@ final class MovementSkills {
         @Override public boolean settled() { return true; }
     }
 
+    /** A wait for sand or gravel to come down on the way to a cell, over once none is on its way, the seconds given at most (F-25c6k18). */
+    static final class Fallen implements SkillBody {
+        private final NativePlayerBody body;
+        private final int seconds;
+        private final net.minecraft.util.math.BlockPos to;
+        private int elapsedTicks;
+
+        Fallen(NativePlayerBody body, int seconds, net.minecraft.util.math.BlockPos to) {
+            this.body = body;
+            this.seconds = seconds;
+            this.to = to;
+        }
+
+        @Override
+        public Step tick(Map<String, String> arguments, Optional<Checkpoint> resumeFrom, boolean freshStart) {
+            elapsedTicks++;
+            Map<String, String> progress = Map.of("elapsedTicks", String.valueOf(elapsedTicks), "requestedTicks", String.valueOf(seconds * 20));
+            var player = body.entity();
+            boolean down = player != null && !PortalRunCampaign.comingDownOnTheWay(player.getServerWorld(), player.getBlockPos(), to);
+            return down || elapsedTicks >= seconds * 20 ? Step.completed(progress) : Step.running(progress, true);
+        }
+
+        @Override public void halt() { }
+        @Override public boolean settled() { return true; }
+    }
+
     static final class Wait implements SkillBody {
         private final int seconds;
         private int elapsedTicks;
