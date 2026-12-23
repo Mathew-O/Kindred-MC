@@ -65,8 +65,8 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
     /**
      * In plain terms: caught by night on the same field, a player brushes the snow off, digs in and is shut in; it had gone about its work in the open all night.
      *
-     * Technical: F-25c6k26. STAGED: the field, night, a stone pickaxe and nothing else. Shut in as {@link NativeClosedShelterGameTests} has it: no side open at its
-     * feet or head, nor over it, within {@value #NIGHT} ticks.
+     * Technical: F-25c6k26. STAGED: the field, night, a stone pickaxe and nothing else. Shut in: nothing leads out from its
+     * feet or head ({@link #wayOut}), within {@value #NIGHT} ticks and for {@value #HELD} running.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "underSnowNight", tickLimit = NIGHT + 400)
     public void caughtByNightUnderSnowItDigsInAndIsShutIn(TestContext context) { night(context, "Snownight", (x, z) -> Blocks.SNOW.getDefaultState()); }
@@ -118,14 +118,78 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
     }
 
     private static void night(TestContext context, String name, Cover cover) {
+        int[] held = new int[1];
         out(context, name, 14_000, cover, (f, at, tick) -> {
             var feet = f.player().getBlockPos();
-            int sides = NativeClosedShelterGameTests.sidesOpen(context, feet);
-            boolean over = NativeClosedShelterGameTests.open(context, feet.up(2));
-            context.assertTrue(f.player().isAlive() && sides == 0 && !over, "Shut in within " + NIGHT + " ticks: at " + feet.subtract(at).toShortString() + ", sides open " + sides + (over ? " and over it" : "")
+            String out = wayOut(context.getWorld(), feet);
+            held[0] = f.player().isAlive() && out == null ? held[0] + 1 : 0;
+            context.assertTrue(held[0] >= HELD, "Shut in within " + NIGHT + " ticks and for " + HELD + " running: at " + feet.subtract(at).toShortString() + ", " + (out == null ? "shut in for " + held[0] : out)
                     + ", " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
-            KindredMod.LOGGER.info("UNDERSNOW {} shut in after {} ticks, at {}", name, tick, feet.subtract(at).toShortString());
+            KindredMod.LOGGER.info("UNDERSNOW {} shut in after {} ticks and for {} since, at {}", name, tick - HELD + 1, HELD, feet.subtract(at).toShortString());
         });
+    }
+
+    /** How long running it has to be shut in: a player still digging is for a moment too. The most cells its pocket may have. */
+    private static final int HELD = 100, POCKET = 8;
+
+    /**
+     * What leads out from where it stands, or null when it is shut in: every cell open to be walked, crawled or swum into, from its feet and head on, side to side, up
+     * and down. Open is any block but a full cube: a slab, a stair, a layer of snow, a door, water. More than {@value #POCKET} such cells lead on; and one with nothing
+     * over it is under open sky. A pocket of two cells side by side, both sealed, is shut in (the lead's; it was asked for no open side at all before).
+     */
+    private static String wayOut(net.minecraft.server.world.ServerWorld world, BlockPos feet) {
+        var seen = new java.util.LinkedHashSet<BlockPos>(java.util.List.of(feet, feet.up()));
+        var next = new java.util.ArrayDeque<>(seen);
+        while (!next.isEmpty()) {
+            BlockPos cell = next.poll();
+            if (world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, cell.getX(), cell.getZ()) <= cell.getY()) return "open to the sky at " + cell.subtract(feet).toShortString() + " from its feet";
+            for (Direction way : Direction.values()) {
+                BlockPos on = cell.offset(way);
+                if (seen.contains(on) || world.getBlockState(on).isFullCube(world, on)) continue;
+                if (seen.size() >= POCKET) return "leads on at " + on.subtract(feet).toShortString() + " from its feet, past " + POCKET + " cells";
+                seen.add(on);
+                next.add(on);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The measure itself, no player in it: a sealed pocket of two cells side by side is shut in; with one block gone at its far end it is not, nor with a slab or
+     * layers of snow for a seal, nor on a stair dug down and left open.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "underSnowMeasure", tickLimit = 100)
+    public void theMeasureTellsASealedPocketFromOneWithAGap(TestContext context) {
+        var world = context.getWorld();
+        BlockPos p = context.getAbsolutePos(BlockPos.ORIGIN), o = new BlockPos((p.getX() >> 4 << 4) + 4008, 80, (p.getZ() >> 4 << 4) + 8), feet = o.add(0, -4, 0);
+        BlockPos low = o.add(-6, -8, -6), top = o.add(6, 2, 6);
+        int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
+        for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, true);
+        FixtureGround.whenDone(context, () -> {
+            for (BlockPos cell : BlockPos.iterate(low, top)) if (!world.getBlockState(cell).isAir()) world.setBlockState(cell, Blocks.AIR.getDefaultState(), quiet);
+            for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, false);
+        });
+        Runnable pocket = () -> {
+            for (BlockPos cell : BlockPos.iterate(low, o.add(6, -1, 6))) world.setBlockState(cell, Blocks.STONE.getDefaultState(), quiet);
+            for (int up = 0; up <= 1; up++) for (int z = 0; z <= 1; z++) world.setBlockState(feet.add(0, up, z), Blocks.AIR.getDefaultState(), quiet);
+        };
+        pocket.run();
+        context.assertTrue(wayOut(world, feet) == null, "A sealed pocket of two is shut in: " + wayOut(world, feet));
+        // One block gone at its far end, a hole down from the field over it.
+        BlockPos far = feet.add(0, 2, 1);
+        world.setBlockState(far.up(), Blocks.AIR.getDefaultState(), quiet);
+        context.assertTrue(wayOut(world, feet) == null, "Still shut in with a hole over its seal");
+        for (BlockState seal : new BlockState[] {Blocks.AIR.getDefaultState(), Blocks.STONE_SLAB.getDefaultState(), Blocks.SNOW.getDefaultState().with(Properties.LAYERS, 4), Blocks.OAK_DOOR.getDefaultState(),
+                Blocks.WATER.getDefaultState()}) {
+            world.setBlockState(far, seal, quiet);
+            context.assertTrue(wayOut(world, feet) != null, "Open at its far end with " + seal);
+        }
+        // A stair dug down from the field, each step three high, left open.
+        for (BlockPos cell : BlockPos.iterate(low, o.add(6, -1, 6))) world.setBlockState(cell, Blocks.STONE.getDefaultState(), quiet);
+        for (int step = 0; step <= 4; step++) for (int up = 0; up <= 2; up++) world.setBlockState(feet.add(0, step + up, step), Blocks.AIR.getDefaultState(), quiet);
+        context.assertTrue(wayOut(world, feet) != null, "An open stair");
+        KindredMod.LOGGER.info("UNDERSNOW measure: a sealed pocket shut in, a gap, a slab, snow, a door and water at its far end and an open stair not: {}", wayOut(world, feet));
+        context.complete();
     }
 
     private interface Watch { void at(NativePaidSkillsGameTests.Fixture f, BlockPos field, int tick); }
