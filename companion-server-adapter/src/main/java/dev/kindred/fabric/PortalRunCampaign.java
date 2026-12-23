@@ -3450,7 +3450,7 @@ final class PortalRunCampaign {
             return outOfFire;
         }
         // Before a ghast, hurt enough to rest: out of its sight first (F-25c6i13).
-        Optional<Task> fromGhast = outOfGhastsSight(body, player.getHealth() < 10
+        Optional<Task> fromGhast = outOfGhastsSight(body, player.getHealth() < (ghastRest(player) ? HURT_SPELL_END : 10)
                 && (player.getHungerManager().getFoodLevel() >= 18 || snapshot.edibleFood() > 0));
         if (fromGhast.isPresent()) {
             progress = stageLabel(stage) + ": out of a ghast's sight - " + fromGhast.get().label();
@@ -3553,7 +3553,8 @@ final class PortalRunCampaign {
         // to close in, cut short by the fight (in main's corpus gate a fifth of the rests were followed within five seconds by
         // a fight or a back-off; F-22c104a's second-zombie deaths came so). It goes on with its work instead, as the hole-up
         // does in the open (F-25c4dh); the fight and the back-off are as before. Walled in, it rests as before.
-        boolean healHere = player.getHealth() < (recovering ? 18 : 10) && (player.getHungerManager().getFoodLevel() >= 18 || snapshot.edibleFood() > 0);
+        // With a ghast about it rests on to sixteen, not back out in front of it at ten (F-25c6i13).
+        boolean healHere = player.getHealth() < (recovering ? 18 : ghastRest(player) ? HURT_SPELL_END : 10) && (player.getHungerManager().getFoodLevel() >= 18 || snapshot.edibleFood() > 0);
         if (healHere && huntedOnFootWithin(player, 16) && (!underground(player) || openings(player.getServerWorld(), player.getBlockPos()).size() > 4)) {
             if (!healSkipped) {
                 healSkipped = true;
@@ -10703,6 +10704,20 @@ final class PortalRunCampaign {
         return Optional.of(goWary(cornerTo, 0.5, true, "Withdraw out of the " + kind + "'s sight", ""));
     }
 
+    /** Ticks after a ghast last saw it hurt for which one is still about; and the longest it rests on past ten health for one. */
+    static final int GHAST_ABOUT = 200, GHAST_REST_MOST = 900;
+    /** When a ghast last saw it hurt, and since when that has been so without a break of {@link #GHAST_ABOUT}. */
+    private long ghastSeenAt = Long.MIN_VALUE / 2, ghastRestSince = Long.MIN_VALUE / 2;
+
+    /**
+     * Whether it rests on to sixteen health for a ghast about (F-25c6i13): one saw it hurt in the last {@value #GHAST_ABOUT}
+     * ticks, and no longer than {@value #GHAST_REST_MOST} in all, so it is no new way to stand still. Going on at ten, it
+     * walked back out in front of the same ghast.
+     */
+    private boolean ghastRest(ServerPlayerEntity player) {
+        return player.isAlive() && lastTick - ghastSeenAt <= GHAST_ABOUT && lastTick - ghastRestSince <= GHAST_REST_MOST;
+    }
+
     /** The cell {@link #roundTheCorner} goes to; or null. */
     private BlockPos cornerTo;
     private long cornerToldAt = Long.MIN_VALUE / 2;
@@ -10720,8 +10735,35 @@ final class PortalRunCampaign {
         var ghast = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.GhastEntity.class, player.getBoundingBox().expand(range, range / 2, range),
                         mob -> mob.isAlive() && mob.getTarget() == player && player.canSee(mob)).stream()
                 .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
-        if (ghast == null || onFootInReach(player) != null) return Optional.empty();
-        return cover(body, ghast).or(() -> roundTheCorner(player, ghast));
+        if (onFootInReach(player) != null) return Optional.empty();
+        if (ghast == null) return ghastRest(player) ? boxIn(body, null) : Optional.empty();
+        if (lastTick - ghastSeenAt > GHAST_ABOUT) {
+            ghastRestSince = lastTick;
+            KindredMod.LOGGER.info("F-25c6i13: {} hurt ({} health) with a ghast that sees it {} off: out of its sight, and rests there to {}",
+                    player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                    Math.round(player.distanceTo(ghast)), Math.round(HURT_SPELL_END));
+        }
+        ghastSeenAt = lastTick;
+        return cover(body, ghast).or(() -> boxIn(body, ghast)).or(() -> roundTheCorner(player, ghast));
+    }
+
+    /**
+     * With blocks and a ghast about, every way in to where it stands closed, one at a time, those toward the ghast first
+     * (F-25c6i13): a ghast flies round one block, and over it. Empty once closed, off the ground, or with no block to put.
+     */
+    private Optional<Task> boxIn(NativePlayerBody body, MobEntity ghast) {
+        var player = body.entity();
+        if (!player.isOnGround()) return Optional.empty();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        Vec3d toward = ghast == null ? Vec3d.ZERO : ghast.getEyePos().subtract(player.getEyePos()).normalize();
+        for (BlockPos cell : openings(world, feet).stream().sorted(java.util.Comparator.comparingDouble(
+                c -> -Vec3d.ofCenter(c).subtract(player.getEyePos()).dotProduct(toward))).toList()) {
+            if (refusedForCover(cell) || occupied(world, cell) || new Box(cell).intersects(player.getBoundingBox())) continue;
+            Optional<Task> place = placeBlock(body, cell, "Take cover from ghast");
+            if (place.isPresent()) return place;
+        }
+        return Optional.empty();
     }
 
     /**
