@@ -37,7 +37,7 @@ import java.util.Locale;
  * STAGED, all: Blazewall's hall, crossing, portal and player ({@link NativeBlazeWorldCoverGameTests}: health 5, food 16, nothing
  * to eat, a shield, the blaze ten east and three up, its AI on, set on the player). Then:
  * <ul>
- *   <li><b>CLOSE</b>: once it has kept still behind the wall, out of the blaze's sight, for {@value #STILL} ticks, the blaze is set
+ *   <li><b>CLOSE</b> ({@link NativeBlazeRoundWallGameTests}, run apart from the suite): once it has kept still behind the wall, out of the blaze's sight, for {@value #STILL} ticks, the blaze is set
  *   {@value #CLOSE_X} east and {@value #CLOSE_Z} south of the player, as in the clearest of the deaths on record as it saw the player, 2.8 off (up to {@value #CLOSE_WEST} further west where the wall's corner is between them),
  *   its AI on (a new one in the first one's place, no shot loaded, as after a while unseen). Fails on a death, or on more than {@value #LONG_SPELL} ticks in the blaze's sight in one spell, within {@value #WATCH}.</li>
  *   <li><b>STEP BACK</b>: the same, but the blaze is set at the first of the places on record from which it sees the player and is
@@ -56,10 +56,7 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
     /** Where the blaze stood as it saw the player again, from the hall's middle, on record (F-25c6i3f1's table). */
     private static final double[][] SEEN_FROM = {{8.0, -2.6}, {10.0, -4.6}, {7.7, 8.9}, {8.7, -8.5}, {-1.6, 8.5}};
 
-    private enum Case { CLOSE, STEP_BACK, NO_CELL }
-
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeInReachClose", tickLimit = 3800)
-    public void hiddenBehindAWallWithTheBlazeComeRoundItToWithinReachItHidesAgainAndLives(TestContext context) { run(context, "Blazeclose", Case.CLOSE); }
+    enum Case { CLOSE, STEP_BACK, NO_CELL }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeInReachStep", tickLimit = 3800)
     public void seenBehindItsCoverItStepsBackAtOnce(TestContext context) { run(context, "Blazestep", Case.STEP_BACK); }
@@ -67,7 +64,7 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeInReachNoCell", tickLimit = 3800)
     public void withNowhereToHideFromABlazeInReachItDefendsItselfAsBefore(TestContext context) { run(context, "Blazeopen", Case.NO_CELL); }
 
-    private static void run(TestContext context, String name, Case kind) {
+    static void run(TestContext context, String name, Case kind) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         List<String> lines = NativeBlazeHurtGameTests.watch(context, name);
         BlockPos[] p = new BlockPos[1], c = new BlockPos[1];
