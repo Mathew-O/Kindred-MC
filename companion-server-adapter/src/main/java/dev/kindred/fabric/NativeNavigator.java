@@ -393,6 +393,9 @@ final class NativeNavigator {
         return new Path(nodes, path.complete(), path.expanded());
     }
 
+    /** How high a lava source stands in its cell: eight ninths. */
+    private static final double LAVA_SURFACE = 8 / 9.0;
+
     /** The live world's blocks, each fact read from the block's state as the navigator used to read it itself. */
     private final class WorldTerrain implements Terrain {
         @Override
@@ -440,6 +443,13 @@ final class NativeNavigator {
             if (box.maxZ <= 0.2) return Side.NORTH;
             if (box.minZ >= 0.8) return Side.SOUTH;
             return null;
+        }
+
+        @Override
+        public boolean belowLava(int x, int y, int z) {
+            BlockPos pos = new BlockPos(x, y, z);
+            var shape = state(pos).getCollisionShape(world, pos);
+            return !shape.isEmpty() && shape.getMax(Direction.Axis.Y) < LAVA_SURFACE;
         }
 
         @Override
