@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS) / `claude/f25c4fb-low-foe-1223`, at the lead's word; found in #917's CI
-Status: staged and mended, not counted. After F-35c2.
+Status: staged and mended; the count is running.
 
 ## The case
 
@@ -42,12 +42,29 @@ of reach from the ground too. That mend would have changed nothing.
 
 The unreached-foe, combat, melee and edge-fight classes: 15 of 15, twice.
 
-## Criteria, before any count
+**The two guards, three runs a side:**
+
+| | Main | With the mend |
+| --- | --- | --- |
+| Two down, lava in the floor past it | never struck; never in the lava, unhurt | the same: it goes closer once, then keeps back |
+| A zombie on level ground, stone sword | first blow at tick 23 to 25, dead at 51 to 53, each blow a critical or the last | 23 or 24, dead at 51 or 52, the same |
+
+## Criteria, before any count (the lead's)
 
 | Case | Main ×10 | Branch |
 | --- | --- | --- |
 | Two down, a low roof | at least 7 fail | 40 of 40 |
-| The three others | pass | 40 of 40 |
-| Guard, to be written: a zombie on level ground still gets its critical, and the fight takes no longer than on main | passes | at least 19 of 20 |
+| The three other drops | given | 40 of 40 |
+| Guard: lava past it. Never in it nor alight, unhurt over 300 ticks | given | at least 19 of 20 (40 played: at least 38) |
+| Guard: a zombie on level ground. Dead, with two blows or more a critical or the last; its median time no longer than main's by more than 5 ticks | at least 9 pass | at least 19 of 20 (40 played: at least 38) |
 
-Then the fight classes ×3 and one gate.
+Then the fight, cover and way-off classes ×3, and one gate.
+
+## What to know when reading the gate
+
+- **It may never show this acting.** No such fight is in e40c14's ten games. The proof is the cases above, and the near starts of `NativeWayInGameTests` in F-25c6k20's forty runs, where a fight without a swing is
+  counted apart (the lead).
+- **What it touches,** from the bodies' sizes (the lead's reading): only a low foe below the player. A zombie or a creeper two down is always within a blow when it is within 2.8 by the feet. A silverfish, a cave spider, and
+  a spider in part of the range are not.
+- **A hunt doesn't use this fight.** It strikes with `native_attack`, so no "goes closer to the chicken" is to be expected. `huntFor` asks for that strike within the same 2.8 by the feet, so an animal two down may be
+  refused in the same way. That isn't looked at here.
