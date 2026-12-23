@@ -1,11 +1,12 @@
 # Probe card: e40c15 (DRAFT: the build and every "?" to come)
 
 Written by Claude (RUNNER 2), 2026-12-23, at the lead's word, before the build exists. **The lead has read it and fixed the marks and both rules (2026-12-23).** It is filled in with
-the build, and pushed, before the batch starts. No mark moves.
+the build, and pushed, before the batch starts. No mark moves once it plays. Before that, two marks and the
+start rule were set again on 2026-12-23, at the lead's word: 89 of 505 Sol's minutes were in a pool, not over the flooded cave (LOOPS), so 142 became 98 and 57 became 102.
 
 | | |
 | --- | --- |
-| Build | not cut. **It starts on the first main that has F-25c4ew and at least two of these three:** the climb that refuses its own steps (F-25c6k22, k23), the flooded cave (F-25c6k24), the water changes (F-25c4eo, ep, et, eu) |
+| Build | not cut. **It starts on the first main that has all of these (the lead, 2026-12-23):** F-25c4ew; the water changes (F-25c4eo, ep, et, eu, with 505 Sol's pool); the climb that refuses its own steps (F-25c6k22, k23). F-25c6k24, the flooded cave, goes in if it is on main by then, and the lead may hold the build a few hours for it. **If it is not in, the flooded cave's 196 is counted and not judged** |
 | Compared with | [`e40c14-7e487ea`](../e40c14-7e487ea/notes.md) (main `2803b8ce` and #882), the same ten seeds, scenario and runners |
 | Seeds | 101, 202, 20261030, 303, 31102026, 404, 505, 606, 707, 8675309 |
 | Length | 288,000 ticks each (four game hours; 40 seed-hours in all) |
@@ -47,8 +48,8 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 
 | Cause | e40c14 | If all worked | Mark | Fix | Marker | In the build |
 | --- | --- | --- | --- | --- | --- | --- |
-| A flooded cave under it, and a climb that refuses its own steps | 196 | 0 | 98 or fewer | F-25c6k24 **and** F-25c6k22/k23 (neither cures it alone) | `(F-25c6k24)`; `F-25c6k22`, `F-25c6k23` | ? |
-| In deep water, no way to dry ground (505 Sol's pool with it, 89) | 205 | 0 | 102 or fewer | F-25c4eo, ep, and the rest of that build for the pool | `F-25c4eo:`, `F-25c4ep:` | ? |
+| A flooded cave under it, and a climb that refuses its own steps | 196 | 0 | 98 or fewer | F-25c6k24 **and** F-25c6k22/k23 (neither cures it alone) | `(F-25c6k24)`; `F-25c6k22`, `F-25c6k23` | k22/k23 must be; k24 ? |
+| In deep water, no way to dry ground (505 Sol's pool with it, 89) | 205 | 0 | 102 or fewer | F-25c4eo, ep, and the rest of that build for the pool | `F-25c4eo:`, `F-25c4ep:` | must be |
 | No pickaxe, below ground, far from its portal | 96 | 0 | 48 or fewer | #841, F-25c6k16 | `its own way back` … `(F-25c6k16)` | ? |
 | Gravel round its feet | 88 | 0 | 44 or fewer | #898, F-25c4ew | its line, to be named by CI SPEED | must be |
 | Food wanted in Prepare, no step gives a task | 73 | 0 | 36 or fewer | MODES, slice E | to come | ? |
