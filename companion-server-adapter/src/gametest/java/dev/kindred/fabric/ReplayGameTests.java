@@ -470,7 +470,7 @@ public final class ReplayGameTests implements FabricGameTest {
                     if (state.has("memory") && state.get("memory").isJsonObject()) {
                         var campaign = runtime.campaignForTest(id[0]);
                         var dropped = campaign.restoreMemory(state.getAsJsonObject("memory"), boxOrigin, sizeOf(state, 0, DeathReplays.WIDTH),
-                                sizeOf(state, 1, DeathReplays.HEIGHT), server.getTicks());
+                                sizeOf(state, 1, DeathReplays.HEIGHT), server.getTicks(), body.getServerWorld().getRegistryKey().getValue().toString());
                         KindredMod.LOGGER.info("Replay {} of {}: its goal's memory put back, {} entries dropped{}", run, name, dropped.size(),
                                 dropped.isEmpty() ? "" : ": " + String.join("; ", dropped.subList(0, Math.min(8, dropped.size()))));
                         var hook = ON_RESTORE.get(state.get("player").getAsString());
