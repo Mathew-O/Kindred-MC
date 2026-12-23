@@ -1,8 +1,8 @@
 # Throwaway (MODES, MODES): ghast rest. Never merged.
-name: MODES ghast rest, second count
+name: MODES ghast rest, second count, tunnel guards in
 on:
   push:
-    branches: [claude/movement-1222-food-reps-w]
+    branches: [claude/movement-1222-food-reps-x]
 permissions:
   contents: read
 jobs:
@@ -13,14 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: 1, n: 5, classes: "NativeGhastRestGameTests", sha: b5804b626c34ed490c702a84cc8d38e22c08b179}
-          - {side: main, part: 2, n: 5, classes: "NativeGhastRestGameTests", sha: b5804b626c34ed490c702a84cc8d38e22c08b179}
-          - {side: branch, part: 1, n: 5, classes: "NativeGhastRestGameTests", sha: cca5ab123c5507024ac3631db245d4f4595f501b}
-          - {side: branch, part: 2, n: 5, classes: "NativeGhastRestGameTests", sha: cca5ab123c5507024ac3631db245d4f4595f501b}
-          - {side: branch, part: 3, n: 5, classes: "NativeGhastRestGameTests", sha: cca5ab123c5507024ac3631db245d4f4595f501b}
-          - {side: branch, part: 4, n: 5, classes: "NativeGhastRestGameTests", sha: cca5ab123c5507024ac3631db245d4f4595f501b}
-          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWorldCoverGameTests NativeCoverStaleGameTests NativeCoverBlazeCloseGameTests NativeBlazeSeekSeenGameTests", sha: cca5ab123c5507024ac3631db245d4f4595f501b}
-          - {side: related, part: 2, n: 3, classes: "NativeNetherGameTests NativeNetherLavaExploreGameTests NativeStrongholdGameTests NativeHurtPearlGameTests NativeHoglinFlipGameTests NativeHoglinHoldGameTests NativeStaleRetryGameTests NativeTacticalRefreshGameTests", sha: cca5ab123c5507024ac3631db245d4f4595f501b}
+          - {side: main, part: 1, n: 5, classes: "NativeGhastRestGameTests", sha: 3a577aef7713d0c3200d6e11842f3138e598e8e7}
+          - {side: main, part: 2, n: 5, classes: "NativeGhastRestGameTests", sha: 3a577aef7713d0c3200d6e11842f3138e598e8e7}
+          - {side: branch, part: 1, n: 5, classes: "NativeGhastRestGameTests", sha: 5beaf88b0e79ff1105963c15896bb0939be94e6d}
+          - {side: branch, part: 2, n: 5, classes: "NativeGhastRestGameTests", sha: 5beaf88b0e79ff1105963c15896bb0939be94e6d}
+          - {side: branch, part: 3, n: 5, classes: "NativeGhastRestGameTests", sha: 5beaf88b0e79ff1105963c15896bb0939be94e6d}
+          - {side: branch, part: 4, n: 5, classes: "NativeGhastRestGameTests", sha: 5beaf88b0e79ff1105963c15896bb0939be94e6d}
+          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeWithdrawGameTests NativeBlazePointBlankGameTests NativeBlazeWorldCoverGameTests NativeCoverStaleGameTests NativeCoverBlazeCloseGameTests NativeBlazeSeekSeenGameTests", sha: 5beaf88b0e79ff1105963c15896bb0939be94e6d}
+          - {side: related, part: 2, n: 3, classes: "NativeNetherGameTests NativeNetherLavaExploreGameTests NativeStrongholdGameTests NativeHurtPearlGameTests NativeHoglinFlipGameTests NativeHoglinHoldGameTests NativeStaleRetryGameTests NativeTacticalRefreshGameTests", sha: 5beaf88b0e79ff1105963c15896bb0939be94e6d}
     steps:
       - uses: actions/checkout@v4
         with:
