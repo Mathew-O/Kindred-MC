@@ -11511,6 +11511,7 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c6i3: {} out of its hurt spell ({} health)", player.getName().getString(),
                     String.format("%.1f", player.getHealth()));
         }
+        if (hurtSpell) stronghold.badlyHurt(player); // With a rod in its bag it goes home, healed or not (F-25c6i8).
         return hurtSpell;
     }
 
@@ -11710,7 +11711,8 @@ final class PortalRunCampaign {
         // Hidden itself, a portal farther from the blaze than a blaze sees is out of its sight, whatever stands between
         // (F-25c6i7): asked for a wall it knew of there, e40c13's 303 Sol kept its cover 111 times about 350 from its portal.
         // Not while the blaze sees it: nothing shows that crossing the open then is better than its block.
-        if (homeClear || portalStands && eye.squaredDistanceTo(Vec3d.ofCenter(portal)) > BLAZE_SEES * BLAZE_SEES) return home(body, portal, "out of the blaze's sight");
+        if (homeClear || portalStands && eye.squaredDistanceTo(Vec3d.ofCenter(portal)) > BLAZE_SEES * BLAZE_SEES) return home(body, portal,
+                homeClear ? "out of the blaze's sight" : "out of the blaze's sight, its portal over 48 blocks from the blaze (F-25c6i7)");
         return keepCover(body, null, "its portal in the blaze's sight or gone");
     }
 
@@ -11764,6 +11766,9 @@ final class PortalRunCampaign {
         }
         Optional<Task> leg = stronghold.wayHome(body, policy);
         if (leg.isEmpty()) return handBack(player, "no way on toward its portal, more than a leg off");
+        // Said once a spell of it: with none asked in the last ten seconds, a new one.
+        if (lastTick - homeStepAskedAt > 200) KindredMod.LOGGER.info("{} walks home by legs to its portal at {}, {} off (F-25c6i7)", player.getName().getString(),
+                portal.toShortString(), Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(portal))));
         // The walk of a leg keeps out of mobs' notice, as the short walk home does.
         homeStepAskedAt = lastTick;
         homeStep = StrongholdLeg.TO_PORTAL.equals(leg.get().label()) ? wary(leg.get(), HOME_FOR_FOOD) : leg.get();
@@ -11904,7 +11909,7 @@ final class PortalRunCampaign {
      * Below six health, with no mob on foot about it all but finished and a way off from what is in reach: the line below
      * which a fight is broken off ({@link #stopFor}) and the hoglin not fought ({@link #defend}), one rule for both (F-25c6i).
      */
-    private boolean tooHurtToFight(ServerPlayerEntity player) {
+    boolean tooHurtToFight(ServerPlayerEntity player) {
         return player.getHealth() < 6 && finishable(player, 5.0) == null && !cornered(player);
     }
 
