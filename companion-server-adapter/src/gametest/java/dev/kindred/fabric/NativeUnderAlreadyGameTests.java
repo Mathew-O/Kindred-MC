@@ -21,29 +21,47 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
     /** NO AIR LEFT: under rock, its air gone, its health whole, the way out down, along and up out of sight. Out and alive. */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underNoAir", tickLimit = 900)
     public void withItsAirGoneItTakesTheWayThereIs(TestContext context) {
-        run(context, "Gasper", new Scene(5, false, false), List.of(new BlockPos(0, 0, 0)), 0, 400, true);
+        run(context, "Gasper", new Scene(5, false, false, false), List.of(new BlockPos(0, 0, 0)), 0, 400, true);
     }
 
     /** AIR BEHIND: it has just been in a pocket's air, three blocks back, and the way on is twenty. Back to that air. */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underAirBehind", tickLimit = 900)
     public void withAirItHasBeenInBehindItGoesBackToThat(TestContext context) {
-        run(context, "Backer", new Scene(20, true, false), List.of(new BlockPos(0, 1, 0), new BlockPos(0, 0, 0), new BlockPos(0, -1, 0), new BlockPos(0, -2, 0)), 60, 300, false);
+        run(context, "Backer", new Scene(20, true, false, false), List.of(new BlockPos(0, 1, 0), new BlockPos(0, 0, 0), new BlockPos(0, -1, 0), new BlockPos(0, -2, 0)), 60, 300, false);
     }
 
     /** HEAD OUT: in the pocket, its head in air, the same way on. It stays, as ever. */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underHeadOut", tickLimit = 900)
     public void withItsHeadInAirAWayFurtherThanItsBreathIsRefusedAsEver(TestContext context) {
-        run(context, "Stayer", new Scene(20, true, false), List.of(new BlockPos(0, 1, 0)), 300, 500, false);
+        run(context, "Stayer", new Scene(20, true, false, false), List.of(new BlockPos(0, 1, 0)), 300, 500, false);
     }
 
     /** AIR UNSEEN: as the first, with a pocket of air nearer than its way out, behind rock and off its way. It keeps to its own way. */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underUnseen", tickLimit = 900)
     public void nearerAirBehindRockThatItHasNotSeenItDoesNotGoFor(TestContext context) {
-        run(context, "Honester", new Scene(5, false, true), List.of(new BlockPos(0, 0, 0)), 0, 400, true);
+        run(context, "Honester", new Scene(5, false, true, false), List.of(new BlockPos(0, 0, 0)), 0, 400, true);
     }
 
-    /** How long the passage is; whether a pocket of air is over the shaft; whether one is behind the rock on the other side. */
-    private record Scene(int length, boolean pocket, boolean behindRock) { }
+    /** AIR TOO FAR BACK: the air it has been in 25 blocks behind, its breath gone, the way out on by the same passage five more. On, and out alive. */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underTooFarBack", tickLimit = 900)
+    public void withTheAirItHasBeenInTooFarBackToLiveToItGoesOn(TestContext context) {
+        var way = new java.util.ArrayList<BlockPos>();
+        for (int y = 1; y >= -4; y--) way.add(new BlockPos(0, y, 0));
+        for (int x = 1; x <= 20; x++) way.add(new BlockPos(x, -4, 0));
+        run(context, "Farther", new Scene(25, true, false, false), way, 0, 400, true);
+    }
+
+    /** AIR ON THE WAY: none known as it begins, the way out ten along; a pocket beside the passage comes in sight on it. Up into that. */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underOnTheWay", tickLimit = 900)
+    public void airItComesToSeeOnItsWayItTakes(TestContext context) {
+        run(context, "Spotter", new Scene(10, false, false, true), List.of(new BlockPos(0, 0, 0)), 0, 400, false);
+    }
+
+    /**
+     * How long the passage is; whether a pocket of air is over the shaft; whether one is behind the rock on the other side; whether
+     * one is over the passage beside its sixth block, seen from in it as it passes.
+     */
+    private record Scene(int length, boolean pocket, boolean behindRock, boolean onTheWay) { }
 
     /** Put along {@code way}, a cell a tick, then {@code air} left. {@code through}: out by the pool within {@code within} ticks; else in or back at the pocket. */
     private static void run(TestContext context, String name, Scene scene, List<BlockPos> way, int air, int within, boolean through) {
@@ -77,6 +95,8 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
                         player.setAir(300);
                     }
                     context.assertTrue(n[1] >= way.size(), "Put along its way");
+                    // What it began as it was put along is over: a swim back begun near its air is not the one asked about.
+                    f.runtime.interruptForFixtures(f.id, "Put along its way");
                     player.setAir(air);
                 })
                 .createAndAdd(() -> {
@@ -90,13 +110,16 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
                     // Dead and made again elsewhere, or in the water where it should not be; dug out over the scene is neither.
                     if (fault[0] == null && player.getServerWorld() == context.getWorld() && at.getSquaredDistance(BlockPos.ORIGIN) > 60 * 60) fault[0] = "Drowned after " + n[0] + " ticks; ";
                     if (fault[0] == null && player.isTouchingWater() && at.getX() < -1) fault[0] = "Behind the rock, to air it had not seen; ";
-                    if (fault[0] == null && !through && player.isTouchingWater() && at.getX() > 3) fault[0] = "On by the long way; ";
+                    if (fault[0] == null && !through && player.isTouchingWater() && at.getX() > (scene.onTheWay ? 9 : 3)) fault[0] = "On by the long way; ";
                     context.assertTrue(fault[0] == null, fault[0] + seen);
                     if (through) context.assertTrue(out && at.getX() > scene.length, "Its head out at the far end: " + seen);
                     else {
-                        n[2] = out ? n[2] + 1 : n[2];
-                        context.assertTrue(n[0] >= within, "Watching");
-                        context.assertTrue(n[2] >= 20 && player.getHealth() >= 10, "Its head out in the pocket, " + n[2] + " ticks of it: " + seen);
+                        // In the pocket meant, not a hole it dug itself.
+                        boolean there = scene.onTheWay ? at.getX() >= 4 && at.getX() <= 9 : at.getX() == 0;
+                        if (out && there) n[2]++;
+                        // On the way: that air taken before the far end's is all; its breath back, it swims on, as it should.
+                        context.assertTrue(n[0] >= within || scene.onTheWay && n[2] >= 20, "Watching");
+                        context.assertTrue(n[2] >= 20 && player.getHealth() >= (scene.onTheWay ? 1 : 10), "Its head out in the pocket, " + n[2] + " ticks of it: " + seen);
                     }
                     context.assertTrue(n[0] <= within + 5, "Out, but only after " + n[0] + " ticks: " + seen);
                 })
@@ -124,6 +147,11 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
         for (BlockPos at : BlockPos.iterate(o.add(end + 1, 2, -1), o.add(end + 9, 8, 1))) world.setBlockState(at, Blocks.AIR.getDefaultState());
         // A pocket over the shaft, no ground to stand on in it.
         if (scene.pocket) for (BlockPos at : BlockPos.iterate(o.add(0, 2, 0), o.add(0, 3, 0))) world.setBlockState(at, Blocks.AIR.getDefaultState());
+        // Beside the passage, open to it along four blocks: water no deeper than the passage, air over that, no ground to stand on.
+        if (scene.onTheWay) {
+            for (BlockPos at : BlockPos.iterate(o.add(5, -4, 1), o.add(8, -3, 3))) world.setBlockState(at, Blocks.WATER.getDefaultState());
+            for (BlockPos at : BlockPos.iterate(o.add(5, -2, 1), o.add(8, 0, 3))) world.setBlockState(at, Blocks.AIR.getDefaultState());
+        }
         // Off its way: from the shaft's side three down, round a corner and up to a pocket.
         if (scene.behindRock) {
             for (BlockPos at : BlockPos.iterate(o.add(-3, -1, 0), o.add(-1, 0, 0))) world.setBlockState(at, Blocks.WATER.getDefaultState());

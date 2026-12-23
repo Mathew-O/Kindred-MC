@@ -79,4 +79,14 @@ class WalksOutTest {
         assertFalse(DiveBreath.back(191, 11), "a tick short");
         assertFalse(DiveBreath.back(DiveBreath.KEPT - 1, 0));
     }
+
+    @Test
+    void onItsBreathAndThenItsHealthItLivesSoFar() {
+        assertTrue(DiveBreath.alive(0, 20, 16), "200 ticks of health");
+        assertFalse(DiveBreath.alive(0, 20, 17));
+        assertTrue(DiveBreath.alive(-15, 20, 16), "its breath gone a while: no less than none");
+        assertTrue(DiveBreath.alive(60, 20, 21));
+        assertFalse(DiveBreath.alive(60, 4, 9));
+        assertFalse(DiveBreath.alive(0, 20, Integer.MAX_VALUE));
+    }
 }

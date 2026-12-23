@@ -504,9 +504,15 @@ final class NativeGoToSkill implements SkillBody {
         // asked for, once, and with none known it goes on by this way. On 505 Sol, its breath gone as it began, was refused every way out for
         // want of breath, however short, and drowned where it was.
         if (player.isSubmergedInWater() && goesUnder && body.airKept() && !body.goesOnUnder() && !breathFor(player)) {
-            body.askForAir();
-            body.stopInputs();
-            return Step.blocked(ASKS_FOR_AIR, true);
+            if (!body.asksForAir()) {
+                body.askForAir();
+                KindredMod.LOGGER.info("F-25c4fw: {} at {} its head under, its breath too short for its way to {}: asks for the air it knows (next air on its way {}, breath {}, tick {})",
+                        player.getName().getString(), player.getBlockPos().toShortString(), target.toShortString(), nextAir().toShortString(), player.getAir(), player.getServer().getTicks());
+                body.stopInputs();
+                return Step.blocked(ASKS_FOR_AIR, true);
+            }
+            // Asked this time under already and sent on by such a way again, whoever planned it: no second refusal.
+            body.noAirKnown();
         }
         if (!noDive && player.isTouchingWater() && goesUnder && !breathFor(player)) {
             noDive = true;
@@ -757,8 +763,8 @@ final class NativeGoToSkill implements SkillBody {
             return false;
         }
         if (dev.kindred.core.route.DiveBreath.back(player.getAir(), body.swumUnder() + 1)) return false;
-        // Its breath no longer brings it back, and it knows of no other air: on (F-25c4fw).
-        if (body.goesOnUnder() && body.swumUnder() * dev.kindred.core.route.DiveBreath.ALONG_TICKS > player.getAir()) return false;
+        // Its breath no longer brings it back: on (F-25c4fw).
+        if (body.swumUnder() * dev.kindred.core.route.DiveBreath.ALONG_TICKS > player.getAir()) return false;
         KindredMod.LOGGER.info("F-25c4eo: {} at {} turns back, no air seen ahead on its way under water to {}: {} blocks from its last, breath {}",
                 player.getName().getString(), player.getBlockPos().toShortString(), air.toShortString(), body.swumUnder(), player.getAir());
         body.turnedBack(air, player.getBlockPos());

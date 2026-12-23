@@ -34,18 +34,28 @@ A refusal is right only where waiting is safer than going. With its head under i
 **Built** (2026-12-23, not counted). The walk asks once, stopped with "the air it knows first"; the place it was bound for is not set aside. The plan answers: the nearest air seen or its last, else that none is known, and from then till its head is out its
 walks are not refused (`NativeGoToSkill`, `NativePlayerBody.Under`, `PortalRunCampaign.surface`). A walk with no goal or build behind it has no one to answer, and is as before.
 
+**Changed after the lead read it** (2026-12-23, not counted):
+
+- **The question is answered first in the plan,** before anything there can hand the turn on. A second need in the same time under, whoever planned the walk, is not a second refusal: it goes on.
+- **Air it would not live to counts as none known:** 12 ticks a block, against the breath it has and then 10 ticks for each point of health (`DiveBreath.alive`). It is a cautious sum: staged, 25 blocks back with no breath took all but 4 of its 20 health.
+- **Point 4 is `PortalRunCampaign.airAskedFor`,** asked again as it goes on (about once a second), **and the stop in `stopFor`** that ends the walk under way for it. The first without the second did nothing: the plan said "up for air" and the walk ran on past the pocket.
+- **Point 5 is in `NativeGoToSkill.turnsBack`,** whether or not it has been asked: turned round 25 blocks from its last air with no breath, it was sent all the way back.
+
 ## Criteria
 
 Built on #929's head, without F-25c4fl's ledge, so that each is measured alone.
 
 1. **NO AIR LEFT** (STAGED: under rock in a flooded passage, its air at 0, health whole, the way out seven blocks on round a corner, a pickaxe in its bag): `e5cb76f1` fails at least 7 of 10, drowned; the new Java 40 of 40, its head out and alive.
 2. **AIR BEHIND** (STAGED: under water with 60 ticks left, air it has been in three blocks back, a way of twenty ahead): 40 of 40 back at its last air, not on.
+   **AIR TOO FAR BACK** (STAGED: the air it has been in 25 blocks back, its breath at 0, health whole, its way out five on): 40 of 40 on and out, alive.
+   **AIR ON THE WAY** (STAGED: none known as it begins, the way out ten along, a pocket beside the passage in sight only from in it): 40 of 40, its head out in that pocket for 20 ticks and not past it first. What it does with its breath back is its own.
    **AIR UNSEEN** (STAGED: no air known, the nearest behind rock off its way, open water on its way): its own way, not the one behind the rock, 20 of 20. It guards point 3.
 3. **HEAD OUT** (STAGED: at the mouth of a way further than its breath, its head in air): refused as now, 40 of 40; the rule says nothing.
 4. **505's Sol, forty a side,** `e5cb76f1` against the new Java: drowned at most 4 of 40, and fewer than the other side at a one-sided p of 0.05 or under.
    If the other side drowns fewer than ten the bar cannot be met at 4: that is then a miss as written, and it is read.
-5. No second refusal in one time under, in any play of any set.
+5. No second refusal in one time under, in any play of any set. And over all plays, asked twice for the same next air within 1,200 ticks: none. If it comes up, the second marks that way as too long for it, as a turn back does.
 6. F-25c4eo's TOO LONG and ROUND THE CORNER 40 of 40; its other water cases x3, and x20 where the new line is said, at least 19; the flooded cave x10, no spot over its bar.
+   The pool class (`NativePoolGameTests`) and the deep walk (`NativeDeepWalkGameTests`), which now ask for known air, x20.
 7. The classes x3, all pass; one gate against `e5cb76f1`.
 
 **The outcome is who is alive.** If a player drowns under the new rule where it lived without it, that is brought to the lead, not explained away.

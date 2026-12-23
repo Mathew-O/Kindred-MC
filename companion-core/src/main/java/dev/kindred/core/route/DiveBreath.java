@@ -30,4 +30,12 @@ public final class DiveBreath {
     public static boolean back(int air, int blocks) {
         return blocks * ALONG_TICKS + KEPT <= air;
     }
+
+    /** Ticks a point of health lasts once the breath is gone: 2 go every 20 ticks. */
+    public static final int HEALTH_TICKS = 10;
+
+    /** Whether it is alive when it has swum {@code blocks} with its head under, on its breath and then on its health (F-25c4fw). */
+    public static boolean alive(int air, float health, int blocks) {
+        return (long) blocks * ALONG_TICKS <= Math.max(0, air) + (long) (HEALTH_TICKS * health);
+    }
 }
