@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS) / `claude/f25c4fb-low-foe-1223`, at the lead's word; found in #917's CI
-Status: in progress. Counted, every bar met; its gate is 51281007911, on this same code.
+Status: done 2026-12-23. Counted, every bar met; its gate, 51281007911, passed.
 
 ## The case
 
@@ -92,3 +92,14 @@ Then the fight, cover and way-off classes ×3, and one gate.
 - **The guard's blows are the same:** three on each side, each a critical or the last, in all 50 runs.
 - **It acted in all 120 plays of the three cases two down,** and in none of the 33 classes. Neither of its lines is in those.
 - **By the lava neither side strikes the silverfish.** The player goes closer once, then keeps back.
+
+## Its gate passed (run 51281007911)
+
+`dc5e8ad78` against main `8fbcdc303`, three whole runs a side: 131.0 scenes failing a run against 128.7, p 0.341. No kind of death stands out (every corrected p is 1). None of its 17 scenes run alone, ten a side, is over the line. Two things were named for a read (the lead took both readings):
+
+| Named | Read |
+| --- | --- |
+| e40a24-83321ac-707-sol-143252, 6 of 10 failed alone against 2 (p 0.085) | shot by a skeleton; neither of this change's lines comes in that scene in any of the ten plays |
+| factions-e40a16seeds-b7b4bec-707-kindred-90496, slain by a zombie 43 ticks after "strike at the zombie refused" | unarmed at 4.2 health among three zombies; all six runs, on both sides, end so |
+
+**It acted five times in the three runs** ("goes closer to the …"); the rest of its 22 lines are refused strikes, which it only logs.
