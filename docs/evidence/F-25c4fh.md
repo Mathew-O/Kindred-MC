@@ -151,10 +151,22 @@ By the lead's word of 23 December, all from zero:
 | --- | --- | --- | --- |
 | Blazeworn, Blazecorner, Blazefair, Blazeupon, Blazebare | as before | as before | as before; main's ten stand, its code being the same |
 | Blazeover | a fight just broken off: 10 health, 99 ticks of fire (5 counted), one cobblestone up at its feet, the blaze 4.7 off and two up, seeing over it | as Blazeworn | main fails at least 7 of 10: the change 40 of 40. Main wins more often: a guard, 40 of 40 alive, and the health it ends with no lower than main's on average |
+| Blazealight (added for the third start) | as Blazecorner, with 80 ticks of fire (5 counted) | as Blazecorner | main fails at least 7 of 10; the change 40 of 40 |
 
-**In all six cases, a criterion for the change:** over 10 ticks on end in which the player, under 12 counted and seen by the blaze with no fight on, neither places a block nor walks, a meal included, fails the run. Main is judged by the table alone.
+**Blazeover is the guard:** main won 8 of its 10 and died in 2, ending with 5.3 health on average (the two deaths as nought), 6.6 among the eight.
+
+**In all seven cases, a criterion for the change:** over 10 ticks on end in which the player, under 12 counted and seen by the blaze with no fight on, neither places a block nor moves, a meal included, fails the run. Main is judged by the table alone.
 
 **Added after three trials of the mends, before the count (the lead's yes):** in Blazecorner the player first stood and ate one bread, 36 to 38 ticks in the blaze's sight: main holds a meal back only for a mob within 6 that can get at it, and the blaze was 8 off. The first count had it too, unseen. **While the healing spell is on and a blaze sees the player, the meal now waits till it is hidden.** Under 6 health nothing changes. Blazecorner asks for the first bite within 60 ticks of hiding, so that the meal isn't lost.
+
+**The second count was begun at 4fa76a0a and stopped at its first run, void:** Blazecorner ate in the blaze's sight for 38 ticks once more. A meal is chosen ahead of the goal's decision, so on the very tick the blaze came into sight the meal began before the healing spell had. The meal now asks for the spell itself. Then five trials, not counted, turned up two more:
+
+- **A burning player's walk to the hidden cell was called off** for "hazard" 32 times, and it stood burning in the blaze's sight some 97 ticks (F-25c6i3e's fault). By the lead's yes, in this rule's spells and while the blaze sees it, the walk goes on through the player's own burning. Standing in fire or lava, or fire, lava or magma where it steps next, calls it off as before; so does anything once it is hidden. One line a spell. Blazealight is the case for it.
+- **A rest behind its block ran out its second** after the blaze had come round, 14 ticks in its sight. It now ends once a blaze sees the player and the latest step is a block, a walk, a back-off or the fight.
+
+The idle check is stricter with it: a tick counts as walking only if the player moved.
+
+**The lead's word: this is the last piece this row takes in.** Anything else the third start turns up goes here as a finding of its own. It stops the count only if a player dies of it or a criterion is broken.
 
 **Beside it:** "nothing to get behind, a block in hand", with more than 2 of 40 to the lead as before.
 

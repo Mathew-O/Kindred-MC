@@ -3421,7 +3421,7 @@ final class PortalRunCampaign {
     }
 
     private Optional<Task> plan(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
-        lastTick = tick;
+        lastTick = decidedAt = tick;
         lastFeet = body.entity().getBlockPos().toImmutable();
         noteWorkableGround(body.entity(), lastFeet);
         notchClimbed(body.entity());
@@ -11348,7 +11348,7 @@ final class PortalRunCampaign {
         if (!hurtSpell && !tooHurtToFight(player) && wornBegins(player)) {
             beginHurtSpell();
             worn = true;
-            wornTold = false;
+            wornTold = wornWalkTold = false;
             wornBest = player.getHealth();
             wornGainAt = lastTick;
         } else if (hurtSpell && worn && tooHurtToFight(player)) {
@@ -11384,7 +11384,7 @@ final class PortalRunCampaign {
     }
 
     /** The hurt spell under way was begun at six health or more, too worn to begin on a blaze (F-25c4fh, {@link BlazeWorn}); whether its line is said. */
-    private boolean worn, wornTold;
+    private boolean worn, wornTold, wornWalkTold;
     /** Food held, or enough in it to heal by itself, as the last decision found it (F-25c4fh). */
     private boolean canHeal = true;
 
@@ -11393,9 +11393,30 @@ final class PortalRunCampaign {
         return hurtSpell && worn;
     }
 
-    /** Healing before it begins on a blaze, and one in its sight: no meal now, but once it is hidden (F-25c4fh). */
+    /**
+     * Burning and nothing worse, its walk out of a blaze's sight goes on in a healing spell (F-25c4fh, the walk alone of F-25c6i3e),
+     * while the blaze sees it and nothing that burns is where it steps next. Said once a spell: main would have called it off.
+     */
+    boolean walksOnAlight(ServerPlayerEntity player, Task running, java.util.function.BooleanSupplier wayClear) {
+        if (!worn() || !running.label().startsWith(BlazeWalkStop.WITHDRAW) || !blazeInSight(player) || !wayClear.getAsBoolean()) return false;
+        if (!wornWalkTold) {
+            wornWalkTold = true;
+            KindredMod.LOGGER.info("F-25c4fh: {} alight, {} health, {} fire ticks: its walk out of the blaze's sight goes on, its burning no reason to drop it",
+                    player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), player.getFireTicks());
+        }
+        return true;
+    }
+
+    /** The goal's last decision, in server ticks. */
+    private long decidedAt = Long.MIN_VALUE / 2;
+
+    /**
+     * Healing before it begins on a blaze, and one in its sight: no meal now, but once it is hidden (F-25c4fh). The spell is
+     * asked for here, not only read: a meal is chosen ahead of the decision, and on the tick a blaze came into sight it was
+     * begun before the spell was. Only while the goal decides: nothing else would take the player out of its sight.
+     */
     boolean mealWaitsForCover(ServerPlayerEntity player) {
-        return worn() && blazeInSight(player);
+        return player.getServerWorld().getServer().getTicks() - decidedAt <= 100 && blazeInSight(player) && hurtSpell(player) && worn;
     }
 
     /** Its best health this worn spell, and when it was last bettered; until when, or until well, none is begun. */
@@ -14226,6 +14247,11 @@ final class PortalRunCampaign {
         if (stop == null && running != null && BlazeWalkStop.stops(hurtSpell, blazeInSight(body.entity()), lastGiven == null ? null : lastGiven.label(),
                 running.label(), defenceStep(running))) {
             KindredMod.LOGGER.info("F-25c6i3f3: {} stops {} for {}", body.entity().getName().getString(), running.label(), lastGiven.label());
+            return BlazeWalkStop.REASON;
+        }
+        if (stop == null && running != null && lastGiven != null && worn()
+                && BlazeWorn.endsRest(true, blazeInSight(body.entity()), lastGiven.label(), running.skill(), running.label())) {
+            KindredMod.LOGGER.info("F-25c4fh: {} ends \"{}\" for \"{}\"", body.entity().getName().getString(), running.label(), lastGiven.label());
             return BlazeWalkStop.REASON;
         }
         // Seen again behind its cover, or backing off from the blaze, with the withdraw its latest step: the withdraw starts now

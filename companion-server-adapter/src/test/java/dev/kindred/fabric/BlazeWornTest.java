@@ -41,6 +41,24 @@ class BlazeWornTest {
     }
 
     @Test
+    void aRestEndsOnceABlazeSeesItAndThereIsSomethingToDo() {
+        assertTrue(BlazeWorn.endsRest(true, true, "Take cover from blaze", "native_wait", "Rest behind cover from blaze"));
+        assertFalse(BlazeWorn.endsRest(true, false, "Take cover from blaze", "native_wait", "Rest behind cover from blaze"));
+        assertFalse(BlazeWorn.endsRest(true, true, "Rest behind cover from blaze", "native_wait", "Rest behind cover from blaze"));
+        assertFalse(BlazeWorn.endsRest(true, true, "Take cover from blaze", "native_goto", "Withdraw out of the blaze's sight"));
+        assertFalse(BlazeWorn.endsRest(false, true, "Take cover from blaze", "native_wait", "Rest behind cover from blaze"));
+    }
+
+    @Test
+    void itsWalkGoesOnAlightOnlyWhereNothingBurnsAhead() {
+        BlazeWorn.Burns east = (x, y, z) -> x == 1 && y == 64 && z == 0;
+        assertFalse(BlazeWorn.wayClear(0.5, 64, 0.5, 0.2, 0, east));
+        assertTrue(BlazeWorn.wayClear(0.5, 64, 0.5, -0.2, 0, east));
+        assertTrue(BlazeWorn.wayClear(0.5, 64, 0.5, 0, 0, east));
+        assertFalse(BlazeWorn.wayClear(0.5, 64, 0.5, 0.2, 0, (x, y, z) -> x == 1 && y == 63), "magma or lava under its next step");
+    }
+
+    @Test
     void aFightIsBrokenOffUnderSixCountedWithNoneInReach() {
         assertTrue(BlazeWorn.breaksOff(5.9f, false));
         assertFalse(BlazeWorn.breaksOff(6f, false));

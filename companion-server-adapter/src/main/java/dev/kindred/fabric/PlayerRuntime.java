@@ -3053,6 +3053,17 @@ final class PlayerRuntime {
                         || mob instanceof net.minecraft.entity.ai.RangedAttackMob) && player.canSee(mob)).isEmpty();
     }
 
+    /** No fire, lava or magma in the cells its body goes into next or under them, the way it is moving (F-25c4fh). */
+    private static boolean burnlessAhead(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        var going = player.getVelocity();
+        return BlazeWorn.wayClear(player.getX(), player.getY(), player.getZ(), going.x, going.z, (x, y, z) -> {
+            BlockPos cell = new BlockPos(x, y, z);
+            var there = world.getBlockState(cell);
+            return there.isIn(BlockTags.FIRE) || there.isOf(Blocks.MAGMA_BLOCK) || world.getFluidState(cell).isIn(FluidTags.LAVA);
+        });
+    }
+
     /** Health beyond the fire's one a second that it keeps to spare before it eats, alight (F-25c6n5). */
     static final int ALIGHT_MARGIN = 2;
 
@@ -8614,7 +8625,11 @@ final class PlayerRuntime {
         // between it and the blaze does what a step aside cannot, and cancelled, the next fireball found it in the open.
         boolean coveringAlight = entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith("Take cover from")
                 && !entry.activeCampaignTask.label().startsWith("Take cover from creeper") && alightOnly(body.entity())
-                && shooterSeen(body.entity());
+                && shooterSeen(body.entity())
+                // Nor, too worn to begin on a blaze, its walk out of the blaze's sight (F-25c4fh; the walk alone of F-25c6i3e): called
+                // off each other tick, it stood burning in the open 97 ticks. Not with fire, lava or magma where it steps next.
+                || entry.activeCampaignTask != null && entry.campaign != null && alightOnly(body.entity())
+                && entry.campaign.walksOnAlight(body.entity(), entry.activeCampaignTask, () -> burnlessAhead(body.entity()));
                 // A long fall to break with water ends whatever else it was doing (E-07d).
         boolean breakFall = clutchSlot(body.entity()) >= 0 && !"native_clutch".equals(entry.skillId);
         // Nor its dig out of a wall in deep water (F-25c4ed): inside a wall it cannot retreat, and the dig-out is its way to

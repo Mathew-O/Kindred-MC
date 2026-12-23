@@ -46,6 +46,30 @@ final class BlazeWorn {
         return counted < BREAK && !blazeInReach;
     }
 
+    /** A cell with fire, lava or magma in it. */
+    interface Burns { boolean at(int x, int y, int z); }
+
+    /** Nothing that burns under its feet, at them or at its head half a block and a block on, the way it is moving; standing still it steps into none (from F-25c6i3e). */
+    static boolean wayClear(double x, double y, double z, double vx, double vz, Burns burns) {
+        double speed = Math.hypot(vx, vz);
+        if (speed < 0.01) return true;
+        int feet = (int) Math.floor(y + 0.2);
+        for (double on : new double[]{0.6, 1.1}) {
+            int cx = (int) Math.floor(x + vx / speed * on), cz = (int) Math.floor(z + vz / speed * on);
+            if (burns.at(cx, feet - 1, cz) || burns.at(cx, feet, cz) || burns.at(cx, feet + 1, cz)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Whether a rest in the healing spell ends now: a blaze sees it, and the goal's latest step is one that does something about it.
+     * Before, the rest ran out its second in the blaze's sight.
+     */
+    static boolean endsRest(boolean worn, boolean blazeInSight, String latest, String runningSkill, String running) {
+        return worn && blazeInSight && latest != null && "native_wait".equals(runningSkill) && BlazeWalkStop.blazeAway(running)
+                && (latest.startsWith("Take cover from blaze") || latest.startsWith(BlazeWalkStop.WITHDRAW) || latest.startsWith("Back off from blaze") || latest.startsWith("Fight blaze"));
+    }
+
     /** Whether the blaze in reach is struck now, the healing left for it. Not by a player that can't heal: that one hides first (F-25c6i3f4). */
     static boolean strikes(float counted, boolean blazeInReach, boolean canHeal) {
         return blazeInReach && canHeal && counted >= BREAK;

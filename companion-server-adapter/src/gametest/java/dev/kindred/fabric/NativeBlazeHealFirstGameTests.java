@@ -35,13 +35,13 @@ import java.util.List;
  * IT: as WORN, the blaze one and a half blocks off; the same bound. NOTHING TO HIDE BEHIND: as WORN with no block to put up,
  * the hall bare; the same. CORNER: {@value #CORNER} health and no fire, no block to put up, the blaze {@value #NEAR} off and held still, a wall beside
  * a cell five off that hides it: passes when it stands out of the blaze's sight within {@value #HIDDEN_IN}, its walk there never
- * stopped and no fight begun. OVER: a fight just broken off, as in runs 31 and 35 of the first count: {@value #WORN} health and {@value #SPENT} ticks
+ * stopped and no fight begun. ALIGHT: as CORNER, burning for {@value #ALIGHT} ticks more. OVER: a fight just broken off, as in runs 31 and 35 of the first count: {@value #WORN} health and {@value #SPENT} ticks
  * of fire, one cobblestone up at its feet and the blaze 4.7 off, two up, seeing over it; passes as WORN does. In every case the longest spell of
- * ticks is told in which, too worn and seen by the blaze with no fight begun, it was neither placing a block nor walking,
+ * ticks is told in which, too worn and seen by the blaze with no fight begun, it was neither placing a block nor moving,
  * a meal counted as neither; over {@value #IDLE} fails the case. CORNER also asks for its first bite within {@value #BITE_IN} ticks of hiding.
  */
 public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
-    static final int WORN = 10, FAIR = 16, FIRE = 60, OFF = 14, WATCH = 2400, SOON = 100, HIGH = 4, CORNER = 9, NEAR = 8, HIDDEN_IN = 200, SPENT = 99, IDLE = 10, BITE_IN = 60;
+    static final int WORN = 10, FAIR = 16, FIRE = 60, OFF = 14, WATCH = 2400, SOON = 100, HIGH = 4, CORNER = 9, NEAR = 8, HIDDEN_IN = 200, SPENT = 99, ALIGHT = 80, IDLE = 10, BITE_IN = 60;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealWorn", tickLimit = 5200)
     public void wornAndBurningItHealsBeforeItFightsTheBlaze(TestContext context) {
@@ -68,6 +68,11 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
         run(context, "Blazecorner", CORNER, 0, NEAR, false, false);
     }
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealAlight", tickLimit = 3400)
+    public void burningItWalksOutOfTheBlazesSightAllTheSame(TestContext context) {
+        run(context, "Blazealight", CORNER, ALIGHT, NEAR, false, false);
+    }
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealOver", tickLimit = 5200)
     public void brokenOffWithTheBlazeSeeingOverItsBlockItHealsFirst(TestContext context) {
         run(context, "Blazeover", WORN, SPENT, 4, true, true);
@@ -89,6 +94,7 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
         String[] verdict = {null};
         boolean corner = health == CORNER, over = fire == SPENT;
         int[] idle = {0}, idlest = {0};
+        net.minecraft.util.math.Vec3d[] was = {net.minecraft.util.math.Vec3d.ZERO};
         long[] hiddenAt = {-1}, biteAt = {-1};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -151,8 +157,10 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
                         least[0] = Math.min(least[0], player.getHealth());
                         String doing = f.runtime.goalTaskForTest(f.id);
                         boolean worn = player.getHealth() - (Math.max(0, player.getFireTicks()) + 19) / 20 < 12;
+                        boolean moved = player.getPos().subtract(was[0]).horizontalLength() > 0.03;
+                        was[0] = player.getPos();
                         idle[0] = !died && worn && blaze[0].isAlive() && blaze[0].canSee(player) && !doing.startsWith("native_fight") && !doing.startsWith("native_place")
-                                && !doing.startsWith("native_goto") ? idle[0] + 1 : 0;
+                                && !moved ? idle[0] + 1 : 0;
                         idlest[0] = Math.max(idlest[0], idle[0]);
                         if (begun[0] < 0 && lines.stream().anyMatch(l -> l.startsWith(name + " fight starts with blaze"))) {
                             begun[0] = t;
