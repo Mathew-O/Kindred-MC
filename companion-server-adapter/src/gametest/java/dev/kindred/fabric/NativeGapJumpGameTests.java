@@ -33,7 +33,7 @@ import java.util.Set;
  *
  * Criteria, fixed before any counted run: Canopy and Treetops each kept if main falls in at least 7 of 10, the change 40 of 40; the four
  * staged ways the change 40 of 40, and its median time on each at most 5% over main's; Soulside, STAGED (NETHER LAVA's, from reading the
- * code; meant for F-25c6n11's walk on soul sand), the change 40 of 40, main's count reported.
+ * code, for F-25c6n11's walk on soul sand; a guard, no fall of it was met), the change 40 of 40, main's count reported.
  */
 public final class NativeGapJumpGameTests implements FabricGameTest {
     private static final int WATCH = 500;
@@ -52,7 +52,7 @@ public final class NativeGapJumpGameTests implements FabricGameTest {
 
     @GameTest(templateName = "kindred_gametest:gaptreetops-8675309", batchId = "gapTreetops", tickLimit = WATCH + 500)
     public void aLeafBesideItsWayToAJumpDoesNotMakeItHopIntoTheGap(TestContext context) {
-        run(context, new Walk("Treetops", new BlockPos(-24 + 36, 111 - 108, 200 - 188), new BlockPos(-23 + 36, 117 - 108, 209 - 188), 3, true, 5, 115 - 108, (x, z) -> z >= 200.7 - 188 && x < -23 + 36));
+        run(context, treetops("Treetops"));
     }
 
     @GameTest(templateName = FixtureGround.WIDE, batchId = "gapOne", tickLimit = WATCH + 500)
@@ -67,17 +67,17 @@ public final class NativeGapJumpGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, batchId = "gapCornerTwo", tickLimit = WATCH + 500)
     public void overAGapOfTwoRoundACornerItKeepsItsPace(TestContext context) { way(context, "Cornertwo", 2, true); }
 
-    /** STAGED: a way one wide on soul sand, a turn into it against two leaf blocks, then a gap of one; hungry, so at no sprint. */
-    @GameTest(templateName = FixtureGround.WIDE, batchId = "gapSoul", tickLimit = WATCH + 500)
+    /** STAGED on Treetops' ground: soul sand for the two leaf blocks it stands on before its jump (F-25c6n11's walk on it). */
+    @GameTest(templateName = "kindred_gametest:gaptreetops-8675309", batchId = "gapSoul", tickLimit = WATCH + 500)
     public void aLeafBesideItsWayOnSoulSandDoesNotMakeItHopIntoTheGap(TestContext context) {
-        floor(context, X, X + 4, Z, Z, Blocks.SOUL_SAND);
-        floor(context, X, X, Z, Z + 3, Blocks.SOUL_SAND);
-        floor(context, X, X, Z + 5, Z + 10, Blocks.SOUL_SAND);
-        for (int z = 0; z <= 3; z++) for (int y = 0; y <= 1; y++) {
-            context.getWorld().setBlockState(context.getAbsolutePos(new BlockPos(X - 1, Y + y, Z + z)),
-                    Blocks.OAK_LEAVES.getDefaultState().with(net.minecraft.block.LeavesBlock.PERSISTENT, true), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
+        for (int z = 198; z <= 199; z++) {
+            context.getWorld().setBlockState(context.getAbsolutePos(new BlockPos(-24 + 36, 114 - 108, z - 188)), Blocks.SOUL_SAND.getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
         }
-        run(context, new Walk("Soulside", new BlockPos(X + 4, Y, Z), new BlockPos(X, Y, Z + 9), 1, false, 5, Y, (x, z) -> z >= Z + 4.7));
+        run(context, treetops("Soulside"));
+    }
+
+    private static Walk treetops(String name) {
+        return new Walk(name, new BlockPos(-24 + 36, 111 - 108, 200 - 188), new BlockPos(-23 + 36, 117 - 108, 209 - 188), 3, true, 5, 115 - 108, (x, z) -> z >= 200.7 - 188 && x < -23 + 36);
     }
 
     /** Three wide: along x to the gap and on; or first along z, turning toward the gap, and along z again from its landing. */
@@ -92,11 +92,9 @@ public final class NativeGapJumpGameTests implements FabricGameTest {
         run(context, new Walk(name, start, goal, 1, false, 20, Y, (x, z) -> x >= land - 0.3));
     }
 
-    private static void floor(TestContext context, int x0, int x1, int z0, int z1) { floor(context, x0, x1, z0, z1, Blocks.STONE); }
-
-    private static void floor(TestContext context, int x0, int x1, int z0, int z1, Block block) {
+    private static void floor(TestContext context, int x0, int x1, int z0, int z1) {
         for (BlockPos at : BlockPos.iterate(new BlockPos(x0, Y - 1, z0), new BlockPos(x1, Y - 1, z1))) {
-            context.getWorld().setBlockState(context.getAbsolutePos(at), block.getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
+            context.getWorld().setBlockState(context.getAbsolutePos(at), Blocks.STONE.getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
         }
     }
 
