@@ -202,13 +202,21 @@ it swam back up the fall to it in 3 runs before that was seen).
 **The low way is wider:** a way two high and no more under a solid block is gone through at its own level, flooded or not. Under a sill with its air
 beyond, it swam up against the block (F-25c4et's page). The walk says so once: "keeps to the low way".
 
-**Criteria, set down before any counted run.** Everything is counted once, on one head:
+**A flooded tunnel is asked about at its mouth** (the lead's reading of `f498a786`). The low way made wider let a walk into a flooded tunnel at its own level with
+its breath never asked: the check was only on the way down. **STAGED** (`NativeLowTunnelGameTests`): solid stone, a pool, a tunnel two high of thirty blocks out of it, and a
+dry way round so long that the route takes the tunnel first; the walk alone, no goal to stop it. Begun at the tunnel's level on `f498a786` it swam 15 in and
+drowned; begun on the bank it was asked, and went round. Now it is asked wherever the next cell is a flooded low way and there is air straight over the player, and
+never under a roof, where a stop would be worst. Its breath too short, it looks for a way with its head out, straight up from where it is allowed, or the walk ends.
+
+**Criteria, set down before any counted run.** Everything is counted once, on one head. The count begun on `f498a786` (51253414019) is a look only: the code under it has changed.
 
 | Case | Passes when | Before, x10 | Branch x20 |
 | --- | --- | --- | --- |
 | Foot | as above | `ff6058ed` fails at least 7 | at least 19 |
 | 707's portal pool | at most 1,500 of 3,000 ticks about the pool, alive | main fails at least 7 | at least 19 |
 | 606's, 8675309's and 404's falls | out of the water 100 ticks running inside 1,200, unhurt till then; in it at most 1,200 of 2,400 | main fails at least 7, each | at least 19, each |
+| A tunnel of 30, from the bank and from its own level | never in it, there by the dry way, unhurt | `f498a786` x10, from its level: fails at least 7 | at least 19, each |
+| A tunnel of 8 | swum through, unhurt | a guard | at least 19 |
 | The other 17 water cases | as on their pages | counted before | at least 19, each |
 | REFACTOR's flooded cave, x10 | "No spot, in any of the ten, with more than 40 goal lines and 5 or more 'no progress' lines" (the lead's words); its time beside it | `ff6058ed`: held in ten of ten | ten of ten |
 | CI SPEED's staged shaft, twice | in the water no longer than main | `6be5926b`'s two runs | both |
@@ -223,9 +231,13 @@ On `84c59443`, a step before this head: REFACTOR's cave x10, no spot over the ba
 2,277 to 3,553; main's ten 2,826 to 4,312). CI SPEED's shaft twice: the foot left within some 60 ticks, no water step longer than about a second. Sol started in the pool it
 drowned in was dry by tick 246; main, started there, drowned at tick 601 (one run each).
 
+**404's 742 ticks:** no one step holds it. Its shaft is a stair of single steps with a stream down it: at most of them the walk out makes no progress for 40 ticks, and the climb
+for logs takes a turn between. It goes down all the while.
+
 **Left, and not this row's:** just past the shaft's foot Sol paces a wet corridor (-12, 56, 58 to 62), "Walk to the portal", "Make a way" and "Climb" by turns: some
 3,500 and 600 ticks in those two runs, some 260 on main, which seldom gets down there. It moves all the while; no walk is without progress.
-Started dry beside it (CI SPEED, 6,000 ticks, twice a side), main is about it for longer: 5,434 and 5,097 ticks, `84c59443` 4,223 and 3,712. A row of its own.
+Started dry beside it (CI SPEED, 6,000 ticks, twice a side), main is about it for longer: 5,434 and 5,097 ticks, `84c59443` 4,223 and 3,712. It is F-35c2 (LOOPS). On `f498a786`, the shaft twice
+more: no water step of 3 seconds, no death in water, dry about a second after going in; the corridor some 5,700 and 400 ticks.
 
 ## Remaining
 

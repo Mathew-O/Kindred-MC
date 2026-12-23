@@ -302,7 +302,7 @@ final class NativeGoToSkill implements SkillBody {
         }
         if (engage != null) navigator.avoiding(dangers());
         if (shun != null) navigator.shunning(shun);
-        if (noDive) navigator.headOut();
+        if (noDive) navigator.headOut(BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ()));
         if (enter) {
             navigator.entering(target);
             enterStands = navigator.portalStands(target);
@@ -480,7 +480,11 @@ final class NativeGoToSkill implements SkillBody {
         // Its way goes down under water further than its breath: another is looked for, its head out all the way, and none found
         // the walk ends there. It hung at the surface over the dive it would not make, asked for again and again: on world
         // 707 Sol was held about one pool so for 2,900 ticks, its portal's way on some 40 cells under water (F-25c4eo).
-        if (!noDive && player.isTouchingWater() && pos.y - next.getY() >= 1 && waterUnder(player) && !breathFor(player)) {
+        // The same at the way in to a flooded low way at its own level: asked where there is air over it, never inside, where a
+        // stop would be worst. Unasked, it swam fifteen blocks into a tunnel of thirty and drowned there (staged).
+        boolean goesUnder = pos.y - next.getY() >= 1 && waterUnder(player)
+                || lowWay(player, next) && player.getServerWorld().getFluidState(next.up()).isIn(net.minecraft.registry.tag.FluidTags.WATER) && openOver(player);
+        if (!noDive && player.isTouchingWater() && goesUnder && !breathFor(player)) {
             noDive = true;
             KindredMod.LOGGER.info("F-25c4eo: {} at {} no breath for its way under water toward {}; a way with its head out", player.getName().getString(),
                     feet.toShortString(), target.toShortString());
@@ -664,6 +668,20 @@ final class NativeGoToSkill implements SkillBody {
         }
         return world.getFluidState(feet.down()).isIn(net.minecraft.registry.tag.FluidTags.WATER)
                 && world.getBlockState(feet.down()).getCollisionShape(world, feet.down()).isEmpty();
+    }
+
+    /** How far up its breath looks for air straight over it: a pool's depth, not a shaft's. */
+    private static final int OPEN_OVER = 12;
+
+    /** Whether straight over its feet there is nothing but water, or none, and then air: no roof between it and a breath. */
+    private static boolean openOver(net.minecraft.server.network.ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos at = player.getBlockPos().up();
+        for (int k = 0; k < OPEN_OVER; k++, at = at.up()) {
+            if (!world.getBlockState(at).getCollisionShape(world, at).isEmpty()) return false;
+            if (world.getFluidState(at).isEmpty()) return true;
+        }
+        return false;
     }
 
     /** A cell two high and no more, a solid block straight over it, flooded or not: only a body at its own level goes in. */
