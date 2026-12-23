@@ -54,6 +54,14 @@ final class NativePlaceAction extends NativeRecordedAction {
     private String claimKey;
     private BlockPos placedPos;
 
+    /** What was in the cell as vanilla refused it: the player's own body, another's and its kind, or neither (F-25c6i12). */
+    private String inTheWay(net.minecraft.world.World world, BlockPos cell) {
+        var box = new net.minecraft.util.math.Box(cell);
+        if (box.intersects(body.entity().getBoundingBox())) return " (in the way: its own body)";
+        return world.getOtherEntities(body.entity(), box, e -> e.isAlive() && !e.isSpectator() && e.intersectionChecked).stream().findFirst()
+                .map(e -> " (in the way: " + Registries.ENTITY_TYPE.getId(e.getType()).getPath() + ")").orElse(" (in the way: neither its own body nor another's)");
+    }
+
     /** The reason a placement that left the cell as it was is refused with. */
     static final String NO_EFFECT = "Block placement produced no effect or was obstructed";
 
@@ -213,7 +221,7 @@ final class NativePlaceAction extends NativeRecordedAction {
                     admission.uncertain(result.reason());
                 }
             } else if (before.matches(body) && NativePlayerBody.takesBlock(world, body.entity(), placedPos, side, expectedStack)) {
-                result = Step.blocked(NO_EFFECT, true);
+                result = Step.blocked(NO_EFFECT + inTheWay(world, placedPos), true);
                 admission.noEffect(before.description() + "; all owned slots unchanged", result.reason());
             } else {
                 unknown = true;
