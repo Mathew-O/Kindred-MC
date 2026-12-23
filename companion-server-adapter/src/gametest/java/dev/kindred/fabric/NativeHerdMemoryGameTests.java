@@ -48,7 +48,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li>(g) Stepper: as (a), but the paddock stands on bedrock {@value #LEDGE} high, and the player has 24 cobblestone too: no walk goes
  *   there, and it has to make steps up, in the air between them. Pass as (a). Main is expected to fail at least 7 of 10; the
  *   branch passes at least 19 of 20. Added before any run of it, on the lead's find that the first step up of a made way left
- *   the place for good.</li>
+ *   the place for good. Its gap was put on the far side after two uncounted runs, the criteria unchanged: from below it saw the
+ *   cows through the near one, and an older rule, which waits to land, took it up to them.</li>
  * </ul>
  * Staging amended before any count, the criteria unchanged: its goal is stopped before it is put in the far corner and set going
  * again there. In one uncounted run a walk begun beside the herd went on after the move and took it back in sight of the cows.
@@ -119,8 +120,8 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
                     at[1] = o.add(18, kind == Kind.LEDGE ? LEDGE : 0, 18);
                     if (kind == Kind.LEDGE) ledge(world, at[1], 11);
                     at[2] = o.add(36, 0, -36);
-                    paddock(world, at[1], 8, true);
-                    paddock(world, at[2], 2, false);
+                    paddock(world, at[1], 8, kind == Kind.LEDGE ? 1 : -1);
+                    paddock(world, at[2], 2, 0);
                     for (int i = 0; i < 2; i++) cows.add(NativeFoodStockGameTests.cow(context, world, at[1].add(1, 0, -1 + 2 * i)));
                     // STAGED: beside the herd, food enough, or for the Stranger at once in the far corner.
                     NativeFoodStockGameTests.set(f.player(), kind == Kind.NEVER ? at[0] : at[1].add(-4, 0, 0));
@@ -239,10 +240,10 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
         }
     }
 
-    /** A wall of stone four high round {@code at}, {@code r} off, with a gap three wide at its corner toward the far corner. */
-    private static void paddock(ServerWorld world, BlockPos at, int r, boolean gap) {
+    /** A wall of stone four high round {@code at}, {@code r} off, with a gap three wide at its corner toward the far corner (-1), away from it (1) or none (0). */
+    private static void paddock(ServerWorld world, BlockPos at, int r, int gap) {
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
-            if (Math.abs(x) != r && Math.abs(z) != r || gap && x + z <= -2 * r + 2) continue;
+            if (Math.abs(x) != r && Math.abs(z) != r || gap != 0 && gap * (x + z) >= 2 * r - 2) continue;
             for (int y = 0; y < 4; y++) world.setBlockState(at.add(x, y, z), Blocks.STONE.getDefaultState());
         }
     }
