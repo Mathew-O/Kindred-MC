@@ -21,7 +21,7 @@ Inside a wall of its own, below ground, a player opens it when all of these hold
 
 Then:
 
-- **By its ordinary dig,** the side it wants to leave by first: toward the walk it was last refused, else home, else the way it was digging. A side is its feet's and its head's cell; overhead counts only when it has no side. **Then it steps out there** (added after the first look on the right ground, before any count: having opened the north side, 8675309 Kindred cut a stair of its own to the east).
+- **By its ordinary dig,** the side it wants to leave by first: toward the walk it was last refused, else home, else the way it was digging. A side is its feet's and its head's cell; overhead counts only when it has no side. **Then it steps out there** (added after the first look on the right ground, before any count: having opened the north side, 8675309 Kindred cut a stair of its own to the east). Onto the floor there, up to three down; deeper, or into a liquid, it does not step off.
 - **Only the blocks it put up for that shelter.** The rest of that wall stands, but is no longer set aside, so a stair may be cut through it. A cell set aside since for another reason stays aside, and the cave stays marked dangerous as before.
 - **The blocks it digs go back in the bag.**
 - **A dig of it that is refused or fails ends the opening** (the lead's): it is not asked for again.
@@ -55,3 +55,8 @@ field main does not read. New captures carry it.
 - **Opened twice within 1,200 ticks and 8 blocks: 0 in every case here.** In the classes and the gate each one is named.
 - The classes ×3 whose source names the hole-up, a night's shelter or its seal, a dig-in, or a cell set aside, but for this row's, F-25c4fp's own and the replay classes: `NativeBackOffFlip`, `NativeBedRetry`, `NativeClosedShelter`, `NativeCombat`, `NativeDryStartOpenSea`, `NativeEndermanFight`, `NativeFactionPlay`, `NativeFactionShelter`, `NativeHotbarSwap`, `NativeKitBeforeNight`, `NativeLogsKeptOut`, `NativeNightMeanwhile`, `NativeNightPortal`, `NativeNightShelter`, `NativeNightWalk`, `NativeNights`, `NativePassageSeal`, `NativePortalCampaign`, `NativePortalNightfall`, `NativeRelocateColumn`, `NativeShelterWay`, `NativeStaleRetry`, `NativeSwimBack`, `NativeTripDown`, `NativeUnarmedHeld`, `NativeUnreachedFoe`.
 - A paired gate, its deaths read: any death within 1,200 ticks of a wall opened is named.
+
+## The first count, stopped (2026-12-23)
+
+On `753d7f797`: **5 of the first 26 runs failed, all ECHO.** The step out was asked for at the cell its wall had stood in, and outside Echo's wall the floor is one lower, so "No walkable route" and it cut a stair of its own on another side. The runs that passed did so because the walk to pick up
+its dirt had carried it through. The step now goes onto the floor it sees there. Counted again from zero.

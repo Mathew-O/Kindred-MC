@@ -13760,7 +13760,14 @@ final class PortalRunCampaign {
         }
         // Dug through, it steps out there: left to its plan, it cut a stair of its own on another side.
         var stepOut = hostile ? Optional.<Cell>empty() : ownShelter.stepOut(cell(feet));
-        if (stepOut.isPresent()) return Optional.of(go(pos(stepOut.get()), 0.4, false, OPEN_WALL_OUT));
+        if (stepOut.isPresent()) {
+            // Onto the floor there, up to three down, as it sees it now the wall is open: 707 Echo's was one down, and a walk to the
+            // cell over it was refused (5 of the first 26 counted). Deeper, or anything but air on the way, it does not step off.
+            BlockPos to = pos(stepOut.get());
+            for (int down = 0; down < 3 && passable(world, to.down()); down++) to = to.down();
+            if (!passable(world, to.down()) && world.getFluidState(to).isEmpty()) return Optional.of(go(to, 0.4, false, OPEN_WALL_OUT));
+            ownShelter.giveUp();
+        }
         if (hostile) ownShelter.giveUp();
         if (!player.isOnGround() || !insideOwnWall(world, feet)) {
             ownShelter.outside();
