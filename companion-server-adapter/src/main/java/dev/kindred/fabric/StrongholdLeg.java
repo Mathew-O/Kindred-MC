@@ -1041,7 +1041,7 @@ final class StrongholdLeg {
     /** Nearer than this, the walk into the portal is asked for as one walk; farther, a leg at a time (F-35c). */
     private static final int PORTAL_NEAR = 6;
     /** The longest leg of a walk to a far portal, well inside what one route goes (160). */
-    private static final int PORTAL_LEG = 96;
+    static final int PORTAL_LEG = 96;
     static final String TO_PORTAL = "Walk to the portal";
     /** How far off the portal was when its last leg was given out, or -1 (F-35c). */
     private double portalWalkFrom = -1;
@@ -1508,6 +1508,15 @@ final class StrongholdLeg {
 
     /** Its step out of the portal it came through has been told, once a stay in it (F-25c6k3i). */
     private boolean steppedOutLogged;
+
+    /**
+     * The next step of the trip's own way to the portal it came by, for the hurt spell's walk home when that is more than a leg
+     * off (F-25c6i7): the walk home with rods and a turn back from the search go this way already. By what it knows: the
+     * portal's place, and the ground each walk and made way reads as it goes.
+     */
+    Optional<PortalRunCampaign.Task> wayHome(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+        return enterPortal(body, policy);
+    }
 
     /** How long it may stand by its lit portal at night without going through before its night's bed comes first again (F-25c6j7a). */
     static final int NIGHT_CROSSING = 1200;
