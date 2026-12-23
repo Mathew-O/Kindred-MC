@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS), `claude/f25c4fn-gap-jump-1223`, at the lead's word
-Status: open (cases and criteria written, before any counted run; the code after train 68)
+Status: open (the code written, uncounted and to be read; counted once train 68 and #911 are in it)
 
 ## Where it comes from
 
@@ -40,6 +40,7 @@ F-25c6n9 mended the hop beside lava and fire only, and reckons a jump's flight t
 - While the next leg of its route is a jump over a gap, the walk takes no waypoint past the landing until it has landed: until it stands on the ground at the landing, or at any waypoint past it, as a sprint may carry it over.
 - On the way to that jump, touching a wall is no hop, where the take-off is level with where it stands. A step up of the route's own stays a jump. When it has got no nearer for 20 ticks the hop is allowed again, so that it never hangs on a wall for good.
 - Said once a walk, with this row's number.
+- In the air a landing is not passed until the body is over its middle; past that it goes on to the next waypoint as before, and does not turn back.
 
 ## How often
 
@@ -62,6 +63,8 @@ fault; the other five are only at such a place. The other 20 are mostly in water
 - F-25c6n9's owner reads the change first. It lands after #911, which changes the same jump line; whichever of this and #929 lands second keeps the conditions of both.
 
 Each case was played once on main's code before this was committed, to see that it stages right (uncounted): Canopy and Treetops fell, the four staged ways passed, 57 to 71 ticks.
+
+With the change, once, uncounted: all six passed, with `NativeLavaSideWalkGameTests`' ten. The rule acted on Canopy, on Treetops, and on Cornertwo, where it takes the landing before it turns: 74 ticks against 71, close to that case's bar.
 
 ## Limits
 
