@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Agent / branch: Claude, CI SPEED (claude/ci-speed-1223-hotbar-slots), at the lead's word; found by COMMS (e40c14's one-offs, group E)
 Build: main `5b54557e` and this change
-Status: in progress (the bars below are written before any counted run)
+Status: counted, every bar met; its gate and CI to come
 
 ## The finding
 
@@ -66,9 +66,16 @@ bucket's: filed with what else keeps the bucket in the bag as [F-25c4fs](F-25c4f
 **The case's goal is the End portal's,** not the portal's as first tried: flint and a bow for later are wanted on the way only by a
 goal past the Nether portal. The two tries before that, a goal that wanted neither and one the fixture refuses, are not counted.
 
-**The count** (main 10, this change 40, on Actions): begun on `8a06a338` (run 51332684416), cancelled for the bucket before any
-result was read, and begun again from zero
-on `cfc758ca8` (run 51333267889). Not in yet.
+**The count: every bar met** (`cfc758ca8`, run 51333267889 on GitHub's runners; main's side is the same commit with `5b54557e`'s `PortalRunCampaign`).
+
+| | Main ×10 | This change ×40 | Bar |
+| --- | --- | --- | --- |
+| Table and gravel: circled, more than 5 turns | **10** | 0 | main at least 7 |
+| Table and gravel: flint had | 0 | **40** | 40 |
+| F-25c4dk's block and torch | 10 | **40** | 40 |
+
+Main took 403 to 406 turns in 2,400 ticks, to the end. With the change it was one turn each time, with flint by tick 84 to 92.
+A first count, begun on `8a06a338` (run 51332684416), was cancelled for the bucket's rule before any result was read; this one began from zero.
 
 **A gate is needed.** In two of main's whole corpus runs (gate 51255227068) 95 to 98 players readied something, and 4 to 8 readied two different
 things within 30 seconds. None took turns there. It follows the count, if that meets its bars.
