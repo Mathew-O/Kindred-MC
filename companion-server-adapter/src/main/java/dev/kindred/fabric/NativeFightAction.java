@@ -34,9 +34,14 @@ final class NativeFightAction extends NativeRecordedAction {
     static final int MAX_TICKS = 300;
     /** How far off its target may be before the fight breaks off, in blocks (F-25c6m names it; unchanged). */
     static final double REACH = 24;
-    private static final double STRIKE_RANGE = 2.8;
+    static final String LOST_SIGHT = "Lost sight of the target";
+    static final double STRIKE_RANGE = 2.8;
+    /** Within this of an enderman it looks below its eyes (F-25c6i11): the four at which vanilla's blinks from a look, and room. */
+    private static final double LOOK_DOWN_WITHIN = 8;
     /** A hissing creeper this close is run from; it stops its fuse once the player is beyond seven blocks. */
     private static final double CREEPER_FLEE = 7.5;
+    /** Whether a hit landed either way in this fight (F-25c4er). */
+    private boolean touched;
     private static final int UNSAFE_TICKS = 40;
     /** How long the shield stays up after a shooter stops drawing: long enough for the arrow to arrive. */
     private static final int SHOT_GUARD_TICKS = 12;
@@ -144,6 +149,15 @@ final class NativeFightAction extends NativeRecordedAction {
         return this;
     }
 
+    /** Whether its target is an enderman hunted for its pearl, not one it defends itself from (F-25c6i11); and whether that is said. */
+    private boolean pearl, pearlTold;
+
+    /** This fight, for the pearl of an enderman it hunts. */
+    NativeFightAction forPearl(boolean pearl) {
+        this.pearl = pearl;
+        return this;
+    }
+
     private Step waiting() { return Step.running(Map.of("durableAction", phase(), "hits", String.valueOf(hits)), false); }
 
     @Override
@@ -194,10 +208,12 @@ final class NativeFightAction extends NativeRecordedAction {
         if (target == null) { settle("The target was defeated or is gone", true); return waiting(); }
         // A player is fought only while the match both joined runs (M-00a, D7).
         if (!body.mayStrike(target)) { settle("No running match allows striking that player", false); return waiting(); }
-        if (++ticks > MAX_TICKS || player.squaredDistanceTo(target) > REACH * REACH) { settle("The fight broke off", false); return waiting(); }
+        // Hurt by it, or its blow taken on the shield (F-25c4er): the game's own note of who last struck the player.
+        if (player.getAttacker() == target && player.age - player.getLastAttackedTime() <= 1) touched = true;
+        if (++ticks > MAX_TICKS || player.squaredDistanceTo(target) > REACH * REACH) { brokeOff(target, "The fight broke off"); return waiting(); }
         boolean visible = player.canSee(target);
         unseen = visible ? 0 : unseen + 1;
-        if (unseen > 60) { settle("Lost sight of the target", false); return waiting(); }
+        if (unseen > 60) { brokeOff(target, LOST_SIGHT); return waiting(); }
 
         double dx = target.getX() - player.getX(), dz = target.getZ() - player.getZ();
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
@@ -227,9 +243,19 @@ final class NativeFightAction extends NativeRecordedAction {
             moved = styled(player, target, navigator, yaw, distance, visible, ready);
         } else if (distance > STRIKE_RANGE || !visible) {
             moved = closeIn(player, target, navigator, yaw, dx, dz, visible);
-            if (decision.equals("unsafe")) { settle("The way to the target is unsafe", false); return waiting(); }
+            if (decision.equals("unsafe")) { brokeOff(target, "The way to the target is unsafe"); return waiting(); }
         } else {
             moved = strikeInReach(player, target, navigator, yaw, ready);
+        }
+        // Hunted for its pearl, its eyes kept off an enderman's for the whole fight, not for the blow alone (F-25c6i11): the look
+        // is left where the last thing put it, and level with an enderman a block lower is in its eyes. In a fight to defend
+        // itself it looks as it does at any mob: an enderman that blinks away from a hurt player has let it go.
+        if (moved && pearl && target instanceof net.minecraft.entity.mob.EndermanEntity enderman && distance < LOOK_DOWN_WITHIN) {
+            if (!pearlTold) {
+                pearlTold = true;
+                KindredMod.LOGGER.info("F-25c6i11: {} keeps its look below the enderman's eyes, for its pearl", player.getName().getString());
+            }
+            body.tilt(issuedLease, NativePlayerBody.belowItsEyes(player.getEyePos(), enderman));
         }
         watchIdle(player, target, visible, ready, distance);
         record(player, target, visible, distance);
@@ -405,7 +431,7 @@ final class NativeFightAction extends NativeRecordedAction {
                 if (distance > STRIKE_RANGE || !visible) return closeIn(player, target, navigator, yaw, dx, dz, visible);
                 boolean moved = body.move(issuedLease, 0, 0, false, false, yaw);
                 decision = "swing, however little recovered";
-                if (moved && player.getAttackCooldownProgress(0.5f) >= 0.3f && body.attack(issuedLease, targetId, slot)) hits++;
+                if (moved && player.getAttackCooldownProgress(0.5f) >= 0.3f && body.attack(issuedLease, targetId, slot, pearl)) hits++;
                 return moved;
             }
             default -> {
@@ -423,7 +449,7 @@ final class NativeFightAction extends NativeRecordedAction {
                 guard(false);
                 boolean moved = body.move(issuedLease, 0, 0, false, false, yaw);
                 decision = "strike, the swing full";
-                if (moved && body.attack(issuedLease, targetId, slot)) hits++;
+                if (moved && body.attack(issuedLease, targetId, slot, pearl)) hits++;
                 return moved;
             }
         }
@@ -514,12 +540,13 @@ final class NativeFightAction extends NativeRecordedAction {
             decision = critical ? "strike, critical" : "strike";
             if (grounded) tellGrounded(player, target, stepping);
             jumpedAt = -1;
-            if (body.attack(issuedLease, targetId, slot)) {
+            if (body.attack(issuedLease, targetId, slot, pearl)) {
                 hits++;
                 if (critical) crits++;
                 // Confirmed only as a player sees it: the target's hurt flash, from this blow.
                 var source = target.getRecentDamageSource();
                 boolean landed = target.hurtTime == target.maxHurtTime && source != null && source.getAttacker() == player;
+                touched |= landed;
                 events.add((landed ? "hit-landed" : "hit-unseen") + " target=" + shortId(target) + (critical ? " critical" : ""));
             }
         }
@@ -734,6 +761,12 @@ final class NativeFightAction extends NativeRecordedAction {
 
     private static String shortId(net.minecraft.entity.Entity entity) {
         return entity.getUuidAsString().substring(0, 8);
+    }
+
+    /** The fight given up with the foe alive: noted for the plan, with whether either ever touched the other (F-25c4er). */
+    private void brokeOff(LivingEntity target, String reason) {
+        body.fightEnded(new NativePlayerBody.FightEnd(targetId, touched, body.entity().distanceTo(target), target.getPos(), reason));
+        settle(reason, false);
     }
 
     private void settle(String reason, boolean won) {
