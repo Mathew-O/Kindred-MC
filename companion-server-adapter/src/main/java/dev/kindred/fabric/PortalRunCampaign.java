@@ -1046,6 +1046,7 @@ final class PortalRunCampaign {
         }
         // Back to the dry ground its dig down to the portal is to begin from, set out from here (F-25c6k4).
         if (task != null && StrongholdLeg.TO_DRY_START.equals(task.label())) stronghold.dryStartSetOut(player.getBlockPos());
+        if (task != null) stronghold.farWalkSetOut(task.label(), player); // F-25c6k24
         if (task == null || !BACK_TO_DRY_LABEL.equals(task.label())) return;
         BlockPos feet = player.getBlockPos();
         String dim = player.getServerWorld().getRegistryKey().getValue().toString();
@@ -1083,6 +1084,7 @@ final class PortalRunCampaign {
         // A swim for the shore it saw that did not get there: that stand given up until it stands dry again (F-25c4ec).
         if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
         if (task != null && !completed && StrongholdLeg.TO_DRY_START.equals(task.label())) stronghold.dryStartMissed(); // F-25c6k4
+        if (task != null && !completed) stronghold.farWalkMissed(task.label()); // F-25c6k24
         roomDropEnded(task, completed);
         if (task != null && completed) {
             completedForTest.add(task.label());
@@ -1463,6 +1465,7 @@ final class PortalRunCampaign {
         floorLookTrouble("a death", tick);
         // A dig down to its portal open ends with the death, its heading put back (F-25c6k; the lead's review).
         stronghold.leaveDescent(pos, "a death");
+        stronghold.farDied();
         // Dead with its own bed standing where it set it down: it wakes there, and takes the bed up first (F-25c4di1).
         seeCarriedBed(world);
         if (carriedBedAt != null) {

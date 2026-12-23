@@ -1126,14 +1126,22 @@ final class StrongholdLeg {
     private int asideTurns, asides;
     /** The portal it goes across to at its level, a farther start's way down done; the foot of that way, where alone it rests first, and for how long. */
     private BlockPos farAcross, farFoot;
+    private double farAcrossFrom;
     private int farRested;
     /** Where the dig that last failed began: up its own stairs to there before it sets out for the next start; and the walks there that failed. */
     private BlockPos farVia;
+    private double farViaFrom;
     private int farViaMisses;
+    /** The farther start last dug down from and its staircase's column: begun at again when its way was left and not refused, at most {@link #MAX_AGAIN} times. */
+    private BlockPos farTop, farTopShaft;
+    private boolean farAgain;
+    private int farAgains;
     static final String UP_ITS_STAIRS = "Back up its own stairs to dig down to the portal elsewhere";
     static final String AWAY_FROM_WATER = "Away from the water to dig down to the portal";
     static final String FAR_REST = "Rest before the way across to the portal";
     static final String FAR_ACROSS = "Across to the portal at its level";
+    /** So often is one farther start begun at again. */
+    private static final int MAX_AGAIN = 3;
     /** Cells aside from a ceiling, and at most this often a start. */
     static final int ASIDE_CELLS = 8, MAX_ASIDES = 4;
     /** Health it goes across in the dark with, rested for at most this many seconds. */
@@ -1597,6 +1605,7 @@ final class StrongholdLeg {
             descentGivenUp = false;
             dryStart = null;
             farShaft = null;
+            if (!portal.equals(farAcross)) farAcross = null;
             dryStartsSpent.clear();
             walkClock.reset();
             atHeight = false;
@@ -1623,11 +1632,13 @@ final class StrongholdLeg {
                 }
                 endPortalDescent(player, feet, "left the descent: " + String.format(java.util.Locale.ROOT, "%.1f", across) + " across from the portal");
             } else if (campaign.dugInForTheNight(player)) {
+                farLeft();
                 endPortalDescent(player, feet, "dug in for the night");
             } else if (below <= 1) {
                 if (descentShaft != null) {
                     farDue = false;
                     farAcross = portal;
+                    farAcrossFrom = across;
                     farFoot = feet;
                     farRested = 0;
                     KindredMod.LOGGER.info("{} farther start for its dig down to the portal: down at the portal's level at {}, {} to go across (F-25c6k24)",
@@ -1649,8 +1660,7 @@ final class StrongholdLeg {
                 if (down.isPresent()) return down;
                 String why = campaign.digRefusal();
                 boolean far = descentShaft != null;
-                farVia = descentStart;
-                farViaMisses = 0;
+                backUpFirst(descentStart);
                 // Over a cave's ceiling: aside through the rock, and down from there (F-25c6k24). Off from the portal first, then to
                 // the side it is on and to the other: how far the cave goes it cannot see. An ordinary dig too: winding all the way round, it
                 // comes over the cave its portal stands in where the old shaft on one side might have missed it.
@@ -1755,6 +1765,15 @@ final class StrongholdLeg {
             Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below);
             if (wood.isPresent()) return wood;
         }
+        // Gone from the portal's level, or off along it, before it was across (called up for food, a fight): that way across is over.
+        // From up there it would be a staircase dug wherever it stood, over the same water (F-25c6k24, the lead's review).
+        if (farAcross != null && (Math.abs(below) >= PORTAL_FAR_BELOW || across > farAcrossFrom + ASIDE_CELLS)) {
+            KindredMod.LOGGER.info("{} farther start for its dig down to the portal: way across left at {}, {} above the portal and {} across; from the same start again (F-25c6k24)",
+                    player.getName().getString(), feet.toShortString(), below, String.format(java.util.Locale.ROOT, "%.0f", across));
+            farAcross = null;
+            farAgain = farTop != null && portal.equals(farPortal);
+            farDue |= farAgain;
+        }
         // Its dig down broke into water: from well clear of it instead (F-25c6k24).
         if (farDue && portal.equals(farPortal) && dryStart == null && overworld(player) && below >= PORTAL_FAR_BELOW && !descentGivenUp) {
             Optional<PortalRunCampaign.Task> far = fartherStart(body, policy, portal, feet, below);
@@ -1768,6 +1787,11 @@ final class StrongholdLeg {
         // Then straight across to it through the rock, a block's bridge over a drop, no step but one that closes on it (F-25c6k24).
         // Left to the walk and the made way it went back up its own stairs and down again, each partial plan another way.
         if (portal.equals(farAcross)) {
+            // Two cells a block across for a level's three, the next pickaxe made as on the way down (F-25c6k6).
+            Optional<PortalRunCampaign.Task> next = nextPickaxe(body, policy, (int) Math.ceil(across * 2 / 3));
+            if (next.isPresent()) return next;
+        }
+        if (portal.equals(farAcross) && pickaxeUses(player) > 0) {
             Optional<PortalRunCampaign.Task> on = campaign.digToward(body, portal.down(), FAR_ACROSS);
             if (on.isPresent()) return on;
         }
@@ -1822,6 +1846,7 @@ final class StrongholdLeg {
         // No way on across at its level, and in water: that is where the water is too, and this start has failed (F-25c6k24).
         if (made.isEmpty() && portal.equals(farAcross) && player.isTouchingWater()) {
             farAcross = null;
+            backUpFirst(farTop);
             waterMet(player, portal, feet, true);
         }
         return made;
@@ -2238,6 +2263,11 @@ final class StrongholdLeg {
         }
         if (feet.equals(start)) {
             boolean far = farShaft != null;
+            if (far) {
+                if (!start.equals(farTop)) farAgains = 0;
+                farTop = start;
+                farTopShaft = farShaft;
+            }
             Optional<PortalRunCampaign.Task> down = beginDescent(body, portal, feet, below, across);
             endDryStart(feet, down.isPresent() ? "reached, its dig down begun" : "refused");
             descentFromDry = down.isPresent();
@@ -2271,6 +2301,61 @@ final class StrongholdLeg {
     /** A walk to its dry start refused, or ended short of it (F-25c6k4). */
     void dryStartMissed() {
         if (dryStart != null) dryStartMisses++;
+    }
+
+    /** A walk up its own stairs, or away from the water, dispatched from {@code feet} (F-25c6k24): counted as {@link #dryStartSetOut} counts, by the walk and not by the ask. */
+    void farWalkSetOut(String label, ServerPlayerEntity player) {
+        if (UP_ITS_STAIRS.equals(label) && farVia != null) {
+            double far = Math.sqrt(player.getBlockPos().getSquaredDistance(farVia));
+            if (far <= farViaFrom - 1) {
+                farViaFrom = far;
+                farViaMisses = 0;
+            } else {
+                farViaMisses++;
+            }
+        } else if (AWAY_FROM_WATER.equals(label)) {
+            double clear = campaign.waterMarks().clearOf(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(player.getBlockPos()));
+            if (clear >= awayFrom + 2) {
+                awayFrom = clear;
+                awayMisses = 0;
+            } else {
+                awayMisses++;
+            }
+        }
+    }
+
+    /** Such a walk refused, or ended short (F-25c6k24). */
+    void farWalkMissed(String label) {
+        if (UP_ITS_STAIRS.equals(label)) farViaMisses++;
+        else if (AWAY_FROM_WATER.equals(label)) awayMisses++;
+    }
+
+    /** Before the next start, up the stairs it came down by, to {@code top}. */
+    private void backUpFirst(BlockPos top) {
+        farVia = top;
+        farViaFrom = Double.MAX_VALUE;
+        farViaMisses = 0;
+    }
+
+    /** A farther start's way down left and not refused (the night, an errand): from the same start again (F-25c6k24). */
+    private void farLeft() {
+        if (descentShaft == null || !farDue || farTop == null || !descentStart.equals(farTop)) return;
+        farAgain = true;
+    }
+
+    /** Dead (F-25c6k24): its way across, its stairs, the start they led from and the next one due are of the life before. The marks are the ground's and stay. */
+    void farDied() {
+        // Its way down was sound: not among the starts tried in vain, if it stands there in this life.
+        if (farAcross != null && farTop != null) farTried.remove(NativeNavigator.cell(farTop));
+        farAcross = null;
+        // To the portal as ever, and a start chosen once it is by the water again: due at once, it was the first ground it stood
+        // on in the new life, however far off, and the way across as long.
+        farDue = false;
+        farVia = null;
+        farTop = null;
+        farAgain = false;
+        awayMisses = 0;
+        awayFrom = 0;
     }
 
     private void endDryStart(BlockPos feet, String why) {
@@ -2336,8 +2421,21 @@ final class StrongholdLeg {
             if (feet.getY() >= farVia.getY() - 1 || farViaMisses >= MAX_DRY_START_MISSES) {
                 farVia = null;
             } else {
-                farViaMisses++;
                 return Optional.of(PortalRunCampaign.go(farVia, 1, true, UP_ITS_STAIRS));
+            }
+        }
+        // Its way from the last start was sound and only left: there again, by the same stairs, not from one 16 off.
+        if (farAgain) {
+            farAgain = false;
+            if (farTop != null && farAgains < MAX_AGAIN && campaign.stoodHere().contains(NativeNavigator.cell(farTop))) {
+                farAgains++;
+                dryStart = farTop;
+                farShaft = farTopShaft;
+                dryStartWho = player.getName().getString();
+                dryStartFrom = Double.MAX_VALUE;
+                dryStartMisses = 0;
+                KindredMod.LOGGER.info("{} farther start for its dig down to the portal: {} again, its way down sound, time {} (F-25c6k24)", dryStartWho, dryStart.toShortString(), farAgains);
+                return fromDryStart(body, portal, feet, below, Math.hypot(feet.getX() - portal.getX(), feet.getZ() - portal.getZ()));
             }
         }
         int clear = dev.kindred.core.route.WaterMarks.clear(farFailed);
@@ -2362,11 +2460,7 @@ final class StrongholdLeg {
                     dryStart.getY() - portal.getY(), portal.toShortString(), farFailed + 1);
             return fromDryStart(body, portal, feet, below, Math.hypot(feet.getX() - portal.getX(), feet.getZ() - portal.getZ()));
         }
-        double clearOf = marks.clearOf(dimension, here);
-        if (clearOf >= awayFrom + 2) {
-            awayFrom = clearOf;
-            awayMisses = 0;
-        } else if (++awayMisses > MAX_DRY_START_MISSES) {
+        if (awayMisses >= MAX_DRY_START_MISSES) {
             awayMisses = 0;
             awayFrom = 0;
             waterMetNowhere(player, portal, feet, clear);
@@ -2475,8 +2569,15 @@ final class StrongholdLeg {
     }
 
     void leaveDescent(BlockPos feet, String why) {
-        if (dryStart != null) endDryStart(feet, "left: " + why);
+        if (dryStart != null) {
+            if (farShaft != null && dryStart.equals(farTop)) { // Left on the walk back to it: still the next.
+                farAgain = true;
+                farAgains--;
+            }
+            endDryStart(feet, "left: " + why);
+        }
         if (descentPortal == null) return;
+        farLeft();
         endPortalDescent(descentWho == null ? "?" : descentWho, feet == null ? descentStart : feet, "left the descent: " + why);
     }
 

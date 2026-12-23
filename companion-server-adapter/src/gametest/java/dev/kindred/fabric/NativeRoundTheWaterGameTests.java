@@ -86,12 +86,39 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
     }
 
     private static final int CAVE_BEHIND = 4, WIDER = 8, TIGHT = 2;
+    /**
+     * In plain terms: taken up to the ground from its way across to the portal, it goes back down where it had come down, and digs
+     * nowhere else.
+     *
+     * Technical: F-25c6k24, the lead's review: the way across was held to for good, and up there it dug a staircase wherever it
+     * stood. STAGED: the pool's ground; at the portal's level, more than 20 across, it is set down on the ground {@value #SET_DOWN} off.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roundTheWaterCalled", tickLimit = AWAY_WATCH + 200)
+    public void calledUpFromItsWayAcrossItGoesBackByTheSameStart(TestContext context) {
+        run(context, "Callee", 0, 0, POOL, CAVE_BEHIND, Away.CALLED);
+    }
+
+    /** The same, killed there and set down where its goal began, what it held with it: it digs down only from the start it stands on again. */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roundTheWaterKilled", tickLimit = AWAY_WATCH + 200)
+    public void killedOnItsWayAcrossItDigsDownOnlyFromAStart(TestContext context) {
+        run(context, "Fallen", 0, 0, POOL, CAVE_BEHIND, Away.KILLED);
+    }
+
+    private static final int SET_DOWN = 60, AWAY_WATCH = 18_000;
     private static final int HALL_TOWARD = 44, HALL_HIGH = 20, POOL = 6;
 
     private static void run(TestContext context, String name, int lake, int hall, int pool, int behind) {
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
+        run(context, name, lake, hall, pool, behind, Away.NONE);
+    }
+
+    /** What takes it from the way across, STAGED: moved up to the ground, as a climb for food leaves it, or killed and set down there. */
+    private enum Away { NONE, CALLED, KILLED }
+
+    private static void run(TestContext context, String name, int lake, int hall, int pool, int behind, Away away) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, (away == Away.NONE ? WATCH : AWAY_WATCH) + 100);
         BlockPos[] origin = new BlockPos[1];
-        int[] ticks = new int[1], over = {-1}, furthest = {-1}, starts = {0};
+        int[] ticks = new int[1], over = {-1}, furthest = {-1}, starts = {0}, taken = {0};
+        BlockPos[] foot = new BlockPos[1];
         String[] last = {""};
         StringBuilder trace = new StringBuilder();
         BlockPos begin = new BlockPos(INLAND, 0, 0);
@@ -130,6 +157,14 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                     NativeSealedPortalGameTests.stage(context, f, o.add(begin), new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
                     // Slot 3 has the kit's food.
                     for (int slot : new int[] {1, 2, 20}) f.player().getInventory().setStack(slot, new ItemStack(Items.IRON_PICKAXE));
+                    if (away == Away.KILLED) {
+                        // The trip's whole kit: after a death it looks for one again, and would go off for the shield it had set out without.
+                        f.player().equipStack(net.minecraft.entity.EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+                        f.player().equipStack(net.minecraft.entity.EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+                        f.player().equipStack(net.minecraft.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+                        f.player().equipStack(net.minecraft.entity.EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+                        f.player().equipStack(net.minecraft.entity.EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+                    }
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0].add(begin)), "On the ground"))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
@@ -140,6 +175,30 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                     boolean through = player.getServerWorld().getRegistryKey() == World.NETHER;
                     BlockPos at = player.getBlockPos().subtract(origin[0]);
                     double across = Math.hypot(at.getX(), at.getZ());
+                    if (away != Away.NONE && taken[0] == 0 && !through && at.getY() <= floor + 2 && across > 20
+                            && !f.runtime.campaignForTest(f.id).stronghold().descentOpenForTest()) {
+                        taken[0] = ticks[0] + 1;
+                        KindredMod.LOGGER.info("ROUND {} taken from its way across at {}, {}", name, at.toShortString(), away);
+                        if (away == Away.KILLED) {
+                            // What it holds comes with it: with an empty bag it goes for a kit first, which is not asked here.
+                            var keep = context.getWorld().getGameRules().get(net.minecraft.world.GameRules.KEEP_INVENTORY);
+                            boolean was = keep.get();
+                            keep.set(true, context.getWorld().getServer());
+                            FixtureGround.whenDone(context, () -> keep.set(was, context.getWorld().getServer()));
+                            player.kill();
+                        }
+                    }
+                    if (away != Away.NONE && taken[0] > 0 && ticks[0] == taken[0] + 40) {
+                        BlockPos to = origin[0].add(away == Away.CALLED ? SET_DOWN : INLAND, 0, 0);
+                        player.fallDistance = 0;
+                        player.teleport(player.getServerWorld(), to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0, 0);
+                        player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                    }
+                    // Where it goes down again: the test's failing line is put off to the end, since a step's own failure is only asked again.
+                    if (taken[0] > 0 && ticks[0] > taken[0] + 45 && foot[0] == null && !through && at.getY() < -3) {
+                        foot[0] = at.toImmutable();
+                        KindredMod.LOGGER.info("ROUND {} down again at {}, {} ticks after", name, at.toShortString(), ticks[0] - taken[0]);
+                    }
                     if (!through && over[0] < 0 && across <= StrongholdLeg.PORTAL_BELOW_ACROSS) over[0] = ticks[0];
                     if (!through && over[0] >= 0) furthest[0] = Math.max(furthest[0], (int) across);
                     // Farther starts set out for: STAGING, that the pool was met at all, and the guard's one.
@@ -148,15 +207,17 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                     last[0] = goal;
                     if (ticks[0]++ % 500 == 0 && !through) trace.append(ticks[0] - 1).append(": ").append(at.toShortString()).append(' ')
                             .append(f.runtime.panelBots(Actor.console()).getFirst().goalProgress()).append("; ");
-                    context.assertTrue(ticks[0] <= WATCH && (through || at.getY() <= floor + 2 && across <= 8), "By the portal, " + UNDER + " down, in " + WATCH
+                    context.assertTrue(ticks[0] <= (away == Away.NONE ? WATCH : AWAY_WATCH) && (away == Away.NONE || foot[0] != null) && (through || at.getY() <= floor + 2 && across <= 8), "By the portal, " + UNDER + " down, in " + WATCH
                             + " ticks: over it at " + over[0] + ", then as far off as " + furthest[0] + "; " + trace);
                 })
                 .createAndAdd(() -> {
                     KindredMod.LOGGER.info("ROUND {} by its portal in {} ticks, over it at {}, then as far off as {}; walks to a farther start {}, marks {}", name, ticks[0], over[0],
                             furthest[0], starts[0], f.runtime.campaignForTest(f.id).waterMarks().size());
                     int marks = f.runtime.campaignForTest(f.id).waterMarks().size();
+                    context.assertTrue(away == Away.NONE || taken[0] > 0 && foot[0] != null, "STAGING: never taken from its way across");
                     context.assertTrue((lake > 0 || pool > 0) == marks > 0, "STAGING: water met " + marks + " times");
-                    context.assertTrue(pool == 0 || marks == 1, "One farther start for a small pool, its water met once: " + marks);
+                    context.assertTrue(pool == 0 || away != Away.NONE || marks == 1, "One farther start for a small pool, its water met once: " + marks);
+                    context.assertTrue(away == Away.NONE || Math.abs(foot[0].getX() - 25) <= 14 && Math.abs(foot[0].getZ()) <= 14, "Down again, and not from a start: " + foot[0]);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
