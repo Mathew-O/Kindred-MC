@@ -7269,7 +7269,10 @@ final class PortalRunCampaign {
         }
         // A cell just ahead filled in, or its headroom: opened, as far as it reaches.
         for (int i = at; i <= Math.min(at + 2, ownWayBack.size() - 1); i++) {
-            boolean stepUp = stepsUpFrom(world, i);
+            // The room over its head for the step up from it, too, where it stands on something: a cell it only fell through on
+            // its way down a stair is stepped past, and the rock over that is left alone.
+            boolean stepUp = i + 1 < ownWayBack.size() && ownWayBack.get(i + 1).y() > ownWayBack.get(i).y()
+                    && !passable(world, pos(ownWayBack.get(i)).down());
             for (BlockPos open : stepUp ? new BlockPos[]{pos(ownWayBack.get(i)).up(2), pos(ownWayBack.get(i)).up(), pos(ownWayBack.get(i))}
                     : new BlockPos[]{pos(ownWayBack.get(i)).up(), pos(ownWayBack.get(i))}) {
                 if (passable(world, open) || wayClears >= 8) continue;
@@ -7283,39 +7286,15 @@ final class PortalRunCampaign {
             int leg = wayTries == 0 ? WAY_LEG : 2;
             wayLegTo = Math.min(at + leg, ownWayBack.size() - 1);
             while (wayLegTo > at + 1 && ownWayBack.get(wayLegTo).squaredDistance(feet) > 20 * 20) wayLegTo--;
-            wayLegTo = shortOfWhatIsShut(world, at, wayLegTo);
         }
         wayOfferedAt = lastTick;
         return Optional.of(go(pos(ownWayBack.get(wayLegTo)), 0.8, true, label + OWN_WAY_BACK));
     }
 
     /**
-     * Whether it steps up from cell {@code i} of its way back to the next, so needs the room over its head there: only where
-     * it stands on something. A cell it only fell through on its way down a stair is stepped past, the rock over it left alone.
-     */
-    private boolean stepsUpFrom(ServerWorld world, int i) {
-        return i + 1 < ownWayBack.size() && ownWayBack.get(i + 1).y() > ownWayBack.get(i).y() && !passable(world, pos(ownWayBack.get(i)).down());
-    }
-
-    /**
-     * How far along a leg from {@code at} to {@code to} goes: to the cell before the first one filled in since, or with its
-     * headroom filled, so that it comes to where it can open it (Amendment 3). Asked for a cell past one, the walk went as
-     * near that as the ground let it: on 101 Sol's way in e40c13, down one stair and up the next, back up the stair it had
-     * come down, and the way was broken there, five cells before the dirt that shut it.
-     */
-    private int shortOfWhatIsShut(ServerWorld world, int at, int to) {
-        for (int i = at + 1; i <= to; i++) {
-            BlockPos cell = pos(ownWayBack.get(i));
-            if (!passable(world, cell) || !passable(world, cell.up())) return Math.max(at + 1, i - 1);
-            if (i < to && stepsUpFrom(world, i) && !passable(world, cell.up(2))) return i;
-        }
-        return to;
-    }
-
-    /**
      * A way back worked out just now that goes lower than where it stands and has a rise it cannot walk: not started, and
      * today's climb goes on as if it had none (Amendment 3). In e40c13 two of the four long stays with no pickaxe had such a
-     * way: 606 Echo's 18 and 20261030 Echo's 25 blocks down, to the foot of a stair whose floor it had since dug out. Asked
+     * way: 606 Echo's 18 and 20261030 Echo's 27 blocks down, to the foot of a stair whose floor it had since dug out. Asked
      * again every five seconds at most, for its climb may bring it below the way's lowest.
      */
     private boolean leadsDownForNothing(ServerPlayerEntity player, Cell feet, ServerWorld world) {
@@ -7401,13 +7380,6 @@ final class PortalRunCampaign {
      * For fixtures only, a setter: sets where it stands now and its way in, as its plan's tick would record them
      * (F-25c4at1). Package-private; called from no main source.
      */
-    /** The same, with what bore it in each cell read from {@code world}'s blocks as they stand, as {@link #noteWayIn} reads it. */
-    void wayInForTest(ServerWorld world, BlockPos feet, List<BlockPos> way) {
-        wayInForTest(feet, way);
-        var footing = wayFooting.computeIfAbsent(world.getRegistryKey(), k -> new HashMap<>());
-        for (BlockPos at : way) noteFooting(footing, world, at);
-    }
-
     void wayInForTest(BlockPos feet, List<BlockPos> way) {
         lastFeet = feet.toImmutable();
         trail.clear();
@@ -7417,6 +7389,13 @@ final class PortalRunCampaign {
         waysIn.put(net.minecraft.world.World.OVERWORLD, cells); // The fixtures' world (F-25c6k16).
         wayFooting.remove(net.minecraft.world.World.OVERWORLD);
         endWayBack();
+    }
+
+    /** The same, with what bore it in each cell read from {@code world}'s blocks as they stand, as {@link #noteWayIn} reads it. */
+    void wayInForTest(ServerWorld world, BlockPos feet, List<BlockPos> way) {
+        wayInForTest(feet, way);
+        var footing = wayFooting.computeIfAbsent(world.getRegistryKey(), k -> new HashMap<>());
+        for (BlockPos at : way) noteFooting(footing, world, at);
     }
 
     /**
