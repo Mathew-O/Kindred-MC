@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-25c6i3f4 counted. Never merged.
-name: MODES blaze in reach (F-25c6i3f4)
+# Throwaway (MODES): F-25c6i3f2 counted. Never merged.
+name: MODES blaze shadow (F-25c6i3f2)
 on:
   push:
-    branches: [claude/movement-1223-inreach-count]
+    branches: [claude/movement-1223-shadow-count]
 permissions:
   contents: read
 jobs:
@@ -13,17 +13,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: 1, n: 10, classes: "NativeBlazeRoundWallGameTests NativeBlazeInReachGameTests", sha: 415542a709c96d89a0404d7540ca77fabbaf2fb6}
-          - {side: branch, part: 1, n: 10, classes: "NativeBlazeRoundWallGameTests NativeBlazeInReachGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: branch, part: 2, n: 10, classes: "NativeBlazeRoundWallGameTests NativeBlazeInReachGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: branch, part: 3, n: 10, classes: "NativeBlazeInReachGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: branch, part: 4, n: 10, classes: "NativeBlazeInReachGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: wall, part: 1, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: wall, part: 2, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: wall, part: 3, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: wall, part: 4, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeLavaRimGameTests NativeBlazePointBlankGameTests NativeBlazeReachGameTests NativeBlazeSeekSeenGameTests NativeBlazeWalkStopGameTests NativeBlazeWithdrawGameTests NativeBlazeWorldCoverGameTests NativeCoverBlazeCloseGameTests NativeCoverCellGameTests NativeCoverClimbGameTests NativeCoverStaleGameTests NativeHomeFarGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: related, part: 2, n: 3, classes: "NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeUnarmedHeldGameTests NativeHeldToFightGameTests NativeHoglinFlipGameTests NativeHoglinHoldGameTests NativeHoglinTossGameTests NativeHurtPearlGameTests NativeEdgeFightGameTests NativeEndermanFightGameTests NativeFightForDropGameTests NativeFightLogGameTests NativeUnreachedFoeGameTests NativeWaterFightGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
+          - {side: main, part: 1, n: 10, classes: "NativeBlazeShadowGameTests", sha: 9284bb2d27bc7db668c2bd43870719abfbd5fc68}
+          - {side: branch, part: 1, n: 10, classes: "NativeBlazeShadowGameTests NativeBlazeRoundWallGameTests", sha: 93e3ffa6baa70b693a216cb4783d5ee3d1e7f8a3}
+          - {side: branch, part: 2, n: 10, classes: "NativeBlazeShadowGameTests NativeBlazeRoundWallGameTests", sha: 93e3ffa6baa70b693a216cb4783d5ee3d1e7f8a3}
+          - {side: branch, part: 3, n: 10, classes: "NativeBlazeShadowGameTests NativeBlazeRoundWallGameTests", sha: 93e3ffa6baa70b693a216cb4783d5ee3d1e7f8a3}
+          - {side: branch, part: 4, n: 10, classes: "NativeBlazeShadowGameTests NativeBlazeRoundWallGameTests", sha: 93e3ffa6baa70b693a216cb4783d5ee3d1e7f8a3}
+          - {side: wall, part: 1, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 93e3ffa6baa70b693a216cb4783d5ee3d1e7f8a3}
+          - {side: wall, part: 2, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 93e3ffa6baa70b693a216cb4783d5ee3d1e7f8a3}
+          - {side: wall, part: 3, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 93e3ffa6baa70b693a216cb4783d5ee3d1e7f8a3}
+          - {side: wall, part: 4, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 93e3ffa6baa70b693a216cb4783d5ee3d1e7f8a3}
+          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeLavaRimGameTests NativeBlazePointBlankGameTests NativeBlazeReachGameTests NativeBlazeSeekSeenGameTests NativeBlazeWalkStopGameTests NativeBlazeWithdrawGameTests NativeBlazeWorldCoverGameTests NativeCoverBlazeCloseGameTests NativeCoverCellGameTests NativeCoverClimbGameTests NativeCoverStaleGameTests NativeHomeFarGameTests NativeBlazeInReachGameTests", sha: 93e3ffa6baa70b693a216cb4783d5ee3d1e7f8a3}
+          - {side: related, part: 2, n: 3, classes: "NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeUnarmedHeldGameTests NativeHeldToFightGameTests NativeHoglinFlipGameTests NativeHoglinHoldGameTests NativeHoglinTossGameTests NativeHurtPearlGameTests NativeEdgeFightGameTests NativeEndermanFightGameTests NativeFightForDropGameTests NativeFightLogGameTests NativeUnreachedFoeGameTests NativeWaterFightGameTests", sha: 93e3ffa6baa70b693a216cb4783d5ee3d1e7f8a3}
     steps:
       - uses: actions/checkout@v4
         with:
