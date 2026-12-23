@@ -1,0 +1,41 @@
+101 Kindred 02:28:22 food 20 | bag 3 | deaths before 1 | fort False | blaze 0 rods 0 | DIED 175392: Kindred was slain by Magma Cube | hunger 4 armour 6 netherrack, a shield
+101 Echo 02:35:43 food 20 | bag 10 | deaths before 2 | fort False | blaze 0 rods 0 | DIED 199292: Echo was slain by Magma Cube | hunger 17 armour 6 iron_sword, a shield
+101 Kindred 02:43:51 food 20 | bag 4 | deaths before 2 | fort False | blaze 0 rods 0 | DIED 218482: Kindred tried to swim in lava | hunger 20 armour 0 dirt, no shield
+101 Kindred 02:52:27 food 20 | bag 8 | deaths before 3 | fort False | blaze 0 rods 0 | DIED 268172: Kindred discovered the floor was lava | hunger 19 armour 0 dirt, no shield
+202 Echo 02:37:46 food 20 | bag 4 | deaths before 0 | fort True | blaze 0 rods 0 | DIED 184045: Echo was slain by Hoglin | hunger 5 armour 6 stone_sword, a shield
+202 Sol 02:59:18 food 20 | bag 0 | deaths before 0 | fort True | blaze 2 rods 0 | DIED 280354: Sol tried to swim in lava to escape Piglin | hunger 5 armour 6 cobbled_deepslate, a shield
+202 Kindred 03:24:18 food 20 | bag 0 | deaths before 3 | fort True | blaze 0 rods 0 | DIED 280865: Kindred was slain by Piglin | hunger 16 armour 0 stone_sword, no shield
+20261030 Sol 02:44:29 food 9 | bag 0 | deaths before 0 | fort False | blaze 0 rods 0 | HOME at food 5
+20261030 Echo 02:45:01 food 6 | bag 0 | deaths before 0 | fort False | blaze 0 rods 0 | DIED 163734: Echo tried to swim in lava to escape Ghast | hunger 6 armour 6 cobbled_deepslate, a shield
+20261030 Kindred 02:49:28 food 0 | bag 0 | deaths before 0 | fort False | blaze 0 rods 0 | DIED 189232: Kindred burned to death | hunger 0 armour 6 stone_pickaxe, a shield
+20261030 Sol 02:57:39 food 13 | bag 0 | deaths before 1 | fort False | blaze 0 rods 0 | DIED 236193: Sol was slain by Piglin | hunger 12 armour 0 cobblestone, no shield
+20261030 Kindred 03:01:30 food 9 | bag 0 | deaths before 1 | fort False | blaze 0 rods 0 | DIED 264449: Kindred was slain by Hoglin | hunger 5 armour 6 stone_sword, a shield
+303 Echo 02:21:00 food 19 | bag 13 | deaths before 0 | fort False | blaze 0 rods 0 | DIED 103833: Echo was doomed to fall | hunger 20 armour 6 cooked_porkchop, a shield
+303 Kindred 02:22:24 food 20 | bag 0 | deaths before 0 | fort True | blaze 0 rods 0 | DIED 131091: Kindred tried to swim in lava to escape Piglin | hunger 11 armour 6 iron_sword, a shield
+303 Sol 02:23:40 food 20 | bag 3 | deaths before 0 | fort False | blaze 1 rods 0 | DIED 142975: Sol was slain by Wither Skeleton | hunger 3 armour 6 iron_sword, a shield
+303 Echo 02:38:27 food 20 | bag 4 | deaths before 2 | fort True | blaze 0 rods 0 | HOME at food 16
+303 Echo 02:44:04 food 20 | bag 5 | deaths before 2 | fort True | blaze 0 rods 0 | DIED 207134: Echo was slain by Piglin | hunger 20 armour 0 stone_sword, no shield
+303 Echo 02:56:49 food 19 | bag 1 | deaths before 3 | fort True | blaze 0 rods 0 | HOME at food 17
+303 Echo 03:00:37 food 19 | bag 12 | deaths before 3 | fort True | blaze 0 rods 0 | DIED 269090: Echo withered away while fighting Wither Skeleton | hunger 20 armour 0 stone_sword, no shield
+404 Kindred 02:25:00 food 7 | bag 0 | deaths before 0 | fort False | blaze 0 rods 0 | DIED 72777: Kindred was shot by Skeleton | hunger 0 armour 8 cobblestone, a shield
+404 Sol 02:25:14 food 20 | bag 6 | deaths before 0 | fort True | blaze 0 rods 0 | DIED 93289: Sol tried to swim in lava to escape Hoglin | hunger 14 armour 6 stone_sword, a shield
+404 Kindred 02:34:22 food 19 | bag 2 | deaths before 1 | fort False | blaze 0 rods 0 | HOME at food 17
+404 Echo 02:34:44 food 20 | bag 0 | deaths before 1 | fort False | blaze 0 rods 0 | DIED 133904: Echo was shot by Skeleton | hunger 16 armour 6 andesite, no shield
+404 Echo 02:39:32 food 6 | bag 0 | deaths before 2 | fort False | blaze 0 rods 0 | HOME at food 5
+404 Kindred 02:41:41 food 1 | bag 0 | deaths before 2 | fort False | blaze 0 rods 0 | HOME at food 1
+404 Echo 02:48:16 food 2 | bag 0 | deaths before 3 | fort False | blaze 0 rods 0 | DIED 268938: Echo tried to swim in lava | hunger 0 armour 0 stone_sword, no shield
+505 Echo 02:34:17 food 20 | bag 1 | deaths before 0 | fort False | blaze 0 rods 0 | DIED 76520: Echo was slain by Hoglin | hunger 19 armour 6 stone_pickaxe, a shield
+505 Kindred 02:54:32 food 20 | bag 11 | deaths before 2 | fort False | blaze 0 rods 0 | DIED 185977: Kindred tried to swim in lava | hunger 20 armour 6 iron_sword, a shield
+606 Echo 02:22:21 food 10 | bag 0 | deaths before 0 | fort False | blaze 0 rods 0 | DIED 52626: Echo tried to swim in lava | hunger 6 armour 6 netherrack, a shield
+606 Kindred 02:27:42 food 19 | bag 2 | deaths before 0 | fort False | blaze 0 rods 0 | DIED 84922: Kindred was slain by Magma Cube | hunger 17 armour 6 iron_sword, a shield
+606 Echo 02:29:19 food 17 | bag 0 | deaths before 1 | fort False | blaze 0 rods 0 | DIED 101032: Echo was slain by Magma Cube | hunger 16 armour 0 stone_sword, no shield
+606 Sol 02:35:17 food 20 | bag 3 | deaths before 0 | fort False | blaze 0 rods 0 | DIED 154437: Sol was slain by Magma Cube | hunger 16 armour 6 iron_sword, a shield
+606 Kindred 02:38:43 food 20 | bag 5 | deaths before 1 | fort False | blaze 0 rods 0 | DIED 176897: Kindred was slain by Enderman | hunger 20 armour 6 stone_sword, no shield
+606 Sol 02:40:19 food 9 | bag 0 | deaths before 1 | fort False | blaze 0 rods 0 | DIED 197421: Sol was slain by Magma Cube | hunger 6 armour 0 stone_sword, no shield
+606 Echo 02:42:05 food 2 | bag 0 | deaths before 4 | fort False | blaze 0 rods 0 | DIED 203466: Echo was slain by Magma Cube | hunger 2 armour 0 stone_sword, a shield
+707 Kindred 02:34:02 food 13 | bag 0 | deaths before 4 | fort False | blaze 0 rods 0 | HOME at food 9
+707 Echo 02:41:40 food 12 | bag 0 | deaths before 3 | fort False | blaze 0 rods 0 | DIED 257523: Echo was shot by Skeleton | hunger 7 armour 0 cobblestone, no shield
+8675309 Sol 02:29:07 food 20 | bag 1 | deaths before 0 | fort False | blaze 0 rods 0 | DIED 104953: Sol was fireballed by Ghast | hunger 4 armour 8 netherrack, a shield
+8675309 Kindred 02:29:59 food 19 | bag 0 | deaths before 0 | fort False | blaze 0 rods 0 | DIED 118624: Kindred tried to swim in lava | hunger 10 armour 6 rotten_flesh, a shield
+8675309 Echo 02:58:38 food 16 | bag 0 | deaths before 2 | fort False | blaze 0 rods 0 | HOME at food 15
+e40c14 {'visits': 40, 'empty bag': 21, 'after a death': 24, 'ended DIED': 32, 'fortress known by its end': 9, 'fought a blaze': 2, 'blaze fights': 3, 'picked rods up': 0, 'rods': 0, 'armour first logged inside: 6 or more': 22, 'died in there, a shield': 20, 'died at hunger 6 or less': 13, '  of them went in with an empty bag': 9, 'armour first logged inside: none': 17, 'died in there, no shield': 12, 'ended HOME': 8, 'died in there, -': 0, 'armour first logged inside: not logged': 1}

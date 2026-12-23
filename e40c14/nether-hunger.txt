@@ -1,0 +1,33 @@
+came in with an empty bag: 21 of 40 visits
+449 of 7203 minutes of play in the Nether; came in with bar and bag 12 or less together: 12; with an empty bag and 6 or less: 6
+came in looking for a fortress with 6 points or less in the bag: 19, their bar [1, 2, 2, 6, 7, 9, 9, 9, 10, 12, 13, 16, 17, 19, 19, 20, 20, 20, 20]
+
+empty bag, bar 6 or less:
+        101 Kindred #1  in with 20 + 15  visit  32.0  so from  26.5  for   5.5 min  ends at  4  fortress no   died: Kindred was slain by Magma Cube
+        202 Echo    #1  in with 20 + 15  visit  70.1  so from  67.4  for   2.7 min  ends at  5  fortress yes  died: Echo was slain by Hoglin
+        202 Sol     #1  in with 20 +  0  visit  87.6  so from  24.8  for  62.9 min  ends at  5  fortress yes  died: Sol tried to swim in lava to escape Piglin
+   20261030 Sol     #1  in with  9 +  0  visit   5.0  so from   3.0  for   2.1 min  ends at  5  fortress no   home
+   20261030 Echo    #1  in with  6 +  0  visit   4.2  so from   0.0  for   4.2 min  ends at  6  fortress no   died: Echo tried to swim in lava to escape Ghast
+   20261030 Kindred #1  in with  0 +  0  visit   3.5  so from   0.0  for   3.5 min  ends at  0  fortress no   died: Kindred burned to death
+   20261030 Kindred #2  in with  9 +  0  visit   7.4  so from   4.1  for   3.3 min  ends at  5  fortress no   died: Kindred was slain by Hoglin
+        303 Sol     #1  in with 20 + 24  visit  22.7  so from  15.4  for   7.3 min  ends at  3  fortress yes  died: Sol was slain by Wither Skeleton
+        404 Kindred #1  in with  7 +  0  visit   8.7  so from   0.2  for   8.5 min  ends at  0  fortress no   died: Kindred was shot by Skeleton
+        404 Echo    #2  in with  6 +  0  visit   2.0  so from   0.0  for   2.0 min  ends at  5  fortress no   home
+        404 Kindred #3  in with  1 +  0  visit   0.4  so from   0.0  for   0.4 min  ends at  1  fortress no   home
+        404 Echo    #3  in with  2 +  0  visit   1.1  so from   0.0  for   1.1 min  ends at  0  fortress no   died: Echo tried to swim in lava
+        606 Echo    #1  in with 10 +  0  visit   6.8  so from   5.9  for   0.9 min  ends at  6  fortress no   died: Echo tried to swim in lava
+        606 Sol     #2  in with  9 +  0  visit   5.2  so from   4.3  for   0.9 min  ends at  6  fortress no   died: Sol was slain by Magma Cube
+        606 Echo    #3  in with  2 +  0  visit   0.2  so from   0.0  for   0.2 min  ends at  2  fortress no   died: Echo was slain by Magma Cube
+    8675309 Sol     #1  in with 20 +  6  visit  15.6  so from  13.8  for   1.8 min  ends at  4  fortress no   died: Sol was fireballed by Ghast
+    8675309 Echo    #1  in with 16 +  0  visit   6.4  so from   4.6  for   1.8 min  ends at 15  fortress no   home
+
+rule                                      visits  at once  minutes given up  of play  died after
+bag empty, bar <= 6                           17        6               109     1.5%          13
+bar + bag <= 6 + 0.025 a block home           20        6               159     2.2%          16
+bar + bag <= 8 + 0.025 a block home           20        7               179     2.5%          16
+bar + bag <= 10 + 0.025 a block home          22       11               208     2.9%          17
+bar + bag <= 12 + 0.025 a block home          24       12               235     3.3%          18
+
+after a visit      had an hour left  back in the Nether within it
+died                             23           7
+home                              6           1

@@ -1,0 +1,15 @@
+  101 Echo, dug Y 11 to -52: a new dig begun after about 705 ticks
+  101 Echo, dug Y -45 to -52: IN after about 5146 ticks; its ways in spent
+  202 Kindred, dug Y 68 to -52: IN after about 286 ticks
+  202 Sol, dug Y 4 to -52: IN after about 437 ticks
+  202 Echo, dug Y 69 to -52: IN after about 246 ticks; its ways in spent
+  20261030 Kindred, dug Y 71 to -49: IN after about 2060 ticks; its ways in spent
+  20261030 Sol, dug Y 60 to -52: IN after about 330 ticks
+  404 Sol, dug Y -15 to -52: a new dig begun after about 200 ticks
+  404 Sol, dug Y -46 to -52: IN after about 291 ticks
+  505 Kindred, dug Y 76 to -52: a new dig begun after about 187 ticks
+  505 Kindred, dug Y -41 to -52: IN after about 120 ticks; its ways in spent
+  606 Sol, dug Y -46 to -52: IN after about 137 ticks
+  606 Echo, dug Y -40 to -52: IN after about 0 ticks
+  8675309 Sol, dug Y 13 to -53: IN after about 0 ticks
+digs at the level 14; got in 11; ticks to get in: median 286, longest 5146; not in: {'a new dig begun': 3}

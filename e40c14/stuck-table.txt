@@ -1,0 +1,172 @@
+total 1010.6
+FLOOD   291.0  28.8% | 505 Echo 131, 505 Sol 121, 101 Echo 33, 404 Kindred 3, 404 Echo 3
+PREP    141.9  14.0% | 707 Sol 22, 101 Kindred 21, 404 Sol 18, 707 Echo 15, 606 Sol 12, 101 Sol 6, 202 Echo 6, 303 Echo 6, 505 Kindred 6
+FAR     130.6  12.9% | 20261030 Echo 51, 404 Sol 20, 202 Sol 15, 202 Kindred 12, 707 Kindred 9, 202 Echo 3, 20261030 Kindred 3, 303 Kindred 3, 31102026 Kindred 3
+FORT    123.0  12.2% | 202 Sol 51, 202 Echo 36, 505 Echo 9, 8675309 Kindred 9, 101 Echo 3, 303 Kindred 3, 303 Sol 3, 404 Kindred 3, 404 Sol 3
+WALK    116.8  11.6% | 303 Sol 88, 505 Kindred 8, 404 Sol 6, 202 Kindred 3, 202 Echo 3, 20261030 Sol 3, 707 Kindred 3, 8675309 Sol 3
+IRON     60.0   5.9% | 202 Kindred 18, 505 Kindred 12, 505 Echo 6, 8675309 Sol 6, 20261030 Kindred 3, 303 Kindred 3, 303 Echo 3, 606 Kindred 3, 606 Sol 3
+BARE     37.0   3.7% | 303 Kindred 37
+CAST     30.0   3.0% | 20261030 Sol 12, 31102026 Kindred 6, 101 Sol 3, 20261030 Kindred 3, 20261030 Echo 3, 8675309 Sol 3
+WATER    26.1   2.6% | 8675309 Sol 26
+OTHER    18.2   1.8% | 404 Kindred 5, 101 Sol 4, 404 Echo 4, 606 Kindred 3, 31102026 Echo 1, 606 Sol 0, 20261030 Kindred 0, 202 Echo 0, 707 Echo 0
+WOOD     15.0   1.5% | 31102026 Echo 12, 31102026 Kindred 3
+BACK      9.0   0.9% | 101 Kindred 6, 202 Sol 3
+OVER      6.0   0.6% | 101 Sol 3, 404 Kindred 3
+WAYIN     6.0   0.6% | 101 Echo 3, 606 Kindred 3
+BACK 101 Kindred 166280 pick 0 across None liquid False (-59, 71, -366) End: Fortress: waiting for a feasible step || 14% End: Fortress: Back through the portal f
+BACK 101 Kindred 173480 pick 0 across None liquid False (-58, 80, -358) End: Fortress: waiting for a feasible step || 11% End: Fortress: no progress here for a wh
+BACK 202 Sol 210100 pick 0 across None liquid False (120, 36, 135) End: Blaze rods: Back through the portal for food || 27% End: Blaze rods: no progress here
+BARE 303 Kindred 205700 pick 0 across 9 liquid False (222, 20, -90) End: Nether: waiting for a feasible step || 2% End: Nether: no progress here for a while -
+CAST 101 Sol 82700 pick 0 across None liquid False (-356, 39, -101) Iron: wait for daylight before going up for logs - Up for wood while its last pickaxe stil
+CAST 20261030 Echo 128560 pick 3 across None liquid False (-30, -54, 38) Iron: Cast the portal frame from lava and water - Branch mine for lava: clear N || 25% Iro
+CAST 20261030 Kindred 163500 pick 3 across None liquid False (76, -32, 200) Iron: Cast the portal frame from lava and water - Dig down toward lava: clear N || 32% Iro
+CAST 20261030 Sol 97980 pick 3 across None liquid False (-8, -54, 9) Iron: Cast the portal frame from lava and water - Branch mine for lava: clear N || 15% Iro
+CAST 20261030 Sol 103440 pick 3 across None liquid False (25, -54, 18) Iron: Cast the portal frame from lava and water - Branch mine for lava: clear N || 20% Iro
+CAST 20261030 Sol 128860 pick 3 across None liquid False (59, -54, 31) Iron: Cast the portal frame from lava and water - Branch mine for lava: clear N || 18% Iro
+CAST 20261030 Sol 149620 pick 3 across None liquid False (70, -54, 33) Iron: Cast the portal frame from lava and water - Branch mine for lava: clear N || 9% Iron
+CAST 31102026 Kindred 148000 pick 0 across None liquid False (107, -30, 78) Wood: wait for daylight before going up for logs - Gather logs for sticks || 13% Iron: Cas
+CAST 31102026 Kindred 236320 pick 2 across None liquid False (109, -53, 79) Iron: waiting for a feasible step || 6% Iron: no progress here for a while - dig toward el
+CAST 8675309 Sol 68980 pick 1 across None liquid False (85, -54, 172) Portal: Wait for the team's portal - Wait for the team's portal || 14% Iron: Cast the port
+FAR 202 Echo 265220 pick 0 across 228 liquid False (148, 34, 117) End: Nether: Through the portal to the Nether - Walk to the portal || 24% End: Nether: Thr
+FAR 202 Kindred 142640 pick 0 across 168 liquid False (104, 19, -122) End: Nether: Through the portal to the Nether - Walk to the portal || 30% End: Nether: Thr
+FAR 202 Kindred 189620 pick 0 across 135 liquid False (-164, 91, 3) End: Nether: Through the portal to the Nether - Walk to logs at N || 50% End: Nether: no p
+FAR 202 Sol 128400 pick 0 across 33 liquid False (-6, -29, -45) End: Nether: no way on from here - Climb to find another way: clear N by hand || 45% End: 
+FAR 20261030 Echo 208640 pick 0 across 108 liquid False (37, 42, -58) End: Nether: no way on from here - Climb to find another way: clear N by hand || 35% End: 
+FAR 20261030 Kindred 242280 pick 0 across 214 liquid False (-4, 118, 12) End: Nether: Through the portal to the Nether - Dig down to the portal: clear N || 15% End
+FAR 303 Kindred 103860 pick 0 across 32 liquid False (200, 41, -71) End: Nether: Through the portal to the Nether - Climb toward the surface for logs: clear N
+FAR 31102026 Echo 280960 pick 0 across 18 liquid False (91, -42, 96) End: Nether: waiting for a feasible step || 12% End: Nether: outmatched - Hole up: recover
+FAR 31102026 Kindred 275600 pick 0 across 19 liquid False (118, 19, 73) End: Nether: no progress here for a while - try elsewhere, toward 142, 18, 74
+FAR 404 Echo 259260 pick 0 across 74 liquid False (-10, 29, -60) End: Nether: no progress here for a while - try elsewhere, toward 14, 29, -60
+FAR 404 Sol 261660 pick 0 across 60 liquid False (147, 43, 9) End: Nether: Through the portal to the Nether - Walk to the portal || 33% End: Nether: Thr
+FAR 606 Echo 155640 pick 0 across 69 liquid False (199, 44, -2) End: Nether: waiting for a feasible step || 31% End: Nether: no progress here for a while 
+FAR 606 Kindred 167400 pick 0 across 23 liquid False (202, 27, -90) End: Nether: Through the portal to the Nether - Walk to the portal || 21% End: Nether: no 
+FAR 707 Kindred 252040 pick 0 across 297 liquid False (-197, 87, 38) End: Nether: no progress here for a while - try elsewhere, toward -196, 87, 63
+FAR 707 Kindred 256180 pick 0 across 305 liquid False (-191, 86, 61) End: Nether: waiting for a feasible step || 5% End: Nether: no progress here for a while -
+FAR 707 Kindred 275760 pick 0 across 192 liquid False (38, 65, 71) End: Nether: hurt and out of food - Climb toward the surface for food: back the way it cam
+FLOOD 101 Echo 247160 pick 1 across 10 liquid True (-276, 43, -342) End: Nether: no way on from here - Climb to find another way: clear N || 28% End: Nether: 
+FLOOD 101 Echo 255600 pick 1 across 4 liquid True (-275, 40, -348) End: Nether: Through the portal to the Nether - Walk to the portal || 28% End: Nether: no 
+FLOOD 404 Echo 116700 pick 1 across 0 liquid True (-48, 62, -123) End: Nether: Through the portal to the Nether - Walk to the portal || 21% End: Nether: Thr
+FLOOD 404 Kindred 114140 pick 2 across 6 liquid True (-43, 63, -119) End: Nether: Through the portal to the Nether - Make a way to the portal || 25% End: Nethe
+FLOOD 505 Echo 117600 pick 1 across 4 liquid True (-76, 63, 3) End: Nether: no progress here for a while - try elsewhere, toward -52, 63, 3
+FLOOD 505 Echo 140960 pick 0 across 1 liquid True (-80, 49, 3) End: Nether: no progress here for a while - try elsewhere, toward -79, 49, 27
+FLOOD 505 Echo 147460 pick 1 across 1 liquid True (-79, 48, 2) End: Nether: waiting for a feasible step || 10% End: Nether: Through the portal to the Net
+FLOOD 505 Sol 134680 pick 2 across 0 liquid True (-79, 63, 2) End: Nether: nothing to do before daylight - Wait for daylight || 12% End: Nether: Through
+FLOOD 505 Sol 140080 pick 2 across 0 liquid True (-79, 49, 2) End: Nether: no progress here for a while - dig toward elsewhere: clear -79, 51, 0
+FLOOD 505 Sol 151200 pick 1 across 1 liquid True (-80, 49, 2) End: Nether: waiting for a feasible step || 33% End: Nether: its shelter sealed for the ni
+FORT 101 Echo 188980 pick 0 across None liquid False (-21, 51, 80) End: Fortress: no progress here for a while - climb away from here: step up || 28% End: Fo
+FORT 202 Echo 104440 pick 0 across None liquid False (12, 38, -36) End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress
+FORT 202 Echo 108980 pick 0 across None liquid False (16, 39, -34) End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress
+FORT 202 Echo 116200 pick 0 across None liquid False (29, 41, -43) End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress
+FORT 202 Echo 123400 pick 0 across None liquid False (29, 40, -42) End: Fortress: fight back - Out of the hoglin's reach: wait it out || 18% End: Fortress: F
+FORT 202 Echo 127300 pick 0 across None liquid False (29, 40, -43) End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress
+FORT 202 Echo 134500 pick 0 across None liquid False (32, 44, -42) End: Fortress: fight back - Out of the hoglin's reach: wait it out || 24% End: Fortress: F
+FORT 202 Echo 139180 pick 0 across None liquid False (8, 36, -37) End: Fortress: fight back - Out of the hoglin's reach: wait it out || 9% End: Fortress: Fi
+FORT 202 Echo 143980 pick 0 across None liquid False (8, 39, -37) End: Fortress: fight back - Out of the hoglin's reach: wait it out || 14% End: Fortress: F
+FORT 202 Echo 151900 pick 0 across None liquid False (14, 38, -36) End: Fortress: fight back - Out of the hoglin's reach: wait it out || 12% End: Fortress: F
+FORT 202 Echo 159120 pick 0 across None liquid False (14, 38, -36) End: Fortress: fight back - Out of the hoglin's reach: wait it out || 0% End: Fortress: fi
+FORT 202 Echo 166320 pick 0 across None liquid False (14, 38, -36) End: Fortress: fight back - Out of the hoglin's reach: wait it out || 0% End: Fortress: fi
+FORT 202 Echo 172300 pick 0 across None liquid False (35, 51, -38) End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress
+FORT 202 Sol 182380 pick 0 across None liquid False (72, 35, 139) End: Blaze rods: waiting for a feasible step || 3% End: Blaze rods: Look for blazes about 
+FORT 202 Sol 185980 pick 0 across None liquid False (72, 35, 139) End: Blaze rods: waiting for a feasible step || 2% End: Blaze rods: Look for blazes about 
+FORT 202 Sol 189600 pick 0 across None liquid False (72, 35, 139) End: Blaze rods: waiting for a feasible step || 2% End: Blaze rods: Look for blazes about 
+FORT 202 Sol 202440 pick 0 across None liquid False (93, 38, 174) End: Blaze rods: Look for blazes about the fortress - Climb above the lava sea for blazes 
+FORT 202 Sol 217560 pick 0 across None liquid False (119, 35, 134) End: Blaze rods: no progress here for a while - try elsewhere, toward 119, 36, 111
+FORT 202 Sol 222200 pick 0 across None liquid False (118, 39, 111) End: Blaze rods: Keep behind cover from blaze || 23% End: Blaze rods: no progress here for
+FORT 202 Sol 226100 pick 0 across None liquid False (118, 39, 90) End: Blaze rods: Keep behind cover from blaze || 7% End: Blaze rods: no progress here for 
+FORT 202 Sol 230120 pick 0 across None liquid False (120, 38, 68) End: Blaze rods: Keep behind cover from blaze || 6% End: Blaze rods: no progress here for 
+FORT 202 Sol 234060 pick 0 across None liquid False (120, 38, 47) End: Blaze rods: Keep behind cover from blaze || 3% End: Blaze rods: no progress here for 
+FORT 202 Sol 241260 pick 0 across None liquid False (120, 38, 47) End: Blaze rods: no progress here for a while - try elsewhere, toward 144, 38, 47
+FORT 202 Sol 245080 pick 0 across None liquid False (120, 38, 47) End: Blaze rods: Keep behind cover from blaze || 6% End: Blaze rods: no progress here for 
+FORT 202 Sol 248960 pick 0 across None liquid False (120, 38, 47) End: Blaze rods: Keep behind cover from blaze || 8% End: Blaze rods: no progress here for 
+FORT 202 Sol 256160 pick 0 across None liquid False (120, 38, 48) End: Blaze rods: Keep behind cover from blaze || 10% End: Blaze rods: no progress here for
+FORT 202 Sol 261220 pick 0 across None liquid False (120, 38, 47) End: Blaze rods: no progress here for a while - try elsewhere, toward 96, 38, 47
+FORT 202 Sol 265400 pick 0 across None liquid False (120, 38, 47) End: Blaze rods: Keep behind cover from blaze || 0% End: Blaze rods: no progress here for 
+FORT 202 Sol 269280 pick 0 across None liquid False (120, 38, 47) End: Blaze rods: Keep behind cover from blaze
+FORT 202 Sol 272960 pick 0 across None liquid False (120, 38, 47) End: Blaze rods: Keep behind cover from blaze || 2% End: Blaze rods: no progress here for 
+FORT 303 Kindred 127000 pick 0 across None liquid False (43, 37, -78) End: Blaze rods: waiting for a feasible step || 50% End: Blaze rods: no progress here for 
+FORT 303 Sol 132240 pick 0 across None liquid False (-41, 50, 184) End: Blaze rods: Look for blazes about the fortress - Make a way onto the fortress || 13% 
+FORT 404 Kindred 70140 pick 0 across None liquid False (-110, 40, -136) End: Fortress: Find a Nether fortress for blazes - Make a way east for a fortress: walk on
+FORT 404 Sol 84860 pick 0 across None liquid False (202, 46, 250) End: Blaze rods: fight back - Out of the hoglin's reach: wait it out || 6% End: Blaze rods
+FORT 505 Echo 60880 pick 1 across None liquid False (1, 47, 16) End: Fortress: no progress here for a while - try elsewhere, toward 1, 47, -8
+FORT 505 Echo 68100 pick 1 across None liquid False (1, 47, 16) End: Fortress: fight back - Out of the hoglin's reach: wait it out || 3% End: Fortress: fi
+FORT 505 Echo 75300 pick 1 across None liquid False (1, 47, 16) End: Fortress: fight back - Out of the hoglin's reach: wait it out || 0% End: Fortress: fi
+FORT 606 Sol 194740 pick 1 across None liquid False (13, 67, -12) End: Fortress: waiting for a feasible step || 34% End: Fortress: An enderman in sight: its
+FORT 8675309 Kindred 98180 pick 0 across None liquid False (24, 60, 20) End: Fortress: waiting for a feasible step || 37% End: Fortress: fight back - Fight piglin
+FORT 8675309 Kindred 110800 pick 0 across None liquid False (-182, 42, 143) End: Fortress: waiting for a feasible step || 25% End: Fortress: Find a Nether fortress fo
+FORT 8675309 Kindred 116460 pick 0 across None liquid False (-175, 41, 184) End: Fortress: no progress here for a while - try elsewhere, toward -175, 41, 205
+IRON 202 Kindred 54240 pick 3 across None liquid False (-112, 48, 94) Iron: waiting for a feasible step || 7% Iron: Mine iron ore (N/N) - Tunnel past liquid tow
+IRON 202 Kindred 58760 pick 3 across None liquid False (-110, 49, 94) Iron: waiting for a feasible step || 9% Iron: no progress here for a while - dig toward el
+IRON 202 Kindred 62640 pick 3 across None liquid False (-110, 48, 93) Iron: waiting for a feasible step || 6% Iron: Mine iron ore (N/N) - Back to where it saw i
+IRON 202 Kindred 66800 pick 3 across None liquid False (-109, 48, 94) Iron: waiting for a feasible step || 3% Iron: Mine iron ore (N/N) - Tunnel past liquid tow
+IRON 202 Kindred 74040 pick 3 across None liquid False (-110, 48, 95) Iron: waiting for a feasible step || 4% Iron: no progress here for a while - make a way el
+IRON 202 Kindred 78700 pick 3 across None liquid False (-110, 48, 93) Iron: waiting for a feasible step || 10% Iron: no progress here for a while - dig toward e
+IRON 20261030 Kindred 58380 pick 3 across None liquid False (157, 19, -72) Iron: Mine iron ore (N/N) - Branch mine for iron: clear N || 12% Iron: Mine iron ore (N/N)
+IRON 303 Echo 68360 pick 1 across None liquid False (153, 22, -48) Iron: no progress here for a while - try elsewhere, toward 129, 22, -48
+IRON 303 Kindred 35520 pick 3 across None liquid False (228, 17, -3) Iron: Mine iron ore (N/N) - Branch mine for iron: clear N || 13% Iron: Mine iron ore (N/N)
+IRON 505 Echo 39020 pick 3 across None liquid False (-47, -4, -4) Iron: no progress here for a while - make a way elsewhere: bridge N || 7% Iron: light the 
+IRON 505 Echo 42780 pick 3 across None liquid False (-47, -3, -6) Iron: waiting for a feasible step || 7% Iron: no progress here for a while - make a way el
+IRON 505 Kindred 12960 pick 3 across None liquid False (4, 43, -34) Iron: Get out of the water: to dry ground || 22% Iron: waiting for a feasible step || 10% 
+IRON 505 Kindred 28520 pick 2 across None liquid False (22, 68, -8) Iron: waiting for a feasible step || 4% Iron: no progress here for a while - dig toward el
+IRON 505 Kindred 73980 pick 3 across None liquid False (22, 56, -64) Iron: waiting for a feasible step || 14% Iron: Get out of the water: to dry ground || 12% 
+IRON 505 Kindred 88360 pick 3 across None liquid False (29, 19, -123) Iron: no progress here for a while - try elsewhere, toward 29, 19, -99
+IRON 606 Kindred 16580 pick 3 across None liquid False (226, 19, -47) Iron: Mine iron ore (N/N) - Branch mine for iron: clear N || 24% Iron: Mine iron ore (N/N)
+IRON 606 Sol 9260 pick 3 across None liquid False (224, 57, -40) Iron: light the way - Place a torch at 224, 57, -39 (tried elsewhere 1 time)
+IRON 8675309 Kindred 60700 pick 3 across None liquid False (64, -1, 238) Iron: no progress here for a while - try elsewhere, toward 63, -2, 214
+IRON 8675309 Sol 12620 pick 3 across None liquid False (53, 20, 34) Iron: no progress here for a while - try elsewhere, toward 77, 20, 34
+IRON 8675309 Sol 45420 pick 3 across None liquid False (70, 16, 78) Iron: Mine iron ore (N/N) - Branch mine for iron: clear N || 21% Iron: Mine iron ore (N/N)
+OVER 101 Sol 243120 pick 1 across 6 liquid False (-274, 50, -357) End: Nether: Through the portal to the Nether - Dig down to the portal: clear N || 17% End
+OVER 404 Kindred 200400 pick 1 across 10 liquid False (-44, 8, -114) End: Nether: no progress here for a while - try elsewhere, toward -20, 8, -114
+PREP 101 Kindred 104300 pick 3 across None liquid False (-508, 63, -351) End: Prepare: waiting for a feasible step || 3% Iron: Cast the portal frame from lava and 
+PREP 101 Kindred 200100 pick 0 across None liquid False (-449, 19, -285) End: Prepare: A sword - Climb toward the surface for logs: clear N by hand || 40% End: Pre
+PREP 101 Sol 272520 pick 0 across None liquid False (-289, 78, -333) End: Prepare: no progress here for a while - try elsewhere, toward -289, 77, -311
+PREP 101 Sol 286080 pick 0 across None liquid False (-289, 72, -112) End: Prepare: no progress here for a while - try elsewhere, toward N
+PREP 202 Echo 218720 pick 2 across None liquid False (152, 64, 119) End: Prepare: waiting for a feasible step || 12% End: Prepare: A shield against fireballs 
+PREP 202 Echo 244200 pick 2 across None liquid False (185, 60, 54) End: Prepare: waiting for a feasible step || 6% End: Prepare: The Nether trip's kit: shiel
+PREP 202 Sol 280160 pick 0 across None liquid False (120, 38, 48) End: Prepare: nothing to do before daylight - Wait for daylight || 9% End: Prepare: Food b
+PREP 20261030 Sol 271260 pick 2 across None liquid False (-4, 97, -13) End: Prepare: A shield against fireballs - Climb toward the surface for logs: to the wall 
+PREP 303 Echo 179020 pick 1 across None liquid False (-221, 71, 6) End: Prepare: A shield against fireballs - Climb toward the surface for logs: clear N || 1
+PREP 303 Echo 235020 pick 2 across None liquid False (-72, 87, 151) End: Prepare: no progress here for a while - try elsewhere, toward -69, 88, 175
+PREP 303 Sol 108160 pick 2 across None liquid False (-105, -54, -60) End: Prepare: waiting for a feasible step || 6% End: Prepare: Gather N food for the Nether
+PREP 404 Kindred 59060 pick 1 across None liquid False (-42, 59, -132) End: Prepare: Gather N food for the Nether trip - Climb out to look for animals: clear N |
+PREP 404 Sol 122740 pick 2 across None liquid False (100, 17, -59) End: Prepare: A shield against fireballs - Climb toward the surface for logs: step up || 2
+PREP 404 Sol 131320 pick 2 across None liquid False (100, 21, -62) End: Prepare: A shield against fireballs - Climb toward the surface for logs: clear N || 2
+PREP 404 Sol 136300 pick 2 across None liquid False (100, 20, -62) End: Prepare: A shield against fireballs - Climb toward the surface for logs: step up || 2
+PREP 404 Sol 140700 pick 2 across None liquid False (99, 21, -61) End: Prepare: A shield against fireballs - Climb toward the surface for logs: step up || 3
+PREP 404 Sol 150460 pick 0 across None liquid False (108, 57, -54) End: Prepare: waiting for a feasible step || 2% End: Prepare: hurt and out of food - Climb
+PREP 404 Sol 242120 pick 1 across None liquid False (111, 46, -55) End: Prepare: Food before going through: look for animals - Fish for food || 8% End: Prepa
+PREP 505 Echo 101360 pick 3 across None liquid False (-50, 32, 28) End: Prepare: waiting for a feasible step || 6% End: Prepare: Gather N flint for the End f
+PREP 505 Echo 105240 pick 3 across None liquid False (-48, 32, 27) End: Prepare: waiting for a feasible step || 11% End: Prepare: no progress here for a whil
+PREP 505 Kindred 209860 pick 3 across None liquid False (10, 41, -33) End: Prepare: no progress here for a while - try elsewhere, toward 31, 42, -34
+PREP 505 Kindred 223720 pick 3 across None liquid False (10, 42, -33) End: Prepare: waiting for a feasible step || 28% End: Prepare: Get out of the water: to dr
+PREP 606 Echo 149120 pick 0 across None liquid False (199, 44, -2) End: Prepare: no progress here for a while - try elsewhere, toward 223, 44, -4
+PREP 606 Sol 67180 pick 1 across None liquid False (187, 49, -55) End: Prepare: Gather N water bucket for the End fight - Tunnel for water (at night): advan
+PREP 606 Sol 93280 pick 0 across None liquid False (208, 19, -92) End: Prepare: waiting for a feasible step (tried elsewhere 2 times)
+PREP 606 Sol 172300 pick 2 across None liquid False (205, 38, -93) End: Prepare: no progress here for a while - try elsewhere, toward 204, 37, -69
+PREP 606 Sol 240560 pick 0 across None liquid False (254, 50, -48) End: Prepare: waiting for a feasible step || 4% End: Prepare: no progress here for a while
+PREP 707 Echo 140740 pick 3 across None liquid False (66, 32, -109) End: Prepare: waiting for a feasible step || 6% Iron: Cast the portal frame from lava and 
+PREP 707 Echo 166360 pick 2 across None liquid False (39, 19, -134) End: Prepare: no progress here for a while - dig toward elsewhere: clear N || 41% End: Pre
+PREP 707 Echo 187180 pick 0 across None liquid False (167, 43, -161) End: Prepare: no progress here for a while - try elsewhere, toward 166, 44, -185
+PREP 707 Echo 197320 pick 0 across None liquid False (160, 23, -171) End: Prepare: waiting for a feasible step || 1% End: Prepare: The Nether trip's kit: shiel
+PREP 707 Echo 280360 pick 2 across None liquid False (31, 24, -130) End: Prepare: waiting for a feasible step || 7% End: Prepare: A shield against fireballs -
+PREP 707 Sol 152700 pick 3 across None liquid False (8, 24, -139) End: Prepare: waiting for a feasible step || 7% End: Prepare: light the way - Place a torc
+PREP 707 Sol 243620 pick 0 across None liquid False (-15, 71, 82) End: Prepare: Food before going through: look for animals - Explore for animals, food befo
+PREP 707 Sol 271000 pick 1 across None liquid False (216, 72, -129) End: Prepare: waiting for a feasible step || 8% End: Prepare: A shield against fireballs -
+PREP 8675309 Kindred 146920 pick 1 across None liquid False (-136, 80, -50) End: Prepare: no progress here for a while - dig toward elsewhere: clear N || 39% End: Pre
+PREP 8675309 Kindred 265920 pick 2 across None liquid False (-11, 51, 93) End: Prepare: no progress here for a while - dig toward elsewhere: clear N || 7% End: Prep
+PREP 8675309 Sol 179440 pick 2 across None liquid False (93, 33, 95) End: Prepare: no progress here for a while - dig toward elsewhere: clear 94, 34, 95
+WALK 202 Echo 223840 pick 2 across 226 liquid False (151, 63, 110) End: Nether: no progress here for a while - try elsewhere, toward 152, 63, 132
+WALK 202 Kindred 138180 pick 1 across 181 liquid False (124, 23, -116) End: Nether: Through the portal to the Nether - Walk to the portal || 21% End: Nether: Thr
+WALK 20261030 Sol 224220 pick 2 across 38 liquid False (137, 60, 24) End: Nether: no progress here for a while - try elsewhere, toward 113, 60, 24
+WALK 303 Sol 185960 pick 1 across 128 liquid False (-87, 23, 67) End: Nether: no way on from here - Climb to find another way: to the wall (tried elsewhere
+WALK 404 Sol 199440 pick 1 across 106 liquid False (157, 63, -156) End: Nether: no progress here for a while - try elsewhere, toward 157, 63, -176
+WALK 404 Sol 218300 pick 1 across 139 liquid False (149, 66, -190) End: Nether: hurt and out of food - Explore south for animals || 28% End: Nether: hurt and
+WALK 505 Kindred 231780 pick 3 across 118 liquid False (23, 55, -45) End: Nether: Through the portal to the Nether - Walk to the portal || 23% End: Nether: Get
+WALK 707 Kindred 232360 pick 1 across 208 liquid False (37, 86, 87) End: Nether: waiting for a feasible step || 14% End: Nether: hurt and out of food - Climb 
+WALK 8675309 Sol 197580 pick 2 across 143 liquid False (27, 46, 65) End: Nether: waiting for a feasible step || 46% End: Nether: Get out of the water: to dry 
+WAYIN 101 Echo 171540 pick 1 across 6 liquid False (-273, -51, -357) End: Nether: Through the portal to the Nether - Walk to the portal (tried elsewhere 1 time
+WAYIN 606 Kindred 80860 pick 3 across 6 liquid False (196, -51, -69) End: Nether: Through the portal to the Nether - Walk to the portal || 25% End: Nether: Thr
+WOOD 31102026 Echo 154500 pick 0 across None liquid False (210, 13, 235) Wood: no progress here for a while - try elsewhere, toward 233, 36, 234
+WOOD 31102026 Echo 172740 pick 0 across None liquid False (208, 19, 238) Wood: Gather logs for sticks - Climb toward the surface for logs: back the way it came || 
+WOOD 31102026 Echo 199460 pick 0 across None liquid False (283, 73, 148) Wood: waiting for a feasible step || 2% Wood: Stock some food while animals are around - A
+WOOD 31102026 Echo 249820 pick 0 across None liquid False (200, 73, 254) Wood: no progress here for a while - try elsewhere, toward N
+WOOD 31102026 Kindred 151700 pick 0 across None liquid False (106, -30, 77) Wood: on the way, for what comes later - Set down gravel to dig for flint || 20% Wood: Gat

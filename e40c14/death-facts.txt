@@ -1,0 +1,87 @@
+| 101 | Kindred | 175392 | N | was slain by Magma Cube | 4.5 (969s) | 9 > 4 | 6 shield | none | day under cover | Fight magma_cube | End: Fortress: fight back - Fight magma_cube (tried elsewhere 3 times) |
+| 101 | Echo | 199292 | N | was slain by Magma Cube | 20 (60s) | 20 > 17 | 6 shield | none | day under cover | Fight magma_cube | End: Fortress: fight back - Fight magma_cube (tried elsewhere 2 times) |
+| 101 | Kindred | 218482 | N | tried to swim in lava | 0 (2339s) | 20 > 20 | 0 no shield | beef 2 chicken 1 porkchop 1 | day under cover | native_wait | End: Fortress: heal before going on |
+| 101 | Kindred | 268172 | N | discovered the floor was lava | 16.2 (340s) | 20 > 19 | 0 no shield | mutton 3 porkchop 4 | day under cover | native_eat | End: Fortress: heal before going on |
+| 202 | Echo | 184045 | N | was slain by Hoglin | 7.1 (150s) | 5 > 5 | 6 shield | none | day under cover | Fight hoglin | End: Blaze rods: fight back - Fight hoglin (tried elsewhere 12 times) |
+| 202 | Sol | 280354 | N | tried to swim in lava to escape Piglin | 2.9 (2957s) | 5 > 5 | 6 shield | ? | day under cover | make a way elsewhere: land first | End: Blaze rods: no progress here for a while - make a way elsewhere: land  |
+| 202 | Kindred | 280865 | N | was slain by Piglin | 17 (86s) | 17 > 16 | 0 no shield | rotten_flesh 3 chicken 1 | day under cover | Back off from piglin | End: Blaze rods: fight back - Back off from piglin |
+| 20261030 | Sol | 162701 | N | burned to death | 6 (90s) | 6 > 5 | 6 shield | none | day under cover | native_wait | End: Fortress: waiting for a feasible step |
+| 20261030 | Echo | 163734 | N | tried to swim in lava to escape Ghast | 12.6 (361s) | 6 > 6 | 6 shield | none | day under cover | native_goto | End: Fortress: waiting for a feasible step |
+| 20261030 | Kindred | 189232 | N | burned to death | 9.5 (65s) | 0 > 0 | 6 shield | none | day under cover | native_goto | End: Fortress: waiting for a feasible step |
+| 20261030 | Sol | 236193 | N | was slain by Piglin | 10.4 (2572s) | 13 > 12 | 0 no shield | none | day under cover | Back off from piglin the way it came | End: Fortress: fight back - Take cover from piglin |
+| 20261030 | Kindred | 264449 | N | was slain by Hoglin | 8.4 (235s) | 6 > 5 | 6 shield | none | day under cover | Back off from hoglin | End: Fortress: fight back - Fight hoglin |
+| 303 | Echo | 103833 | N | was doomed to fall | ? | ? > 20 | 6 shield | cooked_porkchop 4 porkchop 3 beef 2 cooked_mutton 3 | day under cover | Drop surplus cobblestone | End: Fortress: inventory full - Drop surplus cobblestone |
+| 303 | Kindred | 131091 | N | tried to swim in lava to escape Piglin | 20 (1029s) | 20 > 11 | 6 shield | spider_eye 1 | day under cover | native_lava_escape | End: Blaze rods: waiting for a feasible step (tried elsewhere 2 times) |
+| 303 | Sol | 142975 | N | was slain by Wither Skeleton | 10.7 (129s) | 3 > 3 | 6 shield | none | day under cover | Withdraw out of the blaze's sight | End: Blaze rods: fight back - Back off from blaze (tried elsewhere 2 times) |
+| 303 | Echo | 207134 | N | was slain by Piglin | 6 (860s) | 16 > 20 | 0 no shield | mutton 1 porkchop 4 | day under cover | Fight piglin | End: Blaze rods: fight back - Fight piglin (tried elsewhere 1 time) |
+| 303 | Echo | 269090 | N | withered away while fighting Wither Skeleton | 20 (219s) | 20 > 20 | 0 no shield | beef 1 chicken 2 | day under cover | Take cover from wither_skeleton | End: Blaze rods: fight back - Take cover from wither_skeleton |
+| 404 | Kindred | 72777 | N | was shot by Skeleton | 3.9 (62s) | 1 > 0 | 8 shield | none | day under cover | Back off from skeleton the way it came | End: Fortress: fight back - Back off from skeleton the way it came (tried e |
+| 404 | Sol | 93289 | N | tried to swim in lava to escape Hoglin | 8 (160s) | 16 > 14 | 6 shield | none | day under cover | Walk to the portal | End: Blaze rods: Back through the portal for food - Walk to the portal (tri |
+| 404 | Echo | 133904 | N | was shot by Skeleton | 7.5 (292s) | 20 > 16 | 6 no shield | none | day under cover | Take cover from skeleton | End: Fortress: fight back - Take cover from skeleton (tried elsewhere 1 tim |
+| 404 | Echo | 268938 | N | tried to swim in lava | 4.8 (76s) | 1 > 0 | 0 no shield | none | day under cover | Make a way to the portal | End: Fortress: Back through the portal for food - Make a way to the portal  |
+| 505 | Echo | 76520 | N | was slain by Hoglin | 17.8 (1294s) | 20 > 19 | 6 shield | ? | day under cover | try elsewhere, toward 25, 47, 16 | End: Fortress: no progress here for a while - try elsewhere, toward 25, 47, |
+| 505 | Kindred | 185977 | N | tried to swim in lava | 20 (61s) | 20 > 20 | 6 shield | beef 2 cooked_chicken 2 | day under cover | native_lava_escape | End: Fortress: heal before going on |
+| 606 | Echo | 52626 | N | tried to swim in lava | 6.7 (62s) | 6 > 6 | 6 shield | none | day under cover | native_goto | End: Fortress: waiting for a feasible step |
+| 606 | Kindred | 84922 | N | was slain by Magma Cube | 20 (1722s) | 19 > 17 | 6 shield | cooked_chicken 1 | day under cover | Fight magma_cube | End: Fortress: fight back - Fight magma_cube (tried elsewhere 1 time) |
+| 606 | Echo | 101032 | N | was slain by Magma Cube | 10.5 (90s) | 18 > 16 | 0 no shield | none | day under cover | Fight magma_cube | End: Fortress: fight back - Fight magma_cube |
+| 606 | Sol | 154437 | N | was slain by Magma Cube | 20 (62s) | 19 > 16 | 6 shield | porkchop 3 | day under cover | Fight magma_cube | End: Fortress: fight back - Fight magma_cube (tried elsewhere 2 times) |
+| 606 | Kindred | 176897 | N | was slain by Enderman | 17 (62s) | 20 > 20 | 6 no shield | beef 1 | day under cover | native_fight | Interrupted: Fight enderman |
+| 606 | Sol | 197421 | N | was slain by Magma Cube | 2.5 (69s) | 6 > 6 | 0 no shield | none | day under cover | Back off from magma_cube | End: Fortress: fight back - Fight magma_cube (tried elsewhere 2 times) |
+| 606 | Echo | 203466 | N | was slain by Magma Cube | 14 (97s) | 2 > 2 | 0 shield | none | day under cover | Fight magma_cube | End: Fortress: fight back - Fight magma_cube |
+| 707 | Echo | 257523 | N | was shot by Skeleton | 4.3 (61s) | 8 > 7 | 0 no shield | spider_eye 1 | day under cover | Walk to the portal | End: Fortress: fight back - Back off from skeleton the way it came (tried e |
+| 8675309 | Sol | 104953 | N | was fireballed by Ghast | 5.3 (96s) | 4 > 4 | 8 shield | none | day under cover | native_goto | End: Fortress: waiting for a feasible step |
+| 8675309 | Kindred | 118624 | N | tried to swim in lava | 20 (1532s) | 19 > 10 | 6 shield | rotten_flesh 1 chicken 2 | day under cover | native_lava_escape | End: Fortress: Back through the portal for food - Walk to the portal (tried |
+
+| 101 | Echo | 5409 | O | was slain by Zombie | ? | ? > 17 | 0 no shield | porkchop 3 | day under cover | Fight zombie | Iron: fight back - Fight zombie |
+| 101 | Echo | 12445 | O | was slain by Spider | 0 (274s) | 17 > 16 | 0 no shield | porkchop 2 rotten_flesh 2 | day under cover | Back off from zombie | Iron: fight back - Run from creeper |
+| 101 | Kindred | 15272 | O | was shot by Skeleton | 19 (116s) | 20 > 15 | 6 shield | none | night under cover | Take cover from skeleton | Iron: fight back - Take cover from skeleton |
+| 202 | Kindred | 24710 | O | was doomed to fall by Zombie | 16.7 (236s) | 20 > 20 | 6 shield | cooked_chicken 1 rotten_flesh 1 | day under cover | Fight zombie | Iron: fight back - Fight zombie |
+| 202 | Kindred | 207959 | O | was slain by Spider | 8.4 (75s) | 5 > 4 | 0 shield | none | night under the sky | Fight zombie | End: Nether: fight back - Fight zombie (tried elsewhere 2 times) |
+| 202 | Echo | 224090 | O | was shot by Skeleton | 5.5 (172s) | 11 > 10 | 0 no shield | ? | day under cover | try elsewhere, toward 152, 63, 132 | End: Nether: no progress here for a while - try elsewhere, toward 152, 63,  |
+| 202 | Kindred | 230876 | O | was slain by Zombie | 0 (932s) | 4 > 17 | 0 no shield | mutton 1 | night under cover | Fight zombie | End: Prepare: fight back - Fight zombie |
+| 202 | Echo | 266175 | O | was slain by Spider | ? | ? > 6 | 0 no shield | ? | day under cover | native_goto | Interrupted: dig toward elsewhere: advance |
+| 303 | Echo | 144685 | O | was shot by Skeleton | 17.5 (1339s) | 20 > 20 | 0 no shield | chicken 3 porkchop 2 | night under the sky | Back off from drowned | End: Nether: fight back - Take cover from skeleton |
+| 31102026 | Sol | 266874 | O | was shot by Skeleton | 6.5 (1020s) | 16 > 7 | 6 shield | none | day under cover | Back off from skeleton | Iron: fight back - Back off from skeleton the way it came |
+| 31102026 | Kindred | 277344 | O | was shot by Skeleton | 20 (159s) | 20 > 16 | 6 shield | none | night under cover | dig toward elsewhere: clear 138, 9, 74 b | End: Nether: no progress here for a while - dig toward elsewhere: clear 138 |
+| 404 | Echo | 24051 | O | fell from a high place | ? | ? > 15 | 0 shield | none | day under cover | Fight skeleton | Iron: fight back - Fight skeleton |
+| 404 | Sol | 123711 | O | was slain by Zombie | 10.2 (634s) | 11 > 9 | 0 no shield | ? | day under the sky | try elsewhere, toward 100, 17, -35 | End: Prepare: no progress here for a while - try elsewhere, toward 100, 17, |
+| 404 | Kindred | 147829 | O | was slain by Zombie | 8.5 (739s) | 17 > 15 | 0 no shield | spider_eye 2 | day under cover | Fight zombie | End: Prepare: fight back - Fight zombie (tried elsewhere 1 time) |
+| 404 | Echo | 214741 | O | fell off some vines | 3.1 (111s) | 2 > 6 | 6 shield | none | day under the sky | Explore south for animals | End: Prepare: hurt and out of food - Explore south for animals |
+| 404 | Sol | 219554 | O | was slain by Enderman | 4.2 (1150s) | 6 > 4 | 0 no shield | ? | day under cover | Back off from enderman the way it came | End: Nether: fight back - Back off from enderman the way it came (tried els |
+| 404 | Kindred | 238228 | O | was shot by Skeleton | 3.7 (1311s) | 1 > 0 | 0 shield | none | day under the sky | Explore south for animals | End: Prepare: fight back - Back off from skeleton the way it came (tried el |
+| 404 | Kindred | 270960 | O | was blown up by Creeper | 9 (795s) | 13 > 12 | 0 no shield | none | day under cover | Fight creeper | End: Prepare: fight back - Fight creeper |
+| 505 | Kindred | 13326 | O | was shot by Skeleton | 15.8 (368s) | 20 > 20 | 0 shield | ? | night under cover | Back off from zombie the way it came | Iron: fight back - Back off from zombie the way it came (tried elsewhere 1  |
+| 505 | Sol | 14926 | O | was slain by Zombie | ? | ? > 17 | 0 no shield | beef 2 | night under cover | Fight zombie | Iron: fight back - Fight zombie |
+| 505 | Kindred | 41384 | O | was slain by Zombie | 0 (1155s) | ? > 17 | 0 shield | porkchop 4 beef 1 | day under cover | Fight zombie | Iron: fight back - Fight zombie |
+| 505 | Kindred | 188998 | O | was doomed to fall by Skeleton | 0 (127s) | ? > 20 | 0 no shield | none | day under cover | Fight creeper | End: Prepare: fight back - Fight creeper |
+| 505 | Kindred | 250663 | O | fell from a high place | 9 (445s) | 11 > 10 | 0 no shield | none | night under cover | Fight creeper | End: Nether: fight back - Back off from zombie (tried elsewhere 3 times) |
+| 606 | Echo | 113644 | O | was slain by Cave Spider | 17.5 (265s) | 20 > 14 | 0 no shield | spider_eye 3 | night under cover | Fight cave_spider | End: Prepare: fight back - Fight cave_spider |
+| 606 | Echo | 156838 | O | was slain by Zombie | 19.2 (2204s) | 20 > 9 | 0 no shield | ? | night under cover | try elsewhere, toward 199, 44, 20 | End: Nether: no progress here for a while - try elsewhere, toward 199, 44,  |
+| 606 | Kindred | 197869 | O | was blown up by Creeper | 3 (613s) | 7 > 9 | 0 no shield | none | day under cover | Run from creeper | End: Prepare: fight back - Run from creeper |
+| 606 | Echo | 221230 | O | fell from a high place | 5.8 (376s) | 16 > 11 | 0 no shield | none | day under the sky | Explore north for animals | End: Prepare: hurt and out of food - Explore north for animals |
+| 606 | Sol | 243986 | O | was shot by Skeleton | 1.1 (1269s) | 14 > 10 | 0 no shield | spider_eye 1 | day under the sky | Take cover from skeleton | End: Prepare: fight back - Take cover from skeleton (tried elsewhere 1 time |
+| 606 | Echo | 258983 | O | was slain by Zombie | 7.5 (76s) | 7 > 6 | 0 no shield | none | night under the sky | Hole up: back into the passage | End: Nether: fight back - Fight zombie |
+| 606 | Sol | 265844 | O | was shot by Skeleton | 5.5 (816s) | 17 > 15 | 0 no shield | none | day under the sky | Explore north for animals | End: Prepare: fight back - Take cover from skeleton |
+| 707 | Kindred | 11705 | O | was slain by Zombie | ? | ? > 17 | 0 shield | rotten_flesh 1 | day under cover | Fight zombie | Iron: fight back - Fight zombie |
+| 707 | Kindred | 21627 | O | was slain by Zombie | 0 (445s) | 17 > 16 | 0 no shield | none | night under the sky | Run from creeper | Wood: fight back - Run from creeper |
+| 707 | Kindred | 32232 | O | suffocated in a wall | 11.3 (61s) | 19 > 17 | 0 no shield | none | day under cover | Dig out of the wall at 129, 40, -24 | Iron: stuck in a wall - Dig out of the wall at 129, 40, -24 |
+| 707 | Sol | 41065 | O | was slain by Zombie | 7 (130s) | 3 > 2 | 6 shield | none | night under cover | Back off from zombie | Iron: fight back - Back off from zombie |
+| 707 | Sol | 98491 | O | was slain by Spider | 11.9 (483s) | 11 > 9 | 6 shield | none | day under cover | Back off from spider | Iron: fight back - Back off from spider the way it came |
+| 707 | Kindred | 104186 | O | was shot by Skeleton | 6 (253s) | 3 > 1 | 0 shield | spider_eye 2 | day under cover | Explore south for animals | Iron: fight back - Take cover from skeleton |
+| 707 | Echo | 128277 | O | was killed by Witch using magic | 5.9 (284s) | 15 > 12 | 6 shield | none | day under cover | Back off from witch | Iron: fight back - Back off from witch |
+| 707 | Echo | 141297 | O | was slain by Spider | 19 (192s) | 14 > 14 | 6 shield | ? | night under cover | try elsewhere, toward 66, 32, -85 | End: Prepare: no progress here for a while - try elsewhere, toward 66, 32,  |
+| 707 | Echo | 168106 | O | was blown up by Creeper | 11 (453s) | 6 > 5 | 0 no shield | none | day under cover | Fight cave_spider | End: Prepare: fight back - Run from creeper (tried elsewhere 1 time) |
+| 707 | Kindred | 202542 | O | was blown up by Creeper | 5.5 (944s) | 9 > 4 | 6 shield | none | day under cover | Run from creeper | End: Prepare: fight back - Fight creeper |
+| 707 | Sol | 222995 | O | was slain by Spider | 5.1 (929s) | 0 > 0 | 6 shield | none | day under cover | Back off from spider the way it came | End: Prepare: fight back - Fight spider |
+| 707 | Sol | 229341 | O | was slain by Zombie Villager | 7.3 (69s) | 16 > 15 | 0 no shield | none | night under cover | Back off from zombie_villager | End: Prepare: fight back - Back off from zombie_villager |
+| 707 | Sol | 244532 | O | was slain by Zombie | 0 (706s) | 15 > 8 | 0 no shield | ? | day under cover | try elsewhere, toward -15, 70, 56 | End: Prepare: no progress here for a while - try elsewhere, toward -15, 70, |
+| 8675309 | Echo | 81802 | O | was shot by Skeleton | 6 (2210s) | 17 > 17 | 6 shield | rotten_flesh 4 potato 1 | day under cover | Back off from zombie | Iron: fight back - Take cover from skeleton |
+| 8675309 | Sol | 109514 | O | drowned | 15.8 (67s) | 17 > 16 | 0 no shield | none | night under cover | Get out of the water: open the way up at | End: Prepare: Get out of the water: open the way up at -45, 31, 64 |
+| 8675309 | Sol | 147675 | O | was slain by Zombie | 15.7 (202s) | 12 > 11 | 0 no shield | rotten_flesh 1 potato 1 | day under cover | Fight skeleton | End: Prepare: fight back - Fight zombie |
+| 8675309 | Sol | 149934 | O | was slain by Zombie | 0 (130s) | 11 > 16 | 0 no shield | none | day under cover | Fight zombie | End: Prepare: fight back - Back off from spider |
+| 8675309 | Kindred | 156157 | O | was shot by Skeleton | 13.5 (248s) | 2 > 1 | 0 no shield | none | day under cover | Back off from skeleton | End: Nether: fight back - Fight skeleton |
+| 8675309 | Echo | 220043 | O | hit the ground too hard | 9.7 (117s) | 5 > 4 | 6 shield | none | day under the sky | Explore west for animals | End: Nether: hurt and out of food - Explore west for animals |
+| 8675309 | Kindred | 227724 | O | was shot by Skeleton | 1.9 (1738s) | 12 > 2 | 0 no shield | none | day under the sky | Back off from skeleton the way it came | End: Nether: fight back - Take cover from skeleton |
+| 8675309 | Kindred | 243100 | O | fell from a high place | 20 (63s) | 20 > 16 | 0 no shield | none | day under cover | Back off from spider | End: Prepare: fight back - Fight spider |
+| 8675309 | Kindred | 244193 | O | was slain by Zombie | ? | ? > 14 | 0 no shield | ? | day under cover | Fight zombie | End: Prepare: fight back - Fight zombie |
+| 8675309 | Sol | 277290 | O | was doomed to fall by Spider | 5 (67s) | 11 > 9 | 0 no shield | none | night under cover | Run from creeper | End: Nether: fight back - Run from creeper (tried elsewhere 1 time) |

@@ -1,0 +1,176 @@
+101 Sol 272520 (-289, 78, -333) 
+101 Echo 171540 (-273, -51, -357) 
+202 Sol 217560 (119, 35, 134) 
+202 Sol 241260 (120, 38, 47) 
+202 Sol 261220 (120, 38, 47) 
+202 Echo 223840 (151, 63, 110) 
+303 Sol 185960 (-87, 23, 67) 
+303 Echo 68360 (153, 22, -48) 
+303 Echo 235020 (-72, 87, 151) 
+404 Kindred 200400 (-44, 8, -114) 
+404 Sol 199440 (157, 63, -156) 
+404 Echo 259260 (-10, 29, -60) 
+505 Kindred 88360 (29, 19, -123) 
+505 Kindred 209860 (10, 41, -33) 
+505 Sol 140080 (-79, 49, 2) 
+505 Echo 60880 (1, 47, 16) 
+505 Echo 117600 (-76, 63, 3) 
+505 Echo 140960 (-80, 49, 3) 
+606 Sol 9260 (224, 57, -40) 
+606 Sol 93280 (208, 19, -92) 
+606 Sol 172300 (205, 38, -93) 
+606 Echo 149120 (199, 44, -2) 
+707 Kindred 252040 (-197, 87, 38) 
+707 Echo 187180 (167, 43, -161) 
+8675309 Kindred 60700 (64, -1, 238) 
+8675309 Kindred 116460 (-175, 41, 184) 
+8675309 Sol 12620 (53, 20, 34) 
+8675309 Sol 179440 (93, 33, 95) 
+20261030 Sol 224220 (137, 60, 24) 
+31102026 Kindred 275600 (118, 19, 73) 
+31102026 Echo 154500 (210, 13, 235) 
+202 Sol 210100 (120, 36, 135) 56% End: Blaze rods: Back through the portal for food || 27% End: Blaze rods: no progress here for a while - climb away from here: clear N by hand || 4% End: Blaze rods: no progress here for a while - dig toward elsewhere: clear N by hand
+202 Sol 222200 (118, 39, 111) 77% End: Blaze rods: Keep behind cover from blaze || 23% End: Blaze rods: no progress here for a while - make a way elsewhere: bridge N || 0% End: Blaze rods: no progress here for a while - make a way elsewhere: walk on
+202 Sol 226100 (118, 39, 90) 93% End: Blaze rods: Keep behind cover from blaze || 7% End: Blaze rods: no progress here for a while - make a way elsewhere: bridge N || 0% End: Blaze rods: no progress here for a while - try elsewhere, toward N
+202 Sol 230120 (120, 38, 68) 93% End: Blaze rods: Keep behind cover from blaze || 6% End: Blaze rods: no progress here for a while - make a way elsewhere: bridge N || 0% End: Blaze rods: no progress here for a while - make a way elsewhere: stairs up N
+202 Sol 234060 (120, 38, 47) 97% End: Blaze rods: Keep behind cover from blaze || 3% End: Blaze rods: no progress here for a while - make a way elsewhere: bridge N
+202 Sol 245080 (120, 38, 47) 94% End: Blaze rods: Keep behind cover from blaze || 6% End: Blaze rods: no progress here for a while - try elsewhere, toward N
+202 Sol 248960 (120, 38, 47) 92% End: Blaze rods: Keep behind cover from blaze || 8% End: Blaze rods: no progress here for a while - try elsewhere, toward N
+202 Sol 256160 (120, 38, 48) 87% End: Blaze rods: Keep behind cover from blaze || 10% End: Blaze rods: no progress here for a while - try elsewhere, toward N || 3% End: Blaze rods: no progress here for a while - dig toward elsewhere: advance
+202 Sol 265400 (120, 38, 47) 100% End: Blaze rods: Keep behind cover from blaze || 0% End: Blaze rods: no progress here for a while - try elsewhere, toward N
+202 Sol 269280 (120, 38, 47) 100% End: Blaze rods: Keep behind cover from blaze
+202 Sol 272960 (120, 38, 47) 98% End: Blaze rods: Keep behind cover from blaze || 2% End: Blaze rods: no progress here for a while - try elsewhere, toward N
+202 Sol 202440 (93, 38, 174) 26% End: Blaze rods: Look for blazes about the fortress - Climb above the lava sea for blazes || 26% End: Blaze rods: Look for blazes about the fortress - Explore east for blazes || 14% End: Blaze rods: Look for blazes about the fortress - Cut through south for blazes: advance
+303 Sol 132240 (-41, 50, 184) 41% End: Blaze rods: Look for blazes about the fortress - Make a way onto the fortress || 13% End: Blaze rods: Look for blazes about the fortress - Make a way south for blazes || 12% End: Blaze rods: Look for blazes about the fortress - Cut through south for blazes: step down
+404 Sol 84860 (202, 46, 250) 85% End: Blaze rods: fight back - Out of the hoglin's reach: wait it out || 6% End: Blaze rods: fight back - Out of the hoglin's reach: pillar up || 4% End: Blaze rods: Look for blazes about the fortress - Make a way west for blazes
+202 Sol 182380 (72, 35, 139) 88% End: Blaze rods: waiting for a feasible step || 3% End: Blaze rods: Look for blazes about the fortress - Climb above the lava sea for blazes || 2% End: Blaze rods: Look for blazes about the fortress - Make a way south for blazes
+202 Sol 185980 (72, 35, 139) 98% End: Blaze rods: waiting for a feasible step || 2% End: Blaze rods: Look for blazes about the fortress - Climb above the lava sea for blazes || 0% End: Blaze rods: no progress here for a while - try elsewhere, toward N
+202 Sol 189600 (72, 35, 139) 98% End: Blaze rods: waiting for a feasible step || 2% End: Blaze rods: Look for blazes about the fortress - Climb above the lava sea for blazes || 0% End: Blaze rods: Look for blazes about the fortress - Climb above the lava sea for blazes: walk
+303 Kindred 127000 (43, 37, -78) 50% End: Blaze rods: waiting for a feasible step || 50% End: Blaze rods: no progress here for a while - try elsewhere, toward N
+202 Echo 104440 (12, 38, -36) 49% End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress || 12% End: Fortress: Find a Nether fortress for blazes - Look round for a way on || 9% End: Fortress: Find a Nether fortress for blazes - Make a way south for a fortress: walk on
+202 Echo 108980 (16, 39, -34) 49% End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress || 10% End: Fortress: no progress here for a while - make a way elsewhere: bridge N || 8% End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress: wal
+202 Echo 116200 (29, 41, -43) 23% End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress || 9% End: Fortress: no progress here for a while - make a way elsewhere: land first || 9% End: Fortress: Find a Nether fortress for blazes - Look round for a way on
+202 Echo 127300 (29, 40, -43) 24% End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress || 12% End: Fortress: Find a Nether fortress for blazes - Cut through north for a fortress: step down || 12% End: Fortress: Find a Nether fortress for blazes - Cut through west for a fortress: step down
+202 Echo 172300 (35, 51, -38) 33% End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress || 14% End: Fortress: fight back - Out of the hoglin's reach: wait it out || 11% End: Fortress: Find a Nether fortress for blazes - Look round for a way on
+404 Kindred 70140 (-110, 40, -136) 33% End: Fortress: Find a Nether fortress for blazes - Make a way east for a fortress: walk on || 31% End: Fortress: Find a Nether fortress for blazes - Make a way north for a fortress: walk on || 14% End: Fortress: Find a Nether fortress for blazes - Cut through north for a fortress: clear N
+202 Echo 123400 (29, 40, -42) 42% End: Fortress: fight back - Out of the hoglin's reach: wait it out || 18% End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress || 6% End: Fortress: Find a Nether fortress for blazes - Cut through east for a fortress: advance
+202 Echo 134500 (32, 44, -42) 42% End: Fortress: fight back - Out of the hoglin's reach: wait it out || 24% End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress || 4% End: Fortress: Find a Nether fortress for blazes - Make a way west for a fortress
+202 Echo 139180 (8, 36, -37) 59% End: Fortress: fight back - Out of the hoglin's reach: wait it out || 9% End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress || 5% End: Fortress: no progress here for a while - dig toward elsewhere: clear N
+202 Echo 143980 (8, 39, -37) 76% End: Fortress: fight back - Out of the hoglin's reach: wait it out || 14% End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress || 2% End: Fortress: Find a Nether fortress for blazes - Explore east for a fortress
+202 Echo 151900 (14, 38, -36) 74% End: Fortress: fight back - Out of the hoglin's reach: wait it out || 12% End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for a fortress || 5% End: Fortress: waiting for a feasible step
+202 Echo 159120 (14, 38, -36) 100% End: Fortress: fight back - Out of the hoglin's reach: wait it out || 0% End: Fortress: fight back - Fight hoglin
+202 Echo 166320 (14, 38, -36) 100% End: Fortress: fight back - Out of the hoglin's reach: wait it out || 0% End: Fortress: fight back - Fight hoglin || 0% End: Fortress: no progress here for a while - try elsewhere, toward N
+505 Echo 68100 (1, 47, 16) 97% End: Fortress: fight back - Out of the hoglin's reach: wait it out || 3% End: Fortress: fight back - Fight hoglin
+505 Echo 75300 (1, 47, 16) 100% End: Fortress: fight back - Out of the hoglin's reach: wait it out || 0% End: Fortress: fight back - Fight hoglin || 0% End: Fortress: no progress here for a while - try elsewhere, toward N
+101 Echo 188980 (-21, 51, 80) 30% End: Fortress: no progress here for a while - climb away from here: step up || 28% End: Fortress: fight back - Fight piglin || 28% End: Fortress: no progress here for a while - make a way elsewhere: pillar up
+101 Kindred 166280 (-59, 71, -366) 17% End: Fortress: waiting for a feasible step || 14% End: Fortress: Back through the portal for food - Walk to the portal || 5% End: Fortress: Back through the portal for food - Make a way to the portal: walk on
+101 Kindred 173480 (-58, 80, -358) 87% End: Fortress: waiting for a feasible step || 11% End: Fortress: no progress here for a while - climb away from here: clear N by hand || 1% End: Fortress: Back through the portal for food - Walk to the portal
+606 Sol 194740 (13, 67, -12) 65% End: Fortress: waiting for a feasible step || 34% End: Fortress: An enderman in sight: its pearl - Fight enderman || 0% End: Fortress: no progress here for a while - try elsewhere, toward N
+8675309 Kindred 98180 (24, 60, 20) 63% End: Fortress: waiting for a feasible step || 37% End: Fortress: fight back - Fight piglin || 0% End: Fortress: fight back - Take cover from piglin
+8675309 Kindred 110800 (-182, 42, 143) 49% End: Fortress: waiting for a feasible step || 25% End: Fortress: Find a Nether fortress for blazes - Make a way west for a fortress: bridge N || 3% End: Fortress: Find a Nether fortress for blazes - Make a way north for a fortress: walk on
+303 Kindred 103860 (200, 41, -71) 79% End: Nether: Through the portal to the Nether - Climb toward the surface for logs: clear N by h || 5% End: Nether: Through the portal to the Nether - Climb toward the surface for logs: step up || 4% End: Nether: Room for its bed at N
+101 Sol 243120 (-274, 50, -357) 31% End: Nether: Through the portal to the Nether - Dig down to the portal: clear N || 17% End: Nether: Through the portal to the Nether - Climb toward the surface for logs: clear N by h || 7% End: Nether: Through the portal to the Nether - Walk to the trees Echo found at N
+20261030 Kindred 242280 (-4, 118, 12) 18% End: Nether: Through the portal to the Nether - Dig down to the portal: clear N || 15% End: Nether: Through the portal to the Nether - Walk to the portal || 7% End: Nether: Through the portal to the Nether - Make a way to the portal: walk on
+404 Kindred 114140 (-43, 63, -119) 44% End: Nether: Through the portal to the Nether - Make a way to the portal || 25% End: Nether: no progress here for a while - try elsewhere, toward N || 15% End: Nether: Through the portal to the Nether - Walk to the portal
+202 Kindred 189620 (-164, 91, 3) 50% End: Nether: Through the portal to the Nether - Walk to logs at N || 50% End: Nether: no progress here for a while - try elsewhere, toward N
+101 Echo 255600 (-275, 40, -348) 40% End: Nether: Through the portal to the Nether - Walk to the portal || 28% End: Nether: no way on from here - Climb to find another way: clear N || 19% End: Nether: Through the portal to the Nether - Make a way to the portal: walk on
+202 Kindred 138180 (124, 23, -116) 39% End: Nether: Through the portal to the Nether - Walk to the portal || 21% End: Nether: Through the portal to the Nether - Make a way to the portal: walk on || 12% End: Nether: Through the portal to the Nether - Make a way to the portal: dig N
+202 Kindred 142640 (104, 19, -122) 40% End: Nether: Through the portal to the Nether - Walk to the portal || 30% End: Nether: Through the portal to the Nether - Make a way to the portal: walk on || 12% End: Nether: no way on from here - Climb to find another way: clear N by hand
+202 Echo 265220 (148, 34, 117) 47% End: Nether: Through the portal to the Nether - Walk to the portal || 24% End: Nether: Through the portal to the Nether - Make a way to the portal: walk on || 13% End: Nether: no way on from here - Climb to find another way: clear N by hand
+404 Sol 261660 (147, 43, 9) 41% End: Nether: Through the portal to the Nether - Walk to the portal || 33% End: Nether: Through the portal to the Nether - Make a way to the portal: walk on || 17% End: Nether: waiting for a feasible step
+404 Echo 116700 (-48, 62, -123) 56% End: Nether: Through the portal to the Nether - Walk to the portal || 21% End: Nether: Through the portal to the Nether - Make a way to the portal || 19% End: Nether: get out of the water
+505 Kindred 231780 (23, 55, -45) 28% End: Nether: Through the portal to the Nether - Walk to the portal || 23% End: Nether: Get out of the water: to dry ground || 21% End: Nether: Through the portal to the Nether - Make a way to the portal: walk on
+606 Kindred 80860 (196, -51, -69) 44% End: Nether: Through the portal to the Nether - Walk to the portal || 25% End: Nether: Through the portal to the Nether - Make a way to the portal: walk on || 13% End: Nether: no way on from here - Climb to find another way: to the wall
+606 Kindred 167400 (202, 27, -90) 28% End: Nether: Through the portal to the Nether - Walk to the portal || 21% End: Nether: no way on from here - Climb to find another way: clear N by hand || 20% End: Nether: its shelter sealed for the night - Wait for daylight
+707 Kindred 275760 (38, 65, 71) 49% End: Nether: hurt and out of food - Climb toward the surface for food: back the way it came || 15% End: Nether: Out of food and hurt; look for animals - Climb out to look for animals: clear N by || 5% End: Nether: hurt and out of food - Cut through east for animals: advance
+404 Sol 218300 (149, 66, -190) 38% End: Nether: hurt and out of food - Explore south for animals || 28% End: Nether: hurt and out of food - Explore north for animals || 12% End: Nether: hurt and out of food - Explore east for animals
+101 Echo 247160 (-276, 43, -342) 37% End: Nether: no way on from here - Climb to find another way: clear N || 28% End: Nether: Through the portal to the Nether - Make a way to the portal: walk on || 15% End: Nether: Through the portal to the Nether - Walk to the portal
+202 Sol 128400 (-6, -29, -45) 55% End: Nether: no way on from here - Climb to find another way: clear N by hand || 45% End: Nether: Through the portal to the Nether - Walk to the portal || 0% End: Nether: no way on from here - Climb to find another way: step up
+20261030 Echo 208640 (37, 42, -58) 40% End: Nether: no way on from here - Climb to find another way: clear N by hand || 35% End: Nether: Through the portal to the Nether - Walk to the portal || 13% End: Nether: no progress here for a while - climb away from here: clear N by hand
+505 Sol 134680 (-79, 63, 2) 70% End: Nether: nothing to do before daylight - Wait for daylight || 12% End: Nether: Through the portal to the Nether - Walk to the portal || 12% End: Nether: waiting for a feasible step
+303 Kindred 205700 (222, 20, -90) 92% End: Nether: waiting for a feasible step || 2% End: Nether: no progress here for a while - try elsewhere, toward N || 2% End: Nether: Through the portal to the Nether - Walk to the portal
+505 Sol 151200 (-80, 49, 2) 41% End: Nether: waiting for a feasible step || 33% End: Nether: its shelter sealed for the night - Wait for daylight || 10% End: Nether: Through the portal to the Nether - Walk to the portal
+505 Echo 147460 (-79, 48, 2) 59% End: Nether: waiting for a feasible step || 10% End: Nether: Through the portal to the Nether - Make a way to the portal || 10% End: Nether: no way on from here - Climb to find another way: clear N
+606 Echo 155640 (199, 44, -2) 38% End: Nether: waiting for a feasible step || 31% End: Nether: no progress here for a while - climb away from here: clear N by hand || 10% End: Prepare: waiting for a feasible step
+707 Kindred 232360 (37, 86, 87) 46% End: Nether: waiting for a feasible step || 14% End: Nether: hurt and out of food - Climb toward the surface for food: clear N || 5% End: Nether: hurt and out of food - Climb toward the surface for food: to the wall
+707 Kindred 256180 (-191, 86, 61) 83% End: Nether: waiting for a feasible step || 5% End: Nether: no progress here for a while - try elsewhere, toward N || 4% End: Nether: no progress here for a while - dig toward elsewhere: clear N
+8675309 Sol 197580 (27, 46, 65) 50% End: Nether: waiting for a feasible step || 46% End: Nether: Get out of the water: to dry ground || 2% End: Nether: fight back - Back off from zombie
+31102026 Echo 280960 (91, -42, 96) 81% End: Nether: waiting for a feasible step || 12% End: Nether: outmatched - Hole up: recover behind the wall || 7% End: Nether: Through the portal to the Nether - Walk to the portal
+303 Echo 179020 (-221, 71, 6) 13% End: Prepare: A shield against fireballs - Climb toward the surface for logs: clear N || 13% End: Prepare: The Nether trip's kit: shield - Dig down toward iron: clear N || 11% End: Prepare: waiting for a feasible step
+404 Sol 131320 (100, 21, -62) 41% End: Prepare: A shield against fireballs - Climb toward the surface for logs: clear N || 27% End: Prepare: A shield against fireballs - Climb toward the surface for logs: step up || 21% End: Prepare: The Nether trip's kit: shield - Back to where it saw iron ore at N
+404 Sol 122740 (100, 17, -59) 40% End: Prepare: A shield against fireballs - Climb toward the surface for logs: step up || 26% End: Prepare: A shield against fireballs - Climb toward the surface for logs: clear N || 17% End: Prepare: The Nether trip's kit: shield - Back to where it saw iron ore at N
+404 Sol 136300 (100, 20, -62) 28% End: Prepare: A shield against fireballs - Climb toward the surface for logs: step up || 25% End: Prepare: A shield against fireballs - Climb toward the surface for logs: clear N || 23% End: Prepare: The Nether trip's kit: shield - Back to where it saw iron ore at N
+404 Sol 140700 (99, 21, -61) 41% End: Prepare: A shield against fireballs - Climb toward the surface for logs: step up || 31% End: Prepare: A shield against fireballs - Climb toward the surface for logs: clear N || 14% End: Prepare: A shield against fireballs - Climb toward the surface for logs: to the wall
+20261030 Sol 271260 (-4, 97, -13) 14% End: Prepare: A shield against fireballs - Climb toward the surface for logs: to the wall || 12% End: Prepare: A shield against fireballs - Climb toward the surface for logs: step up || 11% End: Prepare: The Nether trip's kit: shield - Ready crafting table
+101 Kindred 200100 (-449, 19, -285) 41% End: Prepare: A sword - Climb toward the surface for logs: clear N by hand || 40% End: Prepare: A sword - Climb toward the surface for logs: back the way it came || 7% End: Prepare: A sword - Climb toward the surface for logs: step up
+707 Sol 243620 (-15, 71, 82) 22% End: Prepare: Food before going through: look for animals - Explore for animals, food before go || 18% End: Prepare: Gather N flint for the End fight - Walk to gravel at N || 11% End: Prepare: A sword - Cut through west for logs: advance
+404 Sol 242120 (111, 46, -55) 70% End: Prepare: Food before going through: look for animals - Fish for food || 8% End: Prepare: The Nether trip's kit: iron chestplate - Back to where it saw iron ore at N || 5% End: Prepare: A shield against fireballs - Mine logs at N
+404 Kindred 59060 (-42, 59, -132) 37% End: Prepare: Gather N food for the Nether trip - Climb out to look for animals: clear N || 37% End: Prepare: waiting for a feasible step || 6% End: Prepare: Gather N food for the Nether trip - Climb out to look for animals: step up
+606 Sol 67180 (187, 49, -55) 51% End: Prepare: Gather N water bucket for the End fight - Tunnel for water (at night): advance || 25% End: Prepare: A spare pickaxe - Walk to the crafting table || 23% End: Prepare: Gather N water bucket for the End fight - Tunnel for water (at night): clear N
+707 Echo 166360 (39, 19, -134) 57% End: Prepare: no progress here for a while - dig toward elsewhere: clear N || 41% End: Prepare: no progress here for a while - dig toward elsewhere: advance || 1% End: Prepare: no progress here for a while - try elsewhere, toward N
+8675309 Kindred 146920 (-136, 80, -50) 43% End: Prepare: no progress here for a while - dig toward elsewhere: clear N || 39% End: Prepare: no progress here for a while - climb away from here: clear N || 6% End: Prepare: no progress here for a while - climb away from here: step up
+8675309 Kindred 265920 (-11, 51, 93) 91% End: Prepare: no progress here for a while - dig toward elsewhere: clear N || 7% End: Prepare: no progress here for a while - dig toward elsewhere: advance || 2% End: Prepare: no progress here for a while - try elsewhere, toward N
+101 Sol 286080 (-289, 72, -112) 100% End: Prepare: no progress here for a while - try elsewhere, toward N
+202 Sol 280160 (120, 38, 48) 52% End: Prepare: nothing to do before daylight - Wait for daylight || 9% End: Prepare: Food before going through: look for animals - Explore for animals, food before go || 5% End: Prepare: Gather N flint for the End fight - Mine gravel at N
+101 Kindred 104300 (-508, 63, -351) 89% End: Prepare: waiting for a feasible step || 3% Iron: Cast the portal frame from lava and water - Cast: fill a bucket with lava || 3% Portal: Light the portal with flint and steel - Portal: light it
+202 Echo 218720 (152, 64, 119) 70% End: Prepare: waiting for a feasible step || 12% End: Prepare: A shield against fireballs - Clear the way to logs at N || 11% End: Prepare: A shield against fireballs - Mine logs at N
+202 Echo 244200 (185, 60, 54) 83% End: Prepare: waiting for a feasible step || 6% End: Prepare: The Nether trip's kit: shield - Climb toward the surface for logs: out from under || 4% End: Prepare: no progress here for a while - dig toward elsewhere: clear N
+303 Sol 108160 (-105, -54, -60) 86% End: Prepare: waiting for a feasible step || 6% End: Prepare: Gather N food for the Nether trip - Climb out to look for animals: to the wall || 3% End: Prepare: Gather N food for the Nether trip - Climb out to look for animals: back the way i
+404 Sol 150460 (108, 57, -54) 97% End: Prepare: waiting for a feasible step || 2% End: Prepare: hurt and out of food - Climb toward the surface for food: back the way it came || 1% End: Prepare: A shield against fireballs - Head back up toward home
+505 Kindred 223720 (10, 42, -33) 48% End: Prepare: waiting for a feasible step || 28% End: Prepare: Get out of the water: to dry ground || 10% End: Prepare: no way on from here - Climb to find another way: step up
+505 Echo 101360 (-50, 32, 28) 77% End: Prepare: waiting for a feasible step || 6% End: Prepare: Gather N flint for the End fight - Dig gravel for flint || 5% End: Prepare: no progress here for a while - try elsewhere, toward N
+505 Echo 105240 (-48, 32, 27) 87% End: Prepare: waiting for a feasible step || 11% End: Prepare: no progress here for a while - try elsewhere, toward N || 1% End: Prepare: no progress here for a while - dig toward elsewhere: clear N
+606 Sol 240560 (254, 50, -48) 92% End: Prepare: waiting for a feasible step || 4% End: Prepare: no progress here for a while - try elsewhere, toward N || 4% End: Prepare: hurt and out of food - Climb toward the surface for food: clear N by hand
+707 Sol 152700 (8, 24, -139) 79% End: Prepare: waiting for a feasible step || 7% End: Prepare: light the way - Place a torch at N || 7% End: Prepare: no progress here for a while - try elsewhere, toward N
+707 Sol 271000 (216, 72, -129) 69% End: Prepare: waiting for a feasible step || 8% End: Prepare: A shield against fireballs - Mine logs at N || 7% End: Prepare: The Nether trip's kit: shield - Wait by the furnace
+707 Echo 140740 (66, 32, -109) 84% End: Prepare: waiting for a feasible step || 6% Iron: Cast the portal frame from lava and water - Cast: mould at N || 5% End: Prepare: fight back - Fight creeper
+707 Echo 197320 (160, 23, -171) 97% End: Prepare: waiting for a feasible step || 1% End: Prepare: The Nether trip's kit: shield - Climb toward the surface for logs: back the way i || 1% End: Prepare: The Nether trip's kit: shield - Head back up toward home
+707 Echo 280360 (31, 24, -130) 79% End: Prepare: waiting for a feasible step || 7% End: Prepare: A shield against fireballs - Climb toward the surface for logs: clear N || 5% End: Prepare: A shield against fireballs - Head back up toward home
+20261030 Sol 97980 (-8, -54, 9) 73% Iron: Cast the portal frame from lava and water - Branch mine for lava: clear N || 15% Iron: Cast the portal frame from lava and water - Branch mine for lava: advance || 5% Iron: Cast the portal frame from lava and water - Explore the cave toward lava
+20261030 Sol 103440 (25, -54, 18) 64% Iron: Cast the portal frame from lava and water - Branch mine for lava: clear N || 20% Iron: Cast the portal frame from lava and water - Branch mine for lava: advance || 6% Iron: Cast the portal frame from lava and water - Look around
+20261030 Sol 128860 (59, -54, 31) 77% Iron: Cast the portal frame from lava and water - Branch mine for lava: clear N || 18% Iron: Cast the portal frame from lava and water - Branch mine for lava: advance || 3% Iron: Craft a spare stone pickaxe for the work below - Craft stone pickaxe
+20261030 Sol 149620 (70, -54, 33) 89% Iron: Cast the portal frame from lava and water - Branch mine for lava: clear N || 9% Iron: Cast the portal frame from lava and water - Branch mine for lava: advance || 0% Iron: inventory full - Drop surplus cobbled deepslate
+20261030 Echo 128560 (-30, -54, 38) 74% Iron: Cast the portal frame from lava and water - Branch mine for lava: clear N || 25% Iron: Cast the portal frame from lava and water - Branch mine for lava: advance || 0% Iron: inventory full - Drop surplus cobbled deepslate
+20261030 Kindred 163500 (76, -32, 200) 42% Iron: Cast the portal frame from lava and water - Dig down toward lava: clear N || 32% Iron: fight back - Take cover from zombie || 18% Iron: fight back - Back off from zombie
+505 Kindred 12960 (4, 43, -34) 31% Iron: Get out of the water: to dry ground || 22% Iron: waiting for a feasible step || 10% Iron: Mine iron ore (N/N) - Tunnel past liquid toward iron: advance
+303 Kindred 35520 (228, 17, -3) 55% Iron: Mine iron ore (N/N) - Branch mine for iron: clear N || 13% Iron: Mine iron ore (N/N) - Branch mine for iron: advance || 12% Iron: Wait for the furnace to smelt iron - Wait by the furnace
+606 Kindred 16580 (226, 19, -47) 57% Iron: Mine iron ore (N/N) - Branch mine for iron: clear N || 24% Iron: Mine iron ore (N/N) - Branch mine for iron: advance || 6% Iron: Mine iron ore (N/N) - Dig down toward iron: clear N
+8675309 Sol 45420 (70, 16, 78) 72% Iron: Mine iron ore (N/N) - Branch mine for iron: clear N || 21% Iron: Mine iron ore (N/N) - Branch mine for iron: advance || 2% Iron: take workstations along - Pick up the crafting table
+20261030 Kindred 58380 (157, 19, -72) 41% Iron: Mine iron ore (N/N) - Branch mine for iron: clear N || 12% Iron: Mine iron ore (N/N) - Branch mine for iron: advance || 12% Iron: Mine iron ore (N/N) - Dig down toward iron: clear N
+505 Echo 39020 (-47, -4, -4) 86% Iron: no progress here for a while - make a way elsewhere: bridge N || 7% Iron: light the way - Place a torch at N || 2% Iron: no progress here for a while - try elsewhere, toward N
+101 Sol 82700 (-356, 39, -101) 32% Iron: wait for daylight before going up for logs - Up for wood while its last pickaxe still dig || 21% Iron: Cast the portal frame from lava and water - Dig down toward lava: clear N || 12% Iron: Up for wood while its last pickaxe still digs - Climb toward the surface for logs: clear 
+202 Kindred 54240 (-112, 48, 94) 76% Iron: waiting for a feasible step || 7% Iron: Mine iron ore (N/N) - Tunnel past liquid toward iron: clear N || 6% Iron: Mine iron ore (N/N) - Dig down toward iron: clear N
+202 Kindred 58760 (-110, 49, 94) 83% Iron: waiting for a feasible step || 9% Iron: no progress here for a while - dig toward elsewhere: clear N || 3% Iron: Mine iron ore (N/N) - Back to where it saw iron ore at N
+202 Kindred 62640 (-110, 48, 93) 84% Iron: waiting for a feasible step || 6% Iron: Mine iron ore (N/N) - Back to where it saw iron ore at N || 3% Iron: no progress here for a while - make a way elsewhere: bridge N
+202 Kindred 66800 (-109, 48, 94) 95% Iron: waiting for a feasible step || 3% Iron: Mine iron ore (N/N) - Tunnel past liquid toward iron: advance || 0% Iron: Mine iron ore (N/N) - Back to where it saw iron ore at N
+202 Kindred 74040 (-110, 48, 95) 84% Iron: waiting for a feasible step || 4% Iron: no progress here for a while - make a way elsewhere: land first || 4% Iron: no progress here for a while - make a way elsewhere: walk on
+202 Kindred 78700 (-110, 48, 93) 71% Iron: waiting for a feasible step || 10% Iron: no progress here for a while - dig toward elsewhere: clear N || 5% Iron: no progress here for a while - dig toward elsewhere: advance
+505 Kindred 28520 (22, 68, -8) 71% Iron: waiting for a feasible step || 4% Iron: no progress here for a while - dig toward elsewhere: clear N || 4% Iron: Mine cobblestone for a furnace and portal corners - Clear the way to stone at N
+505 Kindred 73980 (22, 56, -64) 32% Iron: waiting for a feasible step || 14% Iron: Get out of the water: to dry ground || 12% Iron: Mine iron ore (N/N) - Explore the cave toward iron
+505 Echo 42780 (-47, -3, -6) 83% Iron: waiting for a feasible step || 7% Iron: no progress here for a while - make a way elsewhere: bridge N || 4% Iron: no way on from here - Climb to find another way: clear N
+31102026 Kindred 236320 (109, -53, 79) 60% Iron: waiting for a feasible step || 6% Iron: no progress here for a while - dig toward elsewhere: clear N || 5% Iron: Cast the portal frame from lava and water - Cast: dig back up to the frame: clear N
+8675309 Sol 68980 (85, -54, 172) 77% Portal: Wait for the team's portal - Wait for the team's portal || 14% Iron: Cast the portal frame from lava and water - Branch mine for lava: clear N || 3% Portal: inventory full - Drop surplus tuff
+31102026 Echo 172740 (208, 19, 238) 65% Wood: Gather logs for sticks - Climb toward the surface for logs: back the way it came || 22% Wood: Gather logs for sticks - Climb toward the surface for logs: clear N by hand || 7% Wood: Gather logs for sticks - Climb toward the surface for logs: step up
+31102026 Echo 249820 (200, 73, 254) 100% Wood: no progress here for a while - try elsewhere, toward N
+31102026 Kindred 151700 (106, -30, 77) 45% Wood: on the way, for what comes later - Set down gravel to dig for flint || 20% Wood: Gather logs for sticks - Climb toward the surface for logs: back the way it came || 16% Wood: on the way, for what comes later - Dig gravel for flint
+31102026 Kindred 148000 (107, -30, 78) 28% Wood: wait for daylight before going up for logs - Gather logs for sticks || 13% Iron: Cast the portal frame from lava and water - Cast: dig toward the lava at N: clear N || 8% Iron: Up for wood while its last pickaxe still digs - Climb toward the surface for logs: clear 
+31102026 Echo 199460 (283, 73, 148) 93% Wood: waiting for a feasible step || 2% Wood: Stock some food while animals are around - Approach rabbit || 2% Wood: no progress here for a while - try elsewhere, toward N
+LATCHED outside
+  122.4 505 Echo [('the walk to the portal', 2)]
+  111.8 505 Sol [('the walk to the portal', 1)]
+  85.0 303 Sol [('the walk to the portal', 1)]
+  47.8 20261030 Echo [('the walk to the portal', 1)]
+  34.0 303 Kindred [('the walk to the portal', 1)]
+  26.8 101 Echo [('the walk to the portal', 1)]
+  26.1 8675309 Sol [('waiting for a feasible step (Nether)', 1)]
+  16.7 404 Sol [('the walk to the portal', 1)]
+  14.9 101 Kindred [('waiting for a feasible step (Prepare)', 1)]
+  12.9 707 Sol [('waiting for a feasible step (Prepare)', 1)]
+  12.2 202 Sol [('the walk to the portal', 1)]
+  5.9 202 Kindred [('the walk to the portal', 1)]
+  5.3 404 Kindred [('the walk to the portal', 1)]
+  4.8 505 Kindred [('the walk to the portal', 1)]
+  4.3 101 Sol [('the walk to the portal', 1)]
+  4.0 404 Echo []
+  2.7 606 Kindred []
+  1.4 31102026 Echo []

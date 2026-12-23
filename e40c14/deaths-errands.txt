@@ -1,0 +1,69 @@
+   101 Echo 5409 armour 0 | iron | Iron: Mine iron ore (0/18) - Dig down toward iron: step down
+   101 Echo 12445 armour 0 | iron | Iron: Mine iron ore (0/18) - Tunnel past liquid toward iron: clear -340, 38, -100
+   101 Kindred 15272 armour 6 | flint, animals, other Prepare | Iron: Pick up flint
+   202 Kindred 24710 armour 6 | iron | Iron: Mine iron ore (0/7) - Walk to iron ore at 34, 15, -34
+   202 Kindred 207959 armour 0 | hurt and out of food, looking for it | End: Nether: hurt and out of food - Approach pig (tried elsewhere 2 times)
+   202 Echo 224090 armour 0 | other: End: Nether: get out of the water (tried elsewhere | End: Nether: get out of the water (tried elsewhere 1 time)
+   202 Kindred 230876 armour 0 | other: End: Prepare: Food before going through: hunt an a | End: Prepare: Food before going through: hunt an animal in sight - Approach pig
+   202 Echo 266175 armour 0 | other: End: Nether: Through the portal to the Nether - Wa | End: Nether: Through the portal to the Nether - Walk to the portal (tried elsewhere 2 time
+   303 Echo 144685 armour 0 | hurt and out of food, looking for it | End: Nether: heal before going on
+   31102026 Sol 266874 armour 6 | hurt and out of food, looking for it | Iron: hurt and out of food - Climb toward the surface for food: clear -135, 34, 149
+   31102026 Kindred 277344 armour 6 | other: End: Nether: Through the portal to the Nether - Cl | End: Nether: Through the portal to the Nether - Climb toward the surface for logs: step up
+   404 Echo 24051 armour 0 | iron | Iron: Mine iron ore (6/18) - Walk to iron ore at 16, 23, -39
+   404 Sol 123711 armour 0 | the kit: a shield, a chestplate (F-25c6k7) | End: Prepare: A shield against fireballs - Climb toward the surface for logs: step up
+   404 Kindred 147829 armour 0 | hurt and out of food, looking for it | End: Prepare: hurt and out of food - Climb toward the surface for food: clear -58, 4, -141
+   404 Echo 214741 armour 6 | hurt and out of food, looking for it | End: Prepare: hurt and out of food - Explore south for animals
+   404 Sol 219554 armour 0 | hurt and out of food, looking for it | End: Nether: hurt and out of food - Explore south for animals (tried elsewhere 2 times)
+   404 Kindred 238228 armour 0 | hurt and out of food, looking for it | End: Prepare: hurt and out of food - Explore south for animals (tried elsewhere 1 time)
+   404 Kindred 270960 armour 0 | hurt and out of food, looking for it | End: Prepare: hurt and out of food - Climb toward the surface for food: clear 5, 52, -111 
+   505 Kindred 13326 armour 0 | iron | Iron: Mine iron ore (2/18) - Dig down toward iron: step down
+   505 Sol 14926 armour 0 | out of the water | Iron: Get out of the water: to dry ground
+   505 Kindred 41384 armour 0 | out of the water | Iron: Get out of the water: to dry ground
+   505 Kindred 188998 armour 0 | flint, animals, other Prepare | End: Prepare: Gather 12 food for the Nether trip - Climb out to look for animals: back the
+   505 Kindred 250663 armour 0 | other: End: Nether: Through the portal to the Nether - Wa | End: Nether: Through the portal to the Nether - Walk to the portal (tried elsewhere 3 time
+   606 Echo 113644 armour 0 | the kit: a shield, a chestplate (F-25c6k7) | End: Prepare: The Nether trip's kit: shield - Branch mine for iron: advance
+   606 Echo 156838 armour 0 | other: End: Nether: Through the portal to the Nether - Wa | End: Nether: Through the portal to the Nether - Walk to the portal (tried elsewhere 1 time
+   606 Kindred 197869 armour 0 | hurt and out of food, looking for it | End: Prepare: hurt and out of food - Approach cow
+   606 Echo 221230 armour 0 | hurt and out of food, looking for it | End: Prepare: hurt and out of food - Explore north for animals
+   606 Sol 243986 armour 0 | hurt and out of food, looking for it | End: Prepare: hurt and out of food - Cut through east for animals: clear 258, 69, -21 (tri
+   606 Echo 258983 armour 0 | other: End: Nether: Through the portal to the Nether - Lo | End: Nether: Through the portal to the Nether - Look for food before going through
+   606 Sol 265844 armour 0 | hurt and out of food, looking for it | End: Prepare: hurt and out of food - Explore north for animals
+   707 Kindred 11705 armour 0 | iron | Iron: Mine iron ore (1/18) - Climb to the cave toward iron: dig 83, 31, -79
+   707 Kindred 21627 armour 0 | the night: a shelter, daylight | Wood: wait for daylight before going up for logs - Gather logs for a table and a wooden pi
+   707 Kindred 32232 armour 0 | other: Iron: stuck in a wall - Dig out of the wall at N,  | Iron: stuck in a wall - Dig out of the wall at 129, 40, -24
+   707 Sol 41065 armour 6 | iron | Iron: Take the coal in view - Tunnel for coal: clear -2, 81, 43
+   707 Sol 98491 armour 6 | hurt and out of food, looking for it | Iron: hurt and out of food - Climb toward the surface for food: clear -26, -17, 42
+   707 Kindred 104186 armour 0 | hurt and out of food, looking for it | Iron: hurt and out of food - Climb toward the surface for food: clear -38, 107, 66
+   707 Echo 128277 armour 6 | hurt and out of food, looking for it | Iron: hurt and out of food - Climb toward the surface for food: clear 34, 76, 96
+   707 Echo 141297 armour 6 | flint, animals, other Prepare | End: Prepare: Pick up furnace
+   707 Echo 168106 armour 0 | hurt and out of food, looking for it | End: Prepare: hurt and out of food - Climb toward the surface for food: clear 35, 23, -166
+   707 Kindred 202542 armour 6 | hurt and out of food, looking for it | End: Prepare: hurt and out of food - Explore west for animals
+   707 Sol 222995 armour 6 | hurt and out of food, looking for it | End: Prepare: hurt and out of food - Climb toward the surface for food: to the wall
+   707 Sol 229341 armour 0 | flint, animals, other Prepare | End: Prepare: Gather 4 flint for the End fight - Walk to gravel at 8, 22, -136
+   707 Sol 244532 armour 0 | hurt and out of food, looking for it | End: Prepare: hurt and out of food - Climb toward the surface for food: back the way it ca
+   8675309 Echo 81802 armour 6 | the portal's cast, lava | Iron: Cast the portal frame from lava and water - Portal: walk to the portal Sol lit at 59
+   8675309 Sol 109514 armour 0 | out of the water | End: Prepare: Get out of the water: open the way up at -45, 31, 64
+   8675309 Sol 147675 armour 0 | the kit: a shield, a chestplate (F-25c6k7) | End: Prepare: The Nether trip's kit: shield - Tunnel past liquid toward iron: advance
+   8675309 Sol 149934 armour 0 | other: End: Prepare: a weapon first - Head back up toward | End: Prepare: a weapon first - Head back up toward home
+   8675309 Kindred 156157 armour 0 | out of the water | End: Nether: Get out of the water: to dry ground
+   8675309 Echo 220043 armour 6 | hurt and out of food, looking for it | End: Nether: hurt and out of food - Explore west for animals
+   8675309 Kindred 227724 armour 0 | hurt and out of food, looking for it | End: Nether: hurt and out of food - Explore south for animals
+   8675309 Kindred 243100 armour 0 | hurt and out of food, looking for it | End: Prepare: hurt and out of food - Climb toward the surface for food: clear -4, 36, 97
+   8675309 Kindred 244193 armour 0 | other: End: Prepare: pick up what was dropped at death -  | End: Prepare: pick up what was dropped at death - Recover dropped items near -2, 30, 78
+   8675309 Sol 277290 armour 0 | out of the water | End: Nether: Get out of the water: to dry ground (tried elsewhere 1 time)
+e40c14 53
+   22 hurt and out of food, looking for it
+    7 iron
+    5 out of the water
+    4 flint, animals, other Prepare
+    3 other: End: Nether: Through the portal to the Nether - Wa
+    3 the kit: a shield, a chestplate (F-25c6k7)
+    1 other: End: Nether: get out of the water (tried elsewhere
+    1 other: End: Prepare: Food before going through: hunt an a
+    1 other: End: Nether: Through the portal to the Nether - Cl
+    1 other: End: Nether: Through the portal to the Nether - Lo
+    1 the night: a shelter, daylight
+    1 other: Iron: stuck in a wall - Dig out of the wall at N, 
+    1 the portal's cast, lava
+    1 other: End: Prepare: a weapon first - Head back up toward
+    1 other: End: Prepare: pick up what was dropped at death - 
