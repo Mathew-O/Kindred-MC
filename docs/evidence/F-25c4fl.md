@@ -91,4 +91,16 @@ Built in the core's `LedgeStep` (the geometry and the end, six unit tests) and `
 
 "No further up to the ledge" was said in none of the 103 logs, so the mend made after the count was sent (`5dd3bce4`) cannot have acted in it, and the count stands for it. The gate is to come, against #929's head.
 
+## Criteria for part 1, the measuring, for the lead to read before anything is built
+
+**What it would still buy is less than when it was ordered.** Echo gets out by the ledge now, 30 of 30, with no swim. The turn-back line was said in 4 of 488 corpus scenes, three of them that pocket, and in none of eleven long runs of 707's
+shaft on `e5cb76f1`. So the first step is a measurement, and building waits on it.
+
+0. **MEASURE** (STAGED, no rule changed): a swim with its head under, level straight, level aslant, up, down, and up aslant, twenty of each, read every tick. The figures are the slowest tenth of each, rounded up. Up has never been measured apart.
+1. A way's length: a step aslant 1.41, one up or down 1. The way back and the way out each at its own figure from step 0. The 60 kept stay. Unit tests on both, the way out's nodes too: it counts a step aslant as one block, too few.
+2. **BEND** (STAGED: a flooded way that runs aslant, its air in sight only past where it turns back now): the ledge step's head turns back in at least 7 of 10; the new Java 20 of 20 out, its air seen before its true point of return.
+3. TOO LONG 40 of 40 and never under 40 air on its way home; ROUND THE CORNER 40 of 40.
+4. 202's three scenes x10 with the ledge rule left out (a throwaway branch): for the page beside 6 of 30, no bar, as their air may be out of sight even from the new turning point. With the ledge rule in, 30 of 30 stays.
+5. The 27 water cases x20, the flooded cave x10 with no spot over its bar, 505's Sol x10 drowned no more often than now (3 of 10), the classes x3, one gate.
+
 Each part has its own case, its criteria before any run. **No number may let it swim blind again:** a way out has to be seen, as now.
