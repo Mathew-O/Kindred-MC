@@ -1690,6 +1690,14 @@ final class PlayerRuntime {
         return nativeTask(source, id, skill, arguments);
     }
 
+    /** For fixtures: a native task run as the running goal's own step, so that the goal's stop bears on it. False if it was not taken. */
+    boolean goalTaskForFixtures(ServerCommandSource source, UUID id, String skill, Map<String, String> arguments, String label) {
+        Entry entry = entries.get(id);
+        if (entry == null || entry.campaign == null || nativeTask(source, id, skill, arguments) != 1) return false;
+        entry.activeCampaignTask = new PortalRunCampaign.Task(skill, arguments, label);
+        return true;
+    }
+
     /**
      * For fixtures: the running native task interrupted as a goal's stop interrupts it (a hoglin on it, a mob to fight):
      * its lease cancelled, the runner aborted with {@code reason}, the inputs let go. False if nothing is running.
