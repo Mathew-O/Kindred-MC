@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Agent / branch: Claude CENSUS 2 (`claude/f25c4ey-herds-1223`), at the lead's word; from [e40c14's deaths](eval/e40c14-7e487ea/visits-and-deaths.md)
 Build read: e40c14, `7e487ead`; beside it e40c13, `2fc0e752`. Ten seeds each.
-Build of the change: its frozen head `f7e89b99f`, on [F-25c6k7b](F-25c6k7b.md)'s branch.
+Build of the change: its frozen head `c00b7a8a2`, on [F-25c6k7b](F-25c6k7b.md)'s branch.
 
 Status: in review. The change and its count come first; the read it came from follows.
 
@@ -13,7 +13,8 @@ Status: in review. The change and its count come first; the read it came from fo
 - **Hurt and out of food, with none in sight and no fishing to be had, it goes back to the nearest such place within 256 blocks** before it looks anywhere (`PortalRunCampaign.toHerd`). With no place known it does as before.
 - **None there now:** seen from within 16 blocks, at three looks a second apart, the place is struck off, and it looks elsewhere.
 - **A place it cannot get to** is left for 2,400 ticks: three walks refused, no way to make, or no four blocks gained in 600 ticks (`HerdWalk`). The next place it knows is tried first; the only one may be tried again once the player is 32 blocks from where it gave up.
-- **A walk broken off,** for a fight say, starts its count afresh from where the player then stands.
+- **A walk broken off,** for a fight say, starts its count afresh from where the player then stands. Broken off six times with no four blocks gained on the nearest it ever was, the place is left as well.
+- **In the air it waits to land** before it asks for a made way. No way is planned in mid-jump, and that must not be taken for none.
 - **Land it may not work is left out,** by the chunk's claim, with no block read there. **A fence on unclaimed land isn't recognised:** animals someone has penned there count like any others.
 - **The errand begins under 12 health,** where it was 10. This is a second change, apart from the memory.
 
@@ -24,26 +25,31 @@ Status: in review. The change and its count come first; the read it came from fo
 `NativeHerdMemoryGameTests`, STAGED: two still cows in a walled paddock about 59 blocks off, out of sight. The player has seen them once; then it is put in the far corner with 6 health and food 10, and no food.
 Criteria committed at `5007df3b`, before any run. Bars: the base fails (a) and (e) at least 7 of 10; the change passes each case at least 19 of 20.
 
-| Case | Base (`623f1bb7`) | Change (`f7e89b99f`) |
+| Case | Base (`623f1bb7`) | Change (`c00b7a8a2`) |
 | --- | --- | --- |
 | (a) Herder: it goes back and eats | **fails 10 of 10** | **20 of 20**, eaten at 268 to 273 ticks |
-| (b) Mistaken: the cows are gone; struck off, and it looks elsewhere | fails 10 of 10 | **20 of 20**, struck off at 184 to 201 |
-| (c) Returner: a restart between | fails 10 of 10 | **20 of 20**, 267 to 273 |
+| (b) Mistaken: the cows are gone; struck off, and it looks elsewhere | fails 10 of 10 | **20 of 20**, struck off at 183 to 201 |
+| (c) Returner: a restart between | fails 10 of 10 | **20 of 20**, 268 to 273 |
 | (d) Stranger, guard: it never met them, and looks as before | passes 10 of 10 | **20 of 20** |
-| (e) Eleven: at 11 health | **fails 10 of 10** | **20 of 20**, 268 to 273 |
-| (f) Shutout: a place it cannot get to | fails 10 of 10 | **20 of 20**, left at 189 to 195 |
+| (e) Eleven: at 11 health | **fails 10 of 10** | **20 of 20**, 266 to 274 |
+| (f) Shutout: a place it cannot get to | fails 10 of 10 | **20 of 20**, left at 188 to 195 |
+| (g) Stepper: the herd up a ledge three high, steps of its own to make | **fails 9 of 10** | **20 of 20**, 424 to 464 |
 
-- **Changed before any count (`a63328830`):** the player's goal is stopped before it is moved to the far corner, since in one trial a walk begun beside the cows went on after the move. Case (f) was added. The criteria of the other five are unchanged.
-- **The code changed once after its first push,** on the lead's read of `d2fc9ad8e`: a throw at a rim, a walk broken off, one place only, and land it may not work. No counted run was made on that head. The 20 are all on `f7e89b99f`.
+The base passed (g) once, by looking about at random: it ate at 1,034 of 1,200 ticks.
+
+- **Changed before any count:** the player's goal is stopped before it is moved to the far corner, since in one trial a walk begun beside the cows went on after the move, and case (f) was added (`a63328830`). Case (g)'s criteria are at `35272e32`, before any run of it; its paddock's gap
+  was then put on the far side, since through the near one the player saw the cows from below and an older rule took it up to them. No criterion changed.
+- **Counted twice.** The first count, of (a) to (f) on `f7e89b99f`, was 20 of 20 on each. The lead then found two holes in that head: a walk drawn back each time never ended, and the first step up of a made way left the place for good. Case (g) shows the second: that head failed it in 2 of 3
+  uncounted runs. Both were mended and all seven counted from zero. Before that, a first read of `d2fc9ad8e` had found four other faults, mended in `f7e89b99f`.
 - **What the cases do not show:** flat ground, no mobs, animals that stand still.
 
 **Going back may not work as often as the numbers below suggest.** The player has often eaten the animal it met, and it may simply have been near good land. The next batch says.
 
 ## Tests
 
-- **Unit:** companion-core's `HerdsTest` and `HerdWalkTest`, and companion-server-adapter 209 tests, 0 failures, at `f7e89b99f`.
-- **Related classes ×3** at `f7e89b99f`: 28 classes, 179 of 179 cases each time (the atlas, hunting, herds, food, fishing, climbs, relocating, the portal campaign, nights, shelters, territory, factions, the hungry crossing, the furnace).
-- **The corpus gate:** paired, asked for on this branch's head; not yet read.
+- **Unit:** companion-core's `HerdsTest` and `HerdWalkTest`, and companion-server-adapter 209 tests, 0 failures, at `c00b7a8a2`.
+- **Related classes ×3** at `f7e89b99f`, and once more at `c00b7a8a2`: 28 classes, 179 of 179 cases each time (the atlas, hunting, herds, food, fishing, climbs, relocating, the portal campaign, nights, shelters, territory, factions, the hungry crossing, the furnace).
+- **The corpus gate:** not yet run. It is asked for once #902 is on main, so that it judges this change alone. An earlier one, 51259423201, was cancelled unread when the head changed.
 
 ## The rule as it is
 
