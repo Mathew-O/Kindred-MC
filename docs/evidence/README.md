@@ -56,5 +56,6 @@ The lead's rule (2026-12-23), for every case whose count begins after train 65 i
    40 of 40 does not prove a case steady: one that fails 1 in 50 passes it almost half the time.
 3. **Nothing already in CI is loosened, repeated or taken out for this.**
 4. **The other bars stay:** main fails a staged case at least 7 of 10, and a guard passes on main at least 9 of 10.
+5. **A limit asserted in a step the runner tries again keeps its first failure** (F-22c181). "Done within 600 ticks", asserted plainly there, passes for a player done at tick 2,000: the step fails from 601 on and passes once it is done. Use `KeptLimit`, or a verdict set once and only repeated.
 
 For pure policy features, use deterministic boundary/failure fixtures. For native features, include GameTests and the live scenarios required by the card. For docs-only work, record link/ID/consistency checks and explicitly state that runtime tests were not rerun. Historical evidence is in [validation.md](../validation.md); do not present it as a new run.

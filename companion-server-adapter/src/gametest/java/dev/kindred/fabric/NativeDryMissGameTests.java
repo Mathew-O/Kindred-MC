@@ -56,6 +56,7 @@ public final class NativeDryMissGameTests implements FabricGameTest {
         BlockPos[] at = new BlockPos[1];
         long[] since = {-1}, changed = {-1};
         int[][] base = new int[1][];
+        var limit = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Floater"))
@@ -122,9 +123,10 @@ public final class NativeDryMissGameTests implements FabricGameTest {
                     if (which == Case.PLACED) hold(f, at[0]);
                     long after = context.getTick() - changed[0];
                     boolean found = progress(f).contains("to dry ground");
+                    limit.still(context);
                     if (!found) {
                         long bound = which == Case.MOVED ? 10 : PortalRunCampaign.DRY_MISS_TICKS + 10;
-                        context.assertTrue(after <= bound, "Dry ground in reach not made for within " + bound + " ticks: " + after + " ticks on; " + progress(f));
+                        limit.holds(context, after <= bound, "Dry ground in reach not made for within " + bound + " ticks: " + after + " ticks on; " + progress(f));
                         throw new net.minecraft.test.GameTestException("Not yet: " + progress(f));
                     }
                     KindredMod.LOGGER.info("Dry-miss fixture ({}): dry ground made for {} ticks after it came in reach; {}", which, after, progress(f));

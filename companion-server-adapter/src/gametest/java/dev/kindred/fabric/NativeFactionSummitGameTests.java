@@ -90,6 +90,7 @@ public final class NativeFactionSummitGameTests implements FabricGameTest {
                     context.assertTrue(server.getTicks() - start[0] <= WALKED || ended >= 1, "Its first leg walked within " + WALKED + " ticks: none, at "
                             + f.player().getBlockPos().toShortString() + ", move " + f.runtime.factionMoveForTest(f.id));
                     context.assertTrue(ended >= 1, "Its first leg walked");
+                    KeptLimit.took("faction summit, its first leg walked", server.getTicks() - start[0], WALKED);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
