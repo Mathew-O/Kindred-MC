@@ -14,7 +14,7 @@ start rule were set again on 2026-12-23 (F-25c6k24 from "if it is there" to requ
 | **The numbers it should move** | **stuck minutes, official plus missed: down.** Deaths a game hour: read by the same rule as before |
 | Stop rule | none on results: all ten seeds run. A seed cut by its runner is not counted and is re-run whole on the same build. No seed is read before all ten are in, but a hungry crossing that ends starving, or in death at food 6 or less, a rise in deaths by the test, and a stay in water where the swim lifted a player (below), are told at once |
 
-**Every row below can be counted by script, or says where a person must read:** [the dry run on e40c14](dry-run.md), with four marks it finds no good as they stand. `read.sh` does it in one go.
+**Every row below can be counted by script, or says where a person must read:** [the dry run on e40c14](dry-run.md), and what the lead settled from it. `read.sh` does it in one go.
 
 ## Two rules, set now
 
@@ -66,28 +66,28 @@ The official figure adds the three players' stuck minutes over one game's 240 mi
 
 ## Stuck, cause by cause: what each fix should take away
 
-e40c14's minutes by cause, cut the same way (`cut14.py` and `causes14.py` on `claude/corpus-data-e40c14-consoles-1223`). **"If all worked" is the most a fix could do.
-The mark is half.** A row whose fix is not in the build is counted, not judged. A marker that never comes is "not tried live".
+**The marks here were changed on 2026-12-23, before any e40c15 game (the lead).** e40c14's minutes had been cut by hand, seed by seed (`cut14.py`, `causes14.py`), and the marks were half of that. e40c15 will be cut by rule, by
+[causes.py](causes.py), so e40c14 was cut by it as well and each mark is half of that figure, rounded down. The old figure and mark stand in brackets. **"If all worked" is the most a fix could do.** A row whose fix is not in the build is counted, not judged. A marker that never comes is "not tried live".
 
 | Cause | e40c14 | If all worked | Mark | Fix | Marker | In the build |
 | --- | --- | --- | --- | --- | --- | --- |
-| A flooded cave under it, and a climb that refuses its own steps | 196 | 0 | 98 or fewer | F-25c6k24 **and** F-25c6k22/k23 (neither cures it alone) | `(F-25c6k24)`; `F-25c6k22`, `F-25c6k23` | must be, both |
-| In deep water, no way to dry ground (505 Sol's pool with it, 89) | 205 | 0 | 102 or fewer | F-25c4eo, ep, and the rest of that build for the pool | `F-25c4eo:`, `F-25c4ep:` | must be |
-| No pickaxe, below ground, far from its portal | 96 | 0 | 48 or fewer | #841, F-25c6k16 | `its own way back` … `(F-25c6k16)` | yes, train 64 |
-| Gravel round its feet | 88 | 0 | 44 or fewer | #898, F-25c4ew | `Dig its feet out at x, y, z`, in the goal and task lines (16 to 24 times in a whole corpus run with it, never on main) | must be |
-| Food wanted in Prepare, no step gives a task | 73 | 0 | 36 or fewer | MODES, slice E | to come | ? |
-| Hoglins: waited out, or behind cover from a blaze with one after it | 69 | 0 | 34 or fewer | F-25c6p9 (FACTIONS A) | to come | ? |
-| No pickaxe, over its portal | 37 | 0 | 18 or fewer | F-25c6k19 | to come | ? |
-| By the fortress, nothing to do | 15 | 0, if it is F-25c6n10's case (not checked) | none judged | #876, F-25c6n10 | `below the fortress's deck` | ? |
-| Walk home refused | 9 | 0 | 4 or fewer | #895, F-25c6i7 | `walks home by legs to its portal` … `(F-25c6i7)`, once a spell, **if the build has F-25c6i8 part A;** with #895 only, `goes home for food to its portal at …, N off` with N over 96 and going down from line to line (MODES) | ? |
-| At the portal's level, its ways in spent | 6 | 0 | 3 or fewer | #897, F-25c6k18 | `(F-25c6k18)` | ? |
-| First dig refused for water | 6 | 0 | 3 or fewer | #896, F-25c6k21 | `(F-25c6k21)` | ? |
-| No fix in hand: one-offs and small causes | 278 | 278 | none | | | |
-| **All** | **1,077** | 278 | | | | |
+| A flooded cave under it, and a climb that refuses its own steps | 190 (196) | 0 | 95 or fewer (98) | F-25c6k24 **and** F-25c6k22/k23 (neither cures it alone) | `(F-25c6k24)`; `F-25c6k22`, `F-25c6k23` | must be, both |
+| In deep water, no way to dry ground (505 Sol's pool with it, 89) | 233 (205) | 0 | 116 or fewer (102) | F-25c4eo, ep, and the rest of that build for the pool | `F-25c4eo:`, `F-25c4ep:` | must be |
+| No pickaxe, below ground, far from its portal | 103 (96) | 0 | 51 or fewer (48) | #841, F-25c6k16 | `its own way back` … `(F-25c6k16)` | yes, train 64 |
+| Gravel round its feet | 85 (88) | 0 | 42 or fewer (44) | #898, F-25c4ew | `Dig its feet out at x, y, z`, in the goal and task lines (16 to 24 times in a whole corpus run with it, never on main) | must be |
+| Food wanted in Prepare, no step gives a task | 80 (73) | 0 | 40 or fewer (36) | MODES, slice E | to come | ? |
+| Hoglins: waited out, or behind cover from a blaze with one after it | 72 (69) | 0 | 36 or fewer (34) | F-25c6p9 (FACTIONS A) | to come | ? |
+| No pickaxe, over its portal | 37 (37) | 0 | 18 or fewer (18) | none named. F-25c6k19 is tests only and changes no play (the lead took it off, 2026-12-23), so this row is counted and not judged unless a fix is named before the start | | |
+| By the fortress, nothing to do | 24 (15) | 0, if it is F-25c6n10's case (not checked) | reported, no mark | #876, F-25c6n10 | `below the fortress's deck` | ? |
+| Walk home refused | 12 (9) | 0 | reported, no mark | #895, F-25c6i7 | `walks home by legs to its portal` … `(F-25c6i7)`, once a spell, **if the build has F-25c6i8 part A;** with #895 only, `goes home for food to its portal at …, N off` with N over 96 and going down from line to line (MODES) | ? |
+| At the portal's level, its ways in spent | 10 (6) | 0 | reported, no mark | #897, F-25c6k18 | `(F-25c6k18)` | ? |
+| First dig refused for water | with deep water (6) | 0 | reported, no mark: the script can't tell it from deep water | #896, F-25c6k21 | `(F-25c6k21)` | ? |
+| No fix in hand: one-offs and small causes | 232 (278) | 232 | none | | | |
+| **All** | **1,077** | 232 | | | | |
 
 - **Read each row against its own seeds too.** Half of these rows are one or two players on one seed, so a row can empty because that player went another way. A mark met
   is not proof the change did it: the marker must have come **at such a place**, and the row says where.
-- **278 of the 1,077 minutes have no fix in hand, being built or claimed.** By seed, "if all worked" is filled in once the build is known.
+- **232 of the 1,077 minutes have no fix in hand, being built or claimed.** By seed, "if all worked" is filled in once the build is known.
 
 ## The other changes: each one's own count
 
@@ -105,9 +105,8 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 | #902, F-25c6k7b | loads of iron put in a furnace after a death and taken out again, of those loaded | to be counted with CENSUS 2's script | set by halving what is left in, before the start | to come | ? |
 | #901, F-22c169 | iron a teammate was promised and that was spent all the same | not logged before | none: each is listed | to come | ? |
 | E-07e4 | deaths in lava with a hoglin by, by a toss | 404 Sol 93289 and 202 Sol 280354 went into lava with a hoglin on them; no toss is shown | none: each is listed | to come | ? |
-| F-25c6n14 | game minutes on "keeps its cover: its portal in the blaze's sight or gone" | about 49, all 202 Sol (3,080 lines) | 24 or fewer. One player on one seed: read it with its place | `keeps its cover: its portal` | ? |
+| What a blaze barring the way home costs (F-25c6n14; no fix is built) | game minutes on "keeps its cover: its portal in the blaze's sight or gone" | 51, all 202 Sol (3,080 lines) | none, reported: it says whether the row is worth taking up again (the lead) | the line is the count | |
 | **Arriving unfit** (reported, no row yet; the lead, 2026-12-23) | at each player's first crossing: health, food, pieces of armour worn, pickaxes held, and its shield (in hand, in the bag or none; CENSUS 2 counts it: 10 of the 16 players blazes have killed so far carried one, none recorded as using it); and whether it lived 9,600 ticks there, by the death line's own tick | to be counted as far as e40c14's log goes: **its crossing line gives food only;** main's since gives health as well | none: it decides if this is a row. Seen in [the fortress batch](../s1-fortress-3/no-climb.md), from nine kept worlds only | `steps through the portal from overworld: food … health …, armour …, pickaxes …, shield … (E-40u)`. Without E-40u in the build, armour is from the last fight line before it, with its age, and pickaxes and shield are not counted | E-40u: #938, with CI GREEN's F-22c185; not on main yet |
-| F-25c6p4, p8 | first crossings with gold worn | FACTIONS A to count | p8: half of the first crossings or more | to come | ? |
 | F-25c4ey | deaths on "hurt and out of food", per errand (CENSUS 2) | 23 of 91 | 11.5 of 91, 12.6%, or fewer | to come | ? |
 | F-25c6k26 (REFACTOR; **wanted, not required**, the lead, 2026-12-23) | nights a player could dig in for only because it brushed the snow off first, and how many of them ended alive | not possible before | none: the number | `digs in for the night: brushes the … off at … (F-25c6k26)` | ? |
 | Digs still lost to a cover (F-25c6k24f) | digs that find no way down for what lies on the ground | not logged before | none: the number. **With F-25c6k26 in, the night's dig is not among them; without it, it is** | `F-25c6k24f: … finds no way down at …` | ? |
@@ -152,12 +151,14 @@ Their own marks stand as they were. No second halving.
 
 ## Read by others, as for e40c14
 
+**Not counted: first crossings with gold worn (F-25c6p4, p8).** No line says it, and F-25c6p8 is parked (the lead, 2026-12-23).
+
 CENSUS 2: the Nether visits and what follows a death. MODES: food. RUNNER 2: this card, the causes, the deaths one row each, cut as [e40c14's](../e40c14-7e487ea/deaths.md).
 CI SPEED: thinking time. Reported, deciding nothing: ticks over 50 ms, falls, and deaths while looking for food, hurt (21 in 7.7 player-hours).
 
 ## To settle before the start
 
 1. The build, and each "?" above.
-2. The marker lines of slice E's, F-25c6p9's and F-25c6k19's.
-3. The counts others hold: CENSUS 2 (F-25c6k7b, F-25c4ey), FACTIONS A (F-25c6p4, p8), LOOPS and STRONGHOLD (#888, #840, #794, #884), NETHER LAVA (what else answers its own walk).
+2. The marker lines of slice E's and F-25c6p9's.
+3. The counts others hold: CENSUS 2 (F-25c6k7b: its script, or the row is its marker only), LOOPS and STRONGHOLD (#888, #840, #794, #884), NETHER LAVA (what else answers its own walk).
 4. The most each seed could fall, for this build.

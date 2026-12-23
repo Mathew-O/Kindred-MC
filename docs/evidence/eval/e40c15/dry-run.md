@@ -10,24 +10,24 @@ It runs `causes.py` (stuck by cause) and `counts.py` (the two rules, the exit ta
 1. **The two rules and the exit table come back to the digit:** 1,077 stuck minutes, 86 deaths, every seed; 23.9 min, 10 of 10, 0, 1.875.
 2. **Stuck by cause was cut by hand for e40c14, seed by seed. It is now by rule,** and no rule names a seed, a player or a tick. The total is exact; the rows move by up to 28 minutes (below).
 3. **The food share needs `--floor`.** Without it `food_share.py` gives 65.0% for e40c14 and not the 54.6% the mark was set on, because later builds say the food in a second line. `read.sh` passes it.
-4. **Four marks are no good as they stand, and three rows have no fix to wait for** (at the end). The lead's to settle.
+4. **Some marks were no good as they stood, and some rows had no fix to wait for.** The lead settled them (at the end).
 
 ## Stuck, cause by cause
 
-| Row of the card | By hand | By rule | Half of it | The rule, on each 3 minutes |
+| Row of the card | By hand | By rule | Mark: half, rounded down | The rule, on each 3 minutes |
 | --- | --- | --- | --- | --- |
 | Flooded cave, and a climb that refuses its own steps | 196 | 190 | 95 | within 16 across of its portal, and a dig refused for liquid in this life or 20 "climb: to the wall … refused" |
-| Deep water | 205 | **233** | 117 | 30% of the time on "out of the water" or "deep water" steps, or 5 "Route … is blocked" with 20 "stuck count" |
+| Deep water | 205 | **233** | 116 | 30% of the time on "out of the water" or "deep water" steps, or 5 "Route … is blocked" with 20 "stuck count" |
 | No pickaxe, below ground, far from its portal | 96 | 103 | 51 | on the walk to its portal, no pickaxe, below Y 60 or climbing by hand |
-| Gravel round its feet | 88 | 85 | 43 | 50 "No walkable route … [Climb to find another way: to the wall]" |
+| Gravel round its feet | 88 | 85 | 42 | 50 "No walkable route … [Climb to find another way: to the wall]" |
 | Food wanted in Prepare, no step gives a task | 73 | 80 | 40 | in Prepare, "waiting for a feasible step" 48% of the time. **It doesn't ask whether food was wanted,** nor did the hand cut |
 | Hoglins | 69 | 72 | 36 | half the time on "the hoglin's reach" or "Keep behind cover from blaze" |
 | No pickaxe, over its portal | 37 | 37 | 18 | within 16 across of it, no pickaxe |
-| By the fortress, nothing to do | 15 | 24 | none judged | at the fortress, waiting 48% of the time |
-| Walk home refused | 9 | 12 | | half the time on "Back through the portal for food", or five such steps among waiting |
-| At the portal's level, its ways in spent | 6 | 10 | | within 4 above it and 12 across |
-| First dig refused for water | 6 | with deep water | | **not to be told apart** |
-| No fix in hand | 278 | 232 | | the rest |
+| By the fortress, nothing to do | 15 | 24 | none | at the fortress, waiting 48% of the time |
+| Walk home refused | 9 | 12 | none | half the time on "Back through the portal for food", or five such steps among waiting |
+| At the portal's level, its ways in spent | 6 | 10 | none | within 4 above it and 12 across |
+| First dig refused for water | 6 | with deep water | none | **not to be told apart** |
+| No fix in hand | 278 | 232 | none | the rest |
 
 - **Deep water is up because the hand cut had missed some:** 505 Kindred's 14 minutes were filed as Iron and as a long walk. COMMS's [one-offs](../e40c14-7e487ea/one-offs.md) found the same spells in water.
 - A cause that comes back under another name falls into another row. The total is what can't be fooled.
@@ -71,17 +71,13 @@ It runs `causes.py` (stuck by cause) and `counts.py` (the two rules, the exit ta
 | F-25c6k4b | "dry start …: chosen" | on main | 2 |
 | Ticks over 50 ms; falls; deaths looking for food, hurt | the record; death lines | | 9,484; 10; 18 in 7.2 player-hours (the notes: 21 in 7.7) |
 
-## For the lead to settle before the start
+## Settled by the lead, 2026-12-23, before any e40c15 game
 
-**Marks that are no good as they stand:**
-- **The causes' marks are halves of the hand cut.** The batch will be read by rule, so they should be the halves above.
-- **Walk home refused, ways in spent, first dig refused for water: 3 or 4 minutes each.** That is one spell. One spell either way decides them, and the last can't be told from deep water. I'd judge none.
-- **F-25c6p4, p8, first crossings with gold worn:** no line says it. E-40u gives pieces and points, and gold boots are one piece like any other. It needs a word in that line, or the row goes.
-- **F-25c6k7b, "of those loaded":** needs CENSUS 2's script here, or the row is its marker alone.
-
-**Rows whose fix I can't find:**
-- **No pickaxe, over its portal (F-25c6k19):** the tracker says tests only. Nothing in play changes by it.
-- **F-25c6n14:** no commit names it on any branch.
-- **F-25c6p8:** parked, by its page.
+- **The causes' marks are half of the script's figures, rounded down:** 95, 116, 51, 42, 40, 36, 18. The batch is read by rule, so its marks are too.
+- **Walk home refused, ways in spent, first dig refused for water: reported, no mark.** Each was 3 or 4 minutes, one spell, and the last can't be told from deep water.
+- **First crossings with gold worn (F-25c6p4, p8): off the card.** No line says it, and gold boots are one piece like any other in E-40u's.
+- **F-25c6k7b, "of those loaded":** by CENSUS 2's script if it runs over a whole batch without hand work; if not, the row is its marker only.
+- **F-25c6k19 is off:** tests only, nothing in play changes by it. The minutes it stood beside are still counted.
+- **F-25c6n14: a figure, no mark.** No commit names it on any branch.
 
 **Still read by hand on the day:** the water stays of 5 minutes or more, the deaths of its own walk, a toss, a fire's edge. On e40c14 those are 6 stays and about 12 deaths.
