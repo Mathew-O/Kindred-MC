@@ -1,5 +1,5 @@
 # Throwaway (F-25c4fs): the fall, hotbar and lessons classes on main's three files x10 and on the branch x40.
-# Both arms are the branch at 3aa63d65db0bcb90f807769077a92ca757370ab2; main's has the three as at 125f8881.
+# Both arms are the branch at 6b17f47d0714c96b1bda23a0abcba2f30d61e6da; main's has the three as at 125f8881.
 name: F-25c4fs bucket reps
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3aa63d65db0bcb90f807769077a92ca757370ab2
+          ref: 6b17f47d0714c96b1bda23a0abcba2f30d61e6da
           fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
