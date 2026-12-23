@@ -3385,7 +3385,7 @@ final class PortalRunCampaign {
         noteWorkableGround(body.entity(), lastFeet);
         // F-25c6p3: a turn back under way that has ended is told, once.
         String turnEnded = piglinTurnBack.tick(tick, PiglinSight.nether(body.entity()), deaths(body.entity()), body.entity().getHealth(),
-                PiglinSight.counts(body.entity()));
+                () -> PiglinSight.counts(body.entity()), () -> fromEntry(body.entity()));
         if (turnEnded != null) KindredMod.LOGGER.info("{} F-25c6p3: {}", body.entity().getName().getString(), turnEnded);
         notchClimbed(body.entity());
         pacedWhere();
@@ -10450,8 +10450,6 @@ final class PortalRunCampaign {
         if (nearest instanceof net.minecraft.entity.mob.PiglinEntity && PiglinSight.nether(player) && !gainless && !StrongholdLeg.wearsGold(player)) {
             Optional<Task> turn = turnBack(player, name);
             if (turn.isPresent()) return turn;
-            String ended = piglinTurnBack.end(lastTick, String.format(java.util.Locale.ROOT, "in a fight at %.1f health", player.getHealth()));
-            if (ended != null) KindredMod.LOGGER.info("{} F-25c6p3: {}", player.getName().getString(), ended);
         }
         // Underground in a passage, a mob on foot is met where the player stands, as players hold a tunnel mouth,
         // rather than chased out into the open cave; for ten seconds at most, in case it never comes.
@@ -10464,6 +10462,9 @@ final class PortalRunCampaign {
         } else {
             holdingSince = -1;
         }
+        // A turn back under way that falls to a fight here, for whatever reason (held to fight, no way back), is told so.
+        String ended = piglinTurnBack.end(lastTick, String.format(java.util.Locale.ROOT, "in a fight at %.1f health", player.getHealth()), fromEntry(player));
+        if (ended != null) KindredMod.LOGGER.info("{} F-25c6p3: {}", player.getName().getString(), ended);
         Task strike = strike(player, nearest, "Fight " + name);
         return Optional.of(new Task("native_fight", strike.args(), strike.label()));
     }
@@ -10479,8 +10480,12 @@ final class PortalRunCampaign {
      * and not toward lava it sees with one on foot close). Empty otherwise: it fights as before.
      */
     private Optional<Task> turnBack(ServerPlayerEntity player, String name) {
-        var part = PiglinTurnBack.part(player.getArmor(), player.getHealth());
-        if (part == null || !piglinTurnBack.allowed()) return Optional.empty();
+        // A way off that just failed is not given again at once, as backOff does not: with its trail blocked the same walk
+        // would be given every plan while it is struck. It fights, as before.
+        if (lastTick < backOffFailedUntil) return Optional.empty();
+        // Its part is read only to begin one: one under way goes on whatever its health, until let go.
+        var part = piglinTurnBack.underWay() ? null : PiglinTurnBack.part(player.getArmor(), player.getHealth());
+        if (!piglinTurnBack.underWay() && (part == null || !piglinTurnBack.allowed())) return Optional.empty();
         var hunters = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
                 mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "turn back");
         if (hunters.isEmpty()) return Optional.empty();
@@ -10489,8 +10494,16 @@ final class PortalRunCampaign {
         boolean meleeClose = hunters.stream().allMatch(Threats::melee)
                 && hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE);
         if (meleeClose && lavaSeenBy(player, back.get(), name)) return Optional.empty();
-        piglinTurnBack.turned(lastTick, part, player.getHealth(), player.getArmor(), deaths(player), PiglinSight.counts(player));
+        if (piglinTurnBack.underWay()) piglinTurnBack.turned(lastTick, null, 0, 0, 0, "", "");
+        else piglinTurnBack.turned(lastTick, part, player.getHealth(), player.getArmor(), deaths(player), PiglinSight.counts(player), fromEntry(player));
         return Optional.of(new Task("native_goto", coords(back.get(), Map.of("range", "1", "partial", "true", "sprint", "true")), TURN_BACK));
+    }
+
+    /** How far it is from its Nether entry as it knows it, for F-25c6p3's line, or "unknown". */
+    private String fromEntry(ServerPlayerEntity player) {
+        BlockPos entry = stronghold.knownNetherPortal();
+        if (entry == null || !PiglinSight.nether(player)) return "unknown";
+        return String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(player.getBlockPos().getSquaredDistance(entry)));
     }
 
     /** Its deaths, as vanilla counts them in its statistics: a turn back it died in is told as such. */

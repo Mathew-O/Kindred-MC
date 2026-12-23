@@ -65,6 +65,9 @@ final class StrongholdLeg {
      * The Nether portal it remembers, its way home, or null (F-25c6i3a reads it), what it sees noted first: F-25c6i3a's
      * cover is asked before this leg's step, from the tick it comes out, so the portal it came out by was not yet noted.
      */
+    /** Its Nether entry as it last knew it, with no new look (F-25c6p3's line); null when it knows none. */
+    BlockPos knownNetherPortal() { return netherPortal; }
+
     BlockPos netherPortal(ServerPlayerEntity player) {
         observe(player);
         return netherPortal;
