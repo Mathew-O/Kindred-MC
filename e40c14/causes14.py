@@ -26,9 +26,10 @@ for a,b in rows:
     elif g=='WOOD': c='wood'
     else: c='others'
     add(c,s,p,3)
-LAT={('505','Echo'):('flood',122.4),('505','Sol'):('flood',111.8),('101','Echo'):('flood',26.8),('303','Sol'):('gravel',85.0),('505','Kindred'):('walk',4.8),('20261030','Echo'):('no pickaxe below',47.8),('404','Sol'):('deep water',16.7),('202','Sol'):('no pickaxe below',12.2),('202','Kindred'):('no pickaxe below',5.9),('303','Kindred'):('bare over portal',34.0),('101','Kindred'):('food wanted, no task',14.9),('707','Sol'):('food wanted, no task',12.9),('8675309','Sol'):('deep water',26.1),('404','Kindred'):('others',5.3),('101','Sol'):('others',4.3),('404','Echo'):('others',4.0),('606','Kindred'):('others',2.7),('31102026','Echo'):('others',1.4)}
+LAT={('505','Echo'):('flood',122.4),('505','Sol'):('flood',22.4),('101','Echo'):('flood',26.8),('303','Sol'):('gravel',85.0),('505','Kindred'):('walk',4.8),('20261030','Echo'):('no pickaxe below',47.8),('404','Sol'):('deep water',16.7),('202','Sol'):('no pickaxe below',12.2),('202','Kindred'):('no pickaxe below',5.9),('303','Kindred'):('bare over portal',34.0),('101','Kindred'):('food wanted, no task',14.9),('707','Sol'):('food wanted, no task',12.9),('8675309','Sol'):('deep water',26.1),('404','Kindred'):('others',5.3),('101','Sol'):('others',4.3),('404','Echo'):('others',4.0),('606','Kindred'):('others',2.7),('31102026','Echo'):('others',1.4)}
 for (s,p),(c,m) in LAT.items(): add(c,s,p,m)
 add('deep water','606','Kindred',66.6)
+add('deep water','505','Sol',89.4) # ticks 151,351 to 258,574 of its latched 111.8 min: in a pool, not over the flooded cave (LOOPS)
 T=sum(sum(c.values()) for c in M.values()); print('total %.1f'%T)
 for c,w in sorted(M.items(),key=lambda x:-sum(x[1].values())): print('%6.1f  %-30s %s'%(sum(w.values()),c,', '.join(f'{k} {v:.0f}' for k,v in w.most_common(8))))
 def left(fixed):
