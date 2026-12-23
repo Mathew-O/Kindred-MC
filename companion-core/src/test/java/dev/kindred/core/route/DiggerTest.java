@@ -142,6 +142,23 @@ class DiggerTest {
     }
 
     /**
+     * F-25c6k23: in a passage in rock it cannot dig, the nearest wall's cell set aside as a refused walk's end is: it goes to the
+     * next wall, and with that one set aside too to none.
+     */
+    @Test
+    void aWallWhoseWalkWasRefusedIsPassedOverForTheNext() {
+        var scene = pocket();
+        for (int x = -3; x <= 1; x++) scene.set(x, 0, 0, Block.AIR).set(x, 1, 0, Block.AIR);
+        var body = new Body(scene, new Cell(0, 0, 0));
+        body.pickaxe = false;
+        assertEquals(Optional.of("go 1, 0, 0 Up: to the wall"), new Digger().climb(body, "Up"), "the nearest");
+        body.setAside(new Cell(1, 0, 0), 1_000);
+        assertEquals(Optional.of("go -3, 0, 0 Up: to the wall"), new Digger().climb(body, "Up"), "the next");
+        body.setAside(new Cell(-3, 0, 0), 1_000);
+        assertEquals(Optional.empty(), new Digger().climb(body, "Up"), "and no other");
+    }
+
+    /**
      * F-25c6j2: two cells open in rock it cannot dig, side by side. From the one it walks "to the wall", to the other; from
      * there, back to the first is refused, and from the first again, back to the second, where it found no step up. On main
      * it went between them for good (NativeClimbLoopGameTests: 233 to 264 walks a watch, never a block higher).

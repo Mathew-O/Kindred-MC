@@ -995,6 +995,7 @@ public final class Digger {
         // across the water to it (F-25c4t).
         Side toWall = null;
         int nearest = Integer.MAX_VALUE;
+        Cell setAside = null;
         for (Side side : Side.HORIZONTAL) {
             for (int n = 1; n <= 4 && n < nearest; n++) {
                 Cell cell = feet.add(side.dx * n, 0, side.dz * n);
@@ -1003,6 +1004,13 @@ public final class Digger {
                 // walk to the other 2,331 times in six minutes of play.
                 if (body.portal(cell)) break;
                 if (!passable(world, cell)) {
+                    // Not to one whose walk was just refused, set aside as any refused walk's end is: the next nearest, or none
+                    // (F-25c6k23). In e40c13 two players asked for one such wall 1,625 times in 6.4 minutes of play, its foot
+                    // open but no ground the walk would stand on.
+                    if (n > 1 && body.blocked(feet.add(side.dx * (n - 1), 0, side.dz * (n - 1)))) {
+                        setAside = feet.add(side.dx * (n - 1), 0, side.dz * (n - 1));
+                        break;
+                    }
                     if (n > 1) {
                         nearest = n;
                         toWall = side;
@@ -1011,6 +1019,11 @@ public final class Digger {
                 }
                 if (!passable(world, cell.up()) || passable(world, cell.down()) && !swimming) break;
             }
+        }
+        if (setAside != null && now - wallRefusedSaid >= 20) {
+            wallRefusedSaid = now;
+            body.diagnostic("climb: to the wall at " + setAside.x() + ", " + setAside.y() + ", " + setAside.z() + " was refused, set aside; "
+                    + (toWall == null ? "no other within four" : "to the next") + " (F-25c6k23)");
         }
         // Standing in a portal with no wall to go to: out of it first, and the climb goes on from beside it (F-25c6k22).
         if (toWall == null) return body.portal(feet) ? body.outOfPortal(label) : Optional.empty();
