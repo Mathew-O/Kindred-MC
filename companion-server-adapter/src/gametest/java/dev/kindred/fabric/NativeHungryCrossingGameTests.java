@@ -90,6 +90,29 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
         });
     }
 
+    /** How far round its plot a portal is looked for: past what a player sees from its start. */
+    private static final int STRAY_WITHIN = 48;
+
+    /**
+     * Any portal standing round the plot before the case lights its own, taken away until it ends (F-22c171). Provisioned
+     * once saw one at the edge of the plot of the case before it, ahead of its own, and spent its watch on the way to it.
+     * Where each stood and on what is logged, since how it came there is not known. Its own is lit after this, and one
+     * test runs at a time here, so no live test's portal is touched.
+     */
+    private static void strayPortalsTakenAway(TestContext context, String name) {
+        var world = context.getWorld();
+        BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 3));
+        world.getPointOfInterestStorage().getInSquare(t -> t.matchesKey(net.minecraft.world.poi.PointOfInterestTypes.NETHER_PORTAL), at, STRAY_WITHIN,
+                net.minecraft.world.poi.PointOfInterestStorage.OccupationStatus.ANY).forEach(poi -> {
+            BlockPos cell = poi.getPos();
+            KindredMod.LOGGER.info("STRAY {} portal at {} before its own is lit: {} there, {} under it, {} from its plot's middle, world tick {} (F-22c171)", name,
+                    cell.toShortString(), world.getBlockState(cell).getBlock(), world.getBlockState(cell.down()).getBlock(),
+                    cell.subtract(at).toShortString(), world.getTime());
+        });
+        int taken = FixtureGround.otherPortalsCleared(context, world, at, STRAY_WITHIN);
+        KindredMod.LOGGER.info("STRAY {} {} taken away (F-22c171)", name, taken);
+    }
+
     interface Check {
         void check(int crossed, int food, int held, List<String> holds, String done);
     }
@@ -141,6 +164,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                             for (int y = 13; y <= 16; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
                         }
                     }
+                    strayPortalsTakenAway(context, name);
                     NativeStrongholdGameTests.litPortal(context);
                     // The chamber's roof: litPortal opens Y 2 to 7 over the floor; the rock above it closes it in.
                     world.setTimeOfDay(1000);
