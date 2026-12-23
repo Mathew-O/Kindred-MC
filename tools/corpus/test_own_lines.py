@@ -50,6 +50,18 @@ class Said(unittest.TestCase):
     def test_a_line_never_printed_is_not_checked(self):
         self.assertIn("not checked", own_lines.page(OWN, [({SCENE: "spider"}, [died("Rabc1_1", 5)])]))
 
+    def test_each_text_is_counted_in_every_run_zeros_too(self):
+        two = OWN + ["turns back at the door"]
+        said = own_lines.page(two, [self.run_of(1), ({SCENE: "pass"}, [AT + "nothing of its own"])])
+        self.assertIn("| gives up its pit at | 1 | 0 |", said)
+        self.assertIn("| turns back at the door | 0 | 0 |", said)
+        self.assertIn("(1 of 2 never)", said)
+
+    def test_never_printed_at_all_the_zeros_are_still_shown(self):
+        said = own_lines.page(OWN, [({SCENE: "pass"}, [AT + "x"])] * 6)
+        self.assertIn("not checked", said)
+        self.assertIn("| gives up its pit at | 0 | 0 | 0 | 0 | 0 | 0 |", said)
+
     def test_over_its_line_it_is_sent_with_all_a_reader_needs(self):
         said = own_lines.page(OWN, [self.run_of(4)])
         for needed in ("To read: " + SCENE, "run 1, tick 1050", "slain by Spider", "50 ticks after its line", "gives up its pit at 1, 2, 3", "4 spider in run 1, over 3"):
