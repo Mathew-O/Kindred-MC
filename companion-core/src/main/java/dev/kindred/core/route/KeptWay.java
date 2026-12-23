@@ -34,6 +34,8 @@ public final class KeptWay {
     private long since, last = Long.MIN_VALUE / 2;
     /** Whether a step of this way is running, whether one has ended, whether the way itself has, and whether the last ask began it. */
     private boolean running, stepDone, ended, begun;
+    /** Climbed out from where neither was found: the made way first (F-35c3). */
+    private boolean makeFirst;
 
     /** Which way at tick {@code now}, the place {@code off} away. */
     public Way ask(long now, double off) {
@@ -43,6 +45,10 @@ public final class KeptWay {
         if (way == null || gap > FORGET && !running) {
             nearest = off;
             return begin(Way.WALK, now);
+        }
+        if (makeFirst) {
+            makeFirst = false;
+            return begin(Way.MAKE, now);
         }
         if (gap > PASS && !running) since += gap;
         if (off <= nearest - NEARER) {
@@ -84,6 +90,9 @@ public final class KeptWay {
         if (way == Way.WALK || !completed) ended = true;
     }
 
+    /** It has climbed out from where neither way was found (F-35c3): a way made from up there is asked for first, since the walk leads back down. */
+    public void climbed() { makeFirst = true; }
+
     /** Something else was set out on, a fight say, or that step was cut short for it: no verdict on the way. */
     public void cutShort() { running = false; }
 
@@ -100,7 +109,7 @@ public final class KeptWay {
     public void reset() {
         way = null;
         nearest = Double.MAX_VALUE;
-        running = stepDone = ended = begun = false;
+        running = stepDone = ended = begun = makeFirst = false;
         last = Long.MIN_VALUE / 2;
     }
 }

@@ -4081,6 +4081,7 @@ final class PortalRunCampaign {
                 return ownWay;
             }
             Optional<Task> up = climb(body, "Climb to find another way");
+            stronghold.climbsOut(lastFeet, up.isPresent(), tick);
             if (up.isPresent()) {
                 paced(tick);
                 cellsAside.until(lastFeet.asLong(), lastTick + 2400); // A dead end: do not step back down into it.

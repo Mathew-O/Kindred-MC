@@ -1,0 +1,125 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.Actor;
+import dev.kindred.core.survival.SurvivalGoal;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.structure.StructurePlacementData;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+
+/**
+ * In plain terms: a player in a hole far over its portal, with no way down to it from there, climbs out of the hole. It does not climb
+ * one step, walk back down it toward the portal, and climb it again.
+ *
+ * Technical: F-35c3, STAGED on real ground: 707's pit, where CI SPEED's longR1 went round from tick 9,370 to 24,000 (352 climb steps
+ * undone), and 505's, where two of e40c14's players ended their game. Each is cut from that run's kept world, raised, bedrock for its lowest
+ * layer, the lit portal handed over where it lay from there, and the bag set out by hand. In both runs the dig down to the portal had
+ * been refused for water and given up: so it is from the start here, but in Pitted, where it is refused at the pit's floor and may yet be
+ * begun from higher up. Sunken, 505's, is a guard: from its ground alone a way up is found on either side, without the loop.
+ */
+public final class NativeKeptClimbGameTests implements FabricGameTest {
+    private static final int WATCH = 2400;
+    /** Up so many blocks from where it began it is out of the hole. */
+    private static final int OUT = 8;
+
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "keptClimbPit", tickLimit = WATCH + 600)
+    public void in707sPitOverItsPortalItClimbsOut(TestContext context) {
+        run(context, "Pitted", "climbpit-707", new BlockPos(-5 + 21, 57 - 56, 62 - 46), new BlockPos(0, -110, 0), 20, 20, true, false,
+                List.of(new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.BREAD, 31), new ItemStack(Items.COBBLESTONE, 64)));
+    }
+
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "keptClimbGivenUp", tickLimit = WATCH + 600)
+    public void in707sPitWithItsDigGivenUpItClimbsOut(TestContext context) {
+        run(context, "Stranded", "climbpit-707", new BlockPos(-5 + 21, 57 - 56, 62 - 46), new BlockPos(0, -110, 0), 20, 20, true, true,
+                List.of(new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.BREAD, 31), new ItemStack(Items.COBBLESTONE, 64)));
+    }
+
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "keptClimb505", tickLimit = WATCH + 600)
+    public void in505sPitWithItsDigGivenUpItClimbsOut(TestContext context) {
+        run(context, "Sunken", "climbpit-505", new BlockPos(-79 + 96, 48 - 47, 2 + 14), new BlockPos(-1, -73, 0), 20, 16, false, true,
+                List.of(new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.STICK, 11), new ItemStack(Items.BREAD, 16)));
+    }
+
+    private static void run(TestContext context, String name, String ground, BlockPos start, BlockPos toPortal, float health, int food, boolean deep, boolean givenUp, List<ItemStack> bag) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH);
+        BlockPos[] origin = new BlockPos[1];
+        int[] n = {0, 0, 0, 0, 0}; // Ticks; highest over its start; climb steps asked for; steps undone; the tick it was out.
+        int[] step = {Integer.MIN_VALUE, 0}; // The height its last climb step was asked at, and whether a way to the portal was asked for from over it since.
+        String[] was = {""};
+        StringBuilder trace = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    BlockPos o = origin[0] = new BlockPos(f.player().getBlockPos().getX() + 4000, -57 - toPortal.getY(), f.player().getBlockPos().getZ()).toImmutable();
+                    BlockPos corner = o.subtract(start), portal = o.add(toPortal);
+                    var cut = world.getStructureTemplateManager().getTemplate(Identifier.of("kindred_gametest", ground)).orElseThrow();
+                    BlockPos far = corner.add(cut.getSize());
+                    for (BlockPos[] box : new BlockPos[][] {{corner, far}, {portal.add(-8, 0, -8), portal.add(8, 0, 8)}}) {
+                        for (int x = box[0].getX() >> 4; x <= box[1].getX() >> 4; x++) for (int z = box[0].getZ() >> 4; z <= box[1].getZ() >> 4; z++) world.setChunkForced(x, z, true);
+                        FixtureGround.whenDone(context, () -> {
+                            for (int x = box[0].getX() >> 4; x <= box[1].getX() >> 4; x++) for (int z = box[0].getZ() >> 4; z <= box[1].getZ() >> 4; z++) world.setChunkForced(x, z, false);
+                        });
+                    }
+                    cut.place(world, corner, corner, new StructurePlacementData(), world.getRandom(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
+                    // The rock beside the pit's lowest cells as well, so that its dig down is refused from one up too, as in the run, where it was given up.
+                    if (deep) for (BlockPos at : BlockPos.iterate(corner.up(), far.add(-1, 0, -1).withY(corner.getY() + 1))) {
+                        if (world.getBlockState(at).isOpaqueFullCube(world, at)) world.setBlockState(at, Blocks.BEDROCK.getDefaultState());
+                    }
+                    BlockPos frame = portal.add(0, -1, -1);
+                    NativeSealedPortalGameTests.litFrame(world, frame);
+                    NativeSealedPortalGameTests.stage(context, f, o, new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
+                    var inventory = f.player().getInventory();
+                    inventory.clear();
+                    for (int slot = 0; slot < bag.size(); slot++) inventory.setStack(slot, bag.get(slot).copy());
+                    if (givenUp) f.runtime.campaignForTest(f.id).stronghold().descentGivenUpForTest(portal);
+                    f.player().setHealth(health);
+                    f.player().getHungerManager().setFoodLevel(food);
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "In the hole: at " + f.player().getBlockPos().subtract(origin[0]).toShortString()))
+                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    context.assertTrue(player != null && player.isAlive(), "Alive after " + n[0] + "; trace " + trace);
+                    BlockPos at = player.getBlockPos().subtract(origin[0]);
+                    String goal = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    n[1] = Math.max(n[1], at.getY());
+                    boolean climbs = goal.contains("Climb to find another way: step up"), way = goal.contains("Walk to the portal") || goal.contains("Make a way to the portal");
+                    if (climbs && !goal.equals(was[0])) {
+                        n[2]++;
+                        if (step[1] == 1 && at.getY() <= step[0]) n[3]++;
+                        step[0] = at.getY();
+                        step[1] = 0;
+                    } else if (way && at.getY() > step[0] && step[0] != Integer.MIN_VALUE) {
+                        step[1] = 1;
+                    }
+                    if (!goal.equals(was[0]) && trace.length() < 3000) trace.append(n[0]).append(": ").append(at.toShortString()).append(' ').append(goal.replaceFirst("End: Nether: ", "")).append("; ");
+                    was[0] = goal;
+                    n[0]++;
+                    boolean out = at.getY() >= OUT && player.isOnGround();
+                    if (out && n[4] == 0) n[4] = n[0];
+                    context.assertTrue(out || n[0] >= WATCH, "In the hole still");
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("KEPT CLIMB {}: out at {}, {} ticks watched, {} up at most, {} climb steps asked for, {} undone, at {}", name, n[4], n[0], n[1], n[2], n[3],
+                            f.player().getBlockPos().subtract(origin[0]).toShortString());
+                    KindredMod.LOGGER.info("KEPT CLIMB {} trace: {}", name, trace);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> context.assertTrue(n[4] > 0, name + ": not out of its hole in " + WATCH + " ticks, " + n[1] + " up at most, " + n[3] + " of " + n[2] + " climb steps undone"))
+                .completeIfSuccessful();
+    }
+}

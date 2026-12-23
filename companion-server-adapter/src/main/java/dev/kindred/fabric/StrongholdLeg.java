@@ -825,7 +825,10 @@ final class StrongholdLeg {
     }
 
     /** It died: whatever was found of its way to the portal was found from elsewhere (F-35c2). */
-    void died() { keptWay.reset(); }
+    void died() {
+        keptWay.reset();
+        keptClimb.reset();
+    }
 
     /** For the unit test: the way to the portal it keeps to (F-35c2). */
     dev.kindred.core.route.KeptWay keptWayForTest() { return keptWay; }
@@ -1104,6 +1107,15 @@ final class StrongholdLeg {
     /** The made way's step last given: given again while it runs, not planned again. */
     private PortalRunCampaign.Task madeStep;
     private long keptWaySaid = Long.MIN_VALUE / 2;
+    /** The climb out from where neither was found, kept to (F-35c3), and the tick it last found neither. */
+    private final dev.kindred.core.route.KeptClimb keptClimb = new dev.kindred.core.route.KeptClimb();
+    private long noWayAt = Long.MIN_VALUE / 2;
+
+    /** The campaign's climb "to find another way" at tick {@code now}: a step of it given at {@code feet}, or none to give (F-35c3). */
+    void climbsOut(BlockPos feet, boolean given, long now) {
+        if (!given) keptClimb.refused();
+        else if (noWayAt == now) keptClimb.step(NativeNavigator.cell(feet), now);
+    }
     /** The step through this portal entry has been logged (F-25c6j): once an entry, cleared on stepping out. */
     private boolean stepThroughLogged;
     /**
@@ -1721,6 +1733,7 @@ final class StrongholdLeg {
             if (descentPortal != null) endPortalDescent(player, feet, "left the descent: its portal is now " + portal.toShortString());
             approachPortal = portal;
             keptWay.reset();
+            keptClimb.reset();
             madeWayFrom = -1;
             dugToPortalWalkFrom = -1;
             makingWayInto = false;
@@ -1985,6 +1998,16 @@ final class StrongholdLeg {
             Optional<PortalRunCampaign.Task> fromDry = fromDryStart(body, portal, feet, below, across);
             if (fromDry.isPresent()) return fromDry;
         }
+        // Neither way found from here, it climbs: kept to for a few blocks, and then the made way and the dig down asked for from up there
+        // before the walk, which leads back down (F-35c3). Nothing given here goes on to the campaign's own climb.
+        if (keptClimb.holds(NativeNavigator.cell(feet), player.isOnGround(), campaign.lastTick())) {
+            noWayAt = campaign.lastTick();
+            return Optional.empty();
+        }
+        if (keptClimb.gotUp()) {
+            keptWay.climbed();
+            KindredMod.LOGGER.info("F-35c3: {} has climbed to {}, {} up, and looks for its way to the portal from there", player.getName().getString(), feet.toShortString(), keptClimb.far());
+        }
         // One of the two at a time, kept to until it ends or gets nowhere (F-35c2). Chosen between at every ask, by whether the
         // portal was nearer than at the last one, they took turns while one walk ran, and led to and fro.
         long now = world.getTime();
@@ -2076,7 +2099,10 @@ final class StrongholdLeg {
         Optional<PortalRunCampaign.Task> step = campaign.buildRoute(body, leg, pos -> pos.getSquaredDistance(leg) <= 3 * 3, false, WAY_TO_PORTAL);
         madeStep = step.orElse(null);
         // None is planned in the air, bobbing on the water say: that is no verdict. No way to make is, and the walk is asked for next.
-        if (step.isEmpty() && (player.isOnGround() || player.isTouchingWater())) keptWay.ended(dev.kindred.core.route.KeptWay.Way.MAKE, false);
+        if (step.isEmpty() && (player.isOnGround() || player.isTouchingWater())) {
+            keptWay.ended(dev.kindred.core.route.KeptWay.Way.MAKE, false);
+            noWayAt = campaign.lastTick();
+        }
         return step;
     }
 
@@ -2929,6 +2955,12 @@ final class StrongholdLeg {
 
     /** How often that choice was asked, afloat over its portal (fixtures only). */
     int dryStartAskedForTest() { return dryStartAsked; }
+
+    /** For the fixture: its dig down to {@code portal} given up already, as after two refusals (F-35c3). */
+    void descentGivenUpForTest(BlockPos portal) {
+        approachPortal = portal;
+        descentGivenUp = true;
+    }
 
     private int dryStartAsked;
 
