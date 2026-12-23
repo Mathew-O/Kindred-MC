@@ -201,6 +201,7 @@
       "dev.kindred.fabric.NativeCaveLedgeGameTests",
       "dev.kindred.fabric.NativeDeepPortalGameTests",
       "dev.kindred.fabric.NativeSealedPortalGameTests",
+      "dev.kindred.fabric.NativeToolsFirstGameTests",
       "dev.kindred.fabric.NativeDryStartGameTests",
       "dev.kindred.fabric.NativeDigBudgetGameTests",
       "dev.kindred.fabric.NativeDigNoWoodGameTests",
