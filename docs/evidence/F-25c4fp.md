@@ -79,3 +79,15 @@ counted as before, so the watchdog's move and a rescue's find what they would ha
 
 The first mend tried, a heading none of them was refused at, was not enough and is not in: with all four headings refused, a rescue's rounds came one straight after another, three asks where main makes one
 (`aPlanOfSevenStepsIsRefusedWithNothingMoved` and `aPlanWithAnUnknownStepIsRefusedWithNothingMoved`, one run each).
+
+## The other four whose climb gave nothing (asked by the lead)
+
+**Water, all four.** None had a cell set aside. Read from each capture's blocks and the console before it:
+
+- **606 Echo, 149,120, at 199, 44, -4:** it had cut north and west over its head by hand; both landings have a lake's water beside them, and east and south there is nothing to climb onto.
+- **8675309 Sol, 179,440, at 93, 33, 95:** the block over its head has water beside it, so every way up from there is refused.
+- **606 Sol, 172,300, at 211, 45, -94:** "the water over its tunnel ... too wide to get out from under: 1 blocks along under it, no farther in 27 steps"; the climb handed back.
+- **404 Kindred, 59,060, at -42, 59, -132:** the same line, 20 steps.
+
+So of the seven, four stood by water, two inside walls of their own and one (505 Kindred) had a stair cell aside. **The refusals are right:** each of those cuts lets the lake in. What is missing is a way round: another place to climb
+from. The early move gives them one; whether it gets them out is for the gate, as neither stand staged here is by water.
