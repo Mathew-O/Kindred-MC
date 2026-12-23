@@ -695,16 +695,19 @@ final class StrongholdLeg {
         // comes ahead of these as a follow-up; where it cannot, the navigator's danger routing and the threat handling have
         // the turn, and the stuck-spell watchdog bounds the wait. e40c9 202 Sol found the fortress 37 s into the Nether, its
         // gold walk refused, and two piglins took it from 20 to 3 health in 5 s: slain by a piglin, no rod.
-        net.minecraft.entity.mob.PiglinEntity piglin = nether(player) ? piglinSeenNoGold(player) : null;
+        // Seen, or remembered where it lost sight of one (F-25c6p2 (i), the lead's ruling): an onward step given the moment a
+        // piglin drops out of sight walked it off the ledge toward the piglin it had just seen. The memory's own bounds end it.
+        PiglinSight.Nearest piglin = nether(player) ? PiglinSight.nearestWithinReach(player) : null;
         for (var step : steps) {
             if (piglin != null && ONWARD.contains(step.action())) {
-                refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): a piglin seen, no gold worn");
+                refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): a piglin ")
+                        .append(piglin.how()).append(", no gold worn");
                 long now = player.getServerWorld().getTime();
                 if (now - piglinHeldSaid >= 20) {
                     piglinHeldSaid = now;
-                    KindredMod.LOGGER.info("{} held from {}: a piglin seen {} off, no gold worn (F-25c6p)", player.getName().getString(),
+                    KindredMod.LOGGER.info("{} held from {}: a piglin {} {} off, no gold worn (F-25c6p{})", player.getName().getString(),
                             step.action() == StrongholdRunPlanner.Action.FIND_FORTRESS ? "the fortress" : "the blazes",
-                            String.format(Locale.ROOT, "%.1f", Math.sqrt(piglin.squaredDistanceTo(player))));
+                            piglin.how(), String.format(Locale.ROOT, "%.1f", piglin.distance()), piglin.seen() ? "" : "2: remembered, none seen");
                 }
                 continue;
             }

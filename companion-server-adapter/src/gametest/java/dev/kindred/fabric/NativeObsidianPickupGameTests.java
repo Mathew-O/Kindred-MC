@@ -77,9 +77,34 @@ public final class NativeObsidianPickupGameTests implements FabricGameTest {
         scene(context, false, Mode.WATER_HELD_BACK);
     }
 
-    private enum Mode { AS_IS, HIDDEN, LEFT, HIDDEN_AT_FEET, WATER_HELD_BACK }
+    /**
+     * Bobbing up out of the water as the check would ask for its next step (F-22c118a), as on #825's and #847's CI (runs
+     * 51121487464 and 51154153491) and 4 times in 100 on a diagnostic of these tests: in its stand's cell at the moment, its feet
+     * a little above it a tick later, where the step asked for is, rightly, the walk back to its stand. STAGED: its feet lifted to
+     * 1.05 above its stand at the moment. Passes as the first: asked on its stand, its step is to take the water back.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "obsidianPickupLifted", tickLimit = 1500)
+    public void bobbingUpOffItsStandAsItsNextStepIsAskedForTheWaterIsStillTakenBack(TestContext context) {
+        scene(context, false, Mode.LIFTED);
+    }
+
+    /**
+     * The moment's arming still catches water left behind (F-22c118a): as the first, and its step to take the water back held
+     * back (STAGED: its empty bucket taken away at the moment). Passes only once the check, armed by the moment, reads the
+     * step asked for as not that one.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "obsidianPickupHeldAtMoment", tickLimit = 1500)
+    public void itsStepToTakeTheWaterBackHeldBackAtTheMomentTheCheckStillCatchesIt(TestContext context) {
+        scene(context, false, Mode.HELD_AT_MOMENT);
+    }
+
+    private enum Mode { AS_IS, HIDDEN, LEFT, HIDDEN_AT_FEET, WATER_HELD_BACK, LIFTED, HELD_AT_MOMENT }
 
     private static final String MOMENT = "the moment", GOAL_LINE = "the goal line";
+    /** F-22c118a: not asked, its own step having taken the water back since the moment. */
+    private static final String TAKEN_ALREADY = "(not asked: its own \"recover the water\" took it back since the moment)";
+    /** F-22c118a: how long after the moment its feet may take to be on its stand, to be asked for its next step. */
+    private static final int ON_STAND_TICKS = 40;
 
     /**
      * As above, staged (F-22c94): from the obsidian mined until its water is back in the bucket, the player held on its stand,
@@ -134,6 +159,12 @@ public final class NativeObsidianPickupGameTests implements FabricGameTest {
         String[] notTaken = {null};
         String[] asked = {null};
         long[] momentAt = {-1};
+        // Armed by the moment (F-22c118a): why its next step could not be asked for, when its water was first seen gone, and its own
+        // "recover the water" COMPLETED since then.
+        String[] neverAsked = {null};
+        long[] goneAt = {-1};
+        boolean[] onStandBefore = {false};
+        boolean[] takenSince = {false};
         String[] lostSite = {null};
         boolean[] waterBack = {false};
         boolean[] exploredFirst = {false};
@@ -305,6 +336,7 @@ public final class NativeObsidianPickupGameTests implements FabricGameTest {
                         public void ended(String p, String skill, String state, String label) {
                             boolean recovered = "native_bucket".equals(skill) && "COMPLETED".equals(state) && label != null && label.contains("recover the water");
                             if (recovered) bucketCompleted[0] = true;
+                            if (recovered && MOMENT.equals(armedBy[0]) && asked[0] == null) takenSince[0] = true;
                             long now = context.getWorld().getTime();
                             if (GOAL_LINE.equals(armedBy[0]) && firstEnded[0] == null) {
                                 if (!recovered && exempted[0] == null && label != null && label.equals(stepBefore[0]) && now - armedAt[0] <= reportBound) {
@@ -354,6 +386,20 @@ public final class NativeObsidianPickupGameTests implements FabricGameTest {
                         armedBy[0] = MOMENT;
                         armed(f, world, shore, MOMENT);
                         momentAt[0] = context.getWorld().getServer().getTicks();
+                        if (mode == Mode.LIFTED) {
+                            // Where and as the diagnostic's caught players were (F-22c118a): 1.05 up, still rising a little.
+                            f.player().refreshPositionAndAngles(f.player().getX(), stand.getY() + 1.05, f.player().getZ(), f.player().getYaw(), f.player().getPitch());
+                            f.player().setVelocity(-0.08, 0.03, 0);
+                            KindredMod.LOGGER.info("Obsidian pickup: STAGED, its feet lifted to 1.05 above its stand at the moment");
+                        }
+                        onStandBefore[0] = f.player().getBlockPos().equals(stand);
+                        // Staged (F-22c118a): its step to take the water back held back from here, its empty bucket taken away.
+                        if (mode == Mode.HELD_AT_MOMENT) {
+                            var inventory = f.player().getInventory();
+                            for (int i = 0; i < inventory.size(); i++) if (inventory.getStack(i).isOf(Items.BUCKET)) inventory.setStack(i, ItemStack.EMPTY);
+                            heldBack[0] = true;
+                            KindredMod.LOGGER.info("Obsidian pickup: STAGED, its step to take the water back held back at the moment, its empty bucket taken away");
+                        }
                     }
                     context.assertTrue(armedBy[0] != null, "On its stand, the obsidian mined, its water still poured"
                             + (hidden ? ", or its goal line to take it back" : "") + ": " + tail.get());
@@ -364,6 +410,34 @@ public final class NativeObsidianPickupGameTests implements FabricGameTest {
                     // answer that tick's evaluation keeps (a new tick plans afresh).
                     if (mode == Mode.LEFT || !MOMENT.equals(armedBy[0]) || asked[0] != null) return;
                     context.assertTrue(context.getWorld().getServer().getTicks() > momentAt[0], "A tick after the moment was staged");
+                    // Asked on its stand, once (F-22c118a): bobbing up out of the water, it was at times a little above its stand's cell
+                    // a tick after the moment, and the step asked for there is, rightly, the walk back to its stand. A tick's answer is
+                    // planned before the player moves in it and kept for the tick (F-25c6j8), so its feet were on its stand as the tick
+                    // before ended too: come down on to it within this one, the answer kept is still the walk.
+                    boolean onStand = f.player().getBlockPos().equals(stand), plannedOnStand = onStandBefore[0];
+                    onStandBefore[0] = onStand;
+                    // Each tick from the moment to the ask, told: where its feet are as the tick ends, and the last step planned by then.
+                    var shown = f.runtime.panelBots(Actor.console());
+                    KindredMod.LOGGER.info("Obsidian pickup: tick {} ends {} above its stand's floor, on its stand {} (the tick before {}), the last step planned [{}]",
+                            context.getWorld().getServer().getTicks(), String.format("%.3f", f.player().getY() - stand.getY()), onStand, plannedOnStand,
+                            shown.isEmpty() || shown.getFirst().goalProgress() == null ? "" : shown.getFirst().goalProgress().replaceAll("^.* - ", ""));
+                    // Not asked for ever, and not asked of water that is gone (F-22c118a): its feet on the stand within 40 ticks, and the
+                    // source still there, or taken by its own "recover the water" since the moment.
+                    context.assertTrue(neverAsked[0] == null, neverAsked[0] + "; " + tail.get());
+                    long since = context.getWorld().getServer().getTicks() - momentAt[0];
+                    boolean sourceGone = !(context.getWorld().getFluidState(shore).isStill() && context.getWorld().getFluidState(shore).isIn(FluidTags.WATER));
+                    if (sourceGone) {
+                        if (goneAt[0] < 0) goneAt[0] = since;
+                        if (takenSince[0] && ItemMoves.count(f.player().getInventory(), Items.WATER_BUCKET) == 1) {
+                            asked[0] = TAKEN_ALREADY;
+                            return;
+                        }
+                        // Its own report may come a tick after the water is gone.
+                        if (since - goneAt[0] > reportBound) neverAsked[0] = "The water was gone " + goneAt[0] + " ticks after the moment, before its next step was asked for, and not by its own step to take it back";
+                    } else if (!(onStand && plannedOnStand) && since > ON_STAND_TICKS) {
+                        neverAsked[0] = "Its feet not on its stand within " + ON_STAND_TICKS + " ticks of the moment, so its next step was never asked for";
+                    }
+                    context.assertTrue(!sourceGone && onStand && plannedOnStand, "On its stand again as its next step is asked for: " + tail.get());
                     asked[0] = f.runtime.campaignCandidatesForTest(f.id).stream()
                             .map(c -> c.skill() + " " + c.arguments().getOrDefault("mode", "")).toList().toString();
                 })
@@ -372,7 +446,12 @@ public final class NativeObsidianPickupGameTests implements FabricGameTest {
                     if (MOMENT.equals(armedBy[0])) {
                         // The moment first: unchanged.
                         context.assertTrue(mode != Mode.WATER_HELD_BACK, "Held back, the goal line's arming exercised, not the moment: " + asked[0] + "; " + tail.get());
-                        context.assertTrue(asked[0].contains("native_bucket fill"), "The step asked for and not taken was to take the water back: " + asked[0] + "; " + tail.get());
+                        if (mode == Mode.HELD_AT_MOMENT) {
+                            context.assertTrue(heldBack[0] && !asked[0].contains("native_bucket fill") && !asked[0].equals(TAKEN_ALREADY), "Held back at the moment, and the check caught it: " + asked[0] + "; " + tail.get());
+                            KindredMod.LOGGER.info("Obsidian pickup: held back at the moment, caught: asked {}", asked[0]);
+                            return;
+                        }
+                        context.assertTrue(asked[0].contains("native_bucket fill") || asked[0].equals(TAKEN_ALREADY), "The step asked for and not taken was to take the water back: " + asked[0] + "; " + tail.get());
                         return;
                     }
                     // The goal line first: the step taken, its water back before the next goal starts.
@@ -386,23 +465,23 @@ public final class NativeObsidianPickupGameTests implements FabricGameTest {
                     context.assertTrue(notTaken[0].isEmpty(), "Armed by the goal line, its water taken back before the next goal: " + notTaken[0] + "; " + tail.get());
                 })
                 .createAndAdd(() -> {
-                    if (mode == Mode.WATER_HELD_BACK) f.runtime.stop();
+                    if (mode == Mode.WATER_HELD_BACK || mode == Mode.HELD_AT_MOMENT) f.runtime.stop();
                 })
                 .createAndAdd(() -> {
-                    if (mode == Mode.LEFT || mode == Mode.WATER_HELD_BACK) return;
+                    if (mode == Mode.LEFT || mode == Mode.WATER_HELD_BACK || mode == Mode.HELD_AT_MOMENT) return;
                     watch.run();
                     context.assertTrue(lostSite[0] == null, "The site given up with its water still standing: " + lostSite[0] + "; " + tail.get());
                     context.assertTrue(waterBack[0], "Its water back in the bucket: " + tail.get());
                 })
                 .createAndAdd(() -> {
-                    if (mode == Mode.LEFT || mode == Mode.WATER_HELD_BACK) return;
+                    if (mode == Mode.LEFT || mode == Mode.WATER_HELD_BACK || mode == Mode.HELD_AT_MOMENT) return;
                     watch.run();
                     if (atFeet) context.assertTrue(droppedAtFeet[0], "Staging error: no obsidian drop found at its own lava cell to set at its feet, not 1");
                     context.assertFalse(exploredFirst[0], "Went exploring with its obsidian left in the water: " + tail.get());
                     context.assertTrue(ItemMoves.count(f.player().getInventory(), Items.OBSIDIAN) == 1, "The obsidian mined and picked up: " + tail.get());
                 })
                 .createAndAdd(() -> {
-                    if (mode == Mode.LEFT || mode == Mode.WATER_HELD_BACK) return;
+                    if (mode == Mode.LEFT || mode == Mode.WATER_HELD_BACK || mode == Mode.HELD_AT_MOMENT) return;
                     var inventory = f.player().getInventory();
                     context.assertTrue(ItemMoves.count(inventory, Items.WATER_BUCKET) == 1 && ItemMoves.count(inventory, Items.BUCKET) == 0,
                             "The water was taken back into the bucket: " + tail.get());

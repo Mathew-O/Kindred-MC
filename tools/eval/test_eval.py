@@ -877,5 +877,138 @@ class ActivityCapTest(unittest.TestCase):
                       score.markdown(s))
 
 
+class ProbeTest(unittest.TestCase):
+    """E-40p: the Actions probe's inputs refused before a runner is taken, and a seed cut short never scored."""
+    LINE = ("starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; "
+            "lessons=on; atlas=on; rescue=on; advice=on")
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location('eval_probe', Path(__file__).with_name('probe.py'))
+        cls.probe = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.probe)
+
+    def test_01_a_line_is_passed_on_to_the_letter_and_only_its_ticks_replaced(self):
+        self.assertEqual(self.probe.plan('101, 202', self.LINE), {'seeds': ['101', '202'], 'scenario': self.LINE, 'ticks': 288000})
+        shorter = self.probe.plan('-5', self.LINE, '12000')
+        self.assertEqual(shorter['scenario'], self.LINE.replace('288000', '12000'))
+        self.assertEqual((shorter['seeds'], shorter['ticks']), (['-5'], 12000))
+
+    def test_02_an_input_it_may_not_have_is_refused(self):
+        many = ','.join(str(n) for n in range(self.probe.MOST_SEEDS + 1))
+        for seeds in ('', ' , ', 'abc', '1;rm', '1,1', '../2', many):
+            with self.assertRaises(ValueError, msg=seeds):
+                self.probe.plan(seeds, self.LINE)
+        for line in ('', 'goal=dragon', 'ticks=1; ticks=2', self.LINE.replace('strategist=off', 'strategist=on'),
+                     self.LINE.replace('voice=off', 'voice = ON'), self.LINE + '\nsha=evil'):
+            with self.assertRaises(ValueError, msg=line):
+                self.probe.plan('101', line)
+        for ticks in ('0', '-1', 'x', '1e5'):
+            with self.assertRaises(ValueError, msg=ticks):
+                self.probe.plan('101', self.LINE, ticks)
+
+    def test_03_a_seed_that_did_not_run_its_whole_scenario_is_wrong(self):
+        with tempfile.TemporaryDirectory() as folder:
+            run = Path(folder) / 'run.json'
+            self.assertIn('no run.json', self.probe.check(folder, 100))
+            run.write_text(json.dumps({'exit': 143, 'result': False, 'ticksRun': None}))
+            self.assertIn('no eval-result.json', self.probe.check(folder, 100))
+            run.write_text(json.dumps({'exit': 0, 'result': True, 'ticksRun': 99}))
+            self.assertIn('99 of 100', self.probe.check(folder, 100))
+            run.write_text(json.dumps({'exit': 0, 'result': True, 'ticksRun': 100}))
+            self.assertIsNone(self.probe.check(folder, 100))
+
+    def test_04_each_seeds_record_and_the_summary_say_the_host(self):
+        with tempfile.TemporaryDirectory() as folder:
+            build, jar = Path(folder) / 'b', Path(folder) / 'x.jar'
+            jar.write_bytes(b'one')
+            for seed, seconds in (('101', 1910), ('202', 2000)):
+                (build / seed).mkdir(parents=True)
+                (build / seed / 'run.json').write_text(json.dumps({'exit': 0, 'result': True, 'ticksRun': 288000, 'seconds': seconds}))
+                self.probe.host(build / seed, jar)
+            info = json.loads((build / '101' / 'run.json').read_text())
+            self.assertEqual((info['ticksASecond'], info['ticksRun'], len(info['jarSha256'])), (150.8, 288000, 64))
+            self.assertGreater(info['host']['cores'], 0)
+            (build / '101' / 'run.json').write_text(json.dumps({'exit': -9, 'result': True, 'ticksRun': 24000, 'seconds': 837,
+                                                               'stopHung': {'killedAfter': 601, 'dumps': 'stall/'}}))
+            self.assertEqual(self.probe.host(build / '101', jar)['ticksASecond'], 101.7)
+            (build / '101' / 'run.json').write_text(json.dumps({'exit': 0, 'result': True, 'ticksRun': 288000, 'seconds': 1910}))
+            self.probe.host(build / '101', jar)
+            (build / 'summary.md').write_text('# Evaluation summary: b\n\nRuns: 2 seeds')
+            self.probe.note(build)
+            text = (build / 'summary.md').read_text()
+            self.assertTrue(text.startswith('# Evaluation summary: b\n\n## Host'), text[:80])
+            for said in ('Runs: 2 seeds', 'could not run out here', 'took 33 minutes', 'the same jar'):
+                self.assertIn(said, text)
+            jar.write_bytes(b'two')
+            self.probe.host(build / '202', jar)
+            slow = json.loads((build / '101' / 'run.json').read_text()); slow['seconds'] = 7300
+            (build / '101' / 'run.json').write_text(json.dumps(slow))
+            text = self.probe.note(build)
+            self.assertIn('jars differ', text)
+            self.assertIn('allowance could run out', text)
+
+    def staged(self, **given):
+        return self.probe.stage(self.probe.plan('101,202', self.LINE), **given)
+
+    def test_05_a_stage_batchs_inputs_go_together_or_are_refused(self):
+        plain = self.staged()
+        self.assertEqual((plain['staged'], plain['runs']), (False, {'101': ['101'], '202': ['202']}))
+        kept = self.staged(stop_on=r'\]: \w+ sees a fortress at ', stop_wait='5')
+        self.assertEqual((kept['staged'], kept['stopOn'], kept['runs']['101']), (True, r'\]: \w+ sees a fortress at ', ['101']))
+        again = self.staged(stage_run='77', jar_run='77', repeat='3')
+        self.assertEqual(again['runs'], {'101': ['101-r1', '101-r2', '101-r3'], '202': ['202-r1', '202-r2', '202-r3']})
+        self.assertEqual(self.staged(stage_run='77', jar_run='77')['runs']['202'], ['202-r1'])
+        # Another jar than the worlds' own only when said: ref's own build, or another batch's.
+        self.assertEqual([self.staged(stage_run='77', jar_run=jar, other_build=True)['otherBuild'] for jar in ('', '78')], [True, True])
+        self.assertFalse(again['otherBuild'])
+        for wrong in ({'stop_on': '('}, {'stop_on': 'a\nb'}, {'stop_wait': '5'}, {'stop_on': 'x', 'stop_wait': 'soon'}, {'repeat': '2'},
+                      {'stage_run': '77'}, {'stage_run': '77', 'jar_run': '78'}, {'stage_run': 'x', 'jar_run': 'x'},
+                      {'stage_run': '77', 'jar_run': '77', 'repeat': '0'}, {'other_build': True},
+                      {'stage_run': '77', 'jar_run': '77', 'other_build': True}):
+            with self.assertRaises(ValueError, msg=wrong):
+                self.staged(**wrong)
+
+    def test_06_a_seed_stopped_at_its_line_is_right_only_with_its_world_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            run = Path(folder) / 'run.json'
+            def ended(outcome, ticks=40, result=True):
+                run.write_text(json.dumps({'exit': 0, 'result': result, 'ticksRun': ticks, 'stage': {'outcome': outcome}}))
+            ended('kept')
+            self.assertIn('40 of 100', self.probe.check(folder, 100))
+            self.assertIn('not there', self.probe.check(folder, 100, True))
+            (Path(folder) / self.probe.KEPT_APART).write_text('apart')
+            self.assertIsNone(self.probe.check(folder, 100, True))
+            ended('not reached', 100)
+            self.assertIsNone(self.probe.check(folder, 100, True))
+            ended('not reached', 99)
+            self.assertIn('99 of 100', self.probe.check(folder, 100, True))
+            for outcome in ('stop hung or not saved', 'ended before its stop'):
+                ended(outcome, 100)
+                self.assertIn(outcome, self.probe.check(folder, 100, True))
+            run.write_text(json.dumps({'exit': 0, 'result': True, 'ticksRun': 100}))
+            self.assertIn('no stage outcome', self.probe.check(folder, 100, True))
+
+    def test_07_the_jobs_artifacts_become_one_build_each_run_from_its_latest_right_attempt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            got, build = Path(folder) / 'got', Path(folder) / 'build'
+            planned = self.staged(stage_run='77', jar_run='77', repeat='2')
+            def job(seed, attempt, **ticks):
+                for run, n in ticks.items():
+                    at = got / ('e40-seed-%s-%d' % (seed, attempt)) / ('%s-%s' % (seed, run))
+                    at.mkdir(parents=True)
+                    (at / 'run.json').write_text(json.dumps({'exit': 0, 'result': True, 'ticksRun': n, 'attempt': attempt}))
+                (at.parent / 'build.json').write_text(json.dumps({'jar': 'k.jar', 'stageBatch': {'worlds': {seed: {'runs': []}}}}))
+            job('101', 2, r1=288000, r2=288000)
+            job('101', 10, r1=288000, r2=5)
+            job('202', 1, r1=7)
+            missing = self.probe.gather(got, build, planned)
+            self.assertEqual(len(missing), 2, missing)
+            self.assertIn('202-r1 (ran 7 of 288000', missing[0])
+            self.assertIn('202-r2 (no run.json', missing[1])
+            self.assertEqual([json.loads((build / r / 'run.json').read_text())['attempt'] for r in ('101-r1', '101-r2')], [10, 2])
+            self.assertEqual(list(json.loads((build / 'build.json').read_text())['stageBatch']['worlds']), ['101'])
+
+
 if __name__ == '__main__':
     unittest.main()
