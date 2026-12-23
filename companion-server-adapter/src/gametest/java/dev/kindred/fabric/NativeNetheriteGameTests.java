@@ -104,17 +104,18 @@ public final class NativeNetheriteGameTests implements FabricGameTest {
 
     /**
      * STAGED: 4 scrap, 4 gold, a crafting table and a diamond sword; carpet on the eight cells round it, so that its table goes
-     * two off, where one ask of the craft spends 114 of the tick's 128 searches; and two more asks of its routine, by the
+     * two off, and the player in the middle of a chunk, so that one ask of the craft spends 114 of the tick's 128 searches (a
+     * neighbouring chunk's section with no table in it is searched for nothing); and two more asks of its routine, by the
      * operator's resume, on the first tick its table stands with the placement still running, as in CI run 51101708151. Asked:
      * an ingot within {@value #INGOT_WITHIN} ticks, half of the hold an empty answer sets.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netheriteTable", tickLimit = INGOT_WITHIN + 900)
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "netheriteTable", tickLimit = INGOT_WITHIN + 900)
     public void itsTableAskedAboutAsItGoesDownIsStillItsOwnToCraftAt(TestContext context) {
         placedThenAsked(context, "Tabler", Case.TABLE);
     }
 
     /** As the table case, with 4 debris, coal and a furnace. Asked: 4 scrap in hand. */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netheriteFurnace", tickLimit = MADE_WITHIN + 900)
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "netheriteFurnace", tickLimit = MADE_WITHIN + 900)
     public void itsFurnaceAskedAboutAsItGoesDownIsStillItsOwnToSmeltAt(TestContext context) {
         placedThenAsked(context, "Furnacer", Case.FURNACE);
     }
@@ -123,7 +124,7 @@ public final class NativeNetheriteGameTests implements FabricGameTest {
      * STAGED: beside a furnace with nothing in it, holding coal and nothing to smelt. Asked, over {@value #EMPTY_WATCH} ticks:
      * no coal put in it, and no smelt ended with nothing put in or taken out.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netheriteEmpty", tickLimit = EMPTY_WATCH + 900)
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "netheriteEmpty", tickLimit = EMPTY_WATCH + 900)
     public void withNothingToSmeltItPutsNoFuelInAnEmptyFurnace(TestContext context) {
         placedThenAsked(context, "Emptier", Case.EMPTY);
     }
@@ -143,14 +144,15 @@ public final class NativeNetheriteGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
-                    BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN);
-                    for (int x = -2; x <= 10; x++) for (int z = -2; z <= 10; z++) {
-                        world.setBlockState(o.add(x, 1, z), Blocks.STONE.getDefaultState());
-                        for (int y = 2; y <= 5; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
+                    BlockPos mid = context.getAbsolutePos(new BlockPos(32, 2, 32));
+                    at[0] = new BlockPos((mid.getX() & ~15) + 8, mid.getY(), (mid.getZ() & ~15) + 8);
+                    FixtureGround.keep(context, at[0].add(-6, -1, -6), at[0].add(6, 3, 6));
+                    for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) {
+                        world.setBlockState(at[0].add(x, -1, z), Blocks.STONE.getDefaultState());
+                        for (int y = 0; y <= 3; y++) world.setBlockState(at[0].add(x, y, z), Blocks.AIR.getDefaultState());
                     }
                     world.setTimeOfDay(1000);
                     var player = f.player();
-                    at[0] = o.add(4, 2, 4);
                     player.refreshPositionAndAngles(at[0].getX() + 0.5, at[0].getY(), at[0].getZ() + 0.5, 0, 0);
                     var inventory = player.getInventory();
                     inventory.clear();
