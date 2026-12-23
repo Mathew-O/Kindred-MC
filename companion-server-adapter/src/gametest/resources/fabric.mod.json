@@ -103,6 +103,7 @@
       "dev.kindred.fabric.NativeNightWalkGameTests",
       "dev.kindred.fabric.NativeWaterEdgeGameTests",
       "dev.kindred.fabric.NativeWaterExitGameTests",
+      "dev.kindred.fabric.NativeCoveGameTests",
       "dev.kindred.fabric.NativeFallTopGameTests",
       "dev.kindred.fabric.NativeAirFirstGameTests",
       "dev.kindred.fabric.NativeBubbleColumnGameTests",
