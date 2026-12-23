@@ -36,6 +36,8 @@ final class NativeFightAction extends NativeRecordedAction {
     static final double REACH = 24;
     static final String LOST_SIGHT = "Lost sight of the target";
     static final double STRIKE_RANGE = 2.8;
+    /** Within this of an enderman it looks below its eyes (F-25c6i11): the four at which vanilla's blinks from a look, and room. */
+    private static final double LOOK_DOWN_WITHIN = 8;
     /** A hissing creeper this close is run from; it stops its fuse once the player is beyond seven blocks. */
     private static final double CREEPER_FLEE = 7.5;
     /** Whether a hit landed either way in this fight (F-25c4er). */
@@ -147,6 +149,15 @@ final class NativeFightAction extends NativeRecordedAction {
         return this;
     }
 
+    /** Whether its target is an enderman hunted for its pearl, not one it defends itself from (F-25c6i11); and whether that is said. */
+    private boolean pearl, pearlTold;
+
+    /** This fight, for the pearl of an enderman it hunts. */
+    NativeFightAction forPearl(boolean pearl) {
+        this.pearl = pearl;
+        return this;
+    }
+
     private Step waiting() { return Step.running(Map.of("durableAction", phase(), "hits", String.valueOf(hits)), false); }
 
     @Override
@@ -235,6 +246,16 @@ final class NativeFightAction extends NativeRecordedAction {
             if (decision.equals("unsafe")) { brokeOff(target, "The way to the target is unsafe"); return waiting(); }
         } else {
             moved = strikeInReach(player, target, navigator, yaw, ready);
+        }
+        // Hunted for its pearl, its eyes kept off an enderman's for the whole fight, not for the blow alone (F-25c6i11): the look
+        // is left where the last thing put it, and level with an enderman a block lower is in its eyes. In a fight to defend
+        // itself it looks as it does at any mob: an enderman that blinks away from a hurt player has let it go.
+        if (moved && pearl && target instanceof net.minecraft.entity.mob.EndermanEntity enderman && distance < LOOK_DOWN_WITHIN) {
+            if (!pearlTold) {
+                pearlTold = true;
+                KindredMod.LOGGER.info("F-25c6i11: {} keeps its look below the enderman's eyes, for its pearl", player.getName().getString());
+            }
+            body.tilt(issuedLease, NativePlayerBody.belowItsEyes(player.getEyePos(), enderman));
         }
         watchIdle(player, target, visible, ready, distance);
         record(player, target, visible, distance);
@@ -410,7 +431,7 @@ final class NativeFightAction extends NativeRecordedAction {
                 if (distance > STRIKE_RANGE || !visible) return closeIn(player, target, navigator, yaw, dx, dz, visible);
                 boolean moved = body.move(issuedLease, 0, 0, false, false, yaw);
                 decision = "swing, however little recovered";
-                if (moved && player.getAttackCooldownProgress(0.5f) >= 0.3f && body.attack(issuedLease, targetId, slot)) hits++;
+                if (moved && player.getAttackCooldownProgress(0.5f) >= 0.3f && body.attack(issuedLease, targetId, slot, pearl)) hits++;
                 return moved;
             }
             default -> {
@@ -428,7 +449,7 @@ final class NativeFightAction extends NativeRecordedAction {
                 guard(false);
                 boolean moved = body.move(issuedLease, 0, 0, false, false, yaw);
                 decision = "strike, the swing full";
-                if (moved && body.attack(issuedLease, targetId, slot)) hits++;
+                if (moved && body.attack(issuedLease, targetId, slot, pearl)) hits++;
                 return moved;
             }
         }
@@ -519,7 +540,7 @@ final class NativeFightAction extends NativeRecordedAction {
             decision = critical ? "strike, critical" : "strike";
             if (grounded) tellGrounded(player, target, stepping);
             jumpedAt = -1;
-            if (body.attack(issuedLease, targetId, slot)) {
+            if (body.attack(issuedLease, targetId, slot, pearl)) {
                 hits++;
                 if (critical) crits++;
                 // Confirmed only as a player sees it: the target's hurt flash, from this blow.
