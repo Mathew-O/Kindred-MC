@@ -124,7 +124,7 @@ The log shows `<name> in the End: N crystals left (C caged), the dragon at H hea
 - **Without a goal:** it never starts a fight with a hoglin.
 
 **Gold for piglins (E-07e).** One piece of gold armour worn keeps piglins neutral.
-- **What it makes:** a golden helmet, five gold ingots, which guards as well as an iron helmet.
+- **What it makes:** golden boots at four gold ingots (F-25c6p4), or a golden helmet at five, which guards as well as an iron helmet.
 - **Where the gold comes from:** nether gold ore mined with any pickaxe gives two to six nuggets a block, and nine nuggets make an ingot at its crafting table.
 - **When it gets it:** with the Nether ahead it takes the gold as the chance comes, from ore within twelve blocks. In the Nether with no gold on it goes up to 48 blocks for ore it knows of.
 - **When it wears it:** in the Nether it puts the gold on, carrying the iron piece it swapped out. Out of the Nether the better piece goes back on.
@@ -1368,9 +1368,10 @@ of three; one that does not is left out.
 
 `./gradlew :companion-server-adapter:runCorpus` plays every kept death again from its own ground and state, one test a
 scene. It takes about 25 minutes on four cores. `python3 tools/corpus/report.py <results.xml>...` prints the share that
-come through. `tools/corpus/gate.sh` runs it three times and compares the result with `tools/corpus/baseline.json`. It
-then runs any scene that newly fails alone, on the change and on main as the change has it (its merge-base with
-origin/main; `--main-ref REF` for another), before saying the change broke it.
+come through. A change is judged by `corpus-gate.yml` on GitHub, which runs it and the main it was built on side by side
+and compares the two ([F-27a12](evidence/F-27a12.md)); a pass says "no broad harm" and nothing more. `tools/corpus/gate.sh`
+is the check before it, on this machine: three runs against `tools/corpus/baseline.json`, then any scene that newly fails
+alone, on the change and on its merge-base with origin/main (`--main-ref REF` for another).
 `KINDRED_CORPUS_ONLY=<id>,<id>` in the environment runs only those scenes.
 Nothing in a world is touched: the corpus runs in its own GameTest server. Each run starts from an empty corpus world: `build/corpus/world` and
 `build/corpus/kindred` are deleted first, so a run never depends on what earlier runs in that checkout left.

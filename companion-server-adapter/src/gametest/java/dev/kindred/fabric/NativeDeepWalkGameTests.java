@@ -20,10 +20,10 @@ import net.minecraft.world.World;
 /** The walk to a portal far below and off to the side (F-25c6k5): out of a flooded cave, and down an open hillside. */
 public final class NativeDeepWalkGameTests implements FabricGameTest {
     /** The recorded box: its least corner in the run's own coordinates, and its size. */
-    private static final int X0 = -170, Y0 = -60, Z0 = -137, NX = 116, NY = 186, NZ = 150;
+    static final int X0 = -170, Y0 = -60, Z0 = -137, NX = 116, NY = 186, NZ = 150;
     private static final String BOX = "/fixtures/e40c12-20261030-deep-walk";
     /** The run's portal (its foot, the western of two), and the flooded cave's cell its players were held at. */
-    private static final BlockPos PORTAL = new BlockPos(-154, -50, -121), CAVE = new BlockPos(-72, 40, -7);
+    static final BlockPos PORTAL = new BlockPos(-154, -50, -121), CAVE = new BlockPos(-72, 40, -7);
     /** The hillside's portal: this far across and below. */
     private static final int HILL_ACROSS = 60, HILL_BELOW = 22;
 
@@ -116,7 +116,7 @@ public final class NativeDeepWalkGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
-    private static void stand(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos at, PortalRunCampaign.PortalSite site) {
+    static void stand(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos at, PortalRunCampaign.PortalSite site) {
         NativeSealedPortalGameTests.stage(context, f, at, site);
         var inventory = f.player().getInventory();
         inventory.setStack(1, new ItemStack(Items.IRON_PICKAXE));
@@ -128,7 +128,7 @@ public final class NativeDeepWalkGameTests implements FabricGameTest {
     }
 
     /** The recorded ground, its portal with it. */
-    private static void layCave(TestContext context, BlockPos shift) {
+    static void layCave(TestContext context, BlockPos shift) {
         var world = context.getWorld();
         BlockPos min = new BlockPos(X0, Y0, Z0).add(shift), max = new BlockPos(X0 + NX - 1, Y0 + NY - 1, Z0 + NZ - 1).add(shift);
         for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, true);

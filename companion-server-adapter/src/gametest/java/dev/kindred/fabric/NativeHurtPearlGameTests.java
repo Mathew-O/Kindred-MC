@@ -206,7 +206,7 @@ public final class NativeHurtPearlGameTests implements FabricGameTest {
     }
 
     /** A 4x5 obsidian frame along Z from {@code frame}, its portal lit. */
-    private static void litFrame(net.minecraft.server.world.ServerWorld world, BlockPos frame) {
+    static void litFrame(net.minecraft.server.world.ServerWorld world, BlockPos frame) {
         for (int a = 0; a <= 3; a++) {
             world.setBlockState(frame.south(a), Blocks.OBSIDIAN.getDefaultState());
             world.setBlockState(frame.south(a).up(4), Blocks.OBSIDIAN.getDefaultState());
