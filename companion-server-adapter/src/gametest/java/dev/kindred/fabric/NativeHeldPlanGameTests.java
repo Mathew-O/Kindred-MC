@@ -1,5 +1,6 @@
 package dev.kindred.fabric;
 
+import dev.kindred.core.EditPolicy;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
@@ -99,6 +100,67 @@ public final class NativeHeldPlanGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
+    }
+
+    /**
+     * STAGED: a kept answer's bridge stops short, after another way was planned in between: the cell it stopped at is set
+     * aside, as when the way was planned again at each ask. A player on a pillar between two others, cobblestone in hand; a
+     * bridge east asked for, one west, the one east again (kept), and its run over, stuck three cells out. Only the
+     * campaign's note of its last edit ties that report to this way: a run is asked for by the cell it starts from.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "heldPlanAside", tickLimit = 600)
+    public void aKeptAnswersStepThatFailsHasItsCellSetAside(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        BlockPos o = context.getAbsolutePos(new BlockPos(40, 8, 40)).toImmutable();
+        String[] result = {null};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Keepsaside"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    FixtureGround.keep(context, o.add(-12, -6, -12), o.add(12, 6, 12));
+                    for (BlockPos at : BlockPos.iterate(o.add(-12, -6, -12), o.add(12, 6, 12))) context.getWorld().setBlockState(at, Blocks.AIR.getDefaultState());
+                    for (int y = -6; y < 0; y++) context.getWorld().setBlockState(o.add(0, y, 0), Blocks.STONE.getDefaultState());
+                    for (int x : new int[] {-6, 6}) for (int y = -6; y < 0; y++) context.getWorld().setBlockState(o.add(x, y, 0), Blocks.STONE.getDefaultState());
+                    var player = f.player();
+                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, -90, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                    player.getInventory().clear();
+                    player.getInventory().setStack(0, new ItemStack(Items.COBBLESTONE, 64));
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(o), "Between the pillars"))
+                .createAndAdd(() -> {
+                    // Once: a step that fails is run again each tick, and a second try, its plans made afresh, tells nothing.
+                    if (result[0] != null) return;
+                    result[0] = "";
+                    var campaign = f.runtime.campaignForTest(f.id);
+                    campaign.observe(f.player());
+                    var east = edit(f, o.add(6, 0, 0));
+                    var west = edit(f, o.add(-6, 0, 0));
+                    context.assertTrue(east.isPresent() && west.isPresent() && !east.equals(west) && east.get().skill().equals("native_bridge"), "Two bridges: " + east + ", " + west);
+                    long given = campaign.heldPlansGiven;
+                    context.assertTrue(edit(f, o.add(6, 0, 0)).equals(east), "The way east again, the same");
+                    context.assertTrue(campaign.heldPlansGiven == given + 1, "The way east again, kept and not planned");
+                    BlockPos cell = o.add(3, 0, 0);
+                    boolean before = campaign.blocked(cell);
+                    campaign.bridgeEnded(java.util.Map.of("stopped_at", cell.toShortString(), "reason", "stuck"));
+                    campaign.taskFinished(east.get(), false, context.getTick());
+                    result[0] = !before && campaign.blocked(cell) ? "set aside" : before ? "set aside before it failed" : "NOT set aside";
+                    KindredMod.LOGGER.info("Held plan fixture: the cell the kept bridge stopped at, {}: {}", cell.toShortString(), result[0]);
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue("set aside".equals(result[0]), "The cell the kept bridge stopped at: " + result[0]);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    private static Optional<PortalRunCampaign.Task> edit(NativePaidSkillsGameTests.Fixture f, BlockPos target) {
+        return f.runtime.campaignForTest(f.id).buildRoute(f.runtime.nativeBodyForTest(f.id), new EditPolicy.ServerPolicy(true, true), target,
+                at -> at.equals(target), "Make a way over");
     }
 
     private static Optional<PortalRunCampaign.Task> ask(NativePaidSkillsGameTests.Fixture f, BlockPos o) {

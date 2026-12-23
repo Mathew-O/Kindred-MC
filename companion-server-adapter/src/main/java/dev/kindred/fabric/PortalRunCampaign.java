@@ -7762,10 +7762,11 @@ final class PortalRunCampaign {
         // Nothing it depends on changed since its last plan, and the step that plan gave not over: the same answer, unplanned.
         var held = heldPlan(world, feet, target, needEdit, label, inputs, slots(inventory));
         if (held != null) {
-            held.served++;
+            heldPlansGiven++;
             if (heldPlanCheck > 0 && ++heldPlansServed % heldPlanCheck == 0) checkHeldPlan(body, world, feet, target, goal, needEdit, label, blocks, held);
             wayCells.clear();
             wayCells.addAll(held.way);
+            if (held.edits) lastRouteEdit = held.task.orElse(null); // As planning it again would: its failure sets its cell aside.
             return held.task;
         }
         var allowance = new NativeRoutePlanner.Allowance(cell -> diggableLater(body, cell), cell -> !blocked(cell), blocks);
@@ -7790,7 +7791,7 @@ final class PortalRunCampaign {
             judged.tasks.put(feet.asLong(), task);
             if (!route.steps().isEmpty()) judged.ways.put(feet.asLong(), Set.copyOf(wayCells));
         }
-        else hold(world, feet, target, needEdit, label, inputs, slots(inventory), task, route.steps().isEmpty() ? Set.of() : Set.copyOf(wayCells)); // A hopeless one is the memo's own.
+        else hold(world, feet, target, needEdit, label, inputs, slots(inventory), task, route.steps().isEmpty() ? Set.of() : Set.copyOf(wayCells), route.firstEdit() == 0); // A hopeless one is the memo's own.
         return task;
     }
 
@@ -7811,11 +7812,12 @@ final class PortalRunCampaign {
         final Predicate<Item> first, never;
         final Optional<Task> task;
         final Set<Long> way;
+        /** Its step is the change the way needs at once, {@link #lastRouteEdit} while it is asked for. */
+        final boolean edits;
         final long until;
-        int served;
 
         HeldPlan(ServerWorld world, BlockPos feet, BlockPos target, boolean needEdit, String label, PlanInputs inputs, int slots,
-                 Predicate<Item> first, Predicate<Item> never, Optional<Task> task, Set<Long> way) {
+                 Predicate<Item> first, Predicate<Item> never, Optional<Task> task, Set<Long> way, boolean edits) {
             this.dimension = world.getRegistryKey();
             this.feet = feet.toImmutable();
             this.target = target.toImmutable();
@@ -7827,6 +7829,7 @@ final class PortalRunCampaign {
             this.never = never;
             this.task = task;
             this.way = way;
+            this.edits = edits;
             this.near = near(world, feet);
             this.along = along(world, way);
             this.until = world.getTime() + HELD_TICKS;
@@ -7837,9 +7840,14 @@ final class PortalRunCampaign {
     static final int HELD_TICKS = 200;
     private static final int HELD_KEPT = 4;
     private final java.util.ArrayDeque<HeldPlan> heldPlans = new java.util.ArrayDeque<>();
-    /** For measuring only: with a number above 0, one in that many kept answers is planned anyway and said whether it differs. Unset in play. */
-    static volatile int heldPlanCheck;
-    private long heldPlansServed;
+    /**
+     * For measuring only: with a number above 0, one in that many kept answers is planned anyway and compared. Every one that
+     * differs is logged, and those that do not as a total, at the first and every 200. Off in play; {@code -Dkindred.heldPlanCheck}.
+     */
+    static volatile int heldPlanCheck = Integer.getInteger("kindred.heldPlanCheck", 0);
+    private long heldPlansServed, heldPlansSame, heldPlansOther;
+    /** Kept answers given since it was made, for the fixtures. */
+    long heldPlansGiven;
 
     /** The kept answer for this ask, or null: asked otherwise, or something it depends on changed. A stale one for the same way goes. */
     private HeldPlan heldPlan(ServerWorld world, BlockPos feet, BlockPos target, boolean needEdit, String label, PlanInputs inputs, int slots) {
@@ -7855,8 +7863,8 @@ final class PortalRunCampaign {
     }
 
     private void hold(ServerWorld world, BlockPos feet, BlockPos target, boolean needEdit, String label, PlanInputs inputs, int slots,
-                      Optional<Task> task, Set<Long> way) {
-        heldPlans.addLast(new HeldPlan(world, feet, target, needEdit, label, inputs, slots, spendFirst, spendNever, task, way));
+                      Optional<Task> task, Set<Long> way, boolean edits) {
+        heldPlans.addLast(new HeldPlan(world, feet, target, needEdit, label, inputs, slots, spendFirst, spendNever, task, way, edits));
         while (heldPlans.size() > HELD_KEPT) heldPlans.removeFirst();
     }
 
@@ -7883,10 +7891,20 @@ final class PortalRunCampaign {
                                boolean needEdit, String label, int blocks, HeldPlan held) {
         var route = new NativeRoutePlanner(new NativeNavigator(world), new NativeRoutePlanner.Allowance(cell -> diggableLater(body, cell),
                 cell -> !blocked(cell), blocks)).find(feet, target, goal, ROUTE_NODES, 48);
+        // Compared and nothing more: what this plan notes in passing is put back.
+        Task edit = lastRouteEdit;
+        BlockPos filled = lavaFillLogged;
         var now = routeTask(body, route, needEdit, label);
-        KindredMod.LOGGER.info("{} kept plan checked toward {}: {} after {} ticks (F-25c6k1b){}", body.entity().getName().getString(), target.toShortString(),
-                now.equals(held.task) ? "the same" : "DIFFERENT", world.getTime() - (held.until - HELD_TICKS),
-                now.equals(held.task) ? "" : ": kept " + held.task.map(Task::label).orElse("nothing") + ", now " + now.map(Task::label).orElse("nothing"));
+        lastRouteEdit = edit;
+        lavaFillLogged = filled;
+        boolean same = now.equals(held.task);
+        if (same) heldPlansSame++;
+        else heldPlansOther++;
+        if (same && heldPlansSame % 200 != 1) return;
+        KindredMod.LOGGER.info("{} kept plan checked toward {}: {} after {} ticks (F-25c6k1b){}; {} the same and {} different so far",
+                body.entity().getName().getString(), target.toShortString(), same ? "the same" : "DIFFERENT", world.getTime() - (held.until - HELD_TICKS),
+                same ? "" : ": kept " + held.task.map(Task::label).orElse("nothing") + ", now " + now.map(Task::label).orElse("nothing"),
+                heldPlansSame, heldPlansOther);
     }
 
     /** The task a plan gives: a walk up to its first change, or that change; empty when it has no step (or only walks, and an edit is wanted). */
