@@ -44,7 +44,7 @@ It runs `causes.py` (stuck by cause) and `counts.py` (the two rules, the exit ta
 | Water minutes | `water_minutes.py` | #929 | 232 in 772 stays. **On purpose or lifted: by hand** |
 | Its own walk into lava or over an edge | Nether deaths whose words name no mob | F-25c6n9 on main; F-25c6n12 on a branch, no pull request | 8 to read: the card's 6, 505 Kindred 185977 and 20261030 Kindred 189232. **By hand** |
 | #812 | Nether deaths naming a magma cube | #812 | 7 in 40 |
-| F-25c6k7b | its line | on main | the line is new; **"of those loaded" has no script here** |
+| F-25c6k7b | CENSUS 2's `loads.py`: finished loads and takes of iron, by life after a death | on main | 24 of 31 lives that loaded took none out; 8 takes of 51 loads, or 6 of 40 in lives that gave the chestplate up |
 | F-22c169 | its line | on main | new |
 | E-07e4 | lava deaths with a hoglin named or by | none | 2, the card's two. **A toss: by hand** |
 | F-25c6n14 | time between "keeps its cover: its portal" lines, 200 ticks at most each | that line is the fault, not a fix | 51 min (card: about 49) |
@@ -76,7 +76,7 @@ It runs `causes.py` (stuck by cause) and `counts.py` (the two rules, the exit ta
 - **The causes' marks are half of the script's figures, rounded down:** 95, 116, 51, 42, 40, 36, 18. The batch is read by rule, so its marks are too.
 - **Walk home refused, ways in spent, first dig refused for water: reported, no mark.** Each was 3 or 4 minutes, one spell, and the last can't be told from deep water.
 - **First crossings with gold worn (F-25c6p4, p8): off the card.** No line says it, and gold boots are one piece like any other in E-40u's.
-- **F-25c6k7b, "of those loaded":** by CENSUS 2's script if it runs over a whole batch without hand work; if not, the row is its marker only.
+- **F-25c6k7b:** counted by CENSUS 2's `loads.py`, which needs no hand work. Its mark is still to be set: one take can hold more than one load's iron, so "lives that took none out" is proposed as the count.
 - **F-25c6k19 is off:** tests only, nothing in play changes by it. The minutes it stood beside are still counted.
 - **F-25c6n14: a figure, no mark.** No commit names it on any branch.
 
