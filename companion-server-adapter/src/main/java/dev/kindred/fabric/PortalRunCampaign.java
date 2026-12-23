@@ -3108,6 +3108,7 @@ final class PortalRunCampaign {
         relocateTo(target);
     }
 
+
     /**
      * F-25c6j6: the leg's move elsewhere for a weapon's makings, {@code n} of {@link WeaponHold#MOVES}: a move along where it
      * is (never home nor up), taken and bounded as the leg's own move after a spell (F-25c6k3), on its own heading.
@@ -7464,6 +7465,17 @@ final class PortalRunCampaign {
 
     /** For fixtures: its home, as its first plan set it. */
     BlockPos homeForTest() { return home; }
+
+    /** Its home set at {@code at} (fixtures only, F-25c4eo): else it is where its first plan finds it, in the water in a scene begun there. */
+    void homeForTest(BlockPos at) { home = at.toImmutable(); }
+
+    /** The End leg's own move elsewhere toward {@code target}, begun now as its spell begins one (fixtures only, F-25c4et). */
+    void legMoveForTest(ServerPlayerEntity player, BlockPos target) {
+        relocateForTest(target);
+        legRelocate = true;
+        legRelocateWorld = player.getServerWorld().getRegistryKey();
+        legRelocateSince = lastTick;
+    }
 
     /** For fixtures: the explore step for logs from where {@code player} stands, with {@code at} as its home. */
     Optional<Task> exploreForTest(ServerPlayerEntity player, BlockPos at) {
