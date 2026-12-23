@@ -8,8 +8,8 @@ package dev.kindred.fabric;
  * ticks of daylight held, read from the world's own clock, so a night, or one slept through, counts nothing. F-25c6j1's two other clocks, no step toward food
  * and a climb without gain, each {@code idle} ticks, ended 17 of e40c14's 18 holds that were given up. They no longer do: with no step toward food the hold's other work has the player,
  * once none has come for {@value #NO_LOOK} ticks, and keeps it for {@code rest}: turn and turn about, a climb out and a mine for iron undid each other. So too for {@code rest} ticks after {@code idle} ticks spent in climb steps since the hold's highest Y last rose (paused through any other step,
- * cleared only by a gain). It gives up early only with nothing at all to do (the lead's ruling): {@code nothing} ticks of daylight on end with no task, a climb that
- * gains no height and work that gains nothing being none. And fed by a hunt whose meat is all eaten, it is over once a look after the meal has ended with no game ({@link #ate},
+ * cleared only by a gain). It gives up early only once it gets nowhere (the lead's ruling): {@code nothing} ticks of daylight on end
+ * with nothing gained by whatever it did, as {@link HoldGains} has it. And fed by a hunt whose meat is all eaten, it is over once a look after the meal has ended with no game ({@link #ate},
  * {@link #looked}). It counts the ticks it had no task, for the line at its end.
  */
 final class CrossingHold {
@@ -23,11 +23,11 @@ final class CrossingHold {
     static final int NO_LOOK = 100;
 
     private final long light, nothing, idle, rest;
-    private long since = -1, lastPass, lastClock, lit, idled, climbing, restUntil, litSinceTask;
+    private long since = -1, lastPass, lastClock, lit, idled, climbing, restUntil, litSinceGain;
     private Step last;
     private int topY;
     private boolean ate, looked;
-    private long marks, noLookSince = -1;
+    private long noLookSince = -1;
 
     CrossingHold(long light, long nothing, long idle, long rest) {
         this.light = light;
@@ -86,16 +86,15 @@ final class CrossingHold {
     void litForFixtures(long ticks) { lit = ticks; }
 
     /**
-     * A pass of the hold at tick {@code now}, the world's clock at {@code clock}, its feet at {@code y}, taking {@code step}, {@code marks} its count of things gained: why it gives up, or null to hold on. The
+     * A pass of the hold at tick {@code now}, the world's clock at {@code clock}, its feet at {@code y}, taking {@code step}, {@code gained} something since the last pass: why it gives up, or null to hold on. The
      * time since the last pass went to the step taken then.
      */
-    String pass(long now, long clock, int y, Step step, long marks) {
+    String pass(long now, long clock, int y, Step step, boolean gained) {
         if (since < 0) {
             since = lastPass = now;
             lastClock = clock;
-            lit = idled = climbing = litSinceTask = 0;
+            lit = idled = climbing = litSinceGain = 0;
             ate = looked = false;
-            this.marks = marks;
             restUntil = now;
             topY = y;
             last = null;
@@ -107,19 +106,16 @@ final class CrossingHold {
         // A clock that keeps pace says how much of the time was light; one held still or set back, only whether it is light now.
         long day = clock - lastClock >= spent ? Math.min(lightTo(clock) - lightTo(lastClock), spent) : Math.floorMod(clock, DAY) < LIGHT ? spent : 0;
         lit += day;
-        // The daylight since it last had something to do.
-        litSinceTask = last == Step.OTHER || marks > this.marks ? 0 : litSinceTask + day;
-        this.marks = marks;
+        litSinceGain = gained ? 0 : litSinceGain + day;
         lastPass = now;
         lastClock = clock;
         last = step;
         if (y > topY) {
             topY = y;
             climbing = 0;
-            litSinceTask = 0;
         }
         if (lit >= light) return light + " ticks of daylight held";
-        if (litSinceTask >= nothing && step != Step.OTHER) return "nothing to do in " + nothing + " ticks of daylight";
+        if (litSinceGain >= nothing) return "nothing gained in " + nothing + " ticks of daylight";
         if (step == Step.WORK && now >= restUntil) restUntil = now + rest;
         if (step == Step.CLIMB && climbing >= idle) {
             climbing = 0;

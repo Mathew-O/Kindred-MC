@@ -1628,7 +1628,7 @@ final class PortalRunCampaign {
         cellsAside.until(pos.asLong(), until);
     }
 
-    private static BlockPos position(Map<String, String> args) {
+    static BlockPos position(Map<String, String> args) {
         try {
             if (!args.containsKey("x")) return null;
             return new BlockPos(Integer.parseInt(args.get("x")), Integer.parseInt(args.get("y")), Integer.parseInt(args.get("z")));

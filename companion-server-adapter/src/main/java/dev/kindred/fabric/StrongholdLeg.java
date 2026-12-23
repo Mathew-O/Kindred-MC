@@ -990,13 +990,13 @@ final class StrongholdLeg {
     static final int HUNGRY_CROSSING = 6;
     /** How long its look for food is let be once its climb out gains no height (F-25c4ea1). */
     private static final int CLIMB_RESTS = 1200;
-    /** Daylight on end with nothing at all to do, and the hold is given up (F-25c4ea1). */
-    private static final int NOTHING_TO_DO = 1800;
+    /** Daylight on end with nothing gained, and the hold is given up (F-25c4ea1). */
+    private static final int NOTHING_GAINED = 1800;
     /** The hold's look for food now running, and its food bar on the last pass, for a meal eaten in the hold (F-25c4ea1). */
     private PortalRunCampaign.Task heldLook;
     private int heldFood = -1;
     /** The hold's clocks (F-25c4ea1): a whole day's light. */
-    private final CrossingHold crossingHold = new CrossingHold(CrossingHold.LIGHT, NOTHING_TO_DO, FollowUps.IDLE_TICKS, CLIMB_RESTS);
+    private final CrossingHold crossingHold = new CrossingHold(CrossingHold.LIGHT, NOTHING_GAINED, FollowUps.IDLE_TICKS, CLIMB_RESTS);
     /** When a held line was last said, at most one a second (F-25c6j1). */
     private long crossingSaidAt = -1;
     /** This hold given up: the crossing goes on without food, until it is through or fed (F-25c4ea1). */
@@ -1059,6 +1059,16 @@ final class StrongholdLeg {
         KindredMod.LOGGER.info("{} crossing held {} ticks, {} by day, {} with no task; ended: {}; food {}, {} to eat (F-25c4ea1)", player.getName().getString(), crossingHold.ticks(),
                 crossingHold.lit(), crossingHold.idled(), how, s.foodLevel(), s.edibleFood());
         crossingHold.reset();
+        holdGains.reset();
+    }
+
+    private final HoldGains holdGains = new HoldGains();
+
+    /** Whether its hold has gained anything since its last pass ({@link HoldGains}): of its bag, food and what a shield and iron armour are made of, never stone. */
+    private boolean holdGains(ServerPlayerEntity player, StrongholdRunSnapshot s, PortalRunSnapshot p, BlockPos target) {
+        int[] wanted = {s.foodPoints(), 4 * p.logs() + p.planks(), p.coal(), p.rawIron() + p.ironIngots() + p.furnaceOutput(), s.shields(), s.armorPieces(), s.swordTier()};
+        BlockPos feet = player.getBlockPos();
+        return holdGains.gained(wanted, feet.getX(), feet.getY(), feet.getZ(), target == null ? null : new int[] {target.getX(), target.getY(), target.getZ()}) != null;
     }
 
     /**
@@ -1066,8 +1076,8 @@ final class StrongholdLeg {
      * through to the Nether (not the way back), food first, decided before the walk into the portal and its wait there. The step is the
      * trip's own: an animal in sight hunted, or a fish with its own rod; else its look for food, with that look's climb out and its
      * held climb ({@code SEEK_FOOD}). With none, the rest of its preparations ({@link StrongholdRunPlanner#whileHeld}); with
-     * nothing at all it waits a moment where it is. Given up after a whole day's light held, or {@value #NOTHING_TO_DO} ticks
-     * of daylight on end with nothing to do ({@link CrossingHold}); then it goes through.
+     * nothing at all it waits a moment where it is. Given up after a whole day's light held, or {@value #NOTHING_GAINED} ticks
+     * of daylight on end with nothing gained ({@link CrossingHold}); then it goes through.
      */
     private Optional<PortalRunCampaign.Task> crossingFood(StrongholdRunPlanner.Step step, StrongholdRunSnapshot s, PortalRunSnapshot p,
                                                          NativePlayerBody body, EditPolicy.ServerPolicy policy) {
@@ -1076,9 +1086,10 @@ final class StrongholdLeg {
         long now = campaign.lastTick();
         // Something to eat: through with it. The hold is over once it is through; eaten on the way, it is held on.
         if (s.edibleFood() > 0) {
-            if (crossingHold.held()) crossingHold.pass(now, player.getServerWorld().getTimeOfDay(), player.getBlockY(), CrossingHold.Step.WORK, campaign.progressMarks());
+            if (crossingHold.held()) crossingHold.pass(now, player.getServerWorld().getTimeOfDay(), player.getBlockY(), CrossingHold.Step.WORK, holdGains(player, s, p, null));
             return Optional.empty();
         }
+        // First, food: game in sight, else the look for some.
         Optional<PortalRunCampaign.Task> task = shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy);
         // Its bag empty again after a meal in this hold, its bar full enough to heal, and a look since found no more: through.
         if (task.isEmpty() && crossingHold.fedAndLooked() && s.foodLevel() >= StrongholdRunPlanner.STARVING_BELOW) {
@@ -1094,6 +1105,7 @@ final class StrongholdLeg {
         // SEEK_FOOD's climb out is a step toward food only while it gains height (CrossingHold).
         var kind = task.isEmpty() ? CrossingHold.Step.NONE
                 : climbs(task.get()) ? CrossingHold.Step.CLIMB : CrossingHold.Step.OTHER;
+        // Second, and only once the look for food has ended or failed ({@link CrossingHold#works}), its other work, for one turn; then the look is asked again.
         if (crossingHold.works(now, task.isPresent())) {
             for (var other : StrongholdRunPlanner.whileHeld(s, provisions)) {
                 // A climb out for its makings is no better than one for food: let be as long, and nothing to do while it gains no height.
@@ -1104,7 +1116,8 @@ final class StrongholdLeg {
                 }
             }
         }
-        String why = crossingHold.pass(now, player.getServerWorld().getTimeOfDay(), player.getBlockY(), kind, campaign.progressMarks());
+        String why = crossingHold.pass(now, player.getServerWorld().getTimeOfDay(), player.getBlockY(), kind,
+                holdGains(player, s, p, task.map(t -> PortalRunCampaign.position(t.args())).orElse(null)));
         var hunger = player.getHungerManager();
         String saturation = String.format(Locale.ROOT, "%.1f", hunger.getSaturationLevel());
         if (why != null) {
