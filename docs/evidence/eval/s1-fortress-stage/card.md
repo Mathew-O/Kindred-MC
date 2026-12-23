@@ -71,7 +71,7 @@ was not opened.
 the quarter above, so the lead was told before 2b was read.
 
 1. **The one number judged: runs of 18 that reached the brick, against 2a's 4.** It takes the place of the sign test by world above.
-   - **10 or more: shown** (one-sided Fisher exact test, p 0.043; 9 gives 0.083).
+   - **10 or more: shown** (one-sided Fisher exact test, p 0.043; 9 gives 0.082).
    - **5 to 9:** the right way, not shown.
    - **4 or fewer:** the walk along the bricks (#849) did not help here, and why is read before anything else is built on it.
 2. **Two runs of one world are not independent,** so that p is too kind. The worlds stand beside it: 3 of 9 for 2a, and which worlds changed hands.
