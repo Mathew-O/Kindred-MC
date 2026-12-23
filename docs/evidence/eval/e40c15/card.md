@@ -51,8 +51,16 @@ The official figure adds the three players' stuck minutes over one game's 240 mi
 - **The build is `bf6a3826`:** main with train 68, #929 at `e5cb76f1`, #936 at `8b621570` and F-35c2 at `e23bb58b`. The last three were not on main when the runs were played.
 - **The one that did not cross** (longR1) was stuck for good in a pit over the portal from about tick 9,257: F-25c6k24d.
 - **A fault in all ten that crossed:** Sol steps to and fro beside the portal for some 650 ticks before it goes anywhere: F-25c6n11a (NETHER LAVA).
-- **None of the ten died early in lava, and that says nothing about the shore** where two of the first six died: none of the ten passed near it. Ten more runs are planned once both faults are mended.
+- **None of the ten died early in lava, and that says nothing about the shore** where two of the first six died: none of the ten passed near it. The ten more, with both faults mended, are below.
 - Staged, from the shaft's top, as the six were. Page: `707-shaft/README.md` on the same data branch.
+
+**The same start again with both mends in (CI SPEED, 2026-12-23): 7 of 10 through the portal in 24,000 ticks,** at 13,019 to 15,277.
+- **The build is `0eb66e5a5`:** main with train 69, F-35c2's joint head, F-25c6n11a and F-25c6k24d.
+- **To and fro at the Nether portal: 0 of 7,** where it was 10 of 10 before F-25c6n11a.
+- **Three never crossed.** Two circled about 100 blocks above the portal after their dig met water, one for 3,794 ticks, one for 3,214 and then again to the end. The third was killed by a skeleton on its first dig.
+- **F-25c6k24d got one of the two out, late, so that circle can still turn up in this batch.**
+- **The shore is still not answered:** nobody came near it.
+- Whether e40c15 waits for anything more is the lead's to say.
 
 ## Stuck, cause by cause: what each fix should take away
 
