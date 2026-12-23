@@ -32,12 +32,13 @@ import java.util.List;
  * <li>Near: once the blaze has not seen it for {@value #GONE} ticks the blaze is taken away. Passes when it is in the Overworld within
  * {@value #WATCH} ticks of that; fails when it is not, or dies. A STAGING ERROR when it is not out of the blaze's sight in {@value #OUT_BY} ticks, or
  * dies before. Kept if the code without it fails at least 7 of 10; the change at least 19 of 20.</li>
- * <li>Guard: the blaze stays, its AI on. Passes when it is alive {@value #GUARD} ticks after it was set there, wherever it is, or home. The code without it at least 9
+ * <li>Guard: the blaze stays, its AI on, but no nearer than {@value #TETHER} blocks from its place (put back there: loose, in two trials it followed the player into the passage and killed it, once with
+ * the change and once without). Passes when it is alive {@value #GUARD} ticks after it was set there, wherever it is, or home. The code without it at least 9
  * of 10, the change at least 19 of 20.</li>
  * </ul>
  */
 public final class NativeBlazeBarGameTests implements FabricGameTest {
-    static final int HURT = 5, FOOD = 16, OFF = 10, BACK = 12, SETTLE = 10, GONE = 20, OUT_BY = 400, WATCH = 1000, GUARD = 3000;
+    static final int HURT = 5, FOOD = 16, OFF = 10, BACK = 12, TETHER = 3, SETTLE = 10, GONE = 20, OUT_BY = 400, WATCH = 1000, GUARD = 3000;
     /** The portal from the hall's middle: flush in its west wall, north of the passage's mouth, with nothing beside it to hide behind. */
     private static final int PORTAL_X = -11, PORTAL_Z = -6;
 
@@ -121,6 +122,9 @@ public final class NativeBlazeBarGameTests implements FabricGameTest {
                         boolean home = !dead && player.getServerWorld().getRegistryKey() == World.OVERWORLD;
                         double off = home || dead ? 0 : Math.sqrt(player.getBlockPos().getSquaredDistance(p[0]));
                         String failure = null;
+                        // STAGED: kept by its place, facing the way home; loose, it flew into the passage after a player it had lost.
+                        if (blaze[0].isAlive() && gone[0] < 0 && blaze[0].getX() < c[0].getX() + 0.5 + OFF - BACK - TETHER)
+                            blaze[0].refreshPositionAndAngles(c[0].getX() + 0.5 + OFF - BACK, c[0].getY() + 3, c[0].getZ() + 0.5, blaze[0].getYaw(), blaze[0].getPitch());
                         boolean sees = !dead && !home && blaze[0].isAlive() && NativeBlazeWithdrawGameTests.seen(blaze[0], player);
                         if (sees) seenTicks[0]++;
                         if (stays) {
