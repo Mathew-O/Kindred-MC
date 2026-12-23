@@ -1,10 +1,9 @@
-# Throwaway (F-25c6k16, Amendment 3): its eight fixtures x20 on the branch and x10 on 4d6a44a6's campaign, and the other classes x3 on the branch.
-# Both arms are the branch at ba4b0f33a66102b7d27c4ebce6fd263a402c69b1; "before" has PortalRunCampaign.java as at 4d6a44a6, with the fixtures' setter given its
-# world argument, which it passes over. Each job loops its runs and fails when one gave no result; the last counts, and fails below the bars.
-name: F-25c6k16 way back reps 4
+# Throwaway (F-25c6k16, Amendment 3, its final code): the eight fixtures x20 and the thirteen other classes x3, at 438ed28ec20a1a67e16bc704a053d86feb75ea83.
+# Main's and 4d6a44a6's arms stand from runs 51167257121 and 51200749262. The last job counts, and fails below the bars.
+name: F-25c6k16 way back reps 5
 on:
   push:
-    branches: [claude/ci-speed-1222-way-back-reps4]
+    branches: [claude/ci-speed-1222-way-back-reps5]
 permissions:
   contents: read
 jobs:
@@ -13,11 +12,9 @@ jobs:
     timeout-minutes: 150
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 5
       matrix:
         include:
-          - {arm: before, set: fixtures, part: 1, reps: 5}
-          - {arm: before, set: fixtures, part: 2, reps: 5}
           - {arm: branch, set: fixtures, part: 1, reps: 5}
           - {arm: branch, set: fixtures, part: 2, reps: 5}
           - {arm: branch, set: fixtures, part: 3, reps: 5}
@@ -26,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ba4b0f33a66102b7d27c4ebce6fd263a402c69b1
+          ref: 438ed28ec20a1a67e16bc704a053d86feb75ea83
           fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
@@ -103,8 +100,6 @@ jobs:
           for k in ('OPEN', 'FILLED', 'LAKE', 'SEALED', 'SOL', 'FOOT'):
               b = n.get(('branch', k), [])
               bar(len(b) == 20 and sum(b) >= 19, k + ': the branch holds at least 19 of 20')
-          m = n.get(('before', 'FOOT'), [])
-          bar(len(m) == 10 and len(m) - sum(m) >= 7, 'FOOT: 4d6a44a6 fails at least 7 of 10')
           bar(sum(n.get(('branch', 'PICKAXES'), [])) == 20, 'good pickaxes on the branch, every run')
           bar(sum(n.get(('branch', 'SHUT'), [])) == 20, 'its way shut, on the branch, every run')
           bar(others.get('branch', [0, 0])[0] == 3, 'the other classes on the branch 3 of 3')
