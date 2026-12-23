@@ -630,6 +630,32 @@ final class NativeGoToSkill implements SkillBody {
         return dx * dx + dz * dz < within * within && Math.abs(pos.y - node.getY()) < 0.9;
     }
 
+    /** Water to swim down into straight under its feet, and no column of bubbles: what one of those does is not swimming. */
+    private static boolean waterUnder(net.minecraft.server.network.ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        for (BlockPos cell : List.of(feet, feet.down())) {
+            if (world.getBlockState(cell).isOf(net.minecraft.block.Blocks.BUBBLE_COLUMN)) return false;
+        }
+        return world.getFluidState(feet.down()).isIn(net.minecraft.registry.tag.FluidTags.WATER)
+                && world.getBlockState(feet.down()).getCollisionShape(world, feet.down()).isEmpty();
+    }
+
+    /** Whether the breath it has covers the way ahead to the next place its head is out of the water, with a margin. */
+    private boolean breathFor(net.minecraft.server.network.ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        int down = 0, along = 0;
+        boolean out = false;
+        for (int k = index; k < path.size() && !out; k++) {
+            BlockPos cell = path.get(k);
+            int dy = k == index ? player.getBlockPos().getY() - cell.getY() : path.get(k - 1).getY() - cell.getY();
+            if (dy > 0) down += dy;
+            else along++;
+            out = !world.getFluidState(cell.up()).isIn(net.minecraft.registry.tag.FluidTags.WATER);
+        }
+        return dev.kindred.core.route.DiveBreath.covers(player.getAir(), down, along, out);
+    }
+
     private boolean steer(BlockPos next, Vec3d pos) {
         var player = body.entity();
         var navigator = new NativeNavigator(player.getServerWorld());
@@ -699,6 +725,16 @@ final class NativeGoToSkill implements SkillBody {
         boolean sprintJump = sprinting && grounded && !leapt && turn < 12 && horizontal >= JUMP_RUN && food >= JUMP_FOOD
                 && toGoal > range + JUMP_RUN && straight(navigator, pos, aim, true);
         if (sprintJump) leapt = true;
+        // The way goes down through the water under it: down it swims, its breath enough for it (F-25c4eo). Swum up whenever
+        // its head went under, a body at the top of a fall was lifted back each time it began to sink: on e40c13's 606 Sol
+        // floated there for 228 minutes, sent to walk to dry ground at the fall's foot and refused 1,173 times.
+        // A block or more over the waypoint, or on a leg of the way that goes down and not yet at its foot: by whole blocks
+        // alone it swam up again each time it had sunk a hand's breadth into the next one.
+        double over = pos.y - next.getY();
+        boolean goesDown = over >= 1 || over > 0.3 && from != null && from.getY() > next.getY();
+        if (inWater && goesDown && waterUnder(player) && breathFor(player)) {
+            return body.dive(lease.get(), toNext < 0.15 ? 0 : 1.0f, yaw, 40f);
+        }
         boolean jump = (grounded && (stepUp || player.horizontalCollision || sprintJump))
                 || (inWater && (next.getY() >= Math.floor(pos.y) || player.isSubmergedInWater()));
         // Eyes a few blocks down the way, a little higher for a step up.

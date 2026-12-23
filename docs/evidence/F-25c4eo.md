@@ -3,7 +3,7 @@
 Date: 2026-12-22
 Agent / branch: Claude, RUNNER 2 (claude/no-pickaxe-figure-1222), at the lead's word
 Build: the traces are from main `6927f5d8`
-Status: open; filed, no code
+Status: open; the change built, its criteria below set down before any counted run; no count yet
 
 ## What happens
 
@@ -62,6 +62,79 @@ fixture should show which.
 
 - Snapshots: `e40c12r/snapshots/202-Echo-273878/` (its death there).
 
+## The cause (2026-12-22, STRONGHOLD)
+
+Read from the code, four stays of e40c13 and their saved worlds, and one throwaway probe on main `262cc554`.
+
+- The route search offers a move straight down through water (`Navigator`), and the walk could not make it: `NativeGoToSkill`
+  pressed jump whenever the head was under, whatever the way did next. A body that began to sink was swum back up.
+- The water step then picked the next dry cell, and the next. Its other ways out come after that walk, so were not reached.
+- The body never had a player's swim down either: vanilla gives a sneaking player's push down in water on the client only.
+
+| e40c13 stay | Held at | Minutes | How it ended |
+| --- | --- | --- | --- |
+| 606 Sol | 280, 12, -8, a fall of over 20 | 228 | the game's end; 1,173 walks refused |
+| 707 Kindred | -7, 61, 34, a fall of 3 | 53 and 38 | shot there; then another step walked it a block aside |
+| 8675309 Kindred | 27, 46, 65, a fall of 14 | 22 | a zombie came, it left the column and came down |
+
+The ground is as each game ended. 707's water there sits a little differently from what its stuck cell suggests.
+
+## The change
+
+1. **Swimming down.** `NativePlayerBody.dive` holds sneak and gives vanilla's own push (0.04 a tick) in water. The walk uses it
+   where its way goes down and there is water under it, never in a column of bubbles, and only when `DiveBreath` says the breath
+   it has covers the way to where its head is next out, with 60 ticks kept. It stays in the water all the way; no edge is used.
+2. **No walk asked for over and over.** `WalksOut`: after 3 refused from about one place, or 1 with no other left to ask for,
+   none is asked for from there for a while (1,200 ticks; 200 with none left). It then puts a block of its own under it to stand
+   on, digs a step out of the bank by hand and climbs onto it, keeping to one block until it is through.
+   Only the search for dry ground is left out while it holds: the swims back to where it last stood dry (M-06m3) and to a shore
+   it sees (F-25c4ec) come first, as on main, and a block or a step once begun before those.
+3. **With neither to be done** it waits a second at a time, its head out, says so in the log once a place, and looks again when
+   the hold is over. With a mob after it within 8 it does not wait: the rest of its plan has its turn, a fight. (The lead's
+   review of `1d2818f4`: waiting through it, it would tread water while it was hit.) A meal needs no such turn: in the
+   obsidian well at food 10 with bread, it ate 55 ticks on with that condition and 55 without, two local runs each, so it
+   was taken out.
+
+Speeds, one local run each: 0.09 blocks a tick sinking with no input, up to 0.24 with the push, 15 blocks in about 66 ticks.
+
+Also held by this step in e40c13, from another session's reading of the consoles: 505 Sol at -43, 56, 9 and -46, 56, 12, about
+18,000 ticks. By the saved world that is no fall but a cave lake 9 deep under rock, a shelf a block over it: part 1 does
+nothing there, part 2 may. Why its walks were refused is not read. 8675309 Echo at 27, 33, 65 was at the foot of the same fall
+as Kindred's stay.
+
+## The three water changes as one
+
+F-25c4eo, F-25c4et and F-25c4eu land as one pull request, from `claude/water-three-1222`, where their classes and gate run. The
+merge first had a line of its own that sent a player under rock to air before the hold here. No case failed without it: with it
+the head came out 73 and 77 ticks on, without it 183 and 187, with 115 and 119 ticks of breath left, since walks are held only
+where it had air close by and it goes to that at half its breath already. It was taken out; the case, Sunk, is kept as a guard.
+
+## Criteria, set down before any counted run
+
+`NativeFallTopGameTests`, every scene STAGED. Main is measured on `claude/f25c4eo-main-1222`, main and two label names.
+
+| Case | Passes when | Main x10 | Branch x20 |
+| --- | --- | --- | --- |
+| Deep: 606's shaft, dry ground 15 below | on dry ground, unhurt, in 600 ticks | fails at least 7 | at least 19 |
+| Low: 707's, dry ground 2 below | the same in 400 | fails at least 7 | at least 19 |
+| Well: walled round, the only way under too long for a breath; 8 cobblestone, no pickaxe | the same in 1,800 | fails at least 7 | at least 19 |
+| Shut: the well in obsidian, nothing to put down | waits 600 ticks, head out, unhurt, at most 12 steps before; asks for a walk again in 3,200 | not judged: main has no such step | at least 19 |
+| Drowned: Shut's well, a stone sword, a drowned let in at its foot once it waits | the drowned hit within 100 ticks, the player alive at 600 | for the page only | at least 19 |
+| Sunk (joint branch only): held in the Well with nothing to put down, digging by hand, put under rock beside it | head out in 260 ticks, breath never under 60, alive at 600 | not judged | at least 19 |
+
+Any damage fails the first three. Then the affected classes three times, all passing, and one corpus gate.
+
+Set after seeing local runs: Sunk's 260 ticks and 60 breath (200 and 100 at first, which it met by 13 ticks); Shut's 3,200 (2,600 at first; it looked again at about 2,670, when the dry cells' own set-aside ran
+out). The Well was first a column of bubbles over soul sand, which threw the player about at the surface; it is a flooded bend now.
+
+Local runs, not counted: branch 5 of 5 twice (Deep 87 ticks, Low 38, Well 806 and 807, Shut looked again at 2,650 and 2,667, the
+drowned hit after 23); main 0 of 4 once, before the drowned's case; eight water classes on the branch, 18 of 18 once.
+
+## Counted: met
+
+Actions 51212505042, 2026-12-23, branch `6f0afbc6`, main `39346b3b`: branch 100 of 100, 20 of 20 in each of the five cases; main 0 of
+10 on Deep, Low and Well, and for the page 10 of 10 on Drowned and 0 of 10 on Shut.
+
 ## Remaining
 
-A fixture with criteria first, then the cause, then the change. Nothing here was run natively.
+The counts, the classes and the gate above.

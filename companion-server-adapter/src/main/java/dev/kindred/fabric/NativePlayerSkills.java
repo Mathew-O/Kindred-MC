@@ -47,7 +47,7 @@ final class NativePlayerSkills {
     static SkillDescriptor descriptor(String id) {
         return switch (id) {
             // The optional point is what it waits on, looked at as it waits (E-33a).
-            case "native_wait" -> new SkillDescriptor(id, Set.of("seconds"), Set.of("x", "y", "z", "landed"), Set.of(), Set.of(),
+            case "native_wait" -> new SkillDescriptor(id, Set.of("seconds"), Set.of("x", "y", "z", "landed", "tread"), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
             case "native_eat" -> new SkillDescriptor(id, Set.of("slot"), Set.of(), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
@@ -290,6 +290,8 @@ final class NativePlayerSkills {
         if (id.equals("native_wait") && value >= 1 && value <= 4) {
             // Until it lands, at most the seconds given (F-22c8).
             if (Boolean.parseBoolean(arguments.get("landed"))) return new MovementSkills.Landing(body, value);
+            // Afloat, its head held out of the water as it waits (F-25c4eo).
+            if (Boolean.parseBoolean(arguments.get("tread"))) return new Tread(body, lease, value);
             if (habits == null || habits.gaze() == null) return new MovementSkills.Wait(value);
             Gaze.Point work = arguments.containsKey("x") && arguments.containsKey("y") && arguments.containsKey("z")
                     ? new Gaze.Point(Integer.parseInt(arguments.get("x")) + 0.5, Integer.parseInt(arguments.get("y")) + 0.5,
@@ -326,7 +328,36 @@ final class NativePlayerSkills {
                 || (task instanceof Swap swap && intent == NativePlayerBody.Intent.SWAP)
                 || (task instanceof Attack attack && (intent == NativePlayerBody.Intent.ATTACK || intent == NativePlayerBody.Intent.SELECT_SLOT))
                 || (task instanceof Block block && intent == NativePlayerBody.Intent.BLOCK)
+                || (task instanceof Tread && intent == NativePlayerBody.Intent.MOVE)
                 || (task instanceof NativeWaitSkill && intent == NativePlayerBody.Intent.LOOK);
+    }
+
+    /** A wait afloat (F-25c4eo): it treads water, its head out, and goes nowhere. */
+    static final class Tread implements SkillBody {
+        private final NativePlayerBody body;
+        private final Supplier<ActionLease> lease;
+        private final int seconds;
+        private int ticks;
+
+        Tread(NativePlayerBody body, Supplier<ActionLease> lease, int seconds) {
+            this.body = body;
+            this.lease = lease;
+            this.seconds = seconds;
+        }
+
+        @Override public Step tick(Map<String, String> arguments, Optional<Checkpoint> resumeFrom, boolean freshStart) {
+            var player = body.entity();
+            if (++ticks >= seconds * 20) {
+                body.stopInputs();
+                return Step.completed(Map.of("trod", String.valueOf(ticks)));
+            }
+            body.move(lease.get(), 0, 0, player.isTouchingWater() && !player.isOnGround(), false, player.getYaw());
+            return Step.running(Map.of("trod", String.valueOf(ticks)), true);
+        }
+
+        @Override public void halt() { body.stopInputs(); }
+
+        @Override public boolean settled() { return true; }
     }
 
     static boolean uncertain(SkillBody task) {
