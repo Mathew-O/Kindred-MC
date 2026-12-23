@@ -417,6 +417,13 @@ public final class ReplayGameTests implements FabricGameTest {
         // A stand with no step in its plan (F-25c4fp): having stood so for STOOD ticks on end, it passes once a step of its
         // plan ends completed, not a step of the watchdog's move. Before it has stood so, nothing is judged.
         boolean noStep = "noStep".equals(state.get("kind").getAsString());
+        // Walled in by itself (F-25c4ft): its wall's cells, the pocket behind it, the first cell it left that into.
+        var wall = new java.util.LinkedHashSet<BlockPos>();
+        if (state.has("shelter")) for (var cell : state.getAsJsonObject("memory").getAsJsonArray("wall")) {
+            var c = cell.getAsJsonArray();
+            wall.add(boxOrigin.add(c.get(0).getAsInt(), c.get(1).getAsInt(), c.get(2).getAsInt()));
+        }
+        var pocket = new java.util.HashSet<BlockPos>();
         long[] standing = {-1};
         boolean[] stood = {false};
         String[] back = {null};
@@ -514,6 +521,44 @@ public final class ReplayGameTests implements FabricGameTest {
                         }
                         // This run's own death first; in the brackets the recorded one (tools/corpus/death_count.py reads it there).
                         throw new net.minecraft.test.GameTestException("Replay " + run + ": " + (by[0] == null ? "" : by[0] + "; ") + "died again, as it did (" + state.get("cause").getAsString() + ")");
+                    }
+                    if (state.has("shelter")) {
+                        long in = context.getTick() - began[0];
+                        BlockPos feet = body.getBlockPos();
+                        java.util.function.Predicate<BlockPos> open = cell -> world.getBlockState(cell).getCollisionShape(world, cell).isEmpty();
+                        if (pocket.isEmpty()) {
+                            pocket.add(feet);
+                            var next = new java.util.ArrayDeque<>(pocket);
+                            while (!next.isEmpty()) {
+                                BlockPos cell = next.removeFirst();
+                                for (var side : net.minecraft.util.math.Direction.values()) if (open.test(cell.offset(side)) && pocket.add(cell.offset(side))) next.add(cell.offset(side));
+                                if (pocket.size() > 12) throw new IllegalStateException("NOT TESTED: its pocket is open");
+                            }
+                            KindredMod.LOGGER.info("Own shelter {} of {}: a pocket of {} cells behind {} of its own", run, name, pocket.size(), wall.size());
+                        }
+                        String progress = runtime.panelBots(Actor.console()).stream().findFirst().map(PlayerRuntime.PanelBot::goalProgress).orElse("");
+                        long dug = wall.stream().filter(open).count();
+                        String told = String.format(java.util.Locale.ROOT, "%d of its wall's %d dug after %d ticks, health %.1f, dirt %d, at %s; %s", dug, wall.size(), in,
+                                body.getHealth(), body.getInventory().count(net.minecraft.item.Items.DIRT), feet.toShortString(), progress);
+                        String wanted = state.get("shelter").getAsString();
+                        Boolean ok = switch (wanted) {
+                            // Out, the first cell it leaves its pocket into one of its wall's, and by no move elsewhere.
+                            case "out" -> !pocket.contains(feet) ? Boolean.valueOf(wall.contains(feet) && !progress.contains("no progress here")) : in >= ticks ? Boolean.FALSE : null;
+                            // The one cell set aside again stands to the end, and it opened its wall elsewhere.
+                            case "other" -> {
+                                BlockPos kept = wall.iterator().next();
+                                yield open.test(kept) ? Boolean.FALSE : in >= ticks ? Boolean.valueOf(dug > 0) : null;
+                            }
+                            // Its wall stands until it is well.
+                            case "healing" -> body.getHealth() >= 18 ? Boolean.valueOf(dug == 0) : dug > 0 || in >= ticks ? Boolean.FALSE : null;
+                            // Its wall stands to the end.
+                            default -> dug > 0 ? Boolean.FALSE : in >= ticks ? Boolean.TRUE : null;
+                        };
+                        if (ok == null) throw new net.minecraft.test.GameTestException("Watching: " + in);
+                        KindredMod.LOGGER.info("Own shelter {} {} of {}: {}; {}", wanted, run, name, ok ? "ok" : "wrong", told);
+                        runtime.stop();
+                        if (!ok) throw new net.minecraft.test.GameTestException("Its own shelter, " + wanted + ": " + told);
+                        return;
                     }
                     if (noStep) {
                         String progress = runtime.panelBots(Actor.console()).stream().findFirst().map(PlayerRuntime.PanelBot::goalProgress).orElse("");
