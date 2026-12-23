@@ -3387,6 +3387,10 @@ final class PortalRunCampaign {
         String turnEnded = piglinTurnBack.tick(tick, PiglinSight.nether(body.entity()), deaths(body.entity()), body.entity().getHealth(),
                 () -> PiglinSight.counts(body.entity()), () -> fromEntry(body.entity()));
         if (turnEnded != null) KindredMod.LOGGER.info("{} F-25c6p3: {}", body.entity().getName().getString(), turnEnded);
+        if (trailSpent && (!PiglinSight.nether(body.entity()) || clearOfPiglins(body.entity()))) {
+            trailSpent = false;
+            KindredMod.LOGGER.info("{} F-25c6p3: clear once since its trail was spent: a turn back may begin again", body.entity().getName().getString());
+        }
         notchClimbed(body.entity());
         pacedWhere();
         atlasWorld = body.entity().getServerWorld();
@@ -10322,6 +10326,10 @@ final class PortalRunCampaign {
         if (piglinTurnBack.underWay() && PiglinSight.nether(player)) {
             if (clearOfPiglins(player)) {
                 endTurnBack(player, String.format(java.util.Locale.ROOT, "clear at %.1f health", player.getHealth()));
+                turnedFrom.clear();
+                for (var sighting : PiglinSight.memory(player).all()) turnedFrom.add(sighting.id());
+                if (!turnedFrom.isEmpty()) KindredMod.LOGGER.info("{} F-25c6p3: clear of its turn back: no heading toward the {} piglin(s) it remembers, and no step on to a fortress it knows, till it forgets them",
+                        player.getName().getString(), turnedFrom.size());
             } else if (heldToFight(player) && throughItsPortal(player).isEmpty()) {
                 // By its portal, the way through wins over the hold to fight (F-25c6p3's trials: held so three off its portal).
                 endTurnBack(player, String.format(java.util.Locale.ROOT, "in a fight at %.1f health: held to fight", player.getHealth()));
@@ -10518,6 +10526,7 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         // Its part is read only to begin one: one under way goes on whatever its health, until it is clear.
+        if (!under && trailSpent) return Optional.empty();
         var part = under ? null : PiglinTurnBack.part(player.getArmor(), player.getHealth());
         if (!under && (part == null || !piglinTurnBack.allowed())) return Optional.empty();
         var away = awayFrom(player);
@@ -10625,6 +10634,31 @@ final class PortalRunCampaign {
     private void endTurnBack(ServerPlayerEntity player, String how) {
         String ended = piglinTurnBack.end(lastTick, how, fromEntry(player));
         if (ended != null) KindredMod.LOGGER.info("{} F-25c6p3: {}", player.getName().getString(), ended);
+        // Ended for want of trail: no new one until it has been clear once; it fights, as before (the lead's ruling).
+        if (ended != null && how.contains("no cell left on its trail") && !trailSpent) {
+            trailSpent = true;
+            KindredMod.LOGGER.info("{} F-25c6p3: its trail spent: no new turn back till it is clear once", player.getName().getString());
+        }
+    }
+
+    /** A turn back ended for want of trail, and not clear since: none begins (F-25c6p3). */
+    private boolean trailSpent;
+    /** The piglins it turned back from, as its memory held them when it came clear (F-25c6p3). */
+    private final java.util.Set<java.util.UUID> turnedFrom = new java.util.HashSet<>();
+
+    /**
+     * After a turn back that came clear, till its memory has forgotten the piglins it turned from (F-25c6p2's bounds, 600
+     * ticks unseen at most): exploring takes no heading toward a piglin it sees or remembers, and no step on to a fortress
+     * it knows is taken (F-25c6p3, the lead's ruling). Empty otherwise.
+     */
+    boolean afterTurnBack(ServerPlayerEntity player) {
+        if (turnedFrom.isEmpty()) return false;
+        if (!PiglinSight.nether(player)) { turnedFrom.clear(); return false; }
+        var held = new java.util.HashSet<java.util.UUID>();
+        for (var sighting : PiglinSight.memory(player).all()) held.add(sighting.id());
+        turnedFrom.retainAll(held);
+        if (turnedFrom.isEmpty()) KindredMod.LOGGER.info("{} F-25c6p3: the piglins it turned back from are forgotten: on as before", player.getName().getString());
+        return !turnedFrom.isEmpty();
     }
 
     /** How far it is from its Nether entry as it knows it, for F-25c6p3's line, or "unknown". */

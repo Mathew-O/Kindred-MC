@@ -701,7 +701,21 @@ final class StrongholdLeg {
         // Seen, or remembered where it lost sight of one (F-25c6p2 (i), the lead's ruling): an onward step given the moment a
         // piglin drops out of sight walked it off the ledge toward the piglin it had just seen. The memory's own bounds end it.
         PiglinSight.Nearest piglin = nether(player) ? PiglinSight.nearestWithinReach(player) : null;
+        // After a turn back that came clear (F-25c6p3, the lead's ruling): no step on to a fortress it knows till it has
+        // forgotten the piglins it turned from, whatever their distance; it eats and heals meanwhile. Exploring for one
+        // goes on, by another heading (explore).
+        boolean afterTurn = nether(player) && fortress != null && campaign.afterTurnBack(player);
         for (var step : steps) {
+            if (afterTurn && ONWARD.contains(step.action())) {
+                refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): after its turn back, the piglins not yet forgotten");
+                long now = player.getServerWorld().getTime();
+                if (now - afterTurnSaid >= 100) {
+                    afterTurnSaid = now;
+                    KindredMod.LOGGER.info("{} F-25c6p3: held from {} after its turn back: the piglins it turned from not yet forgotten",
+                            player.getName().getString(), step.action() == StrongholdRunPlanner.Action.FIND_FORTRESS ? "the fortress" : "the blazes");
+                }
+                continue;
+            }
             if (piglin != null && ONWARD.contains(step.action())) {
                 refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): a piglin ")
                         .append(piglin.how()).append(", no gold worn");
@@ -2636,11 +2650,44 @@ final class StrongholdLeg {
         return explore(body, what, 0, java.util.EnumSet.noneOf(Direction.class));
     }
 
+    /** When F-25c6p3's after-turn lines were last said. */
+    private long afterTurnSaid = Long.MIN_VALUE / 2;
+
+    /**
+     * The headings toward a piglin it sees or remembers, at any distance (F-25c6p3): the one its bearing falls in, and the
+     * other within 30 degrees of a diagonal. Empty unless after a turn back that came clear.
+     */
+    private Set<Direction> towardPiglins(ServerPlayerEntity player) {
+        var toward = java.util.EnumSet.noneOf(Direction.class);
+        if (!nether(player) || !campaign.afterTurnBack(player)) return toward;
+        for (var s : PiglinSight.memory(player).all()) {
+            double dx = s.x() - player.getX(), dz = s.z() - player.getZ();
+            if (dx * dx + dz * dz < 1) continue;
+            toward.add(Direction.getFacing(dx, 0, dz));
+            double ax = Math.abs(dx), az = Math.abs(dz);
+            if (Math.min(ax, az) > Math.max(ax, az) * Math.tan(Math.toRadians(30)))
+                toward.add(ax >= az ? Direction.getFacing(0, 0, dz) : Direction.getFacing(dx, 0, 0));
+        }
+        return toward;
+    }
+
     /** {@code tried}: the headings this pass has given up on, and the way straight back from the first. */
     private Optional<PortalRunCampaign.Task> explore(NativePlayerBody body, String what, int turns, Set<Direction> tried) {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
+        // After a turn back that came clear (F-25c6p3): no heading toward a piglin it sees or remembers; the way it came is
+        // allowed. With every heading toward one, as before.
+        if (turns == 0) {
+            var toward = towardPiglins(player);
+            if (!toward.isEmpty() && (heading == null || toward.contains(heading)) && toward.size() < 4) {
+                Direction from = heading;
+                heading = openest(player, toward);
+                exploreFrom = null;
+                KindredMod.LOGGER.info("{} F-25c6p3: after its turn back, heading {} not {}: toward a piglin it remembers", player.getName().getString(),
+                        heading.asString(), from == null ? "-" : from.asString());
+            }
+        }
         if (heading == null || exploreFrom == null) {
             if (heading == null) heading = openest(player, Set.of());
             exploreFrom = feet;
