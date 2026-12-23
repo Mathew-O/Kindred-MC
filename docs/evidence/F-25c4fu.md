@@ -27,7 +27,8 @@ A stall on the way to the End is counted as one stuck spell (F-25c6k3a1), and th
 |---|---|---|---|
 | 12 blocks down the passage within 12,000 ticks of its spell, counted stuck once, that move's time latched | PENDING | PENDING | without it fails 7, with it 40 of 40 |
 | The same, its dig's heading turned about while it is stuck | PENDING | PENDING | as above; before the mend it fails too |
-| The classes of the steps it holds for (travel, dig, room search, walk to a portal, End leg watchdog, round the water) ×3 | – | PENDING | as before |
+| The classes of the steps it holds for (sealed portal, End leg watchdog, stronghold, room seen, fight for a drop, round the water) ×3 | – | **99 of 99** | as before |
+| `NativeStrongholdTravelGameTests` (travel, dig, room search, nothing to do), its new assertion | – | PENDING, ×20 | 20 of 20 each |
 
 Units: `LegHeadwayClockTest` (two new: a move for each of three clocks, none while one is under way, no spell; and a further move's time latched, none of it toward the next).
 
@@ -41,6 +42,10 @@ the dig's heading of that moment, and that had been turned in between. The stall
 
 **No gate (the lead's):** cleared as not reached. Its first line is "leg made no headway: …", 0 times in the six whole runs of 51300496632 and in 30 more (CI SPEED's). That line wants 3,600 ticks without headway,
 so no corpus gate could reach this: the counts here carry all of it.
+
+**One assertion changed, by the lead's ruling.** `NativeStrongholdTravelGameTests`' four cases watch two more clocks after the spell. They asked "set aside once", which was the old rule: one move, one thing set aside, then
+nothing. On this change they failed for that alone, 0 of 12, and that is what the row mends. They ask now for one or two further moves, never one a tick, and one set-aside for the spell and one for each further move. One stuck
+spell, one "Goal made no progress" move, never across, and all else stay as they were.
 
 ## 4. Not claimed
 
