@@ -14941,7 +14941,7 @@ final class PortalRunCampaign {
         if (cast.isEmpty()) return cast;
         var here = place(player.getServerWorld(), player.getBlockPos());
         if (waterLeft(here, 16)) return Optional.empty();
-        String mob = waterWatchedBy(player);
+        String mob = waterWatchedBy(player, null);
         if (mob != null) {
             leaveWater(player, here, "a " + mob + " in sight");
             return Optional.empty();
@@ -14994,9 +14994,10 @@ final class PortalRunCampaign {
         if (step.begun()) KindredMod.LOGGER.info("{} sets out for water it has seen to fish: at {}, {} off, food {}, health {}, {} (F-25c4ey3)", player.getName().getString(),
                 at.toShortString(), Math.round(step.off()), player.getHungerManager().getFoodLevel(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
                 player.getInventory().count(Items.FISHING_ROD) > 0 ? "a rod held" : "a rod to make");
-        String mob = waterWatchedBy(player);
+        // On the way only what is by that water counts: what is near the player there is defend's, as on any walk.
+        String mob = waterWatchedBy(player, at);
         if (mob != null) {
-            leaveWater(player, step.herd().at(), "a " + mob + " in sight");
+            leaveWater(player, step.herd().at(), "a " + mob + " in sight by it");
             return Optional.empty();
         }
         // By it, and no still open water to fish within reach of it.
@@ -15013,10 +15014,14 @@ final class PortalRunCampaign {
         return way;
     }
 
-    /** The mob that keeps it from standing by water with its line out: any drowned it sees, or a hostile it sees near; null for none. */
-    private static String waterWatchedBy(ServerPlayerEntity player) {
+    /**
+     * The mob that keeps it from water, null for none. With its line to go out, {@code toWater} null: any drowned it sees, or a hostile it
+     * sees within {@value #WATER_CLEAR} of itself. On its way: a drowned or a hostile it sees within {@value #WATER_CLEAR} of that water, and no other.
+     */
+    private static String waterWatchedBy(ServerPlayerEntity player, BlockPos toWater) {
+        var near = toWater == null ? player.getPos() : toWater.toCenterPos();
         return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(32, 12, 32), mob -> mob.isAlive() && player.canSee(mob)
-                        && (mob instanceof net.minecraft.entity.mob.DrownedEntity || player.squaredDistanceTo(mob) <= WATER_CLEAR * WATER_CLEAR)).stream()
+                        && (toWater == null && mob instanceof net.minecraft.entity.mob.DrownedEntity || mob.squaredDistanceTo(near) <= WATER_CLEAR * WATER_CLEAR)).stream()
                 .map(mob -> Registries.ENTITY_TYPE.getId(mob.getType()).getPath()).min(java.util.Comparator.comparing(kind -> !kind.equals("drowned"))).orElse(null);
     }
 
