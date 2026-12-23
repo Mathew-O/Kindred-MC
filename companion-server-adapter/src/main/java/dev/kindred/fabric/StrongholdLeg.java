@@ -291,6 +291,7 @@ final class StrongholdLeg {
             alongTo = null;
             upTo = null;
             upSince = -1;
+            deckReturn.forget();
         }
         if (overworld(player) && player.isOnGround() && !player.isTouchingWater() && world.getFluidState(feet.down()).isEmpty()) {
             lastDryLand = feet.toImmutable();
@@ -713,13 +714,16 @@ final class StrongholdLeg {
             }
             // On its way down to the portal its pickaxe is for the way down (F-25c6k6): no errand taken up till it is there. On
             // e40c12r 505 Kindred left the dig five times in 11 levels for gravel for flint, on the pickaxe it dug with. Fighting,
-            // eating, the night and being hurt are not follow-ups, and go on as they are.
-            if (descentPortal != null && step.action() == StrongholdRunPlanner.Action.FOLLOW_UP) {
+            // eating, the night and being hurt are not follow-ups, and go on as they are. Nor on its way back to the dry ground the
+            // dig is to begin from (F-25c6k4b): on e40c13's 606 seven such walks of 12 were left for one.
+            BlockPos holding = descentPortal != null ? descentPortal : dryStart != null ? approachPortal : null;
+            if (holding != null && step.action() == StrongholdRunPlanner.Action.FOLLOW_UP) {
                 refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): not on its way down");
-                if (!descentPortal.equals(errandHeldFor)) {
-                    errandHeldFor = descentPortal;
-                    KindredMod.LOGGER.info("{} on its way down to the portal at {}: no errand taken up, first {} (F-25c6k6 rule 4)",
-                            player.getName().getString(), descentPortal.toShortString(), step.why());
+                if (!holding.equals(errandHeldFor)) {
+                    errandHeldFor = holding;
+                    KindredMod.LOGGER.info("{} on its way {} at {}: no errand taken up, first {} ({})", player.getName().getString(),
+                            descentPortal != null ? "down to the portal" : "to dry ground to dig down to the portal", holding.toShortString(), step.why(),
+                            descentPortal != null ? "F-25c6k6 rule 4" : "F-25c6k4b");
                 }
                 continue;
             }
@@ -1125,6 +1129,16 @@ final class StrongholdLeg {
      */
     private boolean refusedWalkIn;
     private int refusedWaysInto;
+    /**
+     * A look at a way into its portal while in the air (F-25c6k18): the planner answers nothing there, which is not "no way".
+     * On e40c12 20261030's ground 24 of 24 such ways ended in the air, three on one step up, and it climbed about beside its
+     * portal for up to 3,900 ticks. The step the way was given stands until it lands, {@link AirHold#LANDS_WITHIN} at most.
+     */
+    private final dev.kindred.core.route.AirHold airHold = new dev.kindred.core.route.AirHold();
+    private PortalRunCampaign.Task wayIntoStep;
+    private boolean wayHeldSaid;
+    /** A way into its portal once begun is kept to this far off, its own first step up out of a stair's foot with it (F-25c6k18). */
+    private static final int WAY_INTO_KEPT = 8;
     private boolean madeWayIntoLogged;
 
     /**
@@ -1495,6 +1509,40 @@ final class StrongholdLeg {
     /** Its step out of the portal it came through has been told, once a stay in it (F-25c6k3i). */
     private boolean steppedOutLogged;
 
+    /** How long it may stand by its lit portal at night without going through before its night's bed comes first again (F-25c6j7a). */
+    static final int NIGHT_CROSSING = 1200;
+    /** Since when it has been by its lit portal at night, to go through, and when it was last asked (F-25c6j7a). */
+    private long nightCrossingSince = -1, nightCrossingAsked = Long.MIN_VALUE / 2, nightCrossingToldAt = Long.MIN_VALUE / 2;
+
+    /**
+     * In plain terms: at night, a player about to go through its own lit portal goes through; it does not first make a pocket
+     * for its bed beside it or in it.
+     *
+     * Technical: F-25c6j7a. Its stage is to go through from the Overworld, and the lit portal it knows is within
+     * {@link #PORTAL_NEAR}. The night's bed is asked before this leg, and a body crosses only while its plan is to:
+     * e40c12r's 202 Kindred, standing in its portal, asked for room for its bed there for over 1,200 ticks, and the blocks it
+     * had put round it kept it out for 158 minutes. For at most {@value #NIGHT_CROSSING} ticks in a row: one that cannot get
+     * in has its bed after all.
+     */
+    boolean crossingComesFirst(ServerPlayerEntity player) {
+        BlockPos portal = overworldPortal;
+        if (stage != StrongholdRunPlanner.Stage.NETHER || !overworld(player) || portal == null
+                || player.getBlockPos().getSquaredDistance(portal) > PORTAL_NEAR * PORTAL_NEAR
+                || !player.getServerWorld().getBlockState(portal).isOf(Blocks.NETHER_PORTAL)) return false;
+        // Held for food, it does not go through (F-25c6j1): its night as before.
+        if (player.getHungerManager().getFoodLevel() <= HUNGRY_CROSSING && PortalRunCampaign.foodHeld(player).equals("none") && !crossingHoldOver) return false;
+        long tick = campaign.lastTick();
+        if (nightCrossingSince < 0 || tick - nightCrossingAsked > 200) nightCrossingSince = tick;
+        nightCrossingAsked = tick;
+        if (tick - nightCrossingSince >= NIGHT_CROSSING) return false;
+        if (tick - nightCrossingToldAt >= 20) {
+            nightCrossingToldAt = tick;
+            KindredMod.LOGGER.info("{} goes through its portal at {} before its bed for the night, {} ticks by it so far (F-25c6j7a)",
+                    player.getName().getString(), portal.toShortString(), tick - nightCrossingSince);
+        }
+        return true;
+    }
+
     private Optional<PortalRunCampaign.Task> enterPortal(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
         var player = body.entity();
         var world = player.getServerWorld();
@@ -1506,9 +1554,10 @@ final class StrongholdLeg {
             if (!stepThroughLogged) {
                 stepThroughLogged = true;
                 var hunger = player.getHungerManager();
-                KindredMod.LOGGER.info("{} steps through the portal from {}: food {}, saturation {}, food held {} (F-25c6j)",
+                KindredMod.LOGGER.info("{} steps through the portal from {}: food {}, saturation {}, food held {} (F-25c6j), health {}",
                         player.getName().getString(), world.getRegistryKey().getValue().getPath(), hunger.getFoodLevel(),
-                        String.format(java.util.Locale.ROOT, "%.1f", hunger.getSaturationLevel()), PortalRunCampaign.foodHeld(player));
+                        String.format(java.util.Locale.ROOT, "%.1f", hunger.getSaturationLevel()), PortalRunCampaign.foodHeld(player),
+                        String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
             }
             if (descentPortal != null) endPortalDescent(player, feet, "in the portal");
             dugToPortalWalkFrom = -1;
@@ -1606,7 +1655,8 @@ final class StrongholdLeg {
         // to its portal is the one walk into it, as before the legs: refused from the shelter, it stays in till daylight
         // rather than dig its way out to the portal in the dark. With the legs at night, a player sealed in five below
         // its portal dug out to it and back, and the night shelter's fixture (F-25c4bx) failed in the suite (F-35c1).
-        if (off <= PORTAL_NEAR || campaign.dugInForTheNight(player)) {
+        boolean inAir = airHold.holds(world.getTime(), PortalRunCampaign.inTheAir(player));
+        if (off <= PORTAL_NEAR || makingWayInto && off <= WAY_INTO_KEPT || campaign.dugInForTheNight(player)) {
             // Within reach and unable to step in, no other bound ends this (F-25c6k3): dug in for the night it is a wait.
             if (campaign.dugInForTheNight(player)) headway = new Headway(WALK_TO_PORTAL, portal.toImmutable(), off, "dug in for the night");
             portalWalkFrom = -1;
@@ -1615,9 +1665,11 @@ final class StrongholdLeg {
             // after its dig down to it. e40c12r's 101 Echo stood one below its portal with a pit in front of it for 116 minutes,
             // refused 340 times, until a dig down to the portal let it make its way in: one stair and one walk.
             PortalRunCampaign.Task walkIn = PortalRunCampaign.goInto(portal, 0.4, PortalRunCampaign.INTO_PORTAL);
-            if (dugToPortalWalkFrom < 0 && refusedWaysInto < MAX_MADE_WAY_INTO && campaign.setAside(walkIn) && !campaign.dugInForTheNight(player)) {
+            if (!inAir && dugToPortalWalkFrom < 0 && refusedWaysInto < MAX_MADE_WAY_INTO && campaign.setAside(walkIn) && !campaign.dugInForTheNight(player)) {
                 refusedWaysInto++;
                 makingWayInto = true;
+                wayIntoStep = null;
+                wayHeldSaid = false;
                 refusedWalkIn = true;
                 dugToPortalWalkFrom = 0;
                 KindredMod.LOGGER.info("{} makes a way into the portal: at {}, the portal at {}, {} off, its walk in refused, way {} of {} (F-25c6j7)",
@@ -1629,9 +1681,19 @@ final class StrongholdLeg {
             // it again; at most MAX_MADE_WAY_INTO such ways a descent. Elsewhere the walk into it, as before.
             if (dugToPortalWalkFrom >= 0 && !campaign.dugInForTheNight(player)) {
                 if (makingWayInto) {
+                    if (inAir && wayIntoStep != null) {
+                        if (!wayHeldSaid) KindredMod.LOGGER.info("{} way into the portal kept in the air: {}, at {}, the portal {} off (F-25c6k18)",
+                                player.getName().getString(), wayIntoStep.label(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", off));
+                        wayHeldSaid = true;
+                        return Optional.of(wayIntoStep);
+                    }
                     BlockPos into = portal;
                     Optional<PortalRunCampaign.Task> step = campaign.buildRoute(body, into, pos -> pos.getSquaredDistance(into) <= 1, false, "Make a way into the portal");
-                    if (step.isPresent()) return step;
+                    if (step.isPresent()) {
+                        step = Optional.of(campaign.settledFirst(player, step.get(), "Make a way into the portal"));
+                        wayIntoStep = step.get();
+                        return step;
+                    }
                     makingWayInto = false;
                     dugToPortalWalkFrom = 0;
                     // The way made, or none to be made: the walk in asked again, and refused again it may make another (F-25c6j7).
@@ -1643,8 +1705,12 @@ final class StrongholdLeg {
                 } else {
                     // A block and a half off or less, the walk in is one step: never a stall for a way to be made.
                     boolean intoStalled = dugToPortalWalkFrom > 0 && off > 1.5 && off > dugToPortalWalkFrom - 1;
-                    if (intoStalled && madeWaysInto < MAX_MADE_WAY_INTO) {
+                    if (inAir) {
+                        // Neither a stall nor a way to be begun until it lands (F-25c6k18): what it walked from stands.
+                    } else if (intoStalled && madeWaysInto < MAX_MADE_WAY_INTO) {
                         madeWaysInto++;
+                        wayIntoStep = null;
+                        wayHeldSaid = false;
                         makingWayInto = true;
                         dugToPortalWalkFrom = 0;
                         // Its own line, apart from the descent's (F-25c6k): a second way it acts, counted on its own, once a descent.
@@ -1654,7 +1720,11 @@ final class StrongholdLeg {
                         madeWayIntoLogged = true;
                         BlockPos into = portal;
                         Optional<PortalRunCampaign.Task> step = campaign.buildRoute(body, into, pos -> pos.getSquaredDistance(into) <= 1, false, "Make a way into the portal");
-                        if (step.isPresent()) return step;
+                        if (step.isPresent()) {
+                            step = Optional.of(campaign.settledFirst(player, step.get(), "Make a way into the portal"));
+                            wayIntoStep = step.get();
+                            return step;
+                        }
                         makingWayInto = false;
                     } else if (intoStalled) {
                         KindredMod.LOGGER.info("{} make a way into the portal: spent at {}, {} ways made, the portal {} off (F-25c6k)",
@@ -2048,6 +2118,9 @@ final class StrongholdLeg {
                 player.getName().getString(), dryStart.toShortString(),
                 String.format(java.util.Locale.ROOT, "%.1f", Math.hypot(dryStart.getX() - portal.getX(), dryStart.getZ() - portal.getZ())),
                 dryStart.getY() - portal.getY(), portal.toShortString(), feet.toShortString());
+        if (dev.kindred.core.route.DryStart.backFromWater(chosen.get(), c -> knowledge.seenWaterColumn(NativeNavigator.pos(c)))) {
+            KindredMod.LOGGER.info("{} dry start for its dig down to the portal: {} is back from the water (F-25c6k4b)", player.getName().getString(), dryStart.toShortString());
+        }
         return true;
     }
 
@@ -2272,11 +2345,138 @@ final class StrongholdLeg {
     private final Map<BlockPos, Long> refusedUntil = new java.util.HashMap<>();
     static final int COVERED_TICKS = 1200, UNSEEN_TICKS = 100;
 
+    /** Its way back up to the fortress from far below its deck: the stage and the clock (F-25c6n10). */
+    private final DeckReturn deckReturn = new DeckReturn();
+    /**
+     * Bricks of the fortress it has stood on or seen room over, {@link #DECK_APART} apart, the last {@link #DECK_KEPT}
+     * (F-25c6n10): what "level with the fortress" is measured from. Not any brick it knows: the bridges stand on brick legs
+     * that reach the ground, and beside one a player is level with a brick and 28 under the deck.
+     */
+    private final java.util.ArrayDeque<BlockPos> decks = new java.util.ArrayDeque<>();
+    static final int DECK_APART = 6, DECK_KEPT = 32, DECK_ACROSS = 32;
+    /** The last place it stood level with the deck: the way it came leads back there. */
+    private BlockPos levelAt;
+    /** The brick its way across makes for, kept for the try. */
+    private BlockPos acrossTo;
+    private DeckReturn.Stage backStage = DeckReturn.Stage.NONE;
+    private long levelKeptSaid = Long.MIN_VALUE / 2;
+    static final String BACK_UP = "Back up to the fortress";
+
+    /** A brick of the deck it has stood on or seen room over, kept (F-25c6n10). */
+    private void deckKnown(BlockPos brick) {
+        if (decks.stream().anyMatch(d -> d.isWithinDistance(brick, DECK_APART))) return;
+        decks.addLast(brick.toImmutable());
+        if (decks.size() > DECK_KEPT) decks.removeFirst();
+    }
+
+    private static double across(BlockPos a, BlockPos b) {
+        return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
+    }
+
+    /** The nearest brick across of the deck it knows room over, within {@link #DECK_ACROSS}, or null. */
+    private BlockPos deckBy(BlockPos feet) {
+        return decks.stream().filter(d -> across(d, feet) <= DECK_ACROSS && !setAside(d)).min(java.util.Comparator.comparingDouble(d -> across(d, feet))).orElse(null);
+    }
+
+    /**
+     * The height its feet have on the deck over or by it (F-25c6n10): of the nearest brick it knows room over; with none known,
+     * of the highest brick it knows within {@link #ABOUT} across, as from below it sees the deck's underside. Null with neither.
+     */
+    private Integer deckLevel(BlockPos feet) {
+        BlockPos deck = deckBy(feet);
+        if (deck != null) return deck.getY() + 1;
+        return campaign.knowledge().all(WorldKnowledge.Kind.NETHER_BRICK).stream().filter(b -> across(b, feet) <= ABOUT)
+                .map(b -> b.getY() + 1).max(Integer::compare).orElse(null);
+    }
+
+    /**
+     * From far below the fortress's deck, back up to it before any look for blazes (F-25c6n10): the way it came, to the last
+     * place it stood level with the deck; that refused, or none, up from here a few blocks a plan; then across to the deck.
+     * Each is a short plan: one plan all the way up from under it used up its positions and gave nothing. Empty at the
+     * fortress, or resting after a try given up. A way across that needs more blocks than it holds is not to be had until it
+     * has them: it digs a short stair down where it stands for them, and comes up again.
+     */
+    private Optional<PortalRunCampaign.Task> backUpToDeck(NativePlayerBody body, long tick) {
+        var player = body.entity();
+        if (!nether(player)) return Optional.empty();
+        BlockPos feet = player.getBlockPos();
+        if (onFortress(player)) deckKnown(feet.down());
+        Integer deck = deckLevel(feet);
+        if (deck == null) return Optional.empty();
+        int under = deck - feet.getY();
+        if (player.isOnGround() && Math.abs(under) <= DeckReturn.LEVEL) levelAt = feet.toImmutable();
+        boolean trail = levelAt != null && across(levelAt, feet) <= 2 * DECK_ACROSS && !feet.equals(levelAt);
+        var walk = trail ? PortalRunCampaign.goWary(levelAt, 1, true, BACK_UP + ": the way it came", wanted()) : null;
+        var before = backStage;
+        backStage = deckReturn.pass(tick, under, trail ? Math.sqrt(levelAt.getSquaredDistance(feet)) : -1,
+                walk != null && (campaign.setAside(walk) || campaign.unreachable(levelAt)), onFortress(player));
+        String ended = deckReturn.ended();
+        if (ended != null) saidBackUp(player, feet, under, ended + ", " + deckReturn.ticks(tick) + " ticks on");
+        if (backStage != before && backStage != DeckReturn.Stage.NONE) {
+            acrossTo = null;
+            saidBackUp(player, feet, under, switch (backStage) {
+                case TRAIL -> "goes back the way it came, to " + levelAt.toShortString();
+                case CLIMB -> "climbs from where it is";
+                default -> "level with it, makes its way across";
+            });
+        }
+        Optional<PortalRunCampaign.Task> step = switch (backStage) {
+            case NONE -> Optional.empty();
+            case TRAIL -> Optional.of(walk);
+            case CLIMB -> climbTowardDeck(body, feet, deck);
+            case ACROSS -> acrossToDeck(body, feet);
+        };
+        if (step.isEmpty() && backStage != DeckReturn.Stage.NONE && player.isOnGround()) {
+            // Level with it and no brick known with room over it: the search from up here sees for itself.
+            boolean look = backStage == DeckReturn.Stage.ACROSS && (acrossTo == null || acrossTo.up().isWithinDistance(feet, 2));
+            if (look) deckReturn.done("level with it, looks from here");
+            else deckReturn.none("no step to be had", tick);
+            saidBackUp(player, feet, under, deckReturn.ended() + ", " + deckReturn.ticks(tick) + " ticks on");
+            backStage = DeckReturn.Stage.NONE;
+        }
+        return step;
+    }
+
+    /** Fixtures only: the last place it stood level with the deck forgotten, as for a player that never has. */
+    void forgetLevelForTest() { levelAt = null; }
+
+    private static void saidBackUp(ServerPlayerEntity player, BlockPos feet, int under, String what) {
+        KindredMod.LOGGER.info("{} {} below the fortress's deck at {}: {} (F-25c6n10)", player.getName().getString(), under, feet.toShortString(), what);
+    }
+
+    /** Up a few blocks from here, walking, digging or on blocks of its own; or the digger's own stair, toward the deck. */
+    private Optional<PortalRunCampaign.Task> climbTowardDeck(NativePlayerBody body, BlockPos feet, int deck) {
+        int rise = Math.min(deck, feet.getY() + 4);
+        BlockPos near = deckBy(feet);
+        BlockPos toward = near == null ? feet.withY(rise) : new BlockPos(feet.getX() + Integer.signum(near.getX() - feet.getX()) * 4, rise,
+                feet.getZ() + Integer.signum(near.getZ() - feet.getZ()) * 4);
+        int dx = toward.getX() - feet.getX(), dz = toward.getZ() - feet.getZ();
+        Direction way = dx == 0 && dz == 0 ? null : Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? Direction.EAST : Direction.WEST) : (dz > 0 ? Direction.SOUTH : Direction.NORTH);
+        return campaign.buildRoute(body, toward, pos -> pos.getY() >= rise, false, BACK_UP + ": up")
+                .or(() -> campaign.climbUpToward(body, deck, way, BACK_UP + ": up"));
+    }
+
+    /** Level with the deck: the way across to a brick of it that it knows room over. */
+    private Optional<PortalRunCampaign.Task> acrossToDeck(NativePlayerBody body, BlockPos feet) {
+        if (acrossTo == null) acrossTo = deckBy(feet);
+        if (acrossTo == null) return Optional.empty();
+        BlockPos stand = acrossTo.up();
+        // The blocks first: with too few, a plan across came back in part and walked it down the slope again, over and over.
+        double off = across(acrossTo, feet);
+        if (off > 2 && campaign.wayBlocks(body.entity()) < (int) Math.ceil(off) + 2) {
+            var dug = campaign.digDown(body, stand.getY() - DeckReturn.BELOW + 1, BACK_UP + ": blocks for the way across");
+            if (dug.isPresent()) return dug;
+        }
+        return campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 1, false, BACK_UP + ": across");
+    }
+
     /** By the fortress's spawner, where blazes keep coming; otherwise along the fortress for one. */
     private Optional<PortalRunCampaign.Task> seekBlaze(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
+        var back = backUpToDeck(body, campaign.lastTick());
+        if (back.isPresent()) return back;
         // A fortress seen from afar (staged run 9 saw one 125 blocks off): there first, before looking about it.
         // F-25c6n6: there is by any of its bricks, not by the first one seen: on it, the search goes the length of it.
         if (fortress != null && fortress.getSquaredDistance(feet) > ABOUT * ABOUT) {
@@ -2354,6 +2554,7 @@ final class StrongholdLeg {
                     b -> !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && !refusedUntil.containsKey(b) && keep.test(b)
                             && !visited.contains(cell(b)) && !campaign.blocked(b) && !campaign.unreachable(b)), 1, refused).ifPresent(b -> {
                                 alongTo = b.toImmutable();
+                                deckKnown(b);
                                 alongSince = tick;
                                 alongPick = new BrickPick(alongTo, "Walk along the fortress for blazes", 1, player.getEyePos());
                                 KindredMod.LOGGER.info("{} walks along the fortress to the brick at {}, {} off (F-25c6n8)", player.getName().getString(),
@@ -2368,6 +2569,7 @@ final class StrongholdLeg {
         var onto = seenOpenOver(player, keep -> knowledge.nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet,
                 b -> !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up(2))
                         && !refusedUntil.containsKey(b) && keep.test(b) && !campaign.blocked(b.up())), 2, refused);
+        onto.ifPresent(this::deckKnown);
         if (onto.isPresent() && onto.get().up().getSquaredDistance(feet) > 3 * 3) {
             BlockPos stand = onto.get().up();
             Optional<PortalRunCampaign.Task> made = campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 2 * 2, false,
@@ -2377,8 +2579,10 @@ final class StrongholdLeg {
                 return made;
             }
         }
-        return explore(body, "blazes");
+        return explore(body, BLAZES);
     }
+
+    private static final String BLAZES = "blazes";
 
     /** Whether it stands on nether bricks: the floor under its own feet. */
     private static boolean onFortress(ServerPlayerEntity player) {
@@ -2694,7 +2898,12 @@ final class StrongholdLeg {
             lastWalkFrom = null;
         }
         // Above the lava sea, unless a fortress it is after stands lower (bricks reach down to the lava's level).
-        int floor = !nether(player) ? Integer.MIN_VALUE : fortress != null ? Math.min(NETHER_FLOOR, fortress.getY() - 2) : NETHER_FLOOR;
+        int seaFloor = !nether(player) ? Integer.MIN_VALUE : fortress != null ? Math.min(NETHER_FLOOR, fortress.getY() - 2) : NETHER_FLOOR;
+        // Looking for blazes at the fortress, not down off its level (F-25c6n10): three of four players far below its deck in
+        // e40c12r went there by this explore. Resting after a try to get back up, as before.
+        Integer deck = BLAZES.equals(what) && nether(player) && !deckReturn.resting(now) ? deckLevel(feet) : null;
+        int kept = deck == null || feet.getY() < deck - DeckReturn.BELOW ? Integer.MIN_VALUE : deck - DeckReturn.BELOW;
+        int floor = Math.max(seaFloor, kept);
         // Down by the lava sea: up first, by the cheapest way there is.
         // Routes are planned on the first heading of a pass only: each plan is some milliseconds of the server's tick.
         if (feet.getY() < floor && turns == 0) {
@@ -2724,6 +2933,14 @@ final class StrongholdLeg {
                 for (int sign : dy == 0 ? new int[] {1} : new int[] {1, -1}) {
                     BlockPos stand = column.up(dy * sign);
                     if (!navigator.standable(stand) || navigator.hazard(stand.down()) || campaign.blocked(stand) || campaign.unreachable(stand)) continue;
+                    if (stand.getY() < kept) {
+                        if (now - levelKeptSaid >= 20) {
+                            levelKeptSaid = now;
+                            KindredMod.LOGGER.info("{} keeps to the fortress's level: no walk down to {} for blazes, the deck at {} (F-25c6n10)",
+                                    player.getName().getString(), stand.toShortString(), deck);
+                        }
+                        continue;
+                    }
                     lastWalkFrom = feet;
                     return Optional.of(PortalRunCampaign.goWary(stand, 2, true, "Explore " + heading.asString() + " for " + what, wanted()));
                 }

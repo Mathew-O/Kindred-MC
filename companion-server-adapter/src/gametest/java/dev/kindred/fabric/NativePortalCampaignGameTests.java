@@ -1634,8 +1634,8 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
     }
 
     /**
-     * Stocked as usual for the work below (six bread) at the iron stage, a cow in sight: the route alone goes on to
-     * iron, but advised food first (F-19c) the player hunts the cow before anything else.
+     * Stocked as usual for the work below (six bread) at the iron stage, three cows in sight: the route alone goes on to
+     * iron, but advised food first (F-19c) the player hunts a cow before anything else.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
     public void goalHuntsFirstWhenAdvisedFoodFirst(TestContext context) {
@@ -1650,11 +1650,14 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     BlockPos p = f.player().getBlockPos().toImmutable();
                     world.setTimeOfDay(1000);
-                    var cow = net.minecraft.entity.EntityType.COW.create(world);
-                    cow.refreshPositionAndAngles(p.getX() + 3.5, p.getY(), p.getZ() + 0.5, 0, 0);
-                    cow.setPersistent();
-                    cow.setAiDisabled(true);
-                    world.spawnEntity(cow);
+                    // Three, so that a cow is there to take with the last two of a kind left (F-25c4en); one before.
+                    for (double side : new double[] {0.5, -0.7, 1.7}) {
+                        var cow = net.minecraft.entity.EntityType.COW.create(world);
+                        cow.refreshPositionAndAngles(p.getX() + 3.5, p.getY(), p.getZ() + side, 0, 0);
+                        cow.setPersistent();
+                        cow.setAiDisabled(true);
+                        world.spawnEntity(cow);
+                    }
                     var inventory = f.player().getInventory();
                     inventory.setStack(0, new ItemStack(Items.STONE_PICKAXE));
                     inventory.setStack(1, new ItemStack(Items.STONE_SWORD));

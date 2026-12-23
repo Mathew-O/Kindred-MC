@@ -2875,6 +2875,8 @@ final class NativePlayerBody implements BodyAdapter {
         tickHook.run();
         // F-25c6p2 (i): what its eyes see of the piglins about it, each tick in the Nether, so a piglin it lost sight of is
         // remembered where it last saw it.
+        // F-25c6p5 (log only): a piglin's first blow in a fight told, read before the memory moves on a tick.
+        PiglinFightLog.tick(player);
         if (PiglinSight.nether(player) && !StrongholdLeg.wearsGold(player)) PiglinSight.update(player);
         if (!current(controls)
                 || ((forward != 0 || sideways != 0 || jump || sprint || rowForward || rowLeft || rowRight) && !gate.permits(controls, Intent.MOVE, null))
