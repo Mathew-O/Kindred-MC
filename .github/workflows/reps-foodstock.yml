@@ -2,7 +2,7 @@
 name: MODES enderman, low look in the hunt only
 on:
   push:
-    branches: [claude/movement-1222-food-reps-y]
+    branches: [claude/movement-1222-food-reps-z]
 permissions:
   contents: read
 jobs:
@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: 1, n: 10, classes: "NativeEndermanFightGameTests", sha: 7ffd6f80840aac528385706de7a7e962e1022b61}
+          - {side: main, part: 1, n: 10, classes: "NativeEndermanFightGameTests", sha: 104d108c5df5fb8878a4be97432cae3475b40e14}
           - {side: branch, part: 1, n: 10, classes: "NativeEndermanFightGameTests", sha: 026e401b02bb2b380f6f6714c8393dc9bf8bd630}
           - {side: branch, part: 2, n: 10, classes: "NativeEndermanFightGameTests", sha: 026e401b02bb2b380f6f6714c8393dc9bf8bd630}
     steps:
