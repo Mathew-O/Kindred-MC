@@ -5043,7 +5043,8 @@ final class PlayerRuntime {
                                 }
                             }
                         }
-                        if (body.planCraft(actualRecipe, craftTable).isPresent()) {
+                        var plan = body.planCraft(actualRecipe, craftTable);
+                        if (plan.isPresent() && !spendsPromised(entry, plan.get(), player)) {
                             UUID taskId = UUID.nameUUIDFromBytes(("craft_" + actualRecipe + ":" + entry.data.id()).getBytes(StandardCharsets.UTF_8));
                             var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, rec.priority(), rec.need(),
                                     rec.affinities(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
@@ -10998,6 +10999,7 @@ final class PlayerRuntime {
     private void shareOutFinds(Entry entry, NativePlayerBody body) {
         var player = body.entity();
         UUID self = entry.data.id();
+        refreshBringHold(entry, player); // Here too, so that one left too long lets go whatever else it is at (F-22c169).
         for (var task : teamCoordinator.listProjects().stream().flatMap(p -> p.tasks().values().stream()).toList()) {
             if (!HandOvers.givenBy(task, self)) continue;
             boolean open = task.state() == SharedTask.TaskState.OPEN || task.state() == SharedTask.TaskState.REVOKED;
@@ -12962,9 +12964,13 @@ final class PlayerRuntime {
     private List<NativeTaskCandidate> bringCandidates(Entry entry, NativePlayerBody body) {
         var player = body.entity();
         long now = server.getTicks();
-        if (!worldEditsEnabled() || matches.running(player.getUuid()).isPresent()) return null;
+        if (!worldEditsEnabled() || matches.running(player.getUuid()).isPresent()) {
+            letBringHoldGo(entry);
+            return null;
+        }
         var world = player.getServerWorld();
         if (entry.bring == null) {
+            refreshBringHold(entry, player);
             // Getting iron for them: on at it between plans, which look again every ten seconds whether it is still wanted.
             if (now < entry.bringAt) return entry.bringIron > 0 ? ironForBring(entry, body) : null;
             // Not before the work it was at before a restart is read, as its base waits (F-13).
@@ -12973,11 +12979,16 @@ final class PlayerRuntime {
             var hall = entry.bases.hall;
             if (hall == null || !hall.complete() || !hall.dimension().equals(world.getRegistryKey().getValue().toString())) {
                 entry.bringIron = 0;
+                letBringHoldGo(entry);
                 return null;
             }
             entry.bringMake = null;
             entry.bringIron = 0;
+            entry.bringWants = java.util.Map.of();
             entry.bring = planBring(entry, body, hall);
+            // F-22c169: kept for it from here on, also while it is put off; let go once the plan no longer wants it.
+            bringHold(entry).want(entry.bringWants, now);
+            refreshBringHold(entry, player);
             if (entry.bring == null) {
                 if (entry.bringIron > 0) return ironForBring(entry, body);
                 if (entry.bringMake == null) return null;
@@ -14278,6 +14289,7 @@ final class PlayerRuntime {
             int railsNeeded = (int) rails.stream().filter(at -> !world.getBlockState(at).isIn(net.minecraft.registry.tag.BlockTags.RAILS)).count();
             // Short of rails or a minecart: made from its own iron, as a player makes them, where it has the iron to spare.
             if ((railsHeld < railsNeeded || carts < 1) && jobs >= 1 && shutters >= 1) {
+                entry.bringWants = bringWants(railsNeeded - railsHeld, carts < 1);
                 String make = toMake(entry, player, railsNeeded - railsHeld, carts < 1);
                 if (make != null) {
                     entry.bringMake = make;
@@ -14337,6 +14349,62 @@ final class PlayerRuntime {
             return planks >= 2 ? "stick" : null;
         }
         return cartShort ? "minecart" : null;
+    }
+
+    /** F-22c169: what the rails and minecart it lacks take: six iron and a stick for sixteen rails, five iron for the cart. */
+    private static java.util.Map<String, Integer> bringWants(int railsShort, boolean cartShort) {
+        int batches = railsShort > 0 ? (railsShort + 15) / 16 : 0;
+        return java.util.Map.of("minecraft:iron_ingot", batches * 6 + (cartShort ? 5 : 0), "minecraft:stick", batches);
+    }
+
+    private dev.kindred.core.team.StockHold bringHold(Entry entry) {
+        if (entry.bringHold == null) entry.bringHold = new dev.kindred.core.team.StockHold(teamCoordinator.stockLedger(), entry.data.id(), "bring");
+        return entry.bringHold;
+    }
+
+    /** F-22c169: what it holds now of what the bring wants, set aside; a hold left too long lets go. */
+    private void refreshBringHold(Entry entry, ServerPlayerEntity player) {
+        if (entry.bringHold != null) entry.bringHold.refresh(item -> countOf(player, item), server.getTicks());
+    }
+
+    private static void letBringHoldGo(Entry entry) {
+        if (entry.bringHold != null) entry.bringHold.letGo();
+        entry.bringHoldSaid.clear();
+    }
+
+    private static int countOf(ServerPlayerEntity player, String item) {
+        return player.getInventory().count(Registries.ITEM.get(net.minecraft.util.Identifier.of(item)));
+    }
+
+    /**
+     * F-22c169: whether a craft of the routine's would spend what is promised, to a teammate or to a bring of its own. A
+     * pickaxe for a player with none, or a weapon for one with none, comes before any promise. Said once an item and amount held.
+     */
+    private boolean spendsPromised(Entry entry, NativePlayerBody.CraftPlan plan, ServerPlayerEntity player) {
+        var used = new java.util.TreeMap<String, Integer>();
+        for (int grid = 0; grid < plan.gridSize(); grid++) {
+            int slot = plan.sourceSlotForGrid(grid);
+            if (slot >= 0) used.merge(Registries.ITEM.getId(player.getInventory().getStack(slot).getItem()).toString(), 1, Integer::sum);
+        }
+        var broken = dev.kindred.core.team.StockHold.breaks(teamCoordinator.stockLedger(), entry.data.id(), used, item -> countOf(player, item));
+        if (broken.isEmpty() || bareNeed(player, plan.expectedResult())) return false;
+        int promised = teamCoordinator.stockLedger().reservedCount(HandOvers.held(entry.data.id(), broken.get()));
+        if (entry.bringHoldSaid.add(broken.get() + ":" + promised)) {
+            KindredMod.LOGGER.info("{} does not make {}: {} of its {} {} are promised (F-22c169)", entry.data.displayName(),
+                    Registries.ITEM.getId(plan.expectedResult().getItem()).getPath(), promised, countOf(player, broken.get()), broken.get());
+        }
+        return true;
+    }
+
+    /** Its first pickaxe, or its first weapon (a sword or an axe). */
+    private static boolean bareNeed(ServerPlayerEntity player, ItemStack made) {
+        boolean pickaxe = made.isIn(ItemTags.PICKAXES), weapon = made.isIn(ItemTags.SWORDS) || made.isIn(ItemTags.AXES);
+        if (!pickaxe && !weapon) return false;
+        for (int slot = 0; slot < player.getInventory().size(); slot++) {
+            var stack = player.getInventory().getStack(slot);
+            if (pickaxe ? stack.isIn(ItemTags.PICKAXES) : stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)) return false;
+        }
+        return true;
     }
 
     /** The iron ingots it holds to make the rails and minecart it lacks, besides what its run keeps for itself. */
@@ -14714,6 +14782,7 @@ final class PlayerRuntime {
         KindredMod.LOGGER.info("{} bringing: {}", entry.data.displayName(), said);
         say(entry, said, "");
         noteBring(entry, done ? "Brought home" : said);
+        letBringHoldGo(entry);
         entry.bring = null;
         entry.bringAt = server.getTicks() + (done ? 200 : 6000);
         return null;
@@ -21340,6 +21409,10 @@ final class PlayerRuntime {
         private String bringMake;
         /** The iron ingots it goes to hold to make them, where it has too little (0 when it is not getting iron); and its steps for them. */
         private int bringIron;
+        /** F-22c169: the iron and sticks gathered for the rails and the cart, kept from its other crafts; and the holds it has said kept one back. */
+        private dev.kindred.core.team.StockHold bringHold;
+        private java.util.Map<String, Integer> bringWants = java.util.Map.of();
+        private final Set<String> bringHoldSaid = new HashSet<>();
         private final Map<UUID, PortalRunCampaign.Task> bringIronTasks = new LinkedHashMap<>() {
             @Override
             protected boolean removeEldestEntry(Map.Entry<UUID, PortalRunCampaign.Task> eldest) {

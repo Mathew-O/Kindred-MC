@@ -75,4 +75,13 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     public void theRailsIronIsNotMadeIntoAPickaxeWhileTheBringIsPutOff(TestContext context) {
         NativeBringGameTests.scene(context, true, false, false, true, false, false, false, false, false, false, false, false, false, 21);
     }
+
+    /**
+     * F-22c169. As the last, its only pickaxe gone as the table comes: with no pickaxe at all, it makes itself one of the iron and
+     * sticks held for the rails, a first pickaxe coming before any rails. Staged: the table, and the pickaxe taken from its bag.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringNoPickaxe", tickLimit = 30000)
+    public void aPlayerWithNoPickaxeMakesOneOfTheRailsIron(TestContext context) {
+        NativeBringGameTests.scene(context, true, false, false, true, false, false, false, false, false, false, false, false, false, 22);
+    }
 }
