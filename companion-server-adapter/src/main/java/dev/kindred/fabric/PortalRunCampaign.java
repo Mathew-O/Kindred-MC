@@ -1530,7 +1530,7 @@ final class PortalRunCampaign {
      * Where mobs killed the player (for a day) or outmatched it underground (for a few minutes): it does not go back
      * to caves or ore there meanwhile, as a player would not.
      */
-    private record DangerZone(BlockPos center, long until) { }
+    private record DangerZone(BlockPos center, long until, long since) { }
     private final java.util.ArrayList<DangerZone> dangerZones = new java.util.ArrayList<>();
     private static final int DANGER_RADIUS = 12;
     private static final long DANGER_TICKS = 24_000;
@@ -1549,21 +1549,44 @@ final class PortalRunCampaign {
             if (zone.until() <= lastTick || zone.center().getY() > pos.getY() + 4) continue;
             double dx = zone.center().getX() - pos.getX(), dz = zone.center().getZ() - pos.getZ();
             if (dx * dx + dz * dz >= 24 * 24) continue;
+            // On its way down to its portal, as far below as across and no further (F-25c6k20): 63 below, it barred a whole dig.
+            if (portalDig && zone.center().getY() < pos.getY() - dev.kindred.core.route.DangerAside.REACH) continue;
             if (!armDig || zone.center().getY() < pos.getY() - 2) return true;
             armPassed = zone.center();
         }
         return false;
     }
 
+    /** Its dig down to its portal under way, for {@link #dangerBelow} (F-25c6k20). */
+    private boolean portalDig;
+
+    /** A place where mobs beat it, as its dig down to its portal has it (F-25c6k20): where, for how long it has been one, and till when. */
+    record Danger(BlockPos at, long age, long until) { }
+
+    /** Its dangers that bar a step down from {@code feet}, or from under it down to {@code lowest} (F-25c6k20). */
+    List<Danger> dangersUnder(BlockPos feet, int lowest) {
+        int reach = dev.kindred.core.route.DangerAside.REACH;
+        var under = new java.util.ArrayList<Danger>();
+        for (DangerZone zone : dangerZones) {
+            BlockPos at = zone.center();
+            if (zone.until() <= lastTick || at.getY() > feet.getY() + 4 || at.getY() < lowest - reach) continue;
+            if (Math.hypot(at.getX() - feet.getX(), at.getZ() - feet.getZ()) < reach + 1) under.add(new Danger(at, lastTick - zone.since(), zone.until()));
+        }
+        return under;
+    }
+
+    /** A danger marked for a fixture, as its death there or a mob it met marks one (F-25c6k20). */
+    void markDangerForTest(BlockPos at, long ticks) { markDanger(at, lastTick + ticks); }
+
     private void markDanger(BlockPos pos, long until) {
         for (int i = 0; i < dangerZones.size(); i++) {
             DangerZone zone = dangerZones.get(i);
             if (zone.center().getSquaredDistance(pos) >= 6 * 6) continue;
-            if (zone.until() < until) dangerZones.set(i, new DangerZone(zone.center(), until)); // The same place: extend it.
+            if (zone.until() < until) dangerZones.set(i, new DangerZone(zone.center(), until, zone.since())); // The same place: extend it.
             return;
         }
         if (dangerZones.size() >= 8) dangerZones.removeFirst();
-        dangerZones.add(new DangerZone(pos.toImmutable(), until));
+        dangerZones.add(new DangerZone(pos.toImmutable(), until, lastTick));
         event("danger marked at " + pos.toShortString().replace(",", ""));
     }
 
@@ -7377,7 +7400,12 @@ final class PortalRunCampaign {
     /** As {@link #digDown(NativePlayerBody, int, String)}, its staircase turned {@code heading} first (F-25c6k: down beside a portal). */
     Optional<Task> digDownToward(NativePlayerBody body, int targetY, Direction heading, String label) {
         digDirection(heading);
-        return digDown(body, targetY, label);
+        portalDig = true;
+        try {
+            return digDown(body, targetY, label);
+        } finally {
+            portalDig = false;
+        }
     }
 
     /** Why the last dig down or tunnel gave no step: each way's refusal, as the "waiting" line gives it (F-25c6k's log). */

@@ -1126,6 +1126,12 @@ final class StrongholdLeg {
     private Direction asideWay;
     private BlockPos asideFrom;
     private int asideTurns, asides;
+    /** Aside from places where mobs beat it (F-25c6k20): how many cells, or 0 from a ceiling; how often this dig, and the ways refused. */
+    private int asideNeed, dangerAsides;
+    private final Set<dev.kindred.core.route.Side> asideRefused = java.util.EnumSet.noneOf(dev.kindred.core.route.Side.class);
+    /** The portal whose dig waits for a danger to lapse, aside refused too, and the tick it is asked again. */
+    private BlockPos dangerFor;
+    private long dangerUntil;
     /** The portal it goes across to at its level, a farther start's way down done; the foot of that way, where alone it rests first, and for how long. */
     private BlockPos farAcross, farFoot;
     private double farAcrossFrom;
@@ -1674,7 +1680,7 @@ final class StrongholdLeg {
             if (player.getServerWorld().getRegistryKey() != descentDimension) {
                 endPortalDescent(player, feet, "left the descent: in another dimension");
             } else if (descentShaft == null && asideWay == null && (descentFromDry ? !dev.kindred.core.route.DryStart.goesOn(across, below, PORTAL_BELOW_ACROSS) : across > PORTAL_BELOW_ACROSS)
-                    || descentShaft != null && Math.hypot(feet.getX() - descentShaft.getX(), feet.getZ() - descentShaft.getZ()) > PORTAL_BELOW_ACROSS + ASIDE_CELLS) {
+                    || descentShaft != null && Math.hypot(feet.getX() - descentShaft.getX(), feet.getZ() - descentShaft.getZ()) > PORTAL_BELOW_ACROSS + ASIDE_CELLS && asideNeed == 0) {
                 if (descentFromDry) {
                     dryStartsSpent.add(NativeNavigator.cell(descentStart));
                     if (descentShaft == null) descentRefused(player, portal);
@@ -1699,7 +1705,7 @@ final class StrongholdLeg {
                 madeWaysInto = 0;
                 madeWayIntoLogged = false;
             } else {
-                Optional<PortalRunCampaign.Task> next = nextPickaxe(body, policy, below);
+                Optional<PortalRunCampaign.Task> next = nextPickaxe(body, policy, below + acrossAsLevels(asideNeed));
                 if (next.isPresent()) return next;
                 if (asideWay != null) {
                     Optional<PortalRunCampaign.Task> on = goAside(body, portal, feet);
@@ -1710,6 +1716,15 @@ final class StrongholdLeg {
                 String why = campaign.digRefusal();
                 boolean far = descentShaft != null;
                 backUpFirst(descentStart);
+                // Down there is where mobs beat it (F-25c6k20): aside through its own rock till it is clear, and down from there. It says
+                // nothing of the place for good, so it is not one of the dig's refusals.
+                if (forDanger(why)) {
+                    Optional<PortalRunCampaign.Task> on = asideFromDanger(body, portal, feet);
+                    if (on.isPresent()) return on;
+                    farLeft();
+                    endPortalDescent(player, feet, "refused (" + why + "); asked again when the danger has lapsed");
+                    return Optional.empty();
+                }
                 // Over a cave's ceiling: aside through the rock, and down from there (F-25c6k24). Off from the portal first, then to
                 // the side it is on and to the other: how far the cave goes it cannot see. An ordinary dig too: winding all the way round, it
                 // comes over the cave its portal stands in where the old shaft on one side might have missed it.
@@ -1903,9 +1918,9 @@ final class StrongholdLeg {
                 return on;
             }
         }
-        if (wayFutile && overworld(player) && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && !descentGivenUp) {
+        if (wayFutile && overworld(player) && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && !descentGivenUp && !waitsForDanger(portal)) {
             // Not begun with too little pickaxe to finish it (F-25c6k6): the wood for more first.
-            Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below);
+            Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below + dangerAsLevels(feet, portal));
             if (wood.isPresent()) return wood;
             // By water a dig of its own broke into, for this portal or another: not here again (F-25c6k24).
             if (campaign.waterMarks().clearOf(world.getRegistryKey(), NativeNavigator.cell(feet)) < dev.kindred.core.route.WaterMarks.clear(0)) {
@@ -2247,6 +2262,73 @@ final class StrongholdLeg {
         return portal.withY(feet.getY());
     }
 
+    private void openDescent(ServerPlayerEntity player, BlockPos portal, BlockPos feet, int below, double across, Direction before) {
+        descentShaft = farShaft;
+        asideWay = null;
+        asides = 0;
+        asideNeed = 0;
+        dangerAsides = 0;
+        asideRefused.clear();
+        headingBeforeDescent = before;
+        descentPortal = portal;
+        descentDimension = player.getServerWorld().getRegistryKey();
+        descentStart = feet;
+        descentWho = player.getName().getString();
+        descentFromDry = false;
+        madeWayFrom = -1;
+        KindredMod.LOGGER.info("{} dig down to the portal: begun at {}, the portal at {}, {} below and {} across (F-25c6k)",
+                player.getName().getString(), feet.toShortString(), portal.toShortString(), below,
+                String.format(java.util.Locale.ROOT, "%.1f", across));
+    }
+
+    /** A dig down with some side refused for nothing but a danger below (F-25c6k20): water, a drop and the void are named before it. */
+    static boolean forDanger(String refusal) { return refusal.contains("danger below"); }
+
+    /** Whether the dig to {@code portal} waits for a danger to lapse, aside from it refused too (F-25c6k20). */
+    private boolean waitsForDanger(BlockPos portal) { return portal.equals(dangerFor) && campaign.lastTick() < dangerUntil; }
+
+    /** Cells across, two high, as levels of a dig three to the level: for its pickaxes (F-25c6k6). */
+    private static int acrossAsLevels(int cells) { return (int) Math.ceil(cells * 2 / 3.0); }
+
+    /** What it would go aside for the dangers it knows of on the way down to {@code portal}, in levels, for its pickaxes (F-25c6k20). */
+    private int dangerAsLevels(BlockPos feet, BlockPos portal) {
+        var marks = campaign.dangersUnder(feet, portal.getY()).stream().map(d -> NativeNavigator.cell(d.at())).toList();
+        return marks.isEmpty() ? 0 : dev.kindred.core.route.DangerAside.soonest(NativeNavigator.cell(feet), marks, Set.of()).map(way -> acrossAsLevels(way.cells())).orElse(0);
+    }
+
+    /**
+     * Aside from every danger that bars its way down, the shortest way (F-25c6k20). Empty when it has gone aside for danger
+     * {@link dev.kindred.core.route.DangerAside#TIMES} times this dig, or no way is clear in reach or can be dug: then it is asked again as the first of them lapses.
+     */
+    private Optional<PortalRunCampaign.Task> asideFromDanger(NativePlayerBody body, BlockPos portal, BlockPos feet) {
+        var dangers = campaign.dangersUnder(feet, feet.getY());
+        var marks = dangers.stream().map(d -> NativeNavigator.cell(d.at())).toList();
+        String who = body.entity().getName().getString();
+        var said = new StringBuilder();
+        for (var d : dangers) said.append(said.length() == 0 ? "" : "; ").append(d.at().toShortString()).append(", ").append(d.age()).append(" ticks old");
+        while (dangerAsides < dev.kindred.core.route.DangerAside.TIMES && !marks.isEmpty()) {
+            var way = dev.kindred.core.route.DangerAside.soonest(NativeNavigator.cell(feet), marks, asideRefused);
+            if (way.isEmpty()) break;
+            asideWay = Direction.valueOf(way.get().side().name());
+            asideNeed = way.get().cells();
+            asideFrom = feet;
+            Optional<PortalRunCampaign.Task> on = goAside(body, portal, feet);
+            if (on.isPresent()) {
+                dangerAsides++;
+                KindredMod.LOGGER.info("{} dig down to the portal: danger below at {} ({}); aside {} {} cells, time {} (F-25c6k20)", who, feet.toShortString(), said,
+                        way.get().side(), way.get().cells(), dangerAsides);
+                return on;
+            }
+        }
+        asideWay = null;
+        asideNeed = 0;
+        dangerFor = portal;
+        dangerUntil = dangers.stream().mapToLong(PortalRunCampaign.Danger::until).min().orElse(campaign.lastTick() + 200);
+        KindredMod.LOGGER.info("{} dig down to the portal: danger below at {} ({}) and no way aside; asked again in {} ticks (F-25c6k20)", who, feet.toShortString(), said,
+                dangerUntil - campaign.lastTick());
+        return Optional.empty();
+    }
+
     /** Its dig down to {@code portal} begun where it stands (F-25c6k), or refused there, which counts. */
     private Optional<PortalRunCampaign.Task> beginDescent(NativePlayerBody body, BlockPos portal, BlockPos feet, int below, double across) {
         var player = body.entity();
@@ -2256,19 +2338,15 @@ final class StrongholdLeg {
         windingSaid = false;
         Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), winding(feet, farShaft != null ? farShaft : portal), DIG_TO_PORTAL);
         if (down.isPresent()) {
-            descentShaft = farShaft;
-            asideWay = null;
-            asides = 0;
-            headingBeforeDescent = before;
-            descentPortal = portal;
-            descentDimension = player.getServerWorld().getRegistryKey();
-            descentStart = feet;
-            descentWho = player.getName().getString();
-            descentFromDry = false;
-            madeWayFrom = -1;
-            KindredMod.LOGGER.info("{} dig down to the portal: begun at {}, the portal at {}, {} below and {} across (F-25c6k)",
-                    player.getName().getString(), feet.toShortString(), portal.toShortString(), below,
-                    String.format(java.util.Locale.ROOT, "%.1f", across));
+            openDescent(player, portal, feet, below, across, before);
+            return down;
+        }
+        // Its first step is over where mobs beat it: begun by going aside (F-25c6k20).
+        if (forDanger(campaign.digRefusal())) {
+            String why = campaign.digRefusal();
+            openDescent(player, portal, feet, below, across, before);
+            down = asideFromDanger(body, portal, feet);
+            if (down.isEmpty()) endPortalDescent(player, feet, "refused (" + why + "); asked again when the danger has lapsed");
             return down;
         }
         campaign.digHeading(before);
@@ -2583,6 +2661,19 @@ final class StrongholdLeg {
     private Optional<PortalRunCampaign.Task> goAside(NativePlayerBody body, BlockPos portal, BlockPos feet) {
         while (asideWay != null) {
             int gone = Math.abs(feet.getX() - asideFrom.getX()) + Math.abs(feet.getZ() - asideFrom.getZ());
+            // From a danger: as far as it takes, that way or not at all, and then down as ever, its staircase ahead of it (F-25c6k20).
+            if (asideNeed > 0) {
+                Optional<PortalRunCampaign.Task> on = gone >= asideNeed ? Optional.empty()
+                        : campaign.tunnelStraight(body, asideWay, portal.getY() + 1, "Aside from danger to dig down to the portal");
+                if (on.isPresent()) return on;
+                if (gone >= asideNeed) descentShaft = feet.offset(asideWay, DOWN_RING_OUTER);
+                else asideRefused.add(dev.kindred.core.route.Side.valueOf(asideWay.name()));
+                windingAt = null;
+                windingFrom = null;
+                asideWay = null;
+                asideNeed = 0;
+                return Optional.empty();
+            }
             if (gone > 0) {
                 // Ground under a step here: down at once, its staircase ahead of it (F-25c6k24).
                 BlockPos shaft = feet.offset(asideWay, DOWN_RING_OUTER);
