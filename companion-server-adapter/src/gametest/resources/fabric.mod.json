@@ -367,6 +367,7 @@
       "dev.kindred.fabric.NativePortalNightfallGameTests",
       "dev.kindred.fabric.NativePortalAboveGameTests",
       "dev.kindred.fabric.NativeFoodFloorGameTests",
+      "dev.kindred.fabric.NativeErrandLookoutLogGameTests",
       "dev.kindred.fabric.NativeFoodStockGameTests",
       "dev.kindred.fabric.NativeHerdPairGameTests",
       "dev.kindred.fabric.NativeFoodLookEndGameTests",
