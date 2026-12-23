@@ -53,3 +53,8 @@ In the trial the headway clock did run out, so on this build at over 12,000 tick
 F-35c2 was left out of the list above by mistake: the base, `375d9a5f`, had it, so this build has it too. The runs are `longR1` to `longR20`.
 **Three of the build's four pieces were not on main when the runs began:** #929, #936 and F-35c2. If #929 changes afterwards the twenty stand, unless the change touches the crossing or lava (the lead).
 They also answer LOOPS's question about #929's new turn-back rule in the corridor: the game code is that of `90e3eb2c` file for file.
+
+**A circle (asked for by the lead after longR1, so not among the bars):** Sol keeps to the same two cells for over 1,200 ticks, trips away under 200 ticks at a time let by, with three or more different steps, one of them come back to at least five times
+(`tools/circle.py`). longR1: 14,202 ticks, 9,257 to 24,000. The base's six and the trial: none, but for 1,445 in all3L4, up a pillar over a hoglin.
+
+`pit/` is longR1's stuck recording at tick 10,900, inside that circle: 33 x 17 x 33 blocks from -21, 49, 46, with Sol's bag and memory as they were. Of about tick 9,300 there is no record. Of the world only the end, tick 24,000, was kept.
