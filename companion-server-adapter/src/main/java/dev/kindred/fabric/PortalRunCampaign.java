@@ -4306,11 +4306,6 @@ final class PortalRunCampaign {
         if (player.isSubmergedInWater() && above == null) {
             Optional<Task> roof = roofInTime(body, feet, gap);
             if (roof.isPresent()) return roof;
-            // Air it knows, though its swim there had its time or is further than its breath: that before a dig its breath does not cover.
-            if (nearestAir.isPresent()) {
-                sayBreath(player, "no dig in reach of its breath; on to the air it knows at " + nearestAir.get().cell().toShortString());
-                return Optional.of(swimToAir(nearestAir.get()));
-            }
             sayBreath(player, "no air and no dig in reach of its breath; it digs what it can");
             return climb(body, "Climb out of the water").or(() -> roofOver(body, feet));
         }
