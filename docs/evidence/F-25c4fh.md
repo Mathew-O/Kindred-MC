@@ -206,6 +206,11 @@ No block was refused in any of the six. Struck to 3.8 behind its cover, each bac
 
 **The blaze, cover and fight-for-a-drop classes, three times on 3ff0de7be:** 37 of 37, 37 of 37, 36 of 37. The red is `NativeBlazePointBlankGameTests.withdrawingBadlyHurtAZombieBesideItStillStopsTheWalk`: "protected steps stopped 0", the walk done and the player hidden and unhurt. None of this row's lines is in that player's log; it was not alight and had no food, and this row's changes to when such a walk is stopped or a meal held act only on one or the other. The class alone, ten a side: 10 of 10 on F-25c6i3f4's code without this row, 10 of 10 with it. So 1 of 13 with it, the cause not found; the walk was two blocks long, but walks of one block in the ten a side were stopped.
 
+**The same classes three times on main merged in (4dfc9503, head 3a8943c05):** 35, 37 and 37 of 37. The two red are on the known list: `NativeBlazeHurtGameTests`' Blazestarve (F-25c6i3g) and the blaze wall of `NativeBlazeWorldCoverGameTests` (F-22c160). The zombie case above passed all three.
+
+Those two classes alone, ten a side, the lead's bar for the gate being no more than two of ten over main: Blazestarve 1 of 10 with it, 0 of 10 on main; the wall 0 and 0. Both of Blazestarve's red plays were read: five health, so the older hurt spell has the player from the start and none of this row's steps is on, and none of its lines is written. The blaze came
+right up to it, every cell for cover was passed over with the blaze in it, and it was struck dead behind no cover.
+
 ## Not in it
 
 **Three of the thirteen fell** after a fireball struck them on a climb or a perch with no fight on. That is another fault, and the same fire: a row of its own if the lead wants it.
