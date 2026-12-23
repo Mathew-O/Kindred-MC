@@ -46,7 +46,7 @@ hurt readies itself from the bag (`PlayerRuntime`), but a meal eaten to outlast 
 and so is a rescue plan's. So it goes with the torch and the last block, not with the tools.
 
 **Left as it is:** the meal's own swap and `NativeBreakAction`'s choose their slot by rules of their own, and may still take the
-bucket's.
+bucket's: filed with what else keeps the bucket in the bag as [F-25c4fs](F-25c4fs.md).
 
 ## Bars, fixed before any run
 
@@ -67,7 +67,8 @@ bucket's.
 goal past the Nether portal. The two tries before that, a goal that wanted neither and one the fixture refuses, are not counted.
 
 **The count** (main 10, this change 40, on Actions): begun on `8a06a338` (run 51332684416), cancelled for the bucket before any
-result was read, and begun again from zero.
+result was read, and begun again from zero
+on `cfc758ca8` (run 51333267889). Not in yet.
 
 **A gate is needed.** In two of main's whole corpus runs (gate 51255227068) 95 to 98 players readied something, and 4 to 8 readied two different
 things within 30 seconds. None took turns there. It follows the count, if that meets its bars.
