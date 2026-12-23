@@ -2,6 +2,8 @@ package dev.kindred.core.survival;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.OptionalInt;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -117,12 +119,14 @@ class FoodStockTest {
     @Test
     void itClimbsOutOnlyWithDayEnoughLeft() {
         long night = FoodStock.NIGHTFALL;
-        assertTrue(FoodStock.dayToClimb(6500, 110, night), "deep: 6,000 ticks of day left");
-        assertFalse(FoodStock.dayToClimb(6501, 110, night));
-        assertTrue(FoodStock.dayToClimb(8500, 10, night), "shallow: a look, and ten blocks up");
-        assertFalse(FoodStock.dayToClimb(8501, 10, night));
-        assertFalse(FoodStock.dayToClimb(14_000, 0, night), "night");
-        assertTrue(FoodStock.dayToClimb(24_000 * 7 + 23_500, 110, night), "dawn");
+        assertTrue(FoodStock.dayToClimb(6500, OptionalInt.of(110), night), "deep: 6,000 ticks of day left");
+        assertFalse(FoodStock.dayToClimb(6501, OptionalInt.of(110), night));
+        assertTrue(FoodStock.dayToClimb(8500, OptionalInt.of(10), night), "shallow: a look, and ten blocks up");
+        assertFalse(FoodStock.dayToClimb(8501, OptionalInt.of(10), night));
+        assertTrue(FoodStock.dayToClimb(6500, OptionalInt.empty(), night), "its depth not known: as from the deepest");
+        assertFalse(FoodStock.dayToClimb(6501, OptionalInt.empty(), night));
+        assertFalse(FoodStock.dayToClimb(14_000, OptionalInt.of(0), night), "night");
+        assertTrue(FoodStock.dayToClimb(24_000 * 7 + 23_500, OptionalInt.of(110), night), "dawn");
     }
 
     @Test

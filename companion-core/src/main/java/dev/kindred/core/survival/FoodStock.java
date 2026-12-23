@@ -93,13 +93,13 @@ public final class FoodStock {
 
     /**
      * Whether there is day enough left to climb {@code depth} blocks out and look (slice E): a look's time and the climb's by
-     * its depth, together {@link #CLIMB_TICKS} at most. Come up at dusk, it would stand in the open in the dark, short of food.
+     * its depth as it has seen it, together {@link #CLIMB_TICKS} at most, and all of them where it does not know its depth. Come up at dusk, it would stand in the open in the dark, short of food.
      * {@code nightfall} is when the player counts it as night; the last of the night is the day to come.
      */
-    public static boolean dayToClimb(long timeOfDay, int depth, long nightfall) {
+    public static boolean dayToClimb(long timeOfDay, java.util.OptionalInt depth, long nightfall) {
         long time = Math.floorMod(timeOfDay, 24_000L);
         if (time >= 22_000) time -= 24_000;
-        return time + Math.min(CLIMB_TICKS, EARLY_TICKS + (long) CLIMB_BLOCK * Math.max(0, depth)) <= nightfall;
+        return time + (depth.isEmpty() ? CLIMB_TICKS : Math.min(CLIMB_TICKS, EARLY_TICKS + (long) CLIMB_BLOCK * Math.max(0, depth.getAsInt()))) <= nightfall;
     }
 
     /** Whether a climb for its look is on: begun, and neither up nor given up. */

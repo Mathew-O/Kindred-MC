@@ -6480,11 +6480,10 @@ final class PortalRunCampaign {
     /** Its climb for a look was not begun, for want of day: said in the floor's own line. */
     private boolean climbTooLate;
 
-    /** Day enough to climb out from here and look; one that shelters early has its night from {@link #DUSK}. */
+    /** Day enough to climb out from here and look, by its depth as it has seen it ({@link #depthSeen}); one that shelters early has its night from {@link #DUSK}. */
     private boolean dayToClimb(ServerPlayerEntity player) {
-        var world = player.getServerWorld();
-        BlockPos feet = player.getBlockPos();
-        return FoodStock.dayToClimb(world.getTimeOfDay(), world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, feet.getX(), feet.getZ()) - feet.getY(),
+        DepthSeen seen = depthSeen(player);
+        return FoodStock.dayToClimb(player.getServerWorld().getTimeOfDay(), seen.known() ? java.util.OptionalInt.of(seen.depth()) : java.util.OptionalInt.empty(),
                 habits.contains(PlanPreferences.Habit.SHELTER_EARLY) ? DUSK : FoodStock.NIGHTFALL);
     }
 

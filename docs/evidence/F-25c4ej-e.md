@@ -29,10 +29,10 @@ The consoles cannot say whether game stood nearer than a look went.
 ## The change
 
 1. **Its time is the life's:** three minutes for looks and three for herds, each its own, without an iron pickaxe; both afresh at a death. With 12 points in the bag a herd spends none of it.
-2. **The floor is asked before the first dig too,** by day, on the ground, not hurt. Not in a speedrun or a manhunt: there the first dig is as on main. A manhunt's players keep the normal pace, so the runtime tells the plan of the match itself (`PlanPreferences.timed`).
+2. **The floor is asked before the first dig too,** by day, on the ground, not hurt. Not in a speedrun or a manhunt: there the first dig is as on main. A manhunt's players keep the normal pace, so the runtime tells the plan of the match itself (`PlanPreferences.timed`; checked in `NativeManhuntGameTests` for a hunter, a runner and after the hunt, and failing without the runtime's lines).
 3. **A look keeps within 160 blocks of where the looks began,** not 192 of home. The centre stays for 12,000 ticks unless the player works more than 96 off or dies, so that look after look does not carry it away.
 4. **The way back toward the centre is always open, in every `explore`,** however far out.
-5. **Before going through its portal, below ground by day with a look still to take, it climbs out for it:** once a look, five minutes at most. Not at the work below, whose look came before it dug. Not begun with too little day left: the look's 3,600 ticks and 40 a block of depth, 6,000 at most, before nightfall at 12,500.
+5. **Before going through its portal, below ground by day with a look still to take, it climbs out for it:** once a look, five minutes at most. Not at the work below, whose look came before it dug. Not begun with too little day left: the look's 3,600 ticks and 40 a block of depth, 6,000 at most, before nightfall at 12,500. The depth is the one it has seen (`depthSeen`, F-22c135), never the ground over its head; not known, all 6,000.
 
 Under 12 health is F-25c4ey's (CENSUS 2). Looks while held at the portal are wired by F-25c4ea1 (NETHER LAVA), whose hold has the food steps there.
 
