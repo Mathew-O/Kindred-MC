@@ -241,7 +241,7 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
      * In plain terms: a step into the rock, it digs on into the rock, not along the edge to a cell it saw stand open a moment
      * ago, wherever in its cell it stands.
      *
-     * Technical: F-22c186, Corner. Stone's ledge with no skeleton. STAGED: as it comes into its first cell it is put in that
+     * Technical: F-22c186, Corner. Stone's ledge with no skeleton. STAGED: its first cell dug, it is put in that
      * cell's north-east corner, where arrows from the west push it, and kept there {@value #HELD} ticks: from there no sight
      * line reaches the open cells west of the one to the north ({@code seenOpenFrom}), which it stood beside on the ledge.
      */
@@ -267,7 +267,8 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
                     var player = f.player();
                     context.assertTrue(player != null && player.isAlive(), "Alive");
                     BlockPos feet = player.getBlockPos();
-                    if (feet.equals(first) && ticks[1] < HELD && open(context, first) && open(context, first.up())) {
+                    // From the ledge, its first cell just dug: it chose its way in the tick it came in, before it could be moved (1 play in 3).
+                    if ((feet.equals(o) || feet.equals(first)) && ticks[1] < HELD && open(context, first) && open(context, first.up())) {
                         ticks[1]++;
                         player.refreshPositionAndAngles(first.getX() + 0.69, first.getY(), first.getZ() + 0.31, player.getYaw(), player.getPitch());
                         player.setVelocity(Vec3d.ZERO);
