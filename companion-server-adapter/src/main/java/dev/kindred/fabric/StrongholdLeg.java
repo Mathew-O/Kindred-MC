@@ -1120,7 +1120,7 @@ final class StrongholdLeg {
     /** Its walk away from the water, with no dry ground it stood on far enough off: how clear it was, and its misses in a row. */
     private double awayFrom;
     private int awayMisses;
-    /** Gone aside from a cave's ceiling on a farther start's way down: which way, from where, the ways tried there, and how often. */
+    /** Gone aside from a cave's ceiling on its way down: which way, from where, the ways tried there, and how often. */
     private Direction asideWay;
     private BlockPos asideFrom;
     private int asideTurns, asides;
@@ -1652,14 +1652,13 @@ final class StrongholdLeg {
                 farVia = descentStart;
                 farViaMisses = 0;
                 // Over a cave's ceiling: aside through the rock, and down from there (F-25c6k24). Off from the portal first, then to
-                // one side and the other: how far the cave goes it cannot see. An ordinary dig too: winding all the way round, it
+                // the side it is on and to the other: how far the cave goes it cannot see. An ordinary dig too: winding all the way round, it
                 // comes over the cave its portal stands in where the old shaft on one side might have missed it.
                 if (!dev.kindred.core.route.WaterMarks.forWater(why) && asides < MAX_ASIDES) {
                     asides++;
                     asideTurns = 0;
                     asideFrom = feet;
-                    Direction away = headingDown(feet, portal).getOpposite();
-                    asideWay = asides == 2 ? away.rotateYClockwise() : asides == 3 ? away.rotateYCounterclockwise() : away;
+                    asideWay = awayFrom(portal, feet, asides);
                     KindredMod.LOGGER.info("{} dig down to the portal: no step down at {} ({}); aside through the rock, time {} (F-25c6k24)",
                             player.getName().getString(), feet.toShortString(), why, asides);
                     Optional<PortalRunCampaign.Task> on = goAside(body, portal, feet);
@@ -2390,13 +2389,34 @@ final class StrongholdLeg {
         if (!farDue) descentGivenUp = true;
     }
 
+    /** Which way it goes aside the {@code time}th time: off from the portal, then sideways, to the side of it that it is on first, then to the other. */
+    static Direction awayFrom(BlockPos portal, BlockPos feet, int time) {
+        int dx = feet.getX() - portal.getX(), dz = feet.getZ() - portal.getZ();
+        Direction x = dx >= 0 ? Direction.EAST : Direction.WEST, z = dz >= 0 ? Direction.SOUTH : Direction.NORTH;
+        boolean xFirst = Math.abs(dx) >= Math.abs(dz);
+        Direction off = xFirst ? x : z, side = xFirst ? z : x;
+        return time == 2 ? side : time == 3 ? side.getOpposite() : off;
+    }
+
     /**
-     * Aside through the rock on a farther start's way down (F-25c6k24): {@link #ASIDE_CELLS} on, away from the portal first and then
+     * Aside through the rock on its way down (F-25c6k24): up to {@link #ASIDE_CELLS} on, down as soon as a step there has ground, else
      * each way in turn. Empty once it is there, its staircase's column moved on with it, or when no way gives two cells.
      */
     private Optional<PortalRunCampaign.Task> goAside(NativePlayerBody body, BlockPos portal, BlockPos feet) {
         while (asideWay != null) {
             int gone = Math.abs(feet.getX() - asideFrom.getX()) + Math.abs(feet.getZ() - asideFrom.getZ());
+            if (gone > 0) {
+                // Ground under a step here: down at once, its staircase ahead of it (F-25c6k24).
+                BlockPos shaft = feet.offset(asideWay, DOWN_RING_OUTER);
+                Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), asideWay, DIG_TO_PORTAL);
+                if (down.isPresent()) {
+                    windingAt = null;
+                    windingFrom = null;
+                    descentShaft = shaft;
+                    asideWay = null;
+                    return down;
+                }
+            }
             if (gone < ASIDE_CELLS) {
                 Optional<PortalRunCampaign.Task> on = campaign.tunnelStraight(body, asideWay, portal.getY() + 1, "Aside from a drop to dig down to the portal");
                 if (on.isPresent()) return on;

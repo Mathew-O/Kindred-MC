@@ -35,13 +35,13 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roundTheWater", tickLimit = WATCH + 200)
     public void aFloodedCaveOverItsPortalIsDugDownPastFromFurtherOff(TestContext context) {
-        run(context, "Rounder", LAKE, 0, 0);
+        run(context, "Rounder", LAKE, 0, 0, CAVE_BEHIND);
     }
 
     /** The guard: the same ground with no water in it, dug straight down to the portal as without F-25c6k24. */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roundTheWaterDry", tickLimit = WATCH + 200)
     public void withNoWaterMetItDigsDownByItsPortalAsBefore(TestContext context) {
-        run(context, "Straightdown", 0, 0, 0);
+        run(context, "Straightdown", 0, 0, 0, CAVE_BEHIND);
     }
 
     /**
@@ -54,18 +54,41 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roundTheWaterHall", tickLimit = WATCH + 200)
     public void overATallCaveItGoesAsideAndOnDown(TestContext context) {
-        run(context, "Asider", LAKE, HALL_TOWARD, 0);
+        run(context, "Asider", LAKE, HALL_TOWARD, 0, CAVE_BEHIND);
     }
 
     /** The other guard: a pool {@value #POOL} wide under where its first dig goes costs one farther start, not three. */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roundTheWaterPool", tickLimit = WATCH + 200)
     public void aSmallPoolCostsItOneMoreStart(TestContext context) {
-        run(context, "Pooler", 0, 0, POOL);
+        run(context, "Pooler", 0, 0, POOL, CAVE_BEHIND);
     }
 
+    /**
+     * In plain terms: dug down over the roof of the cave its portal stands in, it goes aside through the rock and on down.
+     *
+     * Technical: F-25c6k24. STAGED: the dry ground, its cave {@value #WIDER} behind the portal and not {@value #CAVE_BEHIND}. There
+     * main's shaft too comes down over the roof, seven above the floor, which in the dry guard it misses by one column.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roundTheWaterRoof", tickLimit = WATCH + 200)
+    public void overItsPortalsOwnCaveItGoesAsideAndOnDown(TestContext context) {
+        run(context, "Roofer", 0, 0, 0, WIDER);
+    }
+
+    /**
+     * In plain terms: with no water and no cave under it, it goes straight down to its portal as before.
+     *
+     * Technical: F-25c6k24. The dry ground with its portal in a chamber {@value #TIGHT} either way, inside the ring its staircase
+     * winds on: what the way down costs by itself.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roundTheWaterTight", tickLimit = WATCH + 200)
+    public void withNoCaveUnderItItGoesStraightDown(TestContext context) {
+        run(context, "Tighter", 0, 0, 0, TIGHT);
+    }
+
+    private static final int CAVE_BEHIND = 4, WIDER = 8, TIGHT = 2;
     private static final int HALL_TOWARD = 44, HALL_HIGH = 20, POOL = 6;
 
-    private static void run(TestContext context, String name, int lake, int hall, int pool) {
+    private static void run(TestContext context, String name, int lake, int hall, int pool, int behind) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
         BlockPos[] origin = new BlockPos[1];
         int[] ticks = new int[1], over = {-1}, furthest = {-1}, starts = {0};
@@ -95,10 +118,10 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                         int x = p.getX() - o.getX(), y = p.getY() - o.getY(), z = p.getZ() - o.getZ();
                         // The pool lies where its first dig comes down to: winding round the portal's column, at (1, -4) by then.
                         boolean pond = pool > 0 && y <= -ROOF && y > -ROOF - 4 && x >= 1 - pool / 2 && x < 1 + pool / 2 + pool % 2 && z >= -4 - pool / 2 && z < -4 + pool / 2;
-                        int toward = hall > 0 ? hall : CAVE_TOWARD, high = hall > 0 && x > 8 ? HALL_HIGH : CAVE_HIGH;
+                        int toward = behind == TIGHT ? TIGHT : hall > 0 ? hall : CAVE_TOWARD, high = hall > 0 && x > 8 ? HALL_HIGH : CAVE_HIGH;
                         if (pond || lake > 0 && y <= -ROOF && y >= -BED && Math.abs(x) <= lake && Math.abs(z) <= lake) {
                             world.setBlockState(p, water, quiet);
-                        } else if (!(y >= floor && y < floor + high && x >= -4 && x <= toward && Math.abs(z) <= CAVE_ALONG)) {
+                        } else if (!(y >= floor && y < floor + high && x >= -behind && x <= toward && Math.abs(z) <= (behind == TIGHT ? TIGHT : CAVE_ALONG))) {
                             world.setBlockState(p, stone, quiet);
                         }
                     }
