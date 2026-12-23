@@ -1,7 +1,7 @@
-# Probe card: e40c15 (DRAFT)
+# Probe card: e40c15 (DRAFT: the build and every "?" to come)
 
-Written by Claude (RUNNER 2), 2026-12-23, at the lead's word, before the build exists. **Draft: no mark counts until the lead has read it.** It is filled in with
-the build, and pushed, before the batch starts. After that no mark moves.
+Written by Claude (RUNNER 2), 2026-12-23, at the lead's word, before the build exists. **The lead has read it and fixed the marks and both rules (2026-12-23).** It is filled in with
+the build, and pushed, before the batch starts. No mark moves.
 
 | | |
 | --- | --- |
@@ -38,10 +38,7 @@ Each seed gives one difference, e40c14's less e40c15's; both use [pairtest.py](.
 
 The official figure adds the three players' stuck minutes over one game's 240 minutes. **It can pass 100%, and is not a share of the players' time.**
 
-**If F-25c4es is in the build, the stuck figure cannot be set against earlier batches as it stands:** it counts safety steps given over and over to no effect, which
-the official figure missed. By LOOPS's working, e40c13 would read about 1,846 official and 0 missed, against 1,242 and 535. That was worked out from the console, not
-rerun. Then e40c14 is recounted LOOPS's way **before the start**, its ten figures replace those in the rule above, and `missed_stuck.py` is run on this batch to
-check that no stay counts twice.
+**F-25c4es stays out of this build (the lead, 2026-12-23),** so both stuck figures are counted as e40c14's were.
 
 ## Stuck, cause by cause: what each fix should take away
 
@@ -75,7 +72,17 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 | Change | The count | e40c14 | Mark | Marker | In the build |
 | --- | --- | --- | --- | --- | --- |
 | #843, F-25c6k15a | errands for flint or gravel begun with no pickaxe since the start or a death (goal lines) | 363 of 4,106, on nine seeds | 4.4% or fewer | `(F-25c6k15a)` | yes, train 63 |
-| #892, F-25c6n9 | Nether deaths by its own walk into lava or over an edge, per visit | 6 in 40, 15% | 7.5% or fewer | `(F-25c6n9)` | ? |
+| **The shafts between basalt columns:** F-25c6n12 or a new row (NETHER LAVA) | Nether deaths by its own walk into lava or over an edge, per visit | 6 in 40, 15% | 7.5% or fewer | to come | ? |
+| #892, F-25c6n9 | its own looks and stops, by its line | new | counted only: none of the six above is its case | `(F-25c6n9)` | ? |
+| #812, F-25c6w1 | Nether deaths to magma cubes, per visit | 7 in 40 | 3 in 40 or fewer (7.5%) | `F-25c6w1` | ? |
+| #902, F-25c6k7b | loads of iron put in a furnace after a death and taken out again, of those loaded | to be counted with CENSUS 2's script | set by halving what is left in, before the start | to come | ? |
+| #901, F-22c169 | iron a teammate was promised and that was spent all the same | not logged before | none: each is listed | to come | ? |
+| E-07e4 | deaths in lava with a hoglin by, by a toss | 404 Sol 93289 and 202 Sol 280354 went into lava with a hoglin on them; no toss is shown | none: each is listed | to come | ? |
+| F-25c6n14 | game minutes on "keeps its cover: its portal in the blaze's sight or gone" | about 49, all 202 Sol (3,080 lines) | 24 or fewer. One player on one seed: read it with its place | `keeps its cover: its portal` | ? |
+| F-25c6p4, p8 | first crossings with gold worn | FACTIONS A to count | p8: half of the first crossings or more | to come | ? |
+| F-25c4ey | deaths on "hurt and out of food", per errand (CENSUS 2) | 23 of 91 | 11.5 of 91, 12.6%, or fewer | to come | ? |
+| #888, #840 and #794 | LOOPS and STRONGHOLD to give each one's count | to come | to come | to come | ? |
+| #830, F-25c6p1 (met in e40c14) | Nether deaths by a piglin, per visit | 3 in 40; 5 with two in lava getting away from one | no new mark. More than 5 in 40, counted with the lava, is reported | `F-25c6p1` | yes |
 | #887, F-25c6n5d | deaths alight at the edge of a fire | 2 | not judged: too few | `(F-25c6n5d)` | ? |
 | #867, F-25c6k13 | deaths at night on the shelter's or the wait's errand | 2 at most | not judged: too few | `F-25c6k13` | yes, train 63 |
 | STRONGHOLD's F-25c4et, F-25c4eu | drownings while digging up; deaths on magma under bubbles | 1; 0 | not judged: too few | `F-25c4et:`, `F-25c4eu:` | ? |
@@ -108,5 +115,5 @@ CI SPEED: thinking time. Reported, deciding nothing: ticks over 50 ms, falls, an
 
 1. The build, and each "?" above.
 2. CI SPEED's and MODES's marker lines (F-25c4ew, F-25c6i7), slice E's, F-25c6p9's and F-25c6k19's.
-3. Whether F-25c4es is in, and if so e40c14's ten figures counted that way.
+3. The counts others hold: CENSUS 2 (F-25c6k7b, F-25c4ey), FACTIONS A (F-25c6p4, p8), LOOPS and STRONGHOLD (#888, #840, #794, #884), NETHER LAVA (the shafts).
 4. The most each seed could fall, for this build.
