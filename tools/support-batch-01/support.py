@@ -271,6 +271,7 @@ RUN_APART = {
     'dev.kindred.fabric.NativeDuelBenchmarkGameTests': 'the baseline-duel benchmark (E-41b), run alone with -Dkindred.duels',
     'dev.kindred.fabric.NativeHoglinStopGameTests': 'the parked hoglin stop (F-25c6i5), which main fails until its row is taken up again',
     'dev.kindred.fabric.NativeMeleeMechanicsGameTests': 'the melee mechanics trials (E-41b), run alone with -Dkindred.trials',
+    'dev.kindred.fabric.NativeStayCoveredGameTests': 'a trial of staying behind cover from a skeleton (F-25c6i16), a measurement that passes whatever it finds',
 }
 
 
