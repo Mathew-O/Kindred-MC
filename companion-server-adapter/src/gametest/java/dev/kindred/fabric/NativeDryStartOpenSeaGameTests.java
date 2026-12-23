@@ -41,22 +41,28 @@ public final class NativeDryStartOpenSeaGameTests implements FabricGameTest {
      * In plain terms: a player that has stood on dry ground right by its portal's column is not sent back to a further shore.
      *
      * Technical: F-25c6k21's guard. The same sea with a causeway one wide to {@value #TIP} from the portal's column, inside the
-     * dig's ring: walked along, its cells are dry ground it stood on by the portal, and no start is chosen, as before. The
-     * watch takes in the stuck spell, after which it is asked again with the player in the water. What the dig then comes to is
-     * not judged.
+     * dig's ring: walked along, its cells are dry ground it stood on by the portal, and no such start is chosen, as before. The
+     * watch takes in the stuck spell, after which it is asked again with the player in the water.
+     *
+     * Since F-25c6k24 its dig, refused for water on all four sides there, is begun again from well clear of the water, and gets it
+     * down. The goal's words for that walk are the same, and by them this guard was red in 10 of 10 on that branch. So it asks the
+     * player whose start it is, and asks for more than before: at the portal's level within the watch, which main never was. The
+     * choice is made afloat only, and its dig is now begun and refused from the causeway first; so, once it has stood there in the
+     * ring, it is set in the water {@value #AFLOAT} from the column, and that the choice was asked is part of the staging.
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "dryStartCauseway", tickLimit = WATCH + 200)
     public void havingStoodOnDryGroundByItsPortalItIsNotSentBackToAFurtherShore(TestContext context) {
         run(context, "Causeway", true);
     }
 
-    private static final int TIP = 8;
+    private static final int TIP = 8, AFLOAT = 4;
 
     private static void run(TestContext context, String name, boolean causeway) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
-        boolean[] stood = {false}, afloat = {false};
+        boolean[] stood = {false}, afloat = {false}, set = {false};
+        int[] asked = new int[1];
         BlockPos[] origin = new BlockPos[1];
-        int[] ticks = new int[1], over = {-1}, back = {-1};
+        int[] ticks = new int[1], over = {-1}, back = {-1}, level = {-1};
         StringBuilder trace = new StringBuilder();
         BlockPos begin = new BlockPos(SHORE + 6, 0, 0);
         context.createTimedTaskRunner()
@@ -100,24 +106,33 @@ public final class NativeDryStartOpenSeaGameTests implements FabricGameTest {
                     BlockPos at = player.getBlockPos().subtract(origin[0]);
                     String goal = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (over[0] < 0 && !through && Math.hypot(at.getX(), at.getZ()) <= StrongholdLeg.PORTAL_BELOW_ACROSS) over[0] = ticks[0];
-                    if (back[0] < 0 && goal.contains("Back to dry ground to dig down")) back[0] = ticks[0];
+                    if (back[0] < 0 && (causeway ? f.runtime.campaignForTest(f.id).stronghold().dryStartOfItsOwnForTest() : goal.contains("Back to dry ground to dig down"))) back[0] = ticks[0];
+                    if (level[0] < 0 && (through || at.getY() <= -UNDER + 1)) level[0] = ticks[0];
                     // STAGING: it did stand on the causeway within the ring, and was in the water within it after.
                     boolean ring = !through && Math.hypot(at.getX(), at.getZ()) <= StrongholdLeg.PORTAL_BELOW_ACROSS;
                     stood[0] |= ring && player.isOnGround() && !player.isTouchingWater();
                     afloat[0] |= ring && stood[0] && player.isTouchingWater();
+                    if (causeway && stood[0] && !set[0]) {
+                        set[0] = true;
+                        BlockPos sea = origin[0].add(AFLOAT, -1, 0);
+                        player.teleport(player.getServerWorld(), sea.getX() + 0.5, sea.getY(), sea.getZ() + 0.5, player.getYaw(), player.getPitch());
+                    }
+                    asked[0] = f.runtime.campaignForTest(f.id).stronghold().dryStartAskedForTest();
                     if (ticks[0]++ % 500 == 0 && !through) trace.append(ticks[0] - 1).append(": ").append(at.toShortString()).append(' ').append(goal).append("; ");
                     if (causeway) {
                         context.assertTrue(back[0] < 0, "Sent back to a further shore at " + back[0] + "; " + trace);
-                        context.assertTrue(ticks[0] >= WATCH - 50, "Watched; " + trace);
+                        context.assertTrue(ticks[0] >= WATCH - 50, "Watched; at the portal's level at " + level[0] + "; " + trace);
                         return;
                     }
                     context.assertTrue(ticks[0] <= WATCH && (through || at.getY() <= -UNDER + 1), "At the portal's level, " + UNDER + " under the sea, in " + WATCH + " ticks: over it at "
                             + over[0] + ", going back at " + back[0] + "; " + trace);
                 })
                 .createAndAdd(() -> {
-                    KindredMod.LOGGER.info("OPENSEA {} {} in {} ticks, over it at {}, going back at {}; stood dry in the ring {}, afloat in it after {}", name,
-                            causeway ? "watched" : "at the portal's level", ticks[0], over[0], back[0], stood[0], afloat[0]);
-                    context.assertTrue(!causeway || stood[0] && afloat[0], "STAGING: dry ground stood on in the ring " + stood[0] + ", then afloat in it " + afloat[0]);
+                    KindredMod.LOGGER.info("OPENSEA {} {} in {} ticks, over it at {}, going back at {}; stood dry in the ring {}, afloat in it after {}; first at the portal's level at {}; a start asked for {} times", name,
+                            causeway ? "watched" : "at the portal's level", ticks[0], over[0], back[0], stood[0], afloat[0], level[0], asked[0]);
+                    context.assertTrue(level[0] >= 0, "At the portal's level, " + UNDER + " under the sea, in " + (WATCH - 50) + " ticks; " + trace);
+                    context.assertTrue(!causeway || stood[0] && afloat[0] && asked[0] > 0, "STAGING: dry ground stood on in the ring " + stood[0] + ", then afloat in it " + afloat[0]
+                            + ", a start asked for " + asked[0] + " times");
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
