@@ -8239,6 +8239,12 @@ final class PortalRunCampaign {
      * placing a block of its own to bridge a gap, or pillaring up. Planned afresh on every pass from where the player
      * stands, so each step is one ordinary recorded skill under the edit policy, and a world that changed is seen.
      */
+    /**
+     * Neither on the ground nor touching water: no way is planned from here, whatever there is to plan ({@link #buildRoute}
+     * answers nothing). A caller that takes that nothing as "no way" asks this first (F-25c6k18).
+     */
+    static boolean inTheAir(ServerPlayerEntity player) { return !player.isOnGround() && !player.isTouchingWater(); }
+
     /** Positions one route plan may look at: about 25 microseconds each on the server thread. */
     static final int ROUTE_NODES = 2_500;
 
@@ -8262,7 +8268,7 @@ final class PortalRunCampaign {
     Optional<Task> buildRoute(NativePlayerBody body, BlockPos target, java.util.function.Predicate<BlockPos> goal, boolean needEdit, String label) {
         standing(body);
         var player = body.entity();
-        if (!player.isOnGround() && !player.isTouchingWater()) return Optional.empty(); // Mid-jump: plan on landing.
+        if (inTheAir(player)) return Optional.empty(); // Mid-jump: plan on landing.
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
         var inventory = player.getInventory();
@@ -8680,6 +8686,34 @@ final class PortalRunCampaign {
         BlockPos head = cell.up();
         return passable(world, head) && world.getBlockState(head.up()).getBlock() instanceof net.minecraft.block.FallingBlock
                 && net.minecraft.block.FallingBlock.canFallThrough(world.getBlockState(head));
+    }
+
+    /** Where, and since when, {@link #settledFirst} has waited: sand hanging with nothing to set it off is not waited on for good. */
+    private BlockPos fallAt;
+    private long fallSince;
+    /** The most it waits for one fall (ticks). */
+    static final int FALL_WAIT = 60;
+
+    /**
+     * A made way's walk on, or a wait first while sand or gravel comes down into it (F-25c6k18), as a tunnel waits (F-25c4bv).
+     * e40c13's 404 Kindred, 5.4 from its portal, dug the cell ahead, stepped in, was buried from above, stepped back and dug
+     * it again until its ways were spent. Waited for, what fell is dug from beside it, one block at a time, till none is left.
+     */
+    Task settledFirst(ServerPlayerEntity player, Task step, String label) {
+        BlockPos to = "native_goto".equals(step.skill()) ? position(step.args()) : null;
+        if (to == null || !comingDownOnTheWay(player.getServerWorld(), player.getBlockPos(), to)) {
+            fallAt = null; // Dug again, or clear: the next fall is waited for afresh.
+            return step;
+        }
+        if (!to.equals(fallAt)) {
+            fallAt = to;
+            fallSince = lastTick;
+            KindredMod.LOGGER.info("{} way into the portal: waits for what falls on the way to {}, at {} (F-25c6k18)", player.getName().getString(),
+                    to.toShortString(), player.getBlockPos().toShortString());
+        }
+        if (lastTick - fallSince > FALL_WAIT) return step;
+        return new Task("native_wait", Map.of("seconds", "1", "fallen", "true", "x", String.valueOf(to.getX()), "y", String.valueOf(to.getY()),
+                "z", String.valueOf(to.getZ())), label + ": let what falls settle");
     }
 
     /** A moment's wait while what falls ahead comes to rest, before stepping under it (F-25c4bv). */
@@ -14379,7 +14413,7 @@ final class PortalRunCampaign {
      * either one's height, or into {@code to} itself: a short walk's way, as to a drop in reach. Not where it stands: what
      * comes down there is the wall it digs out of ({@link #digOut}), and waiting under it would not help.
      */
-    private static boolean comingDownOnTheWay(ServerWorld world, BlockPos from, BlockPos to) {
+    static boolean comingDownOnTheWay(ServerWorld world, BlockPos from, BlockPos to) {
         int steps = Math.max(1, (int) Math.ceil(Math.sqrt(from.getSquaredDistance(to)) * 2));
         var seen = new java.util.HashSet<Long>();
         for (int i = 1; i <= steps; i++) {
