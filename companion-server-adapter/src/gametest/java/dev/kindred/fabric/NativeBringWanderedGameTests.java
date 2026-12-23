@@ -96,4 +96,14 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     public void aLibrarianBeyondMoreWaterThanItHasBlocksForIsStillBroughtHome(TestContext context) {
         NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 23);
     }
+
+    /**
+     * F-22c64. As the first, the front's rail, taken up once the librarian is in, dropping on the cell's own floor, as in #838's CI (run
+     * 51159798466): out of reach of the break, and behind the block the front is then shut with. Hal has every rail back but the
+     * floor's own, and leaves none lying. Staged: the drop, set there once as the rail comes up.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringRailInCell", tickLimit = 14000)
+    public void theFrontRailsDropOnTheCellsFloorIsTakenBackToo(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 24);
+    }
 }

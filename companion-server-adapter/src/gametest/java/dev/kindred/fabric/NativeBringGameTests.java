@@ -545,6 +545,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * 22 as 21, the table two blocks from it, its only pickaxe gone as it is put there; done once it has made itself one (F-22c169).
      * 23 two dirt only, and water four wide across the field south of the line; the librarian set on the ground beyond it once
      * the cart is down, then back 100 ticks on (F-22c172).
+     * 24 the front rail's drop set down on the cell's own floor as the rail comes up (F-22c64).
      */
     static void scene(TestContext context, boolean make, boolean wander, boolean river, boolean mine, boolean strolling, boolean lake,
                               boolean slowed, boolean derailed, boolean seated, boolean behind, boolean doorAside, boolean bornInBoat, boolean pressed,
@@ -1180,6 +1181,32 @@ public final class NativeBringGameTests implements FabricGameTest {
                                 KindredMod.LOGGER.info("Bring: the front rail's drop set down at the front's north edge {}", stagedDrop[0]);
                             }
                         }
+                        // Staged (F-22c64, 24): the front rail's fresh drop on the cell's own floor, not picked up before the front is shut,
+                        // as #838's CI had it (run 51159798466: at 0.88, 0.00, 0.32 from the floor's corner, Hal never in the front for it).
+                        if (onBed == 24 && up != null && stagedDrop[0] == null) {
+                            BlockPos floor = front.north();
+                            boolean shut = world.getBlockState(front).isOf(Blocks.DIRT);
+                            for (var item : world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, new net.minecraft.util.math.Box(front).union(new net.minecraft.util.math.Box(floor)).expand(1),
+                                    i -> i.isAlive() && i.getStack().isOf(Items.RAIL))) {
+                                item.setPosition(floor.getX() + 0.88, floor.getY(), floor.getZ() + 0.32);
+                                item.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                                item.setPickupDelay(shut ? 0 : 20);
+                                if (shut) {
+                                    stagedDrop[0] = "on the cell's floor, at " + item.getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ());
+                                    KindredMod.LOGGER.info("Bring: STAGED, the front shut, its rail's drop {}", stagedDrop[0]);
+                                }
+                                break;
+                            }
+                        }
+                        // And the cart's item, as it breaks, at Hal's feet, as CI's was picked up from the corridor: nothing of it left in the
+                        // cell to go in for.
+                        if (onBed == 24 && stagedDrop[0] != null && hal != null) {
+                            for (var item : world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, new net.minecraft.util.math.Box(front).union(new net.minecraft.util.math.Box(front.north(2))).expand(1),
+                                    i -> i.isAlive() && i.getStack().isOf(Items.MINECART))) {
+                                item.setPosition(hal.getPos());
+                                item.setPickupDelay(0);
+                            }
+                        }
                         // Staged: from the first tick its front's rail is up and Hal is out of the front, until the job block is
                         // in, the librarian (out of any boat or cart) is against the front's open side and pressing out at a walk.
                         boolean jobIn = world.getBlockState(front).isOf(Blocks.LECTERN);
@@ -1444,6 +1471,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                     context.assertTrue(offLine[0] == null, "Kept on the rails, never rolled off the line's start: " + offLine[0]);
                     context.assertTrue(inFrontLoose[0] == null, "The librarian kept out of its front until the job block is in: " + inFrontLoose[0]);
                     context.assertTrue(boatOverFront[0] == null, "No boat over a cell's front as its rail comes up: " + boatOverFront[0]);
+                    if (onBed == 24) context.assertTrue(stagedDrop[0] != null, "Staged: the front rail's drop on the cell's floor");
                     if (bornInBoat) context.assertTrue(stagedDrop[0] != null, "The front rail's drop staged at the front's north edge");
                     if (onBed == 21) context.assertTrue(wanderedTo[0] != null, "Staged: the crafting table put by the ore once Hal had found none");
                     if (onBed == 16) context.assertTrue(wanderedTo[0] != null, "Staged: the librarian in the lake as Hal set about holding it");
