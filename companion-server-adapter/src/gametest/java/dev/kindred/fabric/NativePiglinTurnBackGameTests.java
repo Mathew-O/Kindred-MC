@@ -114,6 +114,7 @@ public final class NativePiglinTurnBackGameTests implements FabricGameTest {
         int[] ticks = {0}, openedAt = {-1}, firstHit = {-1}, diedAt = {-1}, turnAt = {-1}, fightAt = {-1}, turned = {0}, fought = {0};
         float[] least = {20};
         String[] last = {""};
+        boolean[] said = {false};
         StringBuilder steps = new StringBuilder();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -168,12 +169,13 @@ public final class NativePiglinTurnBackGameTests implements FabricGameTest {
                     String done = "wall out @" + openedAt[0] + ", first hit @" + firstHit[0] + ", died @" + diedAt[0] + ", least health " + least[0]
                             + ", first turn back @" + turnAt[0] + ", first fight @" + fightAt[0] + ", ticks turning back " + turned[0] + ", fighting " + fought[0]
                             + "; its steps:" + steps;
-                    if (counted) {
-                        KindredMod.LOGGER.info("{} F-25c6p3 COUNTED: {} at {} ticks ({}); {}", name, alive && outOfReach ? "PASS" : "FAIL", JUDGED_AT,
-                                !alive ? "dead" : outOfReach ? "alive, out of reach" : "alive, in reach", done);
-                    } else {
-                        KindredMod.LOGGER.info("{} F-25c6p3 {}: {}", name, kit, done);
+                    // Said once: a step that fails is tried again each tick until the test's end.
+                    if (!said[0]) {
+                        if (counted) KindredMod.LOGGER.info("{} F-25c6p3 COUNTED: {} at {} ticks ({}); {}", name, alive && outOfReach ? "PASS" : "FAIL",
+                                JUDGED_AT, !alive ? "dead" : outOfReach ? "alive, out of reach" : "alive, in reach", done);
+                        else KindredMod.LOGGER.info("{} F-25c6p3 {}: {}", name, kit, done);
                     }
+                    said[0] = true;
                     context.assertTrue(openedAt[0] >= 0, "The wall came out: " + done);
                     if (counted) {
                         context.assertTrue(turnAt[0] >= 0 && (fightAt[0] < 0 || fightAt[0] > turnAt[0]),

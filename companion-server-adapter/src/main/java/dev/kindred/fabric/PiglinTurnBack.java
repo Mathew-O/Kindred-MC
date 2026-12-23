@@ -1,0 +1,86 @@
+package dev.kindred.fabric;
+
+/**
+ * In plain terms (F-25c6p3): in the Nether, a player with no armour, or under 12 health, turns back the way it came at a
+ * piglin fight's start instead of fighting, at most three times a visit. On e40c13's six piglin deaths the way back came
+ * only after "Badly hurt", at about 5 health, and five of the six died on that very walk.
+ *
+ * Technical: pure, one per campaign. Which part of the rule holds ({@link #part}), whether a turn back may be given now
+ * ({@link #allowed}), and the spell of one turn back: begun at its first step, carried on by the steps that follow within
+ * {@link #SPELL_GAP} ticks, and ended (died, fought, or let go) with one line saying which part fired, how it stood, and
+ * how it ended. The way back itself, and whether it is open, are the campaign's ({@code trailAwayFrom}).
+ */
+final class PiglinTurnBack {
+    /** Under this health a piglin fight's start is a turn back. */
+    static final float HEALTH = 12;
+    /** Turn backs a visit to the Nether, at most. */
+    static final int PER_VISIT = 3;
+    /** A turn back's steps this far apart, in ticks, are one turn back; a longer gap ends it. */
+    static final long SPELL_GAP = 100;
+
+    /** Which part of the rule holds. */
+    enum Part {
+        NO_ARMOUR("no armour"), UNDER_12("under 12 health"), BOTH("no armour and under 12 health");
+
+        final String said;
+
+        Part(String said) { this.said = said; }
+    }
+
+    /** The part of the rule that holds for armour {@code armour} and {@code health}, or null for none. */
+    static Part part(int armour, float health) {
+        boolean bare = armour <= 0, low = health < HEALTH;
+        return bare && low ? Part.BOTH : bare ? Part.NO_ARMOUR : low ? Part.UNDER_12 : null;
+    }
+
+    private int turns;
+    private boolean open;
+    private long startedAt, lastAt;
+    private Part part;
+    private float startHealth;
+    private int startArmour, startDeaths;
+    private String startSeen = "";
+
+    /** Turn backs begun this visit. */
+    int turns() { return turns; }
+
+    /** Whether a turn back may be given now: one under way goes on; a new one only under {@link #PER_VISIT} this visit. */
+    boolean allowed() { return open || turns < PER_VISIT; }
+
+    /** A turn back's step is given now: the first begins a turn back, counted against the visit. */
+    void turned(long now, Part part, float health, int armour, int deaths, String seen) {
+        lastAt = now;
+        if (open) return;
+        open = true;
+        turns++;
+        startedAt = now;
+        this.part = part;
+        startHealth = health;
+        startArmour = armour;
+        startDeaths = deaths;
+        startSeen = seen;
+    }
+
+    /** The line for a turn back ended now, {@code how}; null with none under way. */
+    String end(long now, String how) {
+        if (!open) return null;
+        open = false;
+        return String.format(java.util.Locale.ROOT, "turn back %d of %d this visit (%s): health %.1f, armour %d; %s; ended after %d ticks, %s",
+                turns, PER_VISIT, part.said, startHealth, startArmour, startSeen, now - startedAt, how);
+    }
+
+    /**
+     * Each plan: ends a turn back under way that it died in, that is past {@link #SPELL_GAP} since its last step, or out of
+     * the Nether; out of the Nether the visit's count starts again. Returns the line for one ended, else null.
+     */
+    String tick(long now, boolean nether, int deaths, float health, String seenNow) {
+        String line = null;
+        if (open && deaths > startDeaths) line = end(now, "died");
+        else if (open && !nether) line = end(now, "out of the Nether, health " + String.format(java.util.Locale.ROOT, "%.1f", health));
+        // Let go: its length is to its last step, not the gap after it.
+        else if (open && now - lastAt > SPELL_GAP)
+            line = end(lastAt, String.format(java.util.Locale.ROOT, "alive at %.1f health; now %s", health, seenNow));
+        if (!nether) turns = 0;
+        return line;
+    }
+}

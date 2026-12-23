@@ -3383,6 +3383,10 @@ final class PortalRunCampaign {
         lastTick = tick;
         lastFeet = body.entity().getBlockPos().toImmutable();
         noteWorkableGround(body.entity(), lastFeet);
+        // F-25c6p3: a turn back under way that has ended is told, once.
+        String turnEnded = piglinTurnBack.tick(tick, PiglinSight.nether(body.entity()), deaths(body.entity()), body.entity().getHealth(),
+                PiglinSight.counts(body.entity()));
+        if (turnEnded != null) KindredMod.LOGGER.info("{} F-25c6p3: {}", body.entity().getName().getString(), turnEnded);
         notchClimbed(body.entity());
         pacedWhere();
         atlasWorld = body.entity().getServerWorld();
@@ -10440,6 +10444,15 @@ final class PortalRunCampaign {
         foe = nearest.getUuid();
         foeUntil = lastTick + 100;
         String name = Registries.ENTITY_TYPE.getId(nearest.getType()).getPath();
+        // F-25c6p3: a piglin fight's start, with no armour or under 12 health, is a turn back the way it came while that way
+        // is open, at most three a visit. On e40c13's six piglin deaths the way back came only after "Badly hurt", at about
+        // 5 health, and five of the six died on that very walk. With no way back, in gold, or held to fight, as before.
+        if (nearest instanceof net.minecraft.entity.mob.PiglinEntity && PiglinSight.nether(player) && !gainless && !StrongholdLeg.wearsGold(player)) {
+            Optional<Task> turn = turnBack(player, name);
+            if (turn.isPresent()) return turn;
+            String ended = piglinTurnBack.end(lastTick, String.format(java.util.Locale.ROOT, "in a fight at %.1f health", player.getHealth()));
+            if (ended != null) KindredMod.LOGGER.info("{} F-25c6p3: {}", player.getName().getString(), ended);
+        }
         // Underground in a passage, a mob on foot is met where the player stands, as players hold a tunnel mouth,
         // rather than chased out into the open cave; for ten seconds at most, in case it never comes.
         boolean passage = underground(player) && player.getBlockPos().equals(snug);
@@ -10453,6 +10466,36 @@ final class PortalRunCampaign {
         }
         Task strike = strike(player, nearest, "Fight " + name);
         return Optional.of(new Task("native_fight", strike.args(), strike.label()));
+    }
+
+    /** What a turn back's step says (F-25c6p3): a back-off the way it came, so it is held as one. */
+    static final String TURN_BACK = "Back off from piglin the way it came: turn back";
+    /** F-25c6p3's turn backs this visit, and the one under way. */
+    private final PiglinTurnBack piglinTurnBack = new PiglinTurnBack();
+
+    /**
+     * F-25c6p3's turn back, at a piglin fight's start: with no armour or under 12 health, fewer than three this visit (or
+     * one under way), and the way it came open as {@link #backOff} finds it (every mob after it two or more further off,
+     * and not toward lava it sees with one on foot close). Empty otherwise: it fights as before.
+     */
+    private Optional<Task> turnBack(ServerPlayerEntity player, String name) {
+        var part = PiglinTurnBack.part(player.getArmor(), player.getHealth());
+        if (part == null || !piglinTurnBack.allowed()) return Optional.empty();
+        var hunters = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
+                mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "turn back");
+        if (hunters.isEmpty()) return Optional.empty();
+        Optional<BlockPos> back = trailAwayFrom(hunters);
+        if (back.isEmpty()) return Optional.empty();
+        boolean meleeClose = hunters.stream().allMatch(Threats::melee)
+                && hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE);
+        if (meleeClose && lavaSeenBy(player, back.get(), name)) return Optional.empty();
+        piglinTurnBack.turned(lastTick, part, player.getHealth(), player.getArmor(), deaths(player), PiglinSight.counts(player));
+        return Optional.of(new Task("native_goto", coords(back.get(), Map.of("range", "1", "partial", "true", "sprint", "true")), TURN_BACK));
+    }
+
+    /** Its deaths, as vanilla counts them in its statistics: a turn back it died in is told as such. */
+    private static int deaths(ServerPlayerEntity player) {
+        return player.getStatHandler().getStat(net.minecraft.stat.Stats.CUSTOM.getOrCreateStat(net.minecraft.stat.Stats.DEATHS));
     }
 
     static final String HOLD_AGAINST = "Hold against";

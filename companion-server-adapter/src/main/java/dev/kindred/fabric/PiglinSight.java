@@ -79,6 +79,24 @@ final class PiglinSight {
         return seenNow;
     }
 
+    /**
+     * What the memory holds, as last brought up to date (no second look), for a log line (F-25c6p3): piglins seen within 8,
+     * within 16 and at all, and remembered unseen; with gold worn, "not looking".
+     */
+    static String counts(ServerPlayerEntity player) {
+        var memory = memory(player);
+        if (player.getServerWorld().getTime() - memory.updatedAt > 1) return "not looking (gold worn)";
+        int near = 0, mid = 0, seen = 0, remembered = 0;
+        for (var s : memory.all()) {
+            if (!memory.seenNow.contains(s.id())) { remembered++; continue; }
+            double d = Math.sqrt(player.squaredDistanceTo(s.x(), s.y(), s.z()));
+            seen++;
+            if (d <= 8) near++;
+            if (d <= 16) mid++;
+        }
+        return "seen within 8 " + near + ", within 16 " + mid + ", at all " + seen + "; remembered unseen " + remembered;
+    }
+
     /** The nearest piglin it perceives within that piglin's follow range of it: how far, and whether seen now or remembered. */
     record Nearest(double distance, boolean seen) {
         String how() { return seen ? "seen" : "remembered"; }
