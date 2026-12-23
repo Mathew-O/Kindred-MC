@@ -313,7 +313,13 @@ public final class NativePetGameTests implements FabricGameTest {
      * block; the player at the far corner of the block two away; a name tag already lettered in its hotbar.
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "petsFarCorner", tickLimit = 1200)
-    public void itNamesItsWolfFromTheFarCornerOfABlockTwoAway(TestContext context) {
+    public void itNamesItsWolfFromTheFarCornerOfABlockTwoAway(TestContext context) { farCorner(context, true); }
+
+    /** The same for taming (F-22c177): a wild wolf two blocks off is given a bone, wherever in their blocks the two are. STAGED as above, with bones. */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "petsFarCornerWild", tickLimit = 1200)
+    public void itGivesAWildWolfABoneFromTheFarCornerOfABlockTwoAway(TestContext context) { farCorner(context, false); }
+
+    private static void farCorner(TestContext context, boolean naming) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1100);
         BlockPos o = context.getAbsolutePos(new BlockPos(12, 0, 12));
         UUID[] wolf = new UUID[1];
@@ -335,8 +341,8 @@ public final class NativePetGameTests implements FabricGameTest {
                     var player = f.player();
                     var inventory = player.getInventory();
                     inventory.clear();
-                    var tag = new ItemStack(Items.NAME_TAG);
-                    tag.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME, net.minecraft.text.Text.literal("Bramble"));
+                    var tag = new ItemStack(naming ? Items.NAME_TAG : Items.BONE, naming ? 1 : 32);
+                    if (naming) tag.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME, net.minecraft.text.Text.literal("Bramble"));
                     inventory.setStack(1, tag);
                     inventory.setStack(3, new ItemStack(Items.BREAD, 8));
                     player.setHealth(20);
@@ -344,9 +350,11 @@ public final class NativePetGameTests implements FabricGameTest {
                     player.refreshPositionAndAngles(o.getX() + 4.05, o.getY() + 7, o.getZ() + 4.05, 0, 0);
                     var own = wolf(context, o.add(6, 7, 4));
                     own.refreshPositionAndAngles(o.getX() + 6.95, o.getY() + 7, o.getZ() + 4.95, 0, 0);
-                    own.setOwner(player);
-                    own.setSitting(true);
-                    own.setInSittingPose(true);
+                    if (naming) {
+                        own.setOwner(player);
+                        own.setSitting(true);
+                        own.setInSittingPose(true);
+                    }
                     own.setAiDisabled(true);
                     wolf[0] = own.getUuid();
                     context.assertTrue(player.getBlockPos().getSquaredDistance(own.getBlockPos()) == 4 && player.distanceTo(own) > 3
@@ -363,14 +371,18 @@ public final class NativePetGameTests implements FabricGameTest {
                     context.assertTrue(own != null && own.isAlive(), "Its wolf");
                     long waited = world.getTime() - staged[0];
                     String where = String.format(java.util.Locale.ROOT, "%.2f off after %d ticks", player.distanceTo(own), waited);
-                    if (!own.hasCustomName() && waited >= 400) {
-                        KindredMod.LOGGER.info("Pet far corner: not named, {}; {}", where, f.runtime.nativeLastResult(f.id));
-                        throw new net.minecraft.test.GameTestException("Its wolf not named: " + where + "; " + f.runtime.nativeLastResult(f.id));
+                    String what = naming ? "named" : "given a bone";
+                    boolean done = naming ? own.hasCustomName() : player.getInventory().count(Items.BONE) < 32;
+                    if (!done && waited >= 400) {
+                        KindredMod.LOGGER.info("Pet far corner: not {}, {}; {}", what, where, f.runtime.nativeLastResult(f.id));
+                        throw new net.minecraft.test.GameTestException("Its wolf not " + what + ": " + where + "; " + f.runtime.nativeLastResult(f.id));
                     }
-                    context.assertTrue(own.hasCustomName(), "Its wolf named: " + where);
-                    KindredMod.LOGGER.info("Pet far corner: named {}, {}", own.getCustomName().getString(), where);
-                    context.assertTrue(own.getCustomName().getString().equals("Bramble"), "By the name on the tag: " + own.getCustomName().getString());
-                    context.assertTrue(player.getInventory().count(Items.NAME_TAG) == 0, "The tag used");
+                    context.assertTrue(done, "Its wolf " + what + ": " + where);
+                    KindredMod.LOGGER.info("Pet far corner: {}, {}", what, where);
+                    if (naming) {
+                        context.assertTrue(own.getCustomName().getString().equals("Bramble"), "By the name on the tag: " + own.getCustomName().getString());
+                        context.assertTrue(player.getInventory().count(Items.NAME_TAG) == 0, "The tag used");
+                    }
                     var record = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
                     context.assertTrue(record == null || record.state() != ActionRecord.State.UNCERTAIN, "No uncertain action: " + record);
                 })
