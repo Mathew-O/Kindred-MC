@@ -546,12 +546,16 @@ public final class NativeBringGameTests implements FabricGameTest {
      * 23 two dirt only, and water four wide across the field south of the line; the librarian set on the ground beyond it once
      * the cart is down, then back 100 ticks on (F-22c172).
      * 24 the front rail's drop set down on the cell's own floor as the rail comes up (F-22c64).
+     * 25 the librarian, as Hal sets about holding it, by the field's south-west corner, where no line has room for its boat; back where it
+     * first stood once that bring is given up (F-22c175).
      */
     static void scene(TestContext context, boolean make, boolean wander, boolean river, boolean mine, boolean strolling, boolean lake,
                               boolean slowed, boolean derailed, boolean seated, boolean behind, boolean doorAside, boolean bornInBoat, boolean pressed,
                               int onBed) {
         // The dirt it is given, for a bridge and to shut the cell, all of which it has again at the end.
         int dirtGiven = river ? 8 : onBed == 23 ? 2 : 4;
+        // F-22c175: the boats Hal held as the bring given up ended.
+        int[] boatsAfter = {-1};
         boolean[] asideOnce = {false};
         String[] ironHeld = {"nothing seen"};
         // F-22c122: the tick night was set and morning; the column it was brought home to; the first sight of it slept or out
@@ -714,7 +718,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                     villager.setAiDisabled(!strolling);
                     // Behind: its AI on, as a strolling librarian's (the bring takes such a one by boat), but kept from
                     // walking off until it sits in Hal's boat.
-                    if (behind || onBed == 4 || onBed == 16 || onBed == 17 || onBed == 20) villager.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
+                    if (behind || onBed == 4 || onBed == 16 || onBed == 17 || onBed == 20 || onBed == 25) villager.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
                             net.minecraft.entity.effect.StatusEffects.SLOWNESS, 20 * 600, 9, false, false));
                     villager.setVillagerData(new VillagerData(VillagerType.PLAINS, VillagerProfession.LIBRARIAN, 1));
                     villager.setExperience(1);
@@ -888,6 +892,22 @@ public final class NativeBringGameTests implements FabricGameTest {
                         KindredMod.LOGGER.info("Bring: STAGED, the librarian set {}, at {}", wanderedTo[0],
                                 librarian[0].getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
                     }
+                    // F-22c175, STAGED: 25, the librarian where #926's CI had it board Hal's boat (run 51276925676, at (-10.33, 0.19, 29.23)
+                    // from the hall), 6 west and 6 south of where the line was planned from; then, that bring given up, back where it stood.
+                    if (onBed == 25 && wanderedTo[0] == null && String.valueOf(f.runtime.bringNote(f.id)).contains("[HOLD]") && !librarian[0].hasVehicle()) {
+                        librarian[0].refreshPositionAndAngles(origin[0].getX() - 10.33, origin[0].getY(), origin[0].getZ() + 29.23, 180, 0);
+                        librarian[0].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        wanderedTo[0] = "by the south-west corner";
+                        KindredMod.LOGGER.info("Bring: STAGED, the librarian set {}, at {}", wanderedTo[0],
+                                librarian[0].getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
+                    }
+                    if (onBed == 25 && wanderedTo[0] != null && !wanderedBack[0] && f.runtime.said(f.id).stream().anyMatch(line -> line.contains("No rail line with room"))) {
+                        wanderedBack[0] = true;
+                        boatsAfter[0] = f.player() == null ? 0 : count(f.player().getInventory(), Items.OAK_BOAT);
+                        var to = origin[0].add(3, 0, 20);
+                        librarian[0].refreshPositionAndAngles(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 180, 0);
+                        KindredMod.LOGGER.info("Bring: STAGED, that bring given up, Hal holding {} boats; the librarian back where it first stood", boatsAfter[0]);
+                    }
                     // F-22c156c, STAGED: 17, the boat rowed across still a block of water short of the bank as Hal gets out, where
                     // CI's was (#777: 12.1 south of the hall, the bank's edge at 11): kept there for that landing, once, and not again.
                     if (onBed == 17 && wanderedTo[0] != null && !String.valueOf(f.runtime.bringNote(f.id)).contains("[LAND]")) landed[0] = true;
@@ -913,7 +933,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                                 boat.getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
                     }
                     // Behind: once in the boat, free to walk again: let go of, it would wade home.
-                    if ((behind || onBed == 4 || onBed == 16 || onBed == 17 || onBed == 20) && librarian[0].hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS)
+                    if ((behind || onBed == 4 || onBed == 16 || onBed == 17 || onBed == 20 || onBed == 25 && wanderedBack[0]) && librarian[0].hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS)
                             && librarian[0].getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity) {
                         librarian[0].removeStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS);
                         KindredMod.LOGGER.info("Bring: the librarian sits in the boat behind its lectern, at {}",
@@ -1480,6 +1500,10 @@ public final class NativeBringGameTests implements FabricGameTest {
                         context.assertTrue(wanderedTo[0] != null, "Staged: the boat stopped a block short of the bank");
                         var gaveUp = f.runtime.said(f.id).stream().filter(line -> line.contains("No line along the bank")).toList();
                         context.assertTrue(gaveUp.isEmpty(), "The bring never given up for a boat a little short of the bank: " + gaveUp);
+                    }
+                    if (onBed == 25) {
+                        context.assertTrue(wanderedBack[0], "Staged: a bring given up with the librarian held by the south-west corner");
+                        context.assertTrue(boatsAfter[0] == 1, "Its boat back as that bring ended: " + boatsAfter[0]);
                     }
                     if (onBed == 20) {
                         context.assertTrue(wanderedTo[0] != null, "Staged: the boat moving along the bank as Hal is to get out");

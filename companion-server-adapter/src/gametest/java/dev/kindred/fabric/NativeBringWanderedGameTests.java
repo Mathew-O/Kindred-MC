@@ -106,4 +106,15 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     public void theFrontRailsDropOnTheCellsFloorIsTakenBackToo(TestContext context) {
         NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 24);
     }
+
+    /**
+     * F-22c175. As the strolling librarian's, it boards Hal's boat off by the field's corner, where no line has room for it, as in #926's CI
+     * (run 51276925676): Hal lets it out, gives that bring up, and has its boat back as it ends, not left lying there till it was gone. With
+     * it, Hal brings the librarian home the next time. Staged: the librarian, set there once as Hal sets about holding it, and back where
+     * it first stood once that bring is given up.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBoatLeft", tickLimit = 18000)
+    public void aBoatBrokenWhereNoLineHasRoomIsTakenBackAsTheBringIsGivenUp(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, false, false, false, false, false, false, false, false, 25);
+    }
 }
