@@ -2304,6 +2304,36 @@
    0,
    1,
    0
+  ],
+  "nativescratchshieldgametests.a": [
+   16,
+   16,
+   16,
+   16
+  ],
+  "nativescratchshieldgametests.b": [
+   16,
+   16,
+   16,
+   16
+  ],
+  "nativescratchshieldgametests.d": [
+   16,
+   16,
+   16,
+   16
+  ],
+  "nativescratchshieldgametests.e": [
+   16,
+   16,
+   16,
+   16
+  ],
+  "nativescratchshieldgametests.g": [
+   16,
+   16,
+   16,
+   16
   ]
  },
  "reasons": {
@@ -2396,7 +2426,12 @@
   "nativesupporthazardgametests.afullblockoverlavaisnohazard": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
   "nativesupporthazardgametests.itsfeetinlavaisahazard": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
   "nativesupporthazardgametests.onabottomslaboverlavaitisnotheldasinlava": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
-  "nativesupporthazardgametests.onsoulsandoverlavaitisnotheldasinlava": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI"
+  "nativesupporthazardgametests.onsoulsandoverlavaitisnotheldasinlava": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
+  "nativescratchshieldgametests.a": "scratch",
+  "nativescratchshieldgametests.b": "scratch",
+  "nativescratchshieldgametests.d": "scratch",
+  "nativescratchshieldgametests.e": "scratch",
+  "nativescratchshieldgametests.g": "scratch"
  },
  "runs": 12,
  "unanchored": [
