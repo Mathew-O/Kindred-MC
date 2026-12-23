@@ -81,3 +81,27 @@ A first count, begun on `8a06a338` (run 51332684416), was cancelled for the buck
 
 **A gate is needed.** In two of main's whole corpus runs (gate 51255227068) 95 to 98 players readied something, and 4 to 8 readied two different
 things within 30 seconds. None took turns there. It follows the count, if that meets its bars.
+
+## Its gate (run 51354710176, `d25bf04a` against main `125f8881`): the falls, read before the verdict
+
+Read by hand on 23 December, 18:25 to 18:35 UTC, with six whole runs a side in and the scenes alone still to come. 136.0 scenes failing a run on the branch, 133.0 on main, p 0.20. **Deaths by falling: 11 on the branch, 1 on main, corrected p 0.028; it stops at 0.02.** F-25c4fs, in the same gate, decides where the bucket is that breaks a fall, so all eleven were read.
+
+A first reading was wrong in two reasons and is withdrawn: it was made on this branch's code before F-25c4fs was in it. "No swap before the fall" does not clear a player, for F-25c4fs can also leave a swap out (the lead), and a tool's own swap is not logged as one. So each was read for its bucket:
+
+| Scene, branch run | Water bucket as it was recorded | Learned to keep it on the hotbar | Main brings it, six runs |
+|---|---|---|---|
+| e40c1-eed2dc5-20261030-kindred-113934, runs 2, 3, 5, 6 | none | no | never |
+| e40a13-fe2ba3b-707-echo-80901, run 1 | none (an empty one) | no | never |
+| e40a23-3115b1c-101-sol-96652, run 4 | none | no | never |
+| e40c1-eed2dc5-101-echo-59004, run 5 | none | no | never |
+| factions-e40a16seeds-b7b4bec-8675309-echo-106722, run 1 | none | no | never |
+| e40c1-eed2dc5-20261030-sol-222246, run 1 | **on the hotbar**, slot 2; it was reaching for it as it fell, with 1.3 health | no | never |
+| f29e-on-4h-707-kindred-222518, run 2 | **in the bag**, and not brought | no | never |
+| e40c14-7e487ea-606-kindred-84922, run 3 | in the bag, in the Nether, where water breaks no fall | no | never |
+
+**None fell with its bucket left in the bag where main brings it.** Eight had no water bucket, and no log line has one of them fill its own. "Keep the water bucket to hand" is in none of main's plays of these scenes.
+
+- The change to the meal's and the tool's swap acts only where the only water bucket lies in the slot that would be taken. Of the eleven only sol-222246 had it on the hotbar, in slot 2; a tool takes slot 8, and it made no meal's swap.
+- **f29e-222518 is a fall this change is there to prevent, and did not.** Its bucket stayed in the bag for the four seconds of log it lived, though slot 1 held flint, a loose thing. In branch run 3 of the same scene it was brought. Why not in run 2 is not read; it was hurt, chased and dropping surplus all that time, and those steps may come first. Main does not bring it either.
+
+**Main's 1 is low.** In eight other gates main had 43 fall deaths in 36 runs, 0 to 3 a run. It lost 113934 to a fall in 13 of those 36, and here in none of 6, all six to a spider.
