@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Agent / branch: Claude (COMMS), `claude/f25c4ff-hunt-reach-1223`, at the lead's word; found in F-22c177's count
 Build: stacked on F-25c4fb (#933, `bc5bb8b44`), whose `NativeFightAction.reaches` it uses
-Status: counted, every bar met; its gate to read
+Status: counted, every bar met; its gate passes without having seen it act; in review
 
 ## The fault
 
@@ -79,4 +79,23 @@ strikes:** one is asked for from the edge of reach, the animal moves while the b
 
 - **The base's failures are the fault itself:** "Approach …" to the end of the watch, 2.91 off, and 3.11 or 3.08 off.
 - **In the hunting classes it rarely acts:** three strikes from past 2.8 in three rounds, each at a cow, and no walk closer.
+
+## The paired gate (2026-12-23): passes, and never saw the change act
+
+Run 51324867172, `8191db875` against #933's head `bc5bb8b44`, three whole runs a side, 488 scenes on both. **Nothing over a threshold:** 129.3 failing scenes a run here, 134.0 there, p = 0.861. Eight scenes played alone, 10 a side: the nearest to its bar
+`e40a20-79a9aad-8675309-kindred-119960`, 2 failed against 0, p = 0.24. By kind of death the widest is piglin, 10 against 5, corrected p = 0.74; this change touches only strikes at animals.
+
+**Neither of its lines was printed** in the whole runs or in the scenes alone. So the criterion "the line above seen" is not met, nor is "spells of the kind above fewer": there are hardly any to be fewer.
+
+| Three whole runs | This change | #933's head |
+|---|---|---|
+| Hunts' strikes landed | 27, 24, 26 | 8, 26, 28 |
+| Refused, out of reach | 2, 2, 1 | 1, 1, 3 |
+| Refused twice in a row | none | none |
+| Approach spells (`approach_spells.py`) | 0, 0, 1 | 0, 0, 1 |
+
+The one on each side is at a sheep for wool. This side's is no stand: four walks after one sheep, seven blocks along, with no goal line between them to show the new block. **So the gate says it does no broad harm and nothing of what it does.** What shows that is the staged cases; what may show it
+in play is the next ten games, against e40c14's 138 spells.
+
+**Both tools read these logs wrongly at first,** and gave 0 for everything: `approach_spells.py` knew only a live game's lines, `refused_strikes.py` no packed file. Mended; e40c14 still reads 138 spells, 138 s, and the class rounds as before.
 

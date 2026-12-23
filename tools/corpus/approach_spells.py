@@ -13,7 +13,8 @@ import re
 import sys
 
 FOUR = 4
-LINE = re.compile(r"\[(\d\d):(\d\d):(\d\d)\][^:]*: (?:\(Kindred\) )?(\w+) (.*)")
+# A live game's console ("[time] [thread]: Echo ...") or a gametest's log ("[time] [thread] (Kindred) R1_1 ...").
+LINE = re.compile(r"\[(\d\d):(\d\d):(\d\d)\] \[[^\]]*\]:? (?:\(\w+\) )?(\w+) (.*)")
 GOAL = re.compile(r"goal at (-?\d+ -?\d+ -?\d+): ")
 DONE = re.compile(r"native_(\w+) (\w+)[^\[]*\[(.*)\]")
 

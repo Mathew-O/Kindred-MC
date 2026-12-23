@@ -17,6 +17,11 @@ class ApproachSpells(unittest.TestCase):
         self.assertEqual([(4, 3, "Sol", "Approach rabbit", "1 64 2")],
                          list(approach_spells.spells(console("Sol goal at 1 64 2: Food - Approach rabbit", *[APPROACH] * 4))))
 
+    def test_a_gametests_log_too(self):
+        said = ["R1_1 goal at 1 64 2: Food - Approach rabbit", *["R1_1 native_goto COMPLETED [Approach rabbit]"] * 4]
+        lines = [f"[02:00:{i:02d}] [Server thread/INFO] (Kindred) {s}" for i, s in enumerate(said)]
+        self.assertEqual([(4, 3, "R1_1", "Approach rabbit", "1 64 2")], list(approach_spells.spells(lines)))
+
     def test_three_are_not_one(self):
         self.assertEqual([], list(approach_spells.spells(console(*[APPROACH] * 3))))
 

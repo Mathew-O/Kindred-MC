@@ -1,11 +1,12 @@
 """A hunt's strikes and how many were refused, the animal gone out of reach before the blow was ready (F-25c4ff).
 
-usage: refused_strikes.py LOG ...
+usage: refused_strikes.py LOG[.gz] ...
 
 Three refused in a row at one animal set it aside for a minute (`PortalRunCampaign.taskFinished`). In a row here: one player's
 refusals with no strike of its hunts landing between them, whatever the animal, so it counts no fewer than are set aside.
 """
 import collections
+import gzip
 import re
 import sys
 
@@ -36,6 +37,6 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     for path in sys.argv[1:]:
-        with open(path, errors="replace") as log:
+        with (gzip.open if path.endswith(".gz") else open)(path, "rt", errors="replace") as log:
             landed, out, rows = refused(log)
         print(f"{path.rsplit('/', 1)[-1]}: {landed} landed, {out} refused out of reach, in a row {rows}")
