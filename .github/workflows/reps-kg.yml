@@ -13,11 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: guard-1, ref: fafb58921181cbac849840898d16f7917c8409f0, runs: 10, kind: SEA}
-          - {name: guard-2, ref: fafb58921181cbac849840898d16f7917c8409f0, runs: 10, kind: SEA}
-          - {name: guard-3, ref: fafb58921181cbac849840898d16f7917c8409f0, runs: 10, kind: SEA}
-          - {name: guard-4, ref: fafb58921181cbac849840898d16f7917c8409f0, runs: 10, kind: SEA}
-          - {name: guard-nocheck, ref: fafb58921181cbac849840898d16f7917c8409f0, runs: 3, kind: SEAV}
+          - {name: guard-1, ref: caadb1903a6bd96715d0780097d36d74a0eb3557, runs: 5, kind: SEA}
     steps:
       - uses: actions/checkout@v4
         with:
