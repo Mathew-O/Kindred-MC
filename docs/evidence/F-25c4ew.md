@@ -58,5 +58,19 @@ On `6857027a`, and main at `2803b8ce` beside it. Every bar met.
 | Gravel round its feet, at the middle | 0 of 10 | 20 of 20 |
 | The three classes beside it (six cases) | not asked for | 3 of 3 each |
 
+## The gate (run 51240689339, on `28930e8f`; its verdict not out when this was written)
+Three whole-corpus runs a side: 385 failures in 488 scenes over the branch's three, 394 over main's, p 0.76 (LOOPS's count). "Dig its feet out at": 23, 24 and 16 lines on the branch's side, none on main's.
+
+**One death read:** `f29e-on-1394473968-echo-28457`, branch run 1.
+
+| Tick | What happened |
+|---|---|
+| before ~8,343 | 4 health; "Climb toward the surface for food": three cells dug beside it, then "let what falls settle". Gravel comes down on it |
+| ~8,343 | "Dig its feet out" is chosen, its head is covered in the same moment, and "Dig out of the wall" takes over |
+| ~8,366 | its head dug free; "Dig its feet out" again; the next gravel covers its head: "native_break CANCELLED: Stuck in a wall; dig out first", and the head's dig begins |
+| 8,382 | suffocated, on "Dig out of the wall" |
+
+The gravel fell before this change did anything. No dig of its feet was finished, and each was dropped as soon as its head was covered, so it kept no time from the head. In the other five runs, main's three among them, no gravel fell on that player and the scene passed.
+
 ## Not covered
 - **Bamboo:** e40c12's 404 Kindred, 5,282 ticks at 78, 62, -216, every walk to its portal refused. Bamboo is not a full block. It gets its own row if e40c14 shows it again.
