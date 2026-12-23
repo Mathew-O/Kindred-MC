@@ -1,10 +1,49 @@
 # F-25c4ey — hurt with nothing to eat, a player walks out to look for animals and dies
 
 Date: 2026-12-23
-Agent / branch: Claude CENSUS 2, at the lead's word; from [e40c14's deaths](eval/e40c14-7e487ea/visits-and-deaths.md)
-Build read: e40c14, `7e487ead`; beside it e40c13, `2fc0e752`. Ten seeds each. **A read of consoles; no code.**
+Agent / branch: Claude CENSUS 2 (`claude/f25c4ey-herds-1223`), at the lead's word; from [e40c14's deaths](eval/e40c14-7e487ea/visits-and-deaths.md)
+Build read: e40c14, `7e487ead`; beside it e40c13, `2fc0e752`. Ten seeds each.
+Build of the change: its frozen head `f7e89b99f`, on [F-25c6k7b](F-25c6k7b.md)'s branch.
 
-Status: open. The read is done; the design is not written.
+Status: in review. The change and its count come first; the read it came from follows.
+
+## The change
+
+- **It remembers where it saw animals.** Once a second, above ground in the Overworld, the animals it could eat that it sees go into its atlas as a place, never as the animal. They are kept with the atlas's save, so a restart keeps them (`Herds`).
+- **Hurt and out of food, with none in sight and no fishing to be had, it goes back to the nearest such place within 256 blocks** before it looks anywhere (`PortalRunCampaign.toHerd`). With no place known it does as before.
+- **None there now:** seen from within 16 blocks, at three looks a second apart, the place is struck off, and it looks elsewhere.
+- **A place it cannot get to** is left for 2,400 ticks: three walks refused, no way to make, or no four blocks gained in 600 ticks (`HerdWalk`). The next place it knows is tried first; the only one may be tried again once the player is 32 blocks from where it gave up.
+- **A walk broken off,** for a fight say, starts its count afresh from where the player then stands.
+- **Land it may not work is left out,** by the chunk's claim, with no block read there. **A fence on unclaimed land isn't recognised:** animals someone has penned there count like any others.
+- **The errand begins under 12 health,** where it was 10. This is a second change, apart from the memory.
+
+**Why 256.** 84 of e40c14's 91 errands set out within 200 blocks of a place the player had met an animal; 256 takes those in with a little over. It is the most it will walk, not a distance shown to be safe.
+
+## The cases
+
+`NativeHerdMemoryGameTests`, STAGED: two still cows in a walled paddock about 59 blocks off, out of sight. The player has seen them once; then it is put in the far corner with 6 health and food 10, and no food.
+Criteria committed at `5007df3b`, before any run. Bars: the base fails (a) and (e) at least 7 of 10; the change passes each case at least 19 of 20.
+
+| Case | Base (`623f1bb7`) | Change (`f7e89b99f`) |
+| --- | --- | --- |
+| (a) Herder: it goes back and eats | **fails 10 of 10** | **20 of 20**, eaten at 268 to 273 ticks |
+| (b) Mistaken: the cows are gone; struck off, and it looks elsewhere | fails 10 of 10 | **20 of 20**, struck off at 184 to 201 |
+| (c) Returner: a restart between | fails 10 of 10 | **20 of 20**, 267 to 273 |
+| (d) Stranger, guard: it never met them, and looks as before | passes 10 of 10 | **20 of 20** |
+| (e) Eleven: at 11 health | **fails 10 of 10** | **20 of 20**, 268 to 273 |
+| (f) Shutout: a place it cannot get to | fails 10 of 10 | **20 of 20**, left at 189 to 195 |
+
+- **Changed before any count (`a63328830`):** the player's goal is stopped before it is moved to the far corner, since in one trial a walk begun beside the cows went on after the move. Case (f) was added. The criteria of the other five are unchanged.
+- **The code changed once after its first push,** on the lead's read of `d2fc9ad8e`: a throw at a rim, a walk broken off, one place only, and land it may not work. No counted run was made on that head. The 20 are all on `f7e89b99f`.
+- **What the cases do not show:** flat ground, no mobs, animals that stand still.
+
+**Going back may not work as often as the numbers below suggest.** The player has often eaten the animal it met, and it may simply have been near good land. The next batch says.
+
+## Tests
+
+- **Unit:** companion-core's `HerdsTest` and `HerdWalkTest`, and companion-server-adapter 209 tests, 0 failures, at `f7e89b99f`.
+- **Related classes ×3** at `f7e89b99f`: 28 classes, 179 of 179 cases each time (the atlas, hunting, herds, food, fishing, climbs, relocating, the portal campaign, nights, shelters, territory, factions, the hungry crossing, the furnace).
+- **The corpus gate:** paired, asked for on this branch's head; not yet read.
 
 ## The rule as it is
 
@@ -158,8 +197,9 @@ known. Food in a furnace is still not in it.
 
 ## Remaining
 
-1. MODES's cause read of the empty bags (F-25c4ej), so the two fit.
-2. One design to the lead.
-3. A STAGED fixture, criteria first.
+1. **The next ten-seed batch with this in it.** Of the errands, how many go back to a place, find an animal there, eat, and die, against 91, 31 ate and 23 died on e40c14. Those that begin at 10 to 12 health are counted apart, since they are new.
+2. **Break off and wall in when a mob is seen on the way** (the lead's point 3), on its own.
+3. **Fishing** (the lead's point 4), on its own: string kept for a rod, the rod made as soon as it can be, and water it knows of within 64 blocks.
+4. The memory for any other search for food above ground: MODES's F-25c4ej may ask `toHerd` too.
 
 Scripts: `eval/e40c14-7e487ea/visits-and-deaths/ey.py` and `eystat.py`.
