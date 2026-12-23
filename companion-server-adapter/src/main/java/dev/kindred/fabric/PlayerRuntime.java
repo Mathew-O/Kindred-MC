@@ -14377,8 +14377,9 @@ final class PlayerRuntime {
     }
 
     /**
-     * F-22c169: whether a craft of the routine's would spend what is promised, to a teammate or to a bring of its own. A
-     * pickaxe for a player with none, or a weapon for one with none, comes before any promise. Said once an item and amount held.
+     * F-22c169: whether a craft of the routine's would spend what is promised, to a teammate or to a bring of its own. Only a
+     * pickaxe for a player with none comes before a promise: without one it gets no iron or stone for anything. Said once an
+     * item and amount held.
      */
     private boolean spendsPromised(Entry entry, NativePlayerBody.CraftPlan plan, ServerPlayerEntity player) {
         var used = new java.util.TreeMap<String, Integer>();
@@ -14387,24 +14388,19 @@ final class PlayerRuntime {
             if (slot >= 0) used.merge(Registries.ITEM.getId(player.getInventory().getStack(slot).getItem()).toString(), 1, Integer::sum);
         }
         var broken = dev.kindred.core.team.StockHold.breaks(teamCoordinator.stockLedger(), entry.data.id(), used, item -> countOf(player, item));
-        if (broken.isEmpty() || bareNeed(player, plan.expectedResult())) return false;
+        if (broken.isEmpty() || plan.expectedResult().isIn(ItemTags.PICKAXES) && !has(player, stack -> stack.isIn(ItemTags.PICKAXES))) return false;
         int promised = teamCoordinator.stockLedger().reservedCount(HandOvers.held(entry.data.id(), broken.get()));
         if (entry.bringHoldSaid.add(broken.get() + ":" + promised)) {
-            KindredMod.LOGGER.info("{} does not make {}: {} of its {} {} are promised (F-22c169)", entry.data.displayName(),
-                    Registries.ITEM.getId(plan.expectedResult().getItem()).getPath(), promised, countOf(player, broken.get()), broken.get());
+            KindredMod.LOGGER.info("{} does not make {}: {} of its {} {} are promised; it has {} (F-22c169)", entry.data.displayName(),
+                    Registries.ITEM.getId(plan.expectedResult().getItem()).getPath(), promised, countOf(player, broken.get()), broken.get(),
+                    has(player, stack -> stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)) ? "a weapon" : "no weapon");
         }
         return true;
     }
 
-    /** Its first pickaxe, or its first weapon (a sword or an axe). */
-    private static boolean bareNeed(ServerPlayerEntity player, ItemStack made) {
-        boolean pickaxe = made.isIn(ItemTags.PICKAXES), weapon = made.isIn(ItemTags.SWORDS) || made.isIn(ItemTags.AXES);
-        if (!pickaxe && !weapon) return false;
-        for (int slot = 0; slot < player.getInventory().size(); slot++) {
-            var stack = player.getInventory().getStack(slot);
-            if (pickaxe ? stack.isIn(ItemTags.PICKAXES) : stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)) return false;
-        }
-        return true;
+    private static boolean has(ServerPlayerEntity player, java.util.function.Predicate<ItemStack> kind) {
+        for (int slot = 0; slot < player.getInventory().size(); slot++) if (kind.test(player.getInventory().getStack(slot))) return true;
+        return false;
     }
 
     /** The iron ingots it holds to make the rails and minecart it lacks, besides what its run keeps for itself. */

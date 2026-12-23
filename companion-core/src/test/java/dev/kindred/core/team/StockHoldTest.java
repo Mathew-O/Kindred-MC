@@ -50,6 +50,17 @@ class StockHoldTest {
     }
 
     @Test
+    void aStoneSwordOfASpareStickIsStillMade() {
+        bag.put(STICK, 3);
+        bag.put("minecraft:cobblestone", 2);
+        held(0);
+        var sword = Map.of("minecraft:cobblestone", 2, STICK, 1);
+        assertEquals(Optional.empty(), StockHold.breaks(ledger, hal, sword, this::bag));
+        bag.put(STICK, 2);
+        assertEquals(Optional.of(STICK), StockHold.breaks(ledger, hal, sword, this::bag));
+    }
+
+    @Test
     void itIsHeldAsItIsGathered() {
         bag.put(IRON, 0);
         held(0);
