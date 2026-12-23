@@ -96,7 +96,7 @@ public final class NativeTossLengthGameTests implements FabricGameTest {
         FixtureGround.whenDone(context, () -> server.setDifficulty(difficulty, true));
         server.setDifficulty(Difficulty.NORMAL, true);
         MobEntity[] mob = {null};
-        int[] tick = {0}, taken = {0}, landed = {0}, asked = {0};
+        int[] tick = {0}, taken = {0}, landed = {0}, asked = {0}, hurtBefore = {0, 0};
         double[] nearest = {99}, furthest = {0}, from = {0, 0};
         boolean[] burned = {false}, died = {false}, killed = {false}, flying = {false};
         String[] verdict = {null};
@@ -157,7 +157,7 @@ public final class NativeTossLengthGameTests implements FabricGameTest {
                     double off = player.getX() - context.getAbsolutePos(new BlockPos(west, 0, 0)).getX();
                     if (both) off = Math.min(off, depth - off);
                     var blow = player.getRecentDamageSource();
-                    if (!died[0] && player.hurtTime > 0 && player.hurtTime == player.maxHurtTime && blow != null && blow.getAttacker() == mob[0]) {
+                    if (!died[0] && player.hurtTime > hurtBefore[0] && blow != null && blow.getAttacker() == mob[0]) {
                         taken[0]++;
                         flying[0] = true;
                         from[0] = player.getX();
@@ -167,7 +167,9 @@ public final class NativeTossLengthGameTests implements FabricGameTest {
                         if (player.isOnGround()) { flying[0] = false; nearest[0] = Math.min(nearest[0], off); }
                     }
                     var hit = mob[0].getRecentDamageSource();
-                    if (mob[0].hurtTime > 0 && mob[0].hurtTime == mob[0].maxHurtTime && hit != null && hit.getAttacker() == player) landed[0]++;
+                    if (mob[0].hurtTime > hurtBefore[1] && hit != null && hit.getAttacker() == player) landed[0]++;
+                    hurtBefore[0] = player.hurtTime;
+                    hurtBefore[1] = mob[0].hurtTime;
                     if (kept && !died[0] && !killed[0]) {
                         player.setHealth(20);
                         player.getHungerManager().setFoodLevel(20);
