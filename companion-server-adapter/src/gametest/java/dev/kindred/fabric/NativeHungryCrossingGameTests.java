@@ -76,7 +76,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     /**
      * Forager (F-25c6j1). Hungry (food 6, saturation 0), nothing to eat, below ground by its portal in a chamber with its own
      * stair up to the surface; one cow loose on the open grass up top, no barrier between the stair's top and it, within 16
-     * of the stair's top and out of sight from the chamber; the surface fenced round its edge only, so the cow stays on it.
+     * of the stair's top and out of sight from the chamber; the surface fenced round its edge only, on a rim of whole blocks (F-22c170), so the cow stays on it.
      * Criterion, fixed before any run (its commit is named in F-25c6j1's evidence): through to the Nether within
      * {@value #WATCH_LONG} ticks with food over 6, and its crossing held for food (a hold line). On main it goes through at
      * food 6, its own out-of-food hunt taking only an animal in sight.
@@ -152,10 +152,13 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                         }
                         if (ground == FORAGE) {
                             // The surface's edge fenced round (x -2 to 20, z -2 to 13), only so the cow stays on it; the cow
-                            // loose on the grass at (8, 13, 2): about 12 from the stair's top, nothing between.
+                            // loose on the grass at (8, 13, 2): about 12 from the stair's top, nothing between. The fence on
+                            // a rim of whole blocks (F-22c170): the beef of a cow killed against a fence on the grass lay in
+                            // the fence's own cell, where no walk goes, and the player went through hungry.
                             for (int x = -2; x <= 20; x++) for (int z = -2; z <= 13; z++) {
                                 if (x == -2 || x == 20 || z == -2 || z == 13) {
-                                    world.setBlockState(context.getAbsolutePos(new BlockPos(x, 13, z)), Blocks.OAK_FENCE.getDefaultState());
+                                    world.setBlockState(context.getAbsolutePos(new BlockPos(x, 13, z)), Blocks.STONE.getDefaultState());
+                                    world.setBlockState(context.getAbsolutePos(new BlockPos(x, 14, z)), Blocks.OAK_FENCE.getDefaultState());
                                 }
                             }
                             context.spawnEntity(EntityType.COW, new BlockPos(8, 13, 2)).setPersistent();
