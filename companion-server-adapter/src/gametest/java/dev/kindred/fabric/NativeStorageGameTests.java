@@ -283,10 +283,15 @@ public final class NativeStorageGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN);
                     // Its field and the chests on it, outside the plot: put back as the test ends (F-22c75b).
-                    FixtureGround.keep(context, o.add(-2, 1, -2), o.add(12, 6, 36));
+                    FixtureGround.keep(context, o.add(-3, 0, -3), o.add(13, 6, 37));
                     for (int x = -2; x <= 12; x++) for (int z = -2; z <= 36; z++) {
                         world.setBlockState(o.add(x, 1, z), Blocks.STONE.getDefaultState());
                         for (int y = 2; y <= 6; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
+                    }
+                    // F-22c165: the floor stands two blocks over the ground about it. A step all round, so that a player that walks off
+                    // it can walk back up.
+                    for (int x = -3; x <= 13; x++) for (int z = -3; z <= 37; z++) {
+                        if (x == -3 || x == 13 || z == -3 || z == 37) world.setBlockState(o.add(x, 0, z), Blocks.STONE.getDefaultState());
                     }
                     world.setBlockState(context.getAbsolutePos(far), Blocks.CHEST.getDefaultState());
                     world.setTimeOfDay(1000);
