@@ -21,7 +21,7 @@ import net.minecraft.world.World;
  * had walked since its iron pickaxe, every one of them below Y 0; none went in with boots on, and nobody wore gold but one
  * player who looted two golden helmets. `WorldKnowledge` noticed no Overworld gold ore. STAGED, F-22c136's crossing (its lit
  * portal, the player stocked for the trip and set five blocks off it, the stronghold goal), plus an iron pickaxe, coal, a
- * furnace and a crafting table beside it, and a stone wall 8 blocks past it with gold ore set in its face, in sight.
+ * furnace and a crafting table carried, and a stone wall 8 blocks past it with gold ore set in its face, in sight.
  * <ul>
  * <li>COUNTED, four gold ore in the wall: it crosses with golden boots worn. Main is to fail at least 7 of 10; the change
  * is to pass at least 19 of 20. Its crossing tick is reported beside main's (the cost, at most 1,800 ticks more).</li>
@@ -78,6 +78,10 @@ public final class NativeOverworldGoldGameTests implements FabricGameTest {
                     NativeStrongholdGameTests.stockedForTheNether(player);
                     inventory.setStack(2, new ItemStack(Items.IRON_PICKAXE));
                     inventory.setStack(5, new ItemStack(Items.COAL, 8));
+                    // Its own furnace and table, carried (amended before any counted run of the change: the smelt and the
+                    // craft use only the workstations it put down itself, as a player's own).
+                    inventory.setStack(7, new ItemStack(Items.FURNACE));
+                    inventory.setStack(8, new ItemStack(Items.CRAFTING_TABLE));
                     player.equipStack(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
                     if (kase == Case.IRON_BOOTS) player.equipStack(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
                     if (kase == Case.KEPT_ON) {
@@ -135,7 +139,5 @@ public final class NativeOverworldGoldGameTests implements FabricGameTest {
         }
         BlockPos[] ores = {new BlockPos(1, 2, 11), new BlockPos(3, 3, 11), new BlockPos(5, 2, 11), new BlockPos(6, 3, 11)};
         for (int i = 0; i < gold; i++) world.setBlockState(context.getAbsolutePos(ores[i]), Blocks.GOLD_ORE.getDefaultState());
-        world.setBlockState(context.getAbsolutePos(new BlockPos(7, 2, 9)), Blocks.FURNACE.getDefaultState());
-        world.setBlockState(context.getAbsolutePos(new BlockPos(0, 2, 9)), Blocks.CRAFTING_TABLE.getDefaultState());
     }
 }
