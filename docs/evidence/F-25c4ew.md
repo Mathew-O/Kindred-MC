@@ -1,0 +1,45 @@
+# F-25c4ew — Gravel or sand come down round its feet, its eyes clear: it digs itself out
+
+Date: 2026-12-23
+Agent / branch: Claude (CI SPEED), `claude/ci-speed-1223-feet-in-gravel`, at the lead's word
+Status: written; criteria below fixed before any counted run; nothing counted yet
+
+## Why
+A player digs the gravel ahead, walks in, and the block above comes down round its feet. Its head is clear, so it does not suffocate, and nothing told it that it was stuck.
+
+- `digOut` asked only whether its EYES were in a block (`isInsideWall`).
+- No walk leaves a filled cell. Each was refused: "No route from … its middle in 112, 34, 182 at Block{minecraft:gravel}".
+- The route planner does not look at the cell it starts from, so it went on giving one-cell walks. Refused again and again, they were set aside, and the goal fell to "waiting for a feasible step".
+
+Found on 8675309's kept world (F-25c6k1b's runs, `2fc0e752`): Sol stood **3,601 ticks at 112, 34, 182 and 2,431 at 112, 35, 179**, 1,117 walks "to the wall" refused.
+
+## What it's worth
+Stays of 400 ticks or more in gravel or sand, from the same log line, first refused walk to last, in the 24 whole games of e40c12 (10 seeds) and e40c13 (14):
+
+| Batch, seed | Player | Where | Block | Ticks |
+|---|---|---|---|---|
+| e40c13, 707 | Kindred | 86, 42, 26 | gravel | 6,619 |
+| e40c13, 31102026 | Kindred | 132, 62, 318 | sand | 2,927 |
+| e40c12, 20261030 | Kindred | 61, 93, 33 | gravel | 1,267 |
+| e40c13, 606 | Echo | 323, 34, -73 | gravel | 721 |
+| e40c13, 31102026 | Sol | 17, 62, 155 | sand | 693 |
+| e40c12, 202 | Sol | -86, 67, 2 | gravel | 628 |
+| e40c13, 707 | Sol | -4, 51, -85 | gravel | 416 |
+
+About 13,300 ticks in all: **11 player-minutes in 24 games**. A player that left the cell and came back to it is counted for the time between as well, so this is the most it can be. The same line is to be counted in e40c14 and later.
+
+## The change
+Feet in a full block, on the ground, its eyes clear, the block one it may break and has the tool for: that block is dug ("Dig its feet out at …"). Slabs, farmland, soul sand and the like are not full blocks and are left alone.
+
+**Where it ranks.** With the rest of `digOut`, before a fight. By hand on dry ground gravel takes 18 ticks and sand 15, under a second. Under water by hand, five times that: 90 and 75, four and a half seconds. Any other full block needs the tool that harvests it: stone with a wooden pickaxe 23 ticks, deepslate 45. These are worked out from the blocks' hardness, not measured.
+
+## Criteria (the lead's, before any counted run)
+- **STAGED** (`NativeFeetInGravelGameTests`: off the cell's middle, as Sol stood, and at the middle), each: main fails at least 7 of 10, the branch passes at least 19 of 20.
+- **Three classes ×3** on the branch: `NativeFallingColumnGameTests`, `NativeWallInWaterGameTests`, `NativeGravelTunnelGameTests`.
+- **Then the gate.** "Dig its feet out" in a goal line is the marker: a flagged scene without it is cleared.
+
+## Development runs (not counted; a session's container)
+Main's code (`23cf683f`): both players still in the gravel after 600 ticks, one run. With the change: both out, and the three classes pass, one run.
+
+## Not covered
+- **Bamboo:** e40c12's 404 Kindred, 5,282 ticks at 78, 62, -216, every walk to its portal refused. Bamboo is not a full block. It gets its own row if e40c14 shows it again.

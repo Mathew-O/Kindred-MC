@@ -5325,7 +5325,7 @@ final class PortalRunCampaign {
     }
 
     /**
-     * Its feet in a solid block and its eyes clear, one block of gravel come down round them: that block, dug (F-25c6k17). It
+     * Its feet in a solid block and its eyes clear, one block of gravel come down round them: that block, dug (F-25c4ew). It
      * does not suffocate, so {@link #digOut} asked nothing of it, and no walk leaves such a cell: on 8675309 Sol stood 3,601
      * ticks in one and 2,431 in the next, each walk refused.
      */

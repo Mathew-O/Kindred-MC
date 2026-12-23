@@ -15,7 +15,7 @@ import net.minecraft.util.math.Vec3d;
 /**
  * In plain terms: a player that gravel has fallen round to the knees digs itself out, instead of standing in it for minutes.
  *
- * Technical, STAGED (F-25c6k17): one block of gravel in the cell a player's feet are in, its eyes clear, so it is not "in a
+ * Technical, STAGED (F-25c4ew): one block of gravel in the cell a player's feet are in, its eyes clear, so it is not "in a
  * wall" and does not suffocate. On 8675309 in E-40p's kept world Sol dug the gravel ahead, walked in, and the block over it
  * came down round its feet at 112, 34, 182: every walk was refused ("No route from ... its middle in ... gravel"), and it
  * stood there 3,601 ticks, then 2,431 at 112, 35, 179. Off its cell's middle (as Sol stood, a corner over the cell behind, from
