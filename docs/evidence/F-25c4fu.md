@@ -12,8 +12,10 @@ A stall on the way to the End is counted as one stuck spell (F-25c6k3a1), and th
 
 ## 2. The rule
 
-- For each further 3,600 ticks of work at the step with no headway, another move elsewhere. The move's own time doesn't count towards the next.
+- For each further 3,600 ticks of work at the step with no headway, another move elsewhere. The move's own time doesn't count towards the next, but it stays in the stuck minutes (the lead's): the stall isn't over for it, and up to half of a long one
+  would drop out of them. The move at the spell itself is as before.
 - Each takes the next of the four headings, so three more go all the way round.
+- It holds for every step with one spell a stall: the walk to a portal, the travel to the stronghold, the dig there, the search for its room, and waiting for a feasible step.
 - What the step had set aside is given back, as at its spell: with F-25c6k24d, the starts it never stood at.
 - No further spell is counted, and headway ends it all.
 
@@ -23,10 +25,10 @@ A stall on the way to the End is counted as one stuck spell (F-25c6k3a1), and th
 
 | | without it ×10 | with it ×40 | Bar |
 |---|---|---|---|
-| 12 blocks down the passage within 12,000 ticks of its spell, counted stuck once | PENDING | PENDING | without it fails 7, with it 40 of 40 |
-| Sealed portal, End leg watchdog and round-the-water classes ×3 | – | PENDING | as before |
+| 12 blocks down the passage within 12,000 ticks of its spell, counted stuck once, that move's time latched | PENDING | PENDING | without it fails 7, with it 40 of 40 |
+| The classes of the steps it holds for (travel, dig, room search, walk to a portal, End leg watchdog, round the water) ×3 | – | PENDING | as before |
 
-Units: `LegHeadwayClockTest` (one new: a move for each of three clocks, none while one is under way, no spell).
+Units: `LegHeadwayClockTest` (two new: a move for each of three clocks, none while one is under way, no spell; and a further move's time latched, none of it toward the next).
 
 **Trials, uncounted:** the first scene's passage had a floor of barrier, which no route goes over, so it was made of bedrock. Then one run each: with it, down the passage 10,859 ticks after its spell, on the
 third further move; without it never more than 5 down it.

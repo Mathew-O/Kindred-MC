@@ -313,6 +313,43 @@ class LegHeadwayClockTest {
     }
 
     /**
+     * F-25c4fu (the lead's review): a further move's own time is latched time, as the rest of the stall is, and brings the next move no nearer.
+     * The move of the spell itself is not latched, as before; nor is a fight on the way; and headway ends it.
+     */
+    @Test
+    void aFurtherMovesTimeIsLatchedAndBringsNoNextMoveNearer() {
+        var clock = new LegHeadwayClock();
+        clock.pass(WALK, 40, false);
+        assertTrue(walk(clock, 40, BOUND + 2 * STEP), "the spell");
+        clock.spellCountedOnce(40);
+        clock.pass(null, 0, false);
+        assertEquals(0, clock.elapsed(500), "the spell's own move: not latched, as before");
+        clock.pass(WALK, 40, false);
+        long latched = 0, stall = 0;
+        boolean due = false;
+        while (!due) {
+            latched += clock.elapsed(STEP);
+            stall += STEP;
+            clock.pass(WALK, 40, false);
+            due = clock.moveAgain(BOUND);
+        }
+        long worked = clock.worked();
+        for (long t = 0; t < BOUND; t += STEP) {
+            clock.movingAgain();
+            latched += clock.elapsed(STEP);
+            stall += STEP;
+        }
+        assertEquals(stall, latched, "every tick of the stall and its move latched");
+        assertEquals(worked, clock.worked(), "none of the move's toward the next");
+        clock.movingAgain();
+        clock.elsewhere();
+        assertEquals(0, clock.elapsed(300), "a fight on the way is not");
+        clock.pass(WALK, 39, false);
+        assertFalse(clock.spent(), "nearer than its best: the stall over");
+        assertEquals(0, clock.elapsed(STEP), "and nothing latched after it");
+    }
+
+    /**
      * F-25c6k3e1: a stall's spell keeps the stall's best. Spelled while it stood 0.5 worse than its best, coming back to
      * within half a block of that best is no headway and does not re-arm the clock; only a new best below it does.
      */

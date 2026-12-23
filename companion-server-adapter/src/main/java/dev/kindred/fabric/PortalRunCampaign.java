@@ -1742,6 +1742,8 @@ final class PortalRunCampaign {
     private final LegHeadwayClock leg = new LegHeadwayClock();
     private String legWaiting;
     private boolean legRelocate;
+    /** That move is a further one of a stall already counted (F-25c4fu). */
+    private boolean legMovesAgain;
     private net.minecraft.registry.RegistryKey<net.minecraft.world.World> legRelocateWorld;
     /**
      * When the leg's move elsewhere began (F-25c6k3, slice f): a move that has not got there within {@code stuckTicks} is
@@ -2046,6 +2048,7 @@ final class PortalRunCampaign {
                 // On the End leg its move elsewhere is the leg's to carry on (legHeadway clears any other), in this world.
                 if (endLeg && relocate != null) {
                     legRelocate = true;
+                    legMovesAgain = false;
                     legRelocateWorld = body.entity().getServerWorld().getRegistryKey();
                     legRelocateSince = tick;
                 }
@@ -2175,7 +2178,8 @@ final class PortalRunCampaign {
                     away = Optional.empty();
                 }
                 if (away.isPresent()) {
-                    leg.pass(null, 0, false);
+                    if (legMovesAgain) leg.movingAgain(); // Stuck time still (F-25c4fu); the spell's own move is not, as before.
+                    else leg.pass(null, 0, false);
                     legWaiting = null;
                     return away;
                 }
@@ -2235,6 +2239,7 @@ final class PortalRunCampaign {
             digger.forgetTunnelled();
             relocateFor(stuckLevel + leg.movesAgain(), false);
             legRelocate = true;
+            legMovesAgain = true;
             legRelocateWorld = world;
             legRelocateSince = tick;
             String again = stronghold.noHeadway(h.stage());
@@ -2254,6 +2259,7 @@ final class PortalRunCampaign {
             digger.forgetTunnelled();
             relocateFor(stuckLevel, false);
             legRelocate = true;
+            legMovesAgain = false;
             legRelocateWorld = world;
             legRelocateSince = tick;
             String givenUp = stronghold.noHeadway(h.stage());
@@ -3211,6 +3217,7 @@ final class PortalRunCampaign {
         relocateFor(stuckLevel + n, false);
         if (relocate == null) return;
         legRelocate = true;
+        legMovesAgain = false;
         legRelocateWorld = player.getServerWorld().getRegistryKey();
         legRelocateSince = lastTick;
     }

@@ -31,6 +31,8 @@ final class LegHeadwayClock {
     private boolean spentLogged;
     /** The further moves elsewhere this stall has had since its spell (F-25c4fu). */
     private int movesAgain;
+    /** On one of those moves: still stuck time, though not time at the step (F-25c4fu). */
+    private boolean moving;
 
     /**
      * A pass at the step {@code key}, {@code off} from what it is getting to: a new key starts afresh, and a new best at
@@ -39,6 +41,7 @@ final class LegHeadwayClock {
      */
     void pass(String key, double off, boolean waiting) {
         this.elsewhere = false;
+        this.moving = false;
         if (key == null) {
             this.working = false;
             this.waiting = false;
@@ -70,6 +73,7 @@ final class LegHeadwayClock {
      */
     long elapsed(long ticks) {
         if (ticks <= 0 || elsewhere) return 0;
+        if (moving) return ticks;
         if (working) worked += ticks;
         else if (waiting) waited += ticks;
         return working && spent ? ticks : 0;
@@ -123,6 +127,15 @@ final class LegHeadwayClock {
         return true;
     }
 
+    /**
+     * A pass on one of those further moves (F-25c4fu; the lead's): the clock stands, as on any move elsewhere, so its time brings no next
+     * move nearer, but it is latched time still. The stall is not over for it, and up to half of a long one would drop out of the stuck minutes.
+     */
+    void movingAgain() {
+        pass(null, 0, false);
+        moving = spent;
+    }
+
     /** The further moves elsewhere this stall has had since its spell: each takes the next heading (F-25c4fu). */
     int movesAgain() { return movesAgain; }
 
@@ -145,6 +158,7 @@ final class LegHeadwayClock {
         working = false;
         waiting = false;
         elsewhere = false;
+        moving = false;
         spent = false;
         spentLogged = false;
         movesAgain = 0;

@@ -24,7 +24,7 @@ import net.minecraft.world.World;
  * {@value #PASSAGE} long and closed at its end: one of the four ways a move elsewhere takes, by turns, is open. The move for its
  * spell takes another (its dig's heading is set to west as it is put there; in the trial that move was south). The criterion,
  * fixed before any count: within {@link #WATCH} ticks of its spell it stands {@value #ALONG} or more down the passage, and has
- * been counted stuck once.
+ * been counted stuck once, with the time of the move that took it there latched, still stuck time (the lead's review).
  */
 public final class NativeMovesOnAgainGameTests implements FabricGameTest {
     /** How far the passage goes east of the cell: past the 24 of a move elsewhere. */
@@ -44,6 +44,8 @@ public final class NativeMovesOnAgainGameTests implements FabricGameTest {
         BlockPos[] origin = new BlockPos[1];
         int[] ticks = new int[1], caged = {-1}, spell = {-1}, before = new int[1], most = new int[1];
         boolean[] said = new boolean[1];
+        // Its last further move: its number, when it began and the ticks latched by then.
+        long[] move = new long[3];
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -108,6 +110,13 @@ public final class NativeMovesOnAgainGameTests implements FabricGameTest {
                         KindredMod.LOGGER.info("Moves on again ({}): its spell {} ticks after its cage, {} down the passage at most by then", name, ticks[0] - caged[0], most[0]);
                     }
                     most[0] = Math.max(most[0], along);
+                    var campaign = f.runtime.campaignForTest(f.id);
+                    int again = campaign.legClockForTest().movesAgain();
+                    if (again != move[0]) {
+                        move[0] = again;
+                        move[1] = ticks[0];
+                        move[2] = campaign.legLatchedTicks();
+                    }
                     context.assertTrue(spell[0] >= 0 && (along >= ALONG || ticks[0] - spell[0] >= WATCH), "Watching on: "
                             + (spell[0] < 0 ? "no spell yet, " + (ticks[0] - caged[0]) + " ticks after its cage" : (ticks[0] - spell[0]) + " ticks after its spell")
                             + ", " + along + " down the passage, at most " + most[0] + " - " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
@@ -116,6 +125,10 @@ public final class NativeMovesOnAgainGameTests implements FabricGameTest {
                     said[0] = true;
                     context.assertTrue(along >= ALONG, "Gone elsewhere, " + ALONG + " or more down the passage, within " + WATCH + " ticks of its spell: " + along + ", at most " + most[0]);
                     context.assertTrue(spells == 1, "Counted stuck once for the stall: " + spells);
+                    // Its way down the passage is stuck time still: the stall is not over for it.
+                    long took = ticks[0] - move[1], latched = campaign.legLatchedTicks() - move[2];
+                    KindredMod.LOGGER.info("Moves on again ({}): further move {} took {} ticks so far, {} of them latched", name, move[0], took, latched);
+                    context.assertTrue(move[0] > 0 && latched * 2 >= took, "Its further move's own time latched, still stuck time: " + latched + " of " + took);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
