@@ -2249,10 +2249,10 @@
   "nativestaleretrygametests.acellrefusedsoeverytimeisnottriedwithoutend": "#790 (F-25c4eg, main 94524236): its Nether hall covers its plot's image (anchored); measured in train 56's run 51071037800 (shard 1), where it was refused: kept the_nether 1815349, 80, -1661362 to 1815377, 94, -1661342 round the image 1815364..1815365 x -1661347..-1661346, west 15, east 12, north 15, south 4, so the span 27, 19; not padded.; at least 32 each way, from [27, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativestaleretrygametests.asealrefusedforapickupisputupagain": "#790 (F-25c4eg, main 94524236): its seal's ground one east and two south of its plot, from its placement line in train 56's run 51071037800: plot 14522455, -59, -13291115 to 14522462, -52, -13291108; kept 14522455, -60, -13291115 to 14522463, -53, -13291106; not padded.",
   "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
-  "nativesupporthazardgametests.afullblockoverlavaisnohazard": "F-25c6l5 (main db0152fc): a Nether room c±14 x, c±6 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
-  "nativesupporthazardgametests.itsfeetinlavaisahazard": "F-25c6l5 (main db0152fc): a Nether room c±14 x, c±6 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
-  "nativesupporthazardgametests.onabottomslaboverlavaitisnotheldasinlava": "F-25c6l5 (main db0152fc): a Nether room c±14 x, c±6 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
-  "nativesupporthazardgametests.onsoulsandoverlavaitisnotheldasinlava": "F-25c6l5 (main db0152fc): a Nether room c±14 x, c±6 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI"
+  "nativesupporthazardgametests.afullblockoverlavaisnohazard": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
+  "nativesupporthazardgametests.itsfeetinlavaisahazard": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
+  "nativesupporthazardgametests.onabottomslaboverlavaitisnotheldasinlava": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI",
+  "nativesupporthazardgametests.onsoulsandoverlavaitisnotheldasinlava": "F-25c6l5 (main db0152fc): a Nether room c\u00b114 x, c\u00b16 z round its plot's origin / 8; span from #787's run 51023199369, its first run in CI"
  },
  "runs": 12,
  "unanchored": [
