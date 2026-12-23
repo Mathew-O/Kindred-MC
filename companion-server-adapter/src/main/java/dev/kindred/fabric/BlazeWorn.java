@@ -46,6 +46,14 @@ final class BlazeWorn {
         return counted < BREAK && !blazeInReach;
     }
 
+    /** With this many ticks of a meal left or fewer it is eaten up, seen or not: no more than ten in its sight, with the tick or two to the next step. */
+    static final int MEAL_ENDS_IN = 8;
+
+    /** Whether a meal under way, {@code left} ticks of it to come, is broken off once a blaze sees the player: eaten on to its end, one took 33 ticks in its sight. */
+    static boolean mealBreaksOff(boolean worn, int left) {
+        return worn && left > MEAL_ENDS_IN;
+    }
+
     /** A cell with fire, lava or magma in it. */
     interface Burns { boolean at(int x, int y, int z); }
 

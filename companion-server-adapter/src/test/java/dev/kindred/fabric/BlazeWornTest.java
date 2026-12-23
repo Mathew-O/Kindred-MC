@@ -59,6 +59,15 @@ class BlazeWornTest {
     }
 
     @Test
+    void aMealIsBrokenOffOnlyWhileMuchOfItIsLeft() {
+        assertTrue(BlazeWorn.mealBreaksOff(true, 32));
+        assertTrue(BlazeWorn.mealBreaksOff(true, 9));
+        assertFalse(BlazeWorn.mealBreaksOff(true, 8));
+        assertFalse(BlazeWorn.mealBreaksOff(true, 0), "none under way");
+        assertFalse(BlazeWorn.mealBreaksOff(false, 32));
+    }
+
+    @Test
     void aFightIsBrokenOffUnderSixCountedWithNoneInReach() {
         assertTrue(BlazeWorn.breaksOff(5.9f, false));
         assertFalse(BlazeWorn.breaksOff(6f, false));

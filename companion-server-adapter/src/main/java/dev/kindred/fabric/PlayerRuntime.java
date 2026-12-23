@@ -8626,7 +8626,7 @@ final class PlayerRuntime {
         boolean coveringAlight = entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith("Take cover from")
                 && !entry.activeCampaignTask.label().startsWith("Take cover from creeper") && alightOnly(body.entity())
                 && shooterSeen(body.entity())
-                // Nor, too worn to begin on a blaze, its walk out of the blaze's sight (F-25c4fh; the walk alone of F-25c6i3e): called
+                // Nor, too worn to begin on a blaze, its walk out of the blaze's sight or back from it (F-25c4fh; the walks alone of F-25c6i3e): called
                 // off each other tick, it stood burning in the open 97 ticks. Not with fire, lava or magma where it steps next.
                 || entry.activeCampaignTask != null && entry.campaign != null && alightOnly(body.entity())
                 && entry.campaign.walksOnAlight(body.entity(), entry.activeCampaignTask, () -> burnlessAhead(body.entity()));
@@ -8661,6 +8661,18 @@ final class PlayerRuntime {
             entry.runner.lease().ifPresent(entry.arbiter::cancel);
             entry.runner.abort(breakFall && !isHazardousSituation(body.entity()) ? "Falling: the fall to be broken with water"
                     : "Hazard/threat detected: urgent retreat required");
+            body.stopInputs();
+            observeRunner(entry);
+            if (entry.runner == null) return;
+            busy = runnerBusy(entry);
+        }
+
+        // Healing out of a blaze's sight, a meal begun there and the blaze come round: the meal ends for what is to be done about it (F-25c4fh).
+        if (usable && busy && "native_eat".equals(entry.skillId) && entry.campaign != null && entry.campaign.mealBreaksOff(body.entity())) {
+            KindredMod.LOGGER.info("F-25c4fh: {} breaks off its meal, {} ticks of it left: a blaze sees it", entry.data.displayName(), body.entity().getItemUseTimeLeft());
+            entry.campaign.mealBrokenOff(body.entity());
+            entry.runner.lease().ifPresent(entry.arbiter::cancel);
+            entry.runner.abort("A blaze in sight; out of it before the meal");
             body.stopInputs();
             observeRunner(entry);
             if (entry.runner == null) return;

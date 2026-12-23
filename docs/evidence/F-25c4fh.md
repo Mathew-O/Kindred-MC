@@ -170,6 +170,14 @@ The idle check is stricter with it: a tick counts as walking only if the player 
 
 **The third start, at b7947d69, stopped at its first run, void: the fixture's fault.** Blazealight was hidden at tick 21 with no stop on its way. Then, hidden and still burning, the rest of its walk was called off, which is the lead's own limit. The criterion is that its walk *there* is never stopped, and the fixture went on counting stops while it waited for the first bite. It now counts them until the player is hidden. The criterion is as it was; the count begins again from zero.
 
+**The fourth start, at 0ff95290, stopped at its sixth run, the criterion broken by the rule:** Blazeover began a meal hidden, the blaze came round to 2.2 off, and it ate on for 33 ticks in its sight. Nobody died in the six; five passed whole. By the lead's yes, with two more limits, all read before the next start:
+
+- **A meal under way is broken off once a blaze sees the player,** unless 8 ticks or fewer of it are left (8 and not 10, so that with the tick or two to the next step it stays within the ten).
+- **Broken off twice in one place, no third is begun there this spell:** it goes to another hidden cell, else it fights (`BrokenMeals`).
+- **The back-off from the blaze goes on through its own burning too,** as the walk to a hidden cell does, with the same limits; the line says which of the two. In 2 of 25 trial and count runs it was called off, not given again, and the rule read that as nothing to get behind and fought at 5.2 counted, a block in hand. Both won.
+
+The count begins again from zero, all seven cases.
+
 **Beside it:** "nothing to get behind, a block in hand", with more than 2 of 40 to the lead as before.
 
 ## Not in it
