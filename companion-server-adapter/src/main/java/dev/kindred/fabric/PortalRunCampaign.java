@@ -267,6 +267,11 @@ final class PortalRunCampaign {
 
     dev.kindred.core.route.WaterItWasIn waterItWasIn() { return waterItWasIn; }
 
+    /** Where its digs down broke into water (F-25c6k24): of the ground, so kept past a death, as what it has seen is. */
+    private final dev.kindred.core.route.WaterMarks waterMarks = new dev.kindred.core.route.WaterMarks();
+
+    dev.kindred.core.route.WaterMarks waterMarks() { return waterMarks; }
+
     /** In the water, or bobbing: its feet a cell over it for a moment and on no ground (F-25c6k4, F-25c6k21). */
     static boolean afloat(ServerPlayerEntity player, BlockPos feet) {
         return player.isTouchingWater()
@@ -1051,6 +1056,7 @@ final class PortalRunCampaign {
         }
         // Back to the dry ground its dig down to the portal is to begin from, set out from here (F-25c6k4).
         if (task != null && StrongholdLeg.TO_DRY_START.equals(task.label())) stronghold.dryStartSetOut(player.getBlockPos());
+        if (task != null) stronghold.farWalkSetOut(task.label(), player); // F-25c6k24
         if (task == null || !BACK_TO_DRY_LABEL.equals(task.label())) return;
         BlockPos feet = player.getBlockPos();
         String dim = player.getServerWorld().getRegistryKey().getValue().toString();
@@ -1095,6 +1101,7 @@ final class PortalRunCampaign {
                     dev.kindred.core.route.WalksOut.MOST, lastFeet.toShortString(), dev.kindred.core.route.WalksOut.HOLD_TICKS);
         }
         if (task != null && !completed && StrongholdLeg.TO_DRY_START.equals(task.label())) stronghold.dryStartMissed(); // F-25c6k4
+        if (task != null && !completed) stronghold.farWalkMissed(task.label()); // F-25c6k24
         roomDropEnded(task, completed);
         if (task != null && completed) {
             completedForTest.add(task.label());
@@ -1479,6 +1486,7 @@ final class PortalRunCampaign {
         floorLookTrouble("a death", tick);
         // A dig down to its portal open ends with the death, its heading put back (F-25c6k; the lead's review).
         stronghold.leaveDescent(pos, "a death");
+        stronghold.farDied();
         // Dead with its own bed standing where it set it down: it wakes there, and takes the bed up first (F-25c4di1).
         seeCarriedBed(world);
         if (carriedBedAt != null) {
@@ -1535,7 +1543,7 @@ final class PortalRunCampaign {
      * Where mobs killed the player (for a day) or outmatched it underground (for a few minutes): it does not go back
      * to caves or ore there meanwhile, as a player would not.
      */
-    private record DangerZone(BlockPos center, long until) { }
+    private record DangerZone(BlockPos center, long until, long since) { }
     private final java.util.ArrayList<DangerZone> dangerZones = new java.util.ArrayList<>();
     private static final int DANGER_RADIUS = 12;
     private static final long DANGER_TICKS = 24_000;
@@ -1554,21 +1562,58 @@ final class PortalRunCampaign {
             if (zone.until() <= lastTick || zone.center().getY() > pos.getY() + 4) continue;
             double dx = zone.center().getX() - pos.getX(), dz = zone.center().getZ() - pos.getZ();
             if (dx * dx + dz * dz >= 24 * 24) continue;
+            // On its way down to its portal, as far below as across and no further (F-25c6k20): 63 below, it barred a whole dig.
+            if (portalDig && zone.center().getY() < pos.getY() - dev.kindred.core.route.DangerAside.REACH) {
+                passedOver = zone.center();
+                continue;
+            }
             if (!armDig || zone.center().getY() < pos.getY() - 2) return true;
             armPassed = zone.center();
         }
         return false;
     }
 
+    /** Its dig down to its portal under way, for {@link #dangerBelow} (F-25c6k20). */
+    private boolean portalDig;
+    /** A danger its last step of that dig went down over, too far below to bar it (F-25c6k20), or null. */
+    private BlockPos passedOver;
+
+    BlockPos dangerPassedOver() { return passedOver; }
+
+    /** Whether a place where mobs beat it lies within the reach of {@code at} itself (F-25c6k20). */
+    boolean dangerBy(BlockPos at) {
+        int reach = dev.kindred.core.route.DangerAside.REACH;
+        for (DangerZone zone : dangerZones) if (zone.until() > lastTick && zone.center().getSquaredDistance(at) < reach * reach) return true;
+        return false;
+    }
+
+    /** A place where mobs beat it, as its dig down to its portal has it (F-25c6k20): where, for how long it has been one, and till when. */
+    record Danger(BlockPos at, long age, long until) { }
+
+    /** Its dangers that bar a step down from {@code feet}, or from under it down to {@code lowest} (F-25c6k20). */
+    List<Danger> dangersUnder(BlockPos feet, int lowest) {
+        int reach = dev.kindred.core.route.DangerAside.REACH;
+        var under = new java.util.ArrayList<Danger>();
+        for (DangerZone zone : dangerZones) {
+            BlockPos at = zone.center();
+            if (zone.until() <= lastTick || at.getY() > feet.getY() + 4 || at.getY() < lowest - 1 - reach) continue; // A step down is one lower.
+            if (Math.hypot(at.getX() - feet.getX(), at.getZ() - feet.getZ()) < reach + 1) under.add(new Danger(at, lastTick - zone.since(), zone.until()));
+        }
+        return under;
+    }
+
+    /** A danger marked for a fixture, as its death there or a mob it met marks one (F-25c6k20). */
+    void markDangerForTest(BlockPos at, long ticks) { markDanger(at, lastTick + ticks); }
+
     private void markDanger(BlockPos pos, long until) {
         for (int i = 0; i < dangerZones.size(); i++) {
             DangerZone zone = dangerZones.get(i);
             if (zone.center().getSquaredDistance(pos) >= 6 * 6) continue;
-            if (zone.until() < until) dangerZones.set(i, new DangerZone(zone.center(), until)); // The same place: extend it.
+            if (zone.until() < until) dangerZones.set(i, new DangerZone(zone.center(), until, zone.since())); // The same place: extend it.
             return;
         }
         if (dangerZones.size() >= 8) dangerZones.removeFirst();
-        dangerZones.add(new DangerZone(pos.toImmutable(), until));
+        dangerZones.add(new DangerZone(pos.toImmutable(), until, lastTick));
         event("danger marked at " + pos.toShortString().replace(",", ""));
     }
 
@@ -7818,7 +7863,13 @@ final class PortalRunCampaign {
     /** As {@link #digDown(NativePlayerBody, int, String)}, its staircase turned {@code heading} first (F-25c6k: down beside a portal). */
     Optional<Task> digDownToward(NativePlayerBody body, int targetY, Direction heading, String label) {
         digDirection(heading);
-        return digDown(body, targetY, label);
+        portalDig = true;
+        passedOver = null;
+        try {
+            return digDown(body, targetY, label);
+        } finally {
+            portalDig = false;
+        }
     }
 
     /** Why the last dig down or tunnel gave no step: each way's refusal, as the "waiting" line gives it (F-25c6k's log). */
@@ -10575,7 +10626,7 @@ final class PortalRunCampaign {
      * the lava's level, past the lava it saw across the cave (F-25c4ak). With neither way open it digs nothing. The core's
      * decision (F-35f: {@code Digger.toward}).
      */
-    private Optional<Task> digToward(NativePlayerBody body, BlockPos lava, String label) {
+    Optional<Task> digToward(NativePlayerBody body, BlockPos lava, String label) {
         return digger.toward(dig(body), cell(lava), label);
     }
 
