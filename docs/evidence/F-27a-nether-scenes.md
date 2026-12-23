@@ -47,6 +47,10 @@ step of the End's plan is asked for. 303 Sol 106935 plays as "Fortress" and not 
 
 ## Five kinds named in the counter
 
+**These five names and their caps were used by no gate (2026-12-23).** The 16 scenes reach main in the same train as the paired gate ([F-27a12](F-27a12.md)), which reads no caps, so every gate with them is a paired
+one. Its kinds stand in `death_count.py`: piglin, hoglin and magma cube as here; a blaze's deaths and burning are both `fire`; the zombified piglin, the wither skeleton and water have names of their own. Nor does
+`baseline.json` need writing again for these scenes: only the old rule reads it. What follows is kept as it was measured.
+
 `tools/corpus/death_count.py` put piglins, hoglins, blazes, magma cubes and burning in "other". With these scenes "other" would have gone from 4 at worst to 11. The five are named after every older
 kind, so none of those can lose a death to them, and the mobs come before the fire.
 

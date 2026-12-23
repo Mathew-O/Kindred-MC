@@ -1,5 +1,7 @@
 # AI-player development validation
 
+**A corpus gate that passes says "no broad harm", and nothing more. Small faults stay the business of fixtures, of reading the change, and of play.** Its rules are under [Conventions](#conventions-for-evaluation-runs-and-death-replays).
+
 New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entries-by-id), in ID order; the entries below it are kept as written.
 
 ## Conventions for evaluation runs and death replays
@@ -16,25 +18,40 @@ New entries (from 2026-11-10) are one line per feature in [Entries by ID](#entri
   `tools/corpus/import.py` and run with `./gradlew :companion-server-adapter:runCorpus` (about 40 minutes on a 4-core container), each run from an empty corpus world
   (`build/corpus/world` and `build/corpus/kindred` are deleted first; the gate reports what each held). Scenes run up to ten
   to a batch, sharing difficulty and weather, and only with scenes whose nights fall on the same ticks of their runs
-  under any batch-mate's time, by vanilla's `isNight` (`CorpusGameTests.clockFits`; `tools/corpus/batches.py` lists them). A change that
-  touches what a player decides runs `tools/corpus/gate.sh` in its own container. The gate makes three full runs and
-  flags a scene that passed every run in `tools/corpus/baseline.json` and now fails 2 of 3. Each flagged scene is then
-  run alone, in a run of its own with no other scene to share its batch's clock, ×3 on the branch and ×3 on main as the
-  branch has it, its merge-base with origin/main, so merges that land while the gate runs are not counted against it
-  (`KINDRED_CORPUS_ONLY`, one id a run: N flags × 3 × 2 server starts; `--main-ref REF` picks another, and the report
-  names the one used). It blocks only if the branch fails it 2 of 3
-  or more and main passes it 2 of 3 or more; otherwise it is cleared, and the report lists both. The baseline is six
-  runs on main's tip, recorded with its sha: pass is 6 of 6, fail is 0 of 6, anything else intermittent. It is renewed
-  at least once a day. The daily number is the baseline's pass rate: passing, failing and intermittent, an intermittent
-  scene never a pass, and staged scenes and each game mode listed apart. A scene is never removed or loosened to pass
-  the gate.
+  under any batch-mate's time, by vanilla's `isNight` (`CorpusGameTests.clockFits`; `tools/corpus/batches.py` lists them). Staged
+  scenes and each game mode are listed apart, and a scene is never removed or loosened to pass the gate.
+- **The corpus gate (F-27a12; the rule from the merge that puts this line on main).** **A gate that passes says "no broad harm", and nothing more. Small faults stay the
+  business of fixtures, of reading the change, and of play.** It finds about 10 more failing scenes a run 9 times in 10, 4 more about 1 time in 4, and stops about 5% of harmless
+  branches ([evidence](evidence/F-27a12.md)).
+  - **What it does.** A change that touches what a player decides is sent to `corpus-gate.yml` on GitHub, one gate a branch, by its full commit: the branch and its merge-base with main are run in the same gate, three whole
+    runs a side, three more when those are unclear, and any scene that failed enough more on the branch alone, ten times a side. It is stopped by all scenes together (p at most 0.03), by a
+    death kind (corrected p at most 0.02) or by one scene alone (p at most 0.01). No stored baseline or cap is read for that.
+  - **A stopped branch is not sent again without a change to its code.** To clear an alarm, show that the scenes where the change acted cannot account for the excess; that it looks like
+    noise is not enough.
+  - **"To read" beside a pass goes to the branch's own session first,** then to the lead with its reading. It is a death kind, a scene, or a death soon after one of the change's own log lines, and it
+    clears when none of the change's own lines fired near those deaths. **"Not checked"** for those lines counts as sent for a read, never as clear. About every other harmless gate is
+    sent for some read.
+  - **A scene only one side has** is named on the page and not judged. New scenes are judged once both sides have them.
+  - **Sunday 04:17 UTC, this week's main against last week's,** 20 runs a side (`corpus-weekly.yml`). If it is stopped, it goes to the lead and the gates pause. When last week's main does not build
+    with this week's replay code it says "Not judged this week", makes no run, and the gates go on.
+  - **Worlds** are kept a week for the first three runs of each side, as `corpus-world-<side>-<run>`.
+  - **Gates sent before the switch,** queued ones too, stay under the rule and caps they were sent under. Nobody runs a branch under both.
+- **The gate before it (F-27a), at the lead's word only:** `old_rule` in `corpus-gate.yml`, or `tools/corpus/gate.sh` in a container. Three runs of the branch flag a scene that passed every run in
+  `tools/corpus/baseline.json` and now fails 2 of 3; each is run alone ×3 on the branch and on its merge-base with main (`KINDRED_CORPUS_ONLY`; `--main-ref REF` picks another), and blocks only if the branch fails 2 of 3 or
+  more and main passes 2 of 3 or more. The baseline is main's own whole runs, with their sha and number: pass is every run, fail is none, anything else intermittent. Nothing in today's gate reads
+  it; the simulator's `tools/sim/corpus_scenes.py` does.
 - **Replay ground (F-27a10; it lands 2026-12-22, and this line's date moves if its train merges later).** An Overworld
   scene is replayed with stone under its lowest captured layer: `ReplayGameTests.groundUnder` fills the layer that
   vanilla's `clearArea` leaves as air under the footprint, and logs "Replay ground (F-27a10)" once per scene. A gate
-  runs its branch and main on the same replay, so a branch that predates F-27a10 merges main before its gate. The
-  baseline and the death bar's caps are from six runs on the new replay; those before it are not comparable.
-  A gate is read against the baseline and caps in its own tree. Gates already cleared on the old replay stand, and merging
+  runs its branch and main on the same replay, so a branch that predates F-27a10 merges main before its gate. Gates already cleared on the old replay stand, and merging
   main does not need a new one if the branch's `-U0` Java patch-id is unchanged.
+  **Under the old rule, a death kind over its stored cap is not a finding on its own.** With nothing wrong, some kind goes over one in 93%
+  of gates (F-27a12, by resampling). It only starts a check of the markers.
+- **A fixture's ground (F-27a10, the lead's rule, 2026-12-22).** Vanilla leaves the layer one below a test's structure (Y
+  −60) as air. A new fixture where a player digs, mines the floor or falls fills that layer with stone, by one call at its
+  start: `ReplayGameTests.groundUnder(world, corner, w, d, name)`. An existing fixture does so only when somebody changes
+  it, with its counts taken again on both sides. The old ones are not swept, and there is no blanket fill: some may use
+  that layer on purpose.
 - **Death replays (F-27).** A death captured in a run (`replay.snbt` and `replay.json` under
   `kindred/replays/<world>/<player>-<tick>/`, or a seed's `replays/` folder from `run.py`) becomes a test under the
   gametest resources: the structure as `data/kindred_gametest/gametest/structure/replays/<id>.snbt` and the state as
