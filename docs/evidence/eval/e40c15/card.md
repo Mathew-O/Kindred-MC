@@ -101,9 +101,13 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 - It prints each stay of 5 minutes or more and gives no verdict: what began it is read by hand. Where a target is close to where the player went in, the console's "walk toward" lines settle it.
 - A goal line counts when its words hold "out of the water" or "deep water". Its time runs to that player's next goal line or its death, by the console's clock where the "asked again at tick" marks are sparse.
 - **A stay** is one place, within 6 across and 14 up or down of where it began; it ends at a goal further off or a death. The longest are read by hand.
-- **Begun by a climb or a retreat:** the goal just before is "Climb …", "Back off …" or "Hole up …", and its target ("walk toward x, y, z") is well above where the player went in.
-- **Lifted:** the target was below or level, and the player rose all the same. Counted apart. **With the water changes in, one such stay is a fault in them: the lead and STRONGHOLD are told at once, before the table.**
-- **The total begun by a climb or a retreat decides F-25c4ez:** under about 10 minutes over the ten seeds, that row closes.
+- **Read each in this order (STRONGHOLD):**
+  1. **On purpose:** as it went in, a climb or a retreat was taking it upward, by its own goal lines ("Climb …", "Back off …", "Hole up …") or its target. The step that took it in is what counts, not the
+     walks after, which are the way out of the water.
+  2. **Lifted,** if not: it rose well above where it went in, its target below or about level. **With the water changes in, one such stay is a fault in them: the lead and STRONGHOLD are told at once,
+     before the table.**
+  3. Neither: a water stay, in neither count. One that shows both is read with STRONGHOLD.
+- **The total on purpose decides F-25c4ez:** under about 10 minutes over the ten seeds, that row closes.
 - Water steps only, good to a few minutes, and **not to be added to the stuck minutes above.**
 
 ### Marks not met in e40c14, read a second time
