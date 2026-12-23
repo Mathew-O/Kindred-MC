@@ -72,6 +72,26 @@ final class PiglinOnwardStopTest {
         assertFalse(leg.onwardRunning(walk));
     }
 
+    /** One method keeps both: F-25c6p1's onward task and F-25c6k5's last task, for its clock and its line. */
+    @Test
+    void oneTaskStartedKeepsTheOnwardTaskAndTheLegsLastTask() {
+        var leg = new StrongholdLeg(null);
+        var walk = task("Explore west for a fortress");
+        leg.givenForTest(walk, true);
+        leg.taskStarted(walk);
+        assertTrue(leg.onwardRunning(walk) && leg.lastTaskForTest().equals("Explore west for a fortress"));
+        var dig = new PortalRunCampaign.Task("native_break", Map.of("x", "1", "y", "2", "z", "3"), "Dig down to the portal");
+        leg.taskStarted(dig);
+        assertFalse(leg.onwardRunning(walk));
+        assertTrue(leg.lastTaskForTest().equals("Dig down to the portal, breaking"));
+        // None dispatched: nothing onward, and the last task as it was.
+        leg.givenForTest(walk, true);
+        leg.taskStarted(walk);
+        leg.taskStarted(null);
+        assertFalse(leg.onwardRunning(walk));
+        assertTrue(leg.lastTaskForTest().equals("Explore west for a fortress"));
+    }
+
     @Test
     void theOnwardStepsAreTheOnesF25c6pHolds() {
         assertTrue(StrongholdLeg.ONWARD.contains(dev.kindred.core.survival.StrongholdRunPlanner.Action.FIND_FORTRESS));
