@@ -2172,11 +2172,9 @@ final class PlayerRuntime {
                 BlockPos chest = new BlockPos(Integer.parseInt(arguments.get("x")), Integer.parseInt(arguments.get("y")), Integer.parseInt(arguments.get("z")));
                 boolean out = "all".equals(arguments.get("take"));
                 var items = out || arguments.containsKey("look") ? Set.<String>of() : Set.of(arguments.getOrDefault("items", "").split(","));
-                // At a chest it placed itself, under the ledger on the chest's mark (F-25c6i10a); at its others, as before.
-                var self = entry.nativeBody.entity();
-                var store = ownStore(entry, self, chest);
-                var placed = store != null && store.placed() ? placedChest(entry, self, chest) : null;
-                NativeStoreAction.Ledger ledger = placed == null ? null : placedLedger(self, placed);
+                // At a chest it placed itself, under the ledger on the chest's mark, asked as it opens (F-25c6i10a); at its
+                // others, as before.
+                NativeStoreAction.Ledger ledger = placedLedger(entry, chest);
                 task = new NativeStoreAction(entry.nativeBody, () -> entry.lease, entry.data.worldId(), () -> edits, claims, nativeActionWriter(),
                         this::handBack, chest, items, out,
                         () -> entry.nativeBody != null && entry.nativeBody.connected() && ownStoreNow(entry, entry.nativeBody.entity(), chest) != null,
@@ -15401,18 +15399,48 @@ final class PlayerRuntime {
         }
     }
 
-    /** The ledger of a chest it placed itself, read from and written to the mark on the chest (F-25c6i10a). */
-    private static NativeStoreAction.Ledger placedLedger(ServerPlayerEntity player, PlacedChest placed) {
+    /**
+     * The ledger at {@code pos}, read from and written to the mark on the chest (F-25c6i10a). Whether the chest is one it
+     * placed itself is asked as it opens, by the same reading of its stores as whether it is its own at all: so the two can
+     * never differ. A store of its own by another rule has none.
+     */
+    private NativeStoreAction.Ledger placedLedger(Entry entry, BlockPos pos) {
         return new NativeStoreAction.Ledger() {
+            private ServerPlayerEntity player;
+            private PlacedChest placed;
+
             @Override public Map<String, Integer> allowed() {
-                return PlacedChests.ledger(player.getServerWorld(), placed.pos(), player.getUuid(), placed.placement());
+                player = entry.nativeBody != null && entry.nativeBody.connected() ? entry.nativeBody.entity() : null;
+                var store = player == null ? null : ownStoreNow(entry, player, pos);
+                placed = store != null && store.placed() ? placedChest(entry, player, pos) : null;
+                if (store == null || !store.placed()) return null;
+                // Its own as a chest it placed, but no record of it: nothing of it to take.
+                if (placed == null) return Map.of();
+                var ledger = PlacedChests.ledger(player.getServerWorld(), pos, player.getUuid(), placed.placement());
+                return ledger == null ? Map.of() : ledger;
             }
 
             @Override public void moved(Map<String, Integer> byItem, boolean takenOut) {
-                PlacedChests.stored(player.getServerWorld(), placed.pos(), player.getUuid(), placed.placement(),
-                        takenOut ? Map.of() : byItem, takenOut ? byItem : Map.of());
+                if (placed != null) PlacedChests.stored(player.getServerWorld(), pos, player.getUuid(), placed.placement(), byItem, takenOut);
+            }
+
+            @Override public void uncertain(Map<String, Integer> picked, boolean takenOut) {
+                if (placed != null) PlacedChests.uncertain(player.getServerWorld(), pos, player.getUuid(), placed.placement(), picked, takenOut);
             }
         };
+    }
+
+    /**
+     * A chest it placed itself and no longer has, or a place a new one of its own is set (F-25c6i10a): what it knew there
+     * forgotten, so that it is not counted as its stock and a new chest there starts afresh; who it saw there, and its
+     * mistrust of the place, with it.
+     */
+    private void forgetStore(Entry entry, String world, BlockPos pos) {
+        boolean knew = entry.storage.forget(new dev.kindred.core.team.Storage.Place(world, pos.getX(), pos.getY(), pos.getZ()));
+        if (entry.seenAtStores.remove(pos.asLong()) != null) entry.seenAtStoresDirty = true;
+        entry.untrustedStores.remove(pos.asLong());
+        if (entry.emptying != null && entry.emptying.equals(pos)) entry.emptying = null;
+        if (knew) KindredMod.LOGGER.info("F-25c6i10a: {} forgets what it counted in the chest at {}", entry.data.displayName(), pos.toShortString());
     }
 
     /** Someone it saw open a store of its own: who, whether on its side, and when. */
@@ -15577,6 +15605,7 @@ final class PlayerRuntime {
             }
             it.remove();
             entry.placedDirty = true;
+            forgetStore(entry, placed.world(), placed.pos());
             KindredMod.LOGGER.info("F-25c6i10a: {}'s chest at {} is no longer its own: {}", entry.data.displayName(), placed.pos().toShortString(),
                     world.getBlockState(placed.pos()).getBlock() instanceof net.minecraft.block.ChestBlock ? "another chest stands there" : "it is gone");
         }
@@ -15624,8 +15653,15 @@ final class PlayerRuntime {
             return;
         }
         if (ownStore(entry, player, pos) != null) return; // Already a store of its own by another rule: that rule alone.
+        // Set by a build it is building (a base, a hall, an ordered house, a build battle's): the build's, never marked. A
+        // base's chests become its stores by the base rule, once the base is built.
+        if (entry.build != null && entry.activeBuildTask != null) {
+            KindredMod.LOGGER.info("F-25c6i10a: {} set a chest at {} for its build: not marked as one it placed itself", entry.data.displayName(), pos.toShortString());
+            return;
+        }
         var placed = new PlacedChest(world.getRegistryKey().getValue().toString(), pos, UUID.randomUUID());
         if (!PlacedChests.mark(world, pos, new PlacedChests.Mark(player.getUuid(), placed.placement(), Map.of()))) return;
+        forgetStore(entry, placed.world(), pos);
         entry.placedChests.removeIf(each -> each.world().equals(placed.world()) && each.pos().equals(pos));
         entry.placedChests.add(placed);
         entry.placedDirty = true;

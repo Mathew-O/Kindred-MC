@@ -107,38 +107,44 @@ final class PlacedChests {
     /**
      * The ledger as the chest stands (F-25c6i10a): each item's count falls to what is in the chest now, never rises, and the
      * lowered ledger is written back to the mark. So items a person took and later replaced with their own are not taken as its
-     * own. Empty if the chest is not that player's own.
+     * own. Null if the chest is not that player's own.
      */
     static Map<String, Integer> ledger(ServerWorld world, BlockPos pos, UUID player, UUID placement) {
-        if (!stillItsOwn(world, pos, player, placement) || !(world.getBlockEntity(pos) instanceof ChestBlockEntity chest)) return Map.of();
+        if (!stillItsOwn(world, pos, player, placement) || !(world.getBlockEntity(pos) instanceof ChestBlockEntity chest)) return null;
         Mark mark = chest.getAttached(MARK);
         var there = new TreeMap<String, Integer>();
         for (int slot = 0; slot < chest.size(); slot++) {
             var stack = chest.getStack(slot);
             if (!stack.isEmpty()) there.merge(Registries.ITEM.getId(stack.getItem()).toString(), stack.getCount(), Integer::sum);
         }
-        var fallen = new TreeMap<String, Integer>();
-        mark.putIn().forEach((item, count) -> fallen.put(item, Math.min(count, there.getOrDefault(item, 0))));
-        Mark lowered = mark.withPutIn(fallen);
-        if (!lowered.equals(mark)) {
-            chest.setAttached(MARK, lowered);
-            chest.markDirty();
-        }
-        return lowered.putIn();
+        return write(chest, mark, dev.kindred.core.team.OwnChestLedger.fallen(mark.putIn(), there));
+    }
+
+    /** After a verified store at its own chest: what it put in added, what it took out taken off; then fallen to what is there. */
+    static void stored(ServerWorld world, BlockPos pos, UUID player, UUID placement, Map<String, Integer> byItem, boolean takenOut) {
+        if (!stillItsOwn(world, pos, player, placement) || !(world.getBlockEntity(pos) instanceof ChestBlockEntity chest)) return;
+        Mark mark = chest.getAttached(MARK);
+        write(chest, mark, dev.kindred.core.team.OwnChestLedger.moved(mark.putIn(), byItem, takenOut));
+        ledger(world, pos, player, placement);
     }
 
     /**
-     * After a store at its own chest: what it put in is added to the ledger, and what it took out is taken from it. The
-     * ledger then falls to what is there.
+     * After a store at its own chest whose outcome is uncertain: on a take, what it picked comes off; on a put-in, nothing
+     * is added. Written to the mark whether or not the chest is single now: the ledger only ever falls.
      */
-    static void stored(ServerWorld world, BlockPos pos, UUID player, UUID placement, Map<String, Integer> putIn, Map<String, Integer> takenOut) {
-        if (!stillItsOwn(world, pos, player, placement) || !(world.getBlockEntity(pos) instanceof ChestBlockEntity chest)) return;
+    static void uncertain(ServerWorld world, BlockPos pos, UUID player, UUID placement, Map<String, Integer> picked, boolean takenOut) {
+        if (!(world.getBlockEntity(pos) instanceof ChestBlockEntity chest)) return;
         Mark mark = chest.getAttached(MARK);
-        var ledger = new TreeMap<>(mark.putIn());
-        putIn.forEach((item, count) -> ledger.merge(item, count, Integer::sum));
-        takenOut.forEach((item, count) -> ledger.merge(item, -count, Integer::sum));
-        chest.setAttached(MARK, mark.withPutIn(ledger));
-        chest.markDirty();
-        ledger(world, pos, player, placement);
+        if (mark == null || !mark.sameAs(player, placement)) return;
+        write(chest, mark, dev.kindred.core.team.OwnChestLedger.uncertain(mark.putIn(), picked, takenOut));
+    }
+
+    private static Map<String, Integer> write(ChestBlockEntity chest, Mark mark, Map<String, Integer> ledger) {
+        Mark next = mark.withPutIn(ledger);
+        if (!next.equals(mark)) {
+            chest.setAttached(MARK, next);
+            chest.markDirty();
+        }
+        return next.putIn();
     }
 }
