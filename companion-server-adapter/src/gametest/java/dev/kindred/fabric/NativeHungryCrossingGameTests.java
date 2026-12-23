@@ -121,7 +121,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
         });
     }
 
-    /** Fedgate (F-25c4ea1): at food 12 with bread: through within 600 ticks, never held. */
+    /** Fedgate (F-25c4ea1): at food 12 with bread: through within 600 ticks, never held; what Sated guarded: a player let through goes at once. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateFed", tickLimit = 3000)
     public void withBreadItIsLetThroughAtOnce(TestContext context) {
         run(context, "Fedgate", 12, 0f, 8, OPEN, WATCH, 1000, -1, (crossed, food, held, holds, lowest, done) -> {
