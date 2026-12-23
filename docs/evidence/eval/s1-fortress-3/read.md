@@ -38,7 +38,8 @@ on the other side. **What each did apart cannot be told from this batch.**
 
 ## Why the judged number did not move
 
-- **Most runs never get to a climb.** 14 of 18 with the changes and 13 of 18 without began none: they die or are held on the way, or a piglin, a hoglin or a skeleton has them first.
+- **Most runs begin no climb:** 14 of 18 with the changes, 13 of 18 without. Ten of those 27 reached the fortress without needing one; the other 17 died or were held on the way. [Each of the 27, and what ended
+  it](no-climb.md).
 - **The mark asks for the brick it first saw.** All three that finished came up at another part of the fortress, and the nearest they were to that brick was just over 8, 14 and 74 blocks.
 - What kills them now is the blaze: 7 of the 14 deaths in the Nether with the changes, 6 of 14 without.
 
