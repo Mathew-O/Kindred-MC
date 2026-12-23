@@ -1,4 +1,4 @@
-# Throwaway (STRONGHOLD, F-25c4et): branch 80f7468dcb55382a98ada933820811ca3b7a944c, main as 72cf89c6647670137701064c3701be88bf5fe901. Never merged.
+# Throwaway (STRONGHOLD, F-25c4et): branch 507c8bc2828d06929bbb4025e2786197e4f654f7, main as 72cf89c6647670137701064c3701be88bf5fe901. Never merged.
 name: air first main x10 branch x20
 on:
   push:
@@ -15,10 +15,10 @@ jobs:
         include:
           - {kind: main10, part: 1, n: 5, ref: 72cf89c6647670137701064c3701be88bf5fe901, cls: "NativeAirFirstGameTests"}
           - {kind: main10, part: 2, n: 5, ref: 72cf89c6647670137701064c3701be88bf5fe901, cls: "NativeAirFirstGameTests"}
-          - {kind: x20, part: 1, n: 5, ref: 80f7468dcb55382a98ada933820811ca3b7a944c, cls: "NativeAirFirstGameTests"}
-          - {kind: x20, part: 2, n: 5, ref: 80f7468dcb55382a98ada933820811ca3b7a944c, cls: "NativeAirFirstGameTests"}
-          - {kind: x20, part: 3, n: 5, ref: 80f7468dcb55382a98ada933820811ca3b7a944c, cls: "NativeAirFirstGameTests"}
-          - {kind: x20, part: 4, n: 5, ref: 80f7468dcb55382a98ada933820811ca3b7a944c, cls: "NativeAirFirstGameTests"}
+          - {kind: x20, part: 1, n: 5, ref: 507c8bc2828d06929bbb4025e2786197e4f654f7, cls: "NativeAirFirstGameTests"}
+          - {kind: x20, part: 2, n: 5, ref: 507c8bc2828d06929bbb4025e2786197e4f654f7, cls: "NativeAirFirstGameTests"}
+          - {kind: x20, part: 3, n: 5, ref: 507c8bc2828d06929bbb4025e2786197e4f654f7, cls: "NativeAirFirstGameTests"}
+          - {kind: x20, part: 4, n: 5, ref: 507c8bc2828d06929bbb4025e2786197e4f654f7, cls: "NativeAirFirstGameTests"}
     steps:
       - uses: actions/checkout@v4
         with:
