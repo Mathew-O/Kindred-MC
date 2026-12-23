@@ -5392,6 +5392,28 @@ final class PortalRunCampaign {
         return Optional.of(clearAt(cell, label));
     }
 
+    /**
+     * A block beside the portal it stands in cleared to step out (F-25c6k3m): by {@link #clearHeadRoom}'s checks (seen, no
+     * liquid released, nothing that falls on it, never obsidian or the portal), or by hand with no pickaxe left.
+     */
+    Optional<Task> clearBeside(NativePlayerBody body, BlockPos cell, String label) {
+        Optional<Task> clear = clearHeadRoom(body, cell, label);
+        if (clear.isPresent()) return clear;
+        var world = body.entity().getServerWorld();
+        var state = world.getBlockState(cell);
+        if (state.isOf(Blocks.OBSIDIAN) || state.isOf(Blocks.CRYING_OBSIDIAN) || state.isOf(Blocks.NETHER_PORTAL) || state.getHardness(world, cell) < 0
+                || world.getBlockState(cell.up()).getBlock() instanceof net.minecraft.block.FallingBlock || !handClearable(body, cell)) return Optional.empty();
+        return Optional.of(clearAt(cell, label + " by hand"));
+    }
+
+    /** One block laid beside the block it stands on and stepped onto, as a bridge of one (F-25c6k3m); none without a block. */
+    Optional<Task> layFloor(NativePlayerBody body, BlockPos feet, Direction side, String label) {
+        int slot = wayBlockSlot(body.entity().getInventory());
+        if (slot < 0) return Optional.empty();
+        if (slot >= 9) return Optional.of(swapToHotbar(body, slot, "Ready a block"));
+        return Optional.of(new Task("native_bridge", coords(feet, Map.of("dir", side.asString(), "n", "1", "slot", String.valueOf(slot))), label));
+    }
+
     /** A block this player could break right now from where it stands. */
     private boolean breakableNow(NativePlayerBody body, BlockPos pos) {
         return breakableNow(body, pos, false);

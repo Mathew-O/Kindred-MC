@@ -225,6 +225,26 @@
    8,
    7
   ],
+  "nativeportalstepoutgametests.inaportalastepabovethegrounditstepsdownandgoeshome": [
+   14,
+   20
+  ],
+  "nativeportalstepoutgametests.inaportaloveradropitlaysablocktostepouttoandgoeshome": [
+   11,
+   20
+  ],
+  "nativeportalstepoutgametests.inaportalwalledinitdigsacelltostepouttoandgoeshome": [
+   12,
+   20
+  ],
+  "nativeportalstepoutgametests.withlavabehindthewallononesideitdigsoutontheother": [
+   12,
+   20
+  ],
+  "nativeportalstepoutgametests.withlevelgroundbesideititstepsoutasbefore": [
+   11,
+   20
+  ],
   "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell": [
    47,
    22
@@ -2226,6 +2246,11 @@
   "nativeportaldoorstepgametests.itsportalsonecellsealedofftheotheropen": "F-25c6j7: the cave its recorded scene goes on into, open ground 101 by 101 joined to the scene's south side, more than the walk's 6,000-position search reaches; not padded",
   "nativeportaldoorstepgametests.sentpastitsownlitportalitgoesround": "F-25c6j7's guard: a walled floor 9 by 17 with a portal across its middle; not padded",
   "nativeportalreturngametests.throughtothenetherandbackoutthroughtheportalthere": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeportalstepoutgametests.inaportalastepabovethegrounditstepsdownandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
+  "nativeportalstepoutgametests.inaportaloveradropitlaysablocktostepouttoandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
+  "nativeportalstepoutgametests.inaportalwalledinitdigsacelltostepouttoandgoeshome": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
+  "nativeportalstepoutgametests.withlavabehindthewallononesideitdigsoutontheother": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
+  "nativeportalstepoutgametests.withlevelgroundbesideititstepsoutasbefore": "Nether hall round the portal the player comes out of (F-22c151b), its size fixed by the case; it slides with the portal's landing",
   "nativepreparemakingsgametests.heldinpreparewithtwoingotsitmakestheironswordsstickandtable": "#772 (main, train 52): the same Prepare scene as its four siblings, its ground -10..+16 x and -10..+10 z round the player over its spawn, past its EMPTY_STRUCTURE plot; refused at [6, 13, 7, 6] in train 53 (#785, run 51022130836, gametests (1)); not padded.",
   "nativepreparemakingsgametests.strippedwithitsportallititearnspreparestoolsfromthetreeandstone": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
   "nativepreparemakingsgametests.withnothingtomakeaspareofandstonebelowitgivesthespareupandgoesthrough": "#747 (main a0b247e4): its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn, past its EMPTY_STRUCTURE plot; measured [6, 13, 7, 6] in main a0b247e4's run 50995463025 and refused at the same numbers in train 51 (job 157437978569); not padded.",
@@ -2259,6 +2284,11 @@
   "nativenetherlavaexploregametests.alightoutofthelavaonlowhealthinthenetheriteatsandoutlaststhefire",
   "nativenetherlavaexploregametests.alightoutofthelavawithablazeinsightitscoverisnotcancelled",
   "nativenetherlavaexploregametests.alightoutofthelavawithnothingtoeatitsayssoonceandstepsasidenever",
+  "nativeportalstepoutgametests.inaportalastepabovethegrounditstepsdownandgoeshome",
+  "nativeportalstepoutgametests.inaportaloveradropitlaysablocktostepouttoandgoeshome",
+  "nativeportalstepoutgametests.inaportalwalledinitdigsacelltostepouttoandgoeshome",
+  "nativeportalstepoutgametests.withlavabehindthewallononesideitdigsoutontheother",
+  "nativeportalstepoutgametests.withlevelgroundbesideititstepsoutasbefore",
   "nativesealedportalgametests.afortressitsawandcanneverreachstillendsinastuckspell",
   "nativestrongholdgametests.withtherodsandnopearlcomingitcomeshomeandhuntsthemthere"
  ],
