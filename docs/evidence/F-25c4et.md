@@ -106,6 +106,12 @@ Now that walk is told it is for air. **STAGED:** `NativeAirFirstGameTests.withIt
 breath for a swim of 120. **Criteria, before any counted run:** its head out before its breath is gone; `ff6058ed` x10 fails at least 7; branch x20 at least 19. Local: `84c59443` and `ff6058ed`
 drown; the branch has its head out after 83 ticks, 65 of breath left. It also found the lintel: see F-25c4eo's page, "the low way is wider".
 
+**Its swim's time gone, it still swims before it digs in vain** (this branch's own fault, found in one local run of some thirty of the overhang). A swim for air was given while a walk begun before
+it still ran and carried the player on under the rock; the swim's time ran out unswum, the dig had its turn, none was within its breath, and "it digs what it can" took sandstone
+by hand, 2,000 ticks, with the air it knew four blocks back. It drowned. "Never neither" now holds on that road too. **STAGED:** `withItsSwimsTimeGone...`: the overhang, 280 ticks of breath,
+such a swim just gone. **Criteria, before any counted run:** head out within 100 ticks, never under 100 of breath; the branch without the mend x10 fails at least 7; branch x20 at least 19.
+Local: 2 of 2 drown without it; 3 of 3 out after 41 ticks with it.
+
 ## Remaining
 
 The counts, the classes and the gate above.

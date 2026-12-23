@@ -216,7 +216,7 @@ straight over the next cell, so the player floated up and bobbed there. It now l
 the portal" and "Make a way" by turns across the pool, which is F-35c2 (LOOPS). Local: the walk out after 39 ticks in every run; the whole player at most 1,500 of 3,000 ticks in the pool in 6 of 11 runs
 with this mend, 4 of 4 by LOOPS's runs of `f498a786` without it, none of 4 on main.
 
-**Criteria, set down before any counted run.** Everything is counted once, on one head. The counts begun on `f498a786` (51253414019) and `89e976c4` (51255592458) were stopped: the code under them has changed.
+**Criteria, set down before any counted run.** Everything is counted once, on one head. The counts begun on `f498a786` (51253414019), `89e976c4` (51255592458) and `86ca86c5` (51264406411) were stopped: the code under them has changed. Main 8fbcdc30 is merged in before it.
 
 | Case | Passes when | Before, x10 | Branch x20 |
 | --- | --- | --- | --- |

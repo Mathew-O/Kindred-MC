@@ -4306,6 +4306,11 @@ final class PortalRunCampaign {
         if (player.isSubmergedInWater() && above == null) {
             Optional<Task> roof = roofInTime(body, feet, gap);
             if (roof.isPresent()) return roof;
+            // Air it knows, though its swim there had its time or is further than its breath: that before a dig its breath does not cover.
+            if (nearestAir.isPresent()) {
+                sayBreath(player, "no dig in reach of its breath; on to the air it knows at " + nearestAir.get().cell().toShortString());
+                return Optional.of(swimToAir(nearestAir.get()));
+            }
             sayBreath(player, "no air and no dig in reach of its breath; it digs what it can");
             return climb(body, "Climb out of the water").or(() -> roofOver(body, feet));
         }
@@ -4569,6 +4574,12 @@ final class PortalRunCampaign {
 
     /** Swim or dig, settled once a time under (F-25c4et). */
     private final dev.kindred.core.route.AirChoice airChoice = new dev.kindred.core.route.AirChoice();
+
+    /** A swim for air begun and its time just gone, as when a walk still running carried it on (fixtures only, F-25c4et). */
+    void swimSpentForTest(int blocks) {
+        airChoice.over();
+        airChoice.swimming(lastTick - 2L * blocks * dev.kindred.core.route.AirMemory.SWIM_TICKS, blocks);
+    }
 
     private Task swimToAir(AirWay air) {
         airChoice.swimming(lastTick, air.blocks());
