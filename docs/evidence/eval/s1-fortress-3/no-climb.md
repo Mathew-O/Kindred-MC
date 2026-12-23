@@ -53,7 +53,9 @@ four runs.
 | without | 891567637 r2 | 9,600 | 55 | home, hurt and out of food, by about tick 1,500; the rest of its time in a cave there |
 | without | 1530142077 r1 | 2,593 | 23 | a ghast |
 
-## The first cause to mend: burning after the fight is broken off (F-25c6i3e)
+## Burning after the fight is broken off (F-25c6i3e): the first pick, since corrected
+
+**Read to the end: the correction is below.**
 
 All 36 runs hold 13 deaths by a blaze. **In 7 of the 13 the player had already broken off, and its step to safety was cancelled for the hazard 3 to 54 times in its last 8 seconds:** it was alight, so the hazard
 interrupt stopped the very step that would take it out of the blaze's sight.
@@ -68,4 +70,18 @@ interrupt stopped the very step that would take it out of the blaze's sight.
 F-25c6i3e is that fault, open, with NETHER LAVA. Its fix (`36f119bb`) took the cancels to 0 in 10 staged runs; its case failed for three other faults, all three mended on main since. **Its row names the cover going down
 and the hold behind it. Here "Withdraw out of the blaze's sight" was cancelled as well,** on 31102026 and 606: the case should have that walk in it.
 
-**What this does not show:** that the player would have lived. Several were at 4 health when the cancels began.
+### Read again the same day: the cancelled step is not shown to be what killed them
+
+NETHER LAVA read the seven line by line ([F-25c6i3e's page](https://github.com/Mathew-O/Kindred-MC/blob/claude/f25c6i3e-alight-steps-1223/docs/evidence/F-25c6i3e.md), `fb1b605c`). Fire takes 1 health for every 20 ticks left of it. Its reading is that
+six of the seven already carried more fire than health. Checked here against the same consoles, by the **first** step called off after the fight was broken off:
+
+| Run | Then | |
+| --- | --- | --- |
+| Without 31102026 r1; with 31102026 r1 and r2; without 848677377 r1 | 3.96 health (0.4 for the last), fire for 3 to 4 | **four were dead of that fire already,** whatever step they were given |
+| With 848677377 r2 | 3.0 health, fire for 4 | **it outlived that fire, healing,** was at 4.5 with a fresh one two seconds later, and died of that |
+| Without 101 r2 | under 5.6 health, fire for 2 | **it could outlive that fire and did;** a later one, at 1.8 health with fire for 4, killed it. NETHER LAVA's figure is for this last one |
+| Without 606 r1 | 4.3 health, fire for 4 | lived through it on 0.3 and was fireballed later |
+
+- **So the pick above is not the first cause.** Letting the steps go on would have saved four of the seven in no case. For the other three it is not known: the two that burned twice were resting in place, and a rest
+  that is called off stands still all the same.
+- **What comes first is that the fight is broken off too late:** by the health the player has now, with the burning still to come not counted. That is F-25c4fh, NETHER LAVA's, which reads all 13 deaths for it.
