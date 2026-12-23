@@ -7,6 +7,7 @@ Three scripts, Python 3 standard library only, run a build of Kindred MC unatten
 | `run.py` | Builds a git ref (or takes a built jar), and for each seed starts a fresh Fabric server in `run/eval/<build>/<seed>/` with the jar and the pinned Fabric API, its world from the seed and `KINDRED_EVAL` set to the scenario. The mod plays the scenario with no one at the console and stops the server; the script keeps the server's whole console (`console.txt`), `latest.log`, `eval-result.json` and the jar's name (in `run.json`), and removes the world. With `--keep-world` it keeps the world's region files as the run left them (`world-kept/`), so a stuck place can be staged from its own ground, and the world's companion database (`world-kept/kindred/companions.sqlite` with its WAL), to measure what the World Record and the ledgers hold; and the run's players' own saves (`world-kept/playerdata/<uuid>.dat`, one for each player the result names, matched by `usercache.json`; every save there is when either file is missing), so a stuck place can be staged with what its player really carried (F-26d). It also keeps what a restart of the world needs: `level.dat` (world time, gamerules, spawn), the world's `data/`, and Kindred's `memory/`, `mode.properties` and `edits.properties`, each when the run had one, so a kept world can be started again as the server left it (M-06k8). All of it is for diagnosis only. A stopped `run.py` stops its servers: on SIGTERM, SIGINT or any other exit it sends each running server SIGTERM, gives it 60 s, then kills it, and prints one line for each (`seed 101: server stopped (pid N) on run.py's SIGTERM`); it then exits 128 plus the signal's number. A server left running would keep playing and, with a model key, keep spending. A stop that hangs (M-06k4a): where a server's console has stood at `Saving worlds` 120 s with no `All dimensions are saved`, three thread dumps 10 s apart and the world's file times (`level.dat`, `session.lock`, the region files, the companion database) go to the seed's `stall/` folder, kept with its log, and at 600 s the server is killed, its result already written (`seed 101: its stop hung 600 s at "Saving worlds"; killed`). It is counted, not silent: the seed's `run.json` carries `stopHung` (`killedAfter`, `dumps`), and `score.py`'s summary says "Seed 101: stop hung past Saving worlds, killed at 600 s, dumps in stall/". |
 | `score.py` | Turns a build's results into `summary.md` and `summary.json`: per seed and per player the stage reached, the time to each stage, deaths a game hour by cause, stuck spells and stuck game minutes (three for each spell, the watchdog's minutes of no progress before it gives a spot up), rescue plans and how many got the player out, `RunMetrics`' measures (from `console.txt`, the whole run: `latest.log` starts again at midnight), tokens, and the social lanes' lines (between AI players, said first to people, a meeting noted with nobody to hear) with the lines a game minute (E-51, E-53); then medians and ranges across the seeds. A time to a stage is over every seed, a seed that never reached the stage counted as later than any that did, so its median or the top of its range can read "not reached". A run some of whose starters never came into the world is named and left out, and a seed run on another jar than its build's is said so. Each player's blocks for reconciliation ("Native player … blocked: Native action outcome requires reconciliation") are counted apart from stuck minutes, so the exit measure stays comparable: `blockedForReconciliation`, `blockedMinutes` (from the block to its next completed action, or the run's end, in game minutes) and each block's tick and reason, with the team's figures in the summary (E-40). |
 | `compare.py` | Puts two builds' summaries side by side on the seeds both ran. First, paired by seed (F-26c): for the portal, the Nether, stuck minutes, deaths an hour and the minutes to an iron pickaxe and to the portal (a seed that never reached a stage counted as the run's length), each seed's difference, how many seeds it helped and hurt, the median difference with a bootstrap 95% interval, and an exact two-sided sign test. Then the unpaired ranges, a difference worth noting only when they do not overlap. An older build with only a `summary.md` is read from its per-seed table (furthest stage, deaths an hour, stuck spells), with no times to a stage. |
+| `probe.py` | The checks of the Actions probe (below): its seeds and scenario line refused before a runner is taken, and a seed that did not run all its ticks failed, never scored short. |
 
 ```
 tools/eval/run.py --ref HEAD --seeds 101,102,103,104,105,106,107,108,109,110 --scenario "goal=nether; ticks=144000" --parallel 2
@@ -51,6 +52,37 @@ operator guide.
   when not set), `activityCap` ("set by the scenario (the eval's operator policy)" or "default 2 h, not set") and
   `activityCapsStoredHours`, each player's cap as the store held it a game minute in (halfway through a shorter run);
   `score.py` prints them as one line under the scenario. The cap hands nothing out: a run with it stays earned.
+- **Stage batches (E-40s): diagnosis only, never qualifying.** To study a late stage without playing up to it each time.
+  1. `run.py --stop-on "<regex>"` stops a seed's server when a console line matches, `--stop-wait <seconds>` after it (what
+     a player has just seen is written to its memory a moment later than its line). It is told `stop` on its
+     console, as an operator would, and that saves the world, and the whole of it is kept in the seed's `stage-world/` with `stage.json` (the line, the jar's sha256, the
+     world's sha256). A world is never copied while its server runs. A stop that hung, was killed or did not save keeps
+     no world.
+  2. `run.py --from-stage <seed folder> [...] --repeat N` starts N runs from a copy of each kept world, named
+     `<seed>-r1`, `-r2` and so on. It refuses one whose files have changed since it was kept, and takes no `--policy`,
+     `--recipes` or `--factions`. A world made by another jar is refused too, unless `--other-build` says it is meant: two
+     builds compared, both on the same worlds. The summary then says which jar made each. Make the worlds on the older of
+     the two: an older build may not open what a newer one saved.
+  - **Labelled:** `-stage` is added to the batch's name, `build.json` and the summary say "stage batch, non-qualifying",
+    and `compare.py` refuses it. No rung and no exit batch counts one.
+  - **Read by world:** runs from one world are not independent, so the summary gives a row for each world.
+  - **What a restart loses:** each player's goal (the eval sets it again) and its campaign's working state (the plan,
+    steps set aside or given up, clocks and counts). The world with its mobs and items, the players' inventories, health
+    and places, and their records are saved.
+  - **What a restarted run's own record says:** a milestone the player had already reached is stamped with the run's first
+    look (tick 20), and the item ledger counts one violation for each player that starts holding items. A drop that lay on
+    the ground when the world was saved has lost the tag of its source, so picking it up can count one as well. The summary
+    gives the carried-in ones apart, and the untagged pickups beside any other.
+- **The second stuck figure (E-40).** `nopick.py <run dir> <seeds,comma>` gives the share of player time below ground with no
+  pickaxe, digging up by hand or waiting to. It stands beside the official stuck figure on every probe card from e40c13 on, and
+  changes neither that figure nor its bar (which every card says is the three players' stuck minutes added together over the
+  length of one game, so it can pass 100%): digging by hand counts as progress there, so a player can spend an hour on its way
+  up with a bare hand and score nothing. Its rule is in the script's head; [how it was checked](../../docs/evidence/eval/no-pickaxe.md).
+- **The stuck minutes the official figure misses (E-40, F-25c4es).** `missed_stuck.py <run dir> <seeds,comma> [stays.json]` finds the
+  stays in which a player repeats one step for hours and is not counted as stuck: 20 game minutes or more in one place, one step at
+  least 90% of it, under a tenth of it counted. It prints official, missed and the two together for each seed. The official figure is
+  not changed. **From e40c14 on every exit table has both, and the stuck bar is judged on the two together.** The rule was made after
+  e40c13 was seen, so it decides nothing for that batch or an earlier one.
 - **Earned or staged.** A run is earned only when nothing in it is handed out or kept: the starters spawn with empty
   inventories, edits are on under the roaming policy, and `keep=none`. Every other run is staged, and the summary says
   so at the top. A staged run is not earned progress. A run on a server that allowed free travel or free items
@@ -188,3 +220,26 @@ Each run keeps its server's rescue recipes beside its result (`rescue-recipes.js
 `replays/`. `--recipes <run folder>` starts each seed's world with the file that seed kept in that folder, and
 `--recipes <file>` starts every world with one file: the way to measure a second run with the recipes carried over.
 `tools/eval/seeds-20.txt` is F-29e's twenty seeds.
+
+## On GitHub's runners (E-40p)
+
+`.github/workflows/e40-probe.yml` ("E-40 probe", started by hand) runs a batch with one seed a job: the ref, the batch's
+name, the seeds, the scenario line (its default is e40c10's and e40c11's), its ticks and whether to keep the worlds. Each seed's folder is an
+artifact (`e40-seed-<seed>-<attempt>`), a kept world another (`e40-world-…`), and a last job runs `score.py` over them
+(`e40-summary-<attempt>`). A seed that did not run all its ticks fails its job, is left out of the summary and fails the score
+job, named; "Re-run failed jobs" runs it again. One job builds the batch's jar and every seed runs it (`e40-jar`, kept 90 days); `jar_run` gives an earlier
+batch's run ID to use its jar again, of the same commit. No model key: a line with `strategist=on` or `voice=on` is refused. Each seed's `run.json`
+says its host (cores, memory, CPU), its ticks a second and its jar's sha256, and the summary opens with them.
+
+- **Pace:** seed 101 ran 288,000 ticks in 31 min 50 s on a runner (4 cores, 15 GB; about 151 ticks a second, one seed),
+  against 1 h 33 min in e40c11's container with two seeds at a time.
+- **Compare a runner's batch with a runner's batch.** The line is the same, but what is counted in real time is not. The
+  daily activity allowance (2 h a player by default) is charged in real time, so a seed done in half an hour cannot use it
+  up, as e40c11's seed 202 did; and the players' thinking is budgeted in milliseconds a tick.
+
+**A stage batch there** (E-40s; diagnosis only, never qualifying) takes two runs of the workflow:
+1. `stop_on`, a regular expression for a console line, and `stop_wait`, the seconds after it. Each seed is stopped at that line
+   and its whole world kept 30 days (`e40-stage-<seed>-<attempt>`). A seed that never comes to the line plays on to its end;
+   that is a result, not a fault. A stop that saved no world fails its job.
+2. `stage_run`, the first run's ID, with the same ID as `jar_run` (a kept world starts on the jar that made it; `other_build` runs it on another, `ref`'s own or another batch's, to compare two builds), the
+   seeds wanted, and `repeat`, the runs from each world. They are named `<seed>-r1`, `-r2` and so on.
