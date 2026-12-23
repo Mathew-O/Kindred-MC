@@ -338,6 +338,7 @@
       "dev.kindred.fabric.NativeTunnelPocketGameTests",
       "dev.kindred.fabric.NativeStairOverLavaGameTests",
       "dev.kindred.fabric.NativeFutilePlanGameTests",
+      "dev.kindred.fabric.NativeHeldPlanGameTests",
       "dev.kindred.fabric.NativeFixtureReachGameTests",
       "dev.kindred.fabric.NativeLavafallEscapeGameTests",
       "dev.kindred.fabric.NativeFortressLeashGameTests",
