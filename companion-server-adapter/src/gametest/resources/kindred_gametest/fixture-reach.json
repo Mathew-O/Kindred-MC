@@ -225,6 +225,22 @@
    28,
    32
   ],
+  "nativepiglinturnbackgametests.armouredateighteenagainstonepiglinitfightsastoday": [
+   125,
+   15
+  ],
+  "nativepiglinturnbackgametests.unarmouredandheldbyarmedpiglinsitturnsbackthewayitcame": [
+   125,
+   15
+  ],
+  "nativepiglinturnbackgametests.wearinggoldnothingchanges": [
+   125,
+   15
+  ],
+  "nativepiglinturnbackgametests.withnowaybackitfightsastoday": [
+   11,
+   13
+  ],
   "nativeportalreturngametests.throughtothenetherandbackoutthroughtheportalthere": [
    8,
    7
@@ -2246,6 +2262,10 @@
   "nativepiglinledgegametests.heldonaledgewithlivearmedpiglinsbelowitlives": "F-25c6p1's sealed Nether hall round a five-high pillar; the most seen over runs 51116779145 (CI SPEED: 27, 31) and 51141912966 (27, 32 and 28, 31): the hall's place by its chunk moves it a block",
   "nativepiglinledgegametests.heldonaledgewithlivepiglinsbelowwhatbecomesofitreported": "F-25c6p1's sealed Nether hall round a five-high pillar; the most seen over runs 51116779145 (CI SPEED: 27, 31) and 51141912966 (27, 32 and 28, 31): the hall's place by its chunk moves it a block",
   "nativepiglinledgegametests.heldonaledgewithpiglinsseenbelowitdoesnotjumpdowntowardthem": "F-25c6p1's sealed Nether hall round a five-high pillar; the most seen over runs 51116779145 (CI SPEED: 27, 31) and 51141912966 (27, 32 and 28, 31): the hall's place by its chunk moves it a block",
+  "nativepiglinturnbackgametests.armouredateighteenagainstonepiglinitfightsastoday": "F-25c6p3: F-25c6p1's sealed Nether site, c±60 x, c±3 z round its plot's origin / 8, walls 2 x and 4 z past it; reckoned from the site, not yet seen in CI",
+  "nativepiglinturnbackgametests.unarmouredandheldbyarmedpiglinsitturnsbackthewayitcame": "F-25c6p3: F-25c6p1's sealed Nether site, c±60 x, c±3 z round its plot's origin / 8, walls 2 x and 4 z past it; reckoned from the site, not yet seen in CI",
+  "nativepiglinturnbackgametests.wearinggoldnothingchanges": "F-25c6p3: F-25c6p1's sealed Nether site, c±60 x, c±3 z round its plot's origin / 8, walls 2 x and 4 z past it; reckoned from the site, not yet seen in CI",
+  "nativepiglinturnbackgametests.withnowaybackitfightsastoday": "F-25c6p3: F-25c6p1's sealed Nether site, c±3 x, c±2 z round its plot's origin / 8, walls 2 x and 4 z past it; reckoned from the site, not yet seen in CI",
   "nativeportaldoorstepgametests.itsportalsonecellsealedofftheotheropen": "F-25c6j7: the cave its recorded scene goes on into, open ground 101 by 101 joined to the scene's south side, more than the walk's 6,000-position search reaches; not padded",
   "nativeportaldoorstepgametests.sentpastitsownlitportalitgoesround": "F-25c6j7's guard: a walled floor 9 by 17 with a portal across its middle; not padded",
   "nativeportalreturngametests.throughtothenetherandbackoutthroughtheportalthere": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",

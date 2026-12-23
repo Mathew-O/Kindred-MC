@@ -238,7 +238,7 @@ public final class NativePiglinLedgeGameTests implements FabricGameTest {
     }
 
     /** The stage's own steps toward the fortress or its blazes (F-25c6p's fixture's reading), not a follow-up. */
-    private static boolean onward(String progress) {
+    static boolean onward(String progress) {
         boolean stageStep = progress.startsWith("End: Fortress: ") || progress.startsWith("End: Blaze rods: ");
         String step = stageStep ? progress.substring(progress.indexOf(": ", 5) + 2).toLowerCase(java.util.Locale.ROOT) : "";
         return stageStep && !step.contains("gold") && !step.contains("waiting") && (step.contains("fortress") || step.contains("blaze"));
@@ -258,7 +258,7 @@ public final class NativePiglinLedgeGameTests implements FabricGameTest {
      * over a netherrack floor, sealed in netherrack; nether bricks in the west wall (x -ax-1, z -1..1, y 1..3), the fortress
      * it knows ahead. Returns the floor's centre.
      */
-    private static BlockPos site(TestContext context, ServerWorld nether, int ax, int az, int h) {
+    static BlockPos site(TestContext context, ServerWorld nether, int ax, int az, int h) {
         BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN);
         BlockPos c = new BlockPos(o.getX() / 8, 100, o.getZ() / 8);
         forced(nether, c, ax, true);
@@ -290,13 +290,13 @@ public final class NativePiglinLedgeGameTests implements FabricGameTest {
         f.runtime.syncNativeDimensionAfterTransit(f.id);
     }
 
-    private static void forced(ServerWorld nether, BlockPos c, int ax, boolean forced) {
+    static void forced(ServerWorld nether, BlockPos c, int ax, boolean forced) {
         for (int x = (c.getX() - ax - 18) >> 4; x <= (c.getX() + ax + 18) >> 4; x++)
             for (int z = (c.getZ() - 22) >> 4; z <= (c.getZ() + 22) >> 4; z++) nether.setChunkForced(x, z, forced);
     }
 
     /** An adult piglin, kept from despawning and from zombifying; its AI off unless {@code ai} (STAGED). */
-    private static PiglinEntity piglin(ServerWorld nether, BlockPos at, boolean ai) {
+    static PiglinEntity piglin(ServerWorld nether, BlockPos at, boolean ai) {
         var piglin = net.minecraft.entity.EntityType.PIGLIN.create(nether);
         piglin.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 90, 0);
         piglin.setBaby(false);

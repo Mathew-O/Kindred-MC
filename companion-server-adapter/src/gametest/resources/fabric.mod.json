@@ -369,6 +369,7 @@
       "dev.kindred.fabric.NativeBlazeWorldCoverGameTests",
       "dev.kindred.fabric.NativePiglinGoldFirstGameTests",
       "dev.kindred.fabric.NativePiglinLedgeGameTests",
+      "dev.kindred.fabric.NativePiglinTurnBackGameTests",
       "dev.kindred.fabric.NativeHungryCrossingGameTests",
       "dev.kindred.fabric.NativeHuntDropGameTests",
       "dev.kindred.fabric.NativePrepareSpareGameTests",
