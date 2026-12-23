@@ -7342,6 +7342,9 @@ final class PortalRunCampaign {
     /** For fixtures: its home, as its first plan set it. */
     BlockPos homeForTest() { return home; }
 
+    /** Its home set at {@code at}, where a replay's record has it (fixtures only). */
+    void homeForTest(BlockPos at) { home = at.toImmutable(); }
+
     /** For fixtures: the explore step for logs from where {@code player} stands, with {@code at} as its home. */
     Optional<Task> exploreForTest(ServerPlayerEntity player, BlockPos at) {
         home = at;

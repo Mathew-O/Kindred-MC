@@ -49,3 +49,14 @@ cooldown and the hand-over by unit tests, with every purpose, the 200 ticks and 
 
 Four of the one-offs were branch mining counted as stuck, and the watchdog moved each player off. **They lost little:** each was mining again from the new place within about 800 ticks of the spell, and had its next iron 850
 to 2,700 ticks after it (303 Kindred 1,532; 606 Kindred 853; 20261030 Kindred 1,453; 8675309 Sol 2,688). Nothing to mend.
+
+## Why these two stood (found with the fixture; before any count)
+
+**They had walled themselves in.** Hurt and outmatched, each put blocks beside and over itself ("Hole up: seal"), and the campaign sets such a block aside for 6,000 ticks so that nothing takes the wall down
+(`taskFinished`). 8675309 Kindred's four went up at 260,616 to 260,640; its capture at 266,080 has the same four cells aside with 536 to 554 ticks left. So the stair up may not be cut through them, the walk home finds no way, and
+there is no step long after the danger is past and the healing is done. 707 Echo's four are the same. **Of the other five of the seven, 505 Kindred has one cell of its stair aside after a refused step; the other four have
+none by them:** their climb gave nothing for another reason, not looked into here.
+
+**So the fixture plays each capture as its stand began, not as it ended:** what the player had set aside has 3,400 ticks more. As captured the walls' time was all but out, and main was back at its climb after 360 and 574 ticks (one
+run each, not counted).
+

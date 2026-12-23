@@ -318,6 +318,11 @@ public final class ReplayGameTests implements FabricGameTest {
         return cause.matches(".*\\b(slain|shot|blown up|killed|fireballed|stung|impaled|squashed|frozen to death) by [A-Z].*");
     }
 
+    /** How long on end a no-step replay's player must have stood before its return is judged (F-25c4fp): the rule's own time. */
+    static final int STOOD = 190;
+    /** The watchdog's move, by its steps' words: none of them is a step of the plan. */
+    private static final java.util.regex.Pattern MOVE = java.util.regex.Pattern.compile("^(try elsewhere|dig toward elsewhere|make a way elsewhere|climb away from here|Ready a block)");
+
     /** The scene box's size along {@code axis} as recorded, or the recorder's own when the scene has none. */
     private static int sizeOf(JsonObject state, int axis, int otherwise) {
         return state.has("size") && state.get("size").isJsonArray() && state.getAsJsonArray("size").size() > axis
@@ -404,6 +409,12 @@ public final class ReplayGameTests implements FabricGameTest {
         // A waking kept as it respawned (F-27a4): it passes as a death's scene does, alive at its budget's end; whether its
         // armour is back on by then is reported beside the pass, not part of it.
         boolean waking = "respawn".equals(state.get("kind").getAsString());
+        // A stand with no step in its plan (F-25c4fp): having stood so for STOOD ticks on end, it passes once a step of its
+        // plan ends completed, not a step of the watchdog's move. Before it has stood so, nothing is judged.
+        boolean noStep = "noStep".equals(state.get("kind").getAsString());
+        long[] standing = {-1};
+        boolean[] stood = {false};
+        String[] back = {null};
         long[] outSince = {-1};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> {
@@ -462,7 +473,8 @@ public final class ReplayGameTests implements FabricGameTest {
                     release(runtime);
                     runtime.observeRun(new RunObserver() {
                         @Override public void died(String p, ServerPlayerEntity b, String cause, String stage, String stance, String habits, String task) { if (!died[0]) by[0] = cause; died[0] = true; }
-                        @Override public void ended(String p, String skill, String result, String label) { if ("COMPLETED".equals(result)) completed[0]++; }
+                        @Override public void ended(String p, String skill, String result, String label) { if ("COMPLETED".equals(result)) completed[0]++;
+                            if ("COMPLETED".equals(result) && stood[0] && back[0] == null && label != null && !MOVE.matcher(label).find()) back[0] = label; }
                     });
                     var goal = SurvivalGoal.valueOf(state.get("goal").getAsString());
                     if (goal != SurvivalGoal.NONE) context.assertTrue(runtime.startGoal(made[0], id[0], goal) == 1, "Its goal, " + goal + ", accepted");
@@ -495,6 +507,28 @@ public final class ReplayGameTests implements FabricGameTest {
                         }
                         // This run's own death first; in the brackets the recorded one (tools/corpus/death_count.py reads it there).
                         throw new net.minecraft.test.GameTestException("Replay " + run + ": " + (by[0] == null ? "" : by[0] + "; ") + "died again, as it did (" + state.get("cause").getAsString() + ")");
+                    }
+                    if (noStep) {
+                        String progress = runtime.panelBots(Actor.console()).stream().findFirst().map(PlayerRuntime.PanelBot::goalProgress).orElse("");
+                        if (!progress.contains("waiting for a feasible step")) standing[0] = -1;
+                        else if (standing[0] < 0) standing[0] = context.getTick();
+                        else if (!stood[0] && context.getTick() - standing[0] >= STOOD) {
+                            stood[0] = true;
+                            KindredMod.LOGGER.info("No step replay {} of {}: has stood {} ticks with no step, {} ticks in", run, name, STOOD, context.getTick() - began[0]);
+                        }
+                        long in = context.getTick() - began[0];
+                        if (back[0] != null || in >= ticks) {
+                            String told = String.format(java.util.Locale.ROOT, "%s after %d ticks, %.1f from where it stood; %s", back[0] == null ? "no step of its plan done" : "\"" + back[0] + "\" done",
+                                    in, body.getPos().distanceTo(from[0]), progress);
+                            KindredMod.LOGGER.info("No step replay {} of {}: {}; {}", run, name, back[0] != null ? "ok" : stood[0] ? "wrong" : "NOT TESTED, it never stood", told);
+                            runtime.stop();
+                            if (back[0] == null) {
+                                by[0] = null;
+                                throw new net.minecraft.test.GameTestException((stood[0] ? "Still standing: " : "NOT TESTED, it never stood: ") + told);
+                            }
+                            return;
+                        }
+                        throw new net.minecraft.test.GameTestException("Watching: " + in);
                     }
                     if (spell) {
                         // Its goal's own progress: something gained since the scene began.
