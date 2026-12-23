@@ -152,10 +152,11 @@ public final class NativeBlazePointBlankGameTests implements FabricGameTest {
                         for (int k = 0; k < 8 && !placed; k++) {
                             double angle = Math.PI / 4 * k;
                             double x = player.getX() + REACH * Math.cos(angle), z = player.getZ() + REACH * Math.sin(angle);
-                            BlockPos foot = BlockPos.ofFloored(x, player.getY(), z);
+                            // On the hall's floor, not at the player's height: the step can start mid-hop (F-25c6i3f3).
+                            BlockPos foot = BlockPos.ofFloored(x, c[0].getY(), z);
                             boolean open = nether.getBlockState(foot).isAir() && nether.getBlockState(foot.up()).isAir() && nether.getBlockState(foot.down()).isSolidBlock(nether, foot.down());
                             if (!open) { tried += foot.toShortString() + " not open; "; continue; }
-                            m.refreshPositionAndAngles(x, player.getY(), z, 90, 0);
+                            m.refreshPositionAndAngles(x, c[0].getY(), z, 90, 0);
                             if (!player.canSee(m)) { tried += foot.toShortString() + " out of its sight; "; continue; }
                             placed = true;
                         }
