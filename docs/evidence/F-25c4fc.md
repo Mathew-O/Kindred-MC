@@ -64,6 +64,29 @@ what is gone is the standing unanswered.
 
 **The fight and edge classes, three times:** the first half, 93 of 93 each time; the second half, 54 of 54 each time.
 
+## The gate: paired, run 51300039003, on 3a3a1435, six runs a side; it passes
+
+All scenes: 124.7 failing a run with it, 124.2 on main 3e5bfac1, p = 0.459. No kind of death and no scene played alone over its line.
+
+**Every scene its line came in, the fair count: 99 scenes, 173 deaths of 594 with it, 171 of 594 on main.** The line came 96 to 127 times a run.
+
+The fifteen deaths the gate named to be read, near the line, are in ten scenes. Picked for having a death there, they lean against it: 30 of 60 with it, 27 of 60 on main.
+
+| Scene | Died of 6 with it, by | Of main's 6, by |
+| --- | --- | --- |
+| e40c12-6927f5d-202-kindred-236651 | 5: piglin 5 | 5: piglin 4, hoglin 1 |
+| e40c12-6927f5d-202-kindred-212013 | 4: piglin 4 | 5: piglin 3, hoglin 2 |
+| e40c12-6927f5d-101-echo-247183 | 3: magma cube 2, lava 1 (no line in that play) | 1: magma cube |
+| f29e-on-4h-8675309-kindred-20101 | 1: enderman | 2: enderman 2 |
+| e40c4-b23acc0-303-kindred-194201 | 4: zombie 3, spider 1 | 2: zombie 2 |
+| e40a15-dbf4e5c-505-kindred-38374 | 3: spider 2, zombie 1 | 2: zombie 2 |
+| factions-110-d5057a4-110-kindred-250818 | 4: zombie 3, creeper 1 | 4: zombie 4 |
+| factions-e40a16seeds-b7b4bec-20261030-echo-43234 | 3: creeper 2, spider 1 | 4: skeleton 3, creeper 1 |
+| diag-factions303-079bdc2-303-echo-75760 | 1: spider | 0 |
+| e40a23-3115b1c-101-sol-90411 | 2: creeper 2 | 2: zombie 1, creeper 1 |
+
+It strikes only a mob already after the player (`mob.getTarget() == player`, which piglins and hoglins answer from their brain's attack target), so it begins no fight with one that is passing. A struck piglin may bring others that were passing, as on main when its foe is a piglin: 25 such lines in six runs; whether more joined was not counted.
+
 ## Remaining
 
 One paired gate (run 51300039003, on 3a3a1435), read by this change's line and by the "none of them" lines a run on each side; F-25c6w1 with it; a live read.
