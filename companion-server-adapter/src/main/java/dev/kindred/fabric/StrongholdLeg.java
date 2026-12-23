@@ -2935,6 +2935,9 @@ final class StrongholdLeg {
     /** How often this dig went aside from a danger (fixtures only). */
     int dangerAsidesForTest() { return dangerAsides; }
 
+    /** Whether its dig down to this portal is given up (fixtures only). */
+    boolean descentGivenUpForTest() { return descentGivenUp; }
+
     /** How often that choice was asked, afloat over its portal (fixtures only). */
     int dryStartAskedForTest() { return dryStartAsked; }
 

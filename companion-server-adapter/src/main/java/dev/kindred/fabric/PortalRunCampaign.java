@@ -7531,7 +7531,8 @@ final class PortalRunCampaign {
     private Optional<Task> brushedOff(NativePlayerBody body, String label) {
         for (Cell cell : digger.unbroken()) {
             BlockPos cover = coverOnLine(body, pos(cell));
-            if (cover == null) continue;
+            // One that would not go, set aside as a cell of the dig's is: not asked for again, and the start given up as ever (the lead's review).
+            if (cover == null || blocked(cover)) continue;
             String what = Registries.BLOCK.getId(body.entity().getServerWorld().getBlockState(cover).getBlock()).getPath().replace('_', ' ');
             if (lastTick - brushedTick > BRUSH_SPELL) {
                 KindredMod.LOGGER.info("{} dig down to the portal: brushes the {} off at {}, which hides the ground at {} (F-25c6k24f)",

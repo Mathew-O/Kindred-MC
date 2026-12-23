@@ -40,6 +40,28 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "underGrass", tickLimit = WATCH + 200)
     public void onAFieldOfGrassItDigsDownToItsPortal(TestContext context) { run(context, "Grassbound", (x, z) -> Blocks.SHORT_GRASS.getDefaultState()); }
 
+    /**
+     * A guard: snow that will not go. STAGED: every break of a cover on the field is refused, as under a protection. It is not asked for for good: after its
+     * tries the cover is set aside, and the dig there is given up as it was before.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "underSnowFast", tickLimit = WATCH + 200)
+    public void whereTheSnowWillNotGoItGivesTheDigUp(TestContext context) { run(context, "Snowfast", (x, z) -> Blocks.SNOW.getDefaultState()); }
+
+    /** The fields whose covers cannot be broken, while their case runs. */
+    private static final java.util.Set<net.minecraft.util.math.BlockBox> FAST = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static boolean guarding;
+
+    private static void holdFast(TestContext context, BlockPos low, BlockPos top) {
+        if (!guarding) {
+            guarding = true;
+            net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, entity) ->
+                    !state.isOf(Blocks.SNOW) || FAST.stream().noneMatch(box -> box.contains(pos)));
+        }
+        var box = net.minecraft.util.math.BlockBox.create(low, top);
+        FAST.add(box);
+        FixtureGround.whenDone(context, () -> FAST.remove(box));
+    }
+
     private interface Cover { BlockState at(int x, int z); }
 
     private static void run(TestContext context, String name, Cover cover) {
@@ -71,6 +93,7 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
                         world.setBlockState(cell, down == 0 ? over : down == -1 ? Blocks.GRASS_BLOCK.getDefaultState().with(Properties.SNOWY, over.isOf(Blocks.SNOW))
                                 : (down >= -4 ? Blocks.DIRT : Blocks.STONE).getDefaultState(), quiet);
                     }
+                    if (name.equals("Snowfast")) holdFast(context, low, top);
                     BlockPos frame = o.add(0, -UNDER, -1);
                     for (BlockPos cell : BlockPos.iterate(frame.add(-2, 1, -1), frame.add(2, 4, 4))) world.setBlockState(cell, Blocks.AIR.getDefaultState());
                     NativeSealedPortalGameTests.litFrame(world, frame);
@@ -91,6 +114,15 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
                     if (first[0].equals("not refused") && refusal != null && refusal.contains("cannot break")) {
                         first[0] = "refused at tick " + ticks[0] + ", " + player.getBlockPos().subtract(at[0]).toShortString() + ": " + refusal;
                         asked[0] = player.getBlockY() == at[0].getY();
+                    }
+                    if (name.equals("Snowfast")) {
+                        boolean givenUp = campaign.stronghold().descentGivenUpForTest();
+                        context.assertTrue(givenUp, "The dig given up where the snow will not go, in " + WATCH + " ticks: "
+                                + f.runtime.panelBots(Actor.console()).getFirst().goalProgress() + "; " + first[0]);
+                        KindredMod.LOGGER.info("UNDERSNOW {} gives the dig up in {} ticks; {}", name, ticks[0], first[0]);
+                        context.assertTrue(asked[0], "STAGING: the dig never asked for with a cover on every side");
+                        f.runtime.stop();
+                        return;
                     }
                     boolean through = player.getServerWorld().getRegistryKey() == World.NETHER;
                     BlockPos off = player.getBlockPos().subtract(foot[0]);
