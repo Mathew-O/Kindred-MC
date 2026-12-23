@@ -37,7 +37,7 @@ import java.util.Locale;
  * STAGED, all: Blazewall's hall, crossing, portal and player ({@link NativeBlazeWorldCoverGameTests}: health 5, food 16, nothing
  * to eat, a shield, the blaze ten east and three up, its AI on, set on the player). Then:
  * <ul>
- *   <li><b>CLOSE</b> ({@link NativeBlazeRoundWallGameTests}, run apart from the suite): once it has kept still behind the wall, out of the blaze's sight, for {@value #STILL} ticks, the blaze is set
+ *   <li><b>CLOSE</b> ({@link NativeBlazeRoundWallGameTests}): once it has kept still behind the wall, out of the blaze's sight, for {@value #STILL} ticks, the blaze is set
  *   {@value #CLOSE_X} east and {@value #CLOSE_Z} south of the player, as in the clearest of the deaths on record as it saw the player, 2.8 off (up to {@value #CLOSE_WEST} further west where the wall's corner is between them),
  *   its AI on (a new one in the first one's place, no shot loaded, as after a while unseen). Fails on a death, or on more than {@value #LONG_SPELL} ticks in the blaze's sight in one spell, within {@value #WATCH}.</li>
  *   <li><b>STEP BACK</b>: the same, but the blaze is set at the first of the places on record from which it sees the player and is
