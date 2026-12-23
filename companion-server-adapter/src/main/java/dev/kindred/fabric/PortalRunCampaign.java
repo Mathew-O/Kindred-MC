@@ -11706,7 +11706,7 @@ final class PortalRunCampaign {
                     return place;
                 }
             }
-            if (inItsOwnWay) return Optional.of(go(hogSealFeet, 0.2, true, HOGLIN_SEAL + ": to the middle of its cell"));
+            if (inItsOwnWay) return Optional.of(intoTheMiddle(hogSealFeet, HOGLIN_SEAL + ": to the middle of its cell"));
             return Optional.of(new Task("native_wait", Map.of("seconds", "1"), HOGLIN_SEAL + ": wait it out"));
         }
         if (hoglin == null || outOfReach(player, hoglin)) {
