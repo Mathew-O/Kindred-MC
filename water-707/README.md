@@ -15,6 +15,8 @@ Sol's file is `playerdata/74fa1451-61ee-45ea-a84a-5986fa97f13b.dat`. Runs are 12
 | `mainT1-`, `mainT2-staged-console.txt.gz` | main `2803b8ce` | staged |
 | `waterT1-`, `waterT2-staged-console.txt.gz` | `57fdfc22` | staged |
 | `waterU1-`, `waterU2-staged-console.txt.gz` | `6be5926b` | staged; Sol drowns in U2 at tick 9234, at 7, 55, 77 |
+| `waterV1-`, `waterV2-staged-console.txt.gz` | `84c59443` | staged |
+| `waterP1-`, `mainP1-staged-console.txt.gz` | `84c59443`, main `2803b8ce` | Sol in the pool instead: `movep.py … 7.5 57.0 77.5`, bread as above |
 | `water2-plain-console.txt.gz` | `57fdfc22` | the world as it was, 36,000 ticks |
 
 ## The pool in `water2`, about ticks 10,139 to 14,223, in six stays (3,647 ticks by the goal lines within x 20 to 27, z 69 to 75)
