@@ -1,0 +1,36 @@
+# F-25c4fu — Stuck on its way to the End, it moves elsewhere again and again
+
+Date: 2026-12-23
+Agent / branch: Claude (REFACTOR), at the lead's word, on `claude/f25c4fu-moves-on-again-1223`, on F-25c6k24d's branch
+Build: PENDING
+Status: in progress; the criteria below stand before any count
+
+## 1. The fault
+
+A stall on the way to the End is counted as one stuck spell (F-25c6k3a1), and that spell brings one move elsewhere. In CI SPEED's longR1 on 707's kept world the player then went round over its portal for some
+13,000 ticks. The clock saw it: the time is in its stuck minutes, and a line said once that it was still without headway. Nothing more was done about it.
+
+## 2. The rule
+
+- For each further 3,600 ticks of work at the step with no headway, another move elsewhere. The move's own time doesn't count towards the next.
+- Each takes the next of the four headings, so three more go all the way round.
+- What the step had set aside is given back, as at its spell: with F-25c6k24d, the starts it never stood at.
+- No further spell is counted, and headway ends it all.
+
+## 3. The proof, set before any count
+
+**STAGED** (`NativeMovesOnAgainGameTests`): a dig down to a portal, then the player shut in a cell within reach of it and unable to step in, with one passage out. The move for its spell goes another way.
+
+| | without it ×10 | with it ×40 | Bar |
+|---|---|---|---|
+| 12 blocks down the passage within 12,000 ticks of its spell, counted stuck once | PENDING | PENDING | without it fails 7, with it 40 of 40 |
+| Sealed portal, End leg watchdog and round-the-water classes ×3 | – | PENDING | as before |
+
+Units: `LegHeadwayClockTest` (one new: a move for each of three clocks, none while one is under way, no spell).
+
+**Trials, uncounted:** the first scene's passage had a floor of barrier, which no route goes over, so it was made of bedrock. Then one run each: with it, down the passage 10,859 ticks after its spell, on the
+third further move; without it never more than 5 down it.
+
+## 4. Not claimed
+
+- That a move elsewhere gets a player out of a pit like longR1's. It gives another chance every few minutes; the starts themselves are F-25c6k24d's, and a portal with none left is slice B's.
