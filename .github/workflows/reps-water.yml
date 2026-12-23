@@ -1,8 +1,8 @@
-# Throwaway (STRONGHOLD, F-25c4eu): branch a6ff8a5255f24533a80983d307454085cb9fed04, main as 7e5cb0236360b5b4ef4a31747a108e5ea8b73211. Never merged.
-name: bubble column main x10 branch x20
+# Throwaway (STRONGHOLD, F-25c4eu): branch f2554d509f5a7f3601bc4ea4bbce7a42c0ba4e49, main as c1b3cadef9328c672d81343b60a1faf2113dc90d. Never merged.
+name: three water changes x20, bubbles main x10
 on:
   push:
-    branches: [claude/f25c4eu-reps-branch-1222]
+    branches: [claude/water-three-reps-1222]
 permissions:
   contents: read
 jobs:
@@ -13,12 +13,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {kind: main10, part: 1, n: 5, ref: 7e5cb0236360b5b4ef4a31747a108e5ea8b73211, cls: "NativeBubbleColumnGameTests"}
-          - {kind: main10, part: 2, n: 5, ref: 7e5cb0236360b5b4ef4a31747a108e5ea8b73211, cls: "NativeBubbleColumnGameTests"}
-          - {kind: x20, part: 1, n: 5, ref: a6ff8a5255f24533a80983d307454085cb9fed04, cls: "NativeBubbleColumnGameTests"}
-          - {kind: x20, part: 2, n: 5, ref: a6ff8a5255f24533a80983d307454085cb9fed04, cls: "NativeBubbleColumnGameTests"}
-          - {kind: x20, part: 3, n: 5, ref: a6ff8a5255f24533a80983d307454085cb9fed04, cls: "NativeBubbleColumnGameTests"}
-          - {kind: x20, part: 4, n: 5, ref: a6ff8a5255f24533a80983d307454085cb9fed04, cls: "NativeBubbleColumnGameTests"}
+          - {kind: main10, part: 1, n: 5, ref: c1b3cadef9328c672d81343b60a1faf2113dc90d, cls: "NativeBubbleColumnGameTests"}
+          - {kind: main10, part: 2, n: 5, ref: c1b3cadef9328c672d81343b60a1faf2113dc90d, cls: "NativeBubbleColumnGameTests"}
+          - {kind: x20, part: 1, n: 5, ref: f2554d509f5a7f3601bc4ea4bbce7a42c0ba4e49, cls: "NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests"}
+          - {kind: x20, part: 2, n: 5, ref: f2554d509f5a7f3601bc4ea4bbce7a42c0ba4e49, cls: "NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests"}
+          - {kind: x20, part: 3, n: 5, ref: f2554d509f5a7f3601bc4ea4bbce7a42c0ba4e49, cls: "NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests"}
+          - {kind: x20, part: 4, n: 5, ref: f2554d509f5a7f3601bc4ea4bbce7a42c0ba4e49, cls: "NativeFallTopGameTests NativeAirFirstGameTests NativeBubbleColumnGameTests"}
     steps:
       - uses: actions/checkout@v4
         with:
