@@ -224,7 +224,8 @@ public final class StrongholdRunPlanner {
         boolean nether = s.dimension() == StrongholdRunSnapshot.Dimension.NETHER;
         // In a hurt spell with nothing to eat and too little food to heal by itself (natural healing wants 18), the spell
         // never ends where it is (F-25c6i3a): in the Overworld, food before anything; in the Nether, home for it below.
-        boolean starving = s.hurt() && s.edibleFood() == 0 && s.foodLevel() < STARVING_BELOW;
+        // Nor does a player too worn for a blaze heal so (F-25c4fh): the same way home, and only when it can't heal.
+        boolean starving = (s.hurt() || s.worn()) && s.edibleFood() == 0 && s.foodLevel() < STARVING_BELOW;
         if (s.edibleFood() == 0 && (s.foodLevel() <= 14 || starving) && !nether) {
             steps.add(new Step(Action.HUNT, "", 1, stage, "Out of food; hunt an animal in sight"));
             // Not back through to the Nether hurt and unfed (F-25c6i3a): that was where it could not heal. With no animal in
@@ -243,7 +244,7 @@ public final class StrongholdRunPlanner {
         }
         // Not in a hurt spell (F-25c6i3): given there, the fight was broken off "Badly hurt" at once and given again, about
         // twenty times a second until a fireball killed it (e40c8 606 Echo, 108 times, no food left).
-        if (nether && s.blazeSeen() && rodsShort(s) && armed(s) && !s.hurt()) {
+        if (nether && s.blazeSeen() && rodsShort(s) && armed(s) && !s.hurt() && !s.worn()) {
             steps.add(Step.of(Action.FIGHT_BLAZE, stage, "A blaze in sight: its rod"));
         }
         // In the Nether, hurt and unfed (F-25c6i3a): back through its own portal for food, by the way it knows, before its
@@ -269,7 +270,7 @@ public final class StrongholdRunPlanner {
             case FORTRESS -> steps.add(Step.of(Action.FIND_FORTRESS, stage, "Find a Nether fortress for blazes"));
             // Not in a hurt spell (F-25c6i3a), as the blaze fight is not: the search walked it straight back into the fire.
             case BLAZE_RODS -> {
-                if (!s.hurt()) steps.add(new Step(Action.SEEK_BLAZE, "", RODS_TARGET - s.blazeRods(), stage, "Look for blazes about the fortress"));
+                if (!s.hurt() && !s.worn()) steps.add(new Step(Action.SEEK_BLAZE, "", RODS_TARGET - s.blazeRods(), stage, "Look for blazes about the fortress"));
             }
             case PEARLS -> steps.add(new Step(Action.SEEK_ENDERMAN, "", PEARLS_TARGET - s.enderPearls() - s.eyes(), stage, "Look for endermen for pearls"));
             case RETURN -> steps.add(Step.of(Action.ENTER_PORTAL, stage, "Back through the portal with rods and pearls"));

@@ -3464,6 +3464,7 @@ final class PortalRunCampaign {
         }
         noteHappenings(player);
         foodFloorHeld(player, snapshot.edibleFood());
+        canHeal = snapshot.edibleFood() > 0 || player.getHungerManager().getFoodLevel() >= dev.kindred.core.survival.StrongholdRunPlanner.STARVING_BELOW;
         foodHeldSaid(player, snapshot.edibleFood());
         var steps = new java.util.ArrayList<>(PortalRunPlanner.plan(snapshot, facts, preferences(), team));
         boundReserve(player, snapshot, facts, steps);
@@ -3596,7 +3597,9 @@ final class PortalRunCampaign {
         }
         // In a hurt spell with a blaze about: out of its fire, and kept out of it while it heals, before any back-off
         // (F-25c6i3). Not with a mob on foot in reach, which a block put up does not keep off (defend's own rule).
-        Optional<Task> outOfFire = onFootInReach(player) == null ? coverFromBlaze(body, snapshot) : Optional.empty();
+        // With only a blaze in reach, a cell out of its sight whose way keeps clear of it is walked to all the same (F-25c6i3f4):
+        // the back-off took it out from behind its wall into the blaze's fire, in all three deaths of 200 runs after a first cover.
+        Optional<Task> outOfFire = onFootInReach(player) == null ? coverFromBlaze(body, snapshot) : hideFromBlazeInReach(body, snapshot);
         if (outOfFire.isPresent()) {
             progress = stageLabel(stage) + ": " + outOfFire.get().label();
             return outOfFire;
@@ -11351,7 +11354,7 @@ final class PortalRunCampaign {
                     player.getName().getString(), String.format("%.1f", player.getHealth()), HURT_SPELL_END);
         } else if (hurtSpell && worn) {
             if (counted(player) >= BlazeWorn.WELL || !player.isAlive()) endWorn(player, "well again", Long.MIN_VALUE);
-            else if (BlazeWorn.strikes(counted(player), blazeInReach(player))) return false; // Struck where it is; the spell goes on after.
+            else if (BlazeWorn.strikes(counted(player), blazeInReach(player), canHeal)) return false; // Struck where it is; the spell goes on after.
         } else if (!hurtSpell && tooHurtToFight(player)) {
             beginHurtSpell();
             KindredMod.LOGGER.info("F-25c6i3: {} badly hurt ({} health): no blaze fight until {}; out of its fire first",
@@ -11379,6 +11382,14 @@ final class PortalRunCampaign {
 
     /** The hurt spell under way was begun at six health or more, too worn to begin on a blaze (F-25c4fh, {@link BlazeWorn}); whether its line is said. */
     private boolean worn, wornTold;
+    /** Food held, or enough in it to heal by itself, as the last decision found it (F-25c4fh). */
+    private boolean canHeal = true;
+
+    /** Whether the hurt spell under way is one of the worn (F-25c4fh): not badly hurt, so only blazes are kept off for it. */
+    boolean worn() {
+        return hurtSpell && worn;
+    }
+
     /** Its best health this worn spell, and when it was last bettered; until when, or until well, none is begun. */
     private float wornBest;
     private long wornGainAt = Long.MIN_VALUE, wornNotBefore = Long.MIN_VALUE;
@@ -11406,7 +11417,7 @@ final class PortalRunCampaign {
             return false;
         }
         return !wornNotTillWell && lastTick >= wornNotBefore && player.isAlive()
-                && BlazeWorn.begins(counted, blazeInSight(player), blazeInReach(player), fireproof(player));
+                && BlazeWorn.begins(counted, blazeInSight(player), blazeInReach(player), canHeal, fireproof(player));
     }
 
     private void endWorn(ServerPlayerEntity player, String why, long notBefore) {
@@ -11438,7 +11449,7 @@ final class PortalRunCampaign {
                 endWorn(player, "nothing to get behind", lastTick + BlazeWorn.NEITHER_FOR);
                 return Optional.empty();
             }
-            step = Optional.of(goWary(cell, 0.5, true, "Withdraw out of the blaze's sight", ""));
+            step = Optional.of(goWary(cell, 0.5, true, BlazeWalkStop.WITHDRAW, ""));
         }
         if (player.getHealth() > wornBest) {
             wornBest = player.getHealth();
@@ -11524,6 +11535,62 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Rest behind cover from blaze"));
+    }
+
+    /**
+     * Hurt and unfed, with a blaze in reach and no other mob on foot (F-25c6i3f4): to the nearest cell out of its sight
+     * ({@link #hidden}, by what it has seen) whose way keeps clear of it ({@link BlazeClearWay}), over cells it sees open. Empty
+     * with none, or struck by anything but a blaze: {@link #defend} as before.
+     */
+    private Optional<Task> hideFromBlazeInReach(NativePlayerBody body, PortalRunSnapshot snapshot) {
+        var player = body.entity();
+        if (!(onFootInReach(player) instanceof net.minecraft.entity.mob.BlazeEntity blaze) || !hurtSpell(player)
+                || onFootInReach(player, mob -> !(mob instanceof net.minecraft.entity.mob.BlazeEntity)) != null || struckByOther(player) != null
+                || player.getHungerManager().getFoodLevel() >= dev.kindred.core.survival.StrongholdRunPlanner.STARVING_BELOW || snapshot.edibleFood() > 0) return Optional.empty();
+        var way = hiddenByAClearWay(player, blaze, null);
+        if (way == null) return Optional.empty();
+        BlockPos cell = way.cell();
+        hurtBlazeEye = blaze.getEyePos();
+        hurtBlazeWorld = player.getServerWorld().getRegistryKey();
+        hurtBlazeSeenAt = lastTick;
+        withdrawnAt = Long.MIN_VALUE;
+        withdrawTo = cell;
+        if (lastTick - hidInReachToldAt >= 20) {
+            hidInReachToldAt = lastTick;
+            KindredMod.LOGGER.info("F-25c6i3f4: {} hides from the blaze in reach ({} off), to {}, {} off", player.getName().getString(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(blaze)), cell.toShortString(), Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(cell))));
+        }
+        // By the way's own corners: the walk plans its route itself, and would cut one the way goes round.
+        return Optional.of(goWary(way.next(), 0.5, true, BlazeWalkStop.WITHDRAW, ""));
+    }
+
+    private long hidInReachToldAt = Long.MIN_VALUE / 2, coverWaitEndedAt = Long.MIN_VALUE / 2;
+
+    /** A search that found no clear way (F-25c6i3f4): when, from which feet, with the blaze in which cell, and to which cell only, or null for any. */
+    private record NoClearWay(long at, BlockPos feet, BlockPos blaze, BlockPos only) { }
+
+    /** The last search with none, for any cell and for the one it withdraws to: each kept {@value #NONE_FOUND_KEPT} ticks while both stand where they did. */
+    private NoClearWay noClearWay, noClearWayTo;
+
+    /** The nearest cell out of {@code blaze}'s sight by a way clear of it, over cells it sees open; or, with {@code only}, that cell if its way is. */
+    private BlazeClearWay.Way hiddenByAClearWay(ServerPlayerEntity player, net.minecraft.entity.mob.BlazeEntity blaze, BlockPos only) {
+        long now = player.getServerWorld().getServer().getTicks();
+        BlockPos feet = player.getBlockPos().toImmutable(), at = blaze.getBlockPos().toImmutable();
+        var none = only == null ? noClearWay : noClearWayTo;
+        if (none != null && now - none.at() < NONE_FOUND_KEPT && feet.equals(none.feet()) && at.equals(none.blaze()) && java.util.Objects.equals(only, none.only())) return null;
+        var found = searchClearWay(player, blaze, only);
+        var kept = found == null ? new NoClearWay(now, feet, at, only) : null;
+        if (only == null) noClearWay = kept;
+        else noClearWayTo = kept;
+        return found;
+    }
+
+    private BlazeClearWay.Way searchClearWay(ServerPlayerEntity player, net.minecraft.entity.mob.BlazeEntity blaze, BlockPos only) {
+        var world = player.getServerWorld();
+        Vec3d eye = blaze.getEyePos();
+        return BlazeClearWay.first(player.getBlockPos(), player.getX(), player.getZ(), blaze.getX(), blaze.getZ(),
+                cell -> cell.getSquaredDistance(player.getBlockPos()) <= WITHDRAW_REACH * WITHDRAW_REACH && seenOpenFrom(player, cell) && seenOpenFrom(player, cell.up()) && standable(world, cell),
+                cell -> only != null ? cell.equals(only) : !withdrawSeenFrom.contains(cell.asLong()) && hidden(player, eye, cell));
     }
 
     /**
@@ -11633,6 +11700,11 @@ final class PortalRunCampaign {
     private String yieldToDefend(ServerPlayerEntity player) {
         var close = onFootInReach(player);
         if (close != null) return "gives way to its defence: a " + Registries.ENTITY_TYPE.getId(close.getType()).getPath() + " in reach";
+        return struckByOther(player);
+    }
+
+    /** As {@link #yieldToDefend}, for a blow in the last second from anything but a blaze or its fire; or null. */
+    private static String struckByOther(ServerPlayerEntity player) {
         var attacker = player.getAttacker();
         if (attacker != null && !(attacker instanceof net.minecraft.entity.mob.BlazeEntity) && player.age - player.getLastAttackedTime() < 20) {
             return "gives way to its defence: struck by a " + Registries.ENTITY_TYPE.getId(attacker.getType()).getPath();
@@ -14136,6 +14208,18 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c6i3f3: {} stops {} for {}", body.entity().getName().getString(), running.label(), lastGiven.label());
             return BlazeWalkStop.REASON;
         }
+        // Seen again behind its cover, or backing off from the blaze, with the withdraw its latest step: the withdraw starts now
+        // (F-25c6i3f4), a back-off only for a cell whose way keeps clear of the blaze.
+        if (stop == null && running != null && lastGiven != null && hurtSpell) {
+            var player = body.entity();
+            long now = player.getServerWorld().getServer().getTicks();
+            boolean waits = BlazeWalkStop.endsWait(true, true, lastGiven.label(), running.label(), now - coverWaitEndedAt) && blazeInSight(player);
+            if (waits || BlazeWalkStop.endsBackOff(true, true, lastGiven.label(), running.label()) && clearWayToCover(player)) {
+                if (waits) coverWaitEndedAt = now;
+                KindredMod.LOGGER.info("F-25c6i3f4: {} ends \"{}\" for its withdraw", player.getName().getString(), running.label());
+                return BlazeWalkStop.REASON;
+            }
+        }
         if (stop != null || running == null || !"native_goto".equals(running.skill())) return stop;
         // A drop it held for a hostile close by (F-25c6y), now clear: a walk begun meanwhile ends, so it is not walked away
         // from and lost for good. In the fixture the walk out to look for logs went on past it once the cube was gone.
@@ -14353,12 +14437,20 @@ final class PortalRunCampaign {
                     String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)));
             return null;
         }
-        // Healing before it begins on a blaze (F-25c4fh), only blazes after it and none in reach: the step goes on. Under six
-        // health threats() is empty, and nothing stopped it there.
-        if (worn && hurtSpell && !creeper && inReach == null && BlazeWalkStop.blazeAway(running.label())
-                && threats.stream().allMatch(m -> m instanceof net.minecraft.entity.mob.BlazeEntity)
-                && !BlazeWorn.strikes(counted(player), blazeInReach(player))) return null;
+        // Healing before it begins on a blaze (F-25c4fh), no other mob in reach: the step goes on, as it does under six health,
+        // where threats() is empty. The walk out of the blaze's sight goes on whatever its distance; a rest only till it is struck.
+        if (worn() && !creeper && inReach == null && BlazeWalkStop.blazeAway(running.label())
+                && (running.label().startsWith(BlazeWalkStop.WITHDRAW) || !BlazeWorn.strikes(counted(player), blazeInReach(player), canHeal))) return null;
         return FIGHT_BACK_FIRST;
+    }
+
+    /** Whether the cell it withdraws to has a way clear of the nearest blaze it sees (F-25c6i3f4); false with none in sight. */
+    private boolean clearWayToCover(ServerPlayerEntity player) {
+        double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
+        var blaze = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class,
+                        player.getBoundingBox().expand(range, range / 2, range), mob -> mob.isAlive() && player.canSee(mob)).stream()
+                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        return blaze != null && withdrawTo != null && (player.getBlockPos().equals(withdrawTo) || hiddenByAClearWay(player, blaze, withdrawTo) != null);
     }
 
     /** A blaze it sees within sight range (F-25c6i3f3), as {@link #coverFromBlaze} looks for one. */

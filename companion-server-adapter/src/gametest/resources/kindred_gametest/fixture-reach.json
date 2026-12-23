@@ -36,6 +36,10 @@
    32,
    32
   ],
+  "nativeblazehealfirstgametests.wornitwalksoutoftheblazessightwithoutastop": [
+   32,
+   32
+  ],
   "nativeblazehealfirstgametests.wornwithnothingtohidebehinditfights": [
    32,
    32
@@ -53,6 +57,14 @@
    21
   ],
   "nativeblazehurtgametests.ingoodhealthitfightstheblazeforitsrod": [
+   32,
+   32
+  ],
+  "nativeblazeinreachgametests.seenbehinditscoveritstepsbackatonce": [
+   32,
+   32
+  ],
+  "nativeblazeinreachgametests.withnowheretohidefromablazeinreachitdefendsitselfasbefore": [
    32,
    32
   ],
@@ -83,6 +95,10 @@
   "nativeblazereachgametests.ablazewithinthefightsreachisfoughtatonceasbefore": [
    70,
    70
+  ],
+  "nativeblazeroundwallgametests.hiddenbehindawallwiththeblazecomeroundittowithinreachithidesagainandlives": [
+   32,
+   32
   ],
   "nativeblazeseekseengametests.afortressbricksunseentopisnotwalkedtoforblazes": [
    20,
@@ -2301,11 +2317,14 @@
   "nativeaskedtwicegametests.lookingatitscandidatesdoesnotadvanceitsplan": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10821282, -59, 12881345 to 10821289, -52, 12881352; kept 10821280, -3, 12881342 to 10821292, 50, 12881354\"; refused there at east 3, north 3 (recorded 0); not padded.",
   "nativeblazehealfirstgametests.infairhealthitfightstheblazeatonce": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
   "nativeblazehealfirstgametests.wornandburningithealsbeforeitfightstheblaze": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
+  "nativeblazehealfirstgametests.wornitwalksoutoftheblazessightwithoutastop": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
   "nativeblazehealfirstgametests.wornwithnothingtohidebehinditfights": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
   "nativeblazehealfirstgametests.wornwiththeblazeuponititfights": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
   "nativeblazehurtgametests.badlyhurtbyablazeitisnotsentbackintothefightagainandagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [28, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativeblazehurtgametests.badlyhurtbyablazewithnothingtoeatitisnotsentbackintothefightagainandagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazehurtgametests.ingoodhealthitfightstheblazeforitsrod": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [27, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
+  "nativeblazeinreachgametests.seenbehinditscoveritstepsbackatonce": "Nether hall round its plot's image, as Blazewall's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
+  "nativeblazeinreachgametests.withnowheretohidefromablazeinreachitdefendsitselfasbefore": "Nether hall round its plot's image, as Blazewall's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
   "nativeblazelavarimgametests.ablazeovergroundisclosedonandfoughtasbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazelavarimgametests.ablazeoveropenlavawithnogroundnearitisnotfoughtfromtherim": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazepointblankgametests.withdrawingbadlyhurtazombiebesideitstillstopsthewalk": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
@@ -2313,6 +2332,7 @@
   "nativeblazereachgametests.ablazeseenbeyondthefightsreachisclosedonthenfought": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazereachgametests.ablazewithinreachisfoughtwhereitcameoutlowerthanbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazereachgametests.ablazewithinthefightsreachisfoughtatonceasbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeblazeroundwallgametests.hiddenbehindawallwiththeblazecomeroundittowithinreachithidesagainandlives": "Nether hall round its plot's image, as Blazewall's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
   "nativeblazeseekseengametests.afortressbricksunseentopisnotwalkedtoforblazes": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativeblazewalkstopgametests.walkingthehallwhenhurtbyablazeaheaditstopsthewalkandwithdrawsatonce": "Nether hall round its plot's image (F-22c151a), its span the most seen in run 51160961675's three runs; at least 32 each way, from [28, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away",
   "nativeblazewithdrawgametests.badlyhurtwithnothingtoeatitgetsoutoftheblazessightandgoeson": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",

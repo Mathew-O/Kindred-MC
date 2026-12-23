@@ -26,14 +26,17 @@ final class BlazeWorn {
 
     private BlazeWorn() { }
 
-    /** Its health less what the fire on it will take; the fire takes nothing with fire resistance. */
+    /** Its health less what the fire on it will take, rounded up as the meal while alight rounds it (F-25c6n5a); nothing with fire resistance. */
     static float counted(float health, int fireTicks, boolean fireproof) {
-        return fireproof ? health : health - Math.max(0, fireTicks) / (float) TICKS_A_HEALTH;
+        return fireproof ? health : health - (Math.max(0, fireTicks) + TICKS_A_HEALTH - 1) / TICKS_A_HEALTH;
     }
 
-    /** Whether it hides and heals rather than begin on a blaze it sees: under {@link #BEGIN}, and under {@link #BREAK} even with one in reach. */
-    static boolean begins(float counted, boolean blazeSeen, boolean blazeInReach, boolean fireproof) {
-        return !fireproof && blazeSeen && counted < BEGIN && (!blazeInReach || counted < BREAK);
+    /**
+     * Whether it hides and heals rather than begin on a blaze it sees: under {@link #BEGIN}. One in reach is struck instead
+     * ({@link #strikes}).
+     */
+    static boolean begins(float counted, boolean blazeSeen, boolean blazeInReach, boolean canHeal, boolean fireproof) {
+        return !fireproof && blazeSeen && counted < BEGIN && !strikes(counted, blazeInReach, canHeal);
     }
 
     /** Whether a blaze fight under way is broken off for the fire to come, where its health as it stands would not end it. */
@@ -41,8 +44,8 @@ final class BlazeWorn {
         return counted < BREAK && !blazeInReach;
     }
 
-    /** Whether the blaze in reach is struck now, the healing left for it. */
-    static boolean strikes(float counted, boolean blazeInReach) {
-        return blazeInReach && counted >= BREAK;
+    /** Whether the blaze in reach is struck now, the healing left for it. Not by a player that can't heal: that one hides first (F-25c6i3f4). */
+    static boolean strikes(float counted, boolean blazeInReach, boolean canHeal) {
+        return blazeInReach && canHeal && counted >= BREAK;
     }
 }

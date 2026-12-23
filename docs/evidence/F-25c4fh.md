@@ -86,10 +86,15 @@ decides, not the corpus.
 4. **It heals to 16 counted** before it goes for one again. With food held and no gain in 600 ticks it says so and goes on as main does; if it can't heal, the food rules send it home.
 5. **One line when a fight isn't begun:** health, the fire to come, armour, food held, and what it does instead.
 
-**Where MODES's two open branches meet it** (F-25c6i3f4 at 9944a5c6a, F-25c6i3f2 at 458faa055): neither changes `hurtSpell`, `coverFromBlaze` or `keepCover`. Both change what a hurt player does with a blaze in reach, end a wait or a back-off for the withdraw in `stopFor`, and F-25c6i3f2 walks on in the shadow in `withdraw`. All of it is asked only in a hurt spell, so it would act in this rule's spells too, at 6 to 12 health.
-When theirs lands the two are merged, and if a line of the rule changes by it the case is played again.
+**It stands on MODES's F-25c6i3f4** (9944a5c6a, merged here), by the lead's ruling of 23 December once MODES had read these lines too: from 6 health up the walk out of a blaze's sight would be stopped to fight that blaze back, over and over, unless the exemption MODES's work gave it is widened. The rest of that ruling, as built:
 
-**What else changes between 6 and 12 health:** under 6 the goal lists no threats, so nothing stops a rest behind cover; from 6 up a blaze shooting at the player is a threat and would stop the rest each tick for "fight back first". So the hurt spell's own steps are kept there while blazes are all that is after it.
+- **The walk out of its sight goes on whatever the blaze's distance;** any other mob in reach still stops it. A rest behind cover goes on too, till the blaze is in reach.
+- **A blaze in reach:** a player that can heal strikes it. One that can't, with a clear way to a hidden cell, goes there first (F-25c6i3f4's order).
+- **Home for food only when it can't heal:** food under 18 and nothing to eat.
+- **Endermen as before,** left alone only under 6 health.
+- The fire is rounded up, as the meal while alight rounds it (F-25c6n5a).
+
+The spell begun this way has its own mark, dropped when health falls under 6 as it stands, so a badly hurt player's cover is not taken away. F-25c6i3f2, still open, changes `withdraw`, which this leads into: when it lands the two are merged and the cases played again.
 
 ## The staged case and its criteria, fixed before any counted run
 
@@ -104,8 +109,9 @@ So the hall now has a passage's roof, four of air under it, where a blaze can't 
 | Blazefair | 16 health, no fire | it begins on the blaze within 100 ticks | main 9 of 10; the change 40 of 40 |
 | Blazeupon | as Blazeworn, the blaze a block and a half off | the same | the same |
 | Blazebare | as Blazeworn, no block held and nothing to hide behind | the same | the same |
+| Blazecorner | 9 health, no fire, no block; the blaze 8 off and held still; a wall that hides a cell 5 off | out of its sight within 200 ticks, no walk stopped and no fight begun | main fails at least 7 of 10; the change 40 of 40 |
 
-Reported with no bar: when it first goes for the blaze and at what health, the least health, the bread eaten, the ticks to the end. Then the blaze, cover and hurt classes three times, a paired gate, and the fourth fortress batch, which decides.
+Reported with no bar: when it first goes for the blaze and at what health, the least health, the bread eaten, the ticks to the end. "Main" here is 9944a5c6a, what the change stands on. Then the blaze, cover and hurt classes three times, a paired gate, and the fourth fortress batch, which decides.
 
 ## Not in it
 

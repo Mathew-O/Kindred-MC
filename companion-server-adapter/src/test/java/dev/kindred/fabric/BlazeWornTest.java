@@ -15,26 +15,29 @@ class BlazeWornTest {
     @Test
     void theFireToComeCountsAsTaken() {
         assertEquals(6.9f, BlazeWorn.counted(9.9f, 60, false), 0.001f);
+        assertEquals(6.9f, BlazeWorn.counted(9.9f, 41, false), 0.001f); // Rounded up.
         assertEquals(20f, BlazeWorn.counted(20f, -20, false), 0.001f); // Vanilla's fire ticks are below nought when not alight.
         assertEquals(9.9f, BlazeWorn.counted(9.9f, 60, true), 0.001f);
     }
 
     @Test
     void underTwelveCountedItHealsFirst() {
-        assertTrue(BlazeWorn.begins(6.9f, true, false, false));
-        assertTrue(BlazeWorn.begins(11.9f, true, false, false));
-        assertFalse(BlazeWorn.begins(12f, true, false, false));
-        assertFalse(BlazeWorn.begins(6.9f, false, false, false), "no blaze in sight");
-        assertFalse(BlazeWorn.begins(6.9f, true, false, true), "its fire takes nothing");
+        assertTrue(BlazeWorn.begins(6.9f, true, false, true, false));
+        assertTrue(BlazeWorn.begins(11.9f, true, false, true, false));
+        assertFalse(BlazeWorn.begins(12f, true, false, true, false));
+        assertFalse(BlazeWorn.begins(6.9f, false, false, true, false), "no blaze in sight");
+        assertFalse(BlazeWorn.begins(6.9f, true, false, true, true), "its fire takes nothing");
     }
 
     @Test
     void oneInReachIsStruckUnlessItsFightWouldBeBrokenOff() {
-        assertFalse(BlazeWorn.begins(6.9f, true, true, false));
-        assertTrue(BlazeWorn.strikes(6.9f, true));
-        assertTrue(BlazeWorn.begins(5.9f, true, true, false));
-        assertFalse(BlazeWorn.strikes(5.9f, true));
-        assertFalse(BlazeWorn.strikes(11f, false));
+        assertFalse(BlazeWorn.begins(6.9f, true, true, true, false));
+        assertTrue(BlazeWorn.strikes(6.9f, true, true));
+        assertTrue(BlazeWorn.begins(5.9f, true, true, true, false));
+        assertFalse(BlazeWorn.strikes(5.9f, true, true));
+        assertFalse(BlazeWorn.strikes(11f, false, true));
+        assertFalse(BlazeWorn.strikes(11f, true, false), "it can't heal: out of its sight first");
+        assertTrue(BlazeWorn.begins(11f, true, true, false, false));
     }
 
     @Test

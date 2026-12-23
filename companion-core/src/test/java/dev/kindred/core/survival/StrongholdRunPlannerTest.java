@@ -28,7 +28,7 @@ class StrongholdRunPlannerTest {
 
     private static final class Builder {
         Dimension dimension = Dimension.OVERWORLD;
-        boolean portalKnown = true, fortressSeen, blazeSeen, endermanSeen, stalled, estimate, near, strongholdSeen, roomSeen, hurt;
+        boolean portalKnown = true, fortressSeen, blazeSeen, endermanSeen, stalled, estimate, near, strongholdSeen, roomSeen, hurt, worn;
         int food = 3, foodLevel = 20, sword = 2, pickaxe = 2, pickaxes = 1, armor = 1, shields = 0, blocks = 10, iron = 0, pickaxeStone = 10;
         int weapon = -1;
         int rods, powder, pearls, eyes, throwsRecorded, filled, boats, planks, logs, sticks;
@@ -44,6 +44,7 @@ class StrongholdRunPlannerTest {
         Builder fortress() { fortressSeen = true; return this; }
         Builder blaze() { blazeSeen = true; return this; }
         Builder hurt() { hurt = true; return this; }
+        Builder worn() { worn = true; return this; }
         Builder enderman() { endermanSeen = true; return this; }
         Builder stalled() { stalled = true; return this; }
         Builder estimate() { estimate = true; return this; }
@@ -61,7 +62,7 @@ class StrongholdRunPlannerTest {
             return new StrongholdRunSnapshot(dimension, portalKnown, food, foodLevel, sword, pickaxe, pickaxes, armor, shields, blocks, iron,
                     rods, powder, pearls, eyes, fortressSeen, blazeSeen, endermanSeen, stalled, throwsRecorded, estimate, near,
                     strongholdSeen, roomSeen, filled, boats, planks, logs, hurt, pickaxeStone, sticks, weapon < 0 ? sword : weapon,
-                    food * PortalRunSnapshot.POINTS_AN_ITEM);
+                    food * PortalRunSnapshot.POINTS_AN_ITEM, worn);
         }
     }
 
@@ -317,6 +318,17 @@ class StrongholdRunPlannerTest {
         assertFalse(unhurt.stream().anyMatch(step -> step.action() == Action.HUNT && !step.why().equals(StrongholdRunPlanner.FLOOR_THROUGH_HUNT)),
                 "no hunt but the floor's: " + unhurt);
         assertTrue(unhurt.stream().anyMatch(step -> step.why().equals(StrongholdRunPlanner.FLOOR_THROUGH_HUNT)), "the floor's: " + unhurt);
+    }
+
+    /** F-25c4fh: too worn for a blaze, it goes for none and looks for none; an enderman is another matter, and home is for one that can't heal. */
+    @Test
+    void tooWornForABlazeItLeavesOnlyBlazesAlone() {
+        var fed = justLit().ready().in(Dimension.NETHER).fortress().blaze().enderman().rods(2).worn().build();
+        assertEquals(List.of(Action.FIGHT_ENDERMAN), actions(fed));
+        var unfed = justLit().in(Dimension.NETHER).fortress().blaze().rods(2).worn().food(0, 16).build();
+        assertEquals(List.of(Action.ENTER_PORTAL), actions(unfed));
+        var heals = justLit().in(Dimension.NETHER).fortress().blaze().rods(2).worn().food(0, 18).build();
+        assertFalse(actions(heals).contains(Action.ENTER_PORTAL), "enough food in it to heal: not home");
     }
 
     @Test

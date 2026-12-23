@@ -581,12 +581,13 @@ final class StrongholdLeg {
         // Stone bricks count as the stronghold only near where the eyes pointed, below ground.
         boolean strongholdSeen = overworld(player) && estimate != null && campaign.knowledge().nearest(world, WorldKnowledge.Kind.STONE_BRICK, feet,
                 b -> Math.hypot(b.getX() - estimate[0], b.getZ() - estimate[1]) < 160 && b.getY() < world.getSeaLevel()).isPresent();
+        boolean hurt = campaign.hurtSpell(player);
         return new StrongholdRunSnapshot(dim, inNether ? netherPortal != null : overworldPortal != null,
                 p.edibleFood(), p.foodLevel(), p.swordTier(), p.pickaxeTier(), p.pickaxes(), armor, p.shields(), blocks, p.ironIngots(),
                 rods, powder, pearls, eyes, inNether && fortress != null, inNether && inSight(player, BlazeEntity.class, 32) != null,
                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
-                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks,
-                Math.max(weapon, p.swordTier()), p.foodPoints());
+                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, hurt && !campaign.worn(), pickaxeStone, sticks,
+                Math.max(weapon, p.swordTier()), p.foodPoints(), hurt && campaign.worn());
     }
 
     /** In a boat now: it has one, on the water. */
