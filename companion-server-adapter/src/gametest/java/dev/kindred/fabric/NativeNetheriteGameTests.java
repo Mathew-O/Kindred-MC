@@ -100,14 +100,15 @@ public final class NativeNetheriteGameTests implements FabricGameTest {
     /** What a case below holds and asks (F-22c125). */
     private enum Case { TABLE, FURNACE, EMPTY }
 
-    static final int MADE_WITHIN = 3000, EMPTY_WATCH = 1200;
+    static final int INGOT_WITHIN = 600, MADE_WITHIN = 3000, EMPTY_WATCH = 1200;
 
     /**
-     * STAGED: 4 scrap, 4 gold, a crafting table and a diamond sword, and one more ask of its routine, by the operator's
-     * resume, on the first tick its table stands with the placement still running: the order of CI run 51101708151. Asked: an
-     * ingot within {@value #MADE_WITHIN} ticks.
+     * STAGED: 4 scrap, 4 gold, a crafting table and a diamond sword; carpet on the eight cells round it, so that its table goes
+     * two off, where one ask of the craft spends 114 of the tick's 128 searches; and two more asks of its routine, by the
+     * operator's resume, on the first tick its table stands with the placement still running, as in CI run 51101708151. Asked:
+     * an ingot within {@value #INGOT_WITHIN} ticks, half of the hold an empty answer sets.
      */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netheriteTable", tickLimit = MADE_WITHIN + 900)
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netheriteTable", tickLimit = INGOT_WITHIN + 900)
     public void itsTableAskedAboutAsItGoesDownIsStillItsOwnToCraftAt(TestContext context) {
         placedThenAsked(context, "Tabler", Case.TABLE);
     }
@@ -128,7 +129,7 @@ public final class NativeNetheriteGameTests implements FabricGameTest {
     }
 
     private static void placedThenAsked(TestContext context, String name, Case kase) {
-        int watch = kase == Case.EMPTY ? EMPTY_WATCH : MADE_WITHIN;
+        int watch = kase == Case.EMPTY ? EMPTY_WATCH : kase == Case.TABLE ? INGOT_WITHIN : MADE_WITHIN;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, watch + 800);
         BlockPos[] at = new BlockPos[1];
         long[] set = {-1}, stood = {-1};
@@ -155,6 +156,9 @@ public final class NativeNetheriteGameTests implements FabricGameTest {
                     inventory.clear();
                     inventory.setStack(0, new ItemStack(Items.DIAMOND_SWORD));
                     inventory.setStack(8, new ItemStack(Items.BREAD, 8));
+                    if (kase != Case.EMPTY) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+                        if (x != 0 || z != 0) world.setBlockState(at[0].add(x, 0, z), Blocks.WHITE_CARPET.getDefaultState());
+                    }
                     switch (kase) {
                         case TABLE -> {
                             inventory.setStack(1, new ItemStack(Items.NETHERITE_SCRAP, 4));
@@ -186,9 +190,9 @@ public final class NativeNetheriteGameTests implements FabricGameTest {
                         for (BlockPos p : BlockPos.iterate(at[0].add(-5, -1, -5), at[0].add(5, 3, 5))) {
                             if (!context.getWorld().getBlockState(p).isOf(block)) continue;
                             stood[0] = context.getTick();
-                            // STAGED: one ask more, as the block stands and before its placement reports done.
-                            f.runtime.nativeLifecycle(f.source, "resume", f.id);
-                            KindredMod.LOGGER.info("Netherite placed fixture ({}): {} stands at {}, asked again; its placement {}", kase, block, p.toShortString(), last);
+                            // STAGED: two asks more in one tick, as the block stands and before its placement reports done.
+                            for (int ask = 0; ask < 2; ask++) f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                            KindredMod.LOGGER.info("Netherite placed fixture ({}): {} stands at {}, asked twice more; its placement {}", kase, block, p.toShortString(), last);
                             break;
                         }
                     });
