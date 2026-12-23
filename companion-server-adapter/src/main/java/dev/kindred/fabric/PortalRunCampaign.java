@@ -1551,7 +1551,10 @@ final class PortalRunCampaign {
             double dx = zone.center().getX() - pos.getX(), dz = zone.center().getZ() - pos.getZ();
             if (dx * dx + dz * dz >= 24 * 24) continue;
             // On its way down to its portal, as far below as across and no further (F-25c6k20): 63 below, it barred a whole dig.
-            if (portalDig && zone.center().getY() < pos.getY() - dev.kindred.core.route.DangerAside.REACH) continue;
+            if (portalDig && zone.center().getY() < pos.getY() - dev.kindred.core.route.DangerAside.REACH) {
+                passedOver = zone.center();
+                continue;
+            }
             if (!armDig || zone.center().getY() < pos.getY() - 2) return true;
             armPassed = zone.center();
         }
@@ -1560,6 +1563,17 @@ final class PortalRunCampaign {
 
     /** Its dig down to its portal under way, for {@link #dangerBelow} (F-25c6k20). */
     private boolean portalDig;
+    /** A danger its last step of that dig went down over, too far below to bar it (F-25c6k20), or null. */
+    private BlockPos passedOver;
+
+    BlockPos dangerPassedOver() { return passedOver; }
+
+    /** Whether a place where mobs beat it lies within the reach of {@code at} itself (F-25c6k20). */
+    boolean dangerBy(BlockPos at) {
+        int reach = dev.kindred.core.route.DangerAside.REACH;
+        for (DangerZone zone : dangerZones) if (zone.until() > lastTick && zone.center().getSquaredDistance(at) < reach * reach) return true;
+        return false;
+    }
 
     /** A place where mobs beat it, as its dig down to its portal has it (F-25c6k20): where, for how long it has been one, and till when. */
     record Danger(BlockPos at, long age, long until) { }
@@ -7453,6 +7467,7 @@ final class PortalRunCampaign {
     Optional<Task> digDownToward(NativePlayerBody body, int targetY, Direction heading, String label) {
         digDirection(heading);
         portalDig = true;
+        passedOver = null;
         try {
             return digDown(body, targetY, label);
         } finally {

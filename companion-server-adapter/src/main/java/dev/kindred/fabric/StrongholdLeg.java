@@ -1712,6 +1712,10 @@ final class StrongholdLeg {
         if (descentPortal != null) {
             if (player.getServerWorld().getRegistryKey() != descentDimension) {
                 endPortalDescent(player, feet, "left the descent: in another dimension");
+            } else if (asideWay != null && goneFromAside(asideFrom, feet, asideNeed > 0 ? asideNeed : ASIDE_CELLS)) {
+                // Taken elsewhere on its way aside (another step, a fight), it does not dig down where it comes back (F-25c6k20).
+                farLeft();
+                endPortalDescent(player, feet, "left the descent: gone from its way aside at " + asideFrom.toShortString());
             } else if (descentShaft == null && asideWay == null && (descentFromDry ? !dev.kindred.core.route.DryStart.goesOn(across, below, PORTAL_BELOW_ACROSS) : across > PORTAL_BELOW_ACROSS)
                     || descentShaft != null && Math.hypot(feet.getX() - descentShaft.getX(), feet.getZ() - descentShaft.getZ()) > PORTAL_BELOW_ACROSS + ASIDE_CELLS && asideNeed == 0) {
                 if (descentFromDry) {
@@ -1754,7 +1758,10 @@ final class StrongholdLeg {
                     if (on.isPresent()) return on;
                 }
                 Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), winding(feet, descentShaft != null ? descentShaft : portal), DIG_TO_PORTAL);
-                if (down.isPresent()) return down;
+                if (down.isPresent()) {
+                    sayPassedOver(player, feet);
+                    return down;
+                }
                 String why = campaign.digRefusal();
                 boolean far = descentShaft != null;
                 backUpFirst(descentStart);
@@ -2322,6 +2329,22 @@ final class StrongholdLeg {
         return portal.withY(feet.getY());
     }
 
+    /** Gone from its way aside: more than its length and a few cells across from where that began, or off its level. */
+    static boolean goneFromAside(BlockPos from, BlockPos feet, int length) {
+        return Math.hypot(feet.getX() - from.getX(), feet.getZ() - from.getZ()) > length + 4 || Math.abs(feet.getY() - from.getY()) > 3;
+    }
+
+    /** Once a dig: a danger so far below that it bars this dig no longer (F-25c6k20). */
+    private void sayPassedOver(ServerPlayerEntity player, BlockPos feet) {
+        BlockPos danger = campaign.dangerPassedOver();
+        if (danger == null || passedOverSaid) return;
+        passedOverSaid = true;
+        KindredMod.LOGGER.info("{} dig down to the portal: on down at {} over a danger at {}, {} below, too far to bar it (F-25c6k20)",
+                player.getName().getString(), feet.toShortString(), danger.toShortString(), feet.getY() - danger.getY());
+    }
+
+    private boolean passedOverSaid;
+
     private void openDescent(ServerPlayerEntity player, BlockPos portal, BlockPos feet, int below, double across, Direction before) {
         descentShaft = farShaft;
         asideWay = null;
@@ -2329,6 +2352,7 @@ final class StrongholdLeg {
         asideNeed = 0;
         dangerAsides = 0;
         asideRefused.clear();
+        passedOverSaid = false;
         headingBeforeDescent = before;
         descentPortal = portal;
         descentDimension = player.getServerWorld().getRegistryKey();
@@ -2375,8 +2399,8 @@ final class StrongholdLeg {
             Optional<PortalRunCampaign.Task> on = goAside(body, portal, feet);
             if (on.isPresent()) {
                 dangerAsides++;
-                KindredMod.LOGGER.info("{} dig down to the portal: danger below at {} ({}); aside {} {} cells, time {} (F-25c6k20)", who, feet.toShortString(), said,
-                        way.get().side(), way.get().cells(), dangerAsides);
+                KindredMod.LOGGER.info("{} dig down to the portal: danger below at {} ({}); aside {} {} cells, time {}{} (F-25c6k20)", who, feet.toShortString(), said,
+                        way.get().side(), way.get().cells(), dangerAsides, campaign.dangerBy(portal) ? "; a danger within reach of the portal itself" : "");
                 return on;
             }
         }
@@ -2399,6 +2423,7 @@ final class StrongholdLeg {
         Optional<PortalRunCampaign.Task> down = campaign.digDownToward(body, portal.getY(), winding(feet, farShaft != null ? farShaft : portal), DIG_TO_PORTAL);
         if (down.isPresent()) {
             openDescent(player, portal, feet, below, across, before);
+            sayPassedOver(player, feet);
             return down;
         }
         // Its first step is over where mobs beat it: begun by going aside (F-25c6k20).
@@ -2855,6 +2880,9 @@ final class StrongholdLeg {
         descentFromDry = false;
         descentShaft = null;
         asideWay = null;
+        asideNeed = 0;
+        dangerAsides = 0;
+        asideRefused.clear();
         errandHeldFor = null;
         spareHeldSaid = false;
         descentPortal = null;
