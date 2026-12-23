@@ -363,6 +363,7 @@
       "dev.kindred.fabric.NativeStrongholdRoomSeenGameTests",
       "dev.kindred.fabric.NativeRetreatHeadwayGameTests",
       "dev.kindred.fabric.NativeNetherLavaExploreGameTests",
+      "dev.kindred.fabric.NativeBlazeAlightGameTests",
       "dev.kindred.fabric.NativeBlazeHurtGameTests",
       "dev.kindred.fabric.NativeFightForDropGameTests",
       "dev.kindred.fabric.NativeClimbLoopGameTests",

@@ -3045,6 +3045,32 @@ final class PlayerRuntime {
                         || mob instanceof net.minecraft.entity.ai.RangedAttackMob) && player.canSee(mob)).isEmpty();
     }
 
+    /**
+     * Whether the goal's step now running goes on through its burning ({@link AlightStep}, F-25c6i3e). A shooter is looked for each tick
+     * it burns, and each {@link AlightStep#LOOK_EVERY} during such a step; its own sight only.
+     */
+    private boolean keepsAlightStep(Entry entry, ServerPlayerEntity player) {
+        String label = entry.activeCampaignTask == null ? null : entry.activeCampaignTask.label();
+        var step = entry.alightStep;
+        long now = server.getTicks();
+        boolean burns = player.isOnFire();
+        if (!burns) step.fireOut();
+        if ((burns || now % AlightStep.LOOK_EVERY == 0) && AlightStep.concerns(label) && shooterSeen(player)) step.saw(now);
+        if (!burns || !AlightStep.concerns(label)) return false;
+        var world = player.getServerWorld();
+        var going = player.getVelocity();
+        boolean wayClear = !AlightStep.walkOut(label) || AlightStep.wayClear(player.getX(), player.getY(), player.getZ(), going.x, going.z, (x, y, z) -> {
+            BlockPos cell = new BlockPos(x, y, z);
+            return world.getBlockState(cell).isIn(BlockTags.FIRE) || world.getFluidState(cell).isIn(FluidTags.LAVA);
+        });
+        if (!step.keeps(label, alightOnly(player), wayClear, now)) return false;
+        if (step.tell(label)) {
+            KindredMod.LOGGER.info("{} alight on {} health, {} fire ticks: goes on with \"{}\", its burning no reason to drop it; a shooter seen {} ticks ago (F-25c6i3e)",
+                    entry.data.displayName(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), player.getFireTicks(), label, step.sinceSeen(now));
+        }
+        return true;
+    }
+
     /** Health beyond the fire's one a second that it keeps to spare before it eats, alight (F-25c6n5). */
     static final int ALIGHT_MARGIN = 2;
 
@@ -8340,6 +8366,7 @@ final class PlayerRuntime {
         if (atlasOn && entry.atlas != null) {
             entry.atlas.harmed(PortalRunCampaign.place(world, deathPos), world.isNight(), world.getTime(), dev.kindred.core.atlas.Atlas.DEATH);
         }
+        entry.alightStep.died(); // A shooter seen before a death is not seen after it (F-25c6i3e).
         if (entry.campaign != null) entry.campaign.died(deathPos, world, server.getTicks(), killedByMob,
                 player.getDamageTracker().getDeathMessage().getString(), facts, killerAt);
         entry.blocker = "Died at " + deathPos.toShortString() + "; respawning.";
@@ -8598,11 +8625,10 @@ final class PlayerRuntime {
                         && !body.entity().isInLava();
         // Nor a meal while alight and nothing more: the fire burns on through a step aside, and the meal outlasts it (F-25c6n5).
         boolean eatingAlight = ("native_eat".equals(entry.skillId) || "native_swap".equals(entry.skillId)) && alightOnly(body.entity());
-        // Nor cover going down against a ranged shooter it sees, while alight and nothing more (F-25c6n5, for F-25c6i3): a block
-        // between it and the blaze does what a step aside cannot, and cancelled, the next fireball found it in the open.
-        boolean coveringAlight = entry.activeCampaignTask != null && entry.activeCampaignTask.label().startsWith("Take cover from")
-                && !entry.activeCampaignTask.label().startsWith("Take cover from creeper") && alightOnly(body.entity())
-                && shooterSeen(body.entity());
+        // Nor cover going down against a ranged shooter it has seen, nor its hold behind it, nor its walk out of a blaze's sight, while
+        // alight and nothing more (F-25c6n5, for F-25c6i3; the holds and the walk, F-25c6i3e): they do what a step aside cannot, and
+        // cancelled, the next fireball found it in the open.
+        boolean coveringAlight = keepsAlightStep(entry, body.entity());
                 // A long fall to break with water ends whatever else it was doing (E-07d).
         boolean breakFall = clutchSlot(body.entity()) >= 0 && !"native_clutch".equals(entry.skillId);
         // Nor its dig out of a wall in deep water (F-25c4ed): inside a wall it cannot retreat, and the dig-out is its way to
@@ -21206,6 +21232,8 @@ final class PlayerRuntime {
         /** The hazard interrupt's line written for this spell (F-25c6d), the tick it began and the tasks it cancelled. */
         private boolean hazardSpellLogged;
         private long hazardSpellTick;
+        /** Its steps against a shooter that go on while it burns (F-25c6i3e). */
+        private final AlightStep alightStep = new AlightStep();
         private int hazardSpellCancels;
         /** The tactical observation's refresh failing: logged at its first failure, again only after one succeeds (F-25c6d). */
         private boolean tacticalFailureLogged;
