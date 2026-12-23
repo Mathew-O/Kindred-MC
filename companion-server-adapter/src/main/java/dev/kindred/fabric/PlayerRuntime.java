@@ -5839,7 +5839,7 @@ final class PlayerRuntime {
         entry.activeCampaignTask = null;
         if (task != null && entry.campaignFightInterrupt) {
             entry.campaignFightInterrupt = false;
-            entry.campaign.taskInterrupted(task);
+            entry.campaign.taskInterrupted(task, entry.runner.reason().orElse(""));
         } else if (task != null && state != SkillRunner.State.COMPLETED
                 && entry.runner.reason().orElse("").startsWith("Break preconditions changed before dispatch")) {
             entry.campaign.taskRefusedForNow(task, server.getTicks()); // The player was still moving; nothing happened.
@@ -10842,6 +10842,9 @@ final class PlayerRuntime {
                     || other.snapshot().stopLatched() || matches.active(mate.getUuid()).isPresent()) continue;
             team.add(other);
         }
+        // A teammate it can see with too little food: it leaves that one the herd (F-25c4ej).
+        entry.campaign.mateShort(team.stream().skip(1).map(member -> member.nativeBody.entity())
+                .anyMatch(mate -> PortalRunCampaign.foodPoints(mate) < dev.kindred.core.survival.FoodStock.LOW && player.canSee(mate)));
         if (team.size() < 2 || matches.active(player.getUuid()).isPresent()) {
             entry.campaign.team(dev.kindred.core.survival.PortalRunPlanner.Team.ALONE);
             entry.runPart = null;
