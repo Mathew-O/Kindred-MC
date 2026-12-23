@@ -60,8 +60,8 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     }
 
     /**
-     * E-40u, log only: the line said as it goes through ends with its health, its armour and its pickaxes with the uses each has left.
-     * STAGED as the case above, wearing an iron chestplate and boots, one of its two pickaxes iron and the other worn to 31 uses.
+     * E-40u, log only: the line said as it goes through ends with its health, its armour, its pickaxes with the uses each has left, and where its shield is.
+     * STAGED as the case above, wearing an iron chestplate and boots, one of its two pickaxes iron and the other worn to 31 uses, a shield in its off hand.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "crossingKitSaid", tickLimit = 3000)
     public void itsCrossingLineSaysItsArmourAndPickaxes(TestContext context) {
@@ -70,9 +70,10 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
             player.equipStack(net.minecraft.entity.EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
             player.getInventory().setStack(1, new ItemStack(Items.IRON_PICKAXE));
             player.getInventory().getStack(2).setDamage(100);
+            player.equipStack(net.minecraft.entity.EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
         }, (crossed, food, held, holds, lowest, done) -> {
             context.assertTrue(crossed >= 0, "Through to the Nether within " + WATCH + " ticks: " + done);
-            context.assertTrue(done.contains("(F-25c6j), health 20.0, armour 2 piece(s) 8 point(s), pickaxes iron 250, stone 31 (E-40u)"),
+            context.assertTrue(done.contains("(F-25c6j), health 20.0, armour 2 piece(s) 8 point(s), pickaxes iron 250, stone 31, shield in hand (E-40u)"),
                     "Its line says its kit: " + done);
         });
     }
