@@ -4903,20 +4903,23 @@ final class PortalRunCampaign {
     }
 
     /**
-     * The armour it wears and the pickaxes it holds, for the crossing line only (E-40u; no rule reads it): "armour 2 piece(s) 8 point(s),
-     * pickaxes iron 250, stone 31", each pickaxe with the uses it has left.
+     * The armour it wears, the pickaxes it holds and where its shield is, for the crossing line only (E-40u; no rule reads it): "armour
+     * 2 piece(s) 8 point(s), pickaxes iron 250, stone 31, shield in hand", each pickaxe with the uses it has left.
      */
     static String crossingKit(ServerPlayerEntity player) {
         int worn = 0;
         for (ItemStack stack : player.getArmorItems()) if (stack.getItem() instanceof net.minecraft.item.ArmorItem) worn++;
         var picks = new java.util.ArrayList<String>();
         var inventory = player.getInventory();
+        boolean shield = false;
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack stack = inventory.getStack(slot);
+            if (stack.isOf(Items.SHIELD)) shield = true;
             if (!(stack.getItem() instanceof net.minecraft.item.PickaxeItem)) continue;
             picks.add(Registries.ITEM.getId(stack.getItem()).getPath().replace("_pickaxe", "") + " " + (stack.getMaxDamage() - stack.getDamage()));
         }
-        return "armour " + worn + " piece(s) " + player.getArmor() + " point(s), pickaxes " + (picks.isEmpty() ? "none" : String.join(", ", picks));
+        return "armour " + worn + " piece(s) " + player.getArmor() + " point(s), pickaxes " + (picks.isEmpty() ? "none" : String.join(", ", picks))
+                + ", shield " + CrossingShield.at(player.getMainHandStack().isOf(Items.SHIELD) || player.getOffHandStack().isOf(Items.SHIELD), shield);
     }
 
     private static boolean safeFood(ItemStack stack) {
