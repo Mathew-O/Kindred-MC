@@ -7685,6 +7685,14 @@ final class PortalRunCampaign {
     private final Map<net.minecraft.registry.RegistryKey<net.minecraft.world.World>, java.util.ArrayList<Cell>> waysIn = new HashMap<>();
     /** For each dimension, what bore it in the cells of its way in; none for a cell it only fell through. */
     private final Map<net.minecraft.registry.RegistryKey<net.minecraft.world.World>, Map<Cell, dev.kindred.core.route.WayBack.Footing>> wayFooting = new HashMap<>();
+    /**
+     * Where its way in says it last stood under open sky, once it has come back there and found none: roofed over since, or
+     * its light read before it had settled. Its way back ended there and the climb took it a step up, two cells off, from
+     * where the way back brought it down again: some 75 rounds, to the end of a case's 3,000 ticks (F-25c6k16d).
+     */
+    private Cell roofedDaylight;
+    /** From this far below such a place its way back is still worth the walk. */
+    private static final int ROOFED_BELOW = 8;
     /** Until when a way back it would not start down is not worked out again, and when that was last said. */
     private long wayVetoedUntil = -1, wayVetoSaid = Long.MIN_VALUE / 2;
     /** The way back it follows, from where it was worked out to daylight, the joins found broken, and where its last leg ended and this one goes. */
@@ -7734,7 +7742,13 @@ final class PortalRunCampaign {
             way.add(feet);
             noteFooting(footing, world, lastFeet);
             endWayBack();
+            roofedDaylight = null;
             return;
+        }
+        if (way.size() > 1 && way.getFirst().equals(feet) && !feet.equals(roofedDaylight)) {
+            roofedDaylight = feet;
+            KindredMod.LOGGER.info("{} its own way back is at its end at {} with no open sky over it: not walked back to from within {} blocks below (F-25c6k16d)",
+                    player.getName().getString(), lastFeet.toShortString(), ROOFED_BELOW);
         }
         if (way.isEmpty() || way.getLast().equals(feet)) return; // No daylight known: nothing to go back to.
         if (way.getLast().squaredDistance(feet) > WAY_GAP * WAY_GAP) {
@@ -7801,6 +7815,8 @@ final class PortalRunCampaign {
         if (retraceBarred || way == null || way.size() < 3 || !underground(player)) return Optional.empty();
         Cell feet = cell(lastFeet), daylight = way.getFirst();
         if (carriesPickaxe(player) && digsLeft(player) >= DUG_A_BLOCK * Math.max(1, daylight.y() - feet.y())) return Optional.empty();
+        // It has stood there since and seen no sky: the climb's from here, not walked back down to after each step up.
+        if (daylight.equals(roofedDaylight) && feet.y() > daylight.y() - ROOFED_BELOW) return Optional.empty();
         if (walkedDownFrom(player, daylight)) return Optional.empty();
         if (!world.getRegistryKey().equals(wayBackWorld)) {
             endWayBack();
