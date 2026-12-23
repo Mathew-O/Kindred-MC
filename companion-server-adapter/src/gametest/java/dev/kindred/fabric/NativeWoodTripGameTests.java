@@ -109,8 +109,8 @@ public final class NativeWoodTripGameTests implements FabricGameTest {
                     var campaign = f.runtime.campaignForTest(f.id);
                     boolean through = player.getServerWorld().getRegistryKey() == World.NETHER;
                     BlockPos at = player.getBlockPos().subtract(origin[0]);
-                    // After its goal has begun, which forgets what it knew before.
-                    if (scene == Scene.NEAR && ticks[0] == 0) for (int x : new int[] {NEAR_TREE, FAR_TREES}) for (int y = 0; y < 5; y++) {
+                    // Until it sets out: its goal forgets what it knew before as it begins, at its first pass and not at once.
+                    if (scene == Scene.NEAR && out[0] < 0 && ticks[0] < 40) for (int x : new int[] {NEAR_TREE, FAR_TREES}) for (int y = 0; y < 5; y++) {
                         campaign.knowledge().remember(WorldKnowledge.Kind.LOG, origin[0].add(x, HILL + y, x == FAR_TREES ? 5 : 0));
                     }
                     String goal = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
