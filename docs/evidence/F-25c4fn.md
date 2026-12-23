@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS), `claude/f25c4fn-gap-jump-1223`, at the lead's word
-Status: open (the code written, uncounted and to be read; counted once train 68 and #911 are in it)
+Status: open (counted, every bar met; the walking and crossing classes and the gate to come)
 
 ## Where it comes from
 
@@ -72,6 +72,22 @@ With the change, once, uncounted: all six passed, with `NativeLavaSideWalkGameTe
   there never touch the leaf; a first staging, a way of soul sand against leaves, passed too. It stays as a guard. **It needs #911:** with this change alone it fell (once), as a walk without #911 takes every cell of soul sand for a step up and jumps all
   along it. With both, merged in a scratch copy, all seven cases and the ten by lava pass (once).
 - Carried over the gap by a jump before its route had got to it, it would have turned back for the take-off. On the landing's own block it has landed, whatever its route's place. Read, not met.
+
+## The count (2026-12-23, STAGED)
+
+`3d339f890` against main `125f8881f` with the same fixtures and none of the code; the same machine, in turns, two plays with the change to one without. Bars fixed before it.
+
+| Case | main (20 plays) | the change (40 plays) | Median ticks, main / the change |
+| --- | --- | --- | --- |
+| Canopy | **fell in 20 of 20** | over, no fall, 40 of 40 | - / 121 |
+| Treetops | **fell in 20 of 20** | over, no fall, 40 of 40 | - / 200 |
+| Gapone | 20 of 20 | 40 of 40 | 58 / 58 |
+| Gaptwo | 20 of 20 | 40 of 40 | 58 / 58 |
+| Cornerone | 20 of 20 | 40 of 40 | 71 / 71 |
+| Cornertwo | 20 of 20 | 40 of 40 | 71 / 73 (+2.8%) |
+| Soulside | 20 of 20 | 40 of 40 | 213 / 213 |
+
+**Every bar is met.** Cornertwo is the one place where it costs time: two ticks, as the landing is taken before the turn. Each case plays almost the same every time (its ticks differ by three at most), so these counts say the fault is mended on this ground, and little about other ground.
 
 ## Limits
 
