@@ -41,7 +41,7 @@ public final class NativeWoodTripGameTests implements FabricGameTest {
     }
 
     /** Uses for a near miss at {@value #DEPTH} levels (135 to 180) that are none three levels higher; the near tree, the far ones, and how high the hill they are on. */
-    private static final int NEARLY = 138, NEAR_TREE = 30, FAR_TREES = 110, HILL = 4;
+    private static final int NEARLY = 138, NEAR_TREE = 30, FAR_TREES = 85, HILL = 4;
     /** Past what is near, 64, by a few steps. */
     private static final int TOO_FAR = 72;
 
@@ -50,8 +50,8 @@ public final class NativeWoodTripGameTests implements FabricGameTest {
      * rather than go on to trees far off.
      *
      * Technical: F-25c6k6a (2). STAGED: {@value #NEARLY} uses, a tree {@value #NEAR_TREE} off on a hill {@value #HILL} up, taken away as
-     * the player comes up there, as another player would have it, and a grove {@value #FAR_TREES} off. Up there the budget's answer
-     * is no near miss any more. Passes with its dig begun and never {@value #TOO_FAR} from where it set out.
+     * the player comes up there, as another player would have it, and a grove {@value #FAR_TREES} off; it remembers both, as one that came
+     * by them. Up there the budget's answer is no near miss any more. Passes with its dig begun and never {@value #TOO_FAR} from where it set out.
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "woodTripNear", tickLimit = NEAR_WATCH + 200)
     public void aNearMissDoesNotSendItToTreesFarOff(TestContext context) {
@@ -98,6 +98,9 @@ public final class NativeWoodTripGameTests implements FabricGameTest {
                     worn.setDamage(worn.getMaxDamage() - (scene == Scene.NEAR ? NEARLY : SHORT));
                     inventory.setStack(1, worn);
                     inventory.setStack(2, ItemStack.EMPTY);
+                    if (scene == Scene.NEAR) for (int x : new int[] {NEAR_TREE, FAR_TREES}) for (int y = 0; y < 5; y++) {
+                        f.runtime.campaignForTest(f.id).knowledge().remember(WorldKnowledge.Kind.LOG, o.add(x, HILL + y, x == FAR_TREES ? 5 : 0));
+                    }
                     NativeDigBudgetGameTests.spareGivenUp(f.runtime.campaignForTest(f.id).followUps());
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "On the surface"))
