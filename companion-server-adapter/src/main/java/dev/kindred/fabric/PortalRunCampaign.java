@@ -1093,7 +1093,7 @@ final class PortalRunCampaign {
         if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
         if (task != null && !completed && StrongholdLeg.TO_DRY_START.equals(task.label())) stronghold.dryStartMissed(); // F-25c6k4
         if (task != null && !completed) stronghold.farWalkMissed(task.label()); // F-25c6k24
-        if (task != null && completed && "native_craft".equals(task.skill()) && tableFor != null && tableFor.equals(task.args().get("recipe"))) tableFor = null; // F-25c6k24d
+        if (task != null && completed && "native_craft".equals(task.skill()) && tableFor != null && tableFor.equals(task.args().get("recipe"))) tableForMade = true; // F-25c6k24d
         roomDropEnded(task, completed);
         if (task != null && completed) {
             completedForTest.add(task.label());
@@ -5005,6 +5005,7 @@ final class PortalRunCampaign {
         if (body.entity().getInventory().count(Items.CRAFTING_TABLE) > 0) {
             // Set down for this craft: kept down for it while what it holds still makes it (pickUpWorkstation).
             tableFor = recipe;
+            tableForMade = false;
             tableForUntil = lastTick + TABLE_FOR_TICKS;
             return placeTable(body);
         }
@@ -5021,12 +5022,20 @@ final class PortalRunCampaign {
      */
     private String tableFor;
     private long tableForUntil;
+    /** What it was set down for has been made there since (F-25c6k24d). */
+    private boolean tableForMade;
     private static final long TABLE_FOR_TICKS = 400;
 
     /** Whether its table is still down for a craft it can make there now. */
     private boolean tableHeldFor(NativePlayerBody body) {
         if (tableFor == null) return false;
         if (lastTick > tableForUntil || body.makings(tableFor) != dev.kindred.core.guide.Makings.Choice.HELD) {
+            tableFor = null;
+            return false;
+        }
+        if (tableForMade) {
+            KindredMod.LOGGER.info("F-25c6k24d: {} takes its table along, its craft made ({}), though it holds the makings of another",
+                    body.entity().getName().getString(), tableFor);
             tableFor = null;
             return false;
         }
