@@ -104,6 +104,48 @@ class Judged(unittest.TestCase):
         self.assertIn("on branch only: new", paired.page(sides, {})[0])
 
 
+class SentForARead(unittest.TestCase):
+    def kinds(self, branch, main):
+        """The same scenes fail on both sides; how many of them by a zombie differs."""
+        def side(zombies):
+            out = [dict(r) for r in runs(6)]
+            for i, r in enumerate(out):
+                r.update({f"s{j}": "zombie" if i < zombies else "stuck" for j in range(4)})
+            return out
+        return paired.Sides(side(branch), side(main))
+
+    def test_a_kind_over_the_read_level_is_sent_and_does_not_stop(self):
+        sides = self.kinds(4, 2)
+        self.assertTrue(paired.KIND_P < sides.kinds()["zombie"][2] <= paired.READ_P)
+        text, passed = paired.page(sides, {})
+        self.assertTrue(passed)
+        self.assertIn("To read: the zombie deaths, 16 against 8 (corrected p", text)
+        self.assertIn("of 6 runs: s3 4 against 2", text)
+
+    def test_the_same_deaths_are_not_sent(self):
+        text, passed = paired.page(self.kinds(3, 3), {})
+        self.assertTrue(passed)
+        self.assertNotIn("To read", text)
+        self.assertIn("no broad harm", text)
+
+    def test_zombies_over_mains_long_run_mean_are_sent_with_as_many_on_main(self):
+        rows = [{f"s{j}": "zombie" if j < 42 else "pass" for j in range(60)} for _ in range(3)]
+        text, passed = paired.page(paired.Sides(rows, rows), {})
+        self.assertTrue(passed)
+        self.assertIn("42.0 a run, read over 41.0", text)
+
+    def test_a_scene_four_worse_alone_is_named_and_three_is_not(self):
+        text, passed = paired.page(self.kinds(3, 3), {"s1": (5, 1, 0.07), "s2": (5, 2, 0.18)})
+        self.assertTrue(passed)
+        self.assertIn("To read: s1, 5 against 1 of 10 alone", text)
+        self.assertNotIn("To read: s2", text)
+
+    def test_a_stopped_branch_is_stopped_and_not_only_sent(self):
+        text, passed = paired.page(self.kinds(6, 0), {})
+        self.assertFalse(passed)
+        self.assertNotIn("To read", text)
+
+
 class AgainstItself(unittest.TestCase):
     def test_a_commit_split_against_itself_is_seldom_stopped(self):
         # 20 runs, each scene failing in its own share of them, spread over the runs.

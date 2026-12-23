@@ -30,6 +30,12 @@ import death_count  # noqa: E402
 
 ALL_P = 0.03          # all scenes together
 KIND_P = 0.02         # the worst death kind, its p times the number of kinds that killed on either side
+# Not stopped, but sent for a read (F-27a12): never a refusal.
+READ_P = 0.35         # a death kind this unlikely
+ZOMBIES_READ = 41.0   # or this many zombie deaths a run, on the mean: main's own is 38.3 over six runs on F-27a10's replay.
+#                       Refresh it with tools/corpus/baseline.json. With READ_P, 18% of harmless gates have deaths to read.
+READ_SCENES = 8       # how many scenes a death kind's read names
+ALONE_READ = 4        # a scene run alone that fails this many more times than main's
 TOP_UP_ALL = 0.25     # after three a side: three more when either is this unclear
 TOP_UP_KIND = 0.30
 ALONE_RUNS = 10       # a single scene's runs alone, a side
@@ -163,12 +169,31 @@ def verdict(sides, alone):
     return stops, whole, kinds
 
 
+def reads(sides, kinds, alone):
+    """What a gate not stopped is sent to be read: death kinds, and scenes by name."""
+    out = []
+    for k, (b, m, p) in kinds.items():
+        why = [f"corrected p = {p:.3f}, read at {READ_P}"] if p <= READ_P else []
+        if k == "zombie" and b / sides.runs > ZOMBIES_READ:
+            why.append(f"{b / sides.runs:.1f} a run, read over {ZOMBIES_READ}")
+        if why:
+            more = sorted(((x - y, n, x, y) for n, x, y in zip(sides.scenes, sides.count(sides.branch, k), sides.count(sides.main, k)) if x > y), reverse=True)
+            where = ", ".join(f"{n} {x} against {y}" for _, n, x, y in more[:READ_SCENES])
+            out.append(f"the {k} deaths, {b} against {m} ({'; '.join(why)}). Most of the rise, of {sides.runs} runs: {where or 'no scene has more'}")
+    return out + [f"{s}, {b} against {m} of {ALONE_RUNS} alone" for s, (b, m, _) in alone.items() if b - m >= ALONE_READ]
+
+
 def page(sides, alone):
     stops, whole, kinds = verdict(sides, alone)
     b, m = sum(sides.count(sides.branch)), sum(sides.count(sides.main))
     lines = [f"# Paired corpus gate: {'stops the branch' if stops else 'passes'}", "",
              f"{sides.runs} runs a side, {len(sides.scenes)} scenes on both.", ""]
     lines += [f"- Stopped by {s}." for s in stops] or ["- Nothing over a threshold."]
+    if not stops:
+        lines += [f"- To read: {r}." for r in reads(sides, kinds, alone)]
+    if not stops:
+        lines += ["", "**A pass says \"no broad harm\" and nothing more:** it finds about ten more failing scenes a run nine times in ten, and "
+                  "misses half that more often than not. Fixtures and a reading of the change stay as they are."]
     lines += ["", f"**All scenes:** {b / sides.runs:.1f} failing a run on the branch, {m / sides.runs:.1f} on main, "
               f"p = {whole:.3f} (stops at {ALL_P}).", "", "| Death kind | Branch, all runs | Main | Corrected p |", "|---|---|---|---|"]
     lines += [f"| {k} | {x} | {y} | {p:.3f} |" for k, (x, y, p) in kinds.items() if x + y]
