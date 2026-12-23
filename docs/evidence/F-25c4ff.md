@@ -47,8 +47,8 @@ By animal: rabbit 84, pig 16, cow 12, sheep 9, chicken 7, sheep for wool 6, chic
 - **Judged, each:** the animal dead within 200 ticks of the goal's start.
 - **Main fails at least 7 of 10 of each; the mend passes 40 of 40.** "Main" is #933's head, the branch's base.
 - **The mend:** one measure at all three places: it strikes where the blow would be taken (`NativeFightAction.reaches`; the animals are already only those in sight). Where the walk has ended and it still
-  does not reach, it goes to within 1. One line when it strikes from past the old 2.8.
+  does not reach, it goes to within 1. One line when it strikes from past the old 2.8. One when it goes closer (added at the lead's word before the count).
 - **The hunting classes ×3:** every gametest class that stages a cow, pig, sheep, chicken or rabbit and either starts a goal or names a hunt: `NativeAttackWear`, `NativeBedRetry`, `NativeFactionPlay`,
   `NativeFollowUp`, `NativeFoodFloor`, `NativeFoodStock`, `NativeHerdPair`, `NativeHungryCrossing`, `NativeLessons`, `NativeLifeFirst`, `NativePortalCampaign`.
-- **A paired gate.** Expected: spells of the kind above fewer on the branch; the line above seen.
+- **A paired gate,** against #933's head on the other side. Expected: spells of the kind above fewer on the branch; the line above seen.
 - **Not staged:** the feathers and wool hunts. They ask the same one method as the food hunt, which is.

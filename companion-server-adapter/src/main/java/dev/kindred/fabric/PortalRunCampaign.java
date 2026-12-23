@@ -14532,7 +14532,10 @@ final class PortalRunCampaign {
             return strike(player, animal, strike);
         }
         BlockPos at = animal.getBlockPos();
-        return go(at, player.getBlockPos().getSquaredDistance(at) <= 4 ? 1.0 : 2.0, false, approach);
+        if (player.getBlockPos().getSquaredDistance(at) > 4) return go(at, 2.0, false, approach);
+        KindredMod.LOGGER.info("{} goes closer to the {}: {} off and out of a blow's reach (F-25c4ff)", player.getName().getString(),
+                Registries.ENTITY_TYPE.getId(animal.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.2f", Math.sqrt(player.squaredDistanceTo(animal))));
+        return go(at, 1.0, false, approach);
     }
 
     /**
