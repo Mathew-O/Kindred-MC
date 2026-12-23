@@ -713,13 +713,16 @@ final class StrongholdLeg {
             }
             // On its way down to the portal its pickaxe is for the way down (F-25c6k6): no errand taken up till it is there. On
             // e40c12r 505 Kindred left the dig five times in 11 levels for gravel for flint, on the pickaxe it dug with. Fighting,
-            // eating, the night and being hurt are not follow-ups, and go on as they are.
-            if (descentPortal != null && step.action() == StrongholdRunPlanner.Action.FOLLOW_UP) {
+            // eating, the night and being hurt are not follow-ups, and go on as they are. Nor on its way back to the dry ground the
+            // dig is to begin from (F-25c6k4b): on e40c13's 606 seven such walks of 12 were left for one.
+            BlockPos holding = descentPortal != null ? descentPortal : dryStart != null ? approachPortal : null;
+            if (holding != null && step.action() == StrongholdRunPlanner.Action.FOLLOW_UP) {
                 refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): not on its way down");
-                if (!descentPortal.equals(errandHeldFor)) {
-                    errandHeldFor = descentPortal;
-                    KindredMod.LOGGER.info("{} on its way down to the portal at {}: no errand taken up, first {} (F-25c6k6 rule 4)",
-                            player.getName().getString(), descentPortal.toShortString(), step.why());
+                if (!holding.equals(errandHeldFor)) {
+                    errandHeldFor = holding;
+                    KindredMod.LOGGER.info("{} on its way {} at {}: no errand taken up, first {} ({})", player.getName().getString(),
+                            descentPortal != null ? "down to the portal" : "to dry ground to dig down to the portal", holding.toShortString(), step.why(),
+                            descentPortal != null ? "F-25c6k6 rule 4" : "F-25c6k4b");
                 }
                 continue;
             }
@@ -2072,6 +2075,9 @@ final class StrongholdLeg {
                 player.getName().getString(), dryStart.toShortString(),
                 String.format(java.util.Locale.ROOT, "%.1f", Math.hypot(dryStart.getX() - portal.getX(), dryStart.getZ() - portal.getZ())),
                 dryStart.getY() - portal.getY(), portal.toShortString(), feet.toShortString());
+        if (dev.kindred.core.route.DryStart.backFromWater(chosen.get(), c -> knowledge.seenWaterColumn(NativeNavigator.pos(c)))) {
+            KindredMod.LOGGER.info("{} dry start for its dig down to the portal: {} is back from the water (F-25c6k4b)", player.getName().getString(), dryStart.toShortString());
+        }
         return true;
     }
 
