@@ -95,7 +95,7 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
         boolean corner = health == CORNER, over = fire == SPENT;
         int[] idle = {0}, idlest = {0};
         net.minecraft.util.math.Vec3d[] was = {net.minecraft.util.math.Vec3d.ZERO};
-        long[] hiddenAt = {-1}, biteAt = {-1};
+        long[] hiddenAt = {-1}, biteAt = {-1}, stopped = {0};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -169,7 +169,9 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
                         if (hiddenAt[0] < 0 && t > 5 && player.isOnGround() && !player.canSee(blaze[0])) hiddenAt[0] = t;
                         if (hiddenAt[0] >= 0 && biteAt[0] < 0 && player.isUsingItem() && player.getActiveItem().contains(net.minecraft.component.DataComponentTypes.FOOD)) biteAt[0] = t;
                         boolean hidden = corner && hiddenAt[0] >= 0;
-                        long stops = lines.stream().filter(l -> l.startsWith(name + " native_goto CANCELLED")).count();
+                        // Its walk there: once it is hidden, a burning player's walk is called off as on main (F-25c4fh's word).
+                        if (hiddenAt[0] < 0) stopped[0] = lines.stream().filter(l -> l.startsWith(name + " native_goto CANCELLED")).count();
+                        long stops = stopped[0];
                         boolean ended = died || (corner ? hidden && (biteAt[0] >= 0 || t - hiddenAt[0] >= BITE_IN) || begun[0] >= 0 || t >= HIDDEN_IN : toTheEnd ? !blaze[0].isAlive() || t >= WATCH : begun[0] >= 0 || t >= SOON);
                         if (!ended) throw new net.minecraft.test.GameTestException("Watching: " + t);
                         long starts = lines.stream().filter(l -> l.startsWith(name + " fight starts with blaze")).count();

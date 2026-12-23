@@ -168,6 +168,8 @@ The idle check is stricter with it: a tick counts as walking only if the player 
 
 **The lead's word: this is the last piece this row takes in.** Anything else the third start turns up goes here as a finding of its own. It stops the count only if a player dies of it or a criterion is broken.
 
+**The third start, at b7947d69, stopped at its first run, void: the fixture's fault.** Blazealight was hidden at tick 21 with no stop on its way. Then, hidden and still burning, the rest of its walk was called off, which is the lead's own limit. The criterion is that its walk *there* is never stopped, and the fixture went on counting stops while it waited for the first bite. It now counts them until the player is hidden. The criterion is as it was; the count begins again from zero.
+
 **Beside it:** "nothing to get behind, a block in hand", with more than 2 of 40 to the lead as before.
 
 ## Not in it
