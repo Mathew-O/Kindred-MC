@@ -639,6 +639,23 @@ class RanchTest {
         assertInstanceOf(Ranch.Step.Go.class, ranch.next(leaving(3, 4, 30, true, false, bess)));
     }
 
+    @Test
+    void refusedOnlyAfterALongWalkItStillOpensTheGateFromWhereItStands() {
+        var ranch = ranch();
+        var bess = new Ranch.Animal(BESS, Ranch.Kind.COW, new Pos(1, 64, 1), true, false, false);
+        assertInstanceOf(Ranch.Step.Go.class, ranch.next(leaving(3, 4, 0, true, false, bess)));
+        ranch.refused();
+        assertInstanceOf(Ranch.Step.Gate.class, ranch.next(leaving(3, 4, 60, true, false, bess)), "a walk that gets nowhere gives up only after 40 ticks");
+    }
+
+    @Test
+    void pushedOffItsWayByLongWalksItsWaitStillRunsOut() {
+        var ranch = ranch();
+        var bess = new Ranch.Animal(BESS, Ranch.Kind.COW, new Pos(1, 64, 1), true, false, false);
+        for (long tick = 0; tick <= Ranch.CLEAR; tick += 60) assertInstanceOf(Ranch.Step.Go.class, ranch.next(leaving(4, 4, tick, true, false, bess)));
+        assertInstanceOf(Ranch.Step.Gate.class, ranch.next(leaving(4, 4, 240, true, false, bess)));
+    }
+
     /** Inside with the gate shut and too few to breed or feed: on its way out. */
     private static Ranch.Observation leaving(int x, int z, long tick, boolean middle, boolean ahead, Ranch.Animal... animals) {
         return new Ranch.Observation(new Pos(x, 64, z), true, false, 0, List.of(animals), tick, middle, ahead);

@@ -105,10 +105,9 @@ public final class Ranch {
     static final long DRAW = 60;
     /** Ticks it waits for animals to move off the gate before opening it to go out anyway. */
     static final long CLEAR = 200;
-    /** How near the middle of the cell inside the gate it walks before it opens it; and ticks without its way out asked for that make the next one another. */
+    /** How near the middle of the cell inside the gate it walks before it opens it, and the times it walks to it from within that cell. */
     public static final double MIDDLE = 0.2;
     static final int MIDDLES = 3;
-    static final long OUT_AFRESH = 40;
     /** Ticks a pair stands jammed at a way in one wide before it puts the food away, and how long it then waits. */
     static final long JAM = 100, LOOSEN = 200;
     /** Times it goes back out for one animal hung on the fence beside the gate, to bring it round in line again. */
@@ -155,8 +154,8 @@ public final class Ranch {
     private boolean roundSaid;
     private String roundNote;
     private long waitingSince = -1, clearSince = -1, gatewaySince = -1;
-    /** When its way out was last asked for: one asked for afresh has its wait at the gate afresh (F-22c88b1). */
-    private long outAsked = -1;
+    /** Whether its last step, and this one, was of its way out: with another step between, the next is another, its wait afresh (F-22c88b1). */
+    private boolean wasOut, isOut;
     /** Whether its last step was its walk to the middle of the cell inside the gate, and whether that walk was refused this way out (F-22c88b1). */
     private boolean toGate, gateRefused;
     /** Whether the gate opened from inside has been said yet, this way out (F-22c88b1). */
@@ -276,6 +275,8 @@ public final class Ranch {
         goingFor = null;
         goingToSpot = false;
         toGate = false;
+        wasOut = isOut;
+        isOut = false;
         if (phase == Phase.DONE) return new Step.Done(outcome, bred);
         // Where it sees each grown one of its kind outside the pen, from the first: one may wander off while it builds.
         for (var a : seen.animals()) if (a.kind() == kind && a.adult() && !inside(a.at())) lastSeen.put(a.id(), a.at());
@@ -737,13 +738,14 @@ public final class Ranch {
      * while), then one step out, so the gate stands open as briefly as it can.
      */
     private Step out(Observation seen, String open, String step) {
-        if (seen.tick() - outAsked > OUT_AFRESH) {
+        // The same way out however long each walk of it takes: asked for only as a step ends, and one that gets nowhere takes 40 ticks and more.
+        if (!wasOut) {
             clearSince = -1;
             gateRefused = false;
             middled = 0;
             openSaid = false;
         }
-        outAsked = seen.tick();
+        isOut = true;
         if (!seen.gateOpen()) {
             boolean near = Math.sqrt(gate().distanceSquared(seen.feet())) <= AT_GATE;
             if (inside(seen.feet())) {
