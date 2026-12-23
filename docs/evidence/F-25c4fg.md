@@ -47,7 +47,8 @@ In the spells with three turns or more alone:
 - **The health is the nearest reading** within 200 ticks before the spell or 20 after, from a fight's line or "badly hurt"; between those the console gives none.
 - **How many were hit again after leaving a block can't be read from these consoles:** they have no line for a hit. E-40t's line, on main since train 66, says it for the next batch.
 
-## Remaining
+## If it is built: the terms, fixed before any code (the lead, 2026-12-23)
 
-1. The lead's word on whether it is built.
-2. If so: a definition. Behind a block that hides it, a player stays while the skeleton is near, rather than back off from one it no longer sees.
+- **After fishing (F-25c4ey3), and after e40c15 is in.** E-40t's line gives the hits these consoles lack. If a hit within 100 ticks of leaving a block is rare, the row closes without being built.
+- **What staying means:** it stays behind the block while the skeleton is where it last saw it and the player is under a health still to be chosen, **and it has an end.** Without one, five deaths saved become minutes stuck.
+- **Judged as F-25c4ey2's AHEAD was:** 40 runs a side, by who is alive, one look at 20, the bars as they stood there. Not better there, it closes.
