@@ -262,6 +262,17 @@ final class PortalRunCampaign {
         return trail.stream().skip(skip).map(PortalRunCampaign::cell).toList();
     }
 
+    /** The columns here it has been in the water in, by its own body, not its eyes (F-25c6k21). */
+    private final dev.kindred.core.route.WaterItWasIn waterItWasIn = new dev.kindred.core.route.WaterItWasIn();
+
+    dev.kindred.core.route.WaterItWasIn waterItWasIn() { return waterItWasIn; }
+
+    /** In the water, or bobbing: its feet a cell over it for a moment and on no ground (F-25c6k4, F-25c6k21). */
+    static boolean afloat(ServerPlayerEntity player, BlockPos feet) {
+        return player.isTouchingWater()
+                || !player.isOnGround() && player.getServerWorld().getFluidState(feet.down()).isIn(net.minecraft.registry.tag.FluidTags.WATER);
+    }
+
     /** The cells it has stood in this life, oldest first (fixtures only). */
     List<BlockPos> stoodForTest() { return List.copyOf(trail); }
     /** A run from a creeper found no way out: until then, wall it off or fight it instead. */
@@ -1059,6 +1070,7 @@ final class PortalRunCampaign {
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
         stronghold.taskEnded(task); // No longer running onward (F-25c6p1).
+        if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
         StaleRetry.Verdict bedStale = bedTaskEnded(task, completed, why);
         // A dig in its pit in the open that did not go: the pit given up at once, not stood in open (F-25c4di1h, the lead's
@@ -1481,6 +1493,7 @@ final class PortalRunCampaign {
         wayFooting.clear();
         endWayBack();
         walkedDown.forget();
+        waterItWasIn.clear();
         logHold.clear(); // F-25c4cr3: nothing held into a new life.
         closeInOver(); // F-25c6k13: a new life has its own steps in.
         holedUpSince = -1;
@@ -1719,6 +1732,7 @@ final class PortalRunCampaign {
      */
     Optional<Task> next(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
         Optional<Task> given = nextTask(body, policy, tick);
+        toldAfterHoglinStop(body.entity(), given);
         // A step the deep-water stop would end on its first tick is not given out (F-25c4de): with no way out of the water
         // it can reach, the plan's own step was given, stopped "In deep water; up for air first" and given again, about
         // thirteen times a second in a sealed pool. Held instead, the spell's watchdog counts the time as it would any
@@ -3429,6 +3443,7 @@ final class PortalRunCampaign {
         }
         noteWalkedDown(body.entity());
         noteWayIn(body.entity());
+        waterItWasIn.note(body.entity().getServerWorld().getRegistryKey(), cell(lastFeet), afloat(body.entity(), lastFeet), body.entity().isOnGround());
         if (exploredFrom != null) {
             exploreStalls = exploredFrom.getSquaredDistance(lastFeet) < 4 * 4 ? exploreStalls + 1 : 0;
             exploredFrom = null;
@@ -3587,10 +3602,13 @@ final class PortalRunCampaign {
             return outOfFire;
         }
         Optional<Task> defense = defend(body);
+        if (hoglinStopUntold) hoglinStopDefend = defense.map(Task::label).orElse("nothing");
         if (defense.isPresent() && retreating && defense.get().label().startsWith("Fight") && !creeperTask(defense.get())
                 && finishable(player) == null) {
             Optional<Task> away = backOff(player);
             if (away.isPresent()) defense = away;
+            if (hoglinStopUntold) hoglinStopRetreat = ", a retreat held " + (retreatHeldUntil - lastTick) + " ticks more"
+                    + (away.isPresent() ? " turned it" : " kept it, no way off");
         }
         if (defense.isPresent()) {
             String label = defense.get().label();
@@ -3654,6 +3672,7 @@ final class PortalRunCampaign {
                 }
             }
             if (food.isPresent()) {
+                hungryErrandSaid(player, snapshot, food.get().label());
                 progress = stageLabel(stage) + ": hurt and out of food - " + food.get().label();
                 return food;
             }
@@ -4837,6 +4856,12 @@ final class PortalRunCampaign {
                 player.getHungerManager().getFoodLevel(), framed, lit, rawMeat, furnaceCooking, cornersPlaced, freeSlots, roomyStacks, foodPoints(player));
     }
 
+    /** The furnace the snapshot reads holds finished iron: its output counts whatever is in the slot, charcoal too (F-25c6k7b). */
+    boolean ironFinishedNear(ServerPlayerEntity player) {
+        return nearestWorkstation(player, Blocks.FURNACE, 16).map(at -> player.getServerWorld().getBlockEntity(at))
+                .filter(entity -> entity instanceof AbstractFurnaceBlockEntity furnace && furnace.getStack(2).isOf(Items.IRON_INGOT)).isPresent();
+    }
+
     /** Raw meat and fish a furnace cooks into food that fills more than twice as much. */
     private static final java.util.Set<Item> RAW_MEAT = java.util.Set.of(Items.BEEF, Items.PORKCHOP, Items.CHICKEN, Items.MUTTON,
             Items.RABBIT, Items.COD, Items.SALMON);
@@ -5489,6 +5514,17 @@ final class PortalRunCampaign {
     static Task goWary(BlockPos target, double range, boolean partial, String label, String engage) {
         return new Task("native_goto", coords(target, Map.of("range", String.valueOf(range), "partial", String.valueOf(partial),
                 "avoid", "true", "engage", engage)), label);
+    }
+
+    /** The hurt spell's walk home (F-25c6i3a), by its label. */
+    static final String HOME_FOR_FOOD = "Back through the portal for food";
+
+    /** {@code walk} said as {@code label}, and keeping out of the notice of hostile mobs, as {@link #goWary} does. */
+    private static Task wary(Task walk, String label) {
+        var args = new HashMap<>(walk.args());
+        args.put("avoid", "true");
+        args.put("engage", "");
+        return new Task(walk.skill(), Map.copyOf(args), label);
     }
 
     private static Task breakAt(BlockPos pos, String label) {
@@ -6520,6 +6556,35 @@ final class PortalRunCampaign {
             if (food != null && safeFood(stack)) points += stack.getCount() * food.nutrition();
         }
         return points;
+    }
+
+    /** When it was last on the errand hurt and out of food, and how long off it makes the next one a new one (F-25c4ey, log only). */
+    private long hungryErrandAt = Long.MIN_VALUE / 2;
+    private static final int HUNGRY_ERRAND_APART = 1200;
+
+    /**
+     * As a player sets out hurt and out of food (F-25c4ey, log only), once an errand: its health, food and armour, and what it
+     * knows of that could feed it, with how far that is: an animal in sight or seen in the last minute, water it has seen, a
+     * rod or the makings of one. Read from its own memory and sight; nothing is asked of the world beyond that.
+     */
+    private void hungryErrandSaid(ServerPlayerEntity player, PortalRunSnapshot s, String first) {
+        boolean on = lastTick - hungryErrandAt <= HUNGRY_ERRAND_APART;
+        hungryErrandAt = lastTick;
+        if (on) return;
+        BlockPos feet = player.getBlockPos();
+        var inSight = gameInSight(player, animal -> false).stream().mapToDouble(animal -> animal.getBlockPos().getSquaredDistance(feet)).min();
+        var seen = gameSeen.values().stream().filter(game -> lastTick - game.tick() <= GAME_MEMORY)
+                .mapToDouble(game -> game.at().getSquaredDistance(feet)).min();
+        var water = knowledge.all(WorldKnowledge.Kind.WATER).stream().mapToDouble(at -> at.getSquaredDistance(feet)).min();
+        String rod = player.getInventory().count(Items.FISHING_ROD) > 0 ? "held" : rodMakings(player) ? "could be made" : "none";
+        KindredMod.LOGGER.info("{} sets out hurt and out of food at {}: health {}, food {}, armour {}, sword tier {}; an animal in sight {}, seen lately {}; water {}; a rod {}; {} (F-25c4ey)",
+                player.getName().getString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                player.getHungerManager().getFoodLevel(), player.getArmor(), s.swordTier(), off(inSight), off(seen), off(water), rod, first);
+    }
+
+    /** A squared distance in words: how many blocks off, or none. */
+    private static String off(java.util.OptionalDouble squared) {
+        return squared.isEmpty() ? "none" : Math.round(Math.sqrt(squared.getAsDouble())) + " off";
     }
 
     /** What its bag holds in points, said when it changes, at most once a second (F-25c4ej's live measure). */
@@ -11325,7 +11390,11 @@ final class PortalRunCampaign {
         // Unfed and unable to heal where it is (F-25c6i3a): out of the blaze's sight, a moment there, then back to its plan,
         // which takes it home for food; not behind a block for a spell that cannot end.
         boolean unfed = player.getHungerManager().getFoodLevel() < dev.kindred.core.survival.StrongholdRunPlanner.STARVING_BELOW && snapshot.edibleFood() == 0;
-        if (unfed) return withdraw(body, blaze);
+        if (unfed) {
+            Optional<Task> step = withdraw(body, blaze);
+            if (homeStep != null && !step.filter(homeStep::equals).isPresent()) homeStep = null; // Something else first: the way home from there.
+            return step;
+        }
         if (blaze != null) {
             hurtBlazeSeenAt = lastTick;
             Optional<Task> wall = cover(body, blaze);
@@ -11405,7 +11474,7 @@ final class PortalRunCampaign {
         Vec3d eye = hurtBlazeEye;
         BlockPos portal = stronghold.netherPortal(player);
         // A portal it sees is gone is no way home.
-        boolean homeClear = portal != null && !portalSeenGone(player, portal) && outOfSight(player, eye, portal);
+        boolean portalStands = portal != null && !portalSeenGone(player, portal), homeClear = portalStands && outOfSight(player, eye, portal);
         if (blaze != null) {
             withdrawnAt = Long.MIN_VALUE;
             // Stood on it and the blaze still sees it: the cell is not out of its sight, whatever the lines said.
@@ -11419,7 +11488,7 @@ final class PortalRunCampaign {
                         + Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(withdrawTo))) + " off");
                 return Optional.of(goWary(withdrawTo, 0.5, true, "Withdraw out of the blaze's sight", ""));
             }
-            if (homeClear) return home(player, portal, "no ground seen out of the blaze's sight, its portal out of it");
+            if (homeClear) return home(body, portal, "no ground seen out of the blaze's sight, its portal out of it");
             return keepCover(body, blaze, "no ground seen out of the blaze's sight, its portal in it or gone");
         }
         // Out of its sight: a moment there, once an arrival, then home while its way home is out of the blaze's sight.
@@ -11428,7 +11497,10 @@ final class PortalRunCampaign {
             tellWithdraw(name, "out of the blaze's sight at " + player.getBlockPos().toShortString() + "; a moment there");
         }
         if (lastTick - withdrawnAt < WITHDRAWN_HOLD) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Out of the blaze's sight: a moment"));
-        if (homeClear) return home(player, portal, "out of the blaze's sight");
+        // Hidden itself, a portal farther from the blaze than a blaze sees is out of its sight, whatever stands between
+        // (F-25c6i7): asked for a wall it knew of there, e40c13's 303 Sol kept its cover 111 times about 350 from its portal.
+        // Not while the blaze sees it: nothing shows that crossing the open then is better than its block.
+        if (homeClear || portalStands && eye.squaredDistanceTo(Vec3d.ofCenter(portal)) > BLAZE_SEES * BLAZE_SEES) return home(body, portal, "out of the blaze's sight");
         return keepCover(body, null, "its portal in the blaze's sight or gone");
     }
 
@@ -11452,16 +11524,42 @@ final class PortalRunCampaign {
      * takes), asked here so no back-off from the blaze cuts in between; in the portal, its plan's own step waits it across.
      * Handed to the plan and left to {@link #defend}, a back-off from the blaze walked it out from its cover and it was
      * fireballed walking back (2 of 10 WITHDRAW runs, 3 and 4 of 10 of F-25c6i3's NO FOOD).
+     *
+     * A portal farther than one leg of the trip's own walk to it (F-25c6i7) is walked to as the trip walks there, leg by leg
+     * ({@link StrongholdLeg#wayHome}). Asked for in one walk, one over 160 off was refused at its start and asked for again:
+     * 24,802 times on e40c13's 303, two players stood 173 to 354 blocks from home for 18 minutes between them.
      */
-    private Optional<Task> home(ServerPlayerEntity player, BlockPos portal, String why) {
+    private Optional<Task> home(NativePlayerBody body, BlockPos portal, String why) {
+        var player = body.entity();
         if (player.getServerWorld().getBlockState(player.getBlockPos()).isOf(net.minecraft.block.Blocks.NETHER_PORTAL)) {
             return handBack(player, "in its portal");
         }
         tellWithdraw(player.getName().getString(), String.format(java.util.Locale.ROOT, "goes home for food to its portal at %s, %d off: %s (%.1f health, food %d)",
                 portal.toShortString(), Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(portal))), why, player.getHealth(),
                 player.getHungerManager().getFoodLevel()));
-        return Optional.of(goWary(portal, 0.5, true, "Back through the portal for food", ""));
+        if (player.getBlockPos().getSquaredDistance(portal) <= StrongholdLeg.PORTAL_LEG * StrongholdLeg.PORTAL_LEG) {
+            return Optional.of(goWary(portal, 0.5, true, HOME_FOR_FOOD, ""));
+        }
+        // A step of it is kept to its end. This is asked every tick, and asked again part-way along a leg the trip's walk takes it
+        // for a stall and plans a way made, 100 to 222 ms each time in the fixture.
+        // Not across a second in which something else was given in its place: the way home is then from elsewhere.
+        if (homeStep != null && lastTick - homeStepAskedAt <= 20) {
+            homeStepAskedAt = lastTick;
+            return Optional.of(homeStep);
+        }
+        Optional<Task> leg = stronghold.wayHome(body, policy);
+        if (leg.isEmpty()) return handBack(player, "no way on toward its portal, more than a leg off");
+        // The walk of a leg keeps out of mobs' notice, as the short walk home does.
+        homeStepAskedAt = lastTick;
+        homeStep = StrongholdLeg.TO_PORTAL.equals(leg.get().label()) ? wary(leg.get(), HOME_FOR_FOOD) : leg.get();
+        return Optional.of(homeStep);
     }
+
+    /** The step of its walk home from more than a leg off now given (F-25c6i7), until it ends or another comes first; or null. */
+    private Task homeStep;
+    private long homeStepAskedAt = Long.MIN_VALUE / 2;
+    /** How far a blaze sees a player, in blocks: its follow range. */
+    private static final double BLAZE_SEES = 48;
 
     /**
      * Whether it sees that the portal it remembers is gone: a sight line from its eyes (portal blocks stopping it) reaches the
@@ -13909,6 +14007,14 @@ final class PortalRunCampaign {
      */
     String stopFor(NativePlayerBody body, Task running) {
         String stop = stopFor(body.entity(), running);
+        if (HOGLIN_ON_IT.equals(stop)) toldHoglinStop(body.entity());
+        // Hurt with a blaze in sight and the goal's latest step out of its sight: the work under way stops, so that step
+        // starts now (F-25c6i3f3). Before, a walk went on toward the blaze until it was point-blank (the x40's main-3/run-5).
+        if (stop == null && running != null && BlazeWalkStop.stops(hurtSpell, blazeInSight(body.entity()), lastGiven == null ? null : lastGiven.label(),
+                running.label(), defenceStep(running))) {
+            KindredMod.LOGGER.info("F-25c6i3f3: {} stops {} for {}", body.entity().getName().getString(), running.label(), lastGiven.label());
+            return BlazeWalkStop.REASON;
+        }
         if (stop != null || running == null || !"native_goto".equals(running.skill())) return stop;
         // A drop it held for a hostile close by (F-25c6y), now clear: a walk begun meanwhile ends, so it is not walked away
         // from and lost for good. In the fixture the walk out to look for logs went on past it once the cube was gone.
@@ -13935,6 +14041,42 @@ final class PortalRunCampaign {
     }
 
     static final String DEEP_WATER_STOP = "In deep water; up for air first";
+
+    static final String HOGLIN_ON_IT = "The hoglin is on it; fight back";
+
+    /** Log only (F-25c6i5): a way up stopped to fight a hoglin, its next decision not told yet; and what defend gave then. */
+    private boolean hoglinStopUntold;
+    private String hoglinStopDefend = "not asked", hoglinStopRetreat = "";
+
+    /**
+     * Log only (F-25c6i5): why the way up out of a hoglin's reach was stopped to fight it, below six health the part of
+     * {@link #cornered} that applied. In e40c12 on 202 it was stopped at 3.5 and at 1.8 health, the next decision was a
+     * back-off, and the hoglin killed both players within the second; nothing said why either way.
+     */
+    private void toldHoglinStop(ServerPlayerEntity player) {
+        var hoglin = hoglinAfter(player);
+        String why = player.getHealth() >= 6 ? "at six health or more"
+                : finishable(player, 5.0) != null ? "one all but finished"
+                : hoglin != null && player.squaredDistanceTo(hoglin) <= HOGLIN_CLOSE * HOGLIN_CLOSE
+                        ? !outOfReach(player, hoglin) ? "cornered: close, and it can reach the player" : "cornered: close, and it struck the player"
+                : "cornered: through its toss, or no way off one in reach";
+        KindredMod.LOGGER.info("F-25c6i5: {} way up stopped to fight at {} health, the hoglin {} off: {}", player.getName().getString(),
+                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                hoglin == null ? "?" : String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(hoglin)), why);
+        hoglinStopUntold = true;
+        hoglinStopDefend = "not asked";
+        hoglinStopRetreat = "";
+    }
+
+    /** Log only (F-25c6i5): the decision after such a stop, what defend gave, and whether a held retreat turned it. */
+    private void toldAfterHoglinStop(ServerPlayerEntity player, Optional<Task> given) {
+        if (!hoglinStopUntold) return;
+        hoglinStopUntold = false;
+        var hoglin = hoglinAfter(player);
+        KindredMod.LOGGER.info("F-25c6i5: {} next decision after that stop: {}; defend gave: {}{}; hoglin after it in sight: {}", player.getName().getString(),
+                given.map(Task::label).orElse("none"), hoglinStopDefend, hoglinStopRetreat,
+                hoglin == null ? "none" : String.format(java.util.Locale.ROOT, "%.1f off", player.distanceTo(hoglin)));
+    }
 
     /** Why a step on toward the fortress or its blazes stopped (F-25c6p1). */
     static final String PIGLIN_STOP = "A piglin seen, no gold worn; held from the fortress";
@@ -13977,6 +14119,10 @@ final class PortalRunCampaign {
                 return PIGLIN_STOP;
             }
         }
+        if (running != null && StrongholdLeg.CLOSE_ON_ENDERMAN.equals(running.label()) && stronghold.endermanLost(player)) {
+            KindredMod.LOGGER.info("F-25c6i11: {} gives up the enderman it walks up to: lost from sight", player.getName().getString());
+            return "The enderman is lost from sight";
+        }
         // Sinking or swimming in a task that will not take it out of the water (a wait, a seal, a fight): up for air first.
         // A climb out digs on while its breath lasts: in a flooded pit with no dry ground in reach it is the way out, and
         // cut short each time it left Kindred swimming there for the rest of the live run on 03faab9 (F-25c4t). So does a
@@ -14008,7 +14154,7 @@ final class PortalRunCampaign {
             var after = hoglinAfter(player);
             // Not when too hurt to fight it: the way up is then its way out, and stopped, the next plan only gave it again (F-25c6i).
             return after != null && !outOfReach(player, after) && (player.hurtTime > 0 || player.squaredDistanceTo(after) <= HOGLIN_CLOSE * HOGLIN_CLOSE)
-                    && !tooHurtToFight(player) ? "The hoglin is on it; fight back" : null;
+                    && !tooHurtToFight(player) ? HOGLIN_ON_IT : null;
         }
         // A way out asked for: its walk under way stops where it is, as the goal gives out nothing more meanwhile (F-29).
         if (running != null && "native_goto".equals(running.skill()) && holdingForRescue(player)) return "A way out asked for; holding still";
@@ -14083,12 +14229,26 @@ final class PortalRunCampaign {
         return FIGHT_BACK_FIRST;
     }
 
+    /** A blaze it sees within sight range (F-25c6i3f3), as {@link #coverFromBlaze} looks for one. */
+    private static boolean blazeInSight(ServerPlayerEntity player) {
+        double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
+        return !player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class,
+                player.getBoundingBox().expand(range, range / 2, range), mob -> mob.isAlive() && player.canSee(mob)).isEmpty();
+    }
+
+    /** A step of the goal's defence or escape, which the blaze walk stop never ends (F-25c6i3f3). */
+    private static boolean defenceStep(Task task) {
+        String label = task.label();
+        return combatTask(task) || urgentTask(task) || label.startsWith("Get out of the water") || label.equals(WEAPON_TO_HAND)
+                || label.startsWith("Seal the shelter") || label.startsWith("Dig in");
+    }
+
     /** Why a task is stopped for a mob that attacks. */
     static final String HOGLIN_AFTER_IT = "A hoglin is after it; out of its reach first";
     static final String FIGHT_BACK_FIRST = "A hostile mob is attacking; fight back first";
 
     /** The hurt spell's steps out of a blaze's sight and behind cover from it, which a blaze in reach does not stop (F-25c6i3f). */
-    static final List<String> BLAZE_WITHDRAW_STEPS = List.of("Withdraw out of the blaze's sight", "Keep behind cover from blaze", "Out of the blaze's sight");
+    static final List<String> BLAZE_WITHDRAW_STEPS = BlazeWalkStop.WITHDRAW_STEPS;
 
     static boolean blazeWithdrawStep(Task task) {
         return task != null && BLAZE_WITHDRAW_STEPS.stream().anyMatch(task.label()::startsWith);
@@ -14123,6 +14283,7 @@ final class PortalRunCampaign {
      */
     void taskRefusedForNow(Task task, long tick) {
         answers.bump(); // Refused for now: a new decision due (F-25c6j8).
+        if (task != null && task.equals(homeStep)) homeStep = null;
         if (repeatFailures.merge(task, 1, Integer::sum) >= 3) {
             repeatFailures.remove(task);
             setAside.put(task, tick + 1200);
@@ -14139,6 +14300,7 @@ final class PortalRunCampaign {
 
     void taskInterrupted(Task task) {
         answers.bump(); // Interrupted: a new decision due (F-25c6j8).
+        if (task != null && task.equals(homeStep)) homeStep = null;
         leg.elsewhere();
         progress = "Interrupted: " + (task == null ? "work" : task.label());
     }
