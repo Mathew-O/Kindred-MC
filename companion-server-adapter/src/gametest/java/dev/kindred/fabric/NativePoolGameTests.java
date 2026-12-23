@@ -19,13 +19,14 @@ import net.minecraft.util.math.Vec3d;
 import java.util.List;
 
 /**
- * Two pools of one flooded cave on world 707 (F-25c4et, F-25c4eo): the run's own ground as e40c11r left it, its own lit portal
- * far below in it, its outermost cells bedrock. Every scene here is STAGED.
+ * Places in the water players were held or drowned at in full games (F-25c4eo, F-25c4et), each on the run's own ground as that game
+ * left it, its outermost cells bedrock: two pools of one flooded cave on world 707, its own lit portal far below, and the tops of
+ * three falls of e40c14's. Every scene here is STAGED.
  */
 public final class NativePoolGameTests implements FabricGameTest {
-    /** The recorded box: its least corner in the run's own coordinates, and its size. */
-    private static final int X0 = -16, Y0 = -58, Z0 = 48, NX = 57, NY = 143, NZ = 49;
-    private static final String BOX = "/fixtures/e40c11r-707-pools";
+    /** A recorded box: its least corner in the run's own coordinates, and its size. */
+    private record Ground(String file, int x0, int y0, int z0, int nx, int ny, int nz) { }
+    private static final Ground POOLS = new Ground("e40c11r-707-pools", -16, -58, 48, 57, 143, 49);
     /** The run's portal: its frame's bottom-left corner. */
     private static final BlockPos FRAME = new BlockPos(-7, -54, 62);
 
@@ -50,6 +51,85 @@ public final class NativePoolGameTests implements FabricGameTest {
         run(context, "Holder", List.of(new BlockPos(23, 62, 73)), 300, null, 3000, true);
     }
 
+    /**
+     * STAGED as 606 Kindred was held 67 minutes, to the end of its game: afloat at the top of a fall twenty deep, "to dry ground" asked
+     * for again and again. Out of the water a hundred ticks running inside 1,200, never hurt till then, and in the water for at most
+     * 1,200 of the 2,400 ticks watched: out, and not straight back in.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "poolFall606", tickLimit = 3000)
+    public void atTheTopOf606sFallItGetsOut(TestContext context) {
+        top(context, "Faller", new Ground("e40c14-606-fall", 256, -40, -32, 49, 69, 49), new BlockPos(280, 12, -8));
+    }
+
+    /** STAGED as 8675309 Sol was held 29 minutes: the same, at the top of a fall fourteen deep into a cave. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "poolFall8675309", tickLimit = 3000)
+    public void atTheTopOf8675309sFallItGetsOut(TestContext context) {
+        top(context, "Dropper", new Ground("e40c14-8675309-fall", 3, 16, 41, 49, 49, 49), new BlockPos(27, 46, 65));
+    }
+
+    /** STAGED as 404 Sol was held 20 minutes and to the end of its game: the same, in a flooded shaft in rock, a cell wide. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "poolShaft404", tickLimit = 3000)
+    public void in404sFloodedShaftItGetsOut(TestContext context) {
+        top(context, "Shafter", new Ground("e40c14-404-fall", 123, 20, -15, 49, 47, 49), new BlockPos(147, 43, 9));
+    }
+
+    private static void top(TestContext context, String name, Ground ground, BlockPos at) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2800);
+        BlockPos[] shift = new BlockPos[1];
+        int[] n = {0, 0, -1, 0};
+        float[] health = {20};
+        StringBuilder seen = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    BlockPos p = f.player().getBlockPos();
+                    shift[0] = new BlockPos((p.getX() >> 4 << 4) + 4000 - ground.x0(), 0, (p.getZ() >> 4 << 4) - ground.z0());
+                    lay(context, ground, shift[0]);
+                    context.getWorld().setTimeOfDay(6000);
+                    var player = f.player();
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    inventory.setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                    inventory.setStack(1, new ItemStack(Items.COBBLESTONE, 64));
+                    inventory.setStack(2, new ItemStack(Items.BREAD, 8));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                    BlockPos to = at.add(shift[0]);
+                    player.refreshPositionAndAngles(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 180, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                })
+                // Its home elsewhere, not the water it is set down in.
+                .createAndAdd(() -> f.runtime.campaignForTest(f.id).homeForTest(at.add(shift[0]).add(60, 20, 0)))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(6000);
+                    var player = f.player();
+                    context.assertTrue(player != null && !player.isDead(), "Drowned or gone after " + n[0] + " ticks: " + seen);
+                    if (n[0]++ % 40 == 0) {
+                        var bots = f.runtime.panelBots(Actor.console());
+                        seen.append(n[0]).append(": ").append(bots.isEmpty() ? "" : bots.getFirst().goalProgress()).append(" @ ")
+                                .append(player.getBlockPos().subtract(shift[0]).toShortString()).append(" air ").append(player.getAir()).append("; ");
+                    }
+                    health[0] = Math.min(health[0], player.getHealth());
+                    n[1] = player.isTouchingWater() ? 0 : n[1] + 1;
+                    if (player.isTouchingWater()) n[3]++;
+                    if (n[2] < 0 && n[1] >= 100) n[2] = n[0] - n[1];
+                    context.assertTrue(n[2] >= 0 || health[0] >= 20, "Hurt on its way out, " + health[0] + " health: " + seen);
+                    context.assertTrue(n[2] >= 0 || n[0] <= 1200, "Not out of the water in 1200 ticks: " + seen);
+                    context.assertTrue(n[3] <= 1200, "In the water " + n[3] + " of " + n[0] + " ticks: " + seen);
+                    context.assertTrue(n[0] >= 2400, "Watching");
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("POOL {}: out of the water after {} ticks, in it {} of {}, at the end at {}", name, n[2], n[3], n[0], f.player().getBlockPos().subtract(shift[0]).toShortString());
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     private static void run(TestContext context, String name, List<BlockPos> way, int breath, BlockPos move, int end, boolean pool) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, end + 300);
         BlockPos[] shift = new BlockPos[1];
@@ -63,8 +143,8 @@ public final class NativePoolGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     BlockPos p = f.player().getBlockPos();
                     // Far off the test grid, the run's own heights kept.
-                    shift[0] = new BlockPos((p.getX() >> 4 << 4) + 4000 - X0, 0, (p.getZ() >> 4 << 4) - Z0);
-                    lay(context, shift[0]);
+                    shift[0] = new BlockPos((p.getX() >> 4 << 4) + 4000 - POOLS.x0(), 0, (p.getZ() >> 4 << 4) - POOLS.z0());
+                    lay(context, POOLS, shift[0]);
                     BlockPos frame = FRAME.add(shift[0]);
                     NativeSealedPortalGameTests.stage(context, f, way.getFirst().add(shift[0]),
                             new PortalRunCampaign.PortalSite(frame, Direction.EAST, Direction.NORTH, frame.east().south()));
@@ -117,25 +197,25 @@ public final class NativePoolGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
-    /** The recorded ground, its portal with it. */
-    private static void lay(TestContext context, BlockPos shift) {
+    /** The recorded ground. */
+    private static void lay(TestContext context, Ground ground, BlockPos shift) {
         var world = context.getWorld();
-        BlockPos min = new BlockPos(X0, Y0, Z0).add(shift), max = new BlockPos(X0 + NX - 1, Y0 + NY - 1, Z0 + NZ - 1).add(shift);
+        BlockPos min = new BlockPos(ground.x0(), ground.y0(), ground.z0()).add(shift), max = new BlockPos(ground.x0() + ground.nx() - 1, ground.y0() + ground.ny() - 1, ground.z0() + ground.nz() - 1).add(shift);
         for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, true);
         FixtureGround.whenDone(context, () -> {
             var air = Blocks.AIR.getDefaultState();
             for (BlockPos p : BlockPos.iterate(min, max)) if (!world.getBlockState(p).isAir()) world.setBlockState(p, air, Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
             for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) world.setChunkForced(x, z, false);
         });
-        try (var names = NativePoolGameTests.class.getResourceAsStream(BOX + ".txt");
-             var cells = new java.util.zip.InflaterInputStream(NativePoolGameTests.class.getResourceAsStream(BOX + ".bin"))) {
+        try (var names = NativePoolGameTests.class.getResourceAsStream("/fixtures/" + ground.file() + ".txt");
+             var cells = new java.util.zip.InflaterInputStream(NativePoolGameTests.class.getResourceAsStream("/fixtures/" + ground.file() + ".bin"))) {
             var states = new String(names.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().map(NativePoolGameTests::state).toArray(BlockState[]::new);
             byte[] b = cells.readAllBytes();
             var at = new BlockPos.Mutable();
             int i = 0;
-            for (int y = 0; y < NY; y++) for (int z = 0; z < NZ; z++) for (int x = 0; x < NX; x++, i += 2) {
+            for (int y = 0; y < ground.ny(); y++) for (int z = 0; z < ground.nz(); z++) for (int x = 0; x < ground.nx(); x++, i += 2) {
                 var state = states[(b[i] & 255) << 8 | b[i + 1] & 255];
-                at.set(X0 + x + shift.getX(), Y0 + y, Z0 + z + shift.getZ());
+                at.set(ground.x0() + x + shift.getX(), ground.y0() + y, ground.z0() + z + shift.getZ());
                 if (world.getBlockState(at) != state) world.setBlockState(at, state, Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
             }
             // Walled round, so nobody swims or walks off the recorded ground's edge.

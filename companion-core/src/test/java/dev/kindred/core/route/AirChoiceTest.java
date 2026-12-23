@@ -12,6 +12,14 @@ class AirChoiceTest {
         assertFalse(new AirChoice().swims(0, 300, Integer.MAX_VALUE), "No air known");
     }
 
+    /** Under a sill, two down and eight on: the swim for air is set out on with breath the dive's own rule would refuse. */
+    @Test void aSwimForAirWantsNoMarginAndADiveDoes() {
+        assertTrue(new AirChoice().swims(0, 120, 10));
+        assertFalse(new AirChoice().swims(0, 119, 10));
+        assertFalse(DiveBreath.covers(167, 2, 8, true, 0));
+        assertTrue(DiveBreath.covers(168, 2, 8, true, 0));
+    }
+
     @Test void aDigBegunIsNotTakenBackByTheBreathItUses() {
         var choice = new AirChoice();
         assertTrue(choice.digs(0, 7, 57, 2, 101));

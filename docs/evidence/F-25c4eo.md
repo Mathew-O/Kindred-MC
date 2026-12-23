@@ -174,9 +174,9 @@ stage again on the new head, before the gate.
 **Counted against this branch as it was, not main (the lead):** main never swims down to such a foot, so the fault is this branch's own.
 Foot is judged on `ff6058ed`, x10, and must fail at least 7; the count begun against main (51237097654) was stopped, unread.
 
-## Held where its way goes on under water: two more finds, and mended (2026-12-23)
+## Held where its way goes on under water, and three falls of e40c14: mended (2026-12-23)
 
-Neither is counted yet. Both were found on `57fdfc22` and `6be5926b` by CI SPEED's and REFACTOR's stages, before the gate.
+None is counted yet. The first two were found on `57fdfc22` and `6be5926b` by CI SPEED's and REFACTOR's stages, before the gate.
 
 **1. On a ledge in the water (REFACTOR's flooded cave, `NativeDeepWalkGameTests`).** At Y 31 the walk made no progress a block from the
 next cell of its way, one down. The body stood on the edge of the block it had come over, sneaking: to swim down it holds the sneak,
@@ -193,18 +193,38 @@ was not (seen in this scene before it was walled: 23 down a fall off the recorde
 **STAGED:** `NativePoolGameTests` on the run's own ground (e40c11r's world 707, x -16 to 40, y -58 to 84, z 48 to 96, its outermost
 cells bedrock), its own lit portal in it.
 
-**Criteria, set down before any counted run:**
+**3. The falls players were held at in e40c14** (main `2803b8ce` and #882; 115 stuck minutes "in deep water, no way to dry ground"): 606
+Kindred at 280, 12, -8, 67 minutes and to the end of its game; 8675309 Sol at 27, 46, 65, 29; 404 Sol at 147, 43, 9, 20 and to the end. All
+three are this row's own fault, the walk down from the top of falling water. Each is staged on that game's own ground, 49 across, as
+it was left, with a pickaxe, 64 cobblestone and bread, its home set elsewhere (set down in the water, a scene's first cell was its home, and
+it swam back up the fall to it in 3 runs before that was seen).
 
-| Case | Passes when | Before | Branch x20 |
+**The low way is wider:** a way two high and no more under a solid block is gone through at its own level, flooded or not. Under a sill with its air
+beyond, it swam up against the block (F-25c4et's page). The walk says so once: "keeps to the low way".
+
+**Criteria, set down before any counted run.** Everything is counted once, on one head:
+
+| Case | Passes when | Before, x10 | Branch x20 |
 | --- | --- | --- | --- |
-| Foot | as above | `ff6058ed` x10: fails at least 7 | at least 19 |
-| Pool, portal below (`aboutAPool...`) | at most 1,500 of 3,000 ticks about the pool, alive | `ff6058ed` x10: fails at least 7 | at least 19 |
-| REFACTOR's flooded cave | "No spot, in any of the ten, with more than 40 goal lines and 5 or more 'no progress' lines" (the lead's words); its time beside it | `ff6058ed`: held in ten of ten | ten of ten |
-| CI SPEED's staged shaft, twice | in the water no longer than main | the two runs above | both |
+| Foot | as above | `ff6058ed` fails at least 7 | at least 19 |
+| 707's portal pool | at most 1,500 of 3,000 ticks about the pool, alive | main fails at least 7 | at least 19 |
+| 606's, 8675309's and 404's falls | out of the water 100 ticks running inside 1,200, unhurt till then; in it at most 1,200 of 2,400 | main fails at least 7, each | at least 19, each |
+| The other 17 water cases | as on their pages | counted before | at least 19, each |
+| REFACTOR's flooded cave, x10 | "No spot, in any of the ten, with more than 40 goal lines and 5 or more 'no progress' lines" (the lead's words); its time beside it | `ff6058ed`: held in ten of ten | ten of ten |
+| CI SPEED's staged shaft, twice | in the water no longer than main | `6be5926b`'s two runs | both |
 
-The pools are run on main too, for the page. Local, not counted: `ff6058ed` fails both (1 run; 2,141 ticks about the pool), the branch
-passes both in its last 2 runs (749 ticks about the pool, never under a full breath); the cave 0 spots over the bar in 6 runs, there in 1,842 to
-3,152 ticks (main's ten: 2,826 to 4,312).
+The portal pool's "before" was first written as `ff6058ed`. With the scene walled round, that head passes it narrowly (1,359 ticks about the pool, one
+run; 2,141 unwalled), so it is judged on main, before any count.
+
+Local, not counted. Main fails all five of the live places (1 run); `ff6058ed` fails the Foot, the sill, 404's fall and 707's drowning (1 run). The
+branch passed all 24 cases in its last 2 runs: 606's fall out after 163 ticks, 8675309's 78, 404's 742; 749 ticks about 707's pool, at a full breath.
+
+On `84c59443`, a step before this head: REFACTOR's cave x10, no spot over the bar and no "no progress" line in any run, there in 1,901 to 2,298 ticks (`ff6058ed`:
+2,277 to 3,553; main's ten 2,826 to 4,312). CI SPEED's shaft twice: the foot left within some 60 ticks, no water step longer than about a second. Sol started in the pool it
+drowned in was dry by tick 246; main, started there, drowned at tick 601 (one run each).
+
+**Left, and not this row's:** just past the shaft's foot Sol paces a wet corridor (-12, 56, 58 to 62), "Walk to the portal", "Make a way" and "Climb" by turns: some
+3,500 and 600 ticks in those two runs, some 260 on main, which seldom gets down there. It moves all the while; no walk is without progress.
 
 ## Remaining
 

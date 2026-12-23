@@ -97,8 +97,14 @@ out. So the swim for air was chosen each tick and dropped each tick, for the 1,2
 
 **STAGED:** `NativePoolGameTests.onAMoveElsewhere...` on the run's own ground: swum down from the air at 9, 62, 79, the leg's move under way, 198
 ticks of breath left. **Criteria, before any counted run:** passes when its breath is never gone, and it is alive 600 ticks on. Main x10
-fails at least 7; branch x20 at least 19. Local, not counted: `ff6058ed` drowns at the live cell with the live words; the branch has its head out after 76 ticks, 125 of breath
-left, in 9 runs of 9.
+fails at least 7; branch x20 at least 19. Local, not counted: main and `ff6058ed` drown at the live cell with the live words; the branch has its head out
+after 75 or 76 ticks, 125 of breath left, in every run.
+
+**A swim for air is not asked whether its breath covers it** (the lead's reading of `84c59443`). The swim is chosen on 12 ticks a block and nothing held
+back; the walk that made it still asked the dive's own rule, 60 ticks to spare, and refused it where the way went down first: the same "chosen each tick and dropped each tick" by a new road.
+Now that walk is told it is for air. **STAGED:** `NativeAirFirstGameTests.withItsAirUnderASill...`: air ten blocks back, two down first and under a sill, 145 ticks of
+breath for a swim of 120. **Criteria, before any counted run:** its head out before its breath is gone; `ff6058ed` x10 fails at least 7; branch x20 at least 19. Local: `84c59443` and `ff6058ed`
+drown; the branch has its head out after 83 ticks, 65 of breath left. It also found the lintel: see F-25c4eo's page, "the low way is wider".
 
 ## Remaining
 

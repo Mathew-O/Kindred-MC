@@ -4504,7 +4504,7 @@ final class PortalRunCampaign {
 
     private Task swimToAir(AirWay air) {
         airChoice.swimming(lastTick, air.blocks());
-        return go(air.cell(), 0.5, true, "Get out of the water: up for air");
+        return new Task("native_goto", coords(air.cell(), Map.of("range", "0.5", "partial", "true", "for_air", "true")), "Get out of the water: up for air");
     }
 
     /**
@@ -7523,6 +7523,9 @@ final class PortalRunCampaign {
 
     /** For fixtures: its home, as its first plan set it. */
     BlockPos homeForTest() { return home; }
+
+    /** Its home set at {@code at} (fixtures only, F-25c4eo): else it is where its first plan finds it, in the water in a scene begun there. */
+    void homeForTest(BlockPos at) { home = at.toImmutable(); }
 
     /** For fixtures: the explore step for logs from where {@code player} stands, with {@code at} as its home. */
     Optional<Task> exploreForTest(ServerPlayerEntity player, BlockPos at) {
