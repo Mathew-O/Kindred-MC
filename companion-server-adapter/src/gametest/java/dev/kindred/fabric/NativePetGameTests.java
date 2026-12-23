@@ -305,4 +305,78 @@ public final class NativePetGameTests implements FabricGameTest {
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
     }
+
+    /**
+     * It names a wolf it stands two blocks from, wherever in their blocks the two are (F-22c177, #911's CI). There its walk to
+     * the wolf ended at once each time, two blocks off by whole blocks, and the naming wanted it nearer, centre to centre, so
+     * it was sent on the same walk again for a minute. STAGED: its wolf, tamed to it, sitting and unmoving at the far corner of its
+     * block; the player at the far corner of the block two away; a name tag already lettered in its hotbar.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "petsFarCorner", tickLimit = 1200)
+    public void itNamesItsWolfFromTheFarCornerOfABlockTwoAway(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1100);
+        BlockPos o = context.getAbsolutePos(new BlockPos(12, 0, 12));
+        UUID[] wolf = new UUID[1];
+        long[] staged = {-1};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Hal"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player() != null && f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    FixtureGround.keep(context, o.add(-12, 0, -12), o.add(20, 16, 20));
+                    for (int x = -12; x <= 20; x++) for (int z = -12; z <= 20; z++) {
+                        for (int y = 0; y <= 5; y++) world.setBlockState(o.add(x, y, z), Blocks.DIRT.getDefaultState());
+                        world.setBlockState(o.add(x, 6, z), Blocks.GRASS_BLOCK.getDefaultState());
+                        for (int y = 7; y <= 16; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
+                    }
+                    world.setTimeOfDay(1000);
+                    var player = f.player();
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    var tag = new ItemStack(Items.NAME_TAG);
+                    tag.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME, net.minecraft.text.Text.literal("Bramble"));
+                    inventory.setStack(1, tag);
+                    inventory.setStack(3, new ItemStack(Items.BREAD, 8));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                    player.refreshPositionAndAngles(o.getX() + 4.05, o.getY() + 7, o.getZ() + 4.05, 0, 0);
+                    var own = wolf(context, o.add(6, 7, 4));
+                    own.refreshPositionAndAngles(o.getX() + 6.95, o.getY() + 7, o.getZ() + 4.95, 0, 0);
+                    own.setOwner(player);
+                    own.setSitting(true);
+                    own.setInSittingPose(true);
+                    own.setAiDisabled(true);
+                    wolf[0] = own.getUuid();
+                    context.assertTrue(player.getBlockPos().getSquaredDistance(own.getBlockPos()) == 4 && player.distanceTo(own) > 3
+                            && player.canInteractWithEntity(own, 0), "Staged: two blocks off, " + player.distanceTo(own) + " centre to centre, in the game's own reach");
+                    staged[0] = world.getTime();
+                    context.assertTrue(f.runtime.setPets(f.source, true) == 1, "Pets on");
+                    context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
+                })
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    var player = f.player();
+                    context.assertTrue(player != null, "Its body");
+                    var own = (WolfEntity) world.getEntity(wolf[0]);
+                    context.assertTrue(own != null && own.isAlive(), "Its wolf");
+                    long waited = world.getTime() - staged[0];
+                    String where = String.format(java.util.Locale.ROOT, "%.2f off after %d ticks", player.distanceTo(own), waited);
+                    if (!own.hasCustomName() && waited >= 400) {
+                        KindredMod.LOGGER.info("Pet far corner: not named, {}; {}", where, f.runtime.nativeLastResult(f.id));
+                        throw new net.minecraft.test.GameTestException("Its wolf not named: " + where + "; " + f.runtime.nativeLastResult(f.id));
+                    }
+                    context.assertTrue(own.hasCustomName(), "Its wolf named: " + where);
+                    KindredMod.LOGGER.info("Pet far corner: named {}, {}", own.getCustomName().getString(), where);
+                    context.assertTrue(own.getCustomName().getString().equals("Bramble"), "By the name on the tag: " + own.getCustomName().getString());
+                    context.assertTrue(player.getInventory().count(Items.NAME_TAG) == 0, "The tag used");
+                    var record = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
+                    context.assertTrue(record == null || record.state() != ActionRecord.State.UNCERTAIN, "No uncertain action: " + record);
+                })
+                .createAndAdd(() -> f.runtime.stop())
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
 }
