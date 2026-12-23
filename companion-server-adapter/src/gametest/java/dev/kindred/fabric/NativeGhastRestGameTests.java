@@ -142,6 +142,114 @@ public final class NativeGhastRestGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /** Ticks in which it is through its portal, and those watched at home after for a block put up for the ghast. */
+    static final int THROUGH_BY = 300, HOME_WATCH = 300;
+
+    /** Guard: feet in its own lit portal on its way home, at eight health with a ghast in sight, it goes through. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ghastRestPortal", tickLimit = 3500)
+    public void hurtInItsPortalOnItsWayHomeWithAGhastInSightItGoesThrough(TestContext context) { portal(context, "Departed", false); }
+
+    /** Guard: a ghast saw it hurt, it took cover, then it crosses: at home it puts up no block for the ghast it left. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "ghastRestCrossed", tickLimit = 3500)
+    public void hurtByAGhastAndThenHomeItPutsUpNoBlockForIt(TestContext context) { portal(context, "Homeward", true); }
+
+    /**
+     * STAGED as the others, its own portal lit again in the hall where it came out, and six rods and twelve pearls in its bag,
+     * so its plan is the way home; eight health, food 20, cobblestone; the ghast {@value #GHAST_OFF} off. With {@code first},
+     * it is set {@value #FROM_PORTAL} from the portal, and in it once its first block for the ghast is up, the ghast gone;
+     * else in it at once, the ghast's AI off, so it is seen and does not shoot. A live one's first fireball, some 35 ticks in,
+     * puts the portal out, and a crossing takes 80: nobody gets through, on main or with this.
+     */
+    static final int FROM_PORTAL = 6;
+
+    private static void portal(TestContext context, String name, boolean first) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3000);
+        List<String> lines = listen(context, name);
+        GhastEntity[] mob = {null};
+        BlockPos[] out = {null};
+        long[] set = {-1}, in = {-1}, home = {-1};
+        String[] verdict = {null};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    BlockPos lit = NativeStrongholdGameTests.litPortal(context);
+                    var over = context.getWorld().getServer().getWorld(World.NETHER);
+                    out[0] = NativeFortressWalkGameTests.standFor(lit);
+                    NetherHall.build(context, over, out[0], HALL, ROOF, 2, Blocks.NETHER_BRICKS.getDefaultState(), null, false);
+                    NativeFortressWalkGameTests.portal(context, over, out[0]);
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
+                    player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180, 0);
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
+                        "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    var nether = player.getServerWorld();
+                    context.assertTrue(player.getBlockPos().isWithinDistance(out[0], 4), "Came out in the hall: at " + player.getBlockPos() + ", the hall at " + out[0]);
+                    NetherHall.build(context, nether, out[0], HALL, ROOF, 2, Blocks.NETHER_BRICKS.getDefaultState(), null, false);
+                    NativeFortressWalkGameTests.portal(context, nether, out[0]);
+                    BlockPos at = first ? out[0].add(FROM_PORTAL, 0, 0) : out[0];
+                    player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -90, 0);
+                    player.setPortalCooldown(0);
+                    player.equipStack(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+                    player.getInventory().insertStack(new ItemStack(Items.BLAZE_ROD, 6));
+                    player.getInventory().insertStack(new ItemStack(Items.ENDER_PEARL, 12));
+                    player.setHealth(8);
+                    player.getHungerManager().setFoodLevel(20);
+                    player.getHungerManager().setSaturationLevel(0);
+                    mob[0] = new GhastEntity(EntityType.GHAST, nether);
+                    mob[0].refreshPositionAndAngles(at.getX() + 0.5 + GHAST_OFF - (first ? FROM_PORTAL : 0), at.getY() + 3, at.getZ() + 0.5, 90, 0);
+                    mob[0].setPersistent();
+                    context.assertTrue(nether.spawnEntity(mob[0]), "Set");
+                    mob[0].setTarget(player); // STAGED: set on the player.
+                    mob[0].setAiDisabled(!first);
+                    lines.clear();
+                    set[0] = context.getTick();
+                    if (!first) in[0] = set[0];
+                })
+                .createAndAdd(() -> {
+                    if (verdict[0] == null) {
+                        var player = f.player();
+                        long now = context.getTick();
+                        boolean dead = !player.isAlive() || lines.stream().anyMatch(l -> l.startsWith(name + " died at "));
+                        if (home[0] < 0 && !dead && player.getServerWorld().getRegistryKey() == World.OVERWORLD) {
+                            home[0] = now;
+                            lines.clear();
+                        }
+                        if (in[0] < 0 && lines.stream().anyMatch(l -> l.contains("COMPLETED [Take cover from ghast]"))) {
+                            // STAGED: in its portal, as if it had walked there.
+                            player.refreshPositionAndAngles(out[0].getX() + 0.5, out[0].getY(), out[0].getZ() + 0.5, -90, 0);
+                            player.setPortalCooldown(0);
+                            mob[0].discard();
+                            in[0] = now;
+                        }
+                        boolean blocks = home[0] >= 0 && lines.stream().anyMatch(l -> l.startsWith(name + " ") && l.contains("from ghast"));
+                        String failure = dead ? "Died"
+                                : in[0] < 0 ? now - set[0] >= 200 ? "STAGING ERROR: no block put up for the ghast in 200 ticks" : null
+                                : home[0] < 0 ? now - in[0] >= THROUGH_BY ? "Not through its portal in " + THROUGH_BY + " ticks" : null
+                                : !first ? "" : blocks ? "A block for the ghast it left, at home" : now - home[0] >= HOME_WATCH ? "" : null;
+                        if (failure == null) throw new net.minecraft.test.GameTestException("Watching: " + (now - set[0]));
+                        String counts = String.format(Locale.ROOT, "%s: %d ticks in, in its portal at %d, home at %d, health %.1f; %s", name, now - set[0], in[0] - set[0],
+                                home[0] < 0 ? -1 : home[0] - set[0], player.getHealth(), GameTestMessages.cap(String.join("; ", lines.stream()
+                                        .filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList())));
+                        verdict[0] = failure.isEmpty() ? "" : GameTestMessages.cap(failure + ": " + counts);
+                        KindredMod.LOGGER.info("Ghast rest: {}: {}", failure.isEmpty() ? "PASS" : failure, counts);
+                    }
+                    if (mob[0].isAlive()) mob[0].discard();
+                    context.assertTrue(verdict[0].isEmpty(), verdict[0]);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     /** The lines that begin with {@code name}, as logged, until the case ends. */
     private static List<String> listen(TestContext context, String name) {
         List<String> lines = new CopyOnWriteArrayList<>();
