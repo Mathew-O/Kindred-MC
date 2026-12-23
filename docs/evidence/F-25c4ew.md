@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (CI SPEED), `claude/ci-speed-1223-feet-in-gravel`, at the lead's word
-Status: written; criteria below fixed before any counted run; nothing counted yet
+Status: counted, every bar met; its gate to come, with F-25c6k1b
 
 ## Why
 A player digs the gravel ahead, walks in, and the block above comes down round its feet. Its head is clear, so it does not suffocate, and nothing told it that it was stuck.
@@ -40,6 +40,15 @@ Feet in a full block, on the ground, its eyes clear, the block one it may break 
 
 ## Development runs (not counted; a session's container)
 Main's code (`23cf683f`): both players still in the gravel after 600 ticks, one run. With the change: both out, and the three classes pass, one run.
+
+## Counted runs (2026-12-23, run 51229161659)
+On `6857027a`, and main at `2803b8ce` beside it. Every bar met.
+
+| Case | Main | This branch |
+|---|---|---|
+| Gravel round its feet, off the cell's middle | 0 of 10 | 20 of 20 |
+| Gravel round its feet, at the middle | 0 of 10 | 20 of 20 |
+| The three classes beside it (six cases) | not asked for | 3 of 3 each |
 
 ## Not covered
 - **Bamboo:** e40c12's 404 Kindred, 5,282 ticks at 78, 62, -216, every walk to its portal refused. Bamboo is not a full block. It gets its own row if e40c14 shows it again.
