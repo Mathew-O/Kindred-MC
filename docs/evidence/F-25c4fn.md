@@ -69,7 +69,8 @@ With the change, once, uncounted: all six passed, with `NativeLavaSideWalkGameTe
 
 **Read by NETHER LAVA** (`b25919d21` against #911's head), before any count: clear of F-25c6n9's jumps, and it mends a fault there, as a landing the route turns at could be passed in the air while the body was short of it. Two changes from that read:
 - On soul sand the feet are an eighth under the route's level, so once #911 is in, the hop there was not held back. The level is now the next waypoint's. **Read in the code, not shown:** Soulside passes on main with #911 and without this change (once), as its slower steps
-  there never touch the leaf; a first staging, a way of soul sand against leaves, passed too. It stays as a guard.
+  there never touch the leaf; a first staging, a way of soul sand against leaves, passed too. It stays as a guard. **It needs #911:** with this change alone it fell (once), as a walk without #911 takes every cell of soul sand for a step up and jumps all
+  along it. With both, merged in a scratch copy, all seven cases and the ten by lava pass (once).
 - Carried over the gap by a jump before its route had got to it, it would have turned back for the take-off. On the landing's own block it has landed, whatever its route's place. Read, not met.
 
 ## Limits
