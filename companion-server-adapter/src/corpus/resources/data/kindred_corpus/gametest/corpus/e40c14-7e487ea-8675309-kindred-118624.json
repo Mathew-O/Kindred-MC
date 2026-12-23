@@ -1,0 +1,761 @@
+{
+ "kind": "death",
+ "player": "Kindred",
+ "tick": 118624,
+ "dimension": "minecraft:the_nether",
+ "origin": [
+  -281,
+  29,
+  250
+ ],
+ "size": [
+  33,
+  17,
+  33
+ ],
+ "at": [
+  16.5,
+  12.0,
+  16.5
+ ],
+ "yaw": 0.0,
+ "pitch": 0.0,
+ "health": 20.0,
+ "food": 10,
+ "saturation": 0.8,
+ "air": 300,
+ "absorption": 0.0,
+ "effects": [
+  {
+   "id": "minecraft:hunger",
+   "amplifier": 0,
+   "duration": 218
+  }
+ ],
+ "inventory": [
+  {
+   "slot": 0,
+   "stack": {
+    "id": "minecraft:oak_boat",
+    "count": 1
+   }
+  },
+  {
+   "slot": 1,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 14
+   }
+  },
+  {
+   "slot": 2,
+   "stack": {
+    "id": "minecraft:oak_log",
+    "count": 1
+   }
+  },
+  {
+   "slot": 3,
+   "stack": {
+    "id": "minecraft:stone_sword",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 92
+    }
+   }
+  },
+  {
+   "slot": 4,
+   "stack": {
+    "id": "minecraft:torch",
+    "count": 2
+   }
+  },
+  {
+   "slot": 5,
+   "stack": {
+    "id": "minecraft:bucket",
+    "count": 1
+   }
+  },
+  {
+   "slot": 6,
+   "stack": {
+    "id": "minecraft:rotten_flesh",
+    "count": 1
+   }
+  },
+  {
+   "slot": 10,
+   "stack": {
+    "id": "minecraft:oak_sapling",
+    "count": 1
+   }
+  },
+  {
+   "slot": 11,
+   "stack": {
+    "id": "minecraft:flint",
+    "count": 6
+   }
+  },
+  {
+   "slot": 12,
+   "stack": {
+    "id": "minecraft:gravel",
+    "count": 8
+   }
+  },
+  {
+   "slot": 13,
+   "stack": {
+    "id": "minecraft:diorite",
+    "count": 2
+   }
+  },
+  {
+   "slot": 14,
+   "stack": {
+    "id": "minecraft:andesite",
+    "count": 2
+   }
+  },
+  {
+   "slot": 15,
+   "stack": {
+    "id": "minecraft:netherrack",
+    "count": 64
+   }
+  },
+  {
+   "slot": 17,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 18,
+   "stack": {
+    "id": "minecraft:raw_iron",
+    "count": 2
+   }
+  },
+  {
+   "slot": 19,
+   "stack": {
+    "id": "minecraft:crafting_table",
+    "count": 1
+   }
+  },
+  {
+   "slot": 20,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 21,
+   "stack": {
+    "id": "minecraft:lapis_lazuli",
+    "count": 7
+   }
+  },
+  {
+   "slot": 22,
+   "stack": {
+    "id": "minecraft:coal",
+    "count": 5
+   }
+  },
+  {
+   "slot": 23,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 24,
+   "stack": {
+    "id": "minecraft:arrow",
+    "count": 14
+   }
+  },
+  {
+   "slot": 25,
+   "stack": {
+    "id": "minecraft:chicken",
+    "count": 2
+   }
+  },
+  {
+   "slot": 27,
+   "stack": {
+    "id": "minecraft:water_bucket",
+    "count": 1
+   }
+  },
+  {
+   "slot": 29,
+   "stack": {
+    "id": "minecraft:iron_ingot",
+    "count": 1
+   }
+  },
+  {
+   "slot": 30,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 31,
+   "stack": {
+    "id": "minecraft:string",
+    "count": 2
+   }
+  },
+  {
+   "slot": 32,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 33,
+   "stack": {
+    "id": "minecraft:egg",
+    "count": 1
+   }
+  },
+  {
+   "slot": 34,
+   "stack": {
+    "id": "minecraft:oak_planks",
+    "count": 2
+   }
+  },
+  {
+   "slot": 35,
+   "stack": {
+    "id": "minecraft:stick",
+    "count": 19
+   }
+  },
+  {
+   "slot": 38,
+   "stack": {
+    "id": "minecraft:iron_chestplate",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 20
+    }
+   }
+  },
+  {
+   "slot": 40,
+   "stack": {
+    "id": "minecraft:shield",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 59
+    }
+   }
+  }
+ ],
+ "selected": 6,
+ "timeOfDay": 22624,
+ "raining": false,
+ "thundering": false,
+ "difficulty": "easy",
+ "goal": "DRAGON",
+ "stage": "End: Fortress: Find a Nether fortress for blazes",
+ "task": "nothing",
+ "stance": "PRESS_ON",
+ "habits": "[SPARE_PICKAXE]",
+ "cause": "Kindred tried to swim in lava",
+ "ticks": 1200,
+ "memory": {
+  "version": 1,
+  "known": {
+   "GRAVEL": [
+    [
+     24,
+     4,
+     18
+    ],
+    [
+     24,
+     4,
+     19
+    ],
+    [
+     23,
+     4,
+     19
+    ],
+    [
+     23,
+     4,
+     20
+    ],
+    [
+     23,
+     4,
+     21
+    ],
+    [
+     23,
+     4,
+     22
+    ],
+    [
+     23,
+     4,
+     23
+    ],
+    [
+     23,
+     4,
+     24
+    ],
+    [
+     23,
+     4,
+     25
+    ],
+    [
+     22,
+     4,
+     18
+    ],
+    [
+     22,
+     4,
+     19
+    ],
+    [
+     22,
+     4,
+     20
+    ],
+    [
+     22,
+     4,
+     21
+    ],
+    [
+     22,
+     4,
+     22
+    ],
+    [
+     22,
+     4,
+     23
+    ],
+    [
+     22,
+     4,
+     24
+    ],
+    [
+     22,
+     4,
+     25
+    ],
+    [
+     22,
+     4,
+     26
+    ],
+    [
+     21,
+     4,
+     17
+    ],
+    [
+     21,
+     4,
+     18
+    ],
+    [
+     21,
+     4,
+     19
+    ],
+    [
+     21,
+     4,
+     21
+    ],
+    [
+     21,
+     4,
+     22
+    ],
+    [
+     21,
+     4,
+     23
+    ],
+    [
+     21,
+     4,
+     25
+    ],
+    [
+     20,
+     4,
+     18
+    ],
+    [
+     20,
+     4,
+     19
+    ],
+    [
+     20,
+     4,
+     20
+    ],
+    [
+     20,
+     4,
+     21
+    ],
+    [
+     20,
+     4,
+     22
+    ],
+    [
+     20,
+     4,
+     23
+    ],
+    [
+     20,
+     4,
+     24
+    ],
+    [
+     20,
+     4,
+     25
+    ],
+    [
+     19,
+     4,
+     20
+    ],
+    [
+     19,
+     4,
+     21
+    ],
+    [
+     19,
+     4,
+     22
+    ],
+    [
+     19,
+     4,
+     23
+    ],
+    [
+     19,
+     4,
+     24
+    ],
+    [
+     18,
+     4,
+     21
+    ],
+    [
+     18,
+     4,
+     22
+    ],
+    [
+     18,
+     4,
+     23
+    ],
+    [
+     17,
+     4,
+     21
+    ],
+    [
+     17,
+     3,
+     31
+    ],
+    [
+     17,
+     4,
+     22
+    ],
+    [
+     16,
+     3,
+     30
+    ],
+    [
+     15,
+     3,
+     30
+    ],
+    [
+     14,
+     3,
+     29
+    ],
+    [
+     13,
+     3,
+     28
+    ],
+    [
+     11,
+     3,
+     27
+    ],
+    [
+     10,
+     3,
+     27
+    ],
+    [
+     31,
+     3,
+     11
+    ],
+    [
+     29,
+     3,
+     9
+    ],
+    [
+     28,
+     3,
+     9
+    ],
+    [
+     27,
+     3,
+     8
+    ],
+    [
+     27,
+     3,
+     10
+    ],
+    [
+     26,
+     3,
+     9
+    ]
+   ],
+   "LAVA": [
+    [
+     20,
+     4,
+     29
+    ],
+    [
+     19,
+     4,
+     28
+    ],
+    [
+     19,
+     4,
+     29
+    ],
+    [
+     16,
+     5,
+     20
+    ],
+    [
+     31,
+     5,
+     20
+    ],
+    [
+     31,
+     5,
+     21
+    ],
+    [
+     30,
+     5,
+     19
+    ],
+    [
+     30,
+     5,
+     20
+    ],
+    [
+     30,
+     5,
+     21
+    ],
+    [
+     29,
+     5,
+     29
+    ],
+    [
+     29,
+     5,
+     30
+    ],
+    [
+     29,
+     5,
+     20
+    ],
+    [
+     29,
+     5,
+     21
+    ],
+    [
+     28,
+     5,
+     28
+    ],
+    [
+     28,
+     5,
+     29
+    ],
+    [
+     28,
+     5,
+     30
+    ],
+    [
+     28,
+     5,
+     31
+    ],
+    [
+     28,
+     5,
+     32
+    ],
+    [
+     28,
+     5,
+     20
+    ],
+    [
+     28,
+     5,
+     21
+    ],
+    [
+     27,
+     5,
+     29
+    ],
+    [
+     27,
+     5,
+     30
+    ],
+    [
+     27,
+     5,
+     31
+    ],
+    [
+     27,
+     5,
+     32
+    ],
+    [
+     27,
+     5,
+     20
+    ],
+    [
+     27,
+     5,
+     21
+    ],
+    [
+     26,
+     5,
+     28
+    ],
+    [
+     26,
+     5,
+     29
+    ],
+    [
+     26,
+     5,
+     30
+    ]
+   ]
+  },
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    59,
+    -54,
+    204
+   ],
+   "netherPortal": [
+    284,
+    39,
+    -227
+   ]
+  }
+ },
+ "log": [
+  "[02:38:18] [Server thread/INFO]: Kindred native_pillar COMPLETED [Make a way west for a fortress: pillar up]",
+  "[02:38:19] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way west for a fortress]",
+  "[02:38:20] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way west for a fortress]",
+  "[02:38:21] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way south for a fortress: walk on]",
+  "[02:38:21] [Server thread/INFO]: Kindred native_goto BLOCKED: No walkable route toward -264, 43, 190 [Cut through south for a fortress: advance]",
+  "[02:38:21] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way south for a fortress: walk on]",
+  "[02:38:21] [Server thread/INFO]: Kindred native_goto BLOCKED: No walkable route toward -263, 43, 191 [Cut through south for a fortress: advance]",
+  "[02:38:21] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way south for a fortress: walk on]",
+  "[02:38:22] [Server thread/INFO]: Kindred native_goto BLOCKED: No walkable route toward -261, 44, 194 [Cut through south for a fortress: advance]",
+  "[02:38:22] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way south for a fortress]",
+  "[02:38:23] [Server thread/INFO]: Kindred native_swap COMPLETED [from evaluateEssentialSurvivalCandidates:4383]",
+  "[02:38:23] [Server thread/INFO]: Kindred native_eat COMPLETED [from evaluateEssentialSurvivalCandidates:4393]",
+  "[02:38:24] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way south for a fortress]",
+  "[02:38:25] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way south for a fortress]",
+  "[02:38:26] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way south for a fortress]",
+  "[02:38:26] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way south for a fortress]",
+  "[02:38:27] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way south for a fortress]",
+  "[02:38:28] [Server thread/INFO]: Kindred native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Make a way south for a fortress: walk on]",
+  "[02:38:29] [Server thread/INFO]: Kindred native_lava_escape CANCELLED: The player died [from evaluateEssentialSurvivalCandidates:4228]",
+  "[02:38:29] [Server thread/INFO]: Kindred died at -266, 34, 274: Kindred tried to swim in lava (tick 118624, day, under cover, hunger 10, armour 6, holding rotten_flesh, a shield; doing \"native_lava_escape\" in \"End: Fortress: Back through the portal for food - Walk to the portal (tried elsewhere 3 times)\"; stance PRESS_ON, focus NONE, habits [SPARE_PICKAXE])"
+ ],
+ "corpus": {
+  "run": "e40c14-7e487ea",
+  "seed": "8675309",
+  "build": "7e487ea",
+  "replay": "",
+  "source": "claude/corpus-data-e40c14-consoles-1223@bb4e3699:e40c14-7e487ea/8675309/replays/world/Kindred-118624",
+  "class": "death: lava",
+  "staged": "the ground cut from the kept world at the end of the run, round its last footing before the fall; no mobs; the player made from its recording at the death, moved to that footing with its places moved with it and what it had set aside or found blocked left out; nothing given beyond what it held",
+  "wave": 1
+ }
+}
