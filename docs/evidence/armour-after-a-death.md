@@ -3,14 +3,14 @@
 Date: 2026-12-22
 Agent / branch: Claude CENSUS 2 (`claude/f25c6n10-below-deck-1222`), at the lead's word. A read of consoles; no code.
 Builds: e40c12r, main `6927f5d8`, ten seeds, **without** F-25c6k7. e40c13, main `2fc0e752`, **with** it, the four seeds done by 22:00 UTC: 202,
-404, 20261030, 31102026. The other seeds were still running, so e40c13's numbers here are part of a batch.
+404, 20261030, 31102026. **All ten seeds have finished since: their numbers are in "e40c13, all ten seeds" below and replace the four-seed ones.**
 
 ## In short
 
 - **e40c12r: a player that had never died always crossed at armour 6 or more, an iron chestplate's, 16 of 16. After a death 21 of 24 crossed with no armour.**
 - **They had no iron at all.** Of those 21, 19 had picked up none since their respawn. One had 2 and made a shield, one had 4.
 - **On e40c13 F-25c6k7 asked for the kit in ten lives that had a lit portal, and none of the ten ever got it,** neither shield nor chestplate.
-- **Nobody on those four seeds has crossed again after a death.** On the same four in e40c12r there were 8 such crossings.
+- **Nobody on those four seeds crossed again after a death; on all ten, 12 did.** On the same four in e40c12r there were 8 such crossings.
 - **When a chestplate is made again it takes about 20,000 ticks from the respawn,** some 17 official minutes: 15,000 to 35,000.
 
 ## e40c12r: the crossings after a death
@@ -20,7 +20,24 @@ Builds: e40c12r, main `6927f5d8`, ten seeds, **without** F-25c6k7. e40c13, main 
 - **How long after the respawn,** the 21 bare ones: median 19,046 ticks, from 4,626 to 91,373. The bare crossing itself is not quick.
 - 202 Sol went through, came straight back and went again; counted once.
 
-## e40c13: what F-25c6k7 gave
+## e40c13, all ten seeds
+
+Added 2026-12-23. 77 lives began with a respawn; Prepare's gate opened in 66.
+
+- **The kit:** a shield was already held in 8, and made while waiting in 2. No chestplate was made at the gate; it was given up in 40.
+- **Iron left in the furnace (F-25c6k7b).** Of those 40 lives, 24 mined some iron. 18 loaded it into a furnace, 31 times, and took it out 4 times, in two lives:
+  the only two that made a shield. The run counts what the furnace has smelted as iron in hand, so the player goes on to wood and a table without it.
+- **At the 36,000 limit 36 lives went on without part of their kit.** 12 crossed again, 7 died first, 17 were still in the Overworld at the run's end.
+  The 12 were on three seeds (303, 707, 8675309). Of the 24 that did not cross, 11 had more than 100,000 ticks left.
+- **What held the longest of them was the way to their own portal.** Eleven were read, ten of those 11 and 404 Kindred with 63,000 left (the other, 31102026
+  Sol, was held in Prepare for a sword); in all eleven "Walk to the portal" or
+  "Walk into the portal" was refused over and over. In six of the eight whose place was looked up the player stood 65 to 114 blocks above a portal built
+  down at the lava: 505 Kindred stood straight above its own, at Y 64 over Y -23, and was refused 290 times. Night, hunger and a wait "for a feasible step" took the rest. The cause is
+  not yet known.
+
+`stop.py` and `held.py` made this section's last two points; the refusals are counted over a whole run, the places read from one line each.
+
+## e40c13: what F-25c6k7 gave, on the first four seeds
 
 26 lives began with a respawn.
 
