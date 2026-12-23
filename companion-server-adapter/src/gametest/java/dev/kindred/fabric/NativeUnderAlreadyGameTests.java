@@ -1,0 +1,134 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.survival.SurvivalGoal;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+
+import java.util.List;
+
+/**
+ * Its head under already and its breath too short for the way out (F-25c4fw), as 505 Sol was in the corpus. Every scene here is STAGED: solid
+ * stone, a flooded shaft and passage, the pool and dry bank at its end, the air it is given, the bag.
+ */
+public final class NativeUnderAlreadyGameTests implements FabricGameTest {
+    /** NO AIR LEFT: under rock, its air gone, its health whole, the way out down, along and up out of sight. Out and alive. */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underNoAir", tickLimit = 900)
+    public void withItsAirGoneItTakesTheWayThereIs(TestContext context) {
+        run(context, "Gasper", new Scene(5, false, false), List.of(new BlockPos(0, 0, 0)), 0, 400, true);
+    }
+
+    /** AIR BEHIND: it has just been in a pocket's air, three blocks back, and the way on is twenty. Back to that air. */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underAirBehind", tickLimit = 900)
+    public void withAirItHasBeenInBehindItGoesBackToThat(TestContext context) {
+        run(context, "Backer", new Scene(20, true, false), List.of(new BlockPos(0, 1, 0), new BlockPos(0, 0, 0), new BlockPos(0, -1, 0), new BlockPos(0, -2, 0)), 60, 300, false);
+    }
+
+    /** HEAD OUT: in the pocket, its head in air, the same way on. It stays, as ever. */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underHeadOut", tickLimit = 900)
+    public void withItsHeadInAirAWayFurtherThanItsBreathIsRefusedAsEver(TestContext context) {
+        run(context, "Stayer", new Scene(20, true, false), List.of(new BlockPos(0, 1, 0)), 300, 500, false);
+    }
+
+    /** AIR UNSEEN: as the first, with a pocket of air nearer than its way out, behind rock and off its way. It keeps to its own way. */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underUnseen", tickLimit = 900)
+    public void nearerAirBehindRockThatItHasNotSeenItDoesNotGoFor(TestContext context) {
+        run(context, "Honester", new Scene(5, false, true), List.of(new BlockPos(0, 0, 0)), 0, 400, true);
+    }
+
+    /** How long the passage is; whether a pocket of air is over the shaft; whether one is behind the rock on the other side. */
+    private record Scene(int length, boolean pocket, boolean behindRock) { }
+
+    /** Put along {@code way}, a cell a tick, then {@code air} left. {@code through}: out by the pool within {@code within} ticks; else in or back at the pocket. */
+    private static void run(TestContext context, String name, Scene scene, List<BlockPos> way, int air, int within, boolean through) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 800);
+        BlockPos o = context.getAbsolutePos(new BlockPos(16, 14, 24)).toImmutable();
+        int[] n = {0, 0, 0}; // Ticks, the way put along, ticks with its head out at the end.
+        String[] fault = {null};
+        StringBuilder seen = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    FixtureGround.keep(context, o.add(-10, -8, -6), o.add(scene.length + 12, 8, 6));
+                    build(context.getWorld(), o, scene);
+                    var player = f.player();
+                    var bag = player.getInventory();
+                    bag.clear();
+                    bag.setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                    bag.setStack(1, new ItemStack(Items.PORKCHOP, 4));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                    put(player, o.add(way.getFirst()));
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    if (n[1] < way.size()) {
+                        put(player, o.add(way.get(n[1]++)));
+                        player.setAir(300);
+                    }
+                    context.assertTrue(n[1] >= way.size(), "Put along its way");
+                    player.setAir(air);
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    if (fault[0] == null && (player == null || player.isDead())) fault[0] = "Drowned after " + n[0] + " ticks; ";
+                    context.assertTrue(player != null && !player.isDead(), fault[0] + seen);
+                    BlockPos at = player.getBlockPos().subtract(o);
+                    if (n[0]++ % 20 == 0) seen.append(n[0]).append(": ").append(at.toShortString()).append(" air ").append(player.getAir()).append(" health ")
+                            .append(Math.round(player.getHealth())).append("; ");
+                    boolean out = !player.isSubmergedInWater();
+                    // Dead and made again elsewhere, or in the water where it should not be; dug out over the scene is neither.
+                    if (fault[0] == null && player.getServerWorld() == context.getWorld() && at.getSquaredDistance(BlockPos.ORIGIN) > 60 * 60) fault[0] = "Drowned after " + n[0] + " ticks; ";
+                    if (fault[0] == null && player.isTouchingWater() && at.getX() < -1) fault[0] = "Behind the rock, to air it had not seen; ";
+                    if (fault[0] == null && !through && player.isTouchingWater() && at.getX() > 3) fault[0] = "On by the long way; ";
+                    context.assertTrue(fault[0] == null, fault[0] + seen);
+                    if (through) context.assertTrue(out && at.getX() > scene.length, "Its head out at the far end: " + seen);
+                    else {
+                        n[2] = out ? n[2] + 1 : n[2];
+                        context.assertTrue(n[0] >= within, "Watching");
+                        context.assertTrue(n[2] >= 20 && player.getHealth() >= 10, "Its head out in the pocket, " + n[2] + " ticks of it: " + seen);
+                    }
+                    context.assertTrue(n[0] <= within + 5, "Out, but only after " + n[0] + " ticks: " + seen);
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("UNDER {}: after {} ticks, health {}, at {}", name, n[0], f.player().getHealth(), f.player().getBlockPos().subtract(o).toShortString());
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    private static void put(net.minecraft.server.network.ServerPlayerEntity player, BlockPos at) {
+        player.refreshPositionAndAngles(at.getX() + 0.5, at.getY() + 0.2, at.getZ() + 0.5, -90, 0);
+        player.setVelocity(Vec3d.ZERO);
+    }
+
+    /** The shaft down from the origin, its top cell one over it under rock; the passage two high at its foot along x; the pool past that, dry ground beyond. */
+    private static void build(ServerWorld world, BlockPos o, Scene scene) {
+        int end = scene.length;
+        for (BlockPos at : BlockPos.iterate(o.add(-10, -8, -6), o.add(end + 12, 8, 6))) world.setBlockState(at, Blocks.STONE.getDefaultState());
+        for (BlockPos at : BlockPos.iterate(o.add(0, -4, 0), o.add(0, 1, 0))) world.setBlockState(at, Blocks.WATER.getDefaultState());
+        for (BlockPos at : BlockPos.iterate(o.add(0, -4, 0), o.add(end, -3, 0))) world.setBlockState(at, Blocks.WATER.getDefaultState());
+        for (BlockPos at : BlockPos.iterate(o.add(end + 1, -4, -1), o.add(end + 3, 1, 1))) world.setBlockState(at, Blocks.WATER.getDefaultState());
+        for (BlockPos at : BlockPos.iterate(o.add(end + 1, 2, -1), o.add(end + 9, 8, 1))) world.setBlockState(at, Blocks.AIR.getDefaultState());
+        // A pocket over the shaft, no ground to stand on in it.
+        if (scene.pocket) for (BlockPos at : BlockPos.iterate(o.add(0, 2, 0), o.add(0, 3, 0))) world.setBlockState(at, Blocks.AIR.getDefaultState());
+        // Off its way: from the shaft's side three down, round a corner and up to a pocket.
+        if (scene.behindRock) {
+            for (BlockPos at : BlockPos.iterate(o.add(-3, -1, 0), o.add(-1, 0, 0))) world.setBlockState(at, Blocks.WATER.getDefaultState());
+            for (BlockPos at : BlockPos.iterate(o.add(-3, -1, 1), o.add(-3, 1, 1))) world.setBlockState(at, Blocks.WATER.getDefaultState());
+            for (BlockPos at : BlockPos.iterate(o.add(-3, 2, 1), o.add(-3, 3, 1))) world.setBlockState(at, Blocks.AIR.getDefaultState());
+        }
+    }
+}

@@ -1371,6 +1371,8 @@ final class PortalRunCampaign {
         BlockPos pos = position(task.args());
         // A lava fill refused from where the player stood is first tried again from closer up; the source is set
         // aside only when that fails too, or a pool would run out of sources it will use.
+        // Asked for air first (F-25c4fw): the place is not out of its reach, and is not set aside.
+        if (NativeGoToSkill.ASKS_FOR_AIR.equals(why)) return;
         boolean firstRefusedFill = task.label().startsWith("Cast: fill") && pos != null && fillRefusals.merge(pos.asLong(), 1, Integer::sum) < 2;
         // An unreachable trunk or ore column usually stays unreachable; skip its neighbours too. A pool with no route to
         // it from here has no route to the next cell of it either: live run 61, below a lake, tried 1,200 of its cells.
@@ -4220,6 +4222,17 @@ final class PortalRunCampaign {
             if (above != null && !above.equals(feet)) return Optional.of(go(above, 0.5, true, "Get out of the water: up for air"));
             int back = airMemory.blocks();
             if (back > 0 && back != Integer.MAX_VALUE) return Optional.of(swimToAir(new AirWay(pos(airMemory.air().orElseThrow()), back)));
+        }
+        // Its way out was longer than its breath, its head under (F-25c4fw): the nearest air it knows first, seen or its last, also where its
+        // breath does not cover that; with none, it is told so, and goes on by the way it was to take.
+        if (body.asksForAir() && player.isSubmergedInWater()) {
+            if (above != null && !above.equals(feet)) return Optional.of(go(above, 0.5, true, "Get out of the water: up for air"));
+            Optional<AirWay> known = nearestAir(airLook(player, feet));
+            if (known.isPresent()) {
+                sayBreath(player, "its way out longer than its breath; first to the air it knows at " + known.get().cell().toShortString() + ", " + known.get().blocks() + " blocks");
+                return Optional.of(swimToAir(known.get()));
+            }
+            body.noAirKnown();
         }
         // Head under and breath short: straight up first. With the head out, breath comes back by itself.
         boolean shortOfBreath = player.isSubmergedInWater() && player.getAir() < player.getMaxAir() / 2;
