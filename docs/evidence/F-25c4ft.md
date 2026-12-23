@@ -80,3 +80,7 @@ No wall was opened twice in any run. SHELTER and the rest are guards: they pass 
 **LAVA 20 of 20,** and the seven other cases 20 of 20 each with the change in. It opens its west side, sees lava two down, does not step out and climbs on another way.
 
 **Played once on `da9e1cf69`,** without the change: the walk was asked for, onto the cell over the lava, and refused by the walk's own planner ("No walkable route"). So the planner held there by itself; the change keeps it from being asked. One down, the lava would touch the wall's own cell, and `liquidNear` keeps that side shut.
+
+## The classes, ×3, on `66268cf11` (2026-12-23)
+
+**192 of 192 in each of the three rounds.** No wall of its own was opened in any, nor opened twice, so they show that it breaks nothing and not that it works. What shows that is the staged cases.
