@@ -1,0 +1,106 @@
+# Throwaway (F-25c6k16d): the way-back and tools-first classes on main's campaign x10 and on the branch x40.
+# Both arms are the branch at a8bdc68be0c0f866818a453c7a5b08c2bac26e02; main's has PortalRunCampaign.java as at 8fbcdc30.
+name: F-25c6k16d lost daylight reps
+on:
+  push:
+    branches: [claude/ci-speed-1223-lost-daylight-reps]
+permissions:
+  contents: read
+jobs:
+  runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {arm: main, part: 1, reps: 10}
+          - {arm: branch, part: 1, reps: 14}
+          - {arm: branch, part: 2, reps: 13}
+          - {arm: branch, part: 3, reps: 13}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a8bdc68be0c0f866818a453c7a5b08c2bac26e02
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run
+        run: |
+          set -u
+          J=companion-server-adapter/src/gametest/resources/fabric.mod.json
+          C=companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
+          if [ "${{ matrix.arm }}" = main ]; then git show 8fbcdc30307e6fc754f933cdd64a1fe632bdf6b1:$C > $C; fi
+          git diff --stat
+          python3 - "$J" <<'PY'
+          import json, sys
+          p = sys.argv[1]
+          d = json.load(open(p))
+          d['entrypoints']['fabric-gametest'] = ['dev.kindred.fabric.' + c for c in ('NativeWayBackGameTests', 'NativeToolsFirstGameTests')]
+          json.dump(d, open(p, 'w'), indent=2)
+          PY
+          mkdir -p out; none=0
+          for i in $(seq 1 ${{ matrix.reps }}); do
+            bash ./gradlew --no-daemon :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            if grep -aqE "All [0-9]+ required tests passed" out/run-$i.log; then r=pass
+            elif grep -aqE "required tests? failed" out/run-$i.log; then r=failed
+            else r=none; none=1; fi
+            echo "RUN $i $r" | tee -a out/results.txt
+            grep -a -oE "Way back fixture [A-Z]+ (held|FAILED[^:]*): [0-9]+ ticks on" out/run-$i.log | tee -a out/results.txt
+            grep -a -A40 "required tests\? failed" out/run-$i.log | grep -a -oE '\- native[a-z]+gametests\.[a-z0-9]+' | sort -u | tee -a out/results.txt || true
+            gzip -f out/run-$i.log
+          done
+          echo "NONE=$none" >> "$GITHUB_ENV"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reps-${{ matrix.arm }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
+      - name: Every run gave a result
+        run: test "$NONE" = 0
+  count:
+    needs: runs
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: got
+      - name: Count, and fail below the bars
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import re, sys
+          from pathlib import Path
+          runs = {}
+          for f in sorted(Path('got').glob('*/results.txt')):
+              arm = f.parent.name.split('-')[1]
+              for run in re.split(r'^RUN \d+ ', f.read_text(), flags=re.M)[1:]:
+                  kinds = dict(re.findall(r'fixture ([A-Z]+) (held|FAILED)', run))
+                  runs.setdefault(arm, []).append((run.split()[0], kinds, set(re.findall(r'- (native\S+)', run))))
+          FIRST = 'nativetoolsfirstgametests.withonelogitmakesitspickaxebeforegoingforgravel'
+          print('| Arm | Runs | Whole | Roofed held | One log to a pickaxe held | Other cases that failed |\n| --- | --- | --- | --- | --- | --- |')
+          n = {}
+          for arm, rs in sorted(runs.items()):
+              roofed = sum(k.get('ROOFED') == 'held' for _, k, _ in rs); first = sum(r != 'none' and FIRST not in x for r, _, x in rs)
+              rest = {}
+              for _, _, x in rs:
+                  for c in x: rest[c] = rest.get(c, 0) + 1
+              rest = {c: v for c, v in rest.items() if c != FIRST and 'roofed' not in c}
+              n[arm] = (len(rs), roofed, first)
+              print('| %s | %d | %d | %d | %d | %s |' % (arm, len(rs), sum(r == 'pass' for r, _, _ in rs), roofed, first, rest or 'none'))
+          bad = []
+          def bar(ok, what):
+              if not ok: bad.append(what)
+          m, b = n.get('main', (0, 0, 0)), n.get('branch', (0, 0, 0))
+          bar(m[0] == 10 and m[1] <= 1, 'roofed: without the change it fails at least 9 of 10')
+          bar(b[0] == 40 and b[1] == 40, 'roofed: the branch 40 of 40')
+          bar(b[0] == 40 and b[2] == 40, 'one log to a pickaxe: the branch 40 of 40')
+          print('\nBelow its bar: ' + ('; '.join(bad) or 'none'))
+          Path('bad').write_text('\n'.join(bad))
+          PY
+          test ! -s bad
