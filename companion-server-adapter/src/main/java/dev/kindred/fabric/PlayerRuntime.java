@@ -4763,11 +4763,6 @@ final class PlayerRuntime {
     }
 
     /**
-     * In the Nether, one piece of gold armour worn, so piglins leave the player alone (E-07e): put on, or swapped for
-     * the piece worn in its slot (a golden helmet is as good as an iron one). Out of the Nether, the better piece it
-     * carries for that slot goes back on. The piece is moved to the hotbar first for the swap, as a player does it.
-     */
-    /**
      * Its only piece of gold armour, worn, stays on in the Overworld while the Nether trip is ahead (F-25c6p8): put on for
      * the crossing, it is not swapped for iron on the way to the portal. Said once each time it holds a swap back.
      */
@@ -4790,6 +4785,11 @@ final class PlayerRuntime {
         return keep;
     }
 
+    /**
+     * In the Nether, one piece of gold armour worn, so piglins leave the player alone (E-07e): put on, or swapped for
+     * the piece worn in its slot (a golden helmet is as good as an iron one). Out of the Nether, the better piece it
+     * carries for that slot goes back on. The piece is moved to the hotbar first for the swap, as a player does it.
+     */
     private static java.util.Optional<NativeTaskCandidate> goldCandidate(Entry entry, NativePlayerBody body) {
         var player = body.entity();
         var inventory = player.getInventory();

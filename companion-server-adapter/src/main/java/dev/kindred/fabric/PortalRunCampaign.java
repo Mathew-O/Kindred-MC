@@ -8677,6 +8677,14 @@ final class PortalRunCampaign {
         return atWorkstation(player, furnace.get(), new Task("native_smelt", coords(furnace.get(), Map.of("action", "extract")), "Take what the furnace made"));
     }
 
+    /** Whether its furnace close by holds {@code input} and is lit: smelting it now, not gone cold (F-25c6p8). */
+    boolean smeltingLit(NativePlayerBody body, net.minecraft.item.Item input) {
+        var player = body.entity();
+        var furnace = nearestWorkstation(player, Blocks.FURNACE, 16);
+        return furnace.isPresent() && player.getServerWorld().getBlockEntity(furnace.get()) instanceof AbstractFurnaceBlockEntity block
+                && block.getStack(0).isOf(input) && player.getServerWorld().getBlockState(furnace.get()).get(net.minecraft.block.AbstractFurnaceBlock.LIT);
+    }
+
     /** Whether its furnace close by is still smelting {@code input}. */
     boolean smelting(NativePlayerBody body, net.minecraft.item.Item input) {
         var player = body.entity();

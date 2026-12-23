@@ -516,7 +516,17 @@ final class FollowUps {
         if (goldPiece(player)) return null;
         var inventory = player.getInventory();
         if (campaign.takeSmelted(body, Items.GOLD_INGOT).isPresent()) return new OverworldGold("take", null);
-        if (campaign.smelting(body, Items.RAW_GOLD)) return new OverworldGold("wait", null);
+        // Waited for only while it burns, and at most GOLD_WAIT a spell: a cold furnace, or one held up by what is in it,
+        // never holds the crossing (the lead's review). Past either, said once, and on to the next step.
+        if (campaign.smelting(body, Items.RAW_GOLD) && !goldWaitOver) {
+            long now = campaign.lastTick();
+            if (goldWaitSince < 0) goldWaitSince = now;
+            boolean lit = campaign.smeltingLit(body, Items.RAW_GOLD);
+            if (lit && now - goldWaitSince <= GOLD_WAIT) return new OverworldGold("wait", null);
+            goldWaitOver = true;
+            KindredMod.LOGGER.info("{} F-25c6p8: no more waiting at its furnace for its gold: {}; on", player.getName().getString(),
+                    lit ? "waited " + GOLD_WAIT + " ticks" : "the furnace has gone cold");
+        }
         int raw = inventory.count(Items.RAW_GOLD);
         if (raw > 0 && (goldWorth(player) >= BOOTS_GOLD || inventory.count(Items.RAW_IRON) > 0)) return new OverworldGold("smelt", null);
         if (!ironPickaxe(player) || goldWorth(player) >= BOOTS_GOLD) return null;
@@ -532,12 +542,25 @@ final class FollowUps {
 
     /** When this spell of the Overworld's gold step began (F-25c6p8), or -1; its first line said. */
     private long goldDetourSince = -1;
+    /** The most it waits at its furnace for its gold, in ticks, a spell. */
+    static final long GOLD_WAIT = 1000;
+    /** When its wait at the furnace began, or -1; and whether this spell's wait is over. */
+    private long goldWaitSince = -1;
+    private boolean goldWaitOver;
 
     private Optional<PortalRunCampaign.Task> overworldGoldStep(NativePlayerBody body) {
         var player = body.entity();
         var world = player.getServerWorld();
         var step = overworldGold(body, world, player.getBlockPos());
         if (step == null) return Optional.empty();
+        Optional<PortalRunCampaign.Task> task = switch (step.what()) {
+            case "take" -> campaign.takeSmelted(body, Items.GOLD_INGOT);
+            case "wait" -> Optional.of(new PortalRunCampaign.Task("native_wait", java.util.Map.of("seconds", "1"), "Wait by the furnace for its gold"));
+            case "smelt" -> campaign.smeltItem(body, Items.RAW_GOLD, player.getInventory().count(Items.RAW_GOLD), "Smelt raw gold");
+            default -> campaign.gather(body, WorldKnowledge.Kind.GOLD_ORE, GOLD_ON_THE_WAY, "gold ore on its way", b -> isGoldOre(world, b));
+        };
+        // Its lines only for an act given (the lead's review): gather skips ore it set aside, cannot reach or finds dangerous.
+        if (task.isEmpty()) return task;
         if (goldDetourSince < 0) {
             goldDetourSince = campaign.lastTick();
             int seen = (int) campaign.knowledge().count(WorldKnowledge.Kind.GOLD_ORE);
@@ -551,12 +574,7 @@ final class FollowUps {
             KindredMod.LOGGER.info("{} F-25c6p8: mines the gold on its way, {} off, for the boots ({} ingots' worth held)", player.getName().getString(),
                     String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(step.ore().getSquaredDistance(player.getBlockPos()))), goldWorth(player));
         }
-        return switch (step.what()) {
-            case "take" -> campaign.takeSmelted(body, Items.GOLD_INGOT);
-            case "wait" -> Optional.of(new PortalRunCampaign.Task("native_wait", java.util.Map.of("seconds", "1"), "Wait by the furnace for its gold"));
-            case "smelt" -> campaign.smeltItem(body, Items.RAW_GOLD, player.getInventory().count(Items.RAW_GOLD), "Smelt raw gold");
-            default -> campaign.gather(body, WorldKnowledge.Kind.GOLD_ORE, GOLD_ON_THE_WAY, "gold ore on its way", b -> isGoldOre(world, b));
-        };
+        return task;
     }
 
     /** The last ore F-25c6p8's mining line was said for. */
@@ -569,7 +587,14 @@ final class FollowUps {
      * gold ore seen, or short of four ingots' worth (it crosses for gold with fewer, the crossing never held).
      */
     void crossing(ServerPlayerEntity player) {
-        if (player.getWorld().getRegistryKey() != World.OVERWORLD) { crossingSaid = false; return; }
+        if (player.getWorld().getRegistryKey() != World.OVERWORLD) {
+            // Out of the Overworld: the next spell's clock and wait start afresh, not counting the trip.
+            crossingSaid = false;
+            goldDetourSince = -1;
+            goldWaitSince = -1;
+            goldWaitOver = false;
+            return;
+        }
         if (crossingSaid) return;
         crossingSaid = true;
         String worn = null;
@@ -596,6 +621,7 @@ final class FollowUps {
         KindredMod.LOGGER.info("{} F-25c6p8: gold on its way done after {} ticks: {} ingots' worth held, {}", player.getName().getString(),
                 campaign.lastTick() - goldDetourSince, goldWorth(player), goldPiece(player) ? "a golden piece made" : "no golden piece");
         goldDetourSince = -1;
+        goldWaitSince = -1;
     }
 
     /**

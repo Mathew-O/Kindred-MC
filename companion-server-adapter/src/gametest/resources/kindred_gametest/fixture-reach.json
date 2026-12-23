@@ -1084,6 +1084,12 @@
    2,
    0
   ],
+  "nativeoverworldgoldgametests.afurnacegonecoldwithitsgoldinitdoesnotholdthecrossing": [
+   0,
+   0,
+   0,
+   5
+  ],
   "nativeoverworldgoldgametests.ironbootswornstayonintheoverworld": [
    0,
    0,
@@ -2276,6 +2282,7 @@
   "nativenetherlavaexploregametests.alightoutofthelavawithnothingtoeatitsayssoonceandstepsasidenever": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
   "nativenetherlavaexploregametests.exploringalongacausewayoveralavalakebeforeafortressisseenitdoesnotdieinthelava": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativenetherlavaexploregametests.exploringoutofrockoveralavalakebeforeafortressisseenitdoesnotdieinthelava": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+  "nativeoverworldgoldgametests.afurnacegonecoldwithitsgoldinitdoesnotholdthecrossing": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; reckoned as its sister cases'",
   "nativeoverworldgoldgametests.ironbootswornstayonintheoverworld": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; first seen in a local run",
   "nativeoverworldgoldgametests.itsgoldenbootsstayontothecrossing": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; first seen in a local run",
   "nativeoverworldgoldgametests.seeinggoldorenearitswayitcrosseswithgoldenbootson": "F-25c6p8: a stone wall and floor 8 to 12 south of F-22c136's lit portal, the gold staged in the wall; first seen in a local run",

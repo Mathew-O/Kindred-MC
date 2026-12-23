@@ -32,13 +32,16 @@ import net.minecraft.world.World;
  * the Overworld). At least 19 of 20.</li>
  * <li>KEPT ON, golden boots worn and iron boots carried, no gold ore: at the crossing the golden boots are still worn. At
  * least 19 of 20.</li>
+ * <li>COLD (the lead's review, before any counted run of the change): its own furnace beside it, gone out with four raw
+ * gold in it (STAGED, marked as one it put down), no gold ore: the crossing is not held by a wait for that gold. It
+ * crosses within the watch, at least 19 of 20.</li>
  * </ul>
  */
 public final class NativeOverworldGoldGameTests implements FabricGameTest {
     /** The watch, in ticks: the crossing is to come within it. */
     private static final int WATCH = 4800;
 
-    enum Case { COUNTED, NO_GOLD, SHORT, IRON_BOOTS, KEPT_ON }
+    enum Case { COUNTED, NO_GOLD, SHORT, IRON_BOOTS, KEPT_ON, COLD }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "owGoldCounted", tickLimit = 6000)
     public void seeingGoldOreNearItsWayItCrossesWithGoldenBootsOn(TestContext context) { run(context, "Goldwise", Case.COUNTED); }
@@ -51,6 +54,9 @@ public final class NativeOverworldGoldGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "owGoldIron", tickLimit = 6000)
     public void ironBootsWornStayOnInTheOverworld(TestContext context) { run(context, "Ironfoot", Case.IRON_BOOTS); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "owGoldCold", tickLimit = 6000)
+    public void aFurnaceGoneColdWithItsGoldInItDoesNotHoldTheCrossing(TestContext context) { run(context, "Goldcold", Case.COLD); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "owGoldKept", tickLimit = 6000)
     public void itsGoldenBootsStayOnToTheCrossing(TestContext context) { run(context, "Goldfoot", Case.KEPT_ON); }
@@ -89,6 +95,15 @@ public final class NativeOverworldGoldGameTests implements FabricGameTest {
                         inventory.setStack(6, new ItemStack(Items.IRON_BOOTS));
                     }
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                    if (kase == Case.COLD) {
+                        // COLD: its own furnace beside it, gone out with four raw gold still in it (STAGED, marked its own as a
+                        // furnace it put down is); no fuel in it, nothing burning.
+                        BlockPos furnace = context.getAbsolutePos(new BlockPos(7, 2, 9));
+                        context.getWorld().setBlockState(furnace, Blocks.FURNACE.getDefaultState());
+                        if (context.getWorld().getBlockEntity(furnace) instanceof net.minecraft.block.entity.AbstractFurnaceBlockEntity block)
+                            block.setStack(0, new ItemStack(Items.RAW_GOLD, 4));
+                        f.runtime.campaignForTest(f.id).placedWorkstation(furnace);
+                    }
                 })
                 .createAndAdd(() -> {
                     var player = f.player();
@@ -108,7 +123,7 @@ public final class NativeOverworldGoldGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     boolean pass = switch (kase) {
                         case COUNTED -> crossedAt[0] >= 0 && feetAtCross[0].equals("golden_boots");
-                        case NO_GOLD, SHORT -> crossedAt[0] >= 0;
+                        case NO_GOLD, SHORT, COLD -> crossedAt[0] >= 0;
                         case IRON_BOOTS -> crossedAt[0] >= 0 && feetAtCross[0].equals("iron_boots");
                         case KEPT_ON -> crossedAt[0] >= 0 && feetAtCross[0].equals("golden_boots");
                     };
