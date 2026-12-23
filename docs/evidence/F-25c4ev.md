@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS) / `claude/f25c4ev-back-off-level-1223`, on F-25c4er's branch (`claude/f25c4er-unreached-foe-1222`)
-Status: in progress. The cause found and staged, the fix built; to be counted, then a gate.
+Status: in progress. Counted, every bar met; its gate waits until F-25c4er is on main.
 
 ## The case
 
@@ -60,3 +60,18 @@ Three runs on the branch, two on main:
 The few in place are walks of under a block in the hall's corner, where it can get no farther.
 
 **A count begun on the first build, `c69c21489` (run 51234871057), was stopped:** it had neither the second rule nor the last case. The first try at the second rule left the rest out, and the player then went to and fro more (15 or 16 back-offs below, 5 or 6 of them in place).
+
+## The count (run 51239391925, on GitHub's runners)
+
+`af4d10636` against `7d7dc7ebc` (F-25c4er's branch with the cases alone).
+
+| Case | Main ×10 | Branch ×20 | Bar |
+| --- | --- | --- | --- |
+| Overhead | 0 pass | 20 | met |
+| Below, under glass | 0 pass | 20 | met |
+| In a stone shaft | 0 pass | 20 | met |
+| On its own level, a guard | 10 | 20 | met |
+| The zombie comes down the shaft, a guard | 10, each at 4.0 health; turned to it after 1 to 4 ticks | 20, each at 4.0 health; after 4 to 6 | met |
+| 33 fight, cover, way-off and hearing classes ×3 | not run | 594 of 594 | met |
+
+The branch turns to the zombie a few ticks later, as on main it was held to fight already by its walks in place. It cost no health in 20 runs. Since then only log lines were added.
