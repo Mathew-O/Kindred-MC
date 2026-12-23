@@ -1,0 +1,53 @@
+# F-25c4fb — A foe out of a blow's reach is gone closer to, though it is near by the feet
+
+Date: 2026-12-23
+Agent / branch: Claude (LOOPS) / `claude/f25c4fb-low-foe-1223`, at the lead's word; found in #917's CI
+Status: staged and mended, not counted. After F-35c2.
+
+## The case
+
+`NativeWayInGameTests.fromTheNearSideItStillGetsIn` on main `8fbcdc303` (with F-25c4er), Actions run 51261775503, job 158345334626. Digging down to its portal, the player met a silverfish 2.0
+blocks off on its stair. It fought it 21 times, each to the fight's own limit, **and never swung**: some 6,300 of the scene's 8,000 ticks. Its food went from 20 to 0, it was hurt, and it sealed
+itself in short of the portal's level.
+
+**In play it's rare:** of 30 "has not swung" lines in e40c14's ten games, none has this sign.
+
+`fromTheOtherNearStartItStillGetsIn`, red on #915 (job 158339842766), is not this: there is no fight in it. Its dig was refused on all four sides after it had sealed itself in (F-25c6k20).
+
+## Why
+
+**A fight counted a foe as in reach by the feet; a blow is measured from the eyes.** `NativeFightAction` stops closing in at 2.8 blocks, feet to feet. The game lets a blow land 3.0 from the eyes to
+the body. A silverfish two down and close by is 2.0 off by the feet and 3.3 from the eyes. So the player stood on the lip and struck at it, `NativePlayerBody.attack` refused each time without a
+word, and it never went closer. **Under a low roof, as in a stair, it stays so for good.** With room to jump, the jump takes it past 2.8, it closes in, and drops down to it.
+
+F-25c4er let the silverfish be each time, and took it up again within 3 to 10 ticks, by the same measure from the feet.
+
+**A first reading was wrong,** and was told to the lead as the likely cause: that the jump for a critical puts the foe out of reach, and a strike from the ground would land. Staged, the foe is out
+of reach from the ground too. That mend would have changed nothing.
+
+## What changes
+
+- **On the ground, a foe near by the feet but out of a blow's reach is closed in on.** The same test as `attack`'s own.
+- **F-25c4er's "in reach" is by the eyes too.** So a foe that cannot be struck stays let be.
+- **It is said, once a fight each:** "goes closer to the …, D off by the feet, but E from its eyes", and "strike at the … refused: out of reach / hidden / not allowed now".
+
+## Seen so far (not counted), two runs a side
+
+| `NativeLowFoeGameTests`, STAGED: a silverfish that doesn't move, in a drop at the player's feet | Main `8fbcdc303` | With the mend |
+| --- | --- | --- |
+| Two down, a low roof | **never struck in 300 ticks, 2 of 2** | struck at tick 22 and 23 |
+| Two down, room to jump | tick 21 | 22 and 23 |
+| One down, a low roof | tick 17 | 17 |
+| One down, room to jump | tick 19 | 19 |
+
+The unreached-foe, combat, melee and edge-fight classes: 15 of 15, twice.
+
+## Criteria, before any count
+
+| Case | Main ×10 | Branch |
+| --- | --- | --- |
+| Two down, a low roof | at least 7 fail | 40 of 40 |
+| The three others | pass | 40 of 40 |
+| Guard, to be written: a zombie on level ground still gets its critical, and the fight takes no longer than on main | passes | at least 19 of 20 |
+
+Then the fight classes ×3 and one gate.
