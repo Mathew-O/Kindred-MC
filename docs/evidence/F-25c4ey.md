@@ -49,7 +49,8 @@ The base passed (g) once, by looking about at random: it ate at 1,034 of 1,200 t
 
 - **Unit:** companion-core's `HerdsTest` and `HerdWalkTest`, and companion-server-adapter 209 tests, 0 failures, at `c00b7a8a2`.
 - **Related classes ×3** at `f7e89b99f`, and once more at `c00b7a8a2`: 28 classes, 179 of 179 cases each time (the atlas, hunting, herds, food, fishing, climbs, relocating, the portal campaign, nights, shelters, territory, factions, the hungry crossing, the furnace).
-- **The corpus gate:** not yet run. It is asked for once #902 is on main, so that it judges this change alone. An earlier one, 51259423201, was cancelled unread when the head changed.
+- **After main was merged in** (train 66, `3e5bfac10`): main had the same `inTheAir` check, so this branch's own copy was dropped; nothing else of its Java changed. The seven cases once more: 7 of 7.
+- **The corpus gate:** paired, asked for on the merged head; not yet read. #902 is on main, so it judges this change alone. An earlier one, 51259423201, was cancelled unread when the head changed.
 
 ## The rule as it is
 
