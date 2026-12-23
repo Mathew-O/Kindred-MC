@@ -1630,6 +1630,7 @@ final class StrongholdLeg {
                 refusedWaysInto++;
                 makingWayInto = true;
                 wayIntoStep = null;
+                wayHeldSaid = false;
                 refusedWalkIn = true;
                 dugToPortalWalkFrom = 0;
                 KindredMod.LOGGER.info("{} makes a way into the portal: at {}, the portal at {}, {} off, its walk in refused, way {} of {} (F-25c6j7)",
@@ -1669,6 +1670,7 @@ final class StrongholdLeg {
                         // Neither a stall nor a way to be begun until it lands (F-25c6k18): what it walked from stands.
                     } else if (intoStalled && madeWaysInto < MAX_MADE_WAY_INTO) {
                         madeWaysInto++;
+                        wayIntoStep = null;
                         wayHeldSaid = false;
                         makingWayInto = true;
                         dugToPortalWalkFrom = 0;
@@ -1700,7 +1702,7 @@ final class StrongholdLeg {
             if (stepUp.isPresent()) return stepUp;
             return Optional.of(walkIn);
         }
-        if (off > WAY_INTO_KEPT) refusedWaysInto = 0;
+        refusedWaysInto = 0;
         if (refusedWalkIn) { // Gone from beside it before that way was made.
             refusedWalkIn = false;
             makingWayInto = false;
