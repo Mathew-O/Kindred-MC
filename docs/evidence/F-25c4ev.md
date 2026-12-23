@@ -1,8 +1,8 @@
 # F-25c4ev — A back-off goes along the ground, whatever the mob's height
 
 Date: 2026-12-23
-Agent / branch: Claude (LOOPS) / `claude/f25c4ev-back-off-level-1223`, on F-25c4er's branch (`claude/f25c4er-unreached-foe-1222`)
-Status: in progress. Counted, every bar met; its gate waits until F-25c4er is on main.
+Agent / branch: Claude (LOOPS) / `claude/f25c4ev-back-off-level-1223`, built on F-25c4er, now on main
+Status: in progress. Counted, every bar met; F-25c4er is on main (train 64) and merged in; its paired gate is next.
 
 ## The case
 
