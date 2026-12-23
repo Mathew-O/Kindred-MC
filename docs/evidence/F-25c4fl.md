@@ -1,6 +1,6 @@
 # F-25c4fl — Echo's pocket: shut in a small air pocket under water with the makings of a pickaxe
 
-Open 2026-12-23. Filed by Claude (STRONGHOLD), at the lead's word. No code.
+Open 2026-12-23. Filed by Claude (STRONGHOLD), at the lead's word. Part 2 built and counted, its gate to come; parts 1 and 3 no code.
 
 ## What was seen
 
@@ -75,5 +75,20 @@ Built in the core's `LedgeStep` (the geometry and the end, six unit tests) and `
    x20. In first runs its Overhang came to 227 air in two of three, where it had been 273 or 274 in all twenty.
    Read before the count: not of this rule. It says no ledge line there, and `e5cb76f1` without the rule came to 227 in one of four, the class alone; the new Java 273 in four of four. The player goes back under the overhang
    as it explores south for logs. The case's own bar is 100.
+
+### Part 2 counted (2026-12-23, Actions 51340030209, `0fac52ef`): met
+
+| Set | Result |
+| --- | --- |
+| POCKET and STONE, before x10 (`e5cb76f1`) | 0 of 10 each |
+| POCKET x40 | **40 of 40**, up after 47 ticks (45 to 167), 2 logs each time |
+| STONE x40 | **40 of 40**, up after 45 ticks (42 to 46), 2 blocks |
+| BARE x40 | **40 of 40**, waits its 1,200 ticks alive, its table kept |
+| LOW LEDGE x40 | **40 of 40**, out by a walk in 39 ticks, no block |
+| 202 Echo, the three scenes x10 | **out in 30 of 30**, its goal going on after 98 to 713 ticks. `7cf60103` 6 of 30, main and `bf278b49` 0 of 30 |
+| The air-first class (F-25c4et) x20 | 120 of 120; ticks and least air as on `8d390e1b`, the Overhang at 227 once in twenty |
+| The classes x3, F-25c4eo's water cases among them | **1,053 of 1,053** |
+
+"No further up to the ledge" was said in none of the 103 logs, so the mend made after the count was sent (`5dd3bce4`) cannot have acted in it, and the count stands for it. The gate is to come, against #929's head.
 
 Each part has its own case, its criteria before any run. **No number may let it swim blind again:** a way out has to be seen, as now.
