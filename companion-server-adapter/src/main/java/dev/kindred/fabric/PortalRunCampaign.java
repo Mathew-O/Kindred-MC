@@ -7980,7 +7980,7 @@ final class PortalRunCampaign {
      * differs is logged, and those that do not as a total, at the first and every 200. Off in play; {@code -Dkindred.heldPlanCheck}.
      */
     static volatile int heldPlanCheck = Integer.getInteger("kindred.heldPlanCheck", 0);
-    private long heldPlansServed, heldPlansSame, heldPlansOther;
+    private long heldPlansServed, heldPlansSame, heldPlansOther, heldPlansEdits;
     /** Kept answers given since it was made, for the fixtures. */
     long heldPlansGiven;
 
@@ -8033,13 +8033,14 @@ final class PortalRunCampaign {
         lastRouteEdit = edit;
         lavaFillLogged = filled;
         boolean same = now.equals(held.task);
+        if (held.edits) heldPlansEdits++;
         if (same) heldPlansSame++;
         else heldPlansOther++;
         if (same && heldPlansSame % 200 != 1) return;
-        KindredMod.LOGGER.info("{} kept plan checked toward {}: {} after {} ticks (F-25c6k1b){}; {} the same and {} different so far",
+        KindredMod.LOGGER.info("{} kept plan checked toward {}: {} after {} ticks (F-25c6k1b){}; {} the same and {} different so far, {} of them changes to the ground",
                 body.entity().getName().getString(), target.toShortString(), same ? "the same" : "DIFFERENT", world.getTime() - (held.until - HELD_TICKS),
                 same ? "" : ": kept " + held.task.map(Task::label).orElse("nothing") + ", now " + now.map(Task::label).orElse("nothing"),
-                heldPlansSame, heldPlansOther);
+                heldPlansSame, heldPlansOther, heldPlansEdits);
     }
 
     /** The task a plan gives: a walk up to its first change, or that change; empty when it has no step (or only walks, and an edit is wanted). */
