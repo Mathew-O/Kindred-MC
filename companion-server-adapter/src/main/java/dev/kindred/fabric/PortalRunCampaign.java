@@ -1744,6 +1744,8 @@ final class PortalRunCampaign {
     private boolean legRelocate;
     /** That move is a further one of a stall already counted (F-25c4fu). */
     private boolean legMovesAgain;
+    /** The dig's heading at the stall's spell: every further move of the stall turns on from it (F-25c4fu). */
+    private Direction legMoveHeading;
     private net.minecraft.registry.RegistryKey<net.minecraft.world.World> legRelocateWorld;
     /**
      * When the leg's move elsewhere began (F-25c6k3, slice f): a move that has not got there within {@code stuckTicks} is
@@ -2237,7 +2239,9 @@ final class PortalRunCampaign {
         // each time, and what the step had set aside given back as at its spell; no spell, and no level, is counted for it.
         if (leg.moveAgain(stuckTicks)) {
             digger.forgetTunnelled();
-            relocateFor(stuckLevel + leg.movesAgain(), false);
+            // On from the heading its spell's move turned from: by the dig's own of now, turned meanwhile, the third went the first one's way
+            // again and the one open way was never tried.
+            relocateFor(stuckLevel + leg.movesAgain(), false, legMoveHeading);
             legRelocate = true;
             legMovesAgain = true;
             legRelocateWorld = world;
@@ -2257,7 +2261,8 @@ final class PortalRunCampaign {
             if (StrongholdLeg.oneSpellAStall(h.stage())) leg.spellCountedOnce(h.off());
             else leg.spellCounted(h.off());
             digger.forgetTunnelled();
-            relocateFor(stuckLevel, false);
+            legMoveHeading = digDirection();
+            relocateFor(stuckLevel, false, legMoveHeading);
             legRelocate = true;
             legMovesAgain = false;
             legRelocateWorld = world;
@@ -2315,7 +2320,11 @@ final class PortalRunCampaign {
 
     /** As {@link #relocateFor(int)}; without {@code homeward} never home nor up, a move along where it is (F-25c6k3). */
     private void relocateFor(int level, boolean homeward) {
-        Direction heading = digDirection();
+        relocateFor(level, homeward, digDirection());
+    }
+
+    /** As {@link #relocateFor(int, boolean)}, turned on from {@code heading} and not from the dig's own of now (F-25c4fu). */
+    private void relocateFor(int level, boolean homeward, Direction heading) {
         for (int i = 0; i < level; i++) heading = heading.rotateYClockwise();
         boolean homeFar = homeward && home != null && home.getSquaredDistance(lastFeet) > 16 * 16;
         if (level % 3 == 0 && homeFar) {

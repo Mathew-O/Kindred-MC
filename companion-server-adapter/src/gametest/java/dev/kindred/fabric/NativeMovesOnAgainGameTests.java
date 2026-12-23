@@ -39,7 +39,20 @@ public final class NativeMovesOnAgainGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "movesOnAgain", tickLimit = LIMIT)
     public void stuckOnceAtItsPortalItGoesElsewhereAgainAnotherWay(TestContext context) {
-        String name = "Mover";
+        run(context, "Mover", false);
+    }
+
+    /**
+     * The same, and its dig's heading turned about while it is stuck, as a step of its own had in 1 play of 24 of the first count: the third further
+     * move then went the first one's way again, and the one open way was never tried. STAGED: from its second further move on the heading is
+     * held at west.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "movesOnAgainTurned", tickLimit = LIMIT)
+    public void withItsDigTurnedMeanwhileItStillTriesEveryWay(TestContext context) {
+        run(context, "Turner", true);
+    }
+
+    private static void run(TestContext context, String name, boolean turned) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, LIMIT - 200);
         BlockPos[] origin = new BlockPos[1];
         int[] ticks = new int[1], caged = {-1}, spell = {-1}, before = new int[1], most = new int[1];
@@ -110,6 +123,7 @@ public final class NativeMovesOnAgainGameTests implements FabricGameTest {
                         KindredMod.LOGGER.info("Moves on again ({}): its spell {} ticks after its cage, {} down the passage at most by then", name, ticks[0] - caged[0], most[0]);
                     }
                     most[0] = Math.max(most[0], along);
+                    if (turned && f.runtime.campaignForTest(f.id).legClockForTest().movesAgain() == 2) f.runtime.campaignForTest(f.id).digHeading(Direction.WEST);
                     var campaign = f.runtime.campaignForTest(f.id);
                     int again = campaign.legClockForTest().movesAgain();
                     if (again != move[0]) {
