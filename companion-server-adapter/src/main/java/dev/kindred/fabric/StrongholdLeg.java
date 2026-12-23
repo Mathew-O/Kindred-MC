@@ -1494,7 +1494,8 @@ final class StrongholdLeg {
             }
             return step;
         }
-        // Last, a cell on its level with lava beside it, as before F-25c6k3m: better than to wait in the portal for good.
+        // Last, any cell on its level main stepped to before F-25c6k3m: one with lava beside it, or one two away whose near
+        // cell is blocked, gone round to by the portal's other column. Better than to wait in the portal for good.
         walk = walkOut(player, navigator, feet, now, new int[]{0}, true);
         if (walk.isPresent()) return walk;
         // Every way tried and its time out: a mob may have stood in the only one. All over again in a while.
@@ -1512,21 +1513,25 @@ final class StrongholdLeg {
         return Optional.empty();
     }
 
-    /** A walk to the nearest cell beside the portal at these heights, with lava beside it or with none. */
+    /**
+     * A walk to the nearest cell beside the portal at these heights, no lava beside it and the way there clear; or, {@code
+     * lastly}, to any it could stand on there, as before F-25c6k3m.
+     */
     private Optional<PortalRunCampaign.Task> walkOut(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator, BlockPos feet, long now,
-                                                     int[] heights, boolean byLava) {
+                                                     int[] heights, boolean lastly) {
         var world = player.getServerWorld();
         for (int dy : heights) for (int n = 1; n <= 2; n++) for (Direction side : Direction.Type.HORIZONTAL) {
             BlockPos out = feet.offset(side, n).up(dy);
             if (world.getBlockState(out).isOf(Blocks.NETHER_PORTAL) || !navigator.standable(out)) continue;
-            // Off its level, or past the first cell, only with the cells between clear to walk through. On its level as before.
-            if (!byLava && n == 2 && !navigator.passable(feet.offset(side).up(Math.max(dy, 0)))) continue;
+            // Off its level, or past the first cell, only with the cells between clear to walk through.
+            if (!lastly && n == 2 && !navigator.passable(feet.offset(side).up(Math.max(dy, 0)))) continue;
             if (dy == -1 && !navigator.passable(feet.offset(side, n)) || dy == 1 && !navigator.passable(feet.up(2))) continue;
-            if (lavaBeside(world, out) != byLava || !asked("walk " + out.asLong(), now, OUT_WALK)) continue;
+            boolean byLava = lavaBeside(world, out);
+            if (byLava && !lastly || !asked("walk " + out.asLong(), now, OUT_WALK)) continue;
             if (!steppedOutLogged) {
                 steppedOutLogged = true;
                 KindredMod.LOGGER.info("F-25c6k3i: {} steps out of the portal it came through to cross back: its cooldown holds it in place{}", player.getName().getString(),
-                        byLava ? " (beside lava, no other way out, F-25c6k3m)" : dy == 0 ? "" : dy < 0 ? " (a step down, F-25c6k3m)" : " (a step up, F-25c6k3m)");
+                        lastly ? (byLava ? " (beside lava" : " (round to it") + ", no other way out, F-25c6k3m)" : dy == 0 ? "" : dy < 0 ? " (a step down, F-25c6k3m)" : " (a step up, F-25c6k3m)");
             }
             return Optional.of(PortalRunCampaign.go(out.toImmutable(), 0.4, false, STEP_OUT));
         }
