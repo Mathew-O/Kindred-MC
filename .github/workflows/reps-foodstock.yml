@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-25c4ej slice E. Never merged.
-name: MODES life look (F-25c4ej slice E)
+# Throwaway (MODES): F-22c160, Blazewall x100 a side. Never merged.
+name: MODES Blazewall x100 (F-22c160)
 on:
   push:
-    branches: [claude/movement-1222-food-reps-ac]
+    branches: [claude/movement-1223-blazewall-x100]
 permissions:
   contents: read
 jobs:
@@ -13,10 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: 1, n: 10, classes: "NativeLifeLookGameTests", sha: 2049a7d1b96ee37c6ac0738887a3858e851b7445}
-          - {side: branch, part: 1, n: 10, classes: "NativeLifeLookGameTests", sha: fb02e7059bdd2e1761ccc29862dfa684601c052e}
-          - {side: branch, part: 2, n: 10, classes: "NativeLifeLookGameTests", sha: fb02e7059bdd2e1761ccc29862dfa684601c052e}
-          - {side: related, part: 1, n: 3, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests NativeFoodFloorGameTests NativeHungryCrossingGameTests NativeHerdPairGameTests NativeOutingGameTests NativeToolsFirstGameTests NativeStrandedReturnGameTests NativeManhuntGameTests", sha: fb02e7059bdd2e1761ccc29862dfa684601c052e}
+          - {side: main, part: 1, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 22138cf8d7be97b15536643052ebb8386d7e996c}
+          - {side: main, part: 2, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 22138cf8d7be97b15536643052ebb8386d7e996c}
+          - {side: main, part: 3, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 22138cf8d7be97b15536643052ebb8386d7e996c}
+          - {side: main, part: 4, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 22138cf8d7be97b15536643052ebb8386d7e996c}
+          - {side: branch, part: 1, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: c6cf1adca44abb4a2d2149725c21be28b427c9af}
+          - {side: branch, part: 2, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: c6cf1adca44abb4a2d2149725c21be28b427c9af}
+          - {side: branch, part: 3, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: c6cf1adca44abb4a2d2149725c21be28b427c9af}
+          - {side: branch, part: 4, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: c6cf1adca44abb4a2d2149725c21be28b427c9af}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,6 +39,14 @@ jobs:
           import json
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
           d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+c for c in '${{ matrix.classes }}'.split()]; json.dump(d,open(p,'w'),indent=2)
+          PY
+          # The fixture's own watch written down each tick (a log line only; the code under test is the head's as it is).
+          python3 - <<'PY'
+          p='companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeWorldCoverGameTests.java'
+          s=open(p,encoding='utf-8').read(); a='                        if (waits(progress)) waiting[0]++;\n'
+          assert s.count(a)==1
+          s=s.replace(a,a+'                        KindredMod.LOGGER.info(String.format(java.util.Locale.ROOT, "BWREC %d seen %s off %.1f p %.2f %.2f %.2f b %.2f %.2f %.2f h %.1f | %s", t, mob.isAlive() && player.getServerWorld() == mob.getWorld() && seen(mob, player), Math.sqrt(player.squaredDistanceTo(mob)), player.getX() - c[0].getX(), player.getY() - c[0].getY(), player.getZ() - c[0].getZ(), mob.getX() - c[0].getX(), mob.getY() - c[0].getY(), mob.getZ() - c[0].getZ(), player.getHealth(), progress));\n')
+          open(p,'w',encoding='utf-8').write(s)
           PY
           mkdir -p out
           for i in $(seq 1 ${{ matrix.n }}); do
