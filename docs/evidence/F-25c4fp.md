@@ -41,7 +41,8 @@ cooldown and the hand-over by unit tests, with every purpose, the 200 ticks and 
 
 - KINDRED and ECHO: main fails at least 7 of 10 of each; the change passes 40 of 40.
 - Each guard and the clock: 40 of 40.
-- The classes that stage a watchdog's move, a climb or a stuck spell ×3, the list settled by a named rule before the count.
+- The classes ×3 whose source names a move elsewhere, the watchdog's clock or its spells, or a plan with no step (`relocat`, `stuckTicks`, `stuckSpells`, `elsewhere`, `waiting for a feasible`,
+  `no progress here`), but for this row's own and the replay classes: `NativeAskedTwice`, `NativeBranchAway`, `NativeBranchMine`, `NativeCastFloor`, `NativeCastWalkBack`, `NativeCavernLedge`, `NativeClosedShelter`, `NativeCornersInHand`, `NativeCoveredWalk`, `NativeEndLegWatchdog`, `NativeFactionRefusedLogs`, `NativeFightForDrop`, `NativeFortressBelow`, `NativeFortressLeash`, `NativeFortressWalk`, `NativeHerdPair`, `NativeLogsKeptOut`, `NativeNether`, `NativeNightWalk`, `NativeObsidianSiteSeen`, `NativeOnceATick`, `NativePortalCampaign`, `NativePortalNightfall`, `NativePrepareMakings`, `NativePrepareSpare`, `NativeRanch`, `NativeRelocateColumn`, `NativeRelocateUp`, `NativeRescue`, `NativeRescueRounds`, `NativeRoomForCraft`, `NativeSeaShore`, `NativeSeabedWater`, `NativeSealedPortal`, `NativeSpire`, `NativeStrandedReturn`, `NativeStrongholdTravel`, `NativeStuckSpellReplay`, `NativeSwimBack`, `NativeTableLoop`, `NativeToolsFirst`, `NativeTunnelPocket`, `NativeWakeAtBed`, `NativeWaterBox`, `NativeWeaponGiveUp`.
 - A paired gate, its deaths and spells read.
 - **e40c15's mark:** standing with no step in official spells from 162 minutes to 50 or less (`one-offs/idle.py`).
 
@@ -60,3 +61,11 @@ none by them:** their climb gave nothing for another reason, not looked into her
 **So the fixture plays each capture as its stand began, not as it ended:** what the player had set aside has 3,400 ticks more. As captured the walls' time was all but out, and main was back at its climb after 360 and 574 ticks (one
 run each, not counted).
 
+## The fixtures as they stand (settled before the count)
+
+- **The two stands:** each capture's box, 33 by 33 and 17 high, is laid into stone 80 by 80 with six blocks of it over the box and open sky over that. A move elsewhere is 24 long; alone the box ended it at the test's own walls.
+- **Guards, on Kindred's ground with one thing more, over 700 ticks:** MOB (a zombie that cannot move, walled in four off), FURNACE (its own, burning, beside it), EDGE (a drop of ten beside it), HEALING (2 health, food 18, eight bread: it
+  stands until it is well, and only then moves on).
+- **CLOCK:** the watchdog's time set to 600 ticks: its spell is counted then, in the middle of an early move and the new ground it stands on.
+- **By unit test only (`NoStepTest`):** dug in for the night, night under the sky, a portal's cooldown, a hand-over, the Fortress, and three on end. **Dug in for the night cannot come up with an empty plan as it is:** the plan gives
+  "Wait for daylight" there. The entry is on the list for the day it does.
