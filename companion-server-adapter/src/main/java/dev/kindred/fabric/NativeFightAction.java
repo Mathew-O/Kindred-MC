@@ -64,10 +64,14 @@ final class NativeFightAction extends NativeRecordedAction {
     private dev.kindred.core.route.LavaStep.Spot lavaStep;
     private long lavaStepUntil;
     private boolean blowSinceStep = true;
+    /** Whether its last look found no better ground: its jump goes by the older length until one does, or it is out of a throw's reach. */
+    private boolean noBetterGround;
     /** For its one line a fight: the first look's lava and answer, the steps it took, and the longest look's time. */
     private String lavaSaid;
-    private int lavaSteps;
-    private long lavaLongest;
+    private int lavaSteps, lavaLooks, lavaStayed, lavaSlow;
+    private long lavaLongest, lavaClock;
+    /** Looks this server has made: its first two, the code not yet compiled, are left out of the times told. */
+    private static int looksMade;
     private int hurtBefore;
     /** When E-07e5's line was last said, the same. */
     private long groundedToldAt = Long.MIN_VALUE / 2;
@@ -501,8 +505,15 @@ final class NativeFightAction extends NativeRecordedAction {
         boolean airborne = !player.isOnGround();
         boolean heavy = heavy(target);
         double x = player.getX(), y = player.getY(), z = player.getZ();
-        // A hoglin's blow throws a player in a jump farther than one standing (E-07e4).
-        boolean jumpSafe = dev.kindred.core.route.KnockbackGuard.safeInAJump(navigator.core(), x, y, z, yaw + 180, heavy);
+        // Off lava first, a heavy hitter's: where it stands now settles which rule its jump goes by. A step to better ground, as far
+        // as a blow throws it (E-07e4); from a light one it steps off lava as off any edge.
+        double lava = airborne || !heavy ? Double.POSITIVE_INFINITY : dev.kindred.core.route.KnockbackGuard.lava(navigator.core(), x, y, z, yaw + 180);
+        boolean fromLava = !airborne && heavy && stepsFromLava(player, target, navigator, lava);
+        if (!airborne && lava > dev.kindred.core.route.KnockbackGuard.HEAVY_STANDING) noBetterGround = false;
+        // A hoglin's blow throws a player in a jump farther than one standing. With no better ground it jumps by the older length:
+        // its criticals kill a hoglin before it lands a blow, and without them it was struck between two lavas in half the trials (E-07e4).
+        boolean jumpSafe = noBetterGround ? safeFrom(navigator, x, y, z, yaw + 180, target)
+                : dev.kindred.core.route.KnockbackGuard.safeInAJump(navigator.core(), x, y, z, yaw + 180, heavy);
         // No jump for a critical while a blow could carry the player into lava or a drop behind it (E-07e2): its guards
         // below are read on the ground only, and a blow taken in the air carries it from there. In each of E-07e2's three
         // failures on main, every strike was a critical (13 of 13), the player 0.5 from the trench's edge, and its hazard
@@ -515,15 +526,12 @@ final class NativeFightAction extends NativeRecordedAction {
                 noJumpToldAt = now;
                 KindredMod.LOGGER.info("{} no jump for a critical on {}: a blow could carry it into lava or a drop behind it, {} blocks (E-07e2)",
                         player.getName().getString(), net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).getPath(),
-                        heavy ? dev.kindred.core.route.KnockbackGuard.HEAVY_JUMP : dev.kindred.core.route.KnockbackGuard.LIGHT);
+                        !heavy ? dev.kindred.core.route.KnockbackGuard.LIGHT : noBetterGround ? dev.kindred.core.route.KnockbackGuard.HEAVY : dev.kindred.core.route.KnockbackGuard.HEAVY_JUMP);
             }
         }
         // With an edge behind (lava, a drop), a hit would knock the player over it: a player sidesteps round the mob
         // until the ground behind is safe, still facing it (a hoglin threw the staged End run into a fortress's lava).
-        // From lava it steps once to better ground, as far as a blow throws it (E-07e4); off any other edge as before.
-        // Heavy hitters alone: from a light one it steps off lava as off any edge.
-        double lava = airborne || !heavy ? Double.POSITIVE_INFINITY : dev.kindred.core.route.KnockbackGuard.lava(navigator.core(), x, y, z, yaw + 180);
-        boolean fromLava = !airborne && heavy && stepsFromLava(player, target, navigator, lava);
+        // Off any other edge, as before.
         int[] step = !airborne && !fromLava && lava > dev.kindred.core.route.KnockbackGuard.HEAVY && !safeFrom(navigator, x, y, z, yaw + 180, target)
                 ? offTheEdge(navigator, target, yaw) : new int[]{0, 0};
         boolean stepping = fromLava || step[0] != 0 || step[1] != 0;
@@ -566,14 +574,22 @@ final class NativeFightAction extends NativeRecordedAction {
         if (lavaStep != null) return stillStepping(player, navigator);
         double standing = dev.kindred.core.route.KnockbackGuard.HEAVY_STANDING;
         if (lava > standing || !blowSinceStep) return false;
-        long started = System.nanoTime();
+        long started = System.nanoTime(), cpu = cpuTime();
         double clear = (target.getWidth() + player.getWidth()) / 2;
         var shore = lavaShoreSeen(player, navigator.core(), (int) Math.ceil(standing) + dev.kindred.core.route.LavaStep.FARTHEST);
         lavaStep = dev.kindred.core.route.LavaStep.away(navigator.core(), shore, player.getX(), player.getY(), player.getZ(), target.getX(), target.getZ(), clear,
                 standing + dev.kindred.core.route.LavaStep.WORTH).orElse(null);
-        lavaLongest = Math.max(lavaLongest, System.nanoTime() - started);
+        noBetterGround = lavaStep == null;
+        lavaLooks++;
+        if (noBetterGround) lavaStayed++;
+        if (++looksMade > 2) {
+            cpu = cpuTime() - cpu;
+            lavaLongest = Math.max(lavaLongest, cpu);
+            lavaClock = Math.max(lavaClock, System.nanoTime() - started);
+            if (cpu > 2_000_000) lavaSlow++;
+        }
         if (lavaSaid == null) {
-            lavaSaid = String.format(java.util.Locale.ROOT, "with lava %.1f behind it: %s", lava, lavaStep == null ? "stayed, no better ground"
+            lavaSaid = String.format(java.util.Locale.ROOT, "with lava %.1f behind it: %s", lava, lavaStep == null ? "stayed, no better ground, jumps as before"
                     : String.format(java.util.Locale.ROOT, "stepped away, to %.1f, %.1f, %.1f from it", lavaStep.x(), lavaStep.z(), lavaStep.room()));
         }
         if (lavaStep == null) {
@@ -631,6 +647,11 @@ final class NativeFightAction extends NativeRecordedAction {
     }
 
     private static final java.util.List<net.minecraft.util.math.Direction> SIDES = net.minecraft.util.math.Direction.Type.HORIZONTAL.stream().toList();
+
+    /** This thread's own CPU time, in nanoseconds: by the clock a look also counts what the server waited through. */
+    private static long cpuTime() {
+        return java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
+    }
 
     /** Whether the step it is on goes on; once there, out of time or its way no longer safe, it is over. */
     private boolean stillStepping(net.minecraft.server.network.ServerPlayerEntity player, NativeNavigator navigator) {
@@ -865,8 +886,9 @@ final class NativeFightAction extends NativeRecordedAction {
             recorder = null;
         }
         if (lavaSaid != null) {
-            KindredMod.LOGGER.info("{} fought a heavy hitter {}; {} steps in all, the longest look {} ms (E-07e4)", body.entity().getName().getString(), lavaSaid, lavaSteps,
-                    String.format(java.util.Locale.ROOT, "%.2f", lavaLongest / 1.0E6));
+            KindredMod.LOGGER.info("{} fought a heavy hitter {}; {} looks, {} steps, stayed {}; of CPU time the longest look {} ms, {} over 2 ms, by the clock {} ms (E-07e4)",
+                    body.entity().getName().getString(), lavaSaid, lavaLooks, lavaSteps, lavaStayed, String.format(java.util.Locale.ROOT, "%.2f", lavaLongest / 1.0E6), lavaSlow,
+                    String.format(java.util.Locale.ROOT, "%.2f", lavaClock / 1.0E6));
         }
         if (hits > 0) KindredMod.LOGGER.info("{} fight: {} hits, {} critical - {}", body.entity().getName().getString(), hits, crits, reason);
         var after = InventoryEvidence.capture(body);
