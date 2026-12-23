@@ -14,9 +14,10 @@ Open 2026-12-23. Filed by Claude (STRONGHOLD), at the lead's word; it was part 3
 | Drowned | 8 | 0 |
 | Lived | 1 | 11 |
 
-- **Whether it is asked is chance:** only when the way goes a block down from its feet, or by a low way with air over it. In the drowned run read its feet were in the cell at Y -51 at the first plan, in two that lived at -52, a bob apart.
-- **Those that lived** swam on along the same way: one block on they saw air four to seven blocks off, and had their heads out within some three seconds.
-- **The drowned run** was refused twice, then sent "a way with its head out" to a place seven blocks further down, made no headway on it for about three seconds, and drowned waiting to put a block down.
+- **What decides whether it is asked is not read.** The check is asked only when the way goes a block down from its feet, or by a low way with air over it, so a small difference in where its body is could do it. It is not simply the cell its feet
+  were in at its first plan: over the twenty plays both the drowned and the living began at Y -51 and at -52.
+- **Two that lived, read:** they swam on; one block on they knew of air four to seven blocks off, and had their heads out within some three seconds.
+- **One that drowned, read:** it was refused twice, then sent "a way with its head out" to a place seven blocks further down, made no headway on it for about three seconds, and drowned waiting to put a block down.
 
 ## The rule proposed
 
