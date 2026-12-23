@@ -34,11 +34,14 @@ final class NativeFightAction extends NativeRecordedAction {
     static final int MAX_TICKS = 300;
     /** How far off its target may be before the fight breaks off, in blocks (F-25c6m names it; unchanged). */
     static final double REACH = 24;
-    private static final double STRIKE_RANGE = 2.8;
+    static final String LOST_SIGHT = "Lost sight of the target";
+    static final double STRIKE_RANGE = 2.8;
     /** Within this of an enderman it looks below its eyes (F-25c6i11): the four at which vanilla's blinks from a look, and room. */
     private static final double LOOK_DOWN_WITHIN = 8;
     /** A hissing creeper this close is run from; it stops its fuse once the player is beyond seven blocks. */
     private static final double CREEPER_FLEE = 7.5;
+    /** Whether a hit landed either way in this fight (F-25c4er). */
+    private boolean touched;
     private static final int UNSAFE_TICKS = 40;
     /** How long the shield stays up after a shooter stops drawing: long enough for the arrow to arrive. */
     private static final int SHOT_GUARD_TICKS = 12;
@@ -205,10 +208,12 @@ final class NativeFightAction extends NativeRecordedAction {
         if (target == null) { settle("The target was defeated or is gone", true); return waiting(); }
         // A player is fought only while the match both joined runs (M-00a, D7).
         if (!body.mayStrike(target)) { settle("No running match allows striking that player", false); return waiting(); }
-        if (++ticks > MAX_TICKS || player.squaredDistanceTo(target) > REACH * REACH) { settle("The fight broke off", false); return waiting(); }
+        // Hurt by it, or its blow taken on the shield (F-25c4er): the game's own note of who last struck the player.
+        if (player.getAttacker() == target && player.age - player.getLastAttackedTime() <= 1) touched = true;
+        if (++ticks > MAX_TICKS || player.squaredDistanceTo(target) > REACH * REACH) { brokeOff(target, "The fight broke off"); return waiting(); }
         boolean visible = player.canSee(target);
         unseen = visible ? 0 : unseen + 1;
-        if (unseen > 60) { settle("Lost sight of the target", false); return waiting(); }
+        if (unseen > 60) { brokeOff(target, LOST_SIGHT); return waiting(); }
 
         double dx = target.getX() - player.getX(), dz = target.getZ() - player.getZ();
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
@@ -238,7 +243,7 @@ final class NativeFightAction extends NativeRecordedAction {
             moved = styled(player, target, navigator, yaw, distance, visible, ready);
         } else if (distance > STRIKE_RANGE || !visible) {
             moved = closeIn(player, target, navigator, yaw, dx, dz, visible);
-            if (decision.equals("unsafe")) { settle("The way to the target is unsafe", false); return waiting(); }
+            if (decision.equals("unsafe")) { brokeOff(target, "The way to the target is unsafe"); return waiting(); }
         } else {
             moved = strikeInReach(player, target, navigator, yaw, ready);
         }
@@ -541,6 +546,7 @@ final class NativeFightAction extends NativeRecordedAction {
                 // Confirmed only as a player sees it: the target's hurt flash, from this blow.
                 var source = target.getRecentDamageSource();
                 boolean landed = target.hurtTime == target.maxHurtTime && source != null && source.getAttacker() == player;
+                touched |= landed;
                 events.add((landed ? "hit-landed" : "hit-unseen") + " target=" + shortId(target) + (critical ? " critical" : ""));
             }
         }
@@ -755,6 +761,12 @@ final class NativeFightAction extends NativeRecordedAction {
 
     private static String shortId(net.minecraft.entity.Entity entity) {
         return entity.getUuidAsString().substring(0, 8);
+    }
+
+    /** The fight given up with the foe alive: noted for the plan, with whether either ever touched the other (F-25c4er). */
+    private void brokeOff(LivingEntity target, String reason) {
+        body.fightEnded(new NativePlayerBody.FightEnd(targetId, touched, body.entity().distanceTo(target), target.getPos(), reason));
+        settle(reason, false);
     }
 
     private void settle(String reason, boolean won) {
