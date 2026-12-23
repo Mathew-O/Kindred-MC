@@ -11,6 +11,54 @@ which give e40c13's published numbers again. **Read from consoles; nothing here 
 - **More of them get back:** of those let go at the 36,000 limit without part of their kit, 18 of 41 crossed again, against 12 of 36.
 - **The most deaths now come while looking for food in the Overworld:** 24, against 13.
 
+## Why 606 and 404 rose: 4 to 14, and 4 to 11
+
+**Not one player.** On 606 it is Echo 7, Sol 4, Kindred 3; on 404 Echo 4, Kindred 4, Sol 3. Every death but the first of each came 12,000 ticks or more after the one before.
+
+**On 606, one place, all three players.** All seven Nether visits ended in death within 32 blocks of its Nether portal at 13, 67, -14, five of them within 10 blocks of -4, 77, -37. Five were magma cubes, one
+an enderman, one lava. On e40c13 that seed had two visits, from another portal. The seven Overworld deaths there, and the eleven on 404, are in separate places.
+
+**Two things rose:**
+
+1. **More visits:** 7 against 2 on 606 and 7 against 1 on 404; over all ten seeds 40 against 27. A visit is no deadlier: 33 of 40 end in death, against 25 of 27.
+2. **"Hurt and out of food":** 5 of 404's 7 Overworld deaths and 4 of 606's 7 came on that errand.
+
+**Does something new come before it? For the visits, very likely.** In the 12,000 ticks before 17 of the 24 crossings that followed a death there is a line of F-25c6k5 (a walk to a deep portal) or
+F-25c6k6 (pickaxes for the dig). They do what they were made for: they get a player down to its portal. Of those 17 visits 12 ended in another death. Of all 24, 17 went in with no armour and 17 ended in death.
+A line shows the change ran, not that the player could not have crossed without it.
+
+**For the food errand, no.** Nothing new is logged in the 2,400 ticks before those nine, but for one F-25c6k11 line. A change that acts without a line would not show here.
+
+Health and food when the fight began: the first fight in the last 2,400 ticks, or the last one logged ("?" food). "New" is any line of F-25c6p1, p2, j6, j7, n8, k4b, k5, k6, k10, k11, F-25c4ej or E-07e5 in the last 2,400 ticks.
+
+| Seed, tick | Player | Place | It | Armour, shield, in hand | Fight began: health, food | Food at death | What it was doing | Since the one before | New |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 404 24051 | Echo | Overworld 15, -1, -41 | fell from a high place | 0, shield, stone_sword | skeleton: 18, 15 | 15 | Iron: Mine iron ore (#/#) - Walk to iron ore at | first | F-25c6k10 |
+| 404 72777 | Kindred | Nether -56, 45, -77 | Skeleton | 8, shield, cobblestone | enderman: 10, ? | 0 | Fortress: waiting for a feasible step | first | none |
+| 404 93289 | Sol | Nether 304, 31, 254 | tried to swim in lava to escape Hoglin | 6, shield, stone_sword | piglin: 8, ? | 14 | Blaze rods: Back through the portal for food - Walk to the portal | first | F-25c6p2, F-25c6n8 |
+| 404 123711 | Sol | Overworld 90, 63, -44 | Zombie | 0, no shield, stone_pickaxe | zombie: 12.7, ? | 9 | Prepare: no progress here for a while - try elsewhere, toward | 30,422 | none |
+| 404 133904 | Echo | Nether -47, 44, -3 | Skeleton | 6, no shield, andesite | skeleton: 19.9, 17 | 16 | Fortress: Find a Nether fortress for blazes - Cut through north for a | 109,853 | F-25c4ej |
+| 404 147829 | Kindred | Overworld -58, 2, -140 | Zombie | 0, no shield, stone_sword | zombie: 6, 15 | 15 | Prepare: hurt and out of food - Climb toward the surface for food | 75,052 | none |
+| 404 214741 | Echo | Overworld 77, 60, -215 | fell off some vines | 6, shield, nothing | zombie: 3.1, ? | 6 | Prepare: hurt and out of food - Explore south for animals | 80,837 | none |
+| 404 219554 | Sol | Overworld 148, 64, -180 | Enderman | 0, no shield, stone_sword | zombie: 6.7, ? | 4 | Nether: hurt and out of food - Explore south for animals | 95,843 | none |
+| 404 238228 | Kindred | Overworld -23, 64, -101 | Skeleton | 0, shield, torch | zombie: 10.7, ? | 0 | Prepare: hurt and out of food - Explore south for animals | 90,399 | none |
+| 404 268938 | Echo | Nether -7, 44, 2 | tried to swim in lava | 0, no shield, stone_sword | magma_cube: 16.8, 2 | 0 | Fortress: Back through the portal for food - Make a way to the portal | 54,197 | none |
+| 404 270960 | Kindred | Overworld 5, 50, -110 | Creeper | 0, no shield, stone_sword | creeper: 9, 12 | 12 | Prepare: hurt and out of food - Climb toward the surface for food | 32,732 | F-25c6k11 |
+| 606 52626 | Echo | Nether -3, 68, -38 | tried to swim in lava | 6, shield, netherrack | enderman: 6.7, 6 | 6 | Fortress: waiting for a feasible step | first | none |
+| 606 84922 | Kindred | Nether -5, 76, -38 | Magma Cube | 6, shield, iron_sword | magma_cube: 20, 18 | 17 | Fortress: Gather # gold ingots for staying alive - Walk to nether gold | first | E-07e5, F-25c4ej, F-25c6j7 |
+| 606 101032 | Echo | Nether -5, 80, -37 | Magma Cube | 0, no shield, stone_sword | magma_cube: 20, 17 | 16 | Fortress: Find a Nether fortress for blazes - Cut through west for a f | 48,406 | F-25c6p2 |
+| 606 113644 | Echo | Overworld 222, -39, -33 | Cave Spider | 0, no shield, stone_sword | cave_spider: 20, 15 | 14 | Prepare: The Nether trip's kit: shield - Branch mine for iron | 12,612 | F-25c6k10, E-07e5 |
+| 606 154437 | Sol | Nether -2, 78, -37 | Magma Cube | 6, shield, iron_sword | enderman: 20, 19 | 16 | Fortress: inventory full - Drop surplus gravel | first | E-07e5 |
+| 606 156838 | Echo | Overworld 206, 47, 22 | Zombie | 0, no shield, nothing | cave_spider: 20, ? | 9 | Nether: no progress here for a while - try elsewhere, toward | 43,194 | none |
+| 606 176897 | Kindred | Nether -5, 75, -33 | Enderman | 6, no shield, stone_sword | magma_cube: 20, 20 | 20 | Fortress: Find a Nether fortress for blazes - Make a way west for a | 91,975 | F-25c4ej, F-25c6p2, F-25c6j7 |
+| 606 197421 | Sol | Nether 6, 70, -16 | Magma Cube | 0, no shield, stone_sword | magma_cube: 6.5, 6 | 6 | Fortress: waiting for a feasible step | 42,984 | F-25c6j7 |
+| 606 197869 | Kindred | Overworld 102, 64, 60 | Creeper | 0, no shield, stone_sword | spider: 3, ? | 9 | Prepare: hurt and out of food - Approach cow | 20,972 | none |
+| 606 203466 | Echo | Nether 9, 68, -12 | Magma Cube | 0, shield, stone_sword | creeper: 14, 2 | 2 | Fortress: Pick up lapis lazuli | 46,628 | F-25c6p2, F-25c6j7, F-25c6k6 |
+| 606 221230 | Echo | Overworld 98, 64, 100 | fell from a high place | 0, no shield, stone_sword | none logged | 11 | Prepare: hurt and out of food - Explore north for animals | 17,764 | none |
+| 606 243986 | Sol | Overworld 257, 69, -21 | Skeleton | 0, no shield, cobbled_deepslate | cave_spider: 3.1, ? | 10 | Prepare: hurt and out of food - Cut through east for animals: clear | 46,565 | none |
+| 606 258983 | Echo | Overworld 143, 65, 60 | Zombie | 0, no shield, stone_sword | creeper: 12, 8 | 6 | Nether: outmatched - Hole up: back into the passage | 37,753 | none |
+| 606 265844 | Sol | Overworld 228, 71, -36 | Skeleton | 0, no shield, dirt | witch: 20, ? | 15 | Prepare: hurt and out of food - Explore north for animals | 21,858 | none |
+
 ## The three largest causes, all ten games
 
 Each death is counted once. In the Overworld it is put under the errand the player was on when the last fight began; that shows where it was, not that the errand killed it.
