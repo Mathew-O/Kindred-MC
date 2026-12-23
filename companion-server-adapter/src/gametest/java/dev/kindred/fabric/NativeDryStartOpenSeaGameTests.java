@@ -47,8 +47,8 @@ public final class NativeDryStartOpenSeaGameTests implements FabricGameTest {
      * Since F-25c6k24 its dig, refused for water on all four sides there, is begun again from well clear of the water, and gets it
      * down. The goal's words for that walk are the same, and by them this guard was red in 10 of 10 on that branch. So it asks the
      * player whose start it is, and asks for more than before: at the portal's level within the watch, which main never was. The
-     * choice is made afloat only, and its dig is now begun and refused from the causeway first; so STAGED: it has stood on the
-     * causeway {@value #STOOD} from the column as its goal began, when no way to the portal had failed it yet and no dig is begun, and
+     * choice is made afloat only, and its dig is now begun and refused from the causeway first; so STAGED: once it has noted the shore
+     * it began on, it has stood on the causeway {@value #STOOD} from the column, when no way to the portal had failed it yet and no dig is begun, and
      * was set back ashore; and as it comes along the causeway, {@value #SET_OFF} from the column and short of the ring, it is set in the
      * water {@value #AFLOAT} from it. That the choice was asked is part of the staging. Set afloat only once in the ring, it had begun
      * its dig from the causeway in the same tick in 2 of 10, and the choice was never asked.
@@ -114,9 +114,12 @@ public final class NativeDryStartOpenSeaGameTests implements FabricGameTest {
                     // STAGING: it did stand on the causeway within the ring, and was in the water within it after.
                     boolean ring = !through && Math.hypot(at.getX(), at.getZ()) <= StrongholdLeg.PORTAL_BELOW_ACROSS;
                     BlockPos tip = origin[0].add(STOOD, 0, 0);
+                    // Not before it has noted the shore as dry ground it stood on: moved in its first tick it knew of none, and swam out to sea.
                     if (causeway && !put[0]) {
-                        put[0] = true;
-                        player.teleport(player.getServerWorld(), tip.getX() + 0.5, tip.getY(), tip.getZ() + 0.5, player.getYaw(), player.getPitch());
+                        BlockPos shore = origin[0].add(begin);
+                        put[0] = f.runtime.campaignForTest(f.id).waterItWasIn().stoodDry(NativeNavigator.cell(shore));
+                        BlockPos to = put[0] ? tip : shore;
+                        if (put[0] || !player.getBlockPos().equals(shore)) player.teleport(player.getServerWorld(), to.getX() + 0.5, to.getY(), to.getZ() + 0.5, player.getYaw(), player.getPitch());
                     }
                     stood[0] |= ring && player.isOnGround() && !player.isTouchingWater() && f.runtime.campaignForTest(f.id).stoodForTest().contains(tip);
                     afloat[0] |= ring && stood[0] && player.isTouchingWater();
