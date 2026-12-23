@@ -1,5 +1,6 @@
 package dev.kindred.fabric;
 
+import dev.kindred.core.Actor;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
@@ -78,6 +79,7 @@ public final class NativeNearFoeGameTests implements FabricGameTest {
         int[] tick = {0}, first = {-1}, asked = {0};
         double[] nearest = {99};
         float[] health = {20};
+        String[] verdict = {""};
         boolean[] burned = {false}, died = {false}, struck = {false}, logged = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -163,13 +165,14 @@ public final class NativeNearFoeGameTests implements FabricGameTest {
                     context.assertTrue(done || died[0] || burned[0] || tick[0] >= LIMIT, "The fight goes on: " + tick[0]);
                 })
                 .createAndAdd(() -> {
+                    // Judged once, on the tick the watch ended: this step is asked again each tick after a failure, while the fight goes on.
+                    if (logged[0]) throw new net.minecraft.test.GameTestException("Judged already: " + verdict[0]);
                     long left = near.stream().filter(MobEntity::isAlive).count();
                     String report = String.format(Locale.ROOT, "%d ticks, %d of %d near alive, the nearest it came %.1f, first struck at %d, foe dead %s, player alive %s at %.1f health, in lava %s, fights asked %d",
                             tick[0], left, near.size(), nearest[0], first[0], !foe[0].isAlive(), !died[0], health[0], burned[0], asked[0]);
-                    if (!logged[0]) {
-                        logged[0] = true;
-                        KindredMod.LOGGER.info("Near foe ({}): {}", name, report);
-                    }
+                    logged[0] = true;
+                    verdict[0] = report;
+                    KindredMod.LOGGER.info("Near foe ({}): {}", name, report);
                     switch (kind) {
                         case ZOMBIE, CUBES, EDGE -> {
                             context.assertTrue(!died[0] && !burned[0], "Alive and never in the lava: " + report);
