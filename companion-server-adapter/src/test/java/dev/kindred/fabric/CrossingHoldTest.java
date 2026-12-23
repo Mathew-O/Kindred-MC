@@ -22,7 +22,7 @@ class CrossingHoldTest {
     /** Passes from tick 0 to {@code ticks}, the clock at {@code from} then; the first reason it gave, with its tick. */
     private static String run(CrossingHold hold, long ticks, long from, CrossingHold.Step step) {
         for (long t = 0; t <= ticks; t += STEP) {
-            String why = hold.pass(t, from + t, 64, step);
+            String why = hold.pass(t, from + t, 64, step, 0);
             if (why != null) return t + ": " + why;
         }
         return null;
@@ -40,14 +40,18 @@ class CrossingHoldTest {
     @Test
     void aNightSleptThroughCountsNoLight() {
         var hold = hold();
-        assertNull(hold.pass(0, 12_500, 64, CrossingHold.Step.OTHER));
-        assertNull(hold.pass(100, 24_000, 64, CrossingHold.Step.OTHER));
+        assertNull(hold.pass(0, 12_500, 64, CrossingHold.Step.OTHER, 0));
+        assertNull(hold.pass(100, 24_000, 64, CrossingHold.Step.OTHER, 0));
         assertEquals(0, hold.lit());
-        // A clock set on by day counts no more than the ticks that passed; one set back counts nothing.
-        assertNull(hold.pass(120, 30_000, 64, CrossingHold.Step.OTHER));
+        // A clock set on by day counts no more than the ticks that passed; one set back, or held still, counts by whether it is light now.
+        assertNull(hold.pass(120, 30_000, 64, CrossingHold.Step.OTHER, 0));
         assertEquals(20, hold.lit());
-        assertNull(hold.pass(140, 25_000, 64, CrossingHold.Step.OTHER));
-        assertEquals(20, hold.lit());
+        assertNull(hold.pass(140, 25_000, 64, CrossingHold.Step.OTHER, 0));
+        assertNull(hold.pass(160, 25_000, 64, CrossingHold.Step.OTHER, 0));
+        assertEquals(60, hold.lit());
+        assertNull(hold.pass(180, 14_000, 64, CrossingHold.Step.OTHER, 0));
+        assertNull(hold.pass(200, 14_000, 64, CrossingHold.Step.OTHER, 0));
+        assertEquals(60, hold.lit());
     }
 
     @Test
@@ -60,24 +64,42 @@ class CrossingHoldTest {
         var hold = hold();
         String gave = null;
         long t = 0;
-        for (; t <= LIGHT && gave == null; t += STEP) gave = hold.pass(t, t, -57, hold.looks(t) ? CrossingHold.Step.CLIMB : CrossingHold.Step.NONE);
+        for (; t <= LIGHT && gave == null; t += STEP) gave = hold.pass(t, t, -57, hold.looks(t) ? CrossingHold.Step.CLIMB : CrossingHold.Step.NONE, 0);
         assertEquals(why, gave);
         assertEquals(NOTHING + STEP, t);
     }
 
     @Test
-    void anythingToDoStartsThatClockAfreshAndTheIdleTimeIsCounted() {
+    void somethingGainedOrALookStartsThatClockAfreshAndWorkThatGainsNothingDoesNot() {
         var hold = hold();
         assertNull(run(hold, NOTHING - STEP, 0, CrossingHold.Step.NONE));
         assertEquals(NOTHING - STEP, hold.idled());
-        assertNull(hold.pass(NOTHING - STEP + 1, NOTHING - STEP + 1, 64, CrossingHold.Step.WORK));
-        for (long t = NOTHING; t < 2 * NOTHING - STEP; t += STEP) assertNull(hold.pass(t, t, 64, CrossingHold.Step.NONE));
+        // Work with something gained by it.
+        assertNull(hold.pass(NOTHING, NOTHING, 64, CrossingHold.Step.WORK, 1));
+        for (long t = NOTHING + STEP; t < 2 * NOTHING; t += STEP) assertNull(hold.pass(t, t, 64, CrossingHold.Step.WORK, 1));
+        assertEquals("nothing to do in " + NOTHING + " ticks of daylight", hold.pass(2 * NOTHING, 2 * NOTHING, 64, CrossingHold.Step.WORK, 1));
+        // A look for food is something to do.
+        assertNull(run(hold(), 4 * NOTHING, 0, CrossingHold.Step.OTHER));
+    }
+
+    @Test
+    void itsOtherWorkWaitsForTheLookAndThenHasItsTurnThrough() {
+        var hold = hold();
+        assertFalse(hold.works(0, true));
+        assertFalse(hold.works(20, false));
+        assertFalse(hold.works(20 + CrossingHold.NO_LOOK - 1, false));
+        assertTrue(hold.works(20 + CrossingHold.NO_LOOK, false));
+        assertNull(hold.pass(120, 120, 64, CrossingHold.Step.WORK, 0));
+        assertFalse(hold.looks(120 + REST - 1));
+        assertTrue(hold.works(121, false));
+        assertTrue(hold.looks(120 + REST));
+        assertFalse(hold.works(120 + REST, true), "a step toward food comes first again");
     }
 
     @Test
     void fedByAMealItIsOverOnlyOnceALookAfterItHasEnded() {
         var hold = hold();
-        assertNull(hold.pass(0, 0, 64, CrossingHold.Step.OTHER));
+        assertNull(hold.pass(0, 0, 64, CrossingHold.Step.OTHER, 0));
         hold.looked();
         assertFalse(hold.fedAndLooked(), "a look with no meal");
         hold.ate();
@@ -91,9 +113,9 @@ class CrossingHoldTest {
     @Test
     void aClimbThatGainsNoHeightRestsTheLookAndDoesNotEndTheHold() {
         var hold = hold();
-        for (long t = 0; t < IDLE; t += STEP) assertNull(hold.pass(t, t, -57, CrossingHold.Step.CLIMB));
+        for (long t = 0; t < IDLE; t += STEP) assertNull(hold.pass(t, t, -57, CrossingHold.Step.CLIMB, 0));
         assertTrue(hold.looks(IDLE - STEP));
-        assertNull(hold.pass(IDLE, IDLE, -57, CrossingHold.Step.CLIMB));
+        assertNull(hold.pass(IDLE, IDLE, -57, CrossingHold.Step.CLIMB, 0));
         assertFalse(hold.looks(IDLE));
         assertFalse(hold.looks(IDLE + REST - 1));
         assertTrue(hold.looks(IDLE + REST));
@@ -103,7 +125,7 @@ class CrossingHoldTest {
     void aClimbThatKeepsGainingHeightIsNotRested() {
         var hold = hold();
         for (long t = 0; t <= 4 * IDLE; t += STEP) {
-            assertNull(hold.pass(t, t, -57 + (int) (t / 400), CrossingHold.Step.CLIMB));
+            assertNull(hold.pass(t, t, -57 + (int) (t / 400), CrossingHold.Step.CLIMB, 0));
             assertTrue(hold.looks(t));
         }
     }
@@ -111,9 +133,9 @@ class CrossingHoldTest {
     @Test
     void aHuntUpTopIsNotClimbing() {
         var hold = hold();
-        for (long t = 0; t <= 200; t += STEP) assertNull(hold.pass(t, t, -57 + (int) (t / 20), CrossingHold.Step.CLIMB));
-        for (long t = 220; t <= 1100; t += STEP) assertNull(hold.pass(t, t, -47, CrossingHold.Step.OTHER));
-        assertNull(hold.pass(1120, 1120, -47, CrossingHold.Step.CLIMB));
+        for (long t = 0; t <= 200; t += STEP) assertNull(hold.pass(t, t, -57 + (int) (t / 20), CrossingHold.Step.CLIMB, 0));
+        for (long t = 220; t <= 1100; t += STEP) assertNull(hold.pass(t, t, -47, CrossingHold.Step.OTHER, 0));
+        assertNull(hold.pass(1120, 1120, -47, CrossingHold.Step.CLIMB, 0));
         assertTrue(hold.looks(1120));
     }
 

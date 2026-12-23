@@ -1076,7 +1076,7 @@ final class StrongholdLeg {
         long now = campaign.lastTick();
         // Something to eat: through with it. The hold is over once it is through; eaten on the way, it is held on.
         if (s.edibleFood() > 0) {
-            if (crossingHold.held()) crossingHold.pass(now, player.getServerWorld().getTimeOfDay(), player.getBlockY(), CrossingHold.Step.WORK);
+            if (crossingHold.held()) crossingHold.pass(now, player.getServerWorld().getTimeOfDay(), player.getBlockY(), CrossingHold.Step.WORK, campaign.progressMarks());
             return Optional.empty();
         }
         Optional<PortalRunCampaign.Task> task = shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy);
@@ -1094,7 +1094,7 @@ final class StrongholdLeg {
         // SEEK_FOOD's climb out is a step toward food only while it gains height (CrossingHold).
         var kind = task.isEmpty() ? CrossingHold.Step.NONE
                 : climbs(task.get()) ? CrossingHold.Step.CLIMB : CrossingHold.Step.OTHER;
-        if (task.isEmpty()) {
+        if (crossingHold.works(now, task.isPresent())) {
             for (var other : StrongholdRunPlanner.whileHeld(s, provisions)) {
                 // A climb out for its makings is no better than one for food: let be as long, and nothing to do while it gains no height.
                 task = realize(other, s, p, body, policy).filter(t -> crossingHold.looks(now) || !climbs(t));
@@ -1104,7 +1104,7 @@ final class StrongholdLeg {
                 }
             }
         }
-        String why = crossingHold.pass(now, player.getServerWorld().getTimeOfDay(), player.getBlockY(), kind);
+        String why = crossingHold.pass(now, player.getServerWorld().getTimeOfDay(), player.getBlockY(), kind, campaign.progressMarks());
         var hunger = player.getHungerManager();
         String saturation = String.format(Locale.ROOT, "%.1f", hunger.getSaturationLevel());
         if (why != null) {
