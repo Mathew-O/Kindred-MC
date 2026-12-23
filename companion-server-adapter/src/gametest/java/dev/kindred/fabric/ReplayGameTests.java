@@ -527,9 +527,9 @@ public final class ReplayGameTests implements FabricGameTest {
                         if (state.has("hold")) {
                             var stand = runtime.campaignForTest(id[0]).noStepForTest();
                             if (stand.moves() == 0 && in < ticks) throw new net.minecraft.test.GameTestException("Watching: " + in);
-                            String held = String.valueOf(stand.held());
-                            boolean ok = stand.moves() == 0 && held.equals(state.get("hold").getAsString());
-                            String told = "held for " + held + ", " + stand.moves() + " early moves after " + in + " ticks, health " + body.getHealth() + "; " + progress;
+                            String heldFor = String.valueOf(stand.held());
+                            boolean ok = stand.moves() == 0 && heldFor.equals(state.get("hold").getAsString());
+                            String told = "held for " + heldFor + ", " + stand.moves() + " early moves after " + in + " ticks, health " + body.getHealth() + "; " + progress;
                             KindredMod.LOGGER.info("No step guard {} of {}: {}; {}", run, name, ok ? "ok" : "wrong", told);
                             runtime.stop();
                             if (!ok) throw new net.minecraft.test.GameTestException("Wanted held for " + state.get("hold").getAsString() + ": " + told);
