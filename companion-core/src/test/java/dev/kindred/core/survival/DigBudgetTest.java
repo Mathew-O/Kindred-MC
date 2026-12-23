@@ -10,18 +10,19 @@ class DigBudgetTest {
     private static final int WOODEN = 59, STONE = 131, IRON = 250;
 
     @Test
-    void anIronPickaxeAloneBeginsAHundredBelow() {
-        assertEquals(230, DigBudget.needed(100));
-        assertEquals(Verdict.BEGIN, DigBudget.verdict(100, DigBudget.has(IRON, 0, 0, 0, false)));
-        assertEquals(Verdict.WOOD_IF_NEAR, DigBudget.verdict(127, DigBudget.has(IRON, 0, 0, 0, false)), "101 Sol's depth");
+    void anIronPickaxeAloneBeginsEightyBelow() {
+        assertEquals(300, DigBudget.needed(100));
+        assertEquals(Verdict.BEGIN, DigBudget.verdict(80, DigBudget.has(IRON, 0, 0, 0, false)));
+        assertEquals(Verdict.WOOD_IF_NEAR, DigBudget.verdict(100, DigBudget.has(IRON, 0, 0, 0, false)));
+        assertEquals(Verdict.WOOD_FIRST, DigBudget.verdict(127, DigBudget.has(IRON, 0, 0, 0, false)), "101 Sol's depth");
     }
 
     @Test
     void aWoodenOneAloneDoesNotBeginSixtyBelow() {
         assertEquals(Verdict.WOOD_FIRST, DigBudget.verdict(60, DigBudget.has(WOODEN, 0, 0, 0, false)));
-        assertEquals(Verdict.BEGIN, DigBudget.verdict(25, DigBudget.has(WOODEN, 0, 0, 0, false)));
-        assertEquals(Verdict.WOOD_IF_NEAR, DigBudget.verdict(34, DigBudget.has(WOODEN, 0, 0, 0, false)));
-        assertEquals(Verdict.WOOD_FIRST, DigBudget.verdict(35, DigBudget.has(WOODEN, 0, 0, 0, false)));
+        assertEquals(Verdict.BEGIN, DigBudget.verdict(19, DigBudget.has(WOODEN, 0, 0, 0, false)));
+        assertEquals(Verdict.WOOD_IF_NEAR, DigBudget.verdict(26, DigBudget.has(WOODEN, 0, 0, 0, false)));
+        assertEquals(Verdict.WOOD_FIRST, DigBudget.verdict(27, DigBudget.has(WOODEN, 0, 0, 0, false)));
     }
 
     @Test
@@ -43,7 +44,7 @@ class DigBudgetTest {
 
     @Test
     void wornPickaxesCountByWhatIsLeft() {
-        assertEquals(Verdict.BEGIN, DigBudget.verdict(60, DigBudget.has(STONE + 7, 0, 0, 0, false)));
-        assertEquals(Verdict.WOOD_IF_NEAR, DigBudget.verdict(60, DigBudget.has(STONE - 20, 0, 0, 0, false)));
+        assertEquals(Verdict.BEGIN, DigBudget.verdict(60, DigBudget.has(STONE + 49, 0, 0, 0, false)));
+        assertEquals(Verdict.WOOD_IF_NEAR, DigBudget.verdict(60, DigBudget.has(STONE + 7, 0, 0, 0, false)));
     }
 }

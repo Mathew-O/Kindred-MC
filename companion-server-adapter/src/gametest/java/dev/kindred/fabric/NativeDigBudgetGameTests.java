@@ -101,6 +101,23 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
         run(context, "Spender", WOODEN_WATCH, false, spent, new ItemStack(Items.OAK_LOG), new ItemStack(Items.STICK, 5), new ItemStack(Items.COBBLESTONE, 57));
     }
 
+    /** Uses for {@value #DEPTH} levels of the old shaft (138) and not of stairs that can be climbed (180). */
+    private static final int SHORT = 150;
+
+    /**
+     * In plain terms: with a pickaxe that would have done for the narrow shaft it used to dig, and not for the stairs it digs now,
+     * a player fetches wood for more first and gets to its portal.
+     *
+     * Technical: F-25c6k24a. STAGED: {@link #withPickaxesEnoughItGoesStraightDownToThePortal}'s scene with one iron pickaxe,
+     * {@value #SHORT} uses left. By the old count, 2.3 breaks a level, it begins and is without one below ground.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "digBudgetShort", tickLimit = WOODEN_WATCH + 200)
+    public void withAPickaxeTooShortForStairsItGetsMoreFirst(TestContext context) {
+        ItemStack worn = new ItemStack(Items.IRON_PICKAXE);
+        worn.setDamage(worn.getMaxDamage() - SHORT);
+        run(context, "Shorter", WOODEN_WATCH, false, worn);
+    }
+
     private static void run(TestContext context, String name, int watch, boolean gravel, ItemStack... pickaxes) {
         run(context, name, watch, gravel, DEPTH, true, pickaxes);
     }
