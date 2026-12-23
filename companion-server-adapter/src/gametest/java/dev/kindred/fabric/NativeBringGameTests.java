@@ -518,6 +518,16 @@ public final class NativeBringGameTests implements FabricGameTest {
         scene(context, make, wander, river, mine, strolling, lake, slowed, derailed, seated, behind, doorAside, bornInBoat, pressed, 0);
     }
 
+    /** Room for a block two off, on the ground and with nothing between, or null. */
+    private static BlockPos besideOnGround(net.minecraft.server.world.ServerWorld world, BlockPos feet) {
+        for (var way : net.minecraft.util.math.Direction.Type.HORIZONTAL) for (int down = 0; down <= 1; down++) {
+            BlockPos at = feet.offset(way, 2).down(down);
+            if (world.getBlockState(at).isAir() && world.getBlockState(at.down()).isSolidBlock(world, at.down()) && world.getBlockState(feet.offset(way)).isAir()
+                    && world.getBlockState(feet.offset(way).up()).isAir()) return at;
+        }
+        return null;
+    }
+
     /**
      * {@code onBed}: 0 not staged; 1 Hal on the edge of the bed's foot, as CI's #318 left it; 2 Hal wholly on the bed's foot;
      * 3 Hal a third of a block off its stand before the front, the cart's and boat's items on the cell's floor (F-22c84);
@@ -532,7 +542,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * 13 the librarian set on the bed of a free cell not its own once the cart is down (F-22c156).
      * 14 the librarian set one block west of the column before the door once the cart is down, then back 100 ticks on (F-22c156).
      * 21 no crafting table till Hal, its iron smelted, has found none and put the bring off; then one by the ore (F-22c169).
-     * 22 as 21, its only pickaxe gone as the table is put there; done once it has made itself one (F-22c169).
+     * 22 as 21, the table two blocks from it, its only pickaxe gone as it is put there; done once it has made itself one (F-22c169).
      */
     static void scene(TestContext context, boolean make, boolean wander, boolean river, boolean mine, boolean strolling, boolean lake,
                               boolean slowed, boolean derailed, boolean seated, boolean behind, boolean doorAside, boolean bornInBoat, boolean pressed,
@@ -758,14 +768,18 @@ public final class NativeBringGameTests implements FabricGameTest {
                     }
                     // F-22c169, STAGED: the crafting table by the ore, put there once Hal, its iron smelted, has found none and put the bring off.
                     if ((onBed == 21 || onBed == 22) && wanderedTo[0] == null && String.valueOf(f.runtime.bringNote(f.id)).contains("No crafting table near")) {
-                        context.getWorld().setBlockState(origin[0].add(16, 0, 24), Blocks.CRAFTING_TABLE.getDefaultState());
+                        // 22, two blocks from where it stands: by the ore it was at times out of its reach, and no craft was tried.
+                        BlockPos table = onBed == 22 ? besideOnGround(context.getWorld(), f.player().getBlockPos()) : origin[0].add(16, 0, 24);
+                        context.assertTrue(table != null, "Staged: room for the crafting table by Hal, at " + f.player().getBlockPos().toShortString());
+                        context.getWorld().setBlockState(table, Blocks.CRAFTING_TABLE.getDefaultState());
                         wanderedTo[0] = "the table";
                         // 22, its pickaxe gone too: it has none, and only the rails' iron and sticks to make one of.
                         if (onBed == 22) {
                             var bag = f.player().getInventory();
                             for (int slot = 0; slot < bag.size(); slot++) if (bag.getStack(slot).isIn(net.minecraft.registry.tag.ItemTags.PICKAXES)) bag.setStack(slot, ItemStack.EMPTY);
                         }
-                        KindredMod.LOGGER.info("Bring: STAGED, the crafting table put by the ore, Hal having found none");
+                        KindredMod.LOGGER.info("Bring: STAGED, the crafting table put at {}, Hal at {} having found none", table.subtract(origin[0]).toShortString(),
+                                f.player().getBlockPos().subtract(origin[0]).toShortString());
                     }
                     // F-22c156, STAGED once the cart is down by it, before any push: 13, the librarian on the bed's head of a free cell not
                     // its own (its own is the one whose floor has a rail on it); 14, one block west of the column before the
