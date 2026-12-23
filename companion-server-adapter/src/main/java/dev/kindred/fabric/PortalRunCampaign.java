@@ -243,6 +243,13 @@ final class PortalRunCampaign {
     private final dev.kindred.core.tactics.Standoffs standoffs = new dev.kindred.core.tactics.Standoffs();
     /** The last step of its work given out, set aside with the foe it would work beside; and when it last stepped away from one. */
     private Task workGiven;
+    /** Safety steps that come to nothing, over and over (F-25c4es); the steps ended since the last pass, judged at the next. */
+    private final dev.kindred.core.survival.NoEffect noEffect = new dev.kindred.core.survival.NoEffect();
+    private final List<Ended> stepsEnded = new java.util.ArrayList<>();
+    private record Ended(Task task, boolean completed) { }
+    private float healthSeen;
+    private long hurtAt = Long.MIN_VALUE / 2;
+    private int noEffectSpells;
     private long steppedAwayAt = Long.MIN_VALUE / 2;
     private long foeUntil;
     private BlockPos home;
@@ -961,6 +968,7 @@ final class PortalRunCampaign {
     private final StaleRetry staleRetry = new StaleRetry();
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
+        if (task != null && stepsEnded.size() < 16) stepsEnded.add(new Ended(task, completed));
         stronghold.taskEnded(task); // No longer running onward (F-25c6p1).
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
         StaleRetry.Verdict bedStale = bedTaskEnded(task, completed, why);
@@ -1743,7 +1751,7 @@ final class PortalRunCampaign {
         if (tick > lastTick) legLatchedTicks += leg.elapsed(tick - lastTick);
         stronghold.clearHeadway();
         rescueBody = body;
-        fightToNoEffect(body);
+        stepsToNoEffect(body, fightToNoEffect(body));
         // Under its own roof or up (F-25c4cr3): a pass up lets the logs it held go, to be asked for again from here. Judged
         // only while something is held; a refusal judges where it stands then.
         logHoldBody = body;
@@ -1821,7 +1829,10 @@ final class PortalRunCampaign {
             leg.pass(null, 0, false);
             return Optional.empty();
         }
-        boolean active = planned.isEmpty() || !passive(planned.get());
+        boolean danger = inDanger(body.entity());
+        boolean active = planned.isEmpty() || !uncounted(planned.get());
+        // Counted, but its safety step still goes first while it is in danger (F-25c4es): the move elsewhere waits.
+        boolean safetyFirst = danger && planned.isPresent() && passive(planned.get()) && active;
         if (nightIn) {
             if (relocate != null) endRelocating();
             stuckClock = 0;
@@ -1889,7 +1900,7 @@ final class PortalRunCampaign {
                 KindredMod.LOGGER.info("{} paces a ledge at {} with every way off it a drop or water; trying {} now", body.entity().getName().getString(),
                         lastFeet.toShortString(), relocate.toShortString());
             }
-            Optional<Task> away = relocateStep(body);
+            Optional<Task> away = safetyFirst ? Optional.empty() : relocateStep(body);
             // The frame site given up by its move back just now: the plan was made for that site, its fallback a climb away.
             // Nothing is given out this tick; the next plans the cast anew (F-25c4bx4).
             if (strandedGivenUp) {
@@ -1998,6 +2009,10 @@ final class PortalRunCampaign {
                         relocate.toShortString(), tick - legRelocateSince);
                 endRelocating();
             }
+            if (relocate != null && world.equals(legRelocateWorld) && !nightIn && planned.isPresent() && passive(planned.get()) && inDanger(player)) {
+                leg.pass(null, 0, false); // The move is kept, and its safety step goes first (F-25c4es).
+                return Optional.empty();
+            }
             if (relocate != null && world.equals(legRelocateWorld) && !nightIn) {
                 Optional<Task> away = relocateStep(body);
                 if (away.isPresent() && setAside.getOrDefault(away.get(), Long.MIN_VALUE) > tick) {
@@ -2041,7 +2056,7 @@ final class PortalRunCampaign {
         // line, never counted.
         // The leg's own fight for a drop (slice d) is its work, though a fight of the campaign's own is a wait: told apart by
         // the task the leg gave out for it.
-        boolean passiveStep = planned.isPresent() && passive(planned.get()) && !planned.get().label().equals(h.label());
+        boolean passiveStep = planned.isPresent() && uncounted(planned.get()) && !planned.get().label().equals(h.label());
         // One clock an item for the fight for a drop (slice d), and a pass with nothing of the leg's own to do (slice f): no
         // target, "-" for it.
         String at = h.target() == null ? "-" : h.target().toShortString();
@@ -3290,6 +3305,7 @@ final class PortalRunCampaign {
     private Optional<Task> plan(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
         lastTick = tick;
         lastFeet = body.entity().getBlockPos().toImmutable();
+        if (planForTest != null) return planForTest.get();
         noteWorkableGround(body.entity(), lastFeet);
         notchClimbed(body.entity());
         pacedWhere();
@@ -11264,28 +11280,82 @@ final class PortalRunCampaign {
         return runFrom(player, creeper);
     }
 
-    /** The last fight's end, if it ended by itself: with no hit either way its foe is left alone (F-25c4er). */
-    private void fightToNoEffect(NativePlayerBody body) {
+    /** Its steps to keep safe: what F-25c4es counts once they come to nothing over and over. */
+    private static boolean safetyStep(Task task) {
+        String label = task.label();
+        return label.startsWith("Fight") || label.startsWith("Close in") || label.startsWith("Back off") || label.startsWith("Run from")
+                || label.startsWith("Take cover") || label.startsWith("Hole up") || label.startsWith("Get out of the water");
+    }
+
+    /**
+     * The steps ended since the last pass, judged for whether they came to anything (F-25c4es). {@code touched}: how the last
+     * fight ended by itself, if one did. A fight stopped for something else says nothing.
+     */
+    private void stepsToNoEffect(NativePlayerBody body, Optional<Boolean> touched) {
+        var player = body.entity();
+        for (Ended ended : stepsEnded) {
+            Task task = ended.task();
+            boolean fight = "native_fight".equals(task.skill());
+            if (fight && !ended.completed() && touched.isEmpty()) continue;
+            // Waiting behind a wall and healing are waits; waiting afloat with no way out is a way out that came to nothing.
+            var kind = !safetyStep(task) ? dev.kindred.core.survival.NoEffect.Kind.WORK
+                    : "native_wait".equals(task.skill()) && !task.label().startsWith("Get out of the water") ? dev.kindred.core.survival.NoEffect.Kind.WAIT
+                    : dev.kindred.core.survival.NoEffect.Kind.SAFETY;
+            boolean made = fight ? ended.completed() || touched.orElse(false)
+                    : ended.completed() && !Set.of("native_goto", "native_wait", "native_walk", "native_retreat", "native_traverse").contains(task.skill());
+            if (noEffect.ended(kind, made, player.getX(), player.getY(), player.getZ(), player.getHealth())) {
+                noEffectSpells++;
+                KindredMod.LOGGER.info("F-25c4es: {} has done {} safety steps running to no effect at {}, the last \"{}\": counted as time stuck from here (tick {})",
+                        player.getName().getString(), noEffect.row(), player.getBlockPos().toShortString(), task.label(), lastTick);
+            }
+        }
+        stepsEnded.clear();
+    }
+
+    /** Whether {@code task} is a wait or a safety step whose time is not time stuck: not one that has come to nothing over and over. */
+    private boolean uncounted(Task task) {
+        return passive(task) && !(noEffect.counts() && safetyStep(task));
+    }
+
+    /** In danger now: hurt in the last five seconds, in lava, alight, or short of air. Its safety step is then not taken from it. */
+    private boolean inDanger(ServerPlayerEntity player) {
+        if (player.getHealth() < healthSeen - 0.01f) hurtAt = player.getServerWorld().getServer().getTicks();
+        healthSeen = player.getHealth();
+        return player.getServerWorld().getServer().getTicks() - hurtAt < 100 || player.isInLava() || player.isOnFire()
+                || player.getAir() < player.getMaxAir() / 2;
+    }
+
+    /** For fixtures (F-25c4es): what the plan gives out, in its place; the watchdog and all after it as they are. */
+    private java.util.function.Supplier<Optional<Task>> planForTest;
+
+    void planForTest(java.util.function.Supplier<Optional<Task>> plan) { planForTest = plan; }
+
+    int noEffectSpellsForTest() { return noEffectSpells; }
+
+    /** The last fight's end, if it ended by itself: with no hit either way its foe is left alone (F-25c4er). Whether one landed. */
+    private Optional<Boolean> fightToNoEffect(NativePlayerBody body) {
         var end = body.takeFightEnd().orElse(null);
-        if (end == null) return;
+        if (end == null) return Optional.empty();
+        var touched = Optional.of(end.touched());
         var player = body.entity();
         // A hoglin has its own rules for one it cannot get at, a blaze and a ghast theirs (cover, out of its sight, the
         // back-off), and a player is fought by the match's.
         if (!(player.getServerWorld().getEntity(end.foe()) instanceof MobEntity mob) || mob instanceof net.minecraft.entity.mob.HoglinEntity
                 || mob instanceof net.minecraft.entity.mob.ZoglinEntity || mob instanceof net.minecraft.entity.mob.BlazeEntity
-                || mob instanceof net.minecraft.entity.mob.GhastEntity) return;
+                || mob instanceof net.minecraft.entity.mob.GhastEntity) return touched;
         if (end.touched()) {
             standoffs.touched(end.foe());
-            return;
+            return touched;
         }
         // One it lost from sight was not shown to be out of its reach: beyond four blocks it is left alone as before, and nearer
         // it is fought as it comes back, before its blow (staged, one answered only once in reach struck first). A creeper so
         // lost is let be, as it was fought nine times running on 707 in E-40's iteration 12.
-        if (NativeFightAction.LOST_SIGHT.equals(end.why()) && !(mob instanceof CreeperEntity)) return;
+        if (NativeFightAction.LOST_SIGHT.equals(end.why()) && !(mob instanceof CreeperEntity)) return touched;
         var aside = standoffs.toNoEffect(end.foe(), end.distance(), end.at().x, end.at().y, end.at().z, lastTick);
         KindredMod.LOGGER.info("F-25c4er: {} leaves the {} alone for {} ticks, {} off: fought {} time(s) with no hit either way, the last \"{}\" (tick {})",
                 player.getName().getString(), Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), aside.until() - aside.since(),
                 String.format(java.util.Locale.ROOT, "%.1f", end.distance()), aside.count(), end.why(), lastTick);
+        return touched;
     }
 
     /**
@@ -13465,6 +13535,12 @@ final class PortalRunCampaign {
         var hoglin = hoglinAfter(player);
         if (hoglin != null && !outOfReach(player, hoglin) && !running.label().startsWith("Fight hoglin") && !running.label().startsWith("Fight zoglin")) {
             return HOGLIN_AFTER_IT;
+        }
+        // Its safety steps have come to nothing over and over and nothing is hurting it (F-25c4es): the mob it could do nothing
+        // about does not stop the move elsewhere, which would only be given out and stopped by turns. A lit fuse still does.
+        if (noEffect.counts() && !safetyStep(running) && !inDanger(player)) {
+            var near = creeperAfter(player);
+            if (near == null || near.getFuseSpeed() <= 0) return null;
         }
         // Badly hurt, the goal starts no fight (threats() is empty below six health), but a mob on foot in reach still stops
         // its work: defend() backs off from it, takes cover or, cornered, fights it. In ReplayGameTests' echo-73670 on main
