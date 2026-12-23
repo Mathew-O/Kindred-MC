@@ -213,6 +213,7 @@
       "dev.kindred.fabric.NativeWayInGameTests",
       "dev.kindred.fabric.NativePrepareMakingsGameTests",
       "dev.kindred.fabric.NativeStrongholdTravelGameTests",
+      "dev.kindred.fabric.NativeEndermanFightGameTests",
       "dev.kindred.fabric.NativeHurtPearlGameTests",
       "dev.kindred.fabric.NativeAuctionScreenGameTests",
       "dev.kindred.fabric.NativeMarketScreenGameTests",

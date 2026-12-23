@@ -923,7 +923,7 @@ final class StrongholdLeg {
             case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
             case SEEK_BLAZE -> seekBlaze(body);
-            case FIGHT_ENDERMAN -> fight(player, EndermanEntity.class, 24, "Fight enderman");
+            case FIGHT_ENDERMAN -> fightOrClose(player, EndermanEntity.class, 24, "Fight enderman", CLOSE_ON_ENDERMAN);
             case SEEK_ENDERMAN -> seekEnderman(body);
             case THROW_EYE -> throwEye(body);
             case TRAVEL_TO_STRONGHOLD -> travel(body);
@@ -1867,6 +1867,7 @@ final class StrongholdLeg {
             }
             return Optional.empty();
         }
+        closeSeenAt = campaign.lastTick();
         if (!mob.getUuid().equals(closingOn)) {
             closingOn = mob.getUuid();
             KindredMod.LOGGER.info("F-25c6m: {} closes on the {} {} blocks off before fighting it, to {}", name, kind, off, stand.get().toShortString());
@@ -1876,6 +1877,23 @@ final class StrongholdLeg {
 
     /** How near a close on a mob ends, in blocks: well within the fight's reach, so the handoff does not flap (F-25c6m). */
     static final double CLOSE = 12;
+    /** The walk up to an enderman seen beyond the fight's reach (F-25c6i11). */
+    static final String CLOSE_ON_ENDERMAN = "Close on the enderman";
+    /** Ticks out of its sight after which the enderman walked up to is given up: the fight's own. */
+    static final int CLOSE_UNSEEN = 60;
+    /** When the mob it closes on was last seen. */
+    private long closeSeenAt;
+
+    /**
+     * Whether the enderman it walks up to is lost (F-25c6i11): gone, dead, or out of its sight for {@link #CLOSE_UNSEEN}
+     * ticks. Unlike a blaze, one may be off across the country in a blink; the walk to where it stood is not finished.
+     */
+    boolean endermanLost(ServerPlayerEntity player) {
+        if (closingOn == null) return false;
+        boolean seen = player.getServerWorld().getEntity(closingOn) instanceof LivingEntity mob && mob.isAlive() && player.canSee(mob);
+        if (seen) closeSeenAt = campaign.lastTick();
+        return !seen && campaign.lastTick() - closeSeenAt > CLOSE_UNSEEN;
+    }
     /** Sight lines a decision may cast to judge ground near a mob (F-25c6m2). */
     static final int SAFE_LOOKS = 96;
     /** How far down from the mob a stand is looked for, and how far below it the mob may hover for a strike (F-25c6m2). */
@@ -2310,7 +2328,10 @@ final class StrongholdLeg {
         LivingEntity mob = inSight(player, type, range);
         if (mob == null) return Optional.empty();
         var strike = PortalRunCampaign.strike(player, mob, label);
-        return fighting(mob, Optional.of(new PortalRunCampaign.Task("native_fight", strike.args(), strike.label())));
+        var args = new java.util.HashMap<>(strike.args());
+        // An enderman hunted for its pearl is not to blink away (F-25c6i11). One it only defends itself from may: that is a rescue.
+        if (mob instanceof EndermanEntity) args.put("pearl", "true");
+        return fighting(mob, Optional.of(new PortalRunCampaign.Task("native_fight", Map.copyOf(args), strike.label())));
     }
 
     /**
