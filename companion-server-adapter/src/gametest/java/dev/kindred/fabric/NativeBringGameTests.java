@@ -546,7 +546,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * 23 two dirt only, and water four wide across the field south of the line; the librarian set on the ground beyond it once
      * the cart is down, then back 100 ticks on (F-22c172).
      * 24 the front rail's drop set down on the cell's own floor as the rail comes up (F-22c64).
-     * 25 the librarian, as Hal sets about holding it, by the field's south-west corner, where no line has room for its boat; back where it
+     * 25 the librarian, once in Hal's boat, set with it by the field's south-west corner, where no line has room for it; back where it
      * first stood once that bring is given up (F-22c175).
      */
     static void scene(TestContext context, boolean make, boolean wander, boolean river, boolean mine, boolean strolling, boolean lake,
@@ -892,12 +892,15 @@ public final class NativeBringGameTests implements FabricGameTest {
                         KindredMod.LOGGER.info("Bring: STAGED, the librarian set {}, at {}", wanderedTo[0],
                                 librarian[0].getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
                     }
-                    // F-22c175, STAGED: 25, the librarian where #926's CI had it board Hal's boat (run 51276925676, at (-10.33, 0.19, 29.23)
-                    // from the hall), 6 west and 6 south of where the line was planned from; then, that bring given up, back where it stood.
-                    if (onBed == 25 && wanderedTo[0] == null && String.valueOf(f.runtime.bringNote(f.id)).contains("[HOLD]") && !librarian[0].hasVehicle()) {
-                        librarian[0].refreshPositionAndAngles(origin[0].getX() - 10.33, origin[0].getY(), origin[0].getZ() + 29.23, 180, 0);
-                        librarian[0].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
-                        wanderedTo[0] = "by the south-west corner";
+                    // F-22c175, STAGED: 25, the boat that has just taken the librarian up, with it, where #926's CI had it board (run 51276925676,
+                    // at (-10.33, 0.19, 29.23) from the hall), 6 west and 6 south of where the line was planned from; then, that bring given
+                    // up, the librarian back where it stood.
+                    if (onBed == 25 && wanderedTo[0] == null && String.valueOf(f.runtime.bringNote(f.id)).contains("[HOLD]")
+                            && librarian[0].getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
+                        boat.refreshPositionAndAngles(origin[0].getX() - 10.33, origin[0].getY(), origin[0].getZ() + 29.23, boat.getYaw(), 0);
+                        boat.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                        boat.updatePassengerPosition(librarian[0]);
+                        wanderedTo[0] = "in the boat by the south-west corner";
                         KindredMod.LOGGER.info("Bring: STAGED, the librarian set {}, at {}", wanderedTo[0],
                                 librarian[0].getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
                     }
