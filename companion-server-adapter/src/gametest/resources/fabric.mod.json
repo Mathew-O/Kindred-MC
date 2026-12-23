@@ -124,6 +124,7 @@
       "dev.kindred.fabric.NativeCraftRoomGameTests",
       "dev.kindred.fabric.NativeHandPillarAsideGameTests",
       "dev.kindred.fabric.NativeRetraceLowerGameTests",
+      "dev.kindred.fabric.NativeWayBackGameTests",
       "dev.kindred.fabric.NativeWayUpDepthGameTests",
       "dev.kindred.fabric.NativeObsidianSiteSeenGameTests",
       "dev.kindred.fabric.NativeNightShelterDepthGameTests",
