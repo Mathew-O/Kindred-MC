@@ -46,6 +46,7 @@ public final class NativeHotbarSwapGameTests implements FabricGameTest {
         BlockPos[] gap = new BlockPos[1];
         String[] lastKind = {""}, last = {""};
         StringBuilder seen = new StringBuilder();
+        var limit = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Nightjar"))
@@ -131,7 +132,7 @@ public final class NativeHotbarSwapGameTests implements FabricGameTest {
                     String state = "the gap opened at tick " + opened[0] + ", now " + ticks[0] + ", alternations " + alternations[0]
                             + ", sealed " + sealed + ": " + seen;
                     context.assertTrue(alternations[0] <= ALTERNATIONS_MOST, "The block and the torch swap each other out: " + state);
-                    context.assertTrue(sealed || ticks[0] - opened[0] <= SEALED_BY, "Not sealed in " + SEALED_BY + " ticks: " + state);
+                    limit.holds(context, sealed || ticks[0] - opened[0] <= SEALED_BY, "Not sealed in " + SEALED_BY + " ticks: " + state);
                     context.assertTrue(sealed, "Sealed again");
                 })
                 .createAndAdd(() -> {

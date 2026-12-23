@@ -202,6 +202,7 @@ final class EvalBootstrap implements RunObserver {
                     note += (note.isEmpty() ? "" : "; ") + (scenario.strategist() ? "strategist" : "voice") + " asked for, the strategist not configured";
                 }
                 startTick = lastTick;
+                attentionBefore = runtime.schedulerDiagnostics();
                 startDayTime = server.getOverworld().getTimeOfDay();
                 if (scenario.sprint()) command(server, "tick sprint " + scenario.ticks());
                 next(3);
@@ -213,7 +214,7 @@ final class EvalBootstrap implements RunObserver {
                     measure(server);
                     chunks(server);
                 }
-                if (run % ATTENTION_REPORT == 0) attention(runtime, run);
+                if (run % ATTENTION_REPORT == 0 || run >= scenario.ticks()) attention(runtime, run);
                 if (run == Math.min(CAPS_READ_AT, scenario.ticks() / 2)) readCaps(server, runtime);
                 if (run >= scenario.ticks()) {
                     if (scenario.mode() == EvalScenario.Mode.FACTIONS) audit(server, runtime);
@@ -250,9 +251,12 @@ final class EvalBootstrap implements RunObserver {
     /** How often the shared thinking budget's use is put in the console: every ten game minutes. */
     private static final long ATTENTION_REPORT = 12_000;
     private dev.kindred.core.attention.SchedulerDiagnostics attentionBefore;
+    /** The run's tick the last report was made at: 0 is the start of the run. */
+    private long attentionAt;
 
     /**
-     * The thinking slices the players were given in the last ten game minutes, by kind, the ticks whose two
+     * The thinking slices the players were given since the last report (ten game minutes, or what is left at the run's
+     * end; the first from the run's start, F-27a17), by kind, the ticks whose two
      * milliseconds ran out, and the time the slices took: a goal plans its next step only in its slice, so a step
      * waits on it.
      */
@@ -260,13 +264,15 @@ final class EvalBootstrap implements RunObserver {
         var now = runtime.schedulerDiagnostics();
         var before = attentionBefore;
         attentionBefore = now;
-        if (before == null) return;
+        long ticks = run - attentionAt;
+        attentionAt = run;
+        if (before == null || ticks <= 0) return;
         var kinds = new java.util.TreeMap<String, Long>();
         now.slicesByKind().forEach((kind, n) -> kinds.put(kind.name(), n - before.slicesByKind().getOrDefault(kind, 0L)));
         long slices = now.totalSlicesStarted() - before.totalSlicesStarted();
         long nanos = now.totalOptionalNanos() - before.totalOptionalNanos();
         KindredMod.LOGGER.info("Evaluation run: thinking at tick {}: {} slices in {} ticks {}; slices refused for time {}; {} ms in all, {} us a slice; overruns {}",
-                run, slices, ATTENTION_REPORT, kinds, now.softLimitExceededEvents() - before.softLimitExceededEvents(), nanos / 1_000_000,
+                run, slices, ticks, kinds, now.softLimitExceededEvents() - before.softLimitExceededEvents(), nanos / 1_000_000,
                 slices == 0 ? 0 : nanos / 1_000 / slices, now.overruns() - before.overruns());
     }
 
