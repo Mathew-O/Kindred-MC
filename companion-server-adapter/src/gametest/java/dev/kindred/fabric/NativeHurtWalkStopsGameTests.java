@@ -37,11 +37,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li>(a) Shotat: pass if the walk ends within {@value #STOP} ticks of the plan first naming a step against the skeleton, and another
  *   step is running within {@value #BEGUN} of it. Main is expected to fail at least 7 of 10; the branch passes at least 19 of 20,
  *   and 40 of 40 to join CI. Its death within the watch is told beside it, not judged.</li>
- *   <li>(b) Walled, a guard: a wall of stone four high between them. Pass: in {@value #WATCH} ticks no walk ends for this rule. Main at least 9 of
+ *   <li>(b) Walled, a guard: a wall of stone four high between them, on all four sides of the skeleton. Pass: in {@value #WATCH} ticks no walk ends for this rule. Main at least 9 of
  *   10, the branch as (a).</li>
  *   <li>(c) Eater, a guard: it has one bread and has begun to eat it as the skeleton comes. Pass: it finishes: its food rises within
  *   {@value #EATEN} ticks. Main at least 9 of 10, the branch as (a).</li>
  * </ul>
+ * Staging of (b) amended after one run of a count, which was begun again from nothing on both sides, the criteria unchanged: the wall
+ * was a straight one, the player's looks took it round its end, the skeleton came round too, and it was in plain sight 8 off.
  */
 public final class NativeHurtWalkStopsGameTests implements FabricGameTest {
     static final int HALF = 44, HURT = 5, WALKED = 20, OFF = 12, STOP = 10, BEGUN = 20, WATCH = 200, EATEN = 60;
@@ -121,10 +123,9 @@ public final class NativeHurtWalkStopsGameTests implements FabricGameTest {
                     Vec3d at = player.getPos().add(side.multiply(OFF)).add(way.multiply(4));
                     var world = context.getWorld();
                     if (kind == Kind.WALL) {
-                        Vec3d mid = at.subtract(side.multiply(2));
-                        for (int along = -30; along <= 30; along++) for (int y = 0; y < 4; y++) {
-                            BlockPos cell = BlockPos.ofFloored(mid.add(way.multiply(along))).up(y);
-                            if (Math.abs(cell.getX() - o.getX()) <= HALF && Math.abs(cell.getZ() - o.getZ()) <= HALF) world.setBlockState(cell, Blocks.STONE.getDefaultState());
+                        BlockPos shut = BlockPos.ofFloored(at);
+                        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) for (int y = 0; y < 4; y++) {
+                            if (Math.abs(x) == 2 || Math.abs(z) == 2) world.setBlockState(shut.add(x, y, z), Blocks.STONE.getDefaultState());
                         }
                     }
                     skeleton[0] = FixtureGround.hostile(context, EntityType.SKELETON, context.getRelative(at));
