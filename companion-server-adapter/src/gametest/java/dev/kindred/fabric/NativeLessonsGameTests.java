@@ -29,7 +29,7 @@ public final class NativeLessonsGameTests implements FabricGameTest {
     /**
      * Killed twice with three food, a day apart at most: its memory keeps "Twice dead hungry; carry more food." with
      * {@code MORE_FOOD}, marked as from its own play, and its goal keeps the habit. Then, stocked with the six bread that
-     * are its usual stock for the work below, at the iron stage with a cow in sight, it hunts the cow before going on:
+     * are its usual stock for the work below, at the iron stage with three cows in sight, it hunts one before going on:
      * the next provisioning wants three more. (Advised nothing, the route goes on to iron with that stock:
      * {@code goalHuntsFirstWhenAdvisedFoodFirst}'s scene.)
      */
@@ -70,11 +70,14 @@ public final class NativeLessonsGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     world.setTimeOfDay(1000);
                     BlockPos p = home[0];
-                    var cow = net.minecraft.entity.EntityType.COW.create(world);
-                    cow.refreshPositionAndAngles(p.getX() + 3.5, p.getY(), p.getZ() + 0.5, 0, 0);
-                    cow.setPersistent();
-                    cow.setAiDisabled(true);
-                    world.spawnEntity(cow);
+                    // Three, so that a cow is there to take with the last two of a kind left (F-25c4en); one before.
+                    for (double side : new double[] {0.5, -0.7, 1.7}) {
+                        var cow = net.minecraft.entity.EntityType.COW.create(world);
+                        cow.refreshPositionAndAngles(p.getX() + 3.5, p.getY(), p.getZ() + side, 0, 0);
+                        cow.setPersistent();
+                        cow.setAiDisabled(true);
+                        world.spawnEntity(cow);
+                    }
                     var inventory = f.player().getInventory();
                     inventory.setStack(0, new ItemStack(Items.STONE_PICKAXE));
                     inventory.setStack(1, new ItemStack(Items.STONE_SWORD));

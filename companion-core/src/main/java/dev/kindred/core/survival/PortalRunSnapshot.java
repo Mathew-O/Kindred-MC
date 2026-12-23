@@ -50,6 +50,7 @@ import java.util.Set;
  *                        {@link #ROOM_UNKNOWN} where the caller does not count them (F-25c4dn)
  * @param roomyStacks     the recipe names ("planks" for any planks) of which a stack carried still has room for more, so a
  *                        result of that kind fits with no empty slot (F-25c4dn)
+ * @param foodPoints      the points that food gives, as it is (F-25c4ej)
  */
 public record PortalRunSnapshot(
         int logs, int planks, int sticks, int cobble, int coal, int rawIron, int ironIngots, int diamonds,
@@ -58,7 +59,10 @@ public record PortalRunSnapshot(
         int pickaxeTier, int pickaxes, int swordTier, int chestArmorTier, int shields,
         boolean tableNearby, boolean furnaceNearby, boolean furnaceSmelting, int furnaceOutput,
         int foodLevel, boolean portalFramed, boolean portalLit, int rawMeat, boolean furnaceCooking, int cornersPlaced,
-        int freeSlots, Set<String> roomyStacks) {
+        int freeSlots, Set<String> roomyStacks, int foodPoints) {
+
+    /** What an item of food is taken to give where the caller counts items only (F-25c4ej): three are the food floor. */
+    public static final int POINTS_AN_ITEM = 4;
 
     /**
      * Free slots where the caller does not count them: room assumed, as before the count was carried (F-25c4dn). The
@@ -68,6 +72,21 @@ public record PortalRunSnapshot(
 
     public PortalRunSnapshot {
         roomyStacks = Set.copyOf(roomyStacks);
+    }
+
+    /** As the canonical constructor, with the food counted by items only (F-25c4ej). */
+    public PortalRunSnapshot(
+            int logs, int planks, int sticks, int cobble, int coal, int rawIron, int ironIngots, int diamonds,
+            int flint, int gravel, int obsidian, int emptyBuckets, int lavaBuckets, int waterBuckets, int flintAndSteel,
+            int craftingTables, int furnaces, int saplings, int edibleFood,
+            int pickaxeTier, int pickaxes, int swordTier, int chestArmorTier, int shields,
+            boolean tableNearby, boolean furnaceNearby, boolean furnaceSmelting, int furnaceOutput,
+            int foodLevel, boolean portalFramed, boolean portalLit, int rawMeat, boolean furnaceCooking, int cornersPlaced,
+            int freeSlots, Set<String> roomyStacks) {
+        this(logs, planks, sticks, cobble, coal, rawIron, ironIngots, diamonds, flint, gravel, obsidian, emptyBuckets, lavaBuckets,
+                waterBuckets, flintAndSteel, craftingTables, furnaces, saplings, edibleFood, pickaxeTier, pickaxes, swordTier,
+                chestArmorTier, shields, tableNearby, furnaceNearby, furnaceSmelting, furnaceOutput, foodLevel, portalFramed, portalLit,
+                rawMeat, furnaceCooking, cornersPlaced, freeSlots, roomyStacks, edibleFood * POINTS_AN_ITEM);
     }
 
     /** As the canonical constructor, with the inventory's room not counted: room assumed (F-25c4dn). */
