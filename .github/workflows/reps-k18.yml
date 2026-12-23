@@ -1,0 +1,98 @@
+# Throwaway (REFACTOR, F-25c6k18): F-25c6k4b's cases x10, the portal, dig-down and tunnel classes x3 a side, the corpus once. Never merged.
+name: k18 reps
+on:
+  push:
+    branches: [claude/f25c6k18-reps-1223]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: door-branch-1, ref: c1161d7f888980f4585c34aa4ce2e4c2302946d3, runs: 5, kind: DOOR}
+          - {name: door-branch-2, ref: c1161d7f888980f4585c34aa4ce2e4c2302946d3, runs: 5, kind: DOOR}
+          - {name: door-branch-3, ref: c1161d7f888980f4585c34aa4ce2e4c2302946d3, runs: 5, kind: DOOR}
+          - {name: door-branch-4, ref: c1161d7f888980f4585c34aa4ce2e4c2302946d3, runs: 5, kind: DOOR}
+          - {name: classes-branch-1, ref: c1161d7f888980f4585c34aa4ce2e4c2302946d3, runs: 1, kind: CL}
+          - {name: classes-branch-2, ref: c1161d7f888980f4585c34aa4ce2e4c2302946d3, runs: 1, kind: CL}
+          - {name: classes-branch-3, ref: c1161d7f888980f4585c34aa4ce2e4c2302946d3, runs: 1, kind: CL}
+          - {name: classes-main-1, ref: 2803b8ce647b511653d59b8bd384641c3194ffb5, runs: 1, kind: CL}
+          - {name: classes-main-2, ref: 2803b8ce647b511653d59b8bd384641c3194ffb5, runs: 1, kind: CL}
+          - {name: classes-main-3, ref: 2803b8ce647b511653d59b8bd384641c3194ffb5, runs: 1, kind: CL}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          git log -1 --format='%H %s'
+          CLS=NativePortalDoorstepGameTests
+          if [ "${{ matrix.kind }}" = "CL" ]; then CLS="NativePortalDoorstepGameTests NativeGravelTunnelGameTests NativeFallingColumnGameTests NativeTunnelPocketGameTests NativeBranchMineGameTests NativeObstructedPortalGameTests NativeSealedPortalGameTests NativeDeepPortalGameTests NativePortalAboveGameTests NativePortalBoxGameTests NativeNightPortalGameTests NativeNightShelterGameTests NativeStrongholdGameTests NativeStrongholdTravelGameTests NativeStrongholdRoomSeenGameTests NativeEndLegWatchdogGameTests NativeHungryCrossingGameTests NativeFortressWalkGameTests NativeSealedUnderSeaGameTests NativeBoatGameTests NativeRimClimbGameTests NativeClimbLoopGameTests NativeOnceATickGameTests NativeAskedTwiceGameTests NativeDryStartGameTests NativePrepareMakingsGameTests NativeDeepWalkGameTests NativePortalCampaignGameTests NativeFollowUpGameTests NativePrepareSpareGameTests NativeTaggedWoodGameTests NativeTripWoodGameTests NativeDigBudgetGameTests"; fi
+          python3 - $CLS <<'PY'
+          import json, sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+c for c in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 ${{ matrix.runs }}); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            python3 - out/run-$i.xml "${{ matrix.name }} run $i" <<'PY' | tee -a out/summary.txt
+          import os, sys, xml.etree.ElementTree as ET
+          p, tag = sys.argv[1], sys.argv[2]
+          if not os.path.exists(p): print(tag, 'no xml'); sys.exit()
+          cases = list(ET.parse(p).iter('testcase'))
+          fails = []
+          for c in cases:
+              f = c.find('failure') if c.find('failure') is not None else c.find('error')
+              if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
+          print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
+          PY
+            grep -a 'way into the portal: waits\|spent at' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k18-${{ matrix.name }}
+          path: out/
+          retention-days: 7
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c1161d7f888980f4585c34aa4ce2e4c2302946d3
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: The corpus once
+        run: |
+          mkdir -p out
+          bash ./gradlew --no-daemon --max-workers=2 :companion-server-adapter:runCorpus > out/corpus.log 2>&1 || true
+          cp companion-server-adapter/build/corpus-results.xml out/ || true
+          grep -a 'GAME TESTS COMPLETE' out/corpus.log
+          echo "WAYINTO $(grep -ac 'way into the portal' out/corpus.log)"
+          echo "ATLEVEL $(grep -ac "at the portal's level" out/corpus.log)"
+          echo "WAITS $(grep -ac 'F-25c6k18)' out/corpus.log)"
+          gzip -f out/corpus.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k18-corpus
+          path: out/
+          retention-days: 7
