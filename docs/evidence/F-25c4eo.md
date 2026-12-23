@@ -87,7 +87,12 @@ The ground is as each game ended. 707's water there sits a little differently fr
 2. **No walk asked for over and over.** `WalksOut`: after 3 refused from about one place, or 1 with no other left to ask for,
    none is asked for from there for a while (1,200 ticks; 200 with none left). It then puts a block of its own under it to stand
    on, digs a step out of the bank by hand and climbs onto it, keeping to one block until it is through.
-3. **With neither to be done** it waits, its head out, says so in the log once, and looks again when the hold is over.
+   Only the search for dry ground is left out while it holds: the swims back to where it last stood dry (M-06m3) and to a shore
+   it sees (F-25c4ec) come first, as on main, and a block or a step once begun before those.
+3. **With neither to be done** it waits a second at a time, its head out, says so in the log once a place, and looks again when
+   the hold is over. With a mob after it within 8, or its food at 14 or less with some to eat, it does not wait: the rest of
+   its plan has its turn, a fight or a meal. (The lead's review of `1d2818f4`: waiting through those, it would tread water
+   while it was hit.)
 
 Speeds, one local run each: 0.09 blocks a tick sinking with no input, up to 0.24 with the push, 15 blocks in about 66 ticks.
 
@@ -101,14 +106,15 @@ Speeds, one local run each: 0.09 blocks a tick sinking with no input, up to 0.24
 | Low: 707's, dry ground 2 below | the same in 400 | fails at least 7 | at least 19 |
 | Well: walled round, the only way under too long for a breath; 8 cobblestone, no pickaxe | the same in 1,800 | fails at least 7 | at least 19 |
 | Shut: the well in obsidian, nothing to put down | waits 600 ticks, head out, unhurt, at most 12 steps before; asks for a walk again in 3,200 | not judged: main has no such step | at least 19 |
+| Drowned: Shut's well, a stone sword, a drowned let in at its foot once it waits | the drowned hit within 100 ticks, the player alive at 600 | for the page only | at least 19 |
 
 Any damage fails the first three. Then the affected classes three times, all passing, and one corpus gate.
 
 Set after seeing local runs: Shut's 3,200 (2,600 at first; it looked again at about 2,670, when the dry cells' own set-aside ran
 out). The Well was first a column of bubbles over soul sand, which threw the player about at the surface; it is a flooded bend now.
 
-Local runs, not counted: branch 4 of 4 twice (Deep 87 ticks, Low 37 and 38, Well 823 and 853, Shut looked again at 2,666 and
-2,674); main 0 of 4 once; eight water classes on the branch, 18 of 18 once.
+Local runs, not counted: branch 5 of 5 twice (Deep 87 ticks, Low 38, Well 806 and 807, Shut looked again at 2,650 and 2,667, the
+drowned hit after 23); main 0 of 4 once, before the drowned's case; eight water classes on the branch, 18 of 18 once.
 
 ## Remaining
 

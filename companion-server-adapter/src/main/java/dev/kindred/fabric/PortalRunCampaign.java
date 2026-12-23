@@ -3952,10 +3952,12 @@ final class PortalRunCampaign {
         // leaves the body over the water, and the current carries it back in. On 606 in E-40's iteration 11
         // (`e40a11-744c636`) Kindred, walked to the stand beside a flowing channel two deep, was carried back in each time
         // and sent out again 3,789 times, its dig toward lava stopped "In deep water" 1,782 times (F-25c4cf).
-        // Its walks out refused from here a few times over, no ground gained: another way out, and no more of them for a while
-        // (F-25c4eo).
-        if (walksOut.held(cell(feet), lastTick)) return outWithoutAWalk(body, above);
-        var dry = drySearch(1, world, navigator, feet, 4000, 16, p -> !blocked(p) && !waterRound(world, p))
+        // Its walks out refused from here a few times over, no ground gained: none is looked for here for a while (F-25c4eo). The
+        // swims below, to the ground it last stood on and to a shore it sees, are not those walks, and are tried first; but a
+        // block to stand on or a step out once begun is gone on with.
+        boolean held = walksOut.held(cell(feet), lastTick);
+        if (held && (outDig != null || player.isOnGround())) return outWithoutAWalk(body, above);
+        var dry = held ? Optional.<BlockPos>empty() : drySearch(1, world, navigator, feet, 4000, 16, p -> !blocked(p) && !waterRound(world, p))
                 .or(() -> drySearch(2, world, navigator, feet, 4000, 16, p -> !blocked(p)));
         if (dry.isPresent()) return Optional.of(go(dry.get(), 0.8, true, "Get out of the water: to dry ground"));
         // None in reach where it swims: back to the dry ground it last stood on, as a player swims back the way it came
@@ -3983,6 +3985,7 @@ final class PortalRunCampaign {
                 return Optional.of(go(stand, 1.0, true, TO_SEEN_SHORE_LABEL));
             }
         }
+        if (held) return outWithoutAWalk(body, above);
         if (player.isSubmergedInWater() && above != null && !above.equals(feet)) {
             return Optional.of(go(above, 0.5, true, "Get out of the water: up for air"));
         }
@@ -4042,13 +4045,21 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("F-25c4eo: {} has no way out of the water at {} it can take: waits with its head out, looks again in a while",
                     player.getName().getString(), feet.toShortString());
         }
-        return tread("4", AFLOAT_LABEL);
+        // Nothing to be done for the water itself: a mob after it is fought, and a meal in its bag eaten, as with any other plan
+        // that finds no step out. Waiting through it, it would tread water while it was hit.
+        if (hostileAfterWithin(player, AFLOAT_FIGHT) || player.getHungerManager().getFoodLevel() <= AFLOAT_HUNGRY && lastSnapshot != null && lastSnapshot.edibleFood() > 0) {
+            return Optional.empty();
+        }
+        return tread("1", AFLOAT_LABEL);
     }
 
     /** The block of its step out it digs at; how often its block to stand on was refused since it last stood dry (F-25c4eo). */
     private BlockPos outDig;
     private int outStandTries;
     private static final int OUT_STAND_TRIES = 4;
+    /** How near a mob after it, and how low its food with some to eat, for the wait afloat to give way to the rest of its plan. */
+    private static final double AFLOAT_FIGHT = 8;
+    private static final int AFLOAT_HUNGRY = 14;
 
     private static Optional<Task> tread(String seconds, String label) {
         return Optional.of(new Task("native_wait", Map.of("seconds", seconds, "tread", "true"), label));

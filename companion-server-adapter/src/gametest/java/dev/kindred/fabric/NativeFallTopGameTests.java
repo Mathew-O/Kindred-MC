@@ -82,6 +82,50 @@ public final class NativeFallTopGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * STAGED: the obsidian well again, a stone sword in its bag, and once it waits a drowned let in at the well's foot, after it.
+     * It hits the drowned within 100 ticks and is alive 600 ticks after it came.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "fallTopDrowned", tickLimit = 3200)
+    public void waitingAfloatItFightsTheDrownedThatComesForIt(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 700);
+        BlockPos o = context.getAbsolutePos(new BlockPos(40, 8, 40));
+        var mob = new net.minecraft.entity.mob.DrownedEntity[1];
+        int[] n = {0, 0, -1}; // ticks watched, ticks since the drowned came, when it was first hit
+        begin(context, f, o, 6, false, false, (world, at) -> well(world, at, Blocks.OBSIDIAN))
+                .createAndAdd(() -> f.player().getInventory().setStack(0, new ItemStack(Items.STONE_SWORD)))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    world.setTimeOfDay(6000);
+                    var player = f.player();
+                    context.assertTrue(player != null && !player.isDead(), "It died " + n[1] + " ticks after the drowned came, first hit at " + n[2]);
+                    var bots = f.runtime.panelBots(Actor.console());
+                    String step = bots.isEmpty() ? "" : bots.getFirst().goalProgress();
+                    n[0]++;
+                    // Main has no such wait: there the drowned comes at 900.
+                    if (mob[0] == null) {
+                        context.assertTrue(step.contains(PortalRunCampaign.AFLOAT_LABEL) || n[0] >= 900, "Not waiting yet: " + step);
+                        mob[0] = net.minecraft.entity.EntityType.DROWNED.create(world);
+                        mob[0].refreshPositionAndAngles(o.getX() + 0.5, o.getY() + 2, o.getZ() + 0.5, 0, 0);
+                        mob[0].setPersistent();
+                        world.spawnEntity(mob[0]);
+                        mob[0].setTarget(player);
+                    }
+                    n[1]++;
+                    if (n[2] < 0 && mob[0].getAttacker() == player) n[2] = n[1];
+                    context.assertTrue(n[2] >= 0 || n[1] <= 100, "The drowned not hit in 100 ticks: " + step + ", health " + player.getHealth());
+                    context.assertTrue(n[2] >= 0 && n[1] >= 600, "Watching: " + step);
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("F-25c4eo Drowned: hit after {} ticks, alive at {}, health {}, the drowned {}", n[2], n[1], f.player().getHealth(),
+                            mob[0].isAlive() ? "alive" : "dead");
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
     private interface Scene { void build(ServerWorld world, BlockPos o); }
 
     /** A shaft open to the west of a rock wall, the fall down the wall at {@code o}, dry ground from {@code ledge} up west of it. */
