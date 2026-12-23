@@ -1102,6 +1102,7 @@ final class PortalRunCampaign {
         }
         if (task != null && !completed && StrongholdLeg.TO_DRY_START.equals(task.label())) stronghold.dryStartMissed(); // F-25c6k4
         if (task != null && !completed) stronghold.farWalkMissed(task.label()); // F-25c6k24
+        if (task != null && completed && "native_craft".equals(task.skill()) && tableFor != null && tableFor.equals(task.args().get("recipe"))) tableForMade = true; // F-25c6k24d
         roomDropEnded(task, completed);
         if (task != null && completed) {
             completedForTest.add(task.label());
@@ -1578,6 +1579,20 @@ final class PortalRunCampaign {
             armPassed = zone.center();
         }
         return false;
+    }
+
+    /** Whether a danger bars {@code step} to its dig down to its portal (F-25c6k20a), asked beforehand and with nothing noted. */
+    boolean dangerBarsDig(BlockPos step) {
+        boolean dig = portalDig;
+        BlockPos over = passedOver, arm = armPassed;
+        portalDig = true;
+        try {
+            return dangerBelow(step);
+        } finally {
+            portalDig = dig;
+            passedOver = over;
+            armPassed = arm;
+        }
     }
 
     /** Its dig down to its portal under way, for {@link #dangerBelow} (F-25c6k20). */
@@ -5378,6 +5393,7 @@ final class PortalRunCampaign {
         if (body.entity().getInventory().count(Items.CRAFTING_TABLE) > 0) {
             // Set down for this craft: kept down for it while what it holds still makes it (pickUpWorkstation).
             tableFor = recipe;
+            tableForMade = false;
             tableForUntil = lastTick + TABLE_FOR_TICKS;
             return placeTable(body);
         }
@@ -5389,16 +5405,25 @@ final class PortalRunCampaign {
      * 20261030 Sol (80040) the table went down for a white bed it had the makings of, and on the next pass "take
      * workstations along", which comes before what is taken on the way, picked it up before the bed was made: 37 times a
      * replay. Kept only while the makings are still held, so the hold ends with the craft, and never past
-     * {@link #TABLE_FOR_TICKS}.
+     * {@link #TABLE_FOR_TICKS}. The craft made ends it too, whatever is left over for another (F-25c6k24d): with stone and sticks for a
+     * second pickaxe in the bag, its table stayed where it stood, on its own way up.
      */
     private String tableFor;
     private long tableForUntil;
+    /** What it was set down for has been made there since (F-25c6k24d). */
+    private boolean tableForMade;
     private static final long TABLE_FOR_TICKS = 400;
 
     /** Whether its table is still down for a craft it can make there now. */
     private boolean tableHeldFor(NativePlayerBody body) {
         if (tableFor == null) return false;
         if (lastTick > tableForUntil || body.makings(tableFor) != dev.kindred.core.guide.Makings.Choice.HELD) {
+            tableFor = null;
+            return false;
+        }
+        if (tableForMade) {
+            KindredMod.LOGGER.info("F-25c6k24d: {} takes its table along, its craft made ({}), though it holds the makings of another",
+                    body.entity().getName().getString(), tableFor);
             tableFor = null;
             return false;
         }
@@ -5495,7 +5520,9 @@ final class PortalRunCampaign {
             case CRAFT -> craft(body, step.item());
             // Not while a mob attacks, as the inventory-full drop (F-25c4bk).
             case MAKE_ROOM -> threats(player).isEmpty() && creeperAfter(player) == null && !distracted(player, "drop") ? makeRoomFor(player, step.item()) : Optional.empty();
-            case PLACE_TABLE -> placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table");
+            // Not on the stairs it is to go back up, while there is another place for it (F-25c6k24d).
+            case PLACE_TABLE -> placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table", stronghold::onItsStairs)
+                    .or(() -> placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table"));
             case PLACE_FURNACE -> placeItem(body, Items.FURNACE, "Place a furnace");
             case SMELT -> "log".equals(step.item()) ? charcoal(body) : smelt(body);
             // Looking at the furnace as it waits (E-33a).
@@ -7904,6 +7931,12 @@ final class PortalRunCampaign {
     Optional<Task> climbOut(NativePlayerBody body) {
         standing(body);
         return wayUp(body, "Climb out to the build");
+    }
+
+    /** Up toward the ground by its own climb, as for wood (F-25c6k24d); empty when it is up, or there is no way. */
+    Optional<Task> climbUp(NativePlayerBody body, String label) {
+        standing(body);
+        return wayUp(body, label);
     }
 
     /** As {@link #digDown(NativePlayerBody, int, String)}, digging only cells {@code allowed} lets it. */
