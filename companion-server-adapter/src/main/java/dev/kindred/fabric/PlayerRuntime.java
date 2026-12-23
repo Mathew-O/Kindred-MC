@@ -22598,7 +22598,7 @@ final class PlayerRuntime {
                 int free = 8;
                 for (int slot = 0; slot < 9; slot++) if (inventory.getStack(slot).isEmpty()) { free = slot; break; }
                 return List.of(new NativeTaskCandidate(task, "native_swap", Map.of("source", String.valueOf(tag), "target", String.valueOf(free))));
-            } else if (!player.canInteractWithEntity(unnamed, 0)) {
+            } else if (!clicks(player, unnamed)) {
                 return List.of(toPet(task, player, unnamed));
             } else {
                 petFromFar(entry, player, unnamed, "names");
@@ -22631,7 +22631,7 @@ final class PlayerRuntime {
             for (int slot = 0; slot < 9; slot++) if (inventory.getStack(slot).isEmpty()) { free = slot; break; }
             return List.of(new NativeTaskCandidate(task, "native_swap", Map.of("source", String.valueOf(bone), "target", String.valueOf(free))));
         }
-        if (!player.canInteractWithEntity(wild, 0)) return List.of(toPet(task, player, wild));
+        if (!clicks(player, wild)) return List.of(toPet(task, player, wild));
         petFromFar(entry, player, wild, "gives a bone to");
         return List.of(new NativeTaskCandidate(task, "native_pet", Map.of("target", wild.getUuid().toString(), "slot", String.valueOf(bone), "mode", "tame")));
     }
@@ -22639,12 +22639,19 @@ final class PlayerRuntime {
     /**
      * A walk to {@code pet} until the game would take a click on it (F-22c177), the one measure its naming and taming ask by.
      * The walk ends within 2 by whole blocks, up to 3.16 centre to centre, and they asked for 2.5 centre to centre: beside a
-     * sitting wolf it was sent on the same ended walk for a minute. There already and still out of reach, over a step say, it goes nearer.
+     * sitting wolf it was sent on the same ended walk for a minute. There already and still out of reach, over a step say, or out of
+     * its sight, behind a wall, it goes nearer: beside it, then to its own cell.
      */
     private static NativeTaskCandidate toPet(dev.kindred.core.TaskPreferences.Candidate task, ServerPlayerEntity player, net.minecraft.entity.Entity pet) {
         BlockPos to = pet.getBlockPos();
+        double off = player.getBlockPos().getSquaredDistance(to);
         return new NativeTaskCandidate(task, "native_goto", Map.of("x", String.valueOf(to.getX()), "y", String.valueOf(to.getY()),
-                "z", String.valueOf(to.getZ()), "range", player.getBlockPos().getSquaredDistance(to) <= 2 * 2 ? "1" : "2"));
+                "z", String.valueOf(to.getZ()), "range", off > 2 * 2 ? "2" : off > 1 ? "1" : "0"));
+    }
+
+    /** Whether a person's click there would be on {@code pet}: in the game's reach, and nothing in the way (F-22c177). */
+    private static boolean clicks(ServerPlayerEntity player, net.minecraft.entity.Entity pet) {
+        return player.canInteractWithEntity(pet, 0) && player.canSee(pet);
     }
 
     /** Said where it reaches a pet from past the 2.5 it used to ask for, once a second at most (F-22c177). */
