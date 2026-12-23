@@ -32,10 +32,11 @@ Added 2026-12-23. 77 lives began with a respawn; Prepare's gate opened in 66.
 - **What held the longest of them was the way to their own portal.** Eleven were read, ten of those 11 and 404 Kindred with 63,000 left (the other, 31102026
   Sol, was held in Prepare for a sword); in all eleven "Walk to the portal" or
   "Walk into the portal" was refused over and over. In six of the eight whose place was looked up the player stood 65 to 114 blocks above a portal built
-  down at the lava: 505 Kindred stood straight above its own, at Y 64 over Y -23, and was refused 290 times. Night, hunger and a wait "for a feasible step" took the rest. The cause is
-  not yet known.
+  down at the lava: 505 Kindred stood straight above its own, at Y 64 over Y -23, and was refused 290 times. Night, hunger and a wait "for a feasible step" took the rest.
+- **Seven of the 24 had lost their last pickaxe and made no other,** six of them among the longest. The dig down to the portal was refused, twice, and given up.
+  F-25c6k6 makes a pickaxe before that dig; it was not in this build. Not explained by it: water beside the dig (505 and 606 Kindred), 505 Sol, 101 Sol and 404 Kindred.
 
-`stop.py` and `held.py` made this section's last two points; the refusals are counted over a whole run, the places read from one line each.
+`stop.py`, `held.py` and `nopick.py` made this section's last three points; the refusals are counted over a whole run, the places read from one line each.
 
 ## e40c13: what F-25c6k7 gave, on the first four seeds
 
