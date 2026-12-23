@@ -104,6 +104,7 @@
       "dev.kindred.fabric.NativeWaterEdgeGameTests",
       "dev.kindred.fabric.NativeWaterExitGameTests",
       "dev.kindred.fabric.NativeFallTopGameTests",
+      "dev.kindred.fabric.NativeAirFirstGameTests",
       "dev.kindred.fabric.NativeDigFillGameTests",
       "dev.kindred.fabric.NativeCornersInHandGameTests",
       "dev.kindred.fabric.NativeFallingColumnGameTests",
