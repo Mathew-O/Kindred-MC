@@ -1,0 +1,142 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.Actor;
+import dev.kindred.core.survival.SurvivalGoal;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.mob.BlazeEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+
+import java.util.List;
+
+/**
+ * In plain terms: in the Nether, an AI player worn down and still burning from a blaze's fire does not go for the blaze again
+ * at once: it gets behind something and heals, then fights it. A player in fair health fights at once, and so does a worn one
+ * with the blaze upon it, or with nothing to hide behind.
+ *
+ * Technical: F-25c4fh. In the third fortress batch 11 blaze fights were begun with under 12 health: one was won, eight broke
+ * off hurt or were died in, and eight of the 13 players a blaze killed began their last fight so. What the fire on a player
+ * will still take (a health each 20 ticks) was not counted.
+ *
+ * STAGED, in {@link NativeBlazeHurtGameTests}' hall, come to by the player's own End goal through a lit portal, stocked as
+ * there (a stone sword, 16 bread, 64 cobblestone, a shield), no armour, food {@link NativeBlazeHurtGameTests#FOOD}; the portal
+ * taken away. WORN: {@value #WORN} health and {@value #FIRE} ticks of fire, as 31102026 r2's last fight began (9.9, 6.9
+ * counted), a blaze {@value #OFF} east and three up, its AI on and set on the player. Passes once the blaze is dead and the player alive, within {@value #WATCH}
+ * ticks. FAIR: the same at {@value #FAIR} health and no fire; passes when it begins on the blaze within {@value #SOON}. UPON
+ * IT: as WORN, the blaze one and a half blocks off; the same bound. NOTHING TO HIDE BEHIND: as WORN with no block to put up,
+ * the hall bare; the same.
+ */
+public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
+    static final int WORN = 10, FAIR = 16, FIRE = 60, OFF = 14, WATCH = 2400, SOON = 100;
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealWorn", tickLimit = 5200)
+    public void wornAndBurningItHealsBeforeItFightsTheBlaze(TestContext context) {
+        run(context, "Blazeworn", WORN, FIRE, OFF, true, true);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealFair", tickLimit = 3400)
+    public void inFairHealthItFightsTheBlazeAtOnce(TestContext context) {
+        run(context, "Blazefair", FAIR, 0, OFF, true, false);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealUpon", tickLimit = 3400)
+    public void wornWithTheBlazeUponItItFights(TestContext context) {
+        run(context, "Blazeupon", WORN, FIRE, 1.5, true, false);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealBare", tickLimit = 3400)
+    public void wornWithNothingToHideBehindItFights(TestContext context) {
+        run(context, "Blazebare", WORN, FIRE, OFF, false, false);
+    }
+
+    private static void run(TestContext context, String name, int health, int fire, double off, boolean blocks, boolean toTheEnd) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        List<String> lines = NativeBlazeHurtGameTests.watch(context, name);
+        BlockPos[] p = new BlockPos[1];
+        BlazeEntity[] blaze = new BlazeEntity[1];
+        long[] set = {-1}, begun = {-1};
+        float[] least = {20}, atBegin = {-1};
+        String[] verdict = {null};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    BlockPos lit = NativeStrongholdGameTests.litPortal(context);
+                    var nether = context.getWorld().getServer().getWorld(World.NETHER);
+                    p[0] = NativeFortressWalkGameTests.standFor(lit);
+                    FixtureGround.keep(context, nether, p[0].add(-NativeBlazeHurtGameTests.WEST - 1, -4, -NativeBlazeHurtGameTests.SIDE - 1), p[0].add(NativeBlazeHurtGameTests.EAST + 1, NativeBlazeHurtGameTests.ROOF + 1, NativeBlazeHurtGameTests.SIDE + 1));
+                    NativeBlazeHurtGameTests.hall(nether, p[0], true);
+                    NativeFortressWalkGameTests.portal(context, nether, p[0]);
+                    BlockPos built = p[0];
+                    FixtureGround.whenDone(context, () -> NativeBlazeHurtGameTests.hall(nether, built, false));
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
+                    player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
+                        "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    ServerWorld nether = player.getServerWorld();
+                    context.assertTrue(player.getBlockPos().isWithinDistance(p[0], 4), "Came out in the hall: at " + player.getBlockPos() + ", the hall at " + p[0]);
+                    NativeBlazeHurtGameTests.hall(nether, p[0], true);
+                    // The hall staged bare: what its building knocked loose (a crimson root, a warped fungus off the netherrack
+                    // it replaced) is not part of the scene. Picked up there, such a drop staged F-25c6i3g's refusal by chance;
+                    // that is staged on purpose in NativeCoverStaleGameTests. Cleared only with F-25c6i3g's fix, never alone.
+                    NativeBlazeHurtGameTests.clearDrops(nether, p[0]);
+                    player.refreshPositionAndAngles(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5, -90, 0);
+                    player.fallDistance = 0;
+                    player.setHealth(health);
+                    player.setFireTicks(fire);
+                    player.getHungerManager().setFoodLevel(NativeBlazeHurtGameTests.FOOD);
+                    player.getHungerManager().setSaturationLevel(0);
+                    if (!blocks) player.getInventory().setStack(4, ItemStack.EMPTY);
+                    var mob = new BlazeEntity(EntityType.BLAZE, nether);
+                    mob.refreshPositionAndAngles(p[0].getX() + 0.5 + off, p[0].getY() + (off < 3 ? 0 : 3), p[0].getZ() + 0.5, 90, 0);
+                    mob.setPersistent();
+                    context.assertTrue(nether.spawnEntity(mob), "Blaze set");
+                    mob.setTarget(player);
+                    blaze[0] = mob;
+                    lines.clear();
+                    set[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    long t = context.getTick() - set[0];
+                    boolean died = player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at "));
+                    if (verdict[0] == null) {
+                        least[0] = Math.min(least[0], player.getHealth());
+                        if (begun[0] < 0 && lines.stream().anyMatch(l -> l.startsWith(name + " fight starts with blaze"))) {
+                            begun[0] = t;
+                            atBegin[0] = player.getHealth();
+                        }
+                        boolean over = died || (toTheEnd ? !blaze[0].isAlive() || t >= WATCH : begun[0] >= 0 || t >= SOON);
+                        if (!over) throw new net.minecraft.test.GameTestException("Watching: " + t);
+                        long starts = lines.stream().filter(l -> l.startsWith(name + " fight starts with blaze")).count();
+                        String counts = String.format(java.util.Locale.ROOT, "%s, %d ticks in: died %s; health %.1f, least %.1f; first on the blaze at tick %d with %.1f; fights %d; bread %d; the blaze %s",
+                                name, t, died, player.getHealth(), least[0], begun[0], atBegin[0], starts, player.getInventory().count(Items.BREAD), blaze[0].isAlive() ? "alive" : "dead");
+                        KindredMod.LOGGER.info("Blaze-heal fixture: {}", counts);
+                        boolean good = !died && (toTheEnd ? !blaze[0].isAlive() : begun[0] >= 0);
+                        verdict[0] = good ? "" : GameTestMessages.cap(counts);
+                    }
+                    context.assertTrue(verdict[0].isEmpty(), verdict[0]);
+                    if (blaze[0].isAlive()) blaze[0].discard();
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+}

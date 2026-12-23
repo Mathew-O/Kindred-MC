@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (NETHER LAVA), claude/f25c4fh-fire-counts-1223, at the lead's word; from F-25c6i3e's read
-Status: the proposal approved by the lead, 23 December; no code yet
+Status: approved by the lead, 23 December; the staged case written, the code to come
 
 ## What was read
 
@@ -77,6 +77,32 @@ ended at 16, 5 and 2.1. Too few to add.
 
 **How I'd prove it:** STAGED, a blaze and a player at 9 health with food to heal, a corner near: main begins and dies in at least 7 of 10; with it, alive and healed. A guard at 14: the blaze fought and killed as on main. Then the nine kept worlds again, both builds, rods and blaze deaths counted together; that batch
 decides, not the corpus.
+
+## The rule as approved, and as it is to be built
+
+1. **Begin on a blaze only with 12 or more counted;** else cover from it or a cell out of its sight. A blaze in reach is still struck.
+2. **With neither to be had** (no block, no corner, no way off) it fights.
+3. **A blaze fight is broken off under 6 counted,** as well as under 6 as it stands.
+4. **It heals to 16 counted** before it goes for one again. With food held and no gain in 600 ticks it says so and goes on as main does; if it can't heal, the food rules send it home.
+5. **One line when a fight isn't begun:** health, the fire to come, armour, food held, and what it does instead.
+
+**Where MODES's two open branches meet it** (F-25c6i3f4 at 9944a5c6a, F-25c6i3f2 at 458faa055): neither changes `hurtSpell`, `coverFromBlaze` or `keepCover`. Both change what a hurt player does with a blaze in reach, end a wait or a back-off for the withdraw in `stopFor`, and F-25c6i3f2 walks on in the shadow in `withdraw`. All of it is asked only in a hurt spell, so it would act in this rule's spells too, at 6 to 12 health.
+When theirs lands the two are merged, and if a line of the rule changes by it the case is played again.
+
+**What else changes between 6 and 12 health:** under 6 the goal lists no threats, so nothing stops a rest behind cover; from 6 up a blaze shooting at the player is a threat and would stop the rest each tick for "fight back first". So the hurt spell's own steps are kept there while blazes are all that is after it.
+
+## The staged case and its criteria, fixed before any counted run
+
+`NativeBlazeHealFirstGameTests`, STAGED, in `NativeBlazeHurtGameTests`' hall and stocked as there: a stone sword, a shield, 16 bread, 64 cobblestone, no armour, food 16, one blaze 14 off with its AI on.
+
+| Case | Staged | Passes when | Bar |
+| --- | --- | --- | --- |
+| Blazeworn | 10 health, 60 ticks of fire (7 counted): as 31102026 r2's last fight began | the blaze dead and the player alive, within 2,400 ticks | main fails at least 7 of 10; the change 40 of 40 |
+| Blazefair | 16 health, no fire | it begins on the blaze within 100 ticks | main 9 of 10; the change 40 of 40 |
+| Blazeupon | as Blazeworn, the blaze a block and a half off | the same | the same |
+| Blazebare | as Blazeworn, no block held and nothing to hide behind | the same | the same |
+
+Reported with no bar: when it first goes for the blaze and at what health, the least health, the bread eaten, the ticks to the end. Then the blaze, cover and hurt classes three times, a paired gate, and the fourth fortress batch, which decides.
 
 ## Not in it
 
