@@ -250,6 +250,20 @@ public final class NativeStorageGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "storeMatch", tickLimit = 4000)
     public void inAMatchItGoesToLookWhenItSeesAnOpponentAtItsChestNamesThemToItsSideAndMovesTheRest(TestContext context) {
+        opponentAtItsChest(context, false);
+    }
+
+    /**
+     * F-22c165. As the last, Rue off the field's raised floor as it sets out to look, on the ground beside it, where a walk for logs had
+     * taken it twice in CI (#851, run 51164994646; #896, run 51238218821): it walks back up to its chest, looks and says who it saw.
+     * Staged: Rue set there, once, as Hal goes.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "storeMatchOffFloor", tickLimit = 4000)
+    public void inAMatchItGoesToLookFromOffTheFieldsFloorToo(TestContext context) {
+        opponentAtItsChest(context, true);
+    }
+
+    private static void opponentAtItsChest(TestContext context, boolean offFloor) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 3900);
         var server = context.getWorld().getServer();
         boolean pvp = server.isPvpEnabled();
@@ -269,10 +283,15 @@ public final class NativeStorageGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN);
                     // Its field and the chests on it, outside the plot: put back as the test ends (F-22c75b).
-                    FixtureGround.keep(context, o.add(-2, 1, -2), o.add(12, 6, 36));
+                    FixtureGround.keep(context, o.add(-3, 0, -3), o.add(13, 6, 37));
                     for (int x = -2; x <= 12; x++) for (int z = -2; z <= 36; z++) {
                         world.setBlockState(o.add(x, 1, z), Blocks.STONE.getDefaultState());
                         for (int y = 2; y <= 6; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
+                    }
+                    // F-22c165: the floor stands two blocks over the ground about it. A step all round, so that a player that walks off
+                    // it can walk back up.
+                    for (int x = -3; x <= 13; x++) for (int z = -3; z <= 37; z++) {
+                        if (x == -3 || x == 13 || z == -3 || z == 37) world.setBlockState(o.add(x, 0, z), Blocks.STONE.getDefaultState());
                     }
                     world.setBlockState(context.getAbsolutePos(far), Blocks.CHEST.getDefaultState());
                     world.setTimeOfDay(1000);
@@ -327,6 +346,12 @@ public final class NativeStorageGameTests implements FabricGameTest {
                     other.closeHandledScreen();
                     BlockPos away = context.getAbsolutePos(new BlockPos(5, 2, 2)).add(0, 0, -200);
                     other.refreshPositionAndAngles(away.getX() + 0.5, away.getY() + 1, away.getZ() + 0.5, 0, 0);
+                    if (offFloor) {
+                        // Two blocks down from the floor, three columns out from its edge.
+                        BlockPos down = context.getAbsolutePos(new BlockPos(15, 0, 10));
+                        f.player().refreshPositionAndAngles(down.getX() + 0.5, down.getY(), down.getZ() + 0.5, 0, 0);
+                        KindredMod.LOGGER.info("Storage: STAGED, Rue off the field's floor, at {}", down.toShortString());
+                    }
                 })
                 .createAndAdd(() -> {
                     String saw = "I saw Hal take a saddle from my chest at " + where(context, far) + ". I'm moving the rest.";
