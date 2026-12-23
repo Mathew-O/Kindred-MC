@@ -673,6 +673,16 @@ final class NativeGoToSkill implements SkillBody {
         return world.getBlockState(next.up()).getCollisionShape(world, next.up()).isEmpty() && !world.getBlockState(lintel).getCollisionShape(world, lintel).isEmpty();
     }
 
+    /** A slant step at one level that cuts a corner with something solid just over a body there: it floats up against that, not over {@code next}. */
+    private static boolean underCorner(net.minecraft.server.network.ServerPlayerEntity player, BlockPos from, BlockPos next) {
+        if (from == null || from.getY() != next.getY() || from.getX() == next.getX() || from.getZ() == next.getZ()) return false;
+        var world = player.getServerWorld();
+        for (BlockPos cell : List.of(new BlockPos(from.getX(), next.getY() + 2, next.getZ()), new BlockPos(next.getX(), next.getY() + 2, from.getZ()))) {
+            if (!world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()) return true;
+        }
+        return false;
+    }
+
     /** Whether the breath it has covers the way ahead to the next place its head is out of the water, with a margin. */
     private boolean breathFor(net.minecraft.server.network.ServerPlayerEntity player) {
         if (forAir) return true;
@@ -776,7 +786,7 @@ final class NativeGoToSkill implements SkillBody {
         // On by a way no higher than its body, at its own level or lower: gone through at that level. Swum up as for any other, it
         // floated against the block over the way: it drowned a block from dry ground at the foot of a fall (F-25c4eo), and under a sill
         // with its air a few blocks on (F-25c4et).
-        boolean low = inWater && next.getY() <= Math.floor(pos.y) && toNext < 1.6 && lowWay(player, next);
+        boolean low = inWater && next.getY() <= Math.floor(pos.y) && toNext < 1.6 && (lowWay(player, next) || underCorner(player, from, next));
         if (low && !lowSaid) {
             lowSaid = true; // Once a walk.
             KindredMod.LOGGER.info("F-25c4eo: {} at {} keeps to the low way at {}, not swum up over it", player.getName().getString(), player.getBlockPos().toShortString(),
