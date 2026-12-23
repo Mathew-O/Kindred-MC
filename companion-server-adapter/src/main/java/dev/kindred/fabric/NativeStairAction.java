@@ -278,7 +278,7 @@ final class NativeStairAction extends NativeRecordedAction {
         if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem item)) return Step.blocked("Owned hotbar slot does not hold a placeable block", true);
         blockItem = item;
         resource = Registries.BLOCK.getId(item.getBlock()).toString();
-        if (!player.getBlockPos().equals(start)) return Step.blocked("The player is no longer where the staircase was planned", true);
+        if (!SupportLevel.standsIn(player).equals(start)) return Step.blocked("The player is no longer where the staircase was planned", true);
         dimensionKey = player.getServerWorld().getRegistryKey().getValue().toString();
         setupRevision = setup.get() != null ? setup.get().revision() : 0;
         return null;

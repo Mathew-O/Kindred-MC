@@ -25,6 +25,22 @@ final class SupportLevel {
         return supportHurts || supportLava;
     }
 
+    /**
+     * The cell a player stands in, for a plan or a step that begins there (F-25c6n11a): the one over the block it stands on, though its
+     * feet are a little lower than that block's full height, on soul sand, mud, a path or farmland. As the walk's own start is read
+     * ({@link NativeGoToSkill}). A way planned from the player's block instead began inside the soul sand: it could neither dig nor
+     * place from there, went one on to where it could, and began there inside the soul sand again, a hundred times over.
+     */
+    static net.minecraft.util.math.BlockPos standsIn(net.minecraft.entity.Entity body) {
+        if (!body.isOnGround()) return body.getBlockPos();
+        return net.minecraft.util.math.BlockPos.ofFloored(body.getX(), standsAt(body.getY()), body.getZ());
+    }
+
+    /** The height that tells the cell: a top four fifths of a block or higher holds a body in the cell over it; a slab's does not. */
+    static double standsAt(double y) {
+        return y + 0.2;
+    }
+
     /** A block one stands on inside its own cell: solid, its top between a fifth of a block and a full block. */
     static boolean partialStand(double collisionTop) {
         return collisionTop > 0.2 && collisionTop < 1.0;
