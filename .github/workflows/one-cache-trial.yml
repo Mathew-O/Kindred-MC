@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        key: ['', gametests]
+        key: [junit]
         run: [1, 2]
     env:
       GRADLE_BUILD_ACTION_CACHE_KEY_JOB: ${{ matrix.key }}
