@@ -796,12 +796,31 @@ final class StrongholdLeg {
         if (task != null) {
             breaking = "native_break".equals(task.skill());
             lastLegTask = task.label();
+            var way = wayOf(task);
+            if (way == null) keptWay.cutShort();
+            else keptWay.started(way);
         }
     }
 
     /** {@code task} ended, finished, cancelled or stopped: no longer running onward (F-25c6p1). */
     void taskEnded(PortalRunCampaign.Task task) {
         if (task != null && task == runningOnward) runningOnward = null;
+    }
+
+    /** As {@link #taskEnded(PortalRunCampaign.Task)}, and what its way to the portal is judged by (F-35c2). */
+    void taskEnded(PortalRunCampaign.Task task, boolean completed) {
+        taskEnded(task);
+        var way = task == null ? null : wayOf(task);
+        if (way != null) keptWay.ended(way, completed);
+    }
+
+    /** Its step was cut short for a fight: no verdict on its way to the portal (F-35c2). */
+    void taskCutShort() { keptWay.cutShort(); }
+
+    /** Which of its two ways to the portal {@code task} is a step of, or null (F-35c2). */
+    private dev.kindred.core.route.KeptWay.Way wayOf(PortalRunCampaign.Task task) {
+        if (TO_PORTAL.equals(task.label())) return dev.kindred.core.route.KeptWay.Way.WALK;
+        return task == madeStep || task.label().startsWith(WAY_TO_PORTAL) ? dev.kindred.core.route.KeptWay.Way.MAKE : null;
     }
 
     /** For the unit test: what is kept, {given, running} (F-25c6p1). */
@@ -1039,8 +1058,12 @@ final class StrongholdLeg {
     /** The longest leg of a walk to a far portal, well inside what one route goes (160). */
     private static final int PORTAL_LEG = 96;
     static final String TO_PORTAL = "Walk to the portal";
-    /** How far off the portal was when its last leg was given out, or -1 (F-35c). */
-    private double portalWalkFrom = -1;
+    static final String WAY_TO_PORTAL = "Make a way to the portal";
+    /** The walk to the portal or the way made to it, whichever it has begun, kept to (F-35c2). */
+    private final dev.kindred.core.route.KeptWay keptWay = new dev.kindred.core.route.KeptWay();
+    /** The made way's step last given: given again while it runs, not planned again. */
+    private PortalRunCampaign.Task madeStep;
+    private long keptWaySaid = Long.MIN_VALUE / 2;
     /** The step through this portal entry has been logged (F-25c6j): once an entry, cleared on stepping out. */
     private boolean stepThroughLogged;
     /**
@@ -1552,7 +1575,7 @@ final class StrongholdLeg {
         if (!portal.equals(approachPortal)) {
             if (descentPortal != null) endPortalDescent(player, feet, "left the descent: its portal is now " + portal.toShortString());
             approachPortal = portal;
-            portalWalkFrom = -1;
+            keptWay.reset();
             madeWayFrom = -1;
             dugToPortalWalkFrom = -1;
             makingWayInto = false;
@@ -1609,7 +1632,7 @@ final class StrongholdLeg {
         if (off <= PORTAL_NEAR || campaign.dugInForTheNight(player)) {
             // Within reach and unable to step in, no other bound ends this (F-25c6k3): dug in for the night it is a wait.
             if (campaign.dugInForTheNight(player)) headway = new Headway(WALK_TO_PORTAL, portal.toImmutable(), off, "dug in for the night");
-            portalWalkFrom = -1;
+            keptWay.reset();
             madeWayFrom = -1;
             // Refused the walk in from beside it, time and again (F-25c6j7): a way made into it, by the same steps and bound as
             // after its dig down to it. e40c12r's 101 Echo stood one below its portal with a pit in front of it for 116 minutes,
@@ -1687,16 +1710,23 @@ final class StrongholdLeg {
             Optional<PortalRunCampaign.Task> fromDry = fromDryStart(body, portal, feet, below, across);
             if (fromDry.isPresent()) return fromDry;
         }
-        boolean stalled = portalWalkFrom >= 0 && off > portalWalkFrom - 2;
-        portalWalkFrom = -1;
         // Far below and off to the side, and no nearer it for a while, it makes for the portal's column at its own height, and
         // digs down once it is by it (F-25c6k5). A leg on the straight line down to the portal ends inside rock, where no way is walked to: on
         // e40c12's 20261030 the portal was 90 down and 140 across from the flooded cave two of its players were held in,
         // and each walk there took them back down into the water they had just climbed out of, for the rest of the run.
         BlockPos aim = aimAtHeight(player, portal, feet, off, below, across);
         BlockPos toward = Math.sqrt(feet.getSquaredDistance(aim)) > PORTAL_LEG ? PortalRunCampaign.legToward(feet, aim, PORTAL_LEG) : aim;
-        if (!stalled) {
-            portalWalkFrom = off;
+        // One of the two at a time, kept to until it ends or gets nowhere (F-35c2). Chosen between at every ask, by whether the
+        // portal was nearer than at the last one, they took turns while one walk ran, and led to and fro.
+        long now = world.getTime();
+        var way = keptWay.ask(now, off);
+        if (keptWay.begun() && now - keptWaySaid >= 200) {
+            keptWaySaid = now;
+            KindredMod.LOGGER.info("F-35c2: {} keeps to {} from {}, the portal {} off", player.getName().getString(),
+                    way == dev.kindred.core.route.KeptWay.Way.WALK ? "its walk to the portal" : "the way it makes to the portal", feet.toShortString(),
+                    String.format(java.util.Locale.ROOT, "%.1f", off));
+        }
+        if (way == dev.kindred.core.route.KeptWay.Way.WALK) {
             return Optional.of(PortalRunCampaign.go(toward, 2, true, TO_PORTAL));
         }
         // A way to it made last time gained nothing, and the portal is far below, under it: no way made walks or digs down
@@ -1704,8 +1734,10 @@ final class StrongholdLeg {
         // stood over their portals 97 down for the rest of the run, the walk ending where they stood and every made way
         // a partial plan of the 2,500 positions that only walked (14,857 and 11,881 "Walk to the portal" goal lines).
         // In the Overworld only: a dig down toward a portal over the Nether's lava lakes wants its own evidence first.
-        boolean wayFutile = madeWayFrom >= 0 && off > madeWayFrom - 2;
-        madeWayFrom = off;
+        // Judged as a way is begun, and as a step of it ends.
+        boolean judged = keptWay.begun() || keptWay.stepDone() && !keptWay.running();
+        boolean wayFutile = judged && madeWayFrom >= 0 && off > madeWayFrom - 2;
+        if (judged && !wayFutile || madeWayFrom < 0) madeWayFrom = off;
         if (wayFutile && overworld(player) && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && !descentGivenUp) {
             // Not begun with too little pickaxe to finish it (F-25c6k6): the wood for more first.
             Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below);
@@ -1718,8 +1750,12 @@ final class StrongholdLeg {
             Optional<PortalRunCampaign.Task> down = beginDescent(body, portal, feet, below, across);
             if (down.isPresent()) return down;
         }
+        if (keptWay.running() && madeStep != null) return Optional.of(madeStep);
         BlockPos leg = toward;
-        return campaign.buildRoute(body, leg, pos -> pos.getSquaredDistance(leg) <= 3 * 3, false, "Make a way to the portal");
+        Optional<PortalRunCampaign.Task> step = campaign.buildRoute(body, leg, pos -> pos.getSquaredDistance(leg) <= 3 * 3, false, WAY_TO_PORTAL);
+        madeStep = step.orElse(null);
+        if (step.isEmpty()) keptWay.reset();
+        return step;
     }
 
     /**
@@ -2014,6 +2050,7 @@ final class StrongholdLeg {
             descentStart = feet;
             descentWho = player.getName().getString();
             descentFromDry = false;
+            keptWay.reset();
             madeWayFrom = -1;
             KindredMod.LOGGER.info("{} dig down to the portal: begun at {}, the portal at {}, {} below and {} across (F-25c6k)",
                     player.getName().getString(), feet.toShortString(), portal.toShortString(), below,
