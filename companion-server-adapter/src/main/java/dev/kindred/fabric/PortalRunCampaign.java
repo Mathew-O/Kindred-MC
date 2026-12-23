@@ -3449,6 +3449,13 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": " + outOfFire.get().label();
             return outOfFire;
         }
+        // Before a ghast, hurt enough to rest: out of its sight first (F-25c6i13).
+        Optional<Task> fromGhast = outOfGhastsSight(body, player.getHealth() < 10
+                && (player.getHungerManager().getFoodLevel() >= 18 || snapshot.edibleFood() > 0));
+        if (fromGhast.isPresent()) {
+            progress = stageLabel(stage) + ": out of a ghast's sight - " + fromGhast.get().label();
+            return fromGhast;
+        }
         Optional<Task> defense = defend(body);
         if (defense.isPresent() && retreating && defense.get().label().startsWith("Fight") && !creeperTask(defense.get())
                 && finishable(player) == null) {
@@ -10499,6 +10506,9 @@ final class PortalRunCampaign {
             hurtBlazeSeenAt = lastTick;
             Optional<Task> wall = cover(body, blaze);
             if (wall.isPresent()) return wall;
+            // No block to be put up and the blaze sees it: out of its sight, not a rest in the open called cover (F-25c6i13).
+            Optional<Task> hidden = roundTheCorner(player, blaze);
+            if (hidden.isPresent()) return hidden;
         } else if (hurtBlazeSeenAt == Long.MIN_VALUE) {
             return Optional.empty();
         }
@@ -10673,6 +10683,45 @@ final class PortalRunCampaign {
         if (withdrawToldAt != Long.MIN_VALUE && lastTick - withdrawToldAt < 20) return;
         withdrawToldAt = lastTick;
         KindredMod.LOGGER.info("F-25c6i3a: {} {}", name, what);
+    }
+
+    /**
+     * To a cell out of {@code shooter}'s sight, by F-25c6i3c's own search, while the shooter sees the player (F-25c6i13);
+     * empty with none. One found is kept while it is still out of the shooter's sight, so it does not turn between two.
+     */
+    private Optional<Task> roundTheCorner(ServerPlayerEntity player, MobEntity shooter) {
+        if (!player.canSee(shooter)) return Optional.empty();
+        Vec3d eye = shooter.getEyePos();
+        if (cornerTo == null || player.getBlockPos().equals(cornerTo) || !hidden(player, eye, cornerTo)) cornerTo = lookForCover(player, eye);
+        if (cornerTo == null) return Optional.empty();
+        String kind = Registries.ENTITY_TYPE.getId(shooter.getType()).getPath();
+        if (lastTick - cornerToldAt >= 20) {
+            cornerToldAt = lastTick;
+            KindredMod.LOGGER.info("F-25c6i13: {} no cover to be put up; out of the {}'s sight to {} ({} health)", player.getName().getString(), kind,
+                    cornerTo.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+        }
+        return Optional.of(goWary(cornerTo, 0.5, true, "Withdraw out of the " + kind + "'s sight", ""));
+    }
+
+    /** The cell {@link #roundTheCorner} goes to; or null. */
+    private BlockPos cornerTo;
+    private long cornerToldAt = Long.MIN_VALUE / 2;
+
+    /**
+     * Hurt enough to rest with a ghast that sees it (F-25c6i13): out of its sight first, behind a block of its own or round a
+     * corner, and only then the rest. A ghast in the air is not fought, so its cover does not wait for six health as cover
+     * from a shooter it could fight does. With neither to be had, as before. e40c13's 303 Echo rested in front of one from
+     * 9.5 health and burned to death.
+     */
+    private Optional<Task> outOfGhastsSight(NativePlayerBody body, boolean heals) {
+        var player = body.entity();
+        if (!heals) return Optional.empty();
+        double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
+        var ghast = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.GhastEntity.class, player.getBoundingBox().expand(range, range / 2, range),
+                        mob -> mob.isAlive() && mob.getTarget() == player && player.canSee(mob)).stream()
+                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        if (ghast == null || onFootInReach(player) != null) return Optional.empty();
+        return cover(body, ghast).or(() -> roundTheCorner(player, ghast));
     }
 
     /**
