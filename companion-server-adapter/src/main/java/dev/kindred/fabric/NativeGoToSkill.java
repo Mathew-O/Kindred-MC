@@ -684,11 +684,22 @@ final class NativeGoToSkill implements SkillBody {
         return false;
     }
 
-    /** A cell two high and no more, a solid block straight over it, flooded or not: only a body at its own level goes in. */
-    private static boolean lowWay(net.minecraft.server.network.ServerPlayerEntity player, BlockPos next) {
+    /**
+     * A cell two high and no more, flooded or not, a solid block straight over it or, on a level slantwise step, over a corner it cuts: only a
+     * body at its own level goes in. Over the corners alone, a player floated up against its own shelter's cobblestone on a pool's
+     * edge and was held there for 81 minutes (e40c14's 505).
+     */
+    private boolean lowWay(net.minecraft.server.network.ServerPlayerEntity player, BlockPos next) {
         var world = player.getServerWorld();
-        BlockPos lintel = next.up(2);
-        return world.getBlockState(next.up()).getCollisionShape(world, next.up()).isEmpty() && !world.getBlockState(lintel).getCollisionShape(world, lintel).isEmpty();
+        if (!world.getBlockState(next.up()).getCollisionShape(world, next.up()).isEmpty()) return false;
+        BlockPos from = index > 0 ? path.get(index - 1) : player.getBlockPos();
+        if (from.getY() == next.getY() && Math.abs(from.getX() - next.getX()) == 1 && Math.abs(from.getZ() - next.getZ()) == 1
+                && (solid(world, new BlockPos(from.getX(), next.getY() + 2, next.getZ())) || solid(world, new BlockPos(next.getX(), next.getY() + 2, from.getZ())))) return true;
+        return solid(world, next.up(2));
+    }
+
+    private static boolean solid(net.minecraft.server.world.ServerWorld world, BlockPos at) {
+        return !world.getBlockState(at).getCollisionShape(world, at).isEmpty();
     }
 
     /** Whether the breath it has covers the way ahead to the next place its head is out of the water, with a margin. */
