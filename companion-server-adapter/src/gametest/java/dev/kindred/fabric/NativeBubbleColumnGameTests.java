@@ -51,7 +51,9 @@ public final class NativeBubbleColumnGameTests implements FabricGameTest {
                     FixtureGround.simulated(context, o.add(-R, -3, -R), o.add(R, -3, R));
                     for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) for (int y = -3; y <= DEEP + 8; y++) {
                         boolean lake = Math.abs(x) <= 7 && Math.abs(z) <= 7 && y >= 0;
-                        world.setBlockState(o.add(x, y, z), (y > DEEP ? Blocks.AIR : lake ? Blocks.WATER : Blocks.STONE).getDefaultState());
+                        // Shut in by obsidian to three over the shore: no walk off the scene's own edge, thirty over the ground.
+                        boolean wall = (Math.abs(x) == R || Math.abs(z) == R) && y <= DEEP + 3;
+                        world.setBlockState(o.add(x, y, z), (wall ? Blocks.OBSIDIAN : y > DEEP ? Blocks.AIR : lake ? Blocks.WATER : Blocks.STONE).getDefaultState());
                     }
                     world.setBlockState(o.down(), Blocks.MAGMA_BLOCK.getDefaultState());
                     world.setTimeOfDay(6000);
