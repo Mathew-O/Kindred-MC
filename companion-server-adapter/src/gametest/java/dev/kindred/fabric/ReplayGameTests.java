@@ -394,6 +394,7 @@ public final class ReplayGameTests implements FabricGameTest {
         Vec3d[] from = new Vec3d[1];
         int[] completed = {0};
         boolean[] died = {false}, stopped = {false};
+        String[] by = {null};
         long[] began = {-1};
         boolean stuck = "stuck".equals(state.get("kind").getAsString());
         // A stuck spell kept by the watchdog (F-27a): out of it within the spell's budget, by its goal's own progress, or by
@@ -460,7 +461,7 @@ public final class ReplayGameTests implements FabricGameTest {
                     }
                     release(runtime);
                     runtime.observeRun(new RunObserver() {
-                        @Override public void died(String p, ServerPlayerEntity b, String cause, String stage, String stance, String habits, String task) { died[0] = true; }
+                        @Override public void died(String p, ServerPlayerEntity b, String cause, String stage, String stance, String habits, String task) { if (!died[0]) by[0] = cause; died[0] = true; }
                         @Override public void ended(String p, String skill, String result, String label) { if ("COMPLETED".equals(result)) completed[0]++; }
                     });
                     var goal = SurvivalGoal.valueOf(state.get("goal").getAsString());
@@ -492,7 +493,8 @@ public final class ReplayGameTests implements FabricGameTest {
                             stopped[0] = true;
                             runtime.stop();
                         }
-                        throw new net.minecraft.test.GameTestException("Replay " + run + ": died again, as it did (" + state.get("cause").getAsString() + ")");
+                        // This run's own death first; in the brackets the recorded one (tools/corpus/death_count.py reads it there).
+                        throw new net.minecraft.test.GameTestException("Replay " + run + ": " + (by[0] == null ? "" : by[0] + "; ") + "died again, as it did (" + state.get("cause").getAsString() + ")");
                     }
                     if (spell) {
                         // Its goal's own progress: something gained since the scene began.
