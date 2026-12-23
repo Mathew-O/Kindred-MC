@@ -3,7 +3,7 @@
 Build `7e487ead` (main `2803b8ce`, train 62, and #882), ten seeds, 288,000 ticks each, `goal=dragon; ticks=288000; cap=24`, on GitHub's runners
 (run 51222108962). Its [card](card.md) was pushed before it started. Read by Claude (RUNNER 2), 2026-12-23, all ten seeds in before any was
 opened. All ten ran whole: exit 0, 0 item violations. Earned; no model key. Consoles and every table's source:
-`claude/corpus-data-e40c14-consoles-1223` at `81e09985`, `e40c14/`.
+`claude/corpus-data-e40c14-consoles-1223` at `26dfe383`, `e40c14/`.
 
 ## The verdict: deaths did not fall, and are not shown to have risen
 
@@ -28,9 +28,27 @@ Overworld 52 to 53, Nether 25 to 33.
 | Deaths a game hour, median 0.5 or less | 2.375 | 1.5 | **1.875** | not met |
 | Rung c: fortress, rods, a safe return, 8 of 10 | no rods | 4 rods, none home | **no rods** | not met |
 
+### By seed
+
+| Seed | Iron pickaxe, min: e40c13, e40c14 | Portal lit, min: e40c13, e40c14 | Deaths a game hour: e40c13, e40c14 |
+| --- | --- | --- | --- |
+| 101 | 39.1, 31.6 | 63.5, 83.9 | 1.00, 1.75 |
+| 202 | 16.9, 35.2 | 179.9, 65.7 | 1.50, 2.00 |
+| 20261030 | 17.4, 26.3 | 38.1, 128.7 | 2.50, 1.25 |
+| 303 | 24.8, 40.9 | 56.6, 55.1 | 2.75, 1.50 |
+| 31102026 | 52.4, 18.1 | 61.5, 203.7 | 1.50, 0.50 |
+| 404 | 20.9, 19.9 | 40.8, 39.5 | 1.00, 2.75 |
+| 505 | 25.7, 16.4 | 45.9, 39.3 | 1.00, 1.75 |
+| 606 | 18.2, 18.4 | 64.5, 36.4 | 1.00, 3.50 |
+| 707 | 22.9, 30.3 | 28.9, 114.1 | 3.25, 3.50 |
+| 8675309 | 18.1, 21.5 | 131.8, 65.6 | 3.75, 3.00 |
+
 **Deaths an hour without the missed stay's time:** median 1.875, 2.17 over all (e40c13: 1.5 and 2.08).
 
-**Stuck time is down by 700 minutes, but no rule was set for that.** By seed the same test gives p 0.053. 468 of the
+**Stuck time is down by 700 minutes, 39%, and still over the bar on every seed. Deaths have not moved. The food change missed both its
+marks.**
+
+No rule was set for the fall in stuck time. By seed the same test gives p 0.053. 468 of the
 700 are missed stays, which nothing in this build aims at. The figure can pass 100%, and is not a share of the players' time.
 
 | Seed | e40c13, with missed | e40c14 official | with missed |
@@ -72,19 +90,9 @@ Every marker came. **"Not met" is "has not worked yet", and "met" is not proof t
 - **#834:** after a fight 11 of 18 (e40c13: 10 of 10), after a death 1 of 8 (0 of 4).
 - **F-25c4ej's own cost line is crossed by a hair:** the median iron pickaxe is 23.90 minutes, against its 23.8. Portals are 10 of 10.
 
-### Why the bags are still empty
-
-**All 21 empty-bag crossings came after a rule let the player go without food.**
-
-| What let it through | Crossings |
-| --- | --- |
-| First trip: gathering food "has stalled", or "nothing more to be had here; goes on without" 9 to 12 food | 8 |
-| After a death: "its kit and food not had in 36,000 ticks", with food in the list | 9 |
-| After a death, the same limit, for a shield or a chestplate; the food was eaten or gone by the crossing | 3 |
-| Its limit was not on food at all; "its one look spent" | 1 |
-
-F-25c4ej stocks up when game is in sight. **It started often and ended short:** of 334 ends, 258 were "no game in sight" and 6 were "full". Its marker came
-on every seed. The gap is in finding food, and in how soon a player stops looking.
+**Why the food change did not show is MODES's read.** What this read saw on the way: all 21 empty-bag crossings came after a rule let the player go without
+(8 on a first trip, "stalled" or "nothing more to be had here"; 12 at the 36,000-tick limit after a death; 1 after its one look), and of F-25c4ej's 334
+ends, 258 were "no game in sight" and 6 "full".
 
 ## Stuck, by what held them
 
@@ -106,31 +114,58 @@ Cut by REFACTOR's rules for [e40c13](../../E-40-e40c13-stuck.md), by its section
 | At its portal's level, its ways in spent | 46 | 6 | |
 | The rest | 3 | 24 | |
 
-**One loop is over half of the water row and the deep-walk row together: about 230 minutes.** 505 Echo (119), 303 Sol (85) and 505 Sol (24) each stood at the foot of a pit of their own
-until the run ended, asking for "Climb to find another way: to the wall" and being refused: "it found no step up there", or "its last to the wall came from
-there with no step up" (F-25c6j2). 505 Echo was refused over 6,600 times. Each had a pickaxe when last recorded. 505's two had first been turned back from their dig by
-water, so by the rule their minutes are in the water row. e40c13 had about 25 minutes of this refusal (F-25c6j2a).
+### The same minutes by cause: 1,077, the missed stay with them
 
-**202 Sol stood behind cover from a blaze** for most of 45 minutes, at 3 health and food 5, with nothing to eat, until a hoglin moved it.
+`causes14.py` on the data branch splits the rows above further. "None" is a cause with no fix in hand on 2026-12-23.
+
+| Cause | Minutes | Who | Row | Where the fix is |
+| --- | --- | --- | --- | --- |
+| A flooded cave between it and its portal | 285 | 505 Echo 131, 505 Sol 121, 101 Echo 33 (its world not looked at) | F-25c6k24 | being built |
+| In deep water, no way to dry ground | 115 | 606 Kindred 67, 8675309 Sol 29, 404 Sol 20 | F-25c4eo, F-25c4ep | built; classes and gate to come |
+| No pickaxe, below ground, far from its portal | 96 | 20261030 Echo 51, 202 Sol 15, 202 Kindred 9, five others 3 each | F-25c6k16 | #841, train 64 |
+| Gravel round its feet | 88 | 303 Sol | F-25c4ew | #898, waiting for a gate |
+| Prepare: food wanted, no food step gives a task | 73 | 707 Sol 19, 101 Kindred 18, 707 Echo 9, five others | F-25c4do (a log only) | none |
+| Prepare, one-offs | 57 | 19 spells | | none |
+| Iron, one-offs | 42 | 505 Kindred 12, others | | none |
+| No pickaxe, over its portal | 37 | 303 Kindred | F-25c6k19 | being built |
+| Behind cover from a blaze, a hoglin after it | 36 | 202 Sol | | none |
+| On a pillar or ledge, waiting a hoglin out | 33 | 202 Echo 21, 505 Echo 9, 404 Sol 3 | nearest: F-25c6i6 | none |
+| Casting, or mining for lava | 30 | 20261030 Sol 12, others | | none |
+| Has a pickaxe, no nearer a deep portal | 26 | 505 Kindred 8, 404 Sol 6, others | F-25c6k5 | in this build |
+| Looking for a fortress, one-offs | 24 | 8675309 Kindred 9, others | | none |
+| Iron stage, nothing to do, one spot | 18 | 202 Kindred | | none |
+| Above ground with no pickaxe, far from its portal | 15 | 707 Kindred 9, others | | none |
+| Above the lava sea, no way on | 15 | 202 Echo | | none |
+| By the fortress, nothing to do | 15 | 202 Sol | F-25c6n10? not checked | #876, train 64 |
+| Wood | 15 | 31102026 Echo 12, 31102026 Kindred 3 | | none |
+| Sent for logs and for iron by turns | 12 | 404 Sol | | none |
+| Walk home refused | 9 | 101 Kindred 6, 202 Sol 3 | F-25c6i7 | #895 |
+| At the portal's level, its ways in spent | 6 | 101 Echo, 606 Kindred | F-25c6k18 | #897 |
+| First dig refused for water | 6 | 404 Echo, 404 Kindred | F-25c6k21 | #896 |
+| The rest | 24 | | | |
+
+**Minutes left if a fix worked fully:** the most it could do, not a forecast. The bar is 24 minutes a seed.
+
+| | All | 101 | 202 | 20261030 | 303 | 31102026 | 404 | 505 | 606 | 707 | 8675309 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Now | 1,077 | 82 | 153 | 81 | 149 | 28 | 74 | 299 | 103 | 49 | 59 |
+| #841 and F-25c4ew | 893 | 82 | 126 | 30 | 58 | 22 | 71 | 299 | 96 | 49 | 59 |
+| #895 to #897 as well | 872 | 73 | 123 | 30 | 58 | 22 | 65 | 299 | 93 | 49 | 59 |
+| F-25c6k24 and the water changes as well | 471 | 40 | 123 | 30 | 58 | 22 | 45 | 47 | 27 | 49 | 30 |
+
+- **303 Sol:** 26,346 walks refused, each with its feet in gravel at -87, 23, 67 (CI SPEED's finding, counted again here).
+- **505 Echo and Sol** stood at the foot of a pit over the water, "to the wall" refused, Echo's over 6,600 times (F-25c6k23 is about such a refusal). The cause is the
+  flooded cave under them (REFACTOR's reading of the kept world); e40c13's 505 was turned back by the same water.
+- **202 Sol** stood behind cover for most of 45 minutes, at 3 health and food 5. Its wait there was cancelled 10,344 times: "A hoglin is after it; out of its reach first".
 
 **F-25c6k4b's lines:** 2 starts chosen (404 Sol, 505 Sol), both back from the water, **no dig begun from either.** One was left for "stage Nether", and one ended
 "no walkable route". By the card, starts chosen and still no dig begun is not working.
 
 ## The Nether
 
-| | e40c12r | e40c13 | e40c14 |
-| --- | --- | --- | --- |
-| Visits (after an earlier death) | 41 (25) | 27 (12) | 40 (24) |
-| Ended in death | 33 | 25 | **33** |
-| Came home, by a logged crossing | 6 | 2 | 7 |
-| Went in with nothing to eat | 20 | 16 | 21 |
-| Visits that fought a blaze | 6 | 5 | 2 |
-| Blaze rods picked up | 0 | 4 | **0** |
-| Died there at food 6 or less | | 7 | 13 |
-| A shield in hand at death there | 17 of 33 | 19 of 25 | 20 of 33 |
+**CENSUS 2 reads the visits and what follows a death.** Here, only what the card's counts rest on: 40 visits (24 after an earlier death) against 27 (12).
+**33 of 40 ended in death, 83%, against 25 of 27, 93%.** No blaze rods, against 4. `nether-visits.txt` on the data branch has each visit.
 
-- **Deaths a visit: 83%, against 93% and 80%.** More deaths there is more visits.
-- **Magma cubes slew 7, where e40c13 had none,** 5 of them on 606 beside its portal. See [the deaths](deaths.md).
 - **Five flagged hungry crossings ended in death at food 6 or less** ([F-25c4ea1](../../F-25c4ea1.md)): 20261030 Kindred (0 going in, 0 at death, fire), 404 Kindred (7, 0, a
   skeleton), 20261030 Echo (6, 6, lava), 606 Echo (10, 6, lava), 8675309 Sol (20, 4, a ghast). Hunger is not shown to be the cause of any.
 - A fortress was seen on three seeds: 202, 303 and 404.
@@ -160,7 +195,19 @@ Late ticks are in the seeds' order on the card. The runners' CPUs differ from se
 
 [deaths.md](deaths.md) has all 86, with which fix not in the build would have changed each: none 52, likely 5, can't say 29.
 
+## Players' thinking time (CI SPEED's count)
+
+| | 101 | 202 | 20261030 | 303 | 31102026 | 404 | 505 | 606 | 707 | 8675309 | Median |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Refused for time, e40c14 | 2.3% | 4.3 | 2.7 | 4.5 | 0.9 | 2.7 | 4.6 | 1.2 | 0.6 | 2.6 | 2.6 |
+| the same, e40c13 | 1.3% | 1.2 | 2.3 | 2.3 | 1.1 | 1.7 | 4.6 | 5.8 | 1.1 | 0.6 | 1.5 |
+| Mean slice, microseconds, e40c14 | 575 | 835 | 693 | 1,024 | 296 | 546 | 747 | 368 | 226 | 436 | 561 |
+| the same, e40c13 | 444 | 296 | 488 | 604 | 367 | 345 | 913 | 1,160 | 430 | 227 | 437 |
+
+**CI SPEED does not read this as a slower build:** six seeds rose and four fell, and one player asking for the same long way moves a seed's figure two or three times
+over. 26,071 long plans here against 19,008; 202 and 20261030 made over half. The runners' processors differ too.
+
 ## Not read here
 
-Players' thinking time (CI SPEED's count), and COMMS's two lines (not in this build). F-25c6n8's own question, ticks from a fortress seen to a spawner, is the
+COMMS's two lines (not in this build). F-25c6n8's own question, ticks from a fortress seen to a spawner, is the
 fortress batch's.
