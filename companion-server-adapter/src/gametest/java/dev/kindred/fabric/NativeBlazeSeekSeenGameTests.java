@@ -102,7 +102,7 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
                     if (breach[0] == null && (progress.contains("Walk along the fortress for blazes") || progress.contains("Make a way onto the fortress"))) {
                         var pick = f.runtime.campaignForTest(f.id).stronghold().brickPickForTest();
                         String why = pick == null || !progress.contains(pick.label()) ? "no brick pick recorded for it"
-                                : pick == judged[0] ? null : judge(player.getServerWorld(), middle[0], pick);
+                                : pick == judged[0] ? null : judge(player.getServerWorld(), pick);
                         if (pick != null) judged[0] = pick;
                         if (why != null) breach[0] = "Asked for a brick's top it cannot see, " + since + " ticks in, at " + at.toShortString() + " (" + why + "): ";
                     }
@@ -141,18 +141,23 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
     }
 
     /**
-     * F-25c6n2a: whether a brick pick asked for a top it cannot have seen, and why; null if not. In the staged room the only
-     * open cells over a brick a sight line cannot reach are the sealed layer over the roof; every other open cell over a
-     * brick is one its own digging opened. So a pick breaches when any cell over its brick that it asked seen open lies in
-     * the sealed layer, or is not open at all.
+     * Whether a brick pick asked for a top it cannot have seen, and why; null if not (F-25c6n2a, corrected by F-25c6n2b). The
+     * fixture's own sight line, from where the player's eyes were as it picked the brick to the middle of each cell over it
+     * that it asked seen open: a pick breaches when any of them meets a block that collides, or the cell is not open. Before
+     * F-25c6n2b every pick of a brick under the sealed layer was a breach, as no line from inside the room reaches there; but
+     * its own digging took a player up through the roof, and standing in the layer it saw those tops.
      */
-    static String judge(ServerWorld world, BlockPos middle, StrongholdLeg.BrickPick pick) {
+    static String judge(ServerWorld world, StrongholdLeg.BrickPick pick) {
         for (int up = 1; up <= pick.cells(); up++) {
             BlockPos cell = pick.brick().up(up);
-            boolean sealed = cell.getY() == middle.getY() + ROOF + 1
-                    && Math.abs(cell.getX() - middle.getX()) <= FLOOR + 1 && Math.abs(cell.getZ() - middle.getZ()) <= FLOOR + 1;
-            if (sealed) return "brick " + pick.brick().toShortString() + ": " + cell.toShortString() + " in the sealed room over the roof";
-            if (!world.getBlockState(cell).isAir()) return "brick " + pick.brick().toShortString() + ": " + cell.toShortString() + " not open";
+            String brick = "brick " + pick.brick().toShortString() + ": " + cell.toShortString();
+            if (!world.getBlockState(cell).isAir()) return brick + " not open";
+            var met = world.raycast(new net.minecraft.world.RaycastContext(pick.eyes(), net.minecraft.util.math.Vec3d.ofCenter(cell),
+                    net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE,
+                    net.minecraft.block.ShapeContext.absent()));
+            if (met.getType() != net.minecraft.util.hit.HitResult.Type.MISS) {
+                return brick + " unseen from its eyes at " + pick.eyes() + ", the line meeting " + met.getBlockPos().toShortString();
+            }
         }
         return null;
     }
@@ -162,6 +167,10 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
      * built as the blaze case builds it; then the player's cut is made through the north wall (the two cells over a wall
      * brick opened). A pick of a roof brick (its top in the sealed room), of an uncut wall brick (a brick over it) and of
      * the cut wall's brick with both cells opened are judged: the first two breach, the last does not.
+     *
+     * F-25c6n2b: each from the player's eyes standing in the room's middle, and three more. The same roof brick from its eyes
+     * standing in the layer over the roof is no breach; a brick outside the layer with open cells over it in a pocket of
+     * the seal, out of sight from the room, is one, which the judge before missed; and that roof brick from inside again.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeSeekJudge")
     public void theBrickJudgeHoldsAnUnseenTopABreachAndACutWallsBrickNot(TestContext context) {
@@ -173,19 +182,40 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
         BlockPos cutBrick = middle.add(0, 0, -(FLOOR + 1));
         world.setBlockState(cutBrick.up(), Blocks.AIR.getDefaultState());
         world.setBlockState(cutBrick.up(2), Blocks.AIR.getDefaultState());
+        // Outside the layer: a brick in the ring round the room, the two cells over it an open pocket nothing in the room sees.
+        BlockPos pocketBrick = middle.add(-(FLOOR + 2), 0, 2);
+        world.setBlockState(pocketBrick, Blocks.NETHER_BRICKS.getDefaultState());
+        world.setBlockState(pocketBrick.up(), Blocks.AIR.getDefaultState());
+        world.setBlockState(pocketBrick.up(2), Blocks.AIR.getDefaultState());
+        var inside = net.minecraft.util.math.Vec3d.ofBottomCenter(middle).add(0, 1.62, 0);
         BlockPos roofBrick = middle.up(ROOF);
         BlockPos wallBrick = middle.add(FLOOR + 1, 0, 0);
         context.assertTrue(world.getBlockState(roofBrick).isOf(Blocks.NETHER_BRICKS) && world.getBlockState(roofBrick.up()).isAir(),
                 "The roof brick has air over it");
         for (String label : new String[] {"Walk along the fortress for blazes", "Make a way onto the fortress"}) {
             int cells = label.startsWith("Walk") ? 1 : 2;
-            String roof = judge(world, middle, new StrongholdLeg.BrickPick(roofBrick, label, cells));
-            String wall = judge(world, middle, new StrongholdLeg.BrickPick(wallBrick, label, cells));
-            String cut = judge(world, middle, new StrongholdLeg.BrickPick(cutBrick, label, cells));
-            KindredMod.LOGGER.info("Brick judge fixture, {}: roof {}; uncut wall {}; cut wall {}", label, roof, wall, cut);
+            String roof = judge(world, new StrongholdLeg.BrickPick(roofBrick, label, cells, inside));
+            String wall = judge(world, new StrongholdLeg.BrickPick(wallBrick, label, cells, inside));
+            String cut = judge(world, new StrongholdLeg.BrickPick(cutBrick, label, cells, inside));
+            String pocket = judge(world, new StrongholdLeg.BrickPick(pocketBrick, label, cells, inside));
+            KindredMod.LOGGER.info("Brick judge fixture, {}: roof {}; uncut wall {}; cut wall {}; pocket outside the layer {}", label, roof, wall, cut, pocket);
             context.assertTrue(roof != null, "A roof brick's unseen top judged a breach: " + label);
             context.assertTrue(wall != null, "An uncut wall brick judged a breach: " + label);
             context.assertTrue(cut == null, "The cut wall's brick judged seen: " + label + ": " + cut);
+            context.assertTrue(pocket != null, "A covered brick outside the layer judged a breach: " + label);
+        }
+        // Up through the roof: it stands in the layer on the roof's middle, the seal over it and over the next brick dug out.
+        BlockPos onRoof = middle.up(ROOF + 1), nextBrick = middle.add(1, ROOF, 0);
+        world.setBlockState(onRoof.up(), Blocks.AIR.getDefaultState());
+        world.setBlockState(nextBrick.up(2), Blocks.AIR.getDefaultState());
+        var inLayer = net.minecraft.util.math.Vec3d.ofBottomCenter(onRoof).add(0, 1.62, 0);
+        for (String label : new String[] {"Walk along the fortress for blazes", "Make a way onto the fortress"}) {
+            int cells = label.startsWith("Walk") ? 1 : 2;
+            String fromInside = judge(world, new StrongholdLeg.BrickPick(nextBrick, label, cells, inside));
+            String fromLayer = judge(world, new StrongholdLeg.BrickPick(nextBrick, label, cells, inLayer));
+            KindredMod.LOGGER.info("Brick judge fixture, {}: a roof brick from inside {}; the same from in the layer {}", label, fromInside, fromLayer);
+            context.assertTrue(fromInside != null, "A roof brick picked from inside judged a breach: " + label);
+            context.assertTrue(fromLayer == null, "The same brick picked from in the layer judged seen: " + label + ": " + fromLayer);
         }
         context.complete();
     }

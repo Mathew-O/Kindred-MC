@@ -466,6 +466,16 @@ final class PlayerRuntime {
         persistNativeSaveReceipt(entry);
     }
 
+    /**
+     * Before its body is saved for the last time: its record follows a crossing made this very tick (F-31l). The body goes
+     * through a portal in its own tick and the record follows on its next; stopped or disconnected between the two, the save
+     * said one dimension and the record the other, and every reconnect was refused.
+     */
+    private void followCrossing(Entry entry) {
+        var body = entry.nativeBody;
+        if (body != null && body.connected() && body.entity() != null && body.entity().isAlive()) applyDimensionTransit(entry, body);
+    }
+
     private void reconcileExpeditionArrival(Entry entry) {
         if (entry.expeditionState == null || entry.nativeBody == null || !entry.nativeBody.connected()) {
             return;
@@ -1517,6 +1527,7 @@ final class PlayerRuntime {
     private void detachNative(Entry entry, String reason) {
         entry.pendingConnection = null;
         entry.nativePending = false;
+        followCrossing(entry);
         halt(entry, Actor.console(), reason);
         // A body taken out of the game leaves its match as any player who leaves does.
         if (entry.nativeBody != null && entry.nativeBody.entity() != null) matches.departed(entry.nativeBody.entity().getUuid()).ifPresent(this::announce);
@@ -5828,7 +5839,7 @@ final class PlayerRuntime {
         entry.activeCampaignTask = null;
         if (task != null && entry.campaignFightInterrupt) {
             entry.campaignFightInterrupt = false;
-            entry.campaign.taskInterrupted(task);
+            entry.campaign.taskInterrupted(task, entry.runner.reason().orElse(""));
         } else if (task != null && state != SkillRunner.State.COMPLETED
                 && entry.runner.reason().orElse("").startsWith("Break preconditions changed before dispatch")) {
             entry.campaign.taskRefusedForNow(task, server.getTicks()); // The player was still moving; nothing happened.
@@ -10831,6 +10842,9 @@ final class PlayerRuntime {
                     || other.snapshot().stopLatched() || matches.active(mate.getUuid()).isPresent()) continue;
             team.add(other);
         }
+        // A teammate it can see with too little food: it leaves that one the herd (F-25c4ej).
+        entry.campaign.mateShort(team.stream().skip(1).map(member -> member.nativeBody.entity())
+                .anyMatch(mate -> PortalRunCampaign.foodPoints(mate) < dev.kindred.core.survival.FoodStock.LOW && player.canSee(mate)));
         if (team.size() < 2 || matches.active(player.getUuid()).isPresent()) {
             entry.campaign.team(dev.kindred.core.survival.PortalRunPlanner.Team.ALONE);
             entry.runPart = null;
@@ -17825,6 +17839,7 @@ final class PlayerRuntime {
         for (Entry entry : entries.values()) {
             entry.pendingConnection = null;
             entry.nativePending = false;
+            followCrossing(entry);
             if (entry.arbiter != null) halt(entry, Actor.console(), "Server stopped; manual resume required.");
             if (entry.nativeBody != null) entry.nativeBody.disconnect("its runtime stopping");
             closeNativeActivity(entry);
