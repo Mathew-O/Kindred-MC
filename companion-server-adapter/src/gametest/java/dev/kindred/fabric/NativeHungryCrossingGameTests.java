@@ -50,12 +50,16 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
         });
     }
 
-    /** Fed: through at once, with nothing to eat and no crossing held. */
+    /**
+     * Sated: well fed, by day, with nothing to eat: held for food. Until F-25c4ea1 it asked the reverse, through at once, by F-25c6j1's rule, which held only the hungry. The
+     * lead changed the rule: with an empty bag its bar falls under what heals it some minutes in, and the same change then sends it home. What the
+     * case guarded, that a player let through goes at once and is never held, is Fedgate's.
+     */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryCrossingFed", tickLimit = 3000)
-    public void wellFedWithNothingToEatItGoesThroughAtOnce(TestContext context) {
-        run(context, "Sated", 20, 5f, 0, OPEN, WATCH, (crossed, food, held, holds, done) -> {
-            context.assertTrue(crossed >= 0 && crossed <= 600, "Through to the Nether at once, within 600 ticks: " + crossed + "; " + done);
-            context.assertTrue(holds.isEmpty(), "No crossing held well fed: " + holds);
+    public void wellFedWithNothingToEatItIsHeldForFood(TestContext context) {
+        run(context, "Sated", 20, 5f, 0, OPEN, 600, (crossed, food, held, holds, done) -> {
+            context.assertTrue(crossed < 0, "Not through to the Nether in 600 ticks: " + done);
+            context.assertTrue(!holds.isEmpty(), "Its crossing held: " + done);
         });
     }
 
