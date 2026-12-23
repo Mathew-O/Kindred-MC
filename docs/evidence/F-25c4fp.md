@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (COMMS), `claude/f25c4fp-no-step-1223`, at the lead's word; from e40c14's one-offs (#952)
-Build: main `5b54557e`
+Build: main `125f8881f` (train 68) merged in; first looks on `5b54557e`
 Status: in progress; criteria below committed before the fixture and the code
 
 ## The fault
