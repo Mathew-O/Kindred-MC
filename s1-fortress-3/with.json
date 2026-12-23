@@ -1,0 +1,460 @@
+{
+ "101-r1": {
+  "player": "Echo",
+  "reached": null,
+  "startdist": 74,
+  "nearest": 48,
+  "rods": 0,
+  "home": null,
+  "died": [
+   6000,
+   "went up in flames",
+   true
+  ],
+  "blaze": null,
+  "end": "died went up in flames",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "End: Fortress: Find a Nether fortress for blazes - Explore east for a fortress",
+  "hp": [
+   20.0,
+   19,
+   1260
+  ],
+  "walks": {},
+  "tag": 0
+ },
+ "101-r2": {
+  "player": "Echo",
+  "reached": null,
+  "startdist": 74,
+  "nearest": 8,
+  "rods": 2,
+  "home": null,
+  "died": null,
+  "blaze": 7799,
+  "end": "still out",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "End: Fortress: Find a Nether fortress for blazes - Explore east for a fortress",
+  "hp": [
+   20.0,
+   20,
+   5413
+  ],
+  "walks": {
+   "Walk BLOCKED": 6,
+   "Make COMPLETED": 64,
+   "Walk COMPLETED": 34
+  },
+  "tag": 302
+ },
+ "121616477-r1": {
+  "player": "Sol",
+  "reached": 2800,
+  "startdist": 58,
+  "nearest": 6,
+  "rods": 0,
+  "home": null,
+  "died": [
+   3600,
+   "was slain by Blaze",
+   true
+  ],
+  "blaze": 3520,
+  "end": "died was slain by Blaze",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "End: Fortress: Find a Nether fortress for blazes - Cut through north for a fortr",
+  "hp": [
+   10.5,
+   7,
+   3520
+  ],
+  "walks": {
+   "Walk COMPLETED": 16
+  },
+  "tag": 63
+ },
+ "121616477-r2": {
+  "player": "Sol",
+  "reached": null,
+  "startdist": 58,
+  "nearest": 29,
+  "rods": 0,
+  "home": [
+   2391,
+   0
+  ],
+  "died": [
+   7259,
+   "was slain by Zombie",
+   false
+  ],
+  "blaze": null,
+  "end": "home, 0 rods",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "End: Fortress: Find a Nether fortress for blazes - Cut through north for a fortr",
+  "hp": [
+   10.5,
+   10,
+   1409
+  ],
+  "walks": {},
+  "tag": 0
+ },
+ "1530142077-r1": {
+  "player": "Sol",
+  "reached": null,
+  "startdist": 69,
+  "nearest": 64,
+  "rods": 0,
+  "home": null,
+  "died": [
+   8143,
+   "was burned to a crisp while fighting Blaze",
+   true
+  ],
+  "blaze": 983,
+  "end": "died was burned to a crisp while fighting Blaze",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "End: Blaze rods: Look for blazes about the fortress - Make a way to the fortress",
+  "hp": [
+   20.0,
+   16,
+   983
+  ],
+  "walks": {},
+  "tag": 0
+ },
+ "1530142077-r2": {
+  "player": "Sol",
+  "reached": null,
+  "startdist": 69,
+  "nearest": 66,
+  "rods": 0,
+  "home": null,
+  "died": [
+   2228,
+   "tried to swim in lava to escape Blaze",
+   true
+  ],
+  "blaze": 990,
+  "end": "died tried to swim in lava to escape Blaze",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "End: Blaze rods: Look for blazes about the fortress - Make a way to the fortress",
+  "hp": [
+   20.0,
+   17,
+   990
+  ],
+  "walks": {},
+  "tag": 0
+ },
+ "202-r1": {
+  "player": "Echo",
+  "reached": null,
+  "startdist": 101,
+  "nearest": 101,
+  "rods": 0,
+  "home": null,
+  "died": [
+   3270,
+   "was slain by Piglin",
+   true
+  ],
+  "blaze": null,
+  "end": "died was slain by Piglin",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "Iron: fight back - Out of the hoglin's reach: wait it out",
+  "hp": [
+   8.0,
+   20,
+   1816
+  ],
+  "walks": {},
+  "tag": 0
+ },
+ "202-r2": {
+  "player": "Echo",
+  "reached": null,
+  "startdist": 102,
+  "nearest": 102,
+  "rods": 0,
+  "home": null,
+  "died": [
+   1164,
+   "was slain by Piglin",
+   true
+  ],
+  "blaze": null,
+  "end": "died was slain by Piglin",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "Iron: fight back - Out of the hoglin's reach: wait it out",
+  "hp": [
+   16.5,
+   19,
+   873
+  ],
+  "walks": {},
+  "tag": 0
+ },
+ "303-r1": {
+  "player": "Sol",
+  "reached": null,
+  "startdist": 102,
+  "nearest": 102,
+  "rods": 0,
+  "home": null,
+  "died": null,
+  "blaze": null,
+  "end": "still out",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for ",
+  "hp": [
+   20.0,
+   20,
+   7421
+  ],
+  "walks": {},
+  "tag": 0
+ },
+ "303-r2": {
+  "player": "Sol",
+  "reached": null,
+  "startdist": 102,
+  "nearest": 14,
+  "rods": 0,
+  "home": null,
+  "died": null,
+  "blaze": null,
+  "end": "still out",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "End: Fortress: Find a Nether fortress for blazes - Climb above the lava sea for ",
+  "hp": [
+   20.0,
+   20,
+   8054
+  ],
+  "walks": {
+   "Make COMPLETED": 4,
+   "Walk COMPLETED": 16,
+   "Walk BLOCKED": 9
+  },
+  "tag": 121
+ },
+ "31102026-r1": {
+  "player": "Echo",
+  "reached": null,
+  "startdist": 106,
+  "nearest": 74,
+  "rods": 1,
+  "home": null,
+  "died": [
+   4920,
+   "was burned to a crisp while fighting Blaze",
+   true
+  ],
+  "blaze": 4620,
+  "end": "died was burned to a crisp while fighting Blaze",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "End: Blaze rods: Look for blazes about the fortress - Walk to the fortress",
+  "hp": [
+   13.8,
+   12,
+   4620
+  ],
+  "walks": {
+   "Walk COMPLETED": 12,
+   "Walk BLOCKED": 27,
+   "Make COMPLETED": 30
+  },
+  "tag": 135
+ },
+ "31102026-r2": {
+  "player": "Echo",
+  "reached": null,
+  "startdist": 106,
+  "nearest": 83,
+  "rods": 0,
+  "home": null,
+  "died": [
+   2133,
+   "was burned to a crisp while fighting Blaze",
+   true
+  ],
+  "blaze": 1493,
+  "end": "died was burned to a crisp while fighting Blaze",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "End: Blaze rods: Look for blazes about the fortress - Make a way to the fortress",
+  "hp": [
+   13.8,
+   15,
+   1493
+  ],
+  "walks": {
+   "Walk COMPLETED": 2,
+   "Walk BLOCKED": 12,
+   "Make COMPLETED": 3
+  },
+  "tag": 31
+ },
+ "606-r1": {
+  "player": "Sol",
+  "reached": 3899,
+  "startdist": 87,
+  "nearest": 5,
+  "rods": 0,
+  "home": null,
+  "died": [
+   5354,
+   "was slain by Wither Skeleton",
+   true
+  ],
+  "blaze": null,
+  "end": "died was slain by Wither Skeleton",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "End: Fortress: Find a Nether fortress for blazes - Make a way north for a fortre",
+  "hp": [
+   10.0,
+   5,
+   4423
+  ],
+  "walks": {
+   "Walk COMPLETED": 5
+  },
+  "tag": 55
+ },
+ "606-r2": {
+  "player": "Sol",
+  "reached": null,
+  "startdist": 87,
+  "nearest": 24,
+  "rods": 0,
+  "home": null,
+  "died": [
+   4568,
+   "was slain by Magma Cube",
+   true
+  ],
+  "blaze": null,
+  "end": "died was slain by Magma Cube",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "Iron: fight back - Fight magma_cube",
+  "hp": [
+   10.0,
+   5,
+   794
+  ],
+  "walks": {},
+  "tag": 0
+ },
+ "848677377-r1": {
+  "player": "Kindred",
+  "reached": null,
+  "startdist": 34,
+  "nearest": 13,
+  "rods": 0,
+  "home": null,
+  "died": [
+   4753,
+   "was fireballed by Blaze",
+   true
+  ],
+  "blaze": 1737,
+  "end": "died was fireballed by Blaze",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "End: Blaze rods: Look for blazes about the fortress - Make a way to the fortress",
+  "hp": [
+   20.0,
+   19,
+   1737
+  ],
+  "walks": {
+   "Walk COMPLETED": 7
+  },
+  "tag": 96
+ },
+ "848677377-r2": {
+  "player": "Kindred",
+  "reached": null,
+  "startdist": 34,
+  "nearest": 13,
+  "rods": 0,
+  "home": null,
+  "died": [
+   3600,
+   "was burned to a crisp while fighting Blaze",
+   true
+  ],
+  "blaze": 1680,
+  "end": "died was burned to a crisp while fighting Blaze",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "End: Blaze rods: Look for blazes about the fortress - Make a way to the fortress",
+  "hp": [
+   20.0,
+   19,
+   1680
+  ],
+  "walks": {
+   "Walk BLOCKED": 1,
+   "Walk COMPLETED": 3
+  },
+  "tag": 81
+ },
+ "891567637-r1": {
+  "player": "Kindred",
+  "reached": null,
+  "startdist": 67,
+  "nearest": 67,
+  "rods": 0,
+  "home": null,
+  "died": [
+   1138,
+   "was shot by Piglin",
+   true
+  ],
+  "blaze": null,
+  "end": "died was shot by Piglin",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "Obsidian: fight back - Take cover from piglin",
+  "hp": null,
+  "walks": {},
+  "tag": 0
+ },
+ "891567637-r2": {
+  "player": "Kindred",
+  "reached": null,
+  "startdist": 67,
+  "nearest": 67,
+  "rods": 0,
+  "home": null,
+  "died": [
+   2118,
+   "was shot by Skeleton",
+   true
+  ],
+  "blaze": null,
+  "end": "died was shot by Skeleton",
+  "ticks": 9600,
+  "jar": "3119ef94e8c5",
+  "start": "Obsidian: fight back - Take cover from piglin",
+  "hp": null,
+  "walks": {},
+  "tag": 0
+ }
+}

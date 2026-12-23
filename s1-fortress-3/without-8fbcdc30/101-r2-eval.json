@@ -1,0 +1,65 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=9600; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 101,
+  "ticks": 9600,
+  "ticksRun": 9600,
+  "complete": true,
+  "days": 0.400,
+  "items": {"windows": 489, "gained": 313, "paid": 248, "lapsed": 11, "untaggedPickups": 2, "forgottenDrops": 0, "snapshotMicrosMean": 148.3, "snapshotMicrosMax": 5469.8, "tagMicrosMean": 119.3, "tagMicrosMax": 747.8, "bySource": {"pickup:class_2248.method_36993": 168, "pickup:class_3222.method_7329": 64, "pickup:class_52.method_331": 21, "screen:class_1707": 3, "screen:class_1714": 3}, "dropsByOrigin": {"class_1308.method_6099": 1, "class_1428.method_6007": 3, "class_2248.method_36993": 177, "class_3222.method_7329": 43, "class_52.method_331": 21}, "violationCount": 5, "violations": ["tick 61: Kindred started with {minecraft:arrow=4, minecraft:bone=2, minecraft:bow=1, minecraft:bucket=1, minecraft:coal=6, minecraft:cobbled_deepslate=313, minecraft:cobblestone=341, minecraft:cooked_porkchop=1, minecraft:crafting_table=1, minecraft:dandelion=1, minecraft:diorite=18, minecraft:flint=11, minecraft:furnace=1, minecraft:gravel=52, minecraft:iron_chestplate=1, minecraft:iron_ingot=4, minecraft:iron_sword=1, minecraft:oak_planks=1, minecraft:rotten_flesh=3, minecraft:shield=1, minecraft:stone_sword=1, minecraft:string=2, minecraft:tuff=20, minecraft:water_bucket=1, minecraft:wheat_seeds=1}", "tick 101: Sol started with {minecraft:andesite=81, minecraft:arrow=2, minecraft:bone=2, minecraft:bucket=1, minecraft:cobbled_deepslate=52, minecraft:cobblestone=653, minecraft:cooked_porkchop=1, minecraft:crafting_table=1, minecraft:flint=10, minecraft:furnace=1, minecraft:gravel=28, minecraft:iron_chestplate=1, minecraft:iron_ingot=2, minecraft:iron_sword=1, minecraft:oak_planks=3, minecraft:rotten_flesh=2, minecraft:shield=1, minecraft:stick=33, minecraft:stone_pickaxe=3, minecraft:stone_sword=1, minecraft:string=2, minecraft:water_bucket=1}", "tick 141: Echo started with {minecraft:andesite=57, minecraft:basalt=10, minecraft:bucket=1, minecraft:cobblestone=282, minecraft:cooked_beef=2, minecraft:cooked_mutton=2, minecraft:cooked_porkchop=1, minecraft:crafting_table=1, minecraft:diorite=34, minecraft:flint=9, minecraft:flint_and_steel=1, minecraft:furnace=1, minecraft:granite=64, minecraft:gravel=17, minecraft:iron_chestplate=1, minecraft:iron_pickaxe=1, minecraft:oak_log=1, minecraft:oak_sapling=2, minecraft:porkchop=11, minecraft:raw_copper=20, minecraft:shield=1, minecraft:stick=39, minecraft:stone_pickaxe=1, minecraft:stone_sword=1, minecraft:water_bucket=1, minecraft:wheat_seeds=1, minecraft:white_bed=1, minecraft:wooden_pickaxe=1}", "tick 261: Sol gained 64 minecraft:cobbled_deepslate with no source", "tick 2541: Sol gained 1 minecraft:spider_eye with no source"]},
+  "server": {"tickMsMean": 13.54, "tickMsWorst": 1187.08, "tickMsWorstAt": 8205, "ticksOver50ms": 56, "ticksOver200ms": 3, "heapMbMax": 1025, "samples": 480},
+  "players": {
+    "Kindred": {
+      "stages": {"stone_tools": 20, "iron_ingot": 20},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 306,
+      "chunkMinutes": 2312.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"stone_tools": 20, "iron_ingot": 20},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 1593,
+      "chunkMinutes": 2312.0,
+      "bridgeBlocks": 1,
+      "bridgeSeconds": 0.4
+    },
+    "Echo": {
+      "stages": {"wooden_tool": 20, "stone_tools": 20, "iron_ingot": 20, "iron_pickaxe": 20, "diamond": 6360, "nether_entered": 20},
+      "deaths": [
+        {"tick": 8185, "cause": "Echo was burned to a crisp while fighting Blaze", "x": 174, "y": 75, "z": -188, "light": 6, "timeOfDay": 20463, "dimension": "minecraft:the_nether", "hunger": 20, "underSky": false, "stage": "End: Blaze rods: Rest behind cover from blaze", "stance": "PRESS_ON", "habits": "[]", "task": "Rest behind cover from blaze"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 1851,
+      "chunkMinutes": 2307.2,
+      "bridgeBlocks": 8,
+      "bridgeSeconds": 3.2
+    }
+  }
+}

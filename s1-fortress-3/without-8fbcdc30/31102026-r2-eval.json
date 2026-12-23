@@ -1,0 +1,65 @@
+{
+  "scenario": "starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=9600; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24",
+  "kind": "earned",
+  "policy": {"teleport": false, "freeItems": false},
+  "activityCapHours": 24,
+  "activityCap": "set by the scenario (the eval's operator policy)",
+  "activityCapsStoredHours": {"Echo": 24.00, "Kindred": 24.00, "Sol": 24.00},
+  "build": "0.1.0-SNAPSHOT",
+  "seed": 31102026,
+  "ticks": 9600,
+  "ticksRun": 9600,
+  "complete": true,
+  "days": 0.400,
+  "items": {"windows": 489, "gained": 374, "paid": 374, "lapsed": 2, "untaggedPickups": 0, "forgottenDrops": 0, "snapshotMicrosMean": 112.8, "snapshotMicrosMax": 2503.0, "tagMicrosMean": 114.5, "tagMicrosMax": 1114.3, "bySource": {"pickup:class_2248.method_36993": 176, "pickup:class_3222.method_7329": 191, "pickup:class_52.method_331": 4, "screen:class_1723": 4, "use:item": 1}, "dropsByOrigin": {"class_2248.method_36993": 186, "class_3222.method_7329": 44, "class_52.method_331": 14}, "violationCount": 3, "violations": ["tick 61: Kindred started with {minecraft:azalea=2, minecraft:bone=2, minecraft:bucket=1, minecraft:clay_ball=48, minecraft:coal=4, minecraft:cobblestone=362, minecraft:crafting_table=1, minecraft:diorite=167, minecraft:dirt=18, minecraft:flint=8, minecraft:flowering_azalea=1, minecraft:furnace=1, minecraft:granite=9, minecraft:gravel=1, minecraft:iron_chestplate=1, minecraft:iron_ingot=1, minecraft:oak_planks=1, minecraft:rabbit_hide=2, minecraft:raw_copper=8, minecraft:raw_iron=5, minecraft:rooted_dirt=2, minecraft:sandstone=82, minecraft:stick=1, minecraft:stone_sword=1}", "tick 101: Sol started with {minecraft:andesite=8, minecraft:azalea=2, minecraft:bucket=2, minecraft:clay_ball=68, minecraft:coal=5, minecraft:cobblestone=222, minecraft:cooked_rabbit=2, minecraft:crafting_table=1, minecraft:dirt=11, minecraft:flint=8, minecraft:furnace=1, minecraft:granite=128, minecraft:iron_chestplate=1, minecraft:iron_ingot=2, minecraft:iron_pickaxe=1, minecraft:oak_log=1, minecraft:rabbit=1, minecraft:rabbit_hide=6, minecraft:rooted_dirt=3, minecraft:sand=127, minecraft:sandstone=49, minecraft:shield=1, minecraft:stick=24, minecraft:stone_pickaxe=2, minecraft:stone_sword=1, minecraft:torch=2, minecraft:wooden_pickaxe=1}", "tick 141: Echo started with {minecraft:andesite=22, minecraft:bucket=1, minecraft:clay_ball=128, minecraft:cobbled_deepslate=196, minecraft:cobblestone=254, minecraft:flint=8, minecraft:flint_and_steel=1, minecraft:gold_ingot=1, minecraft:gold_nugget=10, minecraft:granite=20, minecraft:gravel=17, minecraft:iron_chestplate=1, minecraft:iron_ingot=1, minecraft:magma_block=1, minecraft:nether_wart_block=1, minecraft:netherrack=203, minecraft:rabbit_hide=2, minecraft:raw_copper=5, minecraft:shield=1, minecraft:stick=1, minecraft:stone_brick_stairs=1, minecraft:stone_pickaxe=1, minecraft:stone_sword=1, minecraft:water_bucket=1}"]},
+  "server": {"tickMsMean": 11.34, "tickMsWorst": 361.94, "tickMsWorstAt": 5838, "ticksOver50ms": 38, "ticksOver200ms": 1, "heapMbMax": 728, "samples": 480},
+  "players": {
+    "Kindred": {
+      "stages": {"stone_tools": 20, "iron_ingot": 20},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 289,
+      "chunkMinutes": 2312.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Sol": {
+      "stages": {"wooden_tool": 20, "stone_tools": 20, "iron_ingot": 20, "iron_pickaxe": 20},
+      "deaths": [],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 459,
+      "chunkMinutes": 2312.0,
+      "bridgeBlocks": 0,
+      "bridgeSeconds": 0.0
+    },
+    "Echo": {
+      "stages": {"stone_tools": 20, "iron_ingot": 20, "nether_entered": 20},
+      "deaths": [
+        {"tick": 134, "cause": "Echo tried to swim in lava to escape Blaze", "x": 61, "y": 26, "z": -127, "light": 15, "timeOfDay": 17196, "dimension": "minecraft:the_nether", "hunger": 15, "underSky": false, "stage": "End: Blaze rods: Back through the portal for food - Walk to the portal", "stance": "PRESS_ON", "habits": "[SPARE_PICKAXE]", "task": "Walk to the portal"}
+      ],
+      "deathsNotListed": 0,
+      "stuck": [],
+      "stuckNotListed": 0,
+      "rescues": [],
+      "rescuesNotListed": 0,
+      "tokens": 0,
+      "legLatchedTicks": 0,
+      "chunkLoads": 1273,
+      "chunkMinutes": 2307.2,
+      "bridgeBlocks": 4,
+      "bridgeSeconds": 2.0
+    }
+  }
+}
