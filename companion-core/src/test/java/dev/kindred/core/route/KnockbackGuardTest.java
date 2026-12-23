@@ -75,20 +75,22 @@ class KnockbackGuardTest {
     }
 
     @Test
-    void inAJumpABlowReachesFarther() {
-        // The floor's far end is 8 blocks behind; a hoglin's 8.5 is more than the test ground is wide, so 7 and none.
+    void inAJumpAHoglinsBlowReachesFartherAZombiesIsAsItWas() {
         assertFalse(KnockbackGuard.safeInAJump(floor(7, null), X, Y, Z, BEHIND, true), "lava 7 behind, a hoglin: no jump");
         assertTrue(KnockbackGuard.safe(floor(7, null), X, Y, Z, BEHIND, true), "the older length does not see it");
-        assertFalse(KnockbackGuard.safeInAJump(floor(3, null), X, Y, Z, BEHIND, false), "lava 3 behind, a zombie: no jump");
-        assertTrue(KnockbackGuard.safeInAJump(floor(4, null), X, Y, Z, BEHIND, false), "lava 4 behind, a zombie: a jump");
-        assertFalse(KnockbackGuard.safeInAJump(floor(null, 3), X, Y, Z, BEHIND, false), "a drop, the same");
+        assertFalse(KnockbackGuard.safeInAJump(floor(null, 7), X, Y, Z, BEHIND, true), "a drop, the same");
+        assertFalse(KnockbackGuard.safeInAJump(floor(1, null), X, Y, Z, BEHIND, false), "lava 1 behind, a zombie: no jump");
+        assertTrue(KnockbackGuard.safeInAJump(floor(2, null), X, Y, Z, BEHIND, false), "lava 2 behind, a zombie: a jump");
     }
 
     @Test
     void lavaIsFoundAsFarAsTheBlowGoesAndADropIsNoLava() {
-        assertEquals(6.1, KnockbackGuard.lava(floor(6, null), X, Y, Z, BEHIND, true, KnockbackGuard.HEAVY_STANDING), 1.0E-6);
-        assertEquals(Double.POSITIVE_INFINITY, KnockbackGuard.lava(floor(7, null), X, Y, Z, BEHIND, true, KnockbackGuard.HEAVY_STANDING));
-        assertEquals(Double.POSITIVE_INFINITY, KnockbackGuard.lava(floor(null, 2), X, Y, Z, BEHIND, true, KnockbackGuard.HEAVY_STANDING), "a drop");
+        assertEquals(6.1, KnockbackGuard.lava(floor(6, null), X, Y, Z, BEHIND), 1.0E-6);
+        assertEquals(Double.POSITIVE_INFINITY, KnockbackGuard.lava(floor(7, null), X, Y, Z, BEHIND));
+        assertEquals(Double.POSITIVE_INFINITY, KnockbackGuard.lava(floor(null, 2), X, Y, Z, BEHIND), "a drop");
+        assertTrue(KnockbackGuard.drop(floor(null, 2), X, Y, Z, BEHIND));
+        assertFalse(KnockbackGuard.drop(floor(2, null), X, Y, Z, BEHIND), "lava");
+        assertFalse(KnockbackGuard.drop(floor(null, 4), X, Y, Z, BEHIND), "past the older length");
     }
 
     @Test
@@ -96,6 +98,6 @@ class KnockbackGuardTest {
         var box = new RoutePlannerTest.Box();
         for (int x = -8; x <= 12; x++) for (int z = -8; z <= 8; z++) box.set(x, -1, z, x == -4 ? RoutePlannerTest.Block.LAVA : RoutePlannerTest.Block.STONE);
         for (int z = -8; z <= 8; z++) for (int y = 0; y <= 1; y++) box.set(-2, y, z, RoutePlannerTest.Block.STONE);
-        assertEquals(Double.POSITIVE_INFINITY, KnockbackGuard.lava(new Navigator(box), X, Y, Z, BEHIND, true, KnockbackGuard.HEAVY_STANDING));
+        assertEquals(Double.POSITIVE_INFINITY, KnockbackGuard.lava(new Navigator(box), X, Y, Z, BEHIND));
     }
 }

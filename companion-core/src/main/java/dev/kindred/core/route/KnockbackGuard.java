@@ -5,17 +5,19 @@ package dev.kindred.core.route;
  * hitter's throw (a hoglin, a zoglin, a ravager, an iron golem, a piglin brute) is fanned to ±45° and ±90°, since vanilla
  * adds a second push turned by a random angle; a light one's goes straight back.
  *
- * <p>The lengths are measured, 75 blows each (E-07e4), and set a little over the most seen: a hoglin's threw a standing player
- * 6.27 blocks and one in a jump 8.19, a zombie's 1.79 and 3.03, a big magma cube's 2.18. {@link #LIGHT} and {@link #HEAVY}
- * are the older, shorter ones, kept for the step off a drop: 6.5 from every edge would have it backing about on the Nether's ledges.
+ * <p>A hoglin's throw was measured, 75 blows each way (E-07e4): a standing player goes up to 6.27 blocks, one in a jump 8.19. So a
+ * heavy hitter has two longer lengths, a little over those: {@link #HEAVY_STANDING} from lava and {@link #HEAVY_JUMP} for the
+ * jump. {@link #HEAVY} is the older one, kept for the step off a drop: 6.5 from every edge would have it backing about on the
+ * Nether's ledges. A light hitter's {@link #LIGHT} is short of what was measured too (a zombie's 1.79, and 3.03 in a jump; a
+ * big magma cube's 2.18): a known gap, left as it is.
  */
 public final class KnockbackGuard {
     /** How far from a drop a light and a heavy hitter's blow is read to carry a body. */
     public static final double LIGHT = 1.6, HEAVY = 3.6;
-    /** How far a blow carries a standing body: how far from lava it keeps. */
-    public static final double LIGHT_STANDING = 2.4, HEAVY_STANDING = 6.5;
-    /** How far a blow carries a body in a jump: how far from lava or a drop it jumps. */
-    public static final double LIGHT_JUMP = 3.3, HEAVY_JUMP = 8.5;
+    /** How far a heavy hitter's blow carries a standing body: how far from lava it keeps. */
+    public static final double HEAVY_STANDING = 6.5;
+    /** How far it carries a body in a jump: how far from lava or a drop it jumps. */
+    public static final double HEAVY_JUMP = 8.5;
     private static final float[] HEAVY_FAN = {0, -45, 45, -90, 90};
     private static final float[] LIGHT_FAN = {0};
 
@@ -32,7 +34,7 @@ public final class KnockbackGuard {
 
     /** As {@link #safe(Navigator, double, double, double, float, boolean)}, for a body the blow would meet in a jump. */
     public static boolean safeInAJump(Navigator navigator, double x, double y, double z, float away, boolean heavy) {
-        return safe(navigator, x, y, z, away, heavy, heavy ? HEAVY_JUMP : LIGHT_JUMP);
+        return safe(navigator, x, y, z, away, heavy, heavy ? HEAVY_JUMP : LIGHT);
     }
 
     private static boolean safe(Navigator navigator, double x, double y, double z, float away, boolean heavy, double reach) {
@@ -40,10 +42,18 @@ public final class KnockbackGuard {
         return true;
     }
 
-    /** The nearest lava, in blocks, a blow within {@code reach} could carry the body into, whichever way the fan turns it; infinite for none. */
-    public static double lava(Navigator navigator, double x, double y, double z, float away, boolean heavy, double reach) {
+    /** The nearest lava, in blocks, a heavy hitter's blow could carry a standing body into, whichever way the fan turns it; infinite for none. */
+    public static double lava(Navigator navigator, double x, double y, double z, float away) {
         double nearest = Double.POSITIVE_INFINITY;
-        for (float turn : heavy ? HEAVY_FAN : LIGHT_FAN) nearest = Math.min(nearest, navigator.lavaAlong(x, y, z, away + turn, reach));
+        for (float turn : HEAVY_FAN) nearest = Math.min(nearest, navigator.lavaAlong(x, y, z, away + turn, HEAVY_STANDING));
         return nearest;
+    }
+
+    /** Whether a heavy hitter's blow, at the older length, could carry the body over an edge that is not lava's: a deep drop, or fire. */
+    public static boolean drop(Navigator navigator, double x, double y, double z, float away) {
+        for (float turn : HEAVY_FAN) {
+            if (!navigator.safeKnockback(x, y, z, away + turn, HEAVY) && navigator.lavaAlong(x, y, z, away + turn, HEAVY) == Double.POSITIVE_INFINITY) return true;
+        }
+        return false;
     }
 }
