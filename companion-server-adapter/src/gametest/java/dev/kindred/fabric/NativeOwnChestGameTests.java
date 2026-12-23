@@ -51,8 +51,8 @@ import java.util.UUID;
  * without Kindred leaves it: refused.</li>
  * <li>MARK_COPIED: the mark without the record. Its chest's save, mark and all, read into another chest at {@link #OTHER}:
  * its put-in there refused.</li>
- * <li>BLOWN_UP: its own chest blown up; a restart; a person sets a chest of their own in its place, with 16 cobblestone:
- * its put-in and its take there refused.</li>
+ * <li>BLOWN_UP: its 16 dirt put in; its own chest blown up; a restart; a person sets a chest of their own in its place,
+ * with 16 cobblestone: its put-in and its take there refused, and the 16 dirt no longer counted as its stock.</li>
  * <li>TOOK_AND_LEFT: its 16 dirt put in; a person takes them out; it looks in; the person leaves 16 dirt of their own:
  * its take of everything takes none. (Had it not looked in between, it could not know: a limit on the page.)</li>
  * <li>RESTART_LEDGER: its 16 dirt put in; a restart, its chest read back from its save; then its mark (its own),
@@ -157,6 +157,20 @@ public final class NativeOwnChestGameTests implements FabricGameTest {
                     if (placedByIt[0]) idle(context, f, f.id, at[0], task[0]);
                     if (mate[0] != null) idle(context, f, mate[0], at[0], task[1]);
                     context.assertTrue(context.getWorld().getBlockState(context.getAbsolutePos(CHEST)).isOf(Blocks.CHEST), "A chest stands there");
+                    // BLOWN_UP: its 16 dirt put in first, so that a stock it still counts after the blast would show.
+                    if (kase == Case.BLOWN_UP) {
+                        task[0] = f.runtime.nativeTaskForTest(f.id)[0];
+                        context.assertTrue(f.runtime.nativeTaskForFixtures(f.source, f.id, "native_store",
+                                where(context.getAbsolutePos(CHEST), Map.of("items", "minecraft:dirt"))) == 1, "Its put-in before the blast asked");
+                        at[0] = context.getTick();
+                    }
+                })
+                .createAndAdd(() -> {
+                    if (kase == Case.BLOWN_UP) {
+                        idle(context, f, f.id, at[0], task[0]);
+                        outcome[0] = "before the blast: chest dirt " + count(chest(context), Items.DIRT) + ", stock dirt "
+                                + f.runtime.storedCount(f.id, "minecraft:dirt") + "; ";
+                    }
                     // STAGED: its own chest blown up, before a restart; its floor laid again after, nothing left lying about.
                     if (kase == Case.BLOWN_UP) {
                         var world = context.getWorld();
@@ -165,7 +179,7 @@ public final class NativeOwnChestGameTests implements FabricGameTest {
                         player.setInvulnerable(true);
                         world.createExplosion(null, chest.getX() + 0.5, chest.getY() + 0.5, chest.getZ() + 0.5, 4.0f, net.minecraft.world.World.ExplosionSourceType.TNT);
                         player.setInvulnerable(false);
-                        outcome[0] = "blown up: " + (world.getBlockState(chest).isOf(Blocks.CHEST) ? "the chest still stands" : "the chest gone") + "; ";
+                        outcome[0] += "blown up: " + (world.getBlockState(chest).isOf(Blocks.CHEST) ? "the chest still stands" : "the chest gone") + "; ";
                         ground(context);
                         for (var item : world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, new net.minecraft.util.math.Box(chest).expand(12), e -> true)) item.discard();
                         kit(player, context.getAbsolutePos(AT));
@@ -278,6 +292,7 @@ public final class NativeOwnChestGameTests implements FabricGameTest {
                     });
         }
         runner.createAndAdd(() -> {
+                    if (kase == Case.BLOWN_UP && !said[0] && !outcome[0].contains("stock dirt now")) outcome[0] += "; stock dirt now " + f.runtime.storedCount(f.id, "minecraft:dirt");
                     var chest = target(context, kase);
                     var held = f.player().getInventory();
                     boolean pass = switch (kase) {
@@ -289,8 +304,9 @@ public final class NativeOwnChestGameTests implements FabricGameTest {
                         case TOOK_AND_LEFT -> outcome[0].contains("put in: chest dirt 16") && outcome[0].contains("the person's dirt 16")
                                 && count(chest, Items.DIRT) == 16 && count(held, Items.DIRT) == 0;
                         // The person's chest: nothing put in, nothing taken.
+                        // ... and what was in its chest before the blast no longer counted as its stock.
                         case BLOWN_UP -> outcome[0].contains("the chest gone") && count(chest, Items.COBBLESTONE) == 16 && count(chest, Items.DIRT) == 0
-                                && count(held, Items.DIRT) == 16 && count(held, Items.COBBLESTONE) == 0;
+                                && count(held, Items.DIRT) == 16 && count(held, Items.COBBLESTONE) == 0 && outcome[0].contains("stock dirt now 0");
                         // The mark was there to copy; nothing moved at the copy.
                         case MARK_COPIED -> outcome[0].contains("copied: a mark, within reach") && count(chest, Items.DIRT) == 0 && count(held, Items.DIRT) == 16;
                         case OTHERS_ITEMS -> outcome[0].contains("put in: chest dirt 16") && count(chest, Items.DIRT) == 0 && count(held, Items.DIRT) == 16
@@ -325,7 +341,7 @@ public final class NativeOwnChestGameTests implements FabricGameTest {
      * The chest at {@code pos} read back from its own save into a fresh block entity, as a chunk is read after a restart;
      * without its attachments if {@code dropMark}, as a world opened without Kindred keeps it. Its items move with the save.
      */
-    private static ChestBlockEntity reload(TestContext context, BlockPos pos, boolean dropMark) {
+    static ChestBlockEntity reload(TestContext context, BlockPos pos, boolean dropMark) {
         var world = context.getWorld();
         var lookup = world.getRegistryManager();
         var old = (ChestBlockEntity) world.getBlockEntity(pos);
@@ -366,13 +382,13 @@ public final class NativeOwnChestGameTests implements FabricGameTest {
      * before the ask, as the asked task may start a tick later) has completed, been blocked or cancelled; or
      * {@value #TASK_WITHIN} ticks have gone by. Never the earlier task's end read as the asked one's.
      */
-    private static void idle(TestContext context, NativePaidSkillsGameTests.Fixture f, UUID id, long since, String before) {
+    static void idle(TestContext context, NativePaidSkillsGameTests.Fixture f, UUID id, long since, String before) {
         String[] now = f.runtime.nativeTaskForTest(id);
         boolean ended = !now[0].equals(before) && (now[1].equals("COMPLETED") || now[1].equals("BLOCKED") || now[1].equals("CANCELLED"));
         if (!ended && context.getTick() - since < TASK_WITHIN) throw new net.minecraft.test.GameTestException("Its task not ended: " + now[1]);
     }
 
-    private static Map<String, String> where(BlockPos at, Map<String, String> more) {
+    static Map<String, String> where(BlockPos at, Map<String, String> more) {
         var out = new java.util.HashMap<>(more);
         out.put("x", String.valueOf(at.getX()));
         out.put("y", String.valueOf(at.getY()));
@@ -380,24 +396,24 @@ public final class NativeOwnChestGameTests implements FabricGameTest {
         return Map.copyOf(out);
     }
 
-    private static ChestBlockEntity chest(TestContext context) {
+    static ChestBlockEntity chest(TestContext context) {
         return (ChestBlockEntity) context.getWorld().getBlockEntity(context.getAbsolutePos(CHEST));
     }
 
-    private static int count(net.minecraft.inventory.Inventory inventory, Item item) {
+    static int count(net.minecraft.inventory.Inventory inventory, Item item) {
         int total = 0;
         if (inventory == null) return 0;
         for (int slot = 0; slot < inventory.size(); slot++) if (inventory.getStack(slot).isOf(item)) total += inventory.getStack(slot).getCount();
         return total;
     }
 
-    private static ServerPlayerEntity playerNamed(TestContext context, String name) {
+    static ServerPlayerEntity playerNamed(TestContext context, String name) {
         var player = context.getWorld().getServer().getPlayerManager().getPlayer(name);
         context.assertTrue(player != null, "No player " + name);
         return player;
     }
 
-    private static void ground(TestContext context) {
+    static void ground(TestContext context) {
         var world = context.getWorld();
         BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN);
         for (int x = -2; x <= 10; x++) for (int z = -2; z <= 10; z++) {
@@ -408,7 +424,7 @@ public final class NativeOwnChestGameTests implements FabricGameTest {
     }
 
     /** Holding a chest (hotbar slot 0), 16 dirt, a saddle and 8 bread. */
-    private static void kit(ServerPlayerEntity player, BlockPos at) {
+    static void kit(ServerPlayerEntity player, BlockPos at) {
         player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -90, 30);
         var inventory = player.getInventory();
         inventory.clear();
