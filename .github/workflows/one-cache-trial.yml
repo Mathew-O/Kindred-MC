@@ -1,0 +1,41 @@
+# Throwaway: does a gate job read main's gametests cache, and is that cache whole? Never merged.
+name: One cache trial
+on:
+  push:
+    branches: [claude/ci-speed-1223-one-cache-trial]
+permissions:
+  contents: read
+jobs:
+  # Named as the jobs that failed, so without the setting it takes their own saved cache or the newest.
+  paired_more:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        key: ['', gametests]
+        run: [1, 2]
+    env:
+      GRADLE_BUILD_ACTION_CACHE_KEY_JOB: ${{ matrix.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Library files the cache gave
+        run: |
+          n=$(find ~/.gradle/caches/modules-2/files-2.1 -type f | wc -l); s=$(du -sm ~/.gradle/caches/modules-2/files-2.1 | cut -f1)
+          echo "key '${{ matrix.key }}' run ${{ matrix.run }}: $n library files, $s MB" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The mod's jar and one scene, with the network off for Gradle
+        shell: bash {0}
+        run: |
+          bash ./gradlew --no-daemon --offline -q :companion-server-adapter:remapJar > jar.log 2>&1; jar=$?
+          tail -15 jar.log
+          KINDRED_CORPUS_ONLY=f29e-on-1394473968-echo-28457 bash ./gradlew --no-daemon --offline --max-workers=2 :companion-server-adapter:runCorpus > scene.log 2>&1 || true
+          played=no; grep -q "GAME TESTS COMPLETE" scene.log && played=yes || tail -40 scene.log
+          echo "key '${{ matrix.key }}' run ${{ matrix.run }}: jar offline exit $jar, scene played offline: $played" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$jar" = 0 ] && [ "$played" = yes ]
