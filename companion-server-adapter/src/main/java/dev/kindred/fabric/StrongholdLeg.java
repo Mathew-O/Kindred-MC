@@ -662,7 +662,9 @@ final class StrongholdLeg {
         // On its way down to the portal the dig's own budget has counted its pickaxes (F-25c6k6): one of two worn out is no
         // reason to go back up for a spare. On main it left the dig for Prepare there, some 125 down, in 4 of 4 runs.
         // Nor on its way across at the portal's level (F-25c6k24): it went 35 up for one, thought better of it, and dug down again.
-        // Nor from its foot, for the last blocks into the portal (F-25c6k24b).
+        // Nor from its foot, for the last blocks into the portal, nor standing in it till it is over there (F-25c6k24b): let go as it
+        // stood in it, it stepped out again in the seconds the crossing takes.
+        if (atFoot != null && !overworld(player)) atFoot = null;
         if ((descentOpen() || onWayAcross(player) || atItsFoot(player)) && !provisions.spareGivenUp()) {
             if (!descentOpen() && !onWayAcross(player)) sayAtItsFoot(player, s.pickaxes() < 2 ? "with " + s.pickaxes() + " pickaxe(s): not back up for a spare" : null);
             if (s.pickaxes() < 2 && !spareHeldSaid && (descentOpen() || onWayAcross(player))) KindredMod.LOGGER.info("{} on its way down to the portal at {} with {} pickaxe(s): not back up for a spare (F-25c6k6)",
@@ -1648,7 +1650,6 @@ final class StrongholdLeg {
             }
             if (descentPortal != null) endPortalDescent(player, feet, "in the portal");
             farAcross = null; // Across (F-25c6k24).
-            atFoot = null; // In it (F-25c6k24b).
             dugToPortalWalkFrom = -1;
             makingWayInto = false;
             // Just come through it, the portal will not take it back while its cooldown lasts: standing in it starts the cooldown
