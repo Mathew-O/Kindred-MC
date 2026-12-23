@@ -662,7 +662,7 @@ final class StrongholdLeg {
         // On its way down to the portal the dig's own budget has counted its pickaxes (F-25c6k6): one of two worn out is no
         // reason to go back up for a spare. On main it left the dig for Prepare there, some 125 down, in 4 of 4 runs.
         // Nor on its way across at the portal's level (F-25c6k24): it went 35 up for one, thought better of it, and dug down again.
-        if ((descentOpen() || farAcross != null) && !provisions.spareGivenUp()) {
+        if ((descentOpen() || onWayAcross(player)) && !provisions.spareGivenUp()) {
             if (s.pickaxes() < 2 && !spareHeldSaid) KindredMod.LOGGER.info("{} on its way down to the portal at {} with {} pickaxe(s): not back up for a spare (F-25c6k6)",
                     player.getName().getString(), (descentOpen() ? descentPortal : farAcross).toShortString(), s.pickaxes());
             spareHeldSaid |= s.pickaxes() < 2;
@@ -717,7 +717,7 @@ final class StrongholdLeg {
             // e40c12r 505 Kindred left the dig five times in 11 levels for gravel for flint, on the pickaxe it dug with. Fighting,
             // eating, the night and being hurt are not follow-ups, and go on as they are. Nor on its way back to the dry ground the
             // dig is to begin from (F-25c6k4b): on e40c13's 606 seven such walks of 12 were left for one.
-            BlockPos holding = descentPortal != null ? descentPortal : dryStart != null ? approachPortal : farAcross; // Nor on its way across (F-25c6k24).
+            BlockPos holding = descentPortal != null ? descentPortal : dryStart != null ? approachPortal : onWayAcross(player) ? farAcross : null; // Nor on its way across (F-25c6k24).
             if (holding != null && step.action() == StrongholdRunPlanner.Action.FOLLOW_UP) {
                 refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): not on its way down");
                 if (!holding.equals(errandHeldFor)) {
@@ -1604,6 +1604,7 @@ final class StrongholdLeg {
                         String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
             }
             if (descentPortal != null) endPortalDescent(player, feet, "in the portal");
+            farAcross = null; // Across (F-25c6k24).
             dugToPortalWalkFrom = -1;
             makingWayInto = false;
             // Just come through it, the portal will not take it back while its cooldown lasts: standing in it starts the cooldown
@@ -2672,6 +2673,14 @@ final class StrongholdLeg {
      * begins the food floor comes first, and eating what it holds and the climb when hurt and unfed are as ever.
      */
     boolean descentOpen() { return descentPortal != null; }
+
+    /**
+     * On its way across to its portal, at the portal's level (F-25c6k24): no spare and no errand gone for, as on the way down. Only
+     * there: called up to the ground or through the portal it is over, though {@link #farAcross} is let go at the portal's own step.
+     */
+    boolean onWayAcross(ServerPlayerEntity player) {
+        return farAcross != null && overworld(player) && Math.abs(player.getBlockY() - farAcross.getY()) < PORTAL_FAR_BELOW;
+    }
 
     /** The one line its dig down to the portal ends with (F-25c6k): from what Y to what Y, and why it ended. */
     private void endPortalDescent(ServerPlayerEntity player, BlockPos feet, String why) {

@@ -119,6 +119,7 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
         BlockPos[] origin = new BlockPos[1];
         int[] ticks = new int[1], over = {-1}, furthest = {-1}, starts = {0}, taken = {0};
         BlockPos[] foot = new BlockPos[1];
+        boolean[] held = new boolean[2];
         String[] last = {""};
         StringBuilder trace = new StringBuilder();
         BlockPos begin = new BlockPos(INLAND, 0, 0);
@@ -178,6 +179,8 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                     if (away != Away.NONE && taken[0] == 0 && !through && at.getY() <= floor + 2 && across > 20
                             && !f.runtime.campaignForTest(f.id).stronghold().descentOpenForTest()) {
                         taken[0] = ticks[0] + 1;
+                        // No spare and no errand on its way across: held there, and not once it is up on the ground.
+                        held[0] = f.runtime.campaignForTest(f.id).stronghold().onWayAcross(player);
                         KindredMod.LOGGER.info("ROUND {} taken from its way across at {}, {}", name, at.toShortString(), away);
                         if (away == Away.KILLED) {
                             // What it holds comes with it: with an empty bag it goes for a kit first, which is not asked here.
@@ -194,6 +197,7 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                         player.teleport(player.getServerWorld(), to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0, 0);
                         player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                     }
+                    if (taken[0] > 0 && ticks[0] > taken[0] + 40 && !through && at.getY() > floor + 10) held[1] |= f.runtime.campaignForTest(f.id).stronghold().onWayAcross(player);
                     // Where it digs down again, by its goal: not where it walks, which may be down a hole of its own.
                     if (taken[0] > 0 && ticks[0] > taken[0] + 45 && foot[0] == null && !through && at.getY() > floor + 10
                             && (f.runtime.campaignForTest(f.id).stronghold().descentOpenForTest()
@@ -219,6 +223,7 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                     context.assertTrue(away == Away.NONE || taken[0] > 0, "STAGING: never taken from its way across");
                     context.assertTrue((lake > 0 || pool > 0) == marks > 0, "STAGING: water met " + marks + " times");
                     context.assertTrue(pool == 0 || away != Away.NONE || marks == 1, "One farther start for a small pool, its water met once: " + marks);
+                    context.assertTrue(away == Away.NONE || held[0] && !held[1], "Spares and errands held on its way across " + held[0] + ", and up on the ground " + held[1]);
                     // Called up: at the same start. Dead: at one of its new life's, clear of the pool's mark and not far off, or down its old stairs with no dig.
                     double from = foot[0] == null ? 0 : away == Away.CALLED ? Math.hypot(foot[0].getX() - 25, foot[0].getZ()) : Math.hypot(foot[0].getX() - 1, foot[0].getZ() + 4);
                     context.assertTrue(away == Away.NONE || away == Away.KILLED && foot[0] == null || (away == Away.CALLED ? foot[0] != null && from <= 3 : from >= 23 && from <= 60), "Dug down again, and not from a start: " + foot[0]);
