@@ -2,7 +2,9 @@ package dev.kindred.core.route;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -244,6 +246,32 @@ class DiggerTest {
         assertFalse(back.isPresent() && back.get().endsWith("to the wall"), "not back to the wall it came from: " + back);
         Optional<String> again = digger.climb(a, "Up");
         assertFalse(again.isPresent() && again.get().endsWith("to the wall"), "not over again to the wall it found no step up at: " + again);
+    }
+
+    /**
+     * F-25c6j2a: a room three square, two high, in rock it cannot dig. It goes to its walls, none twice, and then has no step: with
+     * only the last wall remembered it went round them for good (210 climb steps in NativeClimbLoopGameTests' sealed chamber).
+     */
+    @Test
+    void inARoomItCannotDigOutOfItGoesToEachWallOnceAndStops() {
+        var scene = pocket();
+        for (int x = 0; x <= 2; x++) for (int z = 0; z <= 2; z++) scene.set(x, 0, z, Block.AIR).set(x, 1, z, Block.AIR);
+        var digger = new Digger();
+        Cell at = new Cell(1, 0, 1);
+        List<Cell> walls = new ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            var body = new Body(scene, at);
+            body.pickaxe = false;
+            String step = digger.climb(body, "Up").orElse("");
+            if (!step.endsWith("to the wall")) break;
+            var m = java.util.regex.Pattern.compile("go (-?\\d+), (-?\\d+), (-?\\d+) ").matcher(step);
+            assertTrue(m.find(), step);
+            at = new Cell(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
+            assertFalse(walls.contains(at), "no wall twice: " + at + " after " + walls);
+            walls.add(at);
+        }
+        assertFalse(walls.isEmpty(), "to a wall first");
+        assertTrue(walls.size() <= 8, "and it stops: " + walls);
     }
 
     @Test
