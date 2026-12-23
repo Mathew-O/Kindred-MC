@@ -1,0 +1,332 @@
+# An evaluation batch (tools/eval/run.py) on GitHub's runners, one seed a job, started by hand for one ref (E-40p):
+#   1. plan: the ref named once as a full sha, the inputs checked, and the batch's one jar built (or taken from an earlier
+#      batch, jar_run): every seed runs the same bytes, so a world one batch kept can be started again by another;
+#   2. probe: each seed alone on its own runner, the scenario line as given, never shortened to fit: a seed that did not
+#      run all its ticks fails its job;
+#   3. score: score.py over every seed that finished, its summary uploaded and shown; it fails when a seed is missing.
+# No model key: the scenario may not say strategist=on or voice=on, and this workflow passes no secret.
+# A runner runs a seed about three times as fast as a session's container with two at a time (seed 101, 288,000 ticks:
+# 32 minutes against 93). What is counted in real time therefore differs from a container's batch, the players' daily
+# activity allowance above all: compare a batch from here with another from here.
+name: E-40 probe
+run-name: "E-40 probe ${{ inputs.batch || inputs.ref }}: ${{ inputs.seeds }}"
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The branch, tag or commit to run
+        required: true
+        default: main
+      batch:
+        description: The batch's name, its folder's and its summary's (empty names it e40r-<commit>; r for runner)
+        required: false
+        default: ''
+      seeds:
+        description: The seeds, comma-separated, one job each (at most 20)
+        required: true
+        default: '8675309,20261030,31102026,101,202,303,404,505,606,707'
+      scenario:
+        description: The scenario line, as KINDRED_EVAL takes it (the default is e40c10's and e40c11's)
+        required: true
+        default: 'starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on'
+      ticks:
+        description: Ticks in place of the line's own (empty keeps the line as it is)
+        required: false
+        default: ''
+      at_once:
+        description: Seeds running at once, so a batch leaves runners for everything else
+        type: choice
+        options: ['5', '1', '2', '3', '10', '20']
+        default: '5'
+      jar_run:
+        description: The run ID of an earlier batch whose jar to use, built from the same commit (empty builds it)
+        required: false
+        default: ''
+      keep_world:
+        description: Keep each seed's world (run.py --keep-world), as an artifact of its own
+        type: boolean
+        default: false
+      stop_on:
+        description: 'A stage batch (diagnosis only, never qualifying): stop each seed when a console line matches this regular expression, and keep its whole world'
+        required: false
+        default: ''
+      stop_wait:
+        description: With stop_on, the seconds between the line and the stop
+        required: false
+        default: ''
+      stage_run:
+        description: 'A stage batch: start from the worlds the stop_on batch with this run ID kept, for the seeds given (jar_run must be the same run, unless other_build)'
+        required: false
+        default: ''
+      repeat:
+        description: With stage_run, how many runs from each world, one after another in its seed's job
+        required: false
+        default: ''
+      other_build:
+        description: With stage_run, run the kept worlds on another jar than the one that made them (ref's own, or jar_run's), to compare two builds
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      build: ${{ steps.plan.outputs.build }}
+      seeds: ${{ steps.plan.outputs.seeds }}
+      scenario: ${{ steps.plan.outputs.scenario }}
+      ticks: ${{ steps.plan.outputs.ticks }}
+      runs: ${{ steps.plan.outputs.runs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          path: asked
+      - uses: actions/checkout@v4
+        with:
+          path: tools
+      - id: plan
+        env:
+          REF: ${{ inputs.ref }}
+          BATCH: ${{ inputs.batch }}
+          SEEDS: ${{ inputs.seeds }}
+          SCENARIO: ${{ inputs.scenario }}
+          TICKS: ${{ inputs.ticks }}
+          STOP_ON: ${{ inputs.stop_on }}
+          STOP_WAIT: ${{ inputs.stop_wait }}
+          STAGE_RUN: ${{ inputs.stage_run }}
+          REPEAT: ${{ inputs.repeat }}
+          JAR_RUN: ${{ inputs.jar_run }}
+          OTHER_BUILD: ${{ inputs.other_build && '--other-build' || '' }}
+        run: |
+          set -euo pipefail
+          sha=$(git -C asked rev-parse HEAD)
+          batch=${BATCH:-e40r-${sha:0:7}}
+          [[ "$batch" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$ ]] || { echo "Refused: not a batch name: $batch" >&2; exit 2; }
+          python3 tools/tools/eval/probe.py plan --seeds="$SEEDS" --scenario="$SCENARIO" --ticks="$TICKS" \
+            --stop-on="$STOP_ON" --stop-wait="$STOP_WAIT" --stage-run="$STAGE_RUN" --repeat="$REPEAT" --jar-run="$JAR_RUN" $OTHER_BUILD > plan.json
+          python3 - "$sha" "$batch" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          p = json.load(open('plan.json'))
+          # run.py names a stage batch's folder so itself; said here too, for the steps that look for it.
+          print('sha=' + sys.argv[1]); print('build=' + sys.argv[2] + ('-stage' if p['staged'] and 'stage' not in sys.argv[2] else ''))
+          print('runs=' + json.dumps(p['runs']))
+          print('seeds=' + json.dumps(p['seeds'])); print('scenario=' + p['scenario']); print('ticks=%d' % p['ticks'])
+          PY
+          { echo "Batch $batch: \`$REF\` as $sha"; echo; echo '```'; cat plan.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e40-plan
+          path: plan.json
+          overwrite: true
+          retention-days: 30
+      - name: An earlier batch's jar
+        if: inputs.jar_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: e40-jar
+          path: jar
+          run-id: ${{ inputs.jar_run }}
+          github-token: ${{ github.token }}
+      - if: inputs.jar_run == ''
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - if: inputs.jar_run == ''
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build the jar, with the Fabric API it runs beside
+        if: inputs.jar_run == ''
+        working-directory: asked
+        run: |
+          set -uo pipefail
+          # Tried again only where a library could not be fetched (Maven's 429 with many jobs at once).
+          for attempt in 1 2 3; do
+            bash ./gradlew --no-daemon -q :companion-server-adapter:remapJar 2>&1 | tee ../build.log && break
+            [ "$attempt" -lt 3 ] && grep -q -E "429|Could not (GET|download|resolve)" ../build.log || exit 1
+            sleep $((attempt * 60))
+          done
+          mkdir -p ../jar
+          cp $(ls companion-server-adapter/build/libs/kindred-mc-*.jar | grep -v -e -sources.jar -e -dev.jar) ../jar/
+          version=$(sed -n 's/^fabric_version=//p' gradle.properties | tr -d '[:space:]')
+          cp "$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/$version" -name "fabric-api-$version.jar" | head -1)" ../jar/
+          git rev-parse HEAD > ../jar/commit.txt
+      - name: One jar, of the commit asked for
+        env:
+          SHA: ${{ steps.plan.outputs.sha }}
+        run: |
+          [ "$(cat jar/commit.txt)" = "$SHA" ] || { echo "Refused: that jar is of $(cat jar/commit.txt), not $SHA" >&2; exit 2; }
+          [ "$(ls jar/kindred-mc-*.jar | wc -l)" = 1 ] && [ "$(ls jar/fabric-api-*.jar | wc -l)" = 1 ]
+          (cd jar && sha256sum *.jar) | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e40-jar
+          path: jar/
+          overwrite: true
+          retention-days: 90
+  probe:
+    needs: plan
+    runs-on: ubuntu-latest
+    # The job's wall-clock limit, under GitHub's 6 hours; run.py's own --timeout (5.5 hours) comes first, so a server that
+    # runs that long is stopped with its console kept, and its job fails: the run is never shortened.
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.at_once) }}
+      matrix:
+        seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
+    env:
+      SEED: ${{ matrix.seed }}
+      RUNS: ${{ join(fromJSON(needs.plan.outputs.runs)[matrix.seed], ' ') }}
+      BUILD: ${{ needs.plan.outputs.build }}
+    steps:
+      # The harness is this workflow's own; the jar is the batch's.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: e40-jar
+          path: jar
+      - name: The world it starts from
+        if: inputs.stage_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: e40-stage-${{ matrix.seed }}-*
+          path: kept
+          run-id: ${{ inputs.stage_run }}
+          github-token: ${{ github.token }}
+      - name: Put it back as it was kept
+        if: inputs.stage_run != ''
+        run: |
+          set -euo pipefail
+          kept=$(ls kept/e40-stage-"$SEED"-*/stage-world-"$SEED".tar.gz | sort -V | tail -1) || { echo "Seed $SEED: no kept world in that run" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          mkdir -p "from/$SEED" && tar -C "from/$SEED" -xzf "$kept"
+          [ -f "from/$SEED/stage-world/stage.json" ]
+      - name: Run the seed
+        env:
+          SCENARIO: ${{ needs.plan.outputs.scenario }}
+          STOP_ON: ${{ inputs.stop_on }}
+          STOP_WAIT: ${{ inputs.stop_wait }}
+          STAGE_RUN: ${{ inputs.stage_run }}
+          REPEAT: ${{ inputs.repeat }}
+          OTHER_BUILD: ${{ inputs.other_build && '--other-build' || '' }}
+          KEEP: ${{ inputs.keep_world && '--keep-world' || '' }}
+        run: |
+          set -euo pipefail
+          # The Fabric API where run.py looks for it: Gradle's cache, which this job has not filled.
+          api=$(basename jar/fabric-api-*.jar .jar); version=${api#fabric-api-}
+          cache="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/$version/batch"
+          mkdir -p "$cache" && cp "jar/$api.jar" "$cache/"
+          which=(--seeds="$SEED")
+          [ -z "$STAGE_RUN" ] || which=(--from-stage "from/$SEED" --repeat "${REPEAT:-1}" $OTHER_BUILD)
+          [ -z "$STOP_ON" ] || which+=(--stop-on="$STOP_ON" --stop-wait "${STOP_WAIT:-0}")
+          python3 tools/eval/run.py --jar jar/kindred-mc-*.jar --name "$BUILD" "${which[@]}" --scenario "$SCENARIO" --timeout 19800 $KEEP
+      - name: Its pace, and whether it ran all its ticks
+        if: always()
+        env:
+          TICKS: ${{ needs.plan.outputs.ticks }}
+          STOPPED: ${{ inputs.stop_on != '' && '--stop-on' || '' }}
+        run: |
+          bad=0
+          for run in $RUNS; do
+            folder="run/eval/$BUILD/$run"
+            [ -d "$folder" ] || { echo "$run: no run at all" | tee -a "$GITHUB_STEP_SUMMARY"; bad=1; continue; }
+            [ -f "$folder/run.json" ] && python3 tools/eval/probe.py host "$folder" --jar jar/kindred-mc-*.jar | tee -a "$GITHUB_STEP_SUMMARY"
+            grep -a -m1 "daily activity caps in the store" "$folder/console.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+            echo "Can't keep up lines: $(grep -a -c "Can't keep up" "$folder/console.txt" || true)" | tee -a "$GITHUB_STEP_SUMMARY"
+            python3 tools/eval/probe.py check "$folder" --ticks "$TICKS" $STOPPED | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "${PIPESTATUS[0]}" = 0 ] || bad=1
+          done
+          exit $bad
+      # A world is an artifact of its own, so the seed's record stays small: --keep-world's (blocks and saves, for reading),
+      # and a stage batch's stage-world/ (the whole world, to be started again), where run.py kept one. That one as a tar:
+      # an artifact leaves out dot files and empty folders, and a world that is not whole is refused at its next start.
+      - name: Set the kept worlds apart
+        if: always()
+        run: |
+          for run in $RUNS; do
+            for kept in world-kept stage-world; do
+              [ -d "run/eval/$BUILD/$run/$kept" ] || continue
+              mkdir -p "apart/$kept" && mv "run/eval/$BUILD/$run/$kept" "apart/$kept/$run"
+              echo "$run $kept: $(du -sm "apart/$kept/$run" | cut -f1) MB on disk" | tee -a "$GITHUB_STEP_SUMMARY"
+              [ "$kept" = stage-world ] || continue
+              tar -C "apart/$kept/$run" --transform 's,^\.,stage-world,' -czf "apart/stage-world-$run.tar.gz" .
+              echo "its stage world is the artifact e40-stage-$SEED, stage-world-$run.tar.gz" > "run/eval/$BUILD/$run/stage-world-apart.txt"
+            done
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e40-world-${{ matrix.seed }}-${{ github.run_attempt }}
+          path: apart/world-kept/
+          if-no-files-found: ignore
+          retention-days: 14
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e40-stage-${{ matrix.seed }}-${{ github.run_attempt }}
+          path: apart/stage-world-*.tar.gz
+          if-no-files-found: ignore
+          retention-days: 30
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e40-seed-${{ matrix.seed }}-${{ github.run_attempt }}
+          path: |
+            run/eval/${{ needs.plan.outputs.build }}
+          if-no-files-found: warn
+          retention-days: 30
+  score:
+    needs: [plan, probe]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BUILD: ${{ needs.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: e40-seed-*
+          path: got
+      - uses: actions/download-artifact@v4
+        with:
+          name: e40-plan
+          path: .
+      - name: One folder a run, from its seed's latest attempt that ran it whole
+        run: python3 tools/eval/probe.py gather got "run/eval/$BUILD" --plan plan.json
+      - name: Score
+        run: |
+          set -o pipefail
+          ls "run/eval/$BUILD" | grep -q -v build.json || { echo "No seed ran whole; nothing to score" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          python3 tools/eval/score.py "run/eval/$BUILD"
+          python3 tools/eval/probe.py note "run/eval/$BUILD"
+          head -c 900000 "run/eval/$BUILD/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e40-summary-${{ github.run_attempt }}
+          path: |
+            run/eval/${{ env.BUILD }}/summary.md
+            run/eval/${{ env.BUILD }}/summary.json
+            run/eval/${{ env.BUILD }}/hosts.md
+            run/eval/${{ env.BUILD }}/build.json
+            missing.txt
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Every seed asked for ran whole
+        if: always()
+        run: |
+          [ -f missing.txt ] && [ ! -s missing.txt ] && exit 0
+          echo "Not scored: $(paste -sd', ' missing.txt 2>/dev/null)" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1

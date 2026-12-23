@@ -86,6 +86,11 @@ branch without part 1, 0 of 3. Skeleton: 3 of 3 with part 1, 1 of 1 without. Fif
 `claude/corpus-data-e40c12r-consoles-1222` at `0de0e4cb`, in `e40c12r/`: `e40c12r-6927f5d-31102026-console.txt.gz`; the snapshot
 `snapshots/31102026-Kindred-58340/`; the ground `water-31102026/r.0.0.mca` (as the run left it: some of the ledge was dug by the player).
 
+## Counted: met
+
+Actions 51218544040, 2026-12-23, branch `74ca81e3`, the joint branch without part 1 `16ca5cb7`, main `f67b0236`. Cove: branch 20 of 20,
+without part 1 0 of 20, main 0 of 10. Skeleton: 20 of 20 with part 1 and 20 of 20 without, one-sided p = 1.0: the 200 ticks stay.
+
 ## Remaining
 
 The count, the classes and the gate above. Whether the walks back in still matter: e40c14 or the batch after.

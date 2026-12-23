@@ -48,6 +48,11 @@ counted again, main's ten too. The bar stays.
 
 Local runs, not counted: branch 2 of 2 once (Caught ashore at 125 ticks); main 0 of 2 once, dead on the magma in both.
 
+## Counted again, on the mended scene: met
+
+Actions 51217518055, 2026-12-23, joint branch `f2554d50`, main `c1b3cade`: Caught 20 of 20 and Items 20 of 20; main 0 of 10 on both.
+The other ten water cases, F-25c4eo's and F-25c4et's, 200 of 200 in the same runs.
+
 ## Remaining
 
 The counts, the classes and the gate above.
