@@ -72,7 +72,13 @@ public final class NativeBlazeWalkStopGameTests implements FabricGameTest {
         String[] walk = {null}, verdict = {null}, decidedStep = {null};
         Vec3d[] walkFrom = {null}, decidedAt = {null};
         List<String> started = new CopyOnWriteArrayList<>();
-        f.runtime.taskStartedForTest = (id, label) -> { if (id.equals(f.id)) started.add(context.getTick() + " " + label); };
+        // Each walk with the brick it set out for: the next hop's brick is logged while the hop before it is still on its last steps.
+        Walk[] last = {null}, chosen = {null};
+        f.runtime.taskStartedForTest = (id, label) -> {
+            if (!id.equals(f.id)) return;
+            started.add(context.getTick() + " " + label);
+            last[0] = new Walk(String.valueOf(label), brickX[0], lines.size());
+        };
         FixtureGround.whenDone(context, () -> f.runtime.taskStartedForTest = null);
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -118,25 +124,22 @@ public final class NativeBlazeWalkStopGameTests implements FabricGameTest {
                     var inventory = player.getInventory();
                     for (int i = 0; i < inventory.size(); i++) if (inventory.getStack(i).contains(net.minecraft.component.DataComponentTypes.FOOD)) inventory.setStack(i, ItemStack.EMPTY);
                     started.clear();
+                    last[0] = null;
                     set[0] = context.getTick();
                 })
                 // The goal's own walk for blazes under way, a cell along: then hurt, and the blaze ahead, as run-5 had it.
                 .createAndAdd(() -> {
                     var player = f.player();
-                    if (walk[0] == null) {
-                        for (String s : started) {
-                            String label = s.substring(s.indexOf(' ') + 1);
-                            // East, toward where run-5's blaze was, with the hall's length still ahead of it.
-                            if ((label.startsWith("Explore ") || label.startsWith("Make a way ")) && label.contains(" east")
-                                    && c[0].getX() + EAST_ROOM - player.getX() >= ROOM_AHEAD) {
-                                walk[0] = label;
-                                walkFrom[0] = player.getPos();
-                                break;
-                            }
-                        }
-                        // Or along the fortress, its brick as far east of it.
-                        if (walk[0] == null && !started.isEmpty() && started.getLast().endsWith(" " + ALONG) && brickX[0] - player.getX() >= ROOM_AHEAD) {
-                            walk[0] = ALONG;
+                    // A walk that has ended, or given way to another, is not the one under way.
+                    if (walk[0] != null && (chosen[0] != last[0] || chosen[0].ended(lines))) walk[0] = null;
+                    if (walk[0] == null && last[0] != null && !last[0].ended(lines)) {
+                        String label = last[0].label();
+                        // East, toward where run-5's blaze was, with the hall's length still ahead of it; or along the fortress, its brick as far east.
+                        boolean east = (label.startsWith("Explore ") || label.startsWith("Make a way ")) && label.contains(" east")
+                                && c[0].getX() + EAST_ROOM - player.getX() >= ROOM_AHEAD;
+                        if (east || label.equals(ALONG) && last[0].brickX() - player.getX() >= ROOM_AHEAD) {
+                            chosen[0] = last[0];
+                            walk[0] = label;
                             walkFrom[0] = player.getPos();
                         }
                     }
@@ -200,6 +203,13 @@ public final class NativeBlazeWalkStopGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    /** A walk as it began: the brick last named by then, and how many task ends were logged before it. */
+    private record Walk(String label, int brickX, int endsBefore) {
+        boolean ended(List<String> ends) {
+            return ends.stream().skip(endsBefore).anyMatch(l -> l.contains("[" + label + "]"));
+        }
     }
 
     /** A blaze withdraw or blaze cover step, by its words (`PortalRunCampaign.BLAZE_WITHDRAW_STEPS`, F-25c6i3's cover). */
