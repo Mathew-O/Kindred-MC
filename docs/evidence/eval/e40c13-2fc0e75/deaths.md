@@ -25,7 +25,7 @@ say" is where the log does not settle it.
 | 303 Kindred 102187 | tried to swim in lava | 20 (1343s) | 15, 6 | 6, shield | none | fighting magma cubes; stepped into a shaft with lava at its foot | none | B |
 | 404 Echo 82502 | discovered the floor was lava | 19.1 (60s) | 15, 13 | 6, shield | none | backing off from magma cubes into lava, then onto magma | none | B |
 | 606 Echo 89138 | burned to death | 9.1 (259s) | 19, 15 | 6, shield | none | backing off from a magma cube into lava; out at 2.6 health, burned | none | B |
-| 707 Sol 54329 | tried to swim in lava to escape Magma Cube | 17.7 (294s) | 13, 12 | 6, shield | none | fighting a magma cube on its own pillar; fell 40 | none | B |
+| 707 Sol 54329 | tried to swim in lava to escape Magma Cube | 17.7 (294s) | 13, 12 | 6, shield | none | on a one-block step of its own staircase, a magma cube 3.2 off; most likely knocked off it, fell 40 into the lava sea | none | B |
 | 303 Sol 98538 | was shot by Piglin | 2.6 (60s) | 17, 17 | 6, shield | none | standing still, its walk home refused every tick | none; F-25c6p4 can't say (gold for boots) | C |
 | 303 Echo 168718 | was burned to a crisp while fighting Blaze | 5.6 (60s) | 5, 5 | 0, none | ? | standing still, its walk home refused every tick | none | C |
 | 20261030 Echo 118020 | was slain by Enderman | 14.2 (544s) | 6, 5 | 6, shield | none | attacking an enderman for its pearl, again and again | none | D |
@@ -49,7 +49,12 @@ say" is where the log does not settle it.
 
 - **A. Its own walk goes over an edge high above lava: 3.** F-25c6n9 looks for lava from one block below a jump's landing to two above.
   Here it lay about 6, 10 and 40 below, so by its code it would not see it.
+  NETHER LAVA has since walked two of them again on their own ground, 101 Sol 87919 and 31102026 Kindred 168612: both missed a jump over a gap. 707
+  Kindred 244914 is the same kind of gap by its log, but did not reproduce.
 - **B. Magma cubes by lava: 4.** #812 (F-25c6w1) is about these fights; it was not on the list and is not judged here.
+  707 Sol 54329 as NETHER LAVA read it (2026-12-23, from the log, not reproduced): about 30 blocks above the lava sea, its jump was cut off by the
+  fight but was as good as landed, feet 0.25 above the step and over its edge. The fight began at 17.7 health at Y 65 and ended at 15.2 at Y 41,
+  already falling.
 - **C. The way home refused every tick: 2.** "Goto target is too far for one route [Back through the portal for food]", 24,802 times, all on
   303. Sol, 331 blocks from its portal, stood for about 8 game minutes in all; Echo, 173 off, about 14. F-35c mended the same refusal for
   the walk into a portal; this is F-25c6i3a's walk home.
