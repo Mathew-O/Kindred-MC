@@ -6,7 +6,7 @@ start rule were set again on 2026-12-23 (F-25c6k24 from "if it is there" to requ
 
 | | |
 | --- | --- |
-| Build | not cut. **It starts on the first main that has all of these (the lead, 2026-12-23):** F-25c4ew; the water changes (F-25c4eo, ep, et, eu, with 505 Sol's pool); the climb that refuses its own steps (F-25c6k22, k23). **And REFACTOR's joint change, F-25c6k24 (the flooded cave) with k24a, k24b and k20, required since later that day:** on 707's kept world with F-35c2, Sol passes the corridor every time and is through the portal in none of 6; two dug to its level and turned back for a spare pickaxe (k24b), four were refused at Y 19, "a drop past the step" (CI SPEED's runs, staged) |
+| Build | not cut. **It starts on the first main that has all of these (the lead, 2026-12-23):** F-25c4ew; the water changes (F-25c4eo, ep, et, eu, with 505 Sol's pool); the climb that refuses its own steps (F-25c6k22, k23). **And REFACTOR's joint change, F-25c6k24 (the flooded cave) with k24a, k24b and k20, required since later that day:** on 707's kept world with F-35c2, Sol passes the corridor every time and is through the portal in none of 6; two dug to its level and turned back for a spare pickaxe (k24b), four were refused at Y 19, "a drop past the step" (CI SPEED's runs, staged). **With the joint change: 6 of 6 through the portal,** below |
 | Compared with | [`e40c14-7e487ea`](../e40c14-7e487ea/notes.md) (main `2803b8ce` and #882), the same ten seeds, scenario and runners |
 | Seeds | 101, 202, 20261030, 303, 31102026, 404, 505, 606, 707, 8675309 |
 | Length | 288,000 ticks each (four game hours; 40 seed-hours in all) |
@@ -40,6 +40,12 @@ Each seed gives one difference, e40c14's less e40c15's; both use [pairtest.py](.
 The official figure adds the three players' stuck minutes over one game's 240 minutes. **It can pass 100%, and is not a share of the players' time.**
 
 **F-25c4es stays out of this build (the lead, 2026-12-23),** so both stuck figures are counted as e40c14's were.
+
+**707's shaft with the joint change (CI SPEED, 2026-12-23): 6 of 6 through the portal in 24,000 ticks;** its rule was 4 of 6 or more, so it is met. Crossed at ticks 12,719, 14,361, 17,086, 15,045, 13,904 and 15,111.
+- **The build is `375d9a5f`,** #936's, #929's and F-35c2's changes together. It is not #936's final head, which has moved on since; the next six, for #911, are on the newer build.
+- A staged start at the shaft, not a whole playthrough. The bar was the portal alone: two of the six died in the Nether after it, 590 ticks on (lava, a ghast about) and 825 (burned).
+- **The headway clock (F-25c6k6a) ran out in none of the six, but in 8 of 10 runs of 12,000 ticks on the same jar.** That is not explained, so these six do not clear it.
+- Consoles: `claude/corpus-data-707-shaft-1223`, `707-shaft/consoles/all3L1` to `L6`.
 
 ## Stuck, cause by cause: what each fix should take away
 
