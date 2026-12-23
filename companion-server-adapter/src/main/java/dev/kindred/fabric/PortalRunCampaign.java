@@ -7537,7 +7537,7 @@ final class PortalRunCampaign {
         nightDig = true;
         try {
             Optional<Task> down = digDown(body, targetY, label);
-            return down.isPresent() ? down : brushedOff(body, label, "digs in for the night", "F-25c6k26");
+            return down;
         } finally {
             nightDig = false;
         }
