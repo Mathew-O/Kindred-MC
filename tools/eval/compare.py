@@ -195,6 +195,10 @@ def main():
     parser.add_argument("--out")
     args = parser.parse_args()
     a, b = load(args.a), load(args.b)
+    # A stage batch (E-40s) is diagnosis: it starts or stops part way, and the ladder's step is never taken on one.
+    stages = [s["build"] for s in (a, b) if s.get("stageBatch")]
+    if stages:
+        raise SystemExit("Refused: %s; a stage batch is non-qualifying and no ladder counts it." % " and ".join(stages))
     refused = free_runs(a) + free_runs(b)
     if refused:
         # A teleport or a free item never counts (mod-support decision 6): the comparison, the ladder's step, is refused.
