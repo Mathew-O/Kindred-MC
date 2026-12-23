@@ -4565,19 +4565,30 @@ final class PortalRunCampaign {
      */
     private Optional<Task> airAskedFor(NativePlayerBody body) {
         var player = body.entity();
+        if (!player.isSubmergedInWater()) glimpsed = null;
         if (!player.isSubmergedInWater() || !body.asksForAir() && !body.goesOnUnder()) return Optional.empty();
         BlockPos feet = player.getBlockPos();
         BlockPos up = straightUp(player);
         if (up != null && !up.equals(feet)) return Optional.of(go(up, 0.5, true, "Get out of the water: up for air"));
         Optional<AirWay> known = nearestAir(airLook(player, feet)).filter(air -> livesTo(player, air));
+        // Seen a moment ago and not from here, it is still known: on 505 Sol, bobbing, it was in sight one look and not the next, and each time
+        // the walk it had just stopped for it was begun again, until it drowned.
+        if (known.isEmpty() && glimpsed != null) {
+            var there = new AirWay(glimpsed, feet.getManhattanDistance(glimpsed));
+            if (!there.cell().equals(feet) && livesTo(player, there)) known = Optional.of(there);
+        }
         if (known.isPresent()) {
             sayBreath(player, (body.goesOnUnder() ? "on its way " : "its way out longer than its breath; ") + "to the air it knows at " + known.get().cell().toShortString() + ", "
                     + known.get().blocks() + " blocks, health " + String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
+            glimpsed = known.get().cell();
             return Optional.of(swimToAir(known.get()));
         }
         body.noAirKnown();
         return Optional.empty();
     }
+
+    /** The air it set out for this time under, asked for it; forgotten with its head out (F-25c4fw). */
+    private BlockPos glimpsed;
 
     /** Whether it is alive when it gets to {@code air}: further, it drowns on the way for certain, and it is as if none were known (F-25c4fw). */
     private static boolean livesTo(ServerPlayerEntity player, AirWay air) {

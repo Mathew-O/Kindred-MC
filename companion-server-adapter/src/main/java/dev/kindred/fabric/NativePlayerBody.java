@@ -653,7 +653,6 @@ final class NativePlayerBody implements BodyAdapter {
         if (blocks == 0) turning = false;
         toldAt = player.age;
         if (!player.isSubmergedInWater()) {
-            setOutWith = player.getAir();
             under = Under.NOT_ASKED;
             goesOnSaid = false;
         }
@@ -666,30 +665,7 @@ final class NativePlayerBody implements BodyAdapter {
 
     /** Whether something keeps what it knows of air, a goal or a build, and answers when asked. */
     boolean airKept() { return player.age - toldAt <= 2; }
-    /**
-     * Asked by a way whose next air is {@code air}. Asked for the same within {@value #ASKED_LATELY} ticks, that way is too long for it
-     * from here on, as one it turned back from: 505 Sol, its breath back, set out by the same way and came to the same question 219 ticks on.
-     * Only where it set out with {@value #NEARLY_FULL} ticks of breath or more: asked with its breath spent on something else, that says nothing
-     * of the way. Whether it is too long from now on.
-     */
-    boolean askForAir(BlockPos air) {
-        if (under == Under.NOT_ASKED) under = Under.ASKED;
-        long now = player.getServer().getTicks();
-        boolean again = air.equals(askedFor) && now - askedAt <= ASKED_LATELY && setOutWith >= NEARLY_FULL;
-        askedFor = air.toImmutable();
-        askedAt = now;
-        if (again) {
-            tooLongTo = askedFor;
-            turnedAt = player.getBlockPos().toImmutable();
-        }
-        return again;
-    }
-    private static final int ASKED_LATELY = 1200, NEARLY_FULL = 240;
-    /** The breath it had as its head last went under. */
-    private int setOutWith;
-    int setOutWith() { return setOutWith; }
-    private BlockPos askedFor;
-    private long askedAt;
+    void askForAir() { if (under == Under.NOT_ASKED) under = Under.ASKED; }
     boolean asksForAir() { return under == Under.ASKED; }
     /** It knows of none: its own way then, however long, until its head is out. */
     void noAirKnown() { under = Under.NONE_KNOWN; }

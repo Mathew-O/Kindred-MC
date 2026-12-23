@@ -79,8 +79,11 @@ Count 51370521551 on `4f27a090`, against `e5cb76f1`.
 1. **Air once seen stays seen** (`NativePlayerBody.sawItsEnd`). Staged on 505 Sol's own ground it circled in F-25c4eo's rule before it ever asked: turned back for want of air in sight, it saw that air as it rose, which freed the way; it dived again, had "not seen" it, and turned back at the same place. Remembered, it goes on.
    Only while its breath alone gets it there (10 ticks a block left on its way), or while that air is no farther than its last; asked at each step (the lead's conditions). Air in sight is near and straight ahead; air it remembers may be a long way round. Its health is not counted: it has other
    air, and going back costs less. Counted in, it swam on to come out with half a point of health where it could have turned round.
-2. **Asked a second time for the same air within 1,200 ticks, having set out with nearly full breath (240 ticks or more), that way is too long for it from then on,** as one it turned back from (`NativePlayerBody.askForAir`). A first ask proves nothing of the way: its breath may have gone on something else (the lead).
-   No case stages this: with the first change the second ask no longer comes up on that ground. If 505 Sol's forty show no second ask at all, it is taken out again.
+2. **A mark on a way asked about twice was built, and taken out again.** Forty plays of 505 Sol on CI, a look and no count (51405009539 on `e2698c93`): one asked twice. It was eight blocks from air it had seen, and was sent back twelve to its last, for want of breath to spare; marked, it took the same way again, for
+   it saw that air as it rose, which frees a way. The question itself was at fault:
+   **with the next air on its way seen, and within its breath alone or no farther than its last, it is not asked, and goes on** (`NativeGoToSkill.onToSeenAir`).
+3. **Air it set out for, asked for it, stays known until its head is out** (`PortalRunCampaign.glimpsed`). In the same forty two drowned, both in one cell where it bobs, as the one of the first count did. Point 4 stopped its walk for air ten blocks off; the next look, a little lower, did not see that air, and the walk it had just
+   stopped was begun again, two and three times over. The same in eleven of the forty, two to five times each; nine of those lived.
 
 ## Criteria
 
@@ -102,8 +105,7 @@ Built on #929's mended head `ddd7a8ea`, without F-25c4fl's ledge, so that each i
 3. **HEAD OUT** (STAGED: at the mouth of a way further than its breath, its head in air): refused as now, 40 of 40; the rule says nothing.
 4. **505's Sol, forty a side,** `e5cb76f1` against the new Java: drowned at most 4 of 40, and fewer than the other side at a one-sided p of 0.05 or under.
    If the other side drowns fewer than ten the bar cannot be met at 4: that is then a miss as written, and it is read.
-5. No second refusal in one time under, in any play of any set. Over all plays, a third ask for the same air within 1,200 ticks: none; second asks are reported. A way marked too long tried again while its mark holds: none; what each of those plays does next is reported, and one that stands
-   until the watchdog is a miss. If a second ask comes up in fewer than five of 505 Sol's plays, more are played until there are five; if none comes up in forty, the mark is taken out.
+5. No second refusal in one time under, in any play of any set. Over all plays, asked twice for the same next air within 1,200 ticks: none. Each play's walks stopped for air it has come to see are reported.
 6. F-25c4eo's TOO LONG and ROUND THE CORNER 40 of 40; its other water cases x3, and x20 where the new line is said, at least 19; the flooded cave x10, no spot over its bar.
    The pool class (`NativePoolGameTests`) and the deep walk (`NativeDeepWalkGameTests`), which now ask for known air, x20.
 7. The classes x3, all pass; one gate against `e5cb76f1`.
