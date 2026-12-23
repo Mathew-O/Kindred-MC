@@ -507,6 +507,8 @@ final class PortalRunCampaign {
 
     int deaths() { return deathCount; }
     int stuckSpells() { return stuckSpells; }
+    /** The watchdog's clock: how long with no progress makes a spell. */
+    long stuckTicks() { return stuckTicks; }
 
     /**
      * Game ticks worked at a leg step spent by its one spell a stall with still no headway (F-25c6k3, slice e): no second
@@ -1488,6 +1490,7 @@ final class PortalRunCampaign {
         // A dig down to its portal open ends with the death, its heading put back (F-25c6k; the lead's review).
         stronghold.leaveDescent(pos, "a death");
         stronghold.farDied();
+        stronghold.searchWalksForgotten();
         // Dead with its own bed standing where it set it down: it wakes there, and takes the bed up first (F-25c4di1).
         seeCarriedBed(world);
         if (carriedBedAt != null) {

@@ -93,8 +93,17 @@ final class StrongholdLeg {
     private static final int MAKE_PASSES = 16, STALL_PASSES = 24;
     /** Sight lines per pass, and how far they reach. */
     private static final int FAR_RAYS = 24;
-    private static final double FAR_SIGHT = 128;
+    static final double FAR_SIGHT = 128;
+    /**
+     * How far off a chunk's centre may lie to be counted as unseen ground toward a way (F-25c6v): the farthest a look's own
+     * marked chunk can. The look runs {@link #FAR_SIGHT}, the point it marks is {@link NetherCoverage#PAST} on, and that
+     * chunk's centre is up to 8 * sqrt(2) = 11.3 from the point: 128 + 16 + 12 = 156. Change the sight and this follows.
+     */
+    static final double COVER_REACH = FAR_SIGHT + NetherCoverage.PAST + 12;
     private int farSweep;
+    /** The level coverage lines a pass (F-25c6v), along its four ways and between them, the between-ways alternating. */
+    private static final int COVER_RAYS = 8;
+    private int coverSweep;
     /** Game time without headway (as well as {@link #STALL_PASSES} passes) before a heading is given up. */
     private static final long EXPLORE_PATIENCE = 800;
 
@@ -169,6 +178,18 @@ final class StrongholdLeg {
     private int rodsHeld = -1, pearlsHeld = -1;
     /** Chunk columns it has explored through in this dimension: a heading back over them is a poor one. */
     private final Set<Long> explored = new HashSet<>();
+    /**
+     * The fortress search's coverage (F-25c6v), by its own sight only ({@link NetherCoverage}): the chunks its sight lines
+     * have passed through in this dimension, and its frontier, the chunk just past a line that ran its full length in open
+     * air that carries on, not yet seen. Rock it sees bounds what it knows and adds no frontier.
+     */
+    private final NetherCoverage coverage = new NetherCoverage();
+    /** Its turn back toward its Nether entry (F-25c6v), why, once taken; null before. */
+    private String turnedBack;
+    /** Its ways given up near here, and whether it has moved along the way it last turned to (F-25c6v). */
+    private final SearchTurns turned = new SearchTurns();
+    /** The clock's turn back, after the watchdog's own moves (F-25c6v, ruling (e)). */
+    private final ClockTurn clockTurn = new ClockTurn();
     private StrongholdRunPlanner.Stage stage;
     private StrongholdRunSnapshot lastSnapshot;
     private boolean killRemembered;
@@ -292,6 +313,13 @@ final class StrongholdLeg {
             upTo = null;
             upSince = -1;
             deckReturn.forget();
+            coverage.clear();
+            coverPassAt = -1;
+            coverBrokenOff = false;
+            turnedBack = null;
+            clockTurn.reset();
+            turned.clear();
+            searchWalks.forget();
         }
         if (overworld(player) && player.isOnGround() && !player.isTouchingWater() && world.getFluidState(feet.down()).isEmpty()) {
             lastDryLand = feet.toImmutable();
@@ -310,7 +338,12 @@ final class StrongholdLeg {
                     netherPortalGuessed = firstLook && stoodIn.isEmpty();
                 }
             }
-            if (fortress == null) campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet, p -> !setAside(p)).ifPresent(p -> fortress = p);
+            if (fortress == null) campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet, p -> !setAside(p)).ifPresent(p -> {
+                fortress = p;
+                // Its near sight's find (the knowledge sweep's), logged as a sighting like the far look's (F-25c6v): in the
+                // first x20's THICK run A6 it found the fortress so, silently, and the metric read "never".
+                KindredMod.LOGGER.info("{} sees a fortress at {} (near sight)", player.getName().getString(), p.toShortString());
+            });
             if (fortress == null) lookFar(player);
         }
         if (endPortal == null && overworld(player)) {
@@ -471,26 +504,269 @@ final class StrongholdLeg {
     private void lookFar(ServerPlayerEntity player) {
         var world = player.getServerWorld();
         var eye = player.getEyePos();
+        // Level lines along its four ways and between them (F-25c6v): the far fan's lines climb and fall up to 25 degrees,
+        // and down a passage six blocks high next to none of them ran its length, so a passage it had not walked showed no
+        // frontier and it walked the walked ones again (the FAR fixture, its side arms never taken). They see as the far
+        // fan's do: a fortress's bricks one meets first are a sighting. Seen as rock only, the bricks on a hall's axis
+        // bounded its quarter, and it turned away from the fortress (THICK, the first x20's run A9).
+        for (int i = 0; i < COVER_RAYS; i++) {
+            double yaw = Math.toRadians(i * (360.0 / COVER_RAYS) + (coverSweep % 2) * (180.0 / COVER_RAYS));
+            var end = eye.add(-Math.sin(yaw) * FAR_SIGHT, 0, Math.cos(yaw) * FAR_SIGHT);
+            if (!world.isChunkLoaded(BlockPos.ofFloored(end))) continue;
+            var hit = world.raycast(new net.minecraft.world.RaycastContext(eye, end, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                    net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+            boolean miss = hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+            covered(player, eye, miss ? end : hit.getPos(), end.subtract(eye).normalize(), miss);
+            if (sighted(player, hit, eye)) {
+                coverSweep++;
+                return;
+            }
+        }
+        coverSweep++;
         for (int i = 0; i < FAR_RAYS; i++) {
             double yaw = Math.toRadians((farSweep++ * 137.5) % 360), pitch = Math.toRadians(((farSweep * 53) % 50) - 25);
             var end = eye.add(-Math.sin(yaw) * Math.cos(pitch) * FAR_SIGHT, -Math.sin(pitch) * FAR_SIGHT, Math.cos(yaw) * Math.cos(pitch) * FAR_SIGHT);
             if (!world.isChunkLoaded(BlockPos.ofFloored(end))) continue;
             var hit = world.raycast(new net.minecraft.world.RaycastContext(eye, end, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
                     net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
-            if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) continue;
-            BlockPos at = hit.getBlockPos();
-            var kind = WorldKnowledge.classify(world.getBlockState(at));
-            if (kind == WorldKnowledge.Kind.NETHER_BRICK) {
-                campaign.knowledge().remember(kind, at);
-                // A fortress it gave up (F-25c6k3, slice c) is not the fortress again: the look goes on round.
-                if (setAside(at)) continue;
-                fortress = at.toImmutable();
-                KindredMod.LOGGER.info("{} sees a fortress at {}", player.getName().getString(), at.toShortString());
-                return;
-            }
-            if (kind == WorldKnowledge.Kind.WARPED) campaign.knowledge().remember(kind, at);
+            covered(player, eye, hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS ? end : hit.getPos(), end.subtract(eye).normalize(),
+                    hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS);
+            if (sighted(player, hit, eye)) return;
         }
     }
+
+    /**
+     * The block a sight line stopped at (the far fan's or a level coverage line's, cast alike): a fortress's bricks
+     * within far sight are a sighting ({@link SightLine}), remembered, and the fortress unless it is one it gave up
+     * (F-25c6k3, slice c: the look goes on round); warped ground is remembered. True when it is the fortress now.
+     */
+    private boolean sighted(ServerPlayerEntity player, net.minecraft.util.hit.BlockHitResult hit, net.minecraft.util.math.Vec3d eye) {
+        if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
+        BlockPos at = hit.getBlockPos();
+        var kind = WorldKnowledge.classify(player.getServerWorld().getBlockState(at));
+        if (kind == WorldKnowledge.Kind.WARPED) campaign.knowledge().remember(kind, at);
+        boolean brick = kind == WorldKnowledge.Kind.NETHER_BRICK;
+        if (!SightLine.seesFortress(brick ? SightLine.Met.BRICK : SightLine.Met.OTHER, hit.getPos().distanceTo(eye), FAR_SIGHT)) return false;
+        campaign.knowledge().remember(kind, at);
+        if (setAside(at)) return false;
+        fortress = at.toImmutable();
+        KindredMod.LOGGER.info("{} sees a fortress at {}", player.getName().getString(), at.toShortString());
+        return true;
+    }
+
+    /**
+     * One far sight line's coverage (F-25c6v): each chunk it passed through, from the eye to {@code to}, is seen; a line
+     * that reached its full length in open air ({@code open}) marks the chunk just past its end, if not yet seen, as
+     * frontier. A line that met rock marks none: rock bounds what it knows.
+     */
+    private void covered(ServerPlayerEntity player, net.minecraft.util.math.Vec3d eye, net.minecraft.util.math.Vec3d to, net.minecraft.util.math.Vec3d way, boolean open) {
+        boolean openPast = false;
+        if (open) {
+            // Only where the open air goes on into it: a line that ended a few blocks short of a wall saw open air, not past
+            // the wall (the FAR fixture's arm ends, whose far side it took for frontier and walked back to, end after end).
+            var past = to.add(way.multiply(NetherCoverage.PAST));
+            var world = player.getServerWorld();
+            openPast = !world.isChunkLoaded(BlockPos.ofFloored(past)) || world.raycast(new net.minecraft.world.RaycastContext(to, past,
+                    net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player))
+                    .getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+        }
+        coverage.line(eye.x, eye.z, to.x, to.z, way.x, way.z, open, openPast);
+    }
+
+    /** How many frontier chunks lie in the quarter round {@code side} from {@code feet}, within its far sight (F-25c6v). */
+    private int frontierToward(BlockPos feet, Direction side) {
+        return coverage.toward(feet.getX(), feet.getZ(), side.getOffsetX(), side.getOffsetZ(), COVER_REACH);
+    }
+
+    /** The coverage search's last pass, and whether something else has had the player since it last got on along its way. */
+    private long coverPassAt = -1;
+    private boolean coverBrokenOff;
+    /** Passes this far apart had something else between them (a fight, a meal, the night, a rescue): it is asked every second. */
+    private static final int COVER_GAP = 30;
+    private long coverTurnSaid = Long.MIN_VALUE / 2;
+
+    /** It takes {@link #heading} for the unseen ground counted that way (F-25c6v). */
+    private void coverTake(BlockPos feet) {
+        coverBrokenOff = false;
+        coverage.take(feet.getX(), feet.getZ(), heading.getOffsetX(), heading.getOffsetZ(), COVER_REACH);
+    }
+
+    /** Its way ended, {@code why}: a miss for the unseen ground it was after, unless something else broke it off (F-25c6v). */
+    private void coverEnded(ServerPlayerEntity player, String why) {
+        int out = coverage.leave(!coverBrokenOff);
+        if (out > 0) coverLeftOut.add(player.getName().getString() + " leaves out " + out + " unseen chunk(s), " + coverage.justLeftOutText() + ", it went " + heading.asString()
+                + " for twice and did not get to: " + why + " at " + player.getBlockPos().toShortString() + "; " + unseenText(player.getBlockPos()) + " (F-25c6v)");
+    }
+
+    /** What this pass left out, said once the pass has found a way on; boxed in, it is taken back and not said. */
+    private final java.util.List<String> coverLeftOut = new java.util.ArrayList<>();
+    /** This pass ended with no way on in any direction. */
+    private boolean coverBoxedIn;
+
+    /** A turn for {@code why} from {@code was} to {@link #heading}, said once a second at most: a pass can try every way (F-25c6v). */
+    private void saidTurn(ServerPlayerEntity player, Direction was, String why) {
+        if (was == heading || campaign.lastTick() - coverTurnSaid < 20) return;
+        coverTurnSaid = campaign.lastTick();
+        BlockPos feet = player.getBlockPos();
+        KindredMod.LOGGER.info("{} its way {} ended, {}, at {}: takes {}; {} (F-25c6v)", player.getName().getString(), was.asString(), why,
+                feet.toShortString(), heading.asString(), unseenText(feet));
+    }
+
+    /** Where it takes the unseen ground to be, for its turns' lines: counted each way, the nearest and how far, how many left out. */
+    private String unseenText(BlockPos feet) {
+        var b = new StringBuilder("unseen");
+        for (Direction side : Direction.Type.HORIZONTAL) b.append(' ').append(side.asString()).append(' ').append(frontierToward(feet, side));
+        int[] nearest = coverage.nearest(feet.getX(), feet.getZ());
+        if (nearest == null) b.append(", none anywhere");
+        else b.append(", the nearest ").append(nearest[0]).append(", ").append(nearest[1]).append(", ")
+                .append(Math.round(Math.hypot(nearest[0] - feet.getX(), nearest[1] - feet.getZ()))).append(" off");
+        return b.append(", ").append(coverage.leftOut()).append(" left out").toString();
+    }
+
+    /** Whether a look along {@code side} from the eye meets nothing for {@link #COVER_OPEN} blocks: a way it could go. */
+    private static boolean openToward(ServerPlayerEntity player, Direction side) {
+        var eye = player.getEyePos();
+        var end = eye.add(side.getOffsetX() * COVER_OPEN, 0, side.getOffsetZ() * COVER_OPEN);
+        var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, end, net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+    }
+
+    /**
+     * With no frontier in its heading's quarter and some elsewhere (F-25c6v): how far on along its heading the nearest
+     * frontier chunk stands square to the side, at least 1; else no cap.
+     */
+    private int coverCap(BlockPos feet) {
+        if (coverage.noFrontier() || frontierToward(feet, heading) > 0) return Integer.MAX_VALUE;
+        int[] nearest = coverage.nearest(feet.getX(), feet.getZ());
+        int along = (nearest[0] - feet.getX()) * heading.getOffsetX() + (nearest[1] - feet.getZ()) * heading.getOffsetZ();
+        return along > 0 ? Math.max(1, along) : Integer.MAX_VALUE;
+    }
+
+    /** How far open a way must look to be taken by the coverage's choice (F-25c6v). */
+    private static final int COVER_OPEN = 6;
+
+    /**
+     * The fortress search's heading by its coverage (F-25c6v), among the open headings not in {@code skip}, its opposite
+     * {@code back} only when no other open heading has frontier: the most frontier in its quarter within far sight; a
+     * heading whose next 32 blocks bring it nearer its entry is barred while another open one does not; then the most net
+     * distance from its entry; then its own side. With no frontier toward any, the way to the nearest frontier chunk; with
+     * none anywhere, {@code openest}. Logged when it turns.
+     */
+    private Direction coverHeading(ServerPlayerEntity player, Set<Direction> skip, Direction back) {
+        BlockPos feet = player.getBlockPos();
+        Direction own = Direction.fromHorizontal(Math.floorMod((int) player.getUuid().getMostSignificantBits(), 4));
+        BlockPos entry = netherPortal;
+        java.util.List<Direction> open = new java.util.ArrayList<>();
+        for (Direction side : Direction.Type.HORIZONTAL) if (!skip.contains(side) && openToward(player, side)) open.add(side);
+        boolean othersHaveFrontier = open.stream().anyMatch(side -> side != back && frontierToward(feet, side) > 0);
+        if (back != null && othersHaveFrontier) open.remove(back);
+        if (open.isEmpty()) return openest(player, skip);
+        java.util.function.ToDoubleFunction<Direction> outward = side -> entry == null ? 0
+                : Math.hypot(feet.getX() + side.getOffsetX() * 32 - entry.getX(), feet.getZ() + side.getOffsetZ() * 32 - entry.getZ());
+        double now = entry == null ? 0 : Math.hypot(feet.getX() - entry.getX(), feet.getZ() - entry.getZ());
+        boolean someNotNearer = open.stream().anyMatch(side -> outward.applyAsDouble(side) >= now - 1);
+        Direction best = null;
+        int bestFrontier = -1;
+        double bestNet = -1;
+        for (Direction side : open) {
+            if (someNotNearer && outward.applyAsDouble(side) < now - 1) continue;
+            int f = frontierToward(feet, side);
+            double d = outward.applyAsDouble(side);
+            boolean better = best == null || f > bestFrontier || f == bestFrontier && (d > bestNet + 1 || Math.abs(d - bestNet) <= 1 && side == own);
+            if (better) {
+                best = side;
+                bestFrontier = f;
+                bestNet = d;
+            }
+        }
+        if (bestFrontier <= 0) {
+            // Nothing new toward any heading within its sight: on to the nearest frontier it knows, else as before.
+            int[] nearest = coverage.nearest(feet.getX(), feet.getZ());
+            if (nearest == null) return openest(player, skip);
+            int dx = nearest[0] - feet.getX(), dz = nearest[1] - feet.getZ();
+            Direction toward = Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? Direction.EAST : Direction.WEST) : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
+            if (open.contains(toward)) return toward;
+            return best;
+        }
+        return best;
+    }
+
+    /**
+     * Its turn back toward its Nether entry on the fortress search (F-25c6v): on its clock, at a second watchdog spell in a
+     * row with no chunk newly seen since the one before ({@link ClockTurn}). Once taken, it walks back through its portal;
+     * logged once. What it has to eat turns nothing here: that is F-25c4eq's, with the bag and the hunger bar together.
+     */
+    private Optional<PortalRunCampaign.Task> turnBack(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+        var player = body.entity();
+        if (!nether(player) || netherPortal == null) return Optional.empty();
+        // Its way home only a guess (F-31k) and no portal seen: nowhere to go back to, and turned back it searches no more.
+        if (netherPortalGuessed) {
+            var world = player.getServerWorld();
+            if (campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, player.getBlockPos(),
+                    b -> world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)).isEmpty()) return Optional.empty();
+        }
+        if (turnedBack == null) {
+            turnedBack = clockTurn.pass(campaign.stuckLevel(), coverage.seenCount());
+            if (turnedBack == null) return Optional.empty();
+            heldUntil = campaign.lastTick() + 2 * campaign.stuckTicks();
+            KindredMod.LOGGER.info("{} turns back toward its Nether entry at {}: {} (F-25c6v)", player.getName().getString(),
+                    netherPortal.toShortString(), turnedBack);
+            // It stops where it turns: a walk out it was on, or one dispatched and not yet begun, would run on to its end
+            // while the way back was given. The runtime ends it, whichever tick it begins ({@link #searchWalkToEnd}).
+            searchWalks.turnedBack();
+        }
+        // Turned back, it goes back and only back: with no way to its portal this pass, a look round, never the search
+        // again. Falling through to the search, it stepped a block to the portal and a block on, pass after pass, and the
+        // watchdog saw headway in the shuffle (the End leg's THIRD case, two spells where three were due).
+        // The look round stays under the walk's headway, timed by the leg's own clock (F-25c6k3) as the walk is.
+        return enterPortal(body, policy).or(() -> Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Look round for a way back to the portal")));
+    }
+
+    /**
+     * Its way back into the Nether held after a turn back (F-25c6v), until two of the watchdog's clocks have passed since
+     * ({@code heldUntil}). Turned back and straight through again, it was back at the same want: the loop of crossings a
+     * turn back would otherwise make. While held, it hunts or seeks food as before a hungry crossing, else waits. Kept
+     * across its crossings; logged when it starts and when it ends.
+     */
+    private Optional<PortalRunCampaign.Task> reentryHeld(StrongholdRunPlanner.Step step, PortalRunSnapshot p, NativePlayerBody body,
+                                                         EditPolicy.ServerPolicy policy) {
+        var player = body.entity();
+        if (!overworld(player) || step.stage() != StrongholdRunPlanner.Stage.NETHER) return Optional.empty();
+        long now = campaign.lastTick();
+        if (heldUntil >= 0 && now >= heldUntil) heldUntil = -1;
+        if (heldUntil < 0) {
+            if (reentryHeldSaid) {
+                reentryHeldSaid = false;
+                KindredMod.LOGGER.info("{} may go back through (F-25c6v)", player.getName().getString());
+            }
+            return Optional.empty();
+        }
+        if (!reentryHeldSaid) {
+            reentryHeldSaid = true;
+            KindredMod.LOGGER.info("{} holds off going back through: its clock turned it back; {} ticks yet (F-25c6v)",
+                    player.getName().getString(), heldUntil - now);
+        }
+        return shared(PortalRunPlanner.Action.HUNT, "", step, p, body, policy)
+                .or(() -> shared(PortalRunPlanner.Action.SEEK_FOOD, "", step, p, body, policy))
+                .or(() -> Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "2"), "Hold off going back through")));
+    }
+
+    /** What holds its way back into the Nether after a turn back (F-25c6v): kept across its crossings, unlike the turn itself. */
+    private long heldUntil = -1;
+    private boolean reentryHeldSaid;
+
+    /** What the fortress search looks for: its walks' labels end "for a fortress". */
+    static final String FORTRESS_SEARCH = "a fortress";
+
+    /** The search's own walks, for its turn back to end (F-25c6v). */
+    private final OwnSearchWalks searchWalks = new OwnSearchWalks();
+
+    /** Whether {@code running} is a search walk given out before its turn back, for the runtime to end (F-25c6v). */
+    boolean searchWalkToEnd(PortalRunCampaign.Task running) { return searchWalks.toEnd(running); }
+
+    /** It died: no walk of its last life is left to end (F-25c6v). */
+    void searchWalksForgotten() { searchWalks.forget(); }
 
     /** The portal block the player stands in or right beside, as it is when it has just come through. */
     private static Optional<BlockPos> portalAt(ServerWorld world, BlockPos feet) {
@@ -802,6 +1078,7 @@ final class StrongholdLeg {
      * and, given one, whether it breaks a block and what it was, for the walk to the portal's clock and its line (F-25c6k5).
      */
     void taskStarted(PortalRunCampaign.Task task) {
+        searchWalks.started(task); // One of the search's own, for its turn back to end (F-25c6v).
         runningOnward = task != null && task == givenOnward ? task : null;
         if (task != null) {
             breaking = "native_break".equals(task.skill());
@@ -925,8 +1202,8 @@ final class StrongholdLeg {
                     : step.why().equals(StrongholdRunPlanner.SPARE_STONE) ? campaign.spareStone(body, overworldPortal, spareFloor(player))
                     : shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy);
             case CRAFT -> smeltedFirst(step, p, body, policy).or(() -> craftStep(body, step.item())).or(() -> prepareMakings(step, body, policy));
-            case ENTER_PORTAL -> crossingFood(step, s, p, body, policy).or(() -> enterPortal(body, policy));
-            case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");
+            case ENTER_PORTAL -> reentryHeld(step, p, body, policy).or(() -> crossingFood(step, s, p, body, policy)).or(() -> enterPortal(body, policy));
+            case FIND_FORTRESS -> turnBack(body, policy).or(() -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, FORTRESS_SEARCH));
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
             case SEEK_BLAZE -> seekBlaze(body);
             case FIGHT_ENDERMAN -> fightOrClose(player, EndermanEntity.class, 24, "Fight enderman", CLOSE_ON_ENDERMAN);
@@ -3670,7 +3947,7 @@ final class StrongholdLeg {
                         heading = toward;
                         exploreFrom = null;
                     }
-                    return explore(body, "a fortress");
+                    return explore(body, FORTRESS_SEARCH);
                 });
     }
 
@@ -3747,7 +4024,13 @@ final class StrongholdLeg {
      * The heading turns only once it has stopped gaining ground for a while, never back and forth.
      */
     private Optional<PortalRunCampaign.Task> explore(NativePlayerBody body, String what) {
-        return explore(body, what, 0, java.util.EnumSet.noneOf(Direction.class));
+        coverLeftOut.clear();
+        coverBoxedIn = false;
+        var way = explore(body, what, 0, java.util.EnumSet.noneOf(Direction.class));
+        if (coverBoxedIn) coverage.boxedIn();
+        else coverLeftOut.forEach(KindredMod.LOGGER::info);
+        if (FORTRESS_SEARCH.equals(what)) way.ifPresent(searchWalks::given);
+        return way;
     }
 
     /** {@code tried}: the headings this pass has given up on, and the way straight back from the first. */
@@ -3755,11 +4038,22 @@ final class StrongholdLeg {
         var player = body.entity();
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
+        // Only while it knows of no fortress: with one known and no way planned to it, this explore is on toward it.
+        boolean covering = nether(player) && fortress == null && FORTRESS_SEARCH.equals(what);
+        if (covering && turns == 0) {
+            if (coverPassAt >= 0 && campaign.lastTick() - coverPassAt > COVER_GAP) coverBrokenOff = true;
+            coverPassAt = campaign.lastTick();
+            coverage.pass(coverPassAt);
+        }
         if (heading == null || exploreFrom == null) {
-            if (heading == null) heading = openest(player, Set.of());
+            if (heading == null) {
+                heading = covering ? coverHeading(player, Set.of(), null) : openest(player, Set.of());
+                if (covering) coverTake(feet);
+            }
             exploreFrom = feet;
             exploreBest = 0;
-            exploreSince = campaign.lastTick();
+            // The way before was given up and this one not yet moved along: its clock runs on (F-25c6v).
+            if (!covering || !turned.pending()) exploreSince = campaign.lastTick();
         }
         long now = campaign.lastTick();
         explored.add(net.minecraft.util.math.ChunkPos.toLong(feet.getX() >> 4, feet.getZ() >> 4));
@@ -3767,15 +4061,55 @@ final class StrongholdLeg {
         double gained = along(exploreFrom, feet);
         if (gained > exploreBest + 1) {
             exploreBest = gained;
-            exploreSince = now;
-            stallPasses = 0;
+            coverBrokenOff = false;
+            // After a turn on the fortress search, only once it has moved along the new way (F-25c6v): a turn is not headway.
+            if (!covering || turned.headway(gained)) {
+                exploreSince = now;
+                stallPasses = 0;
+                if (covering && turned.pending()) {
+                    turned.settled();
+                    makePasses = 0;
+                }
+            }
         } else if (turns == 0 && ++stallPasses > STALL_PASSES && now - exploreSince > EXPLORE_PATIENCE) {
-            heading = openest(player, Set.of(heading, heading.getOpposite()));
+            // The clock itself ran out: that way is given up, and the clock starts over for the next.
+            Direction was = heading;
+            if (covering) {
+                turned.giveUp(heading.getId(), feet.getX(), feet.getZ());
+                turned.settled();
+                coverEnded(player, "no headway");
+            }
+            heading = covering ? coverHeading(player, Set.of(heading), heading.getOpposite()) : openest(player, Set.of(heading, heading.getOpposite()));
+            if (covering) {
+                coverTake(feet);
+                saidTurn(player, was, "no headway");
+            }
             exploreFrom = feet;
             exploreBest = 0;
             exploreSince = now;
             stallPasses = 0;
             makePasses = 0;
+        }
+        // Its heading's quarter holds no frontier while another open heading's does (F-25c6v): that way is seen out; on.
+        // Not while the nearest frontier lies ahead (F-25c6v1): this is the way to it, and the cap stops the walk where it
+        // stands square to the side. Nor to a way given up near here: it looked open and could not be walked, the pass fell
+        // back to this heading, and the next turned again (3,459 times at one cell).
+        if (covering && turns == 0 && frontierToward(feet, heading) == 0
+                && !coverage.nearestAhead(feet.getX(), feet.getZ(), heading.getOffsetX(), heading.getOffsetZ())) {
+            var skip = java.util.EnumSet.of(heading);
+            for (Direction side : Direction.Type.HORIZONTAL) if (turned.barred(side.getId(), feet.getX(), feet.getZ())) skip.add(side);
+            Direction next = skip.size() == 4 ? heading : coverHeading(player, skip, heading.getOpposite());
+            if (next != null && !skip.contains(next) && frontierToward(feet, next) > 0) {
+                KindredMod.LOGGER.info("{} its way {} seen out from {}: takes {}; {} (F-25c6v)", player.getName().getString(), heading.asString(),
+                        feet.toShortString(), next.asString(), unseenText(feet));
+                coverage.turnsToward(feet.getX(), feet.getZ(), next.getOffsetX(), next.getOffsetZ());
+                coverEnded(player, "seen out");
+                heading = next;
+                coverTake(feet);
+                exploreFrom = feet;
+                exploreBest = 0;
+                turned.turned();
+            }
         }
         // Its heading now out over the lava sea it sees, while a heading over ground is open (F-25c6n5b, its second part):
         // the way it would make out over the sea is not made, the heading over ground taken instead. On the fixture's west
@@ -3799,9 +4133,15 @@ final class StrongholdLeg {
                 heading = other;
                 exploreFrom = feet;
                 exploreBest = 0;
-                exploreSince = now;
-                stallPasses = 0;
-                makePasses = 0;
+                if (covering) {
+                    turned.turned();
+                    coverage.leave(false);
+                    coverTake(feet);
+                } else {
+                    exploreSince = now;
+                    stallPasses = 0;
+                    makePasses = 0;
+                }
                 seaAheadAt = Long.MIN_VALUE;
             }
         }
@@ -3839,7 +4179,11 @@ final class StrongholdLeg {
             }
         }
         var navigator = new NativeNavigator(world);
-        for (int ahead : new int[] {24, 16, 10}) {
+        // Seen out this way (F-25c6v): no farther on than where the nearest frontier stands square to the side, so the
+        // next pass turns there rather than walking on into ground it has seen.
+        int cap = covering ? coverCap(feet) : Integer.MAX_VALUE;
+        int[] aheads = cap >= 24 ? new int[] {24, 16, 10} : java.util.stream.IntStream.of(Math.max(1, cap), Math.min(10, Math.max(1, cap))).distinct().toArray();
+        for (int ahead : aheads) {
             BlockPos column = feet.offset(heading, ahead);
             if (!world.isChunkLoaded(column)) continue;
             for (int dy = 0; dy <= 6; dy++) {
@@ -3875,11 +4219,21 @@ final class StrongholdLeg {
         if (turns == 0) tried.add(heading.getOpposite());
         tried.add(heading);
         exploreFrom = null;
-        makePasses = 0;
+        if (covering) {
+            turned.giveUp(heading.getId(), feet.getX(), feet.getZ());
+            turned.turned();
+            coverEnded(player, "no way on");
+        } else makePasses = 0;
         if (tried.size() < 4) {
-            heading = openest(player, tried);
+            Direction was = heading;
+            heading = covering ? coverHeading(player, tried, null) : openest(player, tried);
+            if (covering) {
+                coverTake(feet);
+                saidTurn(player, was, "no way on");
+            }
             return explore(body, what, turns + 1, tried);
         }
+        coverBoxedIn = covering;
         return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Look round for a way on"));
     }
 
