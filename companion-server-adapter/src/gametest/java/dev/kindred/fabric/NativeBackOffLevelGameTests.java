@@ -64,6 +64,80 @@ public final class NativeBackOffLevelGameTests implements FabricGameTest {
         play(context, "Level", new BlockPos(4, 0, 0));
     }
 
+    /**
+     * In plain terms: the same hole, but this zombie can come down it, and the player is already hurt. With no way to back off
+     * it still turns to the zombie once that is on it, rather than work on with its back to it.
+     *
+     * Technical: F-25c4ev's guard, the lead's: after a refused walk no back-off is asked for 100 ticks. The zombie, its own AI on, stands
+     * free at the shaft's mouth; its blow a third of its own, the player at 12 health with nothing in hand. Passes with the player alive {@link #WINDOW} ticks after
+     * the zombie is first in reach, or the zombie dead. Its line says how long after that the first fight or cover was given.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "backOffShaftFree", tickLimit = 2_400)
+    public void inAHoleAMobCanComeDownItTurnsToIt(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        String name = "Comesdown";
+        BlockPos[] p = new BlockPos[1];
+        ZombieEntity[] zombie = new ZombieEntity[1];
+        long[] at = {-1, -1, -1, -1}; // Begun; in reach; a fight or cover given; dead.
+        java.util.Set<String> doing = new java.util.LinkedHashSet<>();
+        context.runAtEveryTick(() -> {
+            if (at[0] < 0 || at[3] >= 0 || f.player() == null) return;
+            if (!f.player().isAlive()) { at[3] = context.getTick(); return; }
+            String label = f.runtime.campaignForTest(f.id).peek().map(PortalRunCampaign.Task::label).orElse("nothing");
+            if (at[1] < 0 && zombie[0].isAlive() && zombie[0].distanceTo(f.player()) <= 3) at[1] = context.getTick();
+            if (at[1] < 0) return;
+            if (doing.size() < 8) doing.add(label);
+            if (at[2] < 0 && (label.startsWith("Fight") || label.startsWith("Take cover") || label.startsWith("Hole up"))) at[2] = context.getTick();
+        });
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(6000);
+                    p[0] = f.player().getBlockPos().toImmutable();
+                    BlockPos stand = new BlockPos(1, 4, 0);
+                    ground(context, p[0], stand, true);
+                    // No pen: the bars and glass away, the rock under it back.
+                    for (int y = 0; y <= 2; y++) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) context.getWorld().setBlockState(p[0].add(1 + x, 4 + y, z), Blocks.AIR.getDefaultState());
+                    context.getWorld().setBlockState(p[0].add(1, 3, 0), Blocks.STONE.getDefaultState());
+                    var player = f.player();
+                    player.refreshPositionAndAngles(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5, -90, 0);
+                    player.getInventory().clear();
+                    player.setHealth(12);
+                    player.getHungerManager().setFoodLevel(17);
+                    zombie[0] = zombie(context, p[0].add(stand), player);
+                    // With its whole blow it beats bare fists at 12 health on main too, every time: a weak one, so the fight can be won.
+                    zombie[0].getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE).setBaseValue(1);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    at[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    boolean over = at[3] >= 0 || at[1] >= 0 && (!zombie[0].isAlive() || context.getTick() - at[1] > WINDOW);
+                    context.assertTrue(over, at[1] < 0 ? "The zombie in reach" : "The time after it");
+                    KindredMod.LOGGER.info("Back-off level {}: {} after the zombie was in reach ({} ticks from the start); turned to it after {}; health {}, the zombie {}; asked: {}", name,
+                            at[3] >= 0 ? "DEAD " + (at[1] < 0 ? "before" : at[3] - at[1] + " ticks") : "alive " + (context.getTick() - at[1]) + " ticks", at[1] - at[0],
+                            at[2] < 0 ? "never" : String.valueOf(at[2] - at[1]), f.player().getHealth(), zombie[0].isAlive() ? "at " + zombie[0].getHealth() : "dead", doing);
+                    if (at[3] >= 0) throw new net.minecraft.test.GameTestException("Killed; asked: " + doing);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    private static ZombieEntity zombie(TestContext context, BlockPos at, net.minecraft.server.network.ServerPlayerEntity player) {
+        ZombieEntity zombie = EntityType.ZOMBIE.create(context.getWorld());
+        zombie.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 90, 0);
+        zombie.setBaby(false);
+        zombie.setPersistent();
+        zombie.equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+        context.getWorld().spawnEntity(zombie);
+        zombie.setTarget(player);
+        return zombie;
+    }
+
     private static void play(TestContext context, String name, BlockPos pen) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] p = new BlockPos[1];
@@ -105,13 +179,7 @@ public final class NativeBackOffLevelGameTests implements FabricGameTest {
                     player.getInventory().clear();
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
-                    zombie[0] = EntityType.ZOMBIE.create(context.getWorld());
-                    zombie[0].refreshPositionAndAngles(p[0].getX() + at.getX() + 0.5, p[0].getY() + at.getY(), p[0].getZ() + at.getZ() + 0.5, 90, 0);
-                    zombie[0].setBaby(false);
-                    zombie[0].setPersistent();
-                    zombie[0].equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
-                    context.getWorld().spawnEntity(zombie[0]);
-                    zombie[0].setTarget(player);
+                    zombie[0] = zombie(context, p[0].add(at), player);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {
