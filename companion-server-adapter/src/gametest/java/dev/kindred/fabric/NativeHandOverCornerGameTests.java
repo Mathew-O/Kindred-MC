@@ -143,12 +143,12 @@ public final class NativeHandOverCornerGameTests implements FabricGameTest {
                     wren.getInventory().setStack(2, new ItemStack(Items.BREAD, 8));
                     // Mason by its table; Wren across the floor, till the pieces are made.
                     put(mason, new Vec3d(o.getX() + 2.5, o.getY() + 2, o.getZ() + 2.5));
-                    put(wren, new Vec3d(o.getX() + 10.5, o.getY() + 2, o.getZ() + 10.5));
+                    put(wren, new Vec3d(o.getX() + 7.5, o.getY() + 2, o.getZ() + 7.5));
                     context.assertTrue(f.runtime.nativeLifecycle(f.source, "resume", ids[0]) == 1
                             && f.runtime.nativeLifecycle(f.source, "resume", ids[1]) == 1, "Both resumed");
                     context.runAtEveryTick(() -> {
                         var w = body(context, players[1]);
-                        if (w != null && f.runtime.running()) put(w, placed[0] >= 0 ? there : new Vec3d(o.getX() + 10.5, o.getY() + 2, o.getZ() + 10.5));
+                        if (w != null && f.runtime.running()) put(w, placed[0] >= 0 ? there : new Vec3d(o.getX() + 7.5, o.getY() + 2, o.getZ() + 7.5));
                     });
                 })
                 .createAndAdd(() -> context.assertTrue(++waited[0] >= 60, "Settling"))
@@ -179,9 +179,9 @@ public final class NativeHandOverCornerGameTests implements FabricGameTest {
 
     /** Stone underfoot and air over it, kept ticking, for a stack that comes to rest over a chunk's line. */
     private static void floor(TestContext context, BlockPos o) {
-        FixtureGround.simulated(context, o.add(-2, 0, -2), o.add(12, 0, 12));
-        FixtureGround.keep(context, o.add(-2, 1, -2), o.add(12, 5, 12));
-        for (int x = -2; x <= 12; x++) for (int z = -2; z <= 12; z++) {
+        FixtureGround.simulated(context, o.add(-2, 0, -2), o.add(9, 0, 9));
+        FixtureGround.keep(context, o.add(-2, 1, -2), o.add(9, 5, 9));
+        for (int x = -2; x <= 9; x++) for (int z = -2; z <= 9; z++) {
             context.getWorld().setBlockState(o.add(x, 1, z), Blocks.STONE.getDefaultState());
             for (int y = 2; y <= 5; y++) context.getWorld().setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
         }
