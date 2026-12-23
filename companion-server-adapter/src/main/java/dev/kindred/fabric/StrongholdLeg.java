@@ -919,12 +919,12 @@ final class StrongholdLeg {
                     // The spare pickaxe's stone, kept off its portal and its feet (F-25c6j5).
                     : step.why().equals(StrongholdRunPlanner.SPARE_STONE) ? campaign.spareStone(body, overworldPortal, spareFloor(player))
                     : shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy);
-            case CRAFT -> craftStep(body, step.item()).or(() -> prepareMakings(step, body, policy));
+            case CRAFT -> smeltedFirst(step, p, body, policy).or(() -> craftStep(body, step.item())).or(() -> prepareMakings(step, body, policy));
             case ENTER_PORTAL -> crossingFood(step, s, p, body, policy).or(() -> enterPortal(body, policy));
             case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
             case SEEK_BLAZE -> seekBlaze(body);
-            case FIGHT_ENDERMAN -> fight(player, EndermanEntity.class, 24, "Fight enderman");
+            case FIGHT_ENDERMAN -> fightOrClose(player, EndermanEntity.class, 24, "Fight enderman", CLOSE_ON_ENDERMAN);
             case SEEK_ENDERMAN -> seekEnderman(body);
             case THROW_EYE -> throwEye(body);
             case TRAVEL_TO_STRONGHOLD -> travel(body);
@@ -975,6 +975,30 @@ final class StrongholdLeg {
         }
         return Optional.of(makings.get().getValue());
     }
+
+    /**
+     * What its furnace has finished, taken out before Prepare spends iron ({@link PortalRunPlanner#smeltedFirst}, F-25c6k7b): the
+     * snapshot counts it as held, and neither the craft nor its makings take it out. In the Overworld only, as they are.
+     */
+    private Optional<PortalRunCampaign.Task> smeltedFirst(StrongholdRunPlanner.Step step, PortalRunSnapshot p, NativePlayerBody body,
+                                                          EditPolicy.ServerPolicy policy) {
+        var player = body.entity();
+        if (step.stage() != StrongholdRunPlanner.Stage.PREPARE || !overworld(player)) return Optional.empty();
+        // Iron only, and not while it is set aside: with no room in its pack the furnace refuses it, and after three refusals the
+        // craft and its makings have their turn.
+        var task = PortalRunPlanner.smeltedFirst(p, step.item()).filter(take -> campaign.ironFinishedNear(player))
+                .flatMap(take -> campaign.realize(take, p, body, policy)).filter(take -> !campaign.setAside(take));
+        long now = player.getServerWorld().getTime();
+        if (task.isPresent() && now - smeltedSaidAt >= 20) {
+            smeltedSaidAt = now;
+            KindredMod.LOGGER.info("{}: the {} smelted taken out before its {}: {} (F-25c6k7b)", player.getName().getString(), p.furnaceOutput(),
+                    step.item(), task.get().label());
+        }
+        return task;
+    }
+
+    /** When its line for iron taken out first was last said: at most once a second (F-25c6k7b). */
+    private long smeltedSaidAt = Long.MIN_VALUE / 2;
 
     /** SEEK_FOOD's climb out, by its label (F-25c6j1). */
     private static final String CLIMB_FOR_FOOD = "Climb out to look for animals";
@@ -1042,7 +1066,7 @@ final class StrongholdLeg {
     /** Nearer than this, the walk into the portal is asked for as one walk; farther, a leg at a time (F-35c). */
     private static final int PORTAL_NEAR = 6;
     /** The longest leg of a walk to a far portal, well inside what one route goes (160). */
-    private static final int PORTAL_LEG = 96;
+    static final int PORTAL_LEG = 96;
     static final String TO_PORTAL = "Walk to the portal";
     /** How far off the portal was when its last leg was given out, or -1 (F-35c). */
     private double portalWalkFrom = -1;
@@ -1553,6 +1577,15 @@ final class StrongholdLeg {
     /** Its step out of the portal it came through has been told, once a stay in it (F-25c6k3i). */
     private boolean steppedOutLogged;
 
+    /**
+     * The next step of the trip's own way to the portal it came by, for the hurt spell's walk home when that is more than a leg
+     * off (F-25c6i7): the walk home with rods and a turn back from the search go this way already. By what it knows: the
+     * portal's place, and the ground each walk and made way reads as it goes.
+     */
+    Optional<PortalRunCampaign.Task> wayHome(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
+        return enterPortal(body, policy);
+    }
+
     /** How long it may stand by its lit portal at night without going through before its night's bed comes first again (F-25c6j7a). */
     static final int NIGHT_CROSSING = 1200;
     /** Since when it has been by its lit portal at night, to go through, and when it was last asked (F-25c6j7a). */
@@ -1985,6 +2018,7 @@ final class StrongholdLeg {
             }
             return Optional.empty();
         }
+        closeSeenAt = campaign.lastTick();
         if (!mob.getUuid().equals(closingOn)) {
             closingOn = mob.getUuid();
             KindredMod.LOGGER.info("F-25c6m: {} closes on the {} {} blocks off before fighting it, to {}", name, kind, off, stand.get().toShortString());
@@ -1994,6 +2028,23 @@ final class StrongholdLeg {
 
     /** How near a close on a mob ends, in blocks: well within the fight's reach, so the handoff does not flap (F-25c6m). */
     static final double CLOSE = 12;
+    /** The walk up to an enderman seen beyond the fight's reach (F-25c6i11). */
+    static final String CLOSE_ON_ENDERMAN = "Close on the enderman";
+    /** Ticks out of its sight after which the enderman walked up to is given up: the fight's own. */
+    static final int CLOSE_UNSEEN = 60;
+    /** When the mob it closes on was last seen. */
+    private long closeSeenAt;
+
+    /**
+     * Whether the enderman it walks up to is lost (F-25c6i11): gone, dead, or out of its sight for {@link #CLOSE_UNSEEN}
+     * ticks. Unlike a blaze, one may be off across the country in a blink; the walk to where it stood is not finished.
+     */
+    boolean endermanLost(ServerPlayerEntity player) {
+        if (closingOn == null) return false;
+        boolean seen = player.getServerWorld().getEntity(closingOn) instanceof LivingEntity mob && mob.isAlive() && player.canSee(mob);
+        if (seen) closeSeenAt = campaign.lastTick();
+        return !seen && campaign.lastTick() - closeSeenAt > CLOSE_UNSEEN;
+    }
     /** Sight lines a decision may cast to judge ground near a mob (F-25c6m2). */
     static final int SAFE_LOOKS = 96;
     /** How far down from the mob a stand is looked for, and how far below it the mob may hover for a strike (F-25c6m2). */
@@ -2727,7 +2778,10 @@ final class StrongholdLeg {
         LivingEntity mob = inSight(player, type, range);
         if (mob == null) return Optional.empty();
         var strike = PortalRunCampaign.strike(player, mob, label);
-        return fighting(mob, Optional.of(new PortalRunCampaign.Task("native_fight", strike.args(), strike.label())));
+        var args = new java.util.HashMap<>(strike.args());
+        // An enderman hunted for its pearl is not to blink away (F-25c6i11). One it only defends itself from may: that is a rescue.
+        if (mob instanceof EndermanEntity) args.put("pearl", "true");
+        return fighting(mob, Optional.of(new PortalRunCampaign.Task("native_fight", Map.copyOf(args), strike.label())));
     }
 
     /**
