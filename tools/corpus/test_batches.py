@@ -46,6 +46,16 @@ class Batches(unittest.TestCase):
             times = [self.scenes[i]["timeOfDay"] % 24000 for i in b if "timeOfDay" in self.scenes[i]]
             self.assertEqual(times, sorted(times), f"corpus_{n} runs round from 23999 to 0")
 
+    def test_a_later_wave_changes_no_older_batch(self):
+        self.assertIn("comparingInt((String id) -> wave(scenes.get(id)))", layout.SOURCE.read_text(encoding="utf-8"), "CorpusGameTests does not sort by wave")
+        last = max(layout.wave(s) for s in self.scenes.values())
+        self.assertGreater(last, 0)
+        for wave in range(1, last + 1):
+            before = {i: s for i, s in self.scenes.items() if layout.wave(s) < wave}
+            upto = {i: s for i, s in self.scenes.items() if layout.wave(s) <= wave}
+            made, now = batches.batches(before), batches.batches(upto)
+            self.assertEqual(made, now[:len(made)], f"wave {wave} changed an older batch")
+
     def test_clock_difference(self):
         clear = {"timeOfDay": 11004, "ticks": 3600}
         self.assertEqual(batches.clock_difference(clear, 11004), 0)

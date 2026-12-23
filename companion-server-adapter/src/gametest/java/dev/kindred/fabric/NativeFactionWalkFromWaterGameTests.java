@@ -152,6 +152,7 @@ public final class NativeFactionWalkFromWaterGameTests implements FabricGameTest
         BlockPos[] at = new BlockPos[1];
         long[] staged = {-1};
         boolean[] stopped = {false};
+        var limit = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Floater"))
@@ -241,8 +242,9 @@ public final class NativeFactionWalkFromWaterGameTests implements FabricGameTest
                         KindredMod.LOGGER.info("Water-yield fixture (stood dry): no faction walk asked in {} ticks; at {} from the pool's middle, in deep water {}",
                                 since, player.getBlockPos().subtract(at[0]).toShortString(), PlayerRuntime.inDeepWater(player));
                     } else {
+                        limit.still(context);
                         if (!walking) {
-                            context.assertTrue(since <= WATCH, "Its faction walk asked within " + WATCH + " ticks (" + which + ")");
+                            limit.holds(context, since <= WATCH, "Its faction walk asked within " + WATCH + " ticks (" + which + ")");
                             throw new net.minecraft.test.GameTestException("Not yet: " + since);
                         }
                         KindredMod.LOGGER.info("Water-yield fixture ({}): its faction walk asked {} ticks after its move", which, since);

@@ -62,6 +62,8 @@ public final class NativeEndLegWatchdogGameTests implements FabricGameTest {
         boolean[] logged = {false};
         BlockPos[] room = new BlockPos[1];
         var watchdog = WatchdogSpells.watch(context, name, () -> ticks[0], () -> f.player());
+        var limit = new KeptLimit();
+        var limit2 = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -113,7 +115,7 @@ public final class NativeEndLegWatchdogGameTests implements FabricGameTest {
                     if (dog.size() < THIRD_SPELLS && ticks[0] < WATCH) throw new GameTestException("Watching: " + dog.size() + " spell(s)");
                     KindredMod.LOGGER.info("End leg watchdog (THIRD): {} spell(s) in {} ticks: {}; moves ended {}", dog.size(), ticks[0],
                             WatchdogSpells.describe(dog), watchdog.describeMoveEnds());
-                    context.assertTrue(dog.size() == THIRD_SPELLS, GameTestMessages.cap("THIRD: " + dog.size() + " watchdog spell(s) in " + WATCH
+                    limit2.holds(context, dog.size() == THIRD_SPELLS, GameTestMessages.cap("THIRD: " + dog.size() + " watchdog spell(s) in " + WATCH
                             + " ticks, " + THIRD_SPELLS + " wanted: " + WatchdogSpells.describe(dog) + "; " + progress(f)));
                     WatchdogSpells.assertAlong(context, dog);
                     watchdog.assertMovesRunTheirClock(context, dog, THIRD_CLOCK);
@@ -134,7 +136,7 @@ public final class NativeEndLegWatchdogGameTests implements FabricGameTest {
                     if (!spell && watched < WATCH) throw new GameTestException("Watching: " + doing);
                     if (!logged[0]) KindredMod.LOGGER.info("End leg watchdog (STALL): spell {}, {} ticks; {}", spell, watched, doing);
                     logged[0] = true;
-                    context.assertTrue(spell, GameTestMessages.cap("STALL: no stuck spell in " + WATCH + " ticks sealed in; "
+                    limit.holds(context, spell, GameTestMessages.cap("STALL: no stuck spell in " + WATCH + " ticks sealed in; "
                             + campaign.lastEvents(4) + "; " + doing));
                     f.runtime.stop();
                 })
