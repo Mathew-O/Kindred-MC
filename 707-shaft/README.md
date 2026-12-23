@@ -79,3 +79,12 @@ So a 0 of the twenty may be read as "this build's players did not die of lava ea
 Thinking in the first 12,000 ticks: 9.3 to 11.5 seconds, as on `375d9a5f` (8 to 11). The 25 seconds seen on main are not in this build.
 
 **For longR11–20** the add-on's step note runs to 4,000 ticks after crossing instead of 1,300, since the players leave the portal late. It reads only; no bar uses the longer part.
+
+## The twenty end at eleven (the lead, 2026-12-23 13:31 UTC)
+
+**0 of 9 is not an answer about the shore, and is not called one.** The second ten are not played, but for longR11, which had begun: what they could still settle is settled otherwise. The bar above, for twenty, is therefore neither met nor missed.
+
+**What comes instead, its bar fixed now, before the build exists.** Ten long runs from the same start on the joint head with F-25c6n11a mended and F-25c6k24d in it.
+- Read first: how many pass within 5 blocks of 36, 32, 5 within 1,200 ticks of leaving the portal. Fewer than 5: again no answer.
+- Of those that pass: deaths in lava or burned within 1,200 ticks of leaving the portal, against the base's 2 of 2. With 5 passing, 0 deaths (p 0.048, one-sided) = "the shore is mended". One or more: each is read, death by death.
+- #911's own shore cases, 120 of 120 on #929's head (the lead's figure), stay the proof of the rule itself.
