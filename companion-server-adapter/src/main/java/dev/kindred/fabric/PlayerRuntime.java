@@ -3056,11 +3056,11 @@ final class PlayerRuntime {
     }
 
     /**
-     * On a hot floor and nothing worse (F-25c6n15): standing on magma, not alight, with nothing at its feet that burns or hurts. Crouched, magma does a player no harm
+     * On a hot floor and nothing worse (F-25c6n15): magma under it, stood on or just jumped from, not alight, with nothing at its feet that burns or hurts. Crouched, magma does a player no harm
      * ({@code MagmaBlock#onSteppedOn} passes over one that sneaks).
      */
     static boolean hotFloorOnly(ServerPlayerEntity player) {
-        if (!player.isOnGround() || player.isOnFire() || !player.getServerWorld().getBlockState(supportOf(player)).isOf(Blocks.MAGMA_BLOCK)) return false;
+        if (player.isOnFire() || !player.getServerWorld().getBlockState(supportOf(player)).isOf(Blocks.MAGMA_BLOCK)) return false;
         var world = player.getServerWorld();
         var feet = world.getBlockState(player.getBlockPos());
         return !player.isInLava() && !feet.isIn(BlockTags.FIRE) && !feet.isOf(Blocks.LAVA) && !feet.isOf(Blocks.SWEET_BERRY_BUSH) && !feet.isOf(Blocks.POWDER_SNOW)

@@ -28,6 +28,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * <li>Hotlevel, Hotdown, Hotup: solid ground after the magma, on its level, one down, one up. Passes when it stands on it, alive. Each kept if the code without the change fails at least 7 of 10; the
  * change at least 19 of 20.</li>
  * <li>Hotnowhere: magma all the way. Passes when it is alive at the end. The same bar.</li>
+ * <li>Hotfire: as Hotlevel at full health, with a skeleton at the far end, its helmet on, shooting along the way. Passes as Hotlevel. The change at least 19 of 20; the count without reported. By {@link NativePlayerBody}'s
+ * rule it walks upright here.</li>
  * <li>Hotbeside: only its first cell magma. Passes when it is off it within {@value #BESIDE} ticks with no line of F-25c6n15's. The code without at least 9 of 10; the change 19 of 20.</li>
  * </ul>
  */
@@ -48,6 +50,9 @@ public final class NativeHotFloorGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hotFloorBeside", tickLimit = 1200)
     public void onMagmaWithGroundBesideItStepsOffAsBefore(TestContext context) { run(context, "Hotbeside", 1, 0); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hotFloorFire", tickLimit = 1200)
+    public void onMagmaUnderFireItWalksOffAlive(TestContext context) { run(context, "Hotfire", 4, 0); }
 
     /** The way runs from x 1 to 6 at z 3, its floor at y 3 (feet 4); {@code hot} cells of magma, then stone {@code rise} over that level. */
     private static void run(TestContext context, String name, int hot, int rise) {
@@ -82,9 +87,18 @@ public final class NativeHotFloorGameTests implements FabricGameTest {
                     BlockPos at = context.getAbsolutePos(new BlockPos(1, 4, 3));
                     player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -90, 0);
                     player.setVelocity(Vec3d.ZERO);
-                    player.setHealth(HEALTH);
+                    boolean fire = name.equals("Hotfire");
+                    player.setHealth(fire ? 20 : HEALTH);
                     player.getHungerManager().setFoodLevel(FOOD);
                     player.getHungerManager().setSaturationLevel(0);
+                    if (fire) {
+                        // On the end wall's top, over the way, looking along it.
+                        var skeleton = context.spawnEntity(net.minecraft.entity.EntityType.SKELETON, new BlockPos(7, 8, 3));
+                        skeleton.equipStack(net.minecraft.entity.EquipmentSlot.HEAD, new net.minecraft.item.ItemStack(net.minecraft.item.Items.IRON_HELMET));
+                        skeleton.equipStack(net.minecraft.entity.EquipmentSlot.MAINHAND, new net.minecraft.item.ItemStack(net.minecraft.item.Items.BOW));
+                        skeleton.setPersistent();
+                        skeleton.setTarget(player); // STAGED: set on the player.
+                    }
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                 })
                 .createAndAdd(() -> {
