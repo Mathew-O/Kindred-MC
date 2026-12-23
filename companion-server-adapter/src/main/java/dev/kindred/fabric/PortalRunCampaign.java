@@ -4902,6 +4902,23 @@ final class PortalRunCampaign {
         return String.join(", ", counts.entrySet().stream().map(e -> e.getValue() + " " + e.getKey()).toList());
     }
 
+    /**
+     * The armour it wears and the pickaxes it holds, for the crossing line only (E-40u; no rule reads it): "armour 2 piece(s) 8 point(s),
+     * pickaxes iron 250, stone 31", each pickaxe with the uses it has left.
+     */
+    static String crossingKit(ServerPlayerEntity player) {
+        int worn = 0;
+        for (ItemStack stack : player.getArmorItems()) if (stack.getItem() instanceof net.minecraft.item.ArmorItem) worn++;
+        var picks = new java.util.ArrayList<String>();
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            ItemStack stack = inventory.getStack(slot);
+            if (!(stack.getItem() instanceof net.minecraft.item.PickaxeItem)) continue;
+            picks.add(Registries.ITEM.getId(stack.getItem()).getPath().replace("_pickaxe", "") + " " + (stack.getMaxDamage() - stack.getDamage()));
+        }
+        return "armour " + worn + " piece(s) " + player.getArmor() + " point(s), pickaxes " + (picks.isEmpty() ? "none" : String.join(", ", picks));
+    }
+
     private static boolean safeFood(ItemStack stack) {
         return !stack.isOf(Items.ROTTEN_FLESH) && !stack.isOf(Items.SPIDER_EYE) && !stack.isOf(Items.POISONOUS_POTATO)
                 && !stack.isOf(Items.PUFFERFISH) && !stack.isOf(Items.CHICKEN) && !stack.isOf(Items.CHORUS_FRUIT);
