@@ -29,7 +29,8 @@ import net.minecraft.util.math.Vec3d;
  * stone two deep and its roof glowstone, a lit portal of its own inside handed over; six rods and no pearl, so the trip is after pearls; an iron sword, iron
  * armour, bread, full health and food; by day under the roof, so no daylight moves the enderman and the player
  * does not dig in for the night (it dug pits round itself, and stood at them). FAR's stands at (19, 19), 26.9 off, its
- * AI off, so it stands there. EYES's is six off, its AI on. Every block set is put back as the case ends.
+ * AI off, so it stands there. EYES's is six off, its AI on. DEFENCE: the portal goal, so no pearl is hunted, the enderman three off
+ * and after the player. Every block set is put back as the case ends.
  */
 public final class NativeEndermanFightGameTests implements FabricGameTest {
     /** Half the inside of the box, each way across. */
@@ -39,18 +40,31 @@ public final class NativeEndermanFightGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "endermanFar", tickLimit = 2600)
     public void anEndermanSeenBeyondTheFightsReachIsClosedOnThenFought(TestContext context) {
-        run(context, "Farsight", 19, 19, false);
+        run(context, "Farsight", 19, 19, false, true);
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "endermanEyes", tickLimit = 2600)
     public void anEndermanFoughtIsNotLookedInTheEyeAndDoesNotBlinkAway(TestContext context) {
-        run(context, "Downcast", 6, 0, true);
+        run(context, "Downcast", 6, 0, true, true);
     }
 
-    private static void run(TestContext context, String name, int east, int south, boolean alive) {
+    /**
+     * Guard, DEFENCE: no hunt for pearls on, an enderman after it: it is fought with the look a player has at any mob, at its
+     * eyes, so that it may blink away and let a hurt player go (the lead's). Its first {@value #DEFENCE} ticks are watched.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "endermanDefence", tickLimit = 2600)
+    public void anEndermanFoughtInDefenceIsLookedAtAsAnyMobIs(TestContext context) {
+        run(context, "Mainlook", 3, 0, true, false);
+    }
+
+    static final int DEFENCE = 300;
+
+    private static void run(TestContext context, String name, int east, int south, boolean alive, boolean hunt) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
-        var brokeOff = new AtomicInteger();
-        watch(context, name, brokeOff);
+        AtomicInteger brokeOff = new AtomicInteger(), fights = new AtomicInteger(), low = new AtomicInteger();
+        watch(context, name + " native_fight BLOCKED: The fight broke off", brokeOff);
+        watch(context, name + " fight starts with enderman", fights);
+        watch(context, "F-25c6i11: " + name + " keeps its look below", low);
         BlockPos[] origin = new BlockPos[1];
         EndermanEntity[] mob = new EndermanEntity[1];
         Vec3d[] was = new Vec3d[1];
@@ -106,8 +120,9 @@ public final class NativeEndermanFightGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0]), "In its box"))
                 .createAndAdd(() -> {
-                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, hunt ? SurvivalGoal.STRONGHOLD : SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     ticks[0] = 0;
+                    if (!hunt) mob[0].setTarget(f.player()); // STAGED: after the player, as one it has looked at.
                     was[0] = mob[0].getPos();
                     context.runAtEveryTick(() -> {
                         if (ticks[0] < 0 || f.player() == null || !mob[0].isAlive()) return;
@@ -120,7 +135,7 @@ public final class NativeEndermanFightGameTests implements FabricGameTest {
                     });
                 })
                 .createAndAdd(() -> {
-                    context.assertTrue(!mob[0].isAlive() || ticks[0] > BOUND, "Fighting: " + ticks[0] + " ticks");
+                    context.assertTrue(!mob[0].isAlive() || ticks[0] > (hunt ? BOUND : DEFENCE), "Fighting: " + ticks[0] + " ticks");
                 })
                 .createAndAdd(() -> {
                     var player = f.player();
@@ -130,8 +145,11 @@ public final class NativeEndermanFightGameTests implements FabricGameTest {
                         String counts = String.format(Locale.ROOT, "%d ticks, %d fight(s) broke off, %d blink(s), looked in the eye within four %d ticks, its health %.0f, the player's %.1f, %d pearl(s) - %s",
                                 ticks[0], brokeOff.get(), blinks[0], stared[0], left, lived ? player.getHealth() : 0f,
                                 lived ? player.getInventory().count(Items.ENDER_PEARL) : 0, f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
-                        verdict[0] = !lived ? "The player died: " + counts : left > 0 ? "The enderman not killed within " + BOUND + " ticks: " + counts : "";
-                        KindredMod.LOGGER.info("Enderman fight ({}): {}; {}", name, verdict[0].isEmpty() ? "KILLED" : "NOT KILLED", counts);
+                        verdict[0] = !hunt ? (fights.get() == 0 ? "STAGING ERROR: no fight with the enderman: " + counts
+                                : low.get() > 0 ? "It kept its look low in defence: " + counts
+                                : stared[0] == 0 && blinks[0] == 0 ? "It never looked at its eyes, nor did it blink: " + counts : "")
+                                : !lived ? "The player died: " + counts : left > 0 ? "The enderman not killed within " + BOUND + " ticks: " + counts : "";
+                        KindredMod.LOGGER.info("Enderman fight ({}): {}; {} fight(s), low look {}; {}", name, verdict[0].isEmpty() ? "PASS" : "FAIL", fights.get(), low.get(), counts);
                     }
                     if (mob[0].isAlive()) mob[0].discard();
                     context.assertTrue(verdict[0].isEmpty(), verdict[0]);
@@ -148,12 +166,12 @@ public final class NativeEndermanFightGameTests implements FabricGameTest {
         return look.dotProduct(to.normalize()) > 1.0 - 0.025 / to.length() && player.canSee(mob);
     }
 
-    /** {@code name}'s fights that broke off, as logged, until the case ends. */
-    private static void watch(TestContext context, String name, AtomicInteger count) {
-        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("endermanFight-" + name, null, null, true,
+    /** The lines that begin with {@code start}, as logged, counted until the case ends. */
+    private static void watch(TestContext context, String start, AtomicInteger count) {
+        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("endermanFight-" + start.hashCode(), null, null, true,
                 org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
             @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
-                if (event.getMessage().getFormattedMessage().startsWith(name + " native_fight BLOCKED: The fight broke off")) count.incrementAndGet();
+                if (event.getMessage().getFormattedMessage().startsWith(start)) count.incrementAndGet();
             }
         };
         var logContext = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);

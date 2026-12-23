@@ -1967,7 +1967,10 @@ final class StrongholdLeg {
         LivingEntity mob = inSight(player, type, range);
         if (mob == null) return Optional.empty();
         var strike = PortalRunCampaign.strike(player, mob, label);
-        return fighting(mob, Optional.of(new PortalRunCampaign.Task("native_fight", strike.args(), strike.label())));
+        var args = new java.util.HashMap<>(strike.args());
+        // An enderman hunted for its pearl is not to blink away (F-25c6i11). One it only defends itself from may: that is a rescue.
+        if (mob instanceof EndermanEntity) args.put("pearl", "true");
+        return fighting(mob, Optional.of(new PortalRunCampaign.Task("native_fight", Map.copyOf(args), strike.label())));
     }
 
     /**

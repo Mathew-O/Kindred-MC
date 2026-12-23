@@ -728,6 +728,11 @@ final class NativePlayerBody implements BodyAdapter {
     }
 
     boolean attack(ActionLease lease, UUID targetId, int slot) {
+        return attack(lease, targetId, slot, false);
+    }
+
+    /** As {@link #attack(ActionLease, UUID, int)}; {@code belowEyes}, an enderman struck with the look kept off its eyes (F-25c6i11). */
+    boolean attack(ActionLease lease, UUID targetId, int slot, boolean belowEyes) {
         requireThread();
         if (targetId == null) return false;
         var entity = player.getServerWorld().getEntity(targetId);
@@ -745,7 +750,7 @@ final class NativePlayerBody implements BodyAdapter {
             Vec3d diff = target.getEyePos().subtract(player.getEyePos());
             double diffXZ = Math.sqrt(diff.x * diff.x + diff.z * diff.z);
             float yaw = (float) Math.toDegrees(Math.atan2(-diff.x, diff.z));
-            float pitch = target instanceof net.minecraft.entity.mob.EndermanEntity enderman ? belowItsEyes(player.getEyePos(), enderman)
+            float pitch = belowEyes && target instanceof net.minecraft.entity.mob.EndermanEntity enderman ? belowItsEyes(player.getEyePos(), enderman)
                     : (float) Math.toDegrees(-Math.atan2(diff.y, diffXZ));
             player.setYaw(yaw);
             player.setPitch(pitch);

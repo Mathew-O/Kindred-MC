@@ -139,6 +139,15 @@ final class NativeFightAction extends NativeRecordedAction {
         return this;
     }
 
+    /** Whether its target is an enderman hunted for its pearl, not one it defends itself from (F-25c6i11); and whether that is said. */
+    private boolean pearl, pearlTold;
+
+    /** This fight, for the pearl of an enderman it hunts. */
+    NativeFightAction forPearl(boolean pearl) {
+        this.pearl = pearl;
+        return this;
+    }
+
     private Step waiting() { return Step.running(Map.of("durableAction", phase(), "hits", String.valueOf(hits)), false); }
 
     @Override
@@ -226,9 +235,14 @@ final class NativeFightAction extends NativeRecordedAction {
         } else {
             moved = strikeInReach(player, target, navigator, yaw, ready);
         }
-        // Its eyes kept off an enderman's for the whole fight, not for the blow alone (F-25c6i11): the look is left where the
-        // last thing put it, and level with an enderman a block lower is in its eyes.
-        if (moved && target instanceof net.minecraft.entity.mob.EndermanEntity enderman && distance < LOOK_DOWN_WITHIN) {
+        // Hunted for its pearl, its eyes kept off an enderman's for the whole fight, not for the blow alone (F-25c6i11): the look
+        // is left where the last thing put it, and level with an enderman a block lower is in its eyes. In a fight to defend
+        // itself it looks as it does at any mob: an enderman that blinks away from a hurt player has let it go.
+        if (moved && pearl && target instanceof net.minecraft.entity.mob.EndermanEntity enderman && distance < LOOK_DOWN_WITHIN) {
+            if (!pearlTold) {
+                pearlTold = true;
+                KindredMod.LOGGER.info("F-25c6i11: {} keeps its look below the enderman's eyes, for its pearl", player.getName().getString());
+            }
             body.tilt(issuedLease, NativePlayerBody.belowItsEyes(player.getEyePos(), enderman));
         }
         record(player, target, visible, distance);
@@ -404,7 +418,7 @@ final class NativeFightAction extends NativeRecordedAction {
                 if (distance > STRIKE_RANGE || !visible) return closeIn(player, target, navigator, yaw, dx, dz, visible);
                 boolean moved = body.move(issuedLease, 0, 0, false, false, yaw);
                 decision = "swing, however little recovered";
-                if (moved && player.getAttackCooldownProgress(0.5f) >= 0.3f && body.attack(issuedLease, targetId, slot)) hits++;
+                if (moved && player.getAttackCooldownProgress(0.5f) >= 0.3f && body.attack(issuedLease, targetId, slot, pearl)) hits++;
                 return moved;
             }
             default -> {
@@ -422,7 +436,7 @@ final class NativeFightAction extends NativeRecordedAction {
                 guard(false);
                 boolean moved = body.move(issuedLease, 0, 0, false, false, yaw);
                 decision = "strike, the swing full";
-                if (moved && body.attack(issuedLease, targetId, slot)) hits++;
+                if (moved && body.attack(issuedLease, targetId, slot, pearl)) hits++;
                 return moved;
             }
         }
@@ -509,7 +523,7 @@ final class NativeFightAction extends NativeRecordedAction {
             boolean critical = critical(player);
             decision = critical ? "strike, critical" : "strike";
             jumpedAt = -1;
-            if (body.attack(issuedLease, targetId, slot)) {
+            if (body.attack(issuedLease, targetId, slot, pearl)) {
                 hits++;
                 if (critical) crits++;
                 // Confirmed only as a player sees it: the target's hurt flash, from this blow.
