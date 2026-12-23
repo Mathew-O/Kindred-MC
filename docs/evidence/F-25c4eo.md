@@ -252,6 +252,22 @@ for logs takes a turn between. It goes down all the while.
 Started dry beside it (CI SPEED, 6,000 ticks, twice a side), main is about it for longer: 5,434 and 5,097 ticks, `84c59443` 4,223 and 3,712. It is F-35c2 (LOOPS). On `f498a786`, the shaft twice
 more: no water step of 3 seconds, no death in water, dry about a second after going in; the corridor some 5,700 and 400 ticks.
 
+## Counted once, on one head: met (2026-12-23)
+
+Actions 51268895898, `8d390e1b` with main 8fbcdc30 in it. For all four water changes together.
+
+| Set | Result |
+| --- | --- |
+| Branch x20, the 27 water cases | **540 of 540**, 20 of 20 each, the skeleton guard with them |
+| Main x10, the six live places | 0 of 60: 707's two pools, 606's, 8675309's and 404's falls, 505's walk; the three tunnel cases, for the page, 0 of 30 |
+| `ff6058ed` x10 | the Foot 0 of 10, the sill 0 of 10; for the page, 404's fall and 707's drowning 0 of 10 each, 707's portal pool 4 of 10 |
+| `f498a786` x10, the tunnel from its own level | 0 of 10 |
+| The branch without the last mend of F-25c4et x10 | that case 0 of 10 |
+| REFACTOR's flooded cave x10 | 10 of 10, no spot over the bar; at most 2 "no progress" lines at any; there in 1,787 to 2,396 ticks |
+| The classes x3, 78 and the two new | **1,011 of 1,011** |
+
+Counted on the scenes with wood in the bag for the three falls, as written above. CI SPEED's shaft was last run on `f498a786`; it is asked for twice more on this head.
+
 ## Remaining
 
-The counts, the classes and the gate above.
+One gate for the four, CI SPEED's shaft on this head, and the flooded cave in its whole shard (51270823162).

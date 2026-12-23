@@ -112,6 +112,10 @@ by hand, 2,000 ticks, with the air it knew four blocks back. It drowned. "Never 
 such a swim just gone. **Criteria, before any counted run:** head out within 100 ticks, never under 100 of breath; the branch without the mend x10 fails at least 7; branch x20 at least 19.
 Local: 2 of 2 drown without it; 3 of 3 out after 41 ticks with it.
 
+## Counted again with the other water changes: met (2026-12-23)
+
+Actions 51268895898, `8d390e1b`: its cases 20 of 20 each, in 540 of 540 for the four together; the classes x3, 1,011 of 1,011. The table is on [F-25c4eo's page](F-25c4eo.md).
+
 ## Remaining
 
-The counts, the classes and the gate above.
+The gate, with the other three.

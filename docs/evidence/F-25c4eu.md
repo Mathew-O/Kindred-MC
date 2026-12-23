@@ -58,6 +58,10 @@ The other ten water cases, F-25c4eo's and F-25c4et's, 200 of 200 in the same run
 Actions 51224168937, 2026-12-23, `57fdfc22` (main 2803b8ce merged in, the Java patch-id 988953861207f84b before it and after): 70 classes,
 292 tests, three times each, 876 of 876.
 
+## Counted again with the other water changes: met (2026-12-23)
+
+Actions 51268895898, `8d390e1b`: its cases 20 of 20 each, in 540 of 540 for the four together; the classes x3, 1,011 of 1,011. The table is on [F-25c4eo's page](F-25c4eo.md).
+
 ## Remaining
 
-The counts, the classes and the gate above.
+The gate, with the other three.
