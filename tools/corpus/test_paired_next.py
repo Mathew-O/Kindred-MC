@@ -151,8 +151,10 @@ class Gate(unittest.TestCase):
         self.assertEqual(json.loads(out.read_text()), looks.first(self.seen, ID, 3))
         (self.seen / f"paired-run-main-1-{ID}/results-1.xml").unlink()
         outputs.unlink()
-        done = subprocess.run(ask, capture_output=True, text=True, env={**os.environ, "GITHUB_OUTPUT": str(outputs)})
+        summary = self.seen / "summary"
+        done = subprocess.run(ask, capture_output=True, text=True, env={**os.environ, "GITHUB_OUTPUT": str(outputs), "GITHUB_STEP_SUMMARY": str(summary)})
         self.assertEqual((done.returncode, outputs.exists()), (2, False))
+        self.assertIn("The gate cannot go on: run 1 of main", summary.read_text())
         self.assertIn("The gate cannot go on: run 1 of main", done.stderr)
 
 
@@ -169,6 +171,11 @@ class Workflow(unittest.TestCase):
         self.assertEqual(re.findall(r"'(\d+)[ \d]*'", re.search(r"rounds: \[(.*)\]", alone)[1]), list(looks.PARTS))
         for job, name in ((more, "paired-first-${{ matrix.side }}-${{ matrix.run }}-${{ github.run_id }}"), (alone, "paired-look-${{ matrix.side }}-")):
             self.assertIn(f"name: {name}", job)
+
+    def test_each_job_fetches_only_what_its_look_reads(self):
+        """A sibling made again deletes its own artifact first: one that fetched it meanwhile would fail."""
+        self.assertIn(f"pattern: paired-run-*-[1-{looks.FIRST}]-${{{{ github.run_id }}}}\n", self.job("paired_more"))
+        self.assertIn("pattern: paired-{run,first}-*-${{ github.run_id }}\n", self.job("paired_alone"))
 
     def test_nothing_is_played_before_its_look(self):
         for name, step in (("paired_more", "first"), ("paired_alone", "look")):

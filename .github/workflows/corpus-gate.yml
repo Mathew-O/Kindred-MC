@@ -456,8 +456,9 @@ jobs:
           python-version: '3.11'
           update-environment: false
       - uses: actions/download-artifact@v4
+        # Only what it reads: a sibling made again deletes its own artifact before it uploads the new one.
         with:
-          pattern: paired-*-${{ github.run_id }}
+          pattern: paired-run-*-[1-3]-${{ github.run_id }}
           path: ${{ runner.temp }}/seen
       - id: first
         run: |
@@ -531,8 +532,9 @@ jobs:
           python-version: '3.11'
           update-environment: false
       - uses: actions/download-artifact@v4
+        # Only what it reads: a sibling made again deletes its own artifact before it uploads the new one.
         with:
-          pattern: paired-*-${{ github.run_id }}
+          pattern: paired-{run,first}-*-${{ github.run_id }}
           path: ${{ runner.temp }}/seen
       - id: look
         run: |

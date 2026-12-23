@@ -117,7 +117,11 @@ def main():
     try:
         got = {"first": first, "look": look, "agreed": agreed}[args.step](args.seen, args.id, args.runs)
     except (Differs, paired.Unjudged) as why:
-        print(f"The gate cannot go on: {why}", file=sys.stderr)
+        said = f"The gate cannot go on: {why}"
+        print(said, file=sys.stderr)
+        if os.environ.get("GITHUB_STEP_SUMMARY"):  # No verdict page is written then: the reason where a reader looks first.
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                f.write(f"**{said}**\n")
         sys.exit(2)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
