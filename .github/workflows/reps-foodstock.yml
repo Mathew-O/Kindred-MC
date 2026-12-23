@@ -2,7 +2,7 @@
 name: MODES blaze in reach (F-25c6i3f4)
 on:
   push:
-    branches: [claude/movement-1223-inreach-count]
+    branches: [claude/movement-1223-stepback-count]
 permissions:
   contents: read
 jobs:
@@ -13,17 +13,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: 1, n: 10, classes: "NativeBlazeRoundWallGameTests NativeBlazeInReachGameTests", sha: 415542a709c96d89a0404d7540ca77fabbaf2fb6}
-          - {side: branch, part: 1, n: 10, classes: "NativeBlazeRoundWallGameTests NativeBlazeInReachGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: branch, part: 2, n: 10, classes: "NativeBlazeRoundWallGameTests NativeBlazeInReachGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: branch, part: 3, n: 10, classes: "NativeBlazeInReachGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: branch, part: 4, n: 10, classes: "NativeBlazeInReachGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: wall, part: 1, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: wall, part: 2, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: wall, part: 3, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: wall, part: 4, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeLavaRimGameTests NativeBlazePointBlankGameTests NativeBlazeReachGameTests NativeBlazeSeekSeenGameTests NativeBlazeWalkStopGameTests NativeBlazeWithdrawGameTests NativeBlazeWorldCoverGameTests NativeCoverBlazeCloseGameTests NativeCoverCellGameTests NativeCoverClimbGameTests NativeCoverStaleGameTests NativeHomeFarGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
-          - {side: related, part: 2, n: 3, classes: "NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeUnarmedHeldGameTests NativeHeldToFightGameTests NativeHoglinFlipGameTests NativeHoglinHoldGameTests NativeHoglinTossGameTests NativeHurtPearlGameTests NativeEdgeFightGameTests NativeEndermanFightGameTests NativeFightForDropGameTests NativeFightLogGameTests NativeUnreachedFoeGameTests NativeWaterFightGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
+          - {side: main, part: 1, n: 10, classes: "NativeBlazeInReachGameTests", sha: ba945f1e4c98b8c58c7293afb05bba230bb14902}
+          - {side: branch, part: 1, n: 10, classes: "NativeBlazeInReachGameTests", sha: 448ab450a65483aa5a3c2b6353efa9444173b1c8}
+          - {side: branch, part: 2, n: 10, classes: "NativeBlazeInReachGameTests", sha: 448ab450a65483aa5a3c2b6353efa9444173b1c8}
+          - {side: branch, part: 3, n: 10, classes: "NativeBlazeInReachGameTests", sha: 448ab450a65483aa5a3c2b6353efa9444173b1c8}
+          - {side: branch, part: 4, n: 10, classes: "NativeBlazeInReachGameTests", sha: 448ab450a65483aa5a3c2b6353efa9444173b1c8}
     steps:
       - uses: actions/checkout@v4
         with:
