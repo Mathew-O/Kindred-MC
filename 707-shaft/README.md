@@ -48,3 +48,6 @@ No log line gives that block, so the test-only add-on in these runs' own servers
 `all3T1` is a trial of that on `375d9a5f`, 18,600 ticks. It is not one of the base's six nor of the twenty.
 
 In the trial the headway clock did run out, so on this build at over 12,000 ticks it is now 1 of 7, not 0 of 6: more for chance and against the length.
+
+**The build (2026-12-23, before the first run):** `bf6a382628aa021926050a96c9a7623564f6461d`, on `claude/ci-speed-1223-long-runs-build`. It is main `125f8881` (train 68, with #911), #929 at `e5cb76f1`, #936 at `8b621570` and F-35c2 at `e23bb58b` (its joint head). The jar's sha256 is `85786d4d204599a477a30217776e0364f30986c181888abb2d26c8645b060cfa`.
+F-35c2 was left out of the list above by mistake: the base, `375d9a5f`, had it, so this build has it too. The runs are `longR1` to `longR20`.
