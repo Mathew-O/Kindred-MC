@@ -50,6 +50,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   branch passes at least 19 of 20. Added before any run of it, on the lead's find that the first step up of a made way left
  *   the place for good. Its gap was put on the far side after two uncounted runs, the criteria unchanged: from below it saw the
  *   cows through the near one, and an older rule, which waits to land, took it up to them.</li>
+ *   <li>(h) Nowhere: at 11 health and food 5, as the replay e40a20 707 Echo 80020 begins, with no place known, no animal, and a trunk of
+ *   three oak logs {@value #TRUNK} off in plain sight. Pass: a log is in its bag within {@value #WORK} ticks, no step of the errand before it, and it lives. The
+ *   limit: the walk {@value #TRUNK} blocks at 4.3 a second 56, a log by hand 60, two passes 40, some 156, twice. The rule before, at 7288e82a6, is expected
+ *   to fail at least 7 of 10, and the narrower one passes 40 of 40. Added before any run of it, on #914's gate read by hand: that
+ *   replay was stuck 3 of 3 with the errand from 12 health and 0 of 3 on main, looking for animals where there were none.</li>
  * </ul>
  * Staging amended before any count, the criteria unchanged: its goal is stopped before it is put in the far corner and set going
  * again there. In one uncounted run a walk begun beside the herd went on after the move and took it back in sight of the cows.
@@ -57,10 +62,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * a pass's latency and the eating, 200. Some 730; {@value #WATCH} leaves two thirds more.
  */
 public final class NativeHerdMemoryGameTests implements FabricGameTest {
-    static final int HALF = 44, OFF = 60, MET = 120, WATCH = 1200, THERE = 12, ON = 400, FIRST = 200, LEDGE = 3;
+    static final int HALF = 44, OFF = 60, MET = 120, WATCH = 1200, THERE = 12, ON = 400, FIRST = 200, LEDGE = 3, TRUNK = 12, WORK = 312;
     private static final int MID = 60;
 
-    private enum Kind { HERD, GONE, RESTART, NEVER, ELEVEN, SHUT, LEDGE }
+    private enum Kind { HERD, GONE, RESTART, NEVER, ELEVEN, SHUT, LEDGE, NOWHERE }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "herdMemoryHerder", tickLimit = WATCH + 900)
     public void hurtAndHungryItGoesBackToTheHerdItMet(TestContext context) { run(context, "Herder", Kind.HERD); }
@@ -83,12 +88,15 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "herdMemoryStepper", tickLimit = WATCH + 900)
     public void upALedgeOnItsOwnStepsItGetsBackToTheHerd(TestContext context) { run(context, "Stepper", Kind.LEDGE); }
 
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "herdMemoryNowhere", tickLimit = WATCH + 900)
+    public void atElevenHealthWithNowhereToGoItGoesOnWithItsWork(TestContext context) { run(context, "Nowhere", Kind.NOWHERE); }
+
     private static void run(TestContext context, String name, Kind kind) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + (kind == Kind.RESTART ? 1400 : 800));
         var server = context.getWorld().getServer();
         List<CowEntity> cows = new ArrayList<>();
         List<String> lines = new CopyOnWriteArrayList<>();
-        int[] ticks = {0}, struck = {-1}, looked = {-1}, firstLook = {-1}, set = {0}, again = {0}, food = {0};
+        int[] ticks = {0}, struck = {-1}, looked = {-1}, firstLook = {-1}, set = {0}, again = {0}, food = {0}, log = {-1}, errand = {-1};
         double[] nearOld = {999}, nearNew = {999};
         boolean[] ate = {false}, dead = {false}, toPlace = {false};
         BlockPos[] at = new BlockPos[3]; // The far corner, the herd, the box.
@@ -122,9 +130,10 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
                     at[2] = o.add(36, 0, -36);
                     paddock(world, at[1], 8, kind == Kind.LEDGE ? 1 : -1);
                     paddock(world, at[2], 2, 0);
-                    for (int i = 0; i < 2; i++) cows.add(NativeFoodStockGameTests.cow(context, world, at[1].add(1, 0, -1 + 2 * i)));
+                    if (kind == Kind.NOWHERE) for (int y = 0; y < 3; y++) world.setBlockState(at[0].add(TRUNK, y, 0), Blocks.OAK_LOG.getDefaultState());
+                    else for (int i = 0; i < 2; i++) cows.add(NativeFoodStockGameTests.cow(context, world, at[1].add(1, 0, -1 + 2 * i)));
                     // STAGED: beside the herd, food enough, or for the Stranger at once in the far corner.
-                    NativeFoodStockGameTests.set(f.player(), kind == Kind.NEVER ? at[0] : at[1].add(-4, 0, 0));
+                    NativeFoodStockGameTests.set(f.player(), kind == Kind.NEVER || kind == Kind.NOWHERE ? at[0] : at[1].add(-4, 0, 0));
                     f.player().getInventory().setStack(0, new ItemStack(Items.STONE_SWORD));
                     f.player().getInventory().setStack(1, new ItemStack(Items.BREAD, 5));
                 })
@@ -132,7 +141,7 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted"))
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
-                    context.assertTrue(++ticks[0] >= (kind == Kind.NEVER ? 2 : MET), "Beside the herd: " + ticks[0]);
+                    context.assertTrue(++ticks[0] >= (kind == Kind.NEVER || kind == Kind.NOWHERE ? 2 : MET), "Beside the herd: " + ticks[0]);
                     context.assertTrue(cows.stream().allMatch(CowEntity::isAlive), "Both cows left alone");
                 });
         // Stopped, so that no walk begun beside the herd goes on after it is put in the far corner.
@@ -154,7 +163,8 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
                     if (kind == Kind.LEDGE) player.getInventory().setStack(1, new ItemStack(Items.COBBLESTONE, 24));
                     player.getHungerManager().setFoodLevel(10);
                     player.getHungerManager().setSaturationLevel(0);
-                    player.setHealth(kind == Kind.ELEVEN ? 11 : 6);
+                    player.setHealth(kind == Kind.ELEVEN || kind == Kind.NOWHERE ? 11 : 6);
+                    if (kind == Kind.NOWHERE) player.getHungerManager().setFoodLevel(5);
                     if (kind == Kind.SHUT) bedrock(context.getWorld(), at[1], 8);
                     if (kind == Kind.GONE) for (int i = 0; i < 2; i++) {
                         cows.get(i).refreshPositionAndAngles(at[2].getX() + 0.5, at[2].getY(), at[2].getZ() - 0.5 + i, 0, 0);
@@ -186,19 +196,21 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
                     if (progress.contains("fight back") || place) toPlace[0] = place || toPlace[0];
                     else toPlace[0] = false;
                     boolean look = progress.contains(" for animals");
+                    if (progress.contains("hurt and out of food") && errand[0] < 0) errand[0] = ticks[0];
+                    if (!dead[0] && log[0] < 0 && player.getInventory().count(Items.OAK_LOG) > 0) log[0] = ticks[0];
                     if (look && firstLook[0] < 0) firstLook[0] = ticks[0];
                     if (look && struck[0] >= 0 && looked[0] < 0) looked[0] = ticks[0];
                     if (!progress.equals(last[0])) {
                         last[0] = progress;
                         if (trail.length() < 700) trail.append(" @").append(ticks[0]).append(' ').append(progress).append(';');
                     }
-                    boolean over = dead[0] || ticks[0] >= WATCH || ate[0] && kind != Kind.GONE && kind != Kind.NEVER && kind != Kind.SHUT;
+                    boolean over = dead[0] || ticks[0] >= WATCH || kind == Kind.NOWHERE && log[0] >= 0 || ate[0] && kind != Kind.GONE && kind != Kind.NEVER && kind != Kind.SHUT;
                     context.assertTrue(over, "Watching: " + ticks[0]);
                 })
                 .createAndAdd(() -> {
                     told[0] = (dead[0] ? "died" : ate[0] ? "ate" : "did not eat") + " at " + ticks[0] + "; to the place " + set[0] + " times, " + again[0]
                             + " after striking it off at " + struck[0] + "; its first look at " + firstLook[0] + ", the next after at " + looked[0]
-                            + "; nearest the old place " + Math.round(nearOld[0]) + ", the box before that " + Math.round(nearNew[0]) + "; lines " + lines + "; steps" + trail;
+                            + "; a log at " + log[0] + ", the errand's first step at " + errand[0] + "; nearest the old place " + Math.round(nearOld[0]) + ", the box before that " + Math.round(nearNew[0]) + "; lines " + lines + "; steps" + trail;
                     KindredMod.LOGGER.info("Herd memory fixture {}: {}", name, GameTestMessages.cap(told[0]));
                     f.runtime.stop();
                 })
@@ -219,6 +231,10 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
                             context.assertTrue(struck[0] >= 0, "The place left: " + t);
                             context.assertTrue(again[0] == 0, "Not set off for again: " + t);
                             context.assertTrue(looked[0] >= 0 && looked[0] <= struck[0] + ON, "On to a new look: " + t);
+                        }
+                        case NOWHERE -> {
+                            context.assertTrue(log[0] >= 0 && log[0] <= WORK, "Its work gone on with: " + t);
+                            context.assertTrue(errand[0] < 0, "No errand before it: " + t);
                         }
                         case NEVER -> context.assertTrue(firstLook[0] >= 0 && firstLook[0] <= FIRST && set[0] == 0, "A look as before: " + t);
                     }
