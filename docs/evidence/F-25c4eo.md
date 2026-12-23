@@ -140,6 +140,11 @@ drowned hit after 23); main 0 of 4 once, before the drowned's case; eight water 
 Actions 51212505042, 2026-12-23, branch `6f0afbc6`, main `39346b3b`: branch 100 of 100, 20 of 20 in each of the five cases; main 0 of
 10 on Deep, Low and Well, and for the page 10 of 10 on Drowned and 0 of 10 on Shut.
 
+## The classes, for the four water changes together: met
+
+Actions 51224168937, 2026-12-23, `57fdfc22` (main 2803b8ce merged in, the Java patch-id 988953861207f84b before it and after): 70 classes,
+292 tests, three times each, 876 of 876.
+
 ## Remaining
 
 The counts, the classes and the gate above.

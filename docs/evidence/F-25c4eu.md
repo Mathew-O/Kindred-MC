@@ -53,6 +53,11 @@ Local runs, not counted: branch 2 of 2 once (Caught ashore at 125 ticks); main 0
 Actions 51217518055, 2026-12-23, joint branch `f2554d50`, main `c1b3cade`: Caught 20 of 20 and Items 20 of 20; main 0 of 10 on both.
 The other ten water cases, F-25c4eo's and F-25c4et's, 200 of 200 in the same runs.
 
+## The classes, for the four water changes together: met
+
+Actions 51224168937, 2026-12-23, `57fdfc22` (main 2803b8ce merged in, the Java patch-id 988953861207f84b before it and after): 70 classes,
+292 tests, three times each, 876 of 876.
+
 ## Remaining
 
 The counts, the classes and the gate above.

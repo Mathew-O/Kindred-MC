@@ -91,6 +91,11 @@ branch without part 1, 0 of 3. Skeleton: 3 of 3 with part 1, 1 of 1 without. Fif
 Actions 51218544040, 2026-12-23, branch `74ca81e3`, the joint branch without part 1 `16ca5cb7`, main `f67b0236`. Cove: branch 20 of 20,
 without part 1 0 of 20, main 0 of 10. Skeleton: 20 of 20 with part 1 and 20 of 20 without, one-sided p = 1.0: the 200 ticks stay.
 
+## The classes, for the four water changes together: met
+
+Actions 51224168937, 2026-12-23, `57fdfc22` (main 2803b8ce merged in, the Java patch-id 988953861207f84b before it and after): 70 classes,
+292 tests, three times each, 876 of 876.
+
 ## Remaining
 
 The count, the classes and the gate above. Whether the walks back in still matter: e40c14 or the batch after.

@@ -72,6 +72,11 @@ Four of e40c13's five players killed by mobs in or by the water (505 Kindred, 70
 
 Actions 51212499044, 2026-12-23, branch `507c8bc2`, main `72cf89c6`: branch 80 of 80, 20 of 20 in each of the four cases; main 0 of 40.
 
+## The classes, for the four water changes together: met
+
+Actions 51224168937, 2026-12-23, `57fdfc22` (main 2803b8ce merged in, the Java patch-id 988953861207f84b before it and after): 70 classes,
+292 tests, three times each, 876 of 876.
+
 ## Remaining
 
 The counts, the classes and the gate above.
