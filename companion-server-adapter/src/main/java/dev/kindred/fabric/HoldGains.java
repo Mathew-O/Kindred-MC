@@ -2,9 +2,9 @@ package dev.kindred.fabric;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 
 /**
  * In plain terms: whether a player held at its portal for food is getting anywhere: something it wanted in its bag, higher ground than before, nearer to what it
@@ -22,12 +22,16 @@ final class HoldGains {
     private int[] bag;
     private int topY;
     private final List<int[]> stood = new ArrayList<>();
-    private final Map<List<Integer>, Double> nearest = new HashMap<>();
+    /** Every target it has been given, those that were new ground then, and the nearest it has been to any of those. */
+    private final Set<List<Integer>> walks = new HashSet<>(), far = new HashSet<>();
+    private double nearest = Double.MAX_VALUE;
 
     void reset() {
         bag = null;
         stood.clear();
-        nearest.clear();
+        walks.clear();
+        far.clear();
+        nearest = Double.MAX_VALUE;
     }
 
     /**
@@ -59,18 +63,20 @@ final class HoldGains {
         return gain;
     }
 
-    /** A block nearer than it has been to a target that was new ground when first asked for. */
+    /**
+     * A block nearer to somewhere it walks to than it has been to any such place since the hold began: one best for all its targets, not one for each. A new target begins nothing
+     * again, so shut in, however its targets change, this runs out (the lead's ruling).
+     */
     private boolean toward(int x, int y, int z, int[] target) {
         if (target == null) return false;
-        var key = Arrays.stream(target).boxed().toList();
-        double off = off(target, x, y, z);
-        Double best = nearest.get(key);
-        if (best == null) {
-            if (stood.stream().allMatch(at -> off(at, target[0], target[1], target[2]) >= NEW_GROUND)) nearest.put(key, off);
+        if (walks.add(Arrays.stream(target).boxed().toList()) && stood.stream().allMatch(at -> off(at, target[0], target[1], target[2]) >= NEW_GROUND)) {
+            far.add(Arrays.stream(target).boxed().toList());
+            if (nearest == Double.MAX_VALUE) nearest = off(target, x, y, z);
             return false;
         }
-        if (off > best - 1) return false;
-        nearest.put(key, off);
+        double off = off(target, x, y, z);
+        if (!far.contains(Arrays.stream(target).boxed().toList()) || off > nearest - 1) return false;
+        nearest = off;
         return true;
     }
 

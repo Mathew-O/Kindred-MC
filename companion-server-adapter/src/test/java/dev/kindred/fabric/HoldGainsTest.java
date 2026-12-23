@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * In plain terms: a held player gains by what it wanted, by higher ground, and by getting nearer or somewhere new; not by doing the same again.
@@ -43,18 +44,33 @@ class HoldGainsTest {
     }
 
     @Test
-    void nearerToWhereItGoesCountsAndPacingDoesNot() {
+    void nearerToWhereItGoesThanEverCounts() {
         var gains = begun();
-        int[] far = {25, 64, 0}, other = {-25, 64, 0};
+        int[] far = {40, 64, 0};
         assertNull(gains.gained(NONE, 0, 64, 0, far));
-        assertEquals("nearer to where it goes", gains.gained(NONE, 1, 64, 0, far));
-        assertNotNull(gains.gained(NONE, 5, 64, 0, far));
-        // To and fro between two spots: each approach once, and never again.
-        assertNull(gains.gained(NONE, 5, 64, 0, other));
-        for (int x = 4; x >= -5; x--) assertNotNull(gains.gained(NONE, x, 64, 0, other));
-        for (int i = 0; i < 10; i++) {
-            assertNull(gains.gained(NONE, 5, 64, 0, far));
-            assertNull(gains.gained(NONE, -5, 64, 0, other));
+        for (int x = 1; x <= 15; x++) assertEquals("nearer to where it goes", gains.gained(NONE, x, 64, 0, far));
+        assertNull(gains.gained(NONE, 10, 64, 0, far));
+        assertNull(gains.gained(NONE, 15, 64, 0, far));
+    }
+
+    /** Shut in a room ten by ten, whatever it is sent to, in the room or far outside it, its gains run out. */
+    @Test
+    void shutInARoomItsGainsRunOutHoweverItsTargetsChange() {
+        int[][] corners = {{0, 0}, {9, 9}, {0, 9}, {9, 0}};
+        for (boolean outside : new boolean[] {false, true}) {
+            var gains = begun();
+            int last = -1, x = 0, z = 0;
+            for (int turn = 0; turn < 400; turn++) {
+                int[] corner = corners[turn % 4];
+                // Outside: another place each time, 20 to 60 off, on the corner's side.
+                int[] target = outside ? new int[] {corner[0] == 0 ? -20 - turn % 40 : 29 + turn % 40, 64, corner[1] == 0 ? -20 - turn % 37 : 29 + turn % 37} : new int[] {corner[0], 64, corner[1]};
+                for (int step = 0; step < 10; step++) {
+                    if (gains.gained(NONE, x, 64, z, target) != null) last = turn;
+                    x += Integer.signum(corner[0] - x);
+                    z += Integer.signum(corner[1] - z);
+                }
+            }
+            assertTrue(last < 200, "outside " + outside + ": last gained on turn " + last + " of 400");
         }
     }
 
