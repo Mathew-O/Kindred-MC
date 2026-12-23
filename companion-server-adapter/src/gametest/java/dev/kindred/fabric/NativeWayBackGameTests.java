@@ -171,6 +171,11 @@ public final class NativeWayBackGameTests implements FabricGameTest {
                 })
                 // Whether a cell is under open sky is its sky light, which lags a block set on the same tick.
                 .createAndAdd(() -> context.assertTrue(context.getTick() - began[0] >= 60, "The light settling"))
+                // And a wide lake's on a busy runner by more than that: the start read as daylight then, and its way in began there (F-25c6k16d).
+                .createAndAdd(() -> {
+                    context.assertTrue(context.getWorld().isSkyVisible(daylight.up()) == (kind != Kind.ROOFED), "The light at its daylight");
+                    FixtureGround.roofed(context, start.up(), began[0]);
+                })
                 .createAndAdd(() -> {
                     var player = f.player();
                     var inventory = player.getInventory();
