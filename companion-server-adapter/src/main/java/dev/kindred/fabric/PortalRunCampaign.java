@@ -9483,7 +9483,7 @@ final class PortalRunCampaign {
     private BlockPos closeInFrom;
     private FartherIn closeInWay;
     private final java.util.Set<BlockPos> closeInStood = new java.util.HashSet<>();
-    /** The open cells it has stood beside tonight, until it stands beside them shut (F-22c186). */
+    /** The open cells it has stood beside tonight, until it stands beside them shut, is well away from them, or its night's shelter is over (F-22c186). */
     private final java.util.Set<BlockPos> closeInOpen = new java.util.HashSet<>();
     private float closeInHealth = -1;
     private boolean closeInHit;
@@ -9684,7 +9684,11 @@ final class PortalRunCampaign {
             if (passable(world, cell)) closeInOpen.add(cell);
             else closeInOpen.remove(cell);
         }
+        closeInOpen.removeIf(cell -> cell.getSquaredDistance(feet) > STOOD_BESIDE * STOOD_BESIDE);
     }
+
+    /** How far from where it stands an open cell it stood beside tonight is kept: a night's steps in and a little over (F-22c186). */
+    private static final int STOOD_BESIDE = 8;
 
     /**
      * {@link #seenOpen}, or open when it stood beside it tonight. In the corner of its first cell into the rock, pushed there by
