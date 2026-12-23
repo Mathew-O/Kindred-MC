@@ -94,7 +94,12 @@ final class StrongholdLeg {
     /** Sight lines per pass, and how far they reach. */
     private static final int FAR_RAYS = 24;
     static final double FAR_SIGHT = 128;
-    static final double COVER_REACH = FAR_SIGHT + 24;
+    /**
+     * How far off a chunk's centre may lie to be counted as unseen ground toward a way (F-25c6v): the farthest a look's own
+     * marked chunk can. The look runs {@link #FAR_SIGHT}, the point it marks is {@link NetherCoverage#PAST} on, and that
+     * chunk's centre is up to 8 * sqrt(2) = 11.3 from the point: 128 + 16 + 12 = 156. Change the sight and this follows.
+     */
+    static final double COVER_REACH = FAR_SIGHT + NetherCoverage.PAST + 12;
     private int farSweep;
     /** The level coverage lines a pass (F-25c6v), along its four ways and between them, the between-ways alternating. */
     private static final int COVER_RAYS = 8;
