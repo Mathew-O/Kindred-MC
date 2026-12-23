@@ -3295,7 +3295,10 @@ final class PortalRunCampaign {
     private Optional<Task> plan(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
         lastTick = tick;
         lastFeet = body.entity().getBlockPos().toImmutable();
-        if (planForTest != null) return planForTest.get();
+        if (planForTest != null) {
+            Optional<Task> given = planForTest.get();
+            if (given != null) return given;
+        }
         noteWorkableGround(body.entity(), lastFeet);
         notchClimbed(body.entity());
         pacedWhere();
