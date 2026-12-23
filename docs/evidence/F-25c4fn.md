@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS), `claude/f25c4fn-gap-jump-1223`, at the lead's word
-Status: open (counted, every bar met; the walking and crossing classes green; the gate, 51341662021, to come)
+Status: open (counted, every bar met; the walking and crossing classes green; its gate passed)
 
 ## Where it comes from
 
@@ -90,6 +90,17 @@ With the change, once, uncounted: all six passed, with `NativeLavaSideWalkGameTe
 **Every bar is met.** Cornertwo is the one place where it costs time: two ticks, as the landing is taken before the turn. Each case plays almost the same every time (its ticks differ by three at most), so these counts say the fault is mended on this ground, and little about other ground.
 
 **The walking and crossing classes three times (44 classes, 227 tests, its own seven among them):** 227 of 227 each, on `7cc22f41f`. The rule's line comes only in Canopy, Treetops and Cornertwo, so in the other 43 classes it is shown to do no harm, not to do good.
+
+## Its gate (run 51341662021)
+
+`7cc22f41f` against main `125f8881f`, three whole runs a side: 136.0 scenes failing a run against 135.3, p 0.472. Falls, read first, 3 against 5; no kind of death stands out (every corrected p is 1). By `paired.py` on its finished plays it passes; the lead took it so.
+
+- **It acted for eight players:** its line came 4, 4 and 0 times. One died soon after, e40c14-7e487ea-606-echo-101032, at half a heart among five or six magma cubes, past its jump; that scene ends by magma cube in all six runs, on both sides.
+- **13 scenes run alone, ten a side; two were named for a read:** e40a20-79a9aad-8675309-kindred-130860 failed 8 against 2 (p 0.0115, stops at 0.01) and …-112700 7 against 3 (p 0.089). Its line is in none of their 40 plays, and no route in the first jumps a gap, on either side (read by the lead): a player in a low tunnel by lava, and
+  whether a zombie comes by decides it. In #916's gate the same scene failed 3 against 8.
+
+**Which of its three places had a line when the gate was played:** two. The block after the landing not taken though nearer, and no hop off a wall. The third, a landing not passed while in the air short of its middle, was silent. It has a line since, once a walk, log only (the lead's reading). In the fixtures it speaks in Canopy, Cornertwo and,
+alone, in Cornerone.
 
 ## Limits
 

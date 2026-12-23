@@ -404,7 +404,7 @@ final class NativeGoToSkill implements SkillBody {
         }
         if (nearest != index && onLevel(pos, path.get(nearest))) index = nearest;
         // Advance past waypoints already reached, including when momentum carries the body beyond one.
-        while (index < path.size() - 1 && (reached(pos, path.get(index)) || passed(pos, index) && !shortOf(pos, index))) index++;
+        while (index < path.size() - 1 && (reached(pos, path.get(index)) || passed(pos, index) && !heldShort(pos, index))) index++;
         if (index < path.size() - 1 && reached(pos, path.get(index + 1))) index++;
         BlockPos next = path.get(index);
         if (index == path.size() - 1 && reached(pos, next) && (!centre || reached(pos, next, centreWithin) && reached(atRest(player), next, centreWithin))) {
@@ -748,6 +748,7 @@ final class NativeGoToSkill implements SkillBody {
     private static final int HELD_UP = 20;
     /** Said once a walk (F-25c4fn). */
     private boolean keptSaid;
+    private boolean shortSaid;
 
     /** Whether its route jumps a gap from waypoint {@code i} to the next, as {@link #steer} jumps it: on one level, straight, two or three on, no stand between. */
     private boolean jumpsFrom(int i) {
@@ -785,6 +786,17 @@ final class NativeGoToSkill implements SkillBody {
         if (!jumpsFrom(k - 1)) return false;
         BlockPos from = path.get(k - 1), to = path.get(k);
         return (to.getX() + 0.5 - pos.x) * Integer.signum(to.getX() - from.getX()) + (to.getZ() + 0.5 - pos.z) * Integer.signum(to.getZ() - from.getZ()) > 0;
+    }
+
+    /** As {@link #shortOf}, of a waypoint it would have passed: said once a walk, apart from the other two (F-25c4fn, the lead's reading). */
+    private boolean heldShort(Vec3d pos, int k) {
+        if (!shortOf(pos, k)) return false;
+        if (!shortSaid) {
+            shortSaid = true;
+            KindredMod.LOGGER.info("F-25c4fn: {} is in the air on its jump from {}, and doesn't pass its landing at {} before it is over it", body.entity().getName().getString(),
+                    path.get(k - 1).toShortString(), path.get(k).toShortString());
+        }
+        return true;
     }
 
     /** Whether the way goes on at the level it stands on, or an eighth over it on soul sand, to where it takes off over a gap. */
