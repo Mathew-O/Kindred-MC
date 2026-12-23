@@ -62,6 +62,25 @@ If fewer than 5 worlds come of all the seeds tried, the batch is reported as it 
 **A seed that never sees a fortress is a result.** The report says how many seeds were tried, how many saw one, and at what game minute,
 with the seeds that did not and how far each got. The limit of three game hours is said beside it: a later sighting would be missed.
 
+## Changed 2026-12-23, after 2a was read and before 2b was opened
+
+At the lead's word. **2a is no longer blind here: these lines were written knowing its results, and none of 2b's.** One of 2b's nine worlds (101) had been played by then and
+was not opened.
+
+**What 2a showed:** 4 of 18 runs reached the brick, in 3 of 9 worlds (101 both runs, 121616477 one, 606 one). No run came home. 6 of 18 were still out at 9,600 ticks, over
+the quarter above, so the lead was told before 2b was read.
+
+1. **The one number judged: runs of 18 that reached the brick, against 2a's 4.** It takes the place of the sign test by world above.
+   - **10 or more: shown** (one-sided Fisher exact test, p 0.043; 9 gives 0.082).
+   - **5 to 9:** the right way, not shown.
+   - **4 or fewer:** the walk along the bricks (#849) did not help here, and why is read before anything else is built on it.
+2. **Two runs of one world are not independent,** so that p is too kind. The worlds stand beside it: 3 of 9 for 2a, and which worlds changed hands.
+3. **Reported, not judged:** ticks alive in each run, up to 9,600, paired by world. If 2b gets there more often but dies sooner, that must show.
+4. **"Home with rods" is not compared:** 2a has none in any world. The length stays 9,600 ticks for both, and no longer runs are played.
+
+**For both builds, one line a run, deciding nothing:** armour, health, food and weapon at the start; what killed it, how far from the brick, and whether it was walking there,
+fighting or running; and whether it had an unbroken way back when it first went under half health.
+
 ## Cost
 
 By e40c12r's pace, about 45 minutes for 288,000 ticks:

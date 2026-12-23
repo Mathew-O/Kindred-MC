@@ -397,7 +397,7 @@ public final class NativePrepareMakingsGameTests implements FabricGameTest {
      * The scene, STAGED: a slab of stone twelve deep raised 105 over the plot, clear air over it; an oak, five logs and
      * its leaves, eight off; a lit frame twelve off, handed over as the player's own portal; the player on the slab.
      */
-    private static void scene(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos[] origin) {
+    static void scene(TestContext context, NativePaidSkillsGameTests.Fixture f, BlockPos[] origin) {
         scene(context, f, origin, true);
     }
 
