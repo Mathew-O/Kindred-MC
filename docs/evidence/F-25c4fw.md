@@ -106,8 +106,11 @@ Built on #929's mended head `ddd7a8ea`, without F-25c4fl's ledge, so that each i
    **SEEN, THEN SHUT** (STAGED: the same, and the pocket is shut with stone, sight and way): it drops that air and is out at the far end within 600 ticks, alive, 20 of 20.
    **AIR UNSEEN** (STAGED: no air known, the nearest behind rock off its way, open water on its way): its own way, not the one behind the rock, 20 of 20. It guards point 3.
 3. **HEAD OUT** (STAGED: at the mouth of a way further than its breath, its head in air): refused as now, 40 of 40; the rule says nothing.
-4. **505's Sol, forty a side,** `e5cb76f1` against the new Java: drowned at most 4 of 40, and fewer than the other side at a one-sided p of 0.05 or under.
-   If the other side drowns fewer than ten the bar cannot be met at 4: that is then a miss as written, and it is read.
+4. **505's Sol, forty a side,** #929's mended head `ddd7a8ea` against the new Java. At most 4 of 40 drowned with it, in any case. Beyond that, by what the other side does:
+   - it drowns 11 or more: a one-sided p of 0.05 or under as well;
+   - it drowns fewer: this change drowns no more than it does. What the change does is then shown by SEEN ONCE, NO AIR LEFT and the stopped walks, not by this scene.
+
+   The other side was `e5cb76f1` in the first count and drowned 16. #929's mend may have brought that down by itself, and then no result here could reach 0.05: the lead's split, written while count 51411738325 waited, before any play of this scene was in.
 5. No second refusal in one time under, in any play of any set. Over all plays, asked twice for the same next air within 1,200 ticks: none. Each play's walks stopped for air it has come to see are reported.
 6. F-25c4eo's TOO LONG and ROUND THE CORNER 40 of 40; its other water cases x3, and x20 where the new line is said, at least 19; the flooded cave x10, no spot over its bar.
    The pool class (`NativePoolGameTests`) and the deep walk (`NativeDeepWalkGameTests`), which now ask for known air, x20.
