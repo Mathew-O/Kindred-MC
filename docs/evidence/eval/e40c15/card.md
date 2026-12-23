@@ -1,0 +1,112 @@
+# Probe card: e40c15 (DRAFT)
+
+Written by Claude (RUNNER 2), 2026-12-23, at the lead's word, before the build exists. **Draft: no mark counts until the lead has read it.** It is filled in with
+the build, and pushed, before the batch starts. After that no mark moves.
+
+| | |
+| --- | --- |
+| Build | not cut. **It starts on the first main that has F-25c4ew and at least two of these three:** the climb that refuses its own steps (F-25c6k22, k23), the flooded cave (F-25c6k24), the water changes (F-25c4eo, ep, et, eu) |
+| Compared with | [`e40c14-7e487ea`](../e40c14-7e487ea/notes.md) (main `2803b8ce` and #882), the same ten seeds, scenario and runners |
+| Seeds | 101, 202, 20261030, 303, 31102026, 404, 505, 606, 707, 8675309 |
+| Length | 288,000 ticks each (four game hours; 40 seed-hours in all) |
+| Scenario | `goal=dragon; ticks=288000; cap=24` (earned; strategist off, no key) |
+| **The numbers it should move** | **stuck minutes, official plus missed: down.** Deaths a game hour: read by the same rule as before |
+| Stop rule | none on results: all ten seeds run. A seed cut by its runner is not counted and is re-run whole on the same build. No seed is read before all ten are in, but a hungry crossing that ends starving, or in death at food 6 or less, and a rise in deaths by the test, are told at once |
+
+## Two rules, set now
+
+Each seed gives one difference, e40c14's less e40c15's; both use [pairtest.py](../e40c11r-97a9e8f/pairtest.py), the exact one-sided signed-rank test.
+
+| | It fell if | e40c14, in the seeds' order above |
+| --- | --- | --- |
+| **Stuck minutes, official plus missed** (new) | p of 0.05 or less, **and** the median seed falls by at least 24 minutes, the size of the bar itself | 82.1, 153.1, 81.0, 149.1, 28.4, 74.0, 299.0, 102.6, 48.9, 59.1; 1,077 in all |
+| **Deaths** (as before) | p of 0.05 or less, **and** the median seed falls by at least 1 death | 7, 8, 5, 6, 2, 11, 7, 14, 14, 12; 86 in all |
+
+- Anything short of that is "not shown", not "no change". A rise by the same test is told to the lead at once.
+- **Why both halves for stuck:** batches move a lot by themselves. By this test e40c11r to e40c12r had p 0.065 with a median fall of 123 minutes, and e40c13 to e40c14 p 0.053
+  with 58. Neither would have passed.
+- **It says that the total fell, not which change did it.** The table of causes below is for that.
+
+## The exit table
+
+| Bar | e40c13 | e40c14 |
+| --- | --- | --- |
+| First iron pickaxe, median under 30 min | 21.9 | 23.9 |
+| Portal lit, 7 of 10 seeds | 10 | 10 |
+| **Stuck under 10% (24 minutes) on 7 of 10 seeds, official plus missed** | 0; 1,777 min | 0; 1,077 min |
+| Deaths a game hour, median 0.5 or less | 1.5 | 1.875 |
+
+The official figure adds the three players' stuck minutes over one game's 240 minutes. **It can pass 100%, and is not a share of the players' time.**
+
+**If F-25c4es is in the build, the stuck figure cannot be set against earlier batches as it stands:** it counts safety steps given over and over to no effect, which
+the official figure missed. By LOOPS's working, e40c13 would read about 1,846 official and 0 missed, against 1,242 and 535. That was worked out from the console, not
+rerun. Then e40c14 is recounted LOOPS's way **before the start**, its ten figures replace those in the rule above, and `missed_stuck.py` is run on this batch to
+check that no stay counts twice.
+
+## Stuck, cause by cause: what each fix should take away
+
+e40c14's minutes by cause, cut the same way (`cut14.py` and `causes14.py` on `claude/corpus-data-e40c14-consoles-1223`). **"If all worked" is the most a fix could do.
+The mark is half.** A row whose fix is not in the build is counted, not judged. A marker that never comes is "not tried live".
+
+| Cause | e40c14 | If all worked | Mark | Fix | Marker | In the build |
+| --- | --- | --- | --- | --- | --- | --- |
+| A flooded cave under it, and a climb that refuses its own steps | 285 | 0 | 142 or fewer | F-25c6k24 **and** F-25c6k22/k23 (neither cures it alone) | `(F-25c6k24)`; `F-25c6k22`, `F-25c6k23` | ? |
+| In deep water, no way to dry ground | 115 | 0 | 57 or fewer | F-25c4eo, ep | `F-25c4eo:`, `F-25c4ep:` | ? |
+| No pickaxe, below ground, far from its portal | 96 | 0 | 48 or fewer | #841, F-25c6k16 | `its own way back` … `(F-25c6k16)` | ? |
+| Gravel round its feet | 88 | 0 | 44 or fewer | #898, F-25c4ew | its line, to be named by CI SPEED | must be |
+| Food wanted in Prepare, no step gives a task | 73 | 0 | 36 or fewer | MODES, slice E | to come | ? |
+| Hoglins: waited out, or behind cover from a blaze with one after it | 69 | 0 | 34 or fewer | F-25c6p9 (FACTIONS A) | to come | ? |
+| No pickaxe, over its portal | 37 | 0 | 18 or fewer | F-25c6k19 | to come | ? |
+| By the fortress, nothing to do | 15 | 0, if it is F-25c6n10's case (not checked) | none judged | #876, F-25c6n10 | `below the fortress's deck` | ? |
+| Walk home refused | 9 | 0 | 4 or fewer | #895, F-25c6i7 | its line, to be named by MODES | ? |
+| At the portal's level, its ways in spent | 6 | 0 | 3 or fewer | #897, F-25c6k18 | `(F-25c6k18)` | ? |
+| First dig refused for water | 6 | 0 | 3 or fewer | #896, F-25c6k21 | `(F-25c6k21)` | ? |
+| No fix in hand: one-offs and small causes | 278 | 278 | none | | | |
+| **All** | **1,077** | 278 | | | | |
+
+- **Read each row against its own seeds too.** Half of these rows are one or two players on one seed, so a row can empty because that player went another way. A mark met
+  is not proof the change did it: the marker must have come **at such a place**, and the row says where.
+- **278 of the 1,077 minutes have no fix in hand, being built or claimed.** By seed, "if all worked" is filled in once the build is known.
+
+## The other changes: each one's own count
+
+**The mark is half of e40c14's rate, and the marker seen at least once. With fewer than 5 chances here, no mark is judged.**
+
+| Change | The count | e40c14 | Mark | Marker | In the build |
+| --- | --- | --- | --- | --- | --- |
+| #843, F-25c6k15a | errands for flint or gravel begun with no pickaxe since the start or a death (goal lines) | 363 of 4,106, on nine seeds | 4.4% or fewer | `(F-25c6k15a)` | yes, train 63 |
+| #892, F-25c6n9 | Nether deaths by its own walk into lava or over an edge, per visit | 6 in 40, 15% | 7.5% or fewer | `(F-25c6n9)` | ? |
+| #887, F-25c6n5d | deaths alight at the edge of a fire | 2 | not judged: too few | `(F-25c6n5d)` | ? |
+| #867, F-25c6k13 | deaths at night on the shelter's or the wait's errand | 2 at most | not judged: too few | `F-25c6k13` | yes, train 63 |
+| STRONGHOLD's F-25c4et, F-25c4eu | drownings while digging up; deaths on magma under bubbles | 1; 0 | not judged: too few | `F-25c4et:`, `F-25c4eu:` | ? |
+| #891, F-25c4er | fights of 20 minutes or more that start again for ever | 0 | none judged: nothing to halve; each is listed | `F-25c4er:` | ? |
+| #874, F-25c4en | hunts that strike one of the last two of a kind with 12 points or more in the bag | not logged before | none judged: should be 0 | `(F-25c4en)` | yes, train 63 |
+| #884, F-25c6j7a | nights begun by its own lit portal, the trip due, that end without a crossing | not measured; STRONGHOLD to say how it is counted | none until then | `(F-25c6j7a)` | ? |
+| #894, F-25c6i3f3 | deaths to a blaze's fire during a walk under way | 0 | none judged | `F-25c6i3f3:` | ? |
+| #899, F-25c6i13 | deaths while resting with a ghast in sight | 1 at most | not judged: too few | `F-25c6i13:` | ? |
+| #875, F-25c4dn1; #886 | nothing expected here | | none | | yes, train 63; ? |
+
+### Marks not met in e40c14, read a second time
+
+Their own marks stand as they were. No second halving.
+
+| Change | The count | e40c13 | e40c14 | Mark |
+| --- | --- | --- | --- | --- |
+| #861, #862 (F-25c4ej) | visits with an empty bag | 16 of 27 | 21 of 40 | 29% or fewer |
+| the same | play with no food in the bag, "carried" | 52.0% | 54.6% | 26.0% or less |
+| #834 (F-25c6k10) | looks cut short whose next goes the same way | 10 of 14 | 12 of 26 | 36% or fewer |
+| #857 (F-25c6k11) | Prepare deaths soon after another, an hour; without 20261030 | 1.01; 1.12 | 0.69; 0.75 | 0.50; 0.56 |
+| #847 (F-25c6k5) | has a pickaxe, no nearer a deep portal, minutes | 149 | 117 | 75 or fewer. 88 of the 117 are the stay in gravel; e40c14's "not met" stands |
+| #882 (F-25c6k4b) | digs begun from a dry start, of those chosen | 0 of 13 | 0 of 2 | none: its minutes are in the first row above |
+
+## Read by others, as for e40c14
+
+CENSUS 2: the Nether visits and what follows a death. MODES: food. RUNNER 2: this card, the causes, the deaths one row each, cut as [e40c14's](../e40c14-7e487ea/deaths.md).
+CI SPEED: thinking time. Reported, deciding nothing: ticks over 50 ms, falls, and deaths while looking for food, hurt (21 in 7.7 player-hours).
+
+## To settle before the start
+
+1. The build, and each "?" above.
+2. CI SPEED's and MODES's marker lines (F-25c4ew, F-25c6i7), slice E's, F-25c6p9's and F-25c6k19's.
+3. Whether F-25c4es is in, and if so e40c14's ten figures counted that way.
+4. The most each seed could fall, for this build.
