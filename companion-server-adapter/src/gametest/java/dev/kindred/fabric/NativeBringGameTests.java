@@ -549,7 +549,7 @@ public final class NativeBringGameTests implements FabricGameTest {
      * 25 the librarian, once in Hal's boat, set with it by the field's south-west corner, where no line has room for it; back where it
      * first stood once that bring is given up (F-22c175).
      * 26 on the lake: the librarian first by the field's west end; the boat that takes it up broken, once, its item on the water two blocks from
-     * the field's fence and four from either bank (F-22c179).
+     * the field's fence and four from either bank (F-22c179). 27 the same with a drowned, its AI off, in the water three blocks from the item.
      */
     static void scene(TestContext context, boolean make, boolean wander, boolean river, boolean mine, boolean strolling, boolean lake,
                               boolean slowed, boolean derailed, boolean seated, boolean behind, boolean doorAside, boolean bornInBoat, boolean pressed,
@@ -558,6 +558,10 @@ public final class NativeBringGameTests implements FabricGameTest {
         int dirtGiven = river ? 8 : onBed == 23 ? 2 : 4;
         // F-22c175: the boats Hal held as the bring given up ended.
         int[] boatsAfter = {-1};
+        // F-22c179: the drowned by its boat, and when it gave the bring up for it; its first failure kept.
+        net.minecraft.entity.mob.DrownedEntity[] drowned = {null};
+        long[] saidAt = {-1};
+        String[] first27 = {null};
         boolean[] asideOnce = {false};
         String[] ironHeld = {"nothing seen"};
         // F-22c122: the tick night was set and morning; the column it was brought home to; the first sight of it slept or out
@@ -715,12 +719,12 @@ public final class NativeBringGameTests implements FabricGameTest {
                     var villager = EntityType.VILLAGER.create(world);
                     // Behind: first on the bank by the water, where the crossing is planned from.
                     // Climbing out (F-22c84, the dirt): where CI's strolled to, by the hall's south-west corner.
-                    BlockPos at = behind ? origin[0].add(4, 0, 19) : onBed == 4 ? origin[0].add(-3, 0, 9) : onBed == 26 ? origin[0].add(-8, 0, 20) : origin[0].add(3, 0, 20);
+                    BlockPos at = behind ? origin[0].add(4, 0, 19) : onBed == 4 ? origin[0].add(-3, 0, 9) : onBed == 26 || onBed == 27 ? origin[0].add(-8, 0, 20) : origin[0].add(3, 0, 20);
                     villager.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
                     villager.setAiDisabled(!strolling);
                     // Behind: its AI on, as a strolling librarian's (the bring takes such a one by boat), but kept from
                     // walking off until it sits in Hal's boat.
-                    if (behind || onBed == 4 || onBed == 16 || onBed == 17 || onBed == 20 || onBed == 25 || onBed == 26) villager.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
+                    if (behind || onBed == 4 || onBed == 16 || onBed == 17 || onBed == 20 || onBed == 25 || onBed == 26 || onBed == 27) villager.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
                             net.minecraft.entity.effect.StatusEffects.SLOWNESS, 20 * 600, 9, false, false));
                     villager.setVillagerData(new VillagerData(VillagerType.PLAINS, VillagerProfession.LIBRARIAN, 1));
                     villager.setExperience(1);
@@ -909,7 +913,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                     // F-22c179, STAGED: 26, the first boat to take the librarian up broken there and then, and its item on the lake where CI's lay
                     // (runs 51290187163 and 51300534319): two blocks inside the fence, four from either bank, so that the one dry block within
                     // two of it is the bank's end outside the fence. The librarian is where it was, let out of the boat.
-                    if (onBed == 26 && wanderedTo[0] == null && String.valueOf(f.runtime.bringNote(f.id)).contains("[HOLD]")
+                    if ((onBed == 26 || onBed == 27) && wanderedTo[0] == null && String.valueOf(f.runtime.bringNote(f.id)).contains("[HOLD]")
                             && librarian[0].getVehicle() instanceof net.minecraft.entity.vehicle.BoatEntity boat) {
                         librarian[0].stopRiding();
                         boat.discard();
@@ -917,9 +921,36 @@ public final class NativeBringGameTests implements FabricGameTest {
                         var item = new net.minecraft.entity.ItemEntity(world, origin[0].getX() - 10.5, origin[0].getY() - 0.5, origin[0].getZ() + 15.5,
                                 new ItemStack(Items.OAK_BOAT), 0, 0, 0);
                         world.spawnEntity(item);
+                        if (onBed == 27) {
+                            drowned[0] = EntityType.DROWNED.create(world);
+                            drowned[0].refreshPositionAndAngles(origin[0].getX() - 7.5, origin[0].getY() - 1, origin[0].getZ() + 15.5, 0, 0);
+                            drowned[0].setAiDisabled(true);
+                            drowned[0].setPersistent();
+                            world.spawnEntity(drowned[0]);
+                        }
                         wanderedTo[0] = "out of the boat, its item on the lake";
                         KindredMod.LOGGER.info("Bring: STAGED, the librarian {}, at {}; Hal at {}", wanderedTo[0], item.getBlockPos().toShortString(),
                                 f.player() == null ? null : f.player().getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()));
+                    }
+                    // 27: watched till it has given the bring up in its words, and 200 ticks on: never in the water, and alive.
+                    if (onBed == 27 && wanderedTo[0] != null) {
+                        var hal = f.player();
+                        long at = context.getWorld().getTime();
+                        if (first27[0] == null && (hal == null || !hal.isAlive())) first27[0] = "Hal dead, a drowned by its boat";
+                        if (first27[0] == null && hal.isTouchingWater()) first27[0] = "Hal in the water, a drowned in sight by its boat, at "
+                                + hal.getBlockPos().subtract(origin[0]).toShortString() + ": " + f.runtime.bringNote(f.id);
+                        context.assertTrue(first27[0] == null, String.valueOf(first27[0]));
+                        if (saidAt[0] < 0 && f.runtime.said(f.id).stream().anyMatch(line -> line.contains("couldn't get my boat back out of the water"))) {
+                            saidAt[0] = at;
+                            KindredMod.LOGGER.info("Bring: given up for the drowned; Hal at {}, health {}, the drowned alive {}", hal.getBlockPos().subtract(origin[0]).toShortString(),
+                                    hal.getHealth(), drowned[0].isAlive());
+                            if (!drowned[0].isAlive()) first27[0] = "Staged: the drowned dead before it gave up";
+                        }
+                        context.assertTrue(saidAt[0] >= 0 && at - saidAt[0] >= 200, "Given up for the drowned, and 200 ticks on: said at " + saidAt[0] + ", now " + at
+                                + "; " + f.runtime.bringNote(f.id));
+                        drowned[0].discard();
+                        f.runtime.stop();
+                        return;
                     }
                     if (onBed == 25 && wanderedTo[0] != null && !wanderedBack[0] && f.runtime.said(f.id).stream().anyMatch(line -> line.contains("No rail line with room"))) {
                         wanderedBack[0] = true;
@@ -1486,6 +1517,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                             "Brought home: " + f.runtime.bringNote(f.id) + " / holding " + ironHeld[0] + " / " + f.runtime.nativeLastResult(f.id));
                 })
                 .createAndAdd(() -> {
+                    if (onBed == 27) return;
                   if (onBed == 6 || onBed == 7 || onBed == 10 || onBed == 22) {
                       // Given up as staged, or not waited for: nothing brought home to check.
                       librarian[0].discard();
@@ -1698,6 +1730,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                   }
                 })
                 .createAndAdd(() -> {
+                    if (onBed == 27) return;
                     // F-22c122: the night after, and the morning; the librarian left to itself as vanilla leaves it.
                     if (onBed != 9) return;
                     var world = context.getWorld();

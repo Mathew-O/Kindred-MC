@@ -127,4 +127,13 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     public void itsBoatsItemOnTheWaterByAFenceIsTakenBackAndTheBringGoesOn(TestContext context) {
         NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 26);
     }
+
+    /**
+     * F-22c179. The same with a drowned in sight in the water by the boat: Hal doesn't go in for it. It gives the bring up, says it couldn't get
+     * its boat back out of the water, and is alive and dry 200 ticks on. Staged: as the last, and the drowned, its AI off, three blocks from the item.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBoatDrowned", tickLimit = 16000)
+    public void withADrownedInSightItDoesNotGoInForItsBoat(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 27);
+    }
 }
