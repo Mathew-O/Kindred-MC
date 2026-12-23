@@ -97,8 +97,12 @@ class KeptClimbTest {
         assertTrue(climb.open());
         assertTrue(climb.gotUp());
         assertFalse(climb.holds(at(54), true, 60));
-        assertTrue(climb.from(at(50)));
-        assertFalse(climb.from(at(54)));
+        assertTrue(climb.from(at(50), 60));
+        assertFalse(climb.from(at(54), 60));
+        assertTrue(climb.from(at(50), 40 + KeptClimb.NO_JUMP - 1));
+        assertFalse(climb.from(at(50), 40 + KeptClimb.NO_JUMP), "it may be the only way off a ledge");
+        assertTrue(climb.tellJump());
+        assertFalse(climb.tellJump(), "once a climb");
     }
 
     @Test void eachBeginningAndEndIsToldOnce() {

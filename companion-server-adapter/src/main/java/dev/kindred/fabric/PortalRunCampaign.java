@@ -4905,7 +4905,7 @@ final class PortalRunCampaign {
                     // Water level with the floor it stands on is no drop: it would only wade in off the shore, and the swim
                     // out of the water takes it straight back to where it stood (F-25c4w: Echo, in a pocket it dug beside an
                     // underground lake in the live pair on 458d192, did that 107 times in twelve minutes).
-                    if (k >= 2 && k <= 12 && k < bestDrop && !blocked(landing) && !stronghold.climbedOutOf(landing)) { bestDrop = k; best = landing; }
+                    if (k >= 2 && k <= 12 && k < bestDrop && !blocked(landing) && !stronghold.climbedOutOf(landing, feet)) { bestDrop = k; best = landing; }
                     break;
                 }
                 if (!navigator.passable(landing)) break; // Lava and fire are not passable either.
@@ -4917,7 +4917,7 @@ final class PortalRunCampaign {
                     boolean byOne = affordable && safe && k > NativeNavigator.MAX_SAFE_DROP && !piglins.isEmpty()
                             && StrongholdLeg.landingByPiglin(new double[] {landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5}, piglins);
                     if (byOne) byPiglin++;
-                    if (affordable && safe && !byOne && k > NativeNavigator.MAX_SAFE_DROP && k < bestDrop && !blocked(landing) && !stronghold.climbedOutOf(landing)) { bestDrop = k; best = landing; }
+                    if (affordable && safe && !byOne && k > NativeNavigator.MAX_SAFE_DROP && k < bestDrop && !blocked(landing) && !stronghold.climbedOutOf(landing, feet)) { bestDrop = k; best = landing; }
                     break;
                 }
             }

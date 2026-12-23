@@ -1131,8 +1131,12 @@ final class StrongholdLeg {
         return was;
     }
 
-    /** Whether {@code landing} is the bottom it has climbed out of (F-35c3): no place to jump down to. */
-    boolean climbedOutOf(BlockPos landing) { return keptClimb.from(NativeNavigator.cell(landing)); }
+    /** Whether {@code landing} is the bottom it has just climbed out of (F-35c3): no place to jump down to, for a while. Said once a climb. */
+    boolean climbedOutOf(BlockPos landing, BlockPos feet) {
+        if (!keptClimb.from(NativeNavigator.cell(landing), campaign.lastTick())) return false;
+        if (keptClimb.tellJump()) KindredMod.LOGGER.info("F-35c3: {} doesn't jump down from {} to {}, the bottom it climbed out of", climber, feet.toShortString(), landing.toShortString());
+        return true;
+    }
 
     /** A climb begun to be kept to, and one ended and why: said once each, as deaths are read by such lines (F-35c3). */
     private void tellClimb(BlockPos feet) {

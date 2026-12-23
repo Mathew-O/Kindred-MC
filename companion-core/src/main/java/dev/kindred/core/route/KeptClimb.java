@@ -16,6 +16,8 @@ public final class KeptClimb {
     public static final int UP = 3, MOST = 24;
     /** Ticks without getting higher before it is let go: a step dug by hand is three blocks of stone, some 450. */
     public static final int TIME = 600;
+    /** Ticks after a climb's end for which its bottom is not jumped down to again: then it may be the only way off a ledge. */
+    public static final int NO_JUMP = 1_200;
     /** Across from where the last one began, still the same bottom. */
     public static final int SAME = 4;
 
@@ -35,10 +37,13 @@ public final class KeptClimb {
     private End ended;
     private Cell bottom;
     private int far, highest;
-    private long since;
+    private long since, last, endedAt;
+    /** A jump refused since the last climb ended has been told. */
+    private boolean jumpTold;
 
     /** A step of it was given at {@code feet} for want of any way: begun there, if none is kept. */
     public void step(Cell feet, long now) {
+        last = now;
         if (held || spent && atBottom(feet)) return;
         if (!atBottom(feet)) {
             far = UP;
@@ -61,11 +66,12 @@ public final class KeptClimb {
 
     /** Whether it is still to be kept to, at {@code feet}, standing or not. Back at the bottom of the last one, it is begun again. */
     public boolean holds(Cell feet, boolean standing, long now) {
+        last = now;
         if (!held) {
             if (spent || !atBottom(feet)) return false; // Standing or not: it is mostly asked as it comes down, and once up a step again it is not at the bottom.
             if (far >= MOST) {
                 spent = true;
-                ended = End.SPENT;
+                end(End.SPENT);
                 return false;
             }
             far = Math.min(MOST, 2 * far);
@@ -110,15 +116,23 @@ public final class KeptClimb {
     }
 
     private void end(End how) {
-        held = false;
+        held = jumpTold = false;
         ended = how;
+        endedAt = last;
     }
 
     /** Whether one is kept. */
     public boolean held() { return held; }
 
-    /** Whether {@code cell} is the bottom it last climbed out of: not jumped down to again. */
-    public boolean from(Cell cell) { return atBottom(cell); }
+    /** Whether {@code cell} is the bottom it climbed out of less than {@link #NO_JUMP} ticks ago: not jumped down to yet. */
+    public boolean from(Cell cell, long now) { return atBottom(cell) && (held || now - endedAt < NO_JUMP); }
+
+    /** Whether a jump refused for that is still to be told: once a climb. */
+    public boolean tellJump() {
+        boolean was = !jumpTold;
+        jumpTold = true;
+        return was;
+    }
 
     /** Whether one was begun since this was last asked. */
     public boolean tellBegun() {
