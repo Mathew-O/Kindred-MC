@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "unload_count",
+  "version": "1",
+  "name": "Unload count (test-only)",
+  "description": "F-22c158a: at the end of every tick, counts the unload tasks a flushing save would spin on. Changes nothing.",
+  "environment": "server",
+  "entrypoints": { "main": ["dev.kindred.unloadcount.UnloadCount"] },
+  "mixins": ["unload_count.mixins.json"],
+  "depends": { "fabricloader": "*", "minecraft": "1.21.1", "fabric-api": "*" }
+}

@@ -27,6 +27,17 @@ python3 -m unittest discover -s tools/support-batch-01 -v
 
 `bundle` accepts explicit repository-relative files, never directories. It excludes hidden/credential names, databases, raw logs and unapproved file types. It rejects absolute/traversing paths and file/directory symlinks, limits input size, removes XML console output/properties/failure details, and rejects recognizable credentials in the remaining text. ZIP members have deterministic names/timestamps and a SHA-256 checksum manifest. Do not modify inputs concurrently during packaging. Credential detection is a limited heuristic; review selected evidence before sharing it.
 
+## Merge trains
+
+`train.py` is for whoever cuts a merge train.
+
+```bash
+python3 tools/support-batch-01/train.py resolve            # in a merge that stopped on a conflict
+python3 tools/support-batch-01/train.py steps origin/main  # before the push, on the finished train
+```
+
+`resolve` settles the conflicts every train has: tracker rows and checklist lines (each from the side that changed it, new ones in ID order), the gametest and mixin lists (every entry of both), and the fixture reach table (entry by entry). If both sides changed one row or entry, or it meets a line or file it has no rule for, it writes nothing and says what is left to a person. It never touches code. `steps` compares each merge with its member's own diff, line by line, and names every line lost or not the member's. Run it on every train, as well as `tracker`, `reach-check` and the rest: a size check alone can miss a loss, and a lost checklist line fails no other check.
+
 ## Static audits
 
 Markdown checking covers inline relative links and Markdown heading anchors (including repeated headings), not reference-style links or remote sites. Tracker checking requires unique checklist IDs and dates/evidence links for completed rows; it cannot determine whether the evidence satisfies the feature. Manifest checking compares pinned properties, Java major and wrapper version/checksum. JAR checking inspects archive names, size, Fabric metadata and declared nested JARs; it does not load classes or test Minecraft compatibility. Preflight reports missing project files and unfinished edit markers and includes manifest consistency.
