@@ -21,6 +21,8 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
     private static final int DEEP = 85, BACK_UP = 8, PAIR_WATCH = 9000;
     /** The stone's half width: the dig's ring of 12 across, and room for the trees. */
     static final int WIDE = 14;
+    /** The uses left on a wooden pickaxe nearly worn out. */
+    private static final int SPENT = 10;
     /** The watches, in ticks. */
     private static final int WOODEN_WATCH = 6000, GUARD_WATCH = 6000, GRAVEL_WATCH = 14000;
 
@@ -72,6 +74,31 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "digBudgetPair", tickLimit = PAIR_WATCH + 200)
     public void withOneOfTwoPickaxesWornOutHalfWayItDigsOn(TestContext context) {
         run(context, "Pairer", PAIR_WATCH, false, DEEP, false, new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE));
+    }
+
+    /**
+     * In plain terms: with no pickaxe at all and its portal sixty down, a player makes one from the trees by it and gets there.
+     *
+     * Technical: F-25c6k19 (a), after e40c12r's 606 Sol. STAGED: {@link #withOneWoodenPickaxeItGetsWoodFirstAndReachesThePortal}'s
+     * scene with no pickaxe.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "digBudgetNone", tickLimit = WOODEN_WATCH + 200)
+    public void withNoPickaxeItMakesOneAndReachesThePortal(TestContext context) {
+        run(context, "Unpicked", WOODEN_WATCH, false);
+    }
+
+    /**
+     * In plain terms: with one wooden pickaxe nearly worn out, and a log and some sticks in hand, a player makes the next ones
+     * as it digs and gets to its portal.
+     *
+     * Technical: F-25c6k19 (b), after e40c12r's 101 Echo, which stood over its portal some 69 minutes. STAGED: the same scene, a
+     * wooden pickaxe with {@value #SPENT} uses left, and what Echo held at its spell of tick 211,960: a log, five sticks, 57 cobblestone.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "digBudgetSpent", tickLimit = WOODEN_WATCH + 200)
+    public void withAWoodenPickaxeNearlySpentItMakesMoreAndReachesThePortal(TestContext context) {
+        ItemStack spent = new ItemStack(Items.WOODEN_PICKAXE);
+        spent.setDamage(spent.getMaxDamage() - SPENT);
+        run(context, "Spender", WOODEN_WATCH, false, spent, new ItemStack(Items.OAK_LOG), new ItemStack(Items.STICK, 5), new ItemStack(Items.COBBLESTONE, 57));
     }
 
     private static void run(TestContext context, String name, int watch, boolean gravel, ItemStack... pickaxes) {
