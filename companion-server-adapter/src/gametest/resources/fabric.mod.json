@@ -211,6 +211,7 @@
       "dev.kindred.fabric.NativeRoundTheWaterGameTests",
       "dev.kindred.fabric.NativeStairsBackUpGameTests",
       "dev.kindred.fabric.NativeDangerBelowGameTests",
+      "dev.kindred.fabric.NativeFootOfTheDigGameTests",
       "dev.kindred.fabric.NativeDigBudgetGameTests",
       "dev.kindred.fabric.NativeDigNoWoodGameTests",
       "dev.kindred.fabric.NativeDeepWalkGameTests",
