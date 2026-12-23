@@ -4213,11 +4213,14 @@ final class PortalRunCampaign {
     private record AirLook(BlockPos from, long at, Optional<AirWay> seen, Optional<LowGap> gap) { }
     private AirLook airLooked;
 
-    /** A look for air from {@code feet}; one that found no way is not taken again from the same cell for a second, as the dry searches are not. */
+    /** A look for air from {@code feet}; one that found no way is not taken again from the same cell for a second, as the
+     * dry searches are not, unless the low place it found has been opened since.
+     */
     private AirLook airLook(ServerPlayerEntity player, BlockPos feet) {
         var world = player.getServerWorld();
         long now = world.getTime();
-        if (airLooked != null && airLooked.seen().isEmpty() && airLooked.from().equals(feet) && now >= airLooked.at() && now - airLooked.at() < DRY_MISS_TICKS) return airLooked;
+        if (airLooked != null && airLooked.seen().isEmpty() && airLooked.from().equals(feet) && now >= airLooked.at() && now - airLooked.at() < DRY_MISS_TICKS
+                && airLooked.gap().filter(low -> !tooLow(world, low.block().down())).isEmpty()) return airLooked;
         var known = seenWater(player, feet);
         var seen = airThroughTheWater(world, feet, known);
         boolean reached = seen.isPresent() && dev.kindred.core.route.AirMemory.reaches(player.getAir(), seen.get().blocks(), 0);
