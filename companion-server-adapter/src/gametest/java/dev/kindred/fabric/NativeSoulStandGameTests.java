@@ -100,7 +100,8 @@ public final class NativeSoulStandGameTests implements FabricGameTest {
                             corner[0].add(34, 80, 34).toCenterPos()), e -> !(e instanceof net.minecraft.entity.player.PlayerEntity)).forEach(net.minecraft.entity.Entity::discard);
                     // 707's x 8.5, z 7.5 in its box from 0, -12 a block inside the wall; the others the middle.
                     double x = corner[0].getX() + (kind == Case.PORTAL ? 1 + 8.5 : 17.5), z = corner[0].getZ() + (kind == Case.PORTAL ? 1 + 12 + 7.5 : 17.5);
-                    player.refreshPositionAndAngles(x, kind == Case.PORTAL ? 33 : kind == Case.CLIMB ? LOW : HIGH, z, 180, 0);
+                    player.refreshPositionAndAngles(x, kind == Case.PORTAL ? 33 : (kind == Case.CLIMB ? LOW : HIGH) - 0.125, z, 180, 0);
+                    player.setOnGround(true); // Set down standing, on the soul sand's own top: no decision is made of it falling there.
                     player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                     player.fallDistance = 0;
                     player.resetPortalCooldown(); // Just come through: 707's portal does not take it back.

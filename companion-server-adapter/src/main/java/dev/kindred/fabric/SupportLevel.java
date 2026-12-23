@@ -30,14 +30,15 @@ final class SupportLevel {
      * feet are a little lower than that block's full height, on soul sand, mud, a path or farmland. As the walk's own start is read
      * ({@link NativeGoToSkill}). A way planned from the player's block instead began inside the soul sand: it could neither dig nor
      * place from there, went one on to where it could, and began there inside the soul sand again, a hundred times over.
+     * Only on the ground: afloat or in the air it is the player's block as ever, or a swimmer bobbing at .85 would stand over the water.
      */
     static net.minecraft.util.math.BlockPos standsIn(net.minecraft.entity.Entity body) {
-        return net.minecraft.util.math.BlockPos.ofFloored(body.getX(), standsAt(body.getY()), body.getZ());
+        return net.minecraft.util.math.BlockPos.ofFloored(body.getX(), standsAt(body.getY(), body.isOnGround()), body.getZ());
     }
 
     /** The height that tells the cell: a top four fifths of a block or higher holds a body in the cell over it; a slab's does not. */
-    static double standsAt(double y) {
-        return y + 0.2;
+    static double standsAt(double y, boolean onGround) {
+        return onGround ? y + 0.2 : y;
     }
 
     /** A block one stands on inside its own cell: solid, its top between a fifth of a block and a full block. */
