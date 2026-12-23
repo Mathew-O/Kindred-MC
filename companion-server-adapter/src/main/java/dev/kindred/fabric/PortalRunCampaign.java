@@ -10322,7 +10322,8 @@ final class PortalRunCampaign {
         if (piglinTurnBack.underWay() && PiglinSight.nether(player)) {
             if (clearOfPiglins(player)) {
                 endTurnBack(player, String.format(java.util.Locale.ROOT, "clear at %.1f health", player.getHealth()));
-            } else if (heldToFight(player)) {
+            } else if (heldToFight(player) && throughItsPortal(player).isEmpty()) {
+                // By its portal, the way through wins over the hold to fight (F-25c6p3's trials: held so three off its portal).
                 endTurnBack(player, String.format(java.util.Locale.ROOT, "in a fight at %.1f health: held to fight", player.getHealth()));
             } else {
                 Optional<Task> turn = turnBack(player, "piglin");
@@ -10524,11 +10525,21 @@ final class PortalRunCampaign {
             turnRefused = "nothing after it to go back from";
             return Optional.empty();
         }
-        // Along its trail as it was when the turn back began, never the turn back's own steps.
-        List<BlockPos> path = under ? turnTrail : List.copyOf(trail);
+        // Along its trail as it was when the turn back began, never the turn back's own steps (WayItCame, F-25c6p6).
+        String here = player.getServerWorld().getRegistryKey().getValue().toString();
+        int died = deaths(player);
+        if (!under) turnTrail.reset();
+        List<BlockPos> path = under ? turnTrail.cells(lastTick, here, died, this::trailThisWorld) : trailThisWorld();
         Optional<BlockPos> back = trailAwayFrom(away, path);
         if (back.isEmpty()) {
-            turnRefused = "no cell left on its trail as it began";
+            // At its trail's end by a lit portal it knows (its way in), it goes through: in play the trail leads to the portal.
+            Optional<Task> through = under ? throughItsPortal(player) : Optional.empty();
+            if (through.isPresent()) {
+                turnTrail.stepped(lastTick, path, here, died);
+                piglinTurnBack.turned(lastTick, null, 0, 0, 0, "", "");
+                return through;
+            }
+            turnRefused = "no cell left on its trail as it began" + (under ? ", no lit portal it knows within " + PORTAL_BY : "");
             return Optional.empty();
         }
         boolean meleeClose = away.stream().allMatch(Threats::melee)
@@ -10537,16 +10548,44 @@ final class PortalRunCampaign {
             turnRefused = "lava seen at the way's end, one on foot close";
             return Optional.empty();
         }
+        turnTrail.stepped(lastTick, path, here, died);
         if (under) piglinTurnBack.turned(lastTick, null, 0, 0, 0, "", "");
         else {
-            turnTrail = path;
             piglinTurnBack.turned(lastTick, part, player.getHealth(), player.getArmor(), deaths(player), PiglinSight.counts(player), fromEntry(player));
         }
         return Optional.of(new Task("native_goto", coords(back.get(), Map.of("range", "1", "partial", "true", "sprint", "true")), TURN_BACK));
     }
 
-    /** Its trail as it was when the turn back under way began (F-25c6p3). */
-    private List<BlockPos> turnTrail = List.of();
+    /**
+     * Its trail in this world only (F-25c6p3): after a crossing the trail still reaches back into the world it left, and near
+     * this world's start the window four to twelve back fell on those cells, too far off to take: every retreat near a portal
+     * ran out short of it.
+     */
+    private List<BlockPos> trailThisWorld() {
+        var cells = List.copyOf(trail);
+        return cells.subList(Math.max(0, cells.size() - trailHere), cells.size());
+    }
+
+    /** Its trail as it was when the turn back under way began (F-25c6p3), kept as F-25c6p6 keeps one. */
+    private final WayItCame turnTrail = new WayItCame();
+    /** How near its trail's end a lit portal it knows is gone through (F-25c6p3). */
+    static final int PORTAL_BY = 8;
+    /** A turn back's steps through its portal (F-25c6p3): into it, then waiting in it to cross, as any crossing. */
+    static final String TURN_INTO_PORTAL = PortalRunCampaign.INTO_PORTAL, TURN_IN_PORTAL = PortalRunCampaign.IN_PORTAL;
+
+    /**
+     * At its trail's end, its way in: the lit portal it knows (where it came through, {@link StrongholdLeg#knownNetherPortal}),
+     * within {@link #PORTAL_BY}: into it, or, stood in it, waiting there to cross. Empty with none such.
+     */
+    private Optional<Task> throughItsPortal(ServerPlayerEntity player) {
+        BlockPos portal = stronghold.knownNetherPortal();
+        var world = player.getServerWorld();
+        if (portal == null || !world.getBlockState(portal).isOf(Blocks.NETHER_PORTAL)
+                || portal.getSquaredDistance(player.getBlockPos()) > PORTAL_BY * PORTAL_BY) return Optional.empty();
+        if (world.getBlockState(player.getBlockPos()).isOf(Blocks.NETHER_PORTAL))
+            return Optional.of(new Task("native_wait", Map.of("seconds", "4"), TURN_IN_PORTAL));
+        return Optional.of(goInto(portal, 0.4, TURN_INTO_PORTAL));
+    }
     /** Why the last turn back asked for was not given, for its line. */
     private String turnRefused = "";
 
