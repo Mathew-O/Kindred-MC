@@ -408,6 +408,8 @@
       "dev.kindred.fabric.NativeTripKitGameTests",
       "dev.kindred.fabric.NativeFurnaceTakenGameTests",
       "dev.kindred.fabric.NativeHerdMemoryGameTests",
+      "dev.kindred.fabric.NativeFishingErrandGameTests",
+      "dev.kindred.fabric.NativeFishingFamishedGameTests",
       "dev.kindred.fabric.NativeCrystalSightGameTests",
       "dev.kindred.fabric.NativeCrystalCageGameTests",
       "dev.kindred.fabric.NativeDistractionGameTests",
