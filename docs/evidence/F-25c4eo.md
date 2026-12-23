@@ -3,7 +3,7 @@
 Date: 2026-12-22
 Agent / branch: Claude, RUNNER 2 (claude/no-pickaxe-figure-1222), at the lead's word
 Build: the traces are from main `6927f5d8`
-Status: open; filed, no code
+Status: open; the change built, its criteria below set down before any counted run; no count yet
 
 ## What happens
 
@@ -62,6 +62,54 @@ fixture should show which.
 
 - Snapshots: `e40c12r/snapshots/202-Echo-273878/` (its death there).
 
+## The cause (2026-12-22, STRONGHOLD)
+
+Read from the code, four stays of e40c13 and their saved worlds, and one throwaway probe on main `262cc554`.
+
+- The route search offers a move straight down through water (`Navigator`), and the walk could not make it: `NativeGoToSkill`
+  pressed jump whenever the head was under, whatever the way did next. A body that began to sink was swum back up.
+- The water step then picked the next dry cell, and the next. Its other ways out come after that walk, so were not reached.
+- The body never had a player's swim down either: vanilla gives a sneaking player's push down in water on the client only.
+
+| e40c13 stay | Held at | Minutes | How it ended |
+| --- | --- | --- | --- |
+| 606 Sol | 280, 12, -8, a fall of over 20 | 228 | the game's end; 1,173 walks refused |
+| 707 Kindred | -7, 61, 34, a fall of 3 | 53 and 38 | shot there; then another step walked it a block aside |
+| 8675309 Kindred | 27, 46, 65, a fall of 14 | 22 | a zombie came, it left the column and came down |
+
+The ground is as each game ended. 707's water there sits a little differently from what its stuck cell suggests.
+
+## The change
+
+1. **Swimming down.** `NativePlayerBody.dive` holds sneak and gives vanilla's own push (0.04 a tick) in water. The walk uses it
+   where its way goes down and there is water under it, never in a column of bubbles, and only when `DiveBreath` says the breath
+   it has covers the way to where its head is next out, with 60 ticks kept. It stays in the water all the way; no edge is used.
+2. **No walk asked for over and over.** `WalksOut`: after 3 refused from about one place, or 1 with no other left to ask for,
+   none is asked for from there for a while (1,200 ticks; 200 with none left). It then puts a block of its own under it to stand
+   on, digs a step out of the bank by hand and climbs onto it, keeping to one block until it is through.
+3. **With neither to be done** it waits, its head out, says so in the log once, and looks again when the hold is over.
+
+Speeds, one local run each: 0.09 blocks a tick sinking with no input, up to 0.24 with the push, 15 blocks in about 66 ticks.
+
+## Criteria, set down before any counted run
+
+`NativeFallTopGameTests`, every scene STAGED. Main is measured on `claude/f25c4eo-main-1222`, main and two label names.
+
+| Case | Passes when | Main x10 | Branch x20 |
+| --- | --- | --- | --- |
+| Deep: 606's shaft, dry ground 15 below | on dry ground, unhurt, in 600 ticks | fails at least 7 | at least 19 |
+| Low: 707's, dry ground 2 below | the same in 400 | fails at least 7 | at least 19 |
+| Well: walled round, the only way under too long for a breath; 8 cobblestone, no pickaxe | the same in 1,800 | fails at least 7 | at least 19 |
+| Shut: the well in obsidian, nothing to put down | waits 600 ticks, head out, unhurt, at most 12 steps before; asks for a walk again in 3,200 | not judged: main has no such step | at least 19 |
+
+Any damage fails the first three. Then the affected classes three times, all passing, and one corpus gate.
+
+Set after seeing local runs: Shut's 3,200 (2,600 at first; it looked again at about 2,670, when the dry cells' own set-aside ran
+out). The Well was first a column of bubbles over soul sand, which threw the player about at the surface; it is a flooded bend now.
+
+Local runs, not counted: branch 4 of 4 twice (Deep 87 ticks, Low 37 and 38, Well 823 and 853, Shut looked again at 2,666 and
+2,674); main 0 of 4 once; eight water classes on the branch, 18 of 18 once.
+
 ## Remaining
 
-A fixture with criteria first, then the cause, then the change. Nothing here was run natively.
+The counts, the classes and the gate above.

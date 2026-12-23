@@ -964,6 +964,12 @@ final class PortalRunCampaign {
         if (task != null && !completed && BACK_TO_DRY_LABEL.equals(task.label())) dryMemory.swimFailed();
         // A swim for the shore it saw that did not get there: that stand given up until it stands dry again (F-25c4ec).
         if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
+        // A walk out of the water refused, no other reason stopping it: counted from where it is (F-25c4eo).
+        if (task != null && !completed && WALK_OUT_LABEL.equals(task.label()) && why != null && (why.startsWith("Route to ") || why.startsWith("No walkable route"))
+                && walksOut.refused(cell(lastFeet), tick)) {
+            KindredMod.LOGGER.info("F-25c4eo: {} walks out of the water refused at {}, no more from here for {} ticks",
+                    dev.kindred.core.route.WalksOut.MOST, lastFeet.toShortString(), dev.kindred.core.route.WalksOut.HOLD_TICKS);
+        }
         if (task != null && !completed && StrongholdLeg.TO_DRY_START.equals(task.label())) stronghold.dryStartMissed(); // F-25c6k4
         roomDropEnded(task, completed);
         if (task != null && completed) {
@@ -1262,6 +1268,9 @@ final class PortalRunCampaign {
         }
         // A walk to pick a drop up refused is not set aside at once: its next look first tries the leaves in the way, as a
         // player breaks a tree's leaves by hand to reach the log it cut (F-22c114); with none, the drop is set aside then.
+        // Its block to stand on in the water, refused as it bobbed into the cell: tried again as it next rises, a few times,
+        // not set aside (F-25c4eo).
+        if (task.label().startsWith(STAND_IN_WATER_LABEL) && "native_place".equals(task.skill()) && ++outStandTries < OUT_STAND_TRIES) return;
         boolean pickupRefused = "native_goto".equals(task.skill()) && task.label().startsWith("Pick up ") && pos != null
                 && leafClears.getOrDefault(pos.asLong(), 0) < LEAF_CLEARS;
         if (pickupRefused) refusedPickup = pos.toImmutable();
@@ -3850,6 +3859,7 @@ final class PortalRunCampaign {
         BlockPos here = player.getBlockPos();
         if (player.isOnGround() && !player.isTouchingWater() && world.getFluidState(here).isEmpty()
                 && world.getBlockState(here.down()).isSideSolidFullSquare(world, here.down(), net.minecraft.util.math.Direction.UP)) {
+            outOfTheWater();
             dryMemory.stoodDry(dimension, new dev.kindred.core.route.Cell(here.getX(), here.getY(), here.getZ()));
             seenShore.forget();
             shoreSaid = null;
@@ -3867,6 +3877,7 @@ final class PortalRunCampaign {
 
     /** At its death or its respawn: no dry ground remembered to swim back to (M-06m3). */
     void forgetDry() {
+        outOfTheWater();
         dryMemory.forget();
         seenShore.forget();
         shoreSaid = null;
@@ -3883,7 +3894,10 @@ final class PortalRunCampaign {
         var player = body.entity();
         // Where it last stood on dry ground, on its own feet (M-06m3): what it swims back to with none in reach.
         noteDry(player);
-        if (!PlayerRuntime.inDeepWater(player) && !wadingTwoDeep(player)) return Optional.empty();
+        // Begun on a way out without a walk, it is kept to until it stands dry (F-25c4eo): bobbing, its feet go from the
+        // water's top cell to the air over it, and the goal's own climb took each other look, neither's dig got through.
+        boolean keptTo = walksOut.held(cell(player.getBlockPos()), lastTick);
+        if (!keptTo && !PlayerRuntime.inDeepWater(player) && !wadingTwoDeep(player)) return Optional.empty();
         surfacePlans++;
         // Swimming across on the way somewhere, head above water with breath to spare: the crossing goes on (the
         // staged End run was turned back to the shore on every pass across a bay).
@@ -3938,6 +3952,9 @@ final class PortalRunCampaign {
         // leaves the body over the water, and the current carries it back in. On 606 in E-40's iteration 11
         // (`e40a11-744c636`) Kindred, walked to the stand beside a flowing channel two deep, was carried back in each time
         // and sent out again 3,789 times, its dig toward lava stopped "In deep water" 1,782 times (F-25c4cf).
+        // Its walks out refused from here a few times over, no ground gained: another way out, and no more of them for a while
+        // (F-25c4eo).
+        if (walksOut.held(cell(feet), lastTick)) return outWithoutAWalk(body, above);
         var dry = drySearch(1, world, navigator, feet, 4000, 16, p -> !blocked(p) && !waterRound(world, p))
                 .or(() -> drySearch(2, world, navigator, feet, 4000, 16, p -> !blocked(p)));
         if (dry.isPresent()) return Optional.of(go(dry.get(), 0.8, true, "Get out of the water: to dry ground"));
@@ -3971,7 +3988,78 @@ final class PortalRunCampaign {
         }
         // No dry ground it can swim to, as in a flooded pit, and its head above water: a step dug out of the side and
         // climbed onto, as a player gets out, before anything else is dug from the water (F-25c4t).
+        // After a walk out refused from here, the last there was to ask for: a block to stand on first (F-25c4eo).
+        if (walksOut.noneLeft(cell(feet), lastTick)) return outWithoutAWalk(body, above);
         return climb(body, "Climb out of the water");
+    }
+
+    /** Its walks out of the water refused from where it is (F-25c4eo). */
+    private final dev.kindred.core.route.WalksOut walksOut = new dev.kindred.core.route.WalksOut();
+    static final String WALK_OUT_LABEL = "Get out of the water: to dry ground";
+    static final String STAND_IN_WATER_LABEL = "Get out of the water: a block to stand on";
+    static final String AFLOAT_LABEL = "Get out of the water: no way out yet, head out and looking";
+    /** Where it last said it waits afloat: once a place. */
+    private BlockPos afloatSaid;
+
+    /**
+     * Out of the water where no walk gets it out (F-25c4eo): a block of its own put down under it to stand on, against
+     * whatever solid face is beside or below; then a step dug out of the bank and climbed onto, its head out as it digs. By
+     * hand a block takes five times as long in the water and five times again afloat, so the block to stand on comes first.
+     * With neither to be done it waits, its head out, and looks for a walk again when the hold is over.
+     */
+    private Optional<Task> outWithoutAWalk(NativePlayerBody body, BlockPos above) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        if (player.isSubmergedInWater() && above != null && !above.equals(feet)) return Optional.of(go(above, 0.5, true, "Get out of the water: up for air"));
+        // A step begun on is dug through before another is thought of: planned from its feet, which bob from the water's top
+        // cell to the air over it, the next look chose another block each time, and none was got through.
+        if (outDig != null && (passable(world, outDig) || eyeDistance(player, outDig) > REACH || blocked(outDig))) outDig = null;
+        boolean afloat = !player.isOnGround();
+        BlockPos top = feet;
+        while (top.getY() > feet.getY() - 2 && !world.getFluidState(top).isIn(FluidTags.WATER)) top = top.down();
+        while (world.getFluidState(top.up()).isIn(FluidTags.WATER)) top = top.up();
+        if (afloat && outStandTries < OUT_STAND_TRIES && world.getFluidState(top.down()).isIn(FluidTags.WATER)) {
+            Optional<Task> stand = placeBlock(body, top.down(), STAND_IN_WATER_LABEL + " at " + top.down().toShortString());
+            if (stand.isPresent()) {
+                // As it rises clear of the cell, not as it sinks into it, where its own body is in the block's way.
+                if (!"native_place".equals(stand.get().skill()) || player.getY() >= top.getY() + 0.05 && player.getVelocity().y > -0.03) return stand;
+                return tread("1", STAND_IN_WATER_LABEL + ": head up first");
+            }
+        }
+        // By hand only with the breath to go on: its head out, or half its breath left.
+        if (!player.isSubmergedInWater() || player.getAir() > player.getMaxAir() / 2) {
+            if (outDig != null) return Optional.of(clearAt(outDig, "Climb out of the water: clear " + outDig.toShortString() + " by hand"));
+            if (afloat && !feet.equals(top)) return tread("1", "Get out of the water: head up first");
+            Optional<Task> dug = climb(body, "Climb out of the water").filter(task -> "native_break".equals(task.skill()) || task.label().endsWith(": step up"));
+            if (dug.isPresent()) {
+                if ("native_break".equals(dug.get().skill())) outDig = position(dug.get().args());
+                return dug;
+            }
+        }
+        if (afloatSaid == null || afloatSaid.getSquaredDistance(feet) > 9) {
+            afloatSaid = feet.toImmutable();
+            KindredMod.LOGGER.info("F-25c4eo: {} has no way out of the water at {} it can take: waits with its head out, looks again in a while",
+                    player.getName().getString(), feet.toShortString());
+        }
+        return tread("4", AFLOAT_LABEL);
+    }
+
+    /** The block of its step out it digs at; how often its block to stand on was refused since it last stood dry (F-25c4eo). */
+    private BlockPos outDig;
+    private int outStandTries;
+    private static final int OUT_STAND_TRIES = 4;
+
+    private static Optional<Task> tread(String seconds, String label) {
+        return Optional.of(new Task("native_wait", Map.of("seconds", seconds, "tread", "true"), label));
+    }
+
+    /** It stands dry, or died: nothing of a way out of the water is kept (F-25c4eo). */
+    private void outOfTheWater() {
+        walksOut.forget();
+        outDig = null;
+        outStandTries = 0;
+        afloatSaid = null;
     }
 
     /**
