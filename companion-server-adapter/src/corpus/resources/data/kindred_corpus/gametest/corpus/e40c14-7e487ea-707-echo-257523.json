@@ -1,0 +1,279 @@
+{
+ "kind": "death",
+ "player": "Echo",
+ "tick": 257523,
+ "dimension": "minecraft:the_nether",
+ "origin": [
+  167,
+  35,
+  79
+ ],
+ "size": [
+  33,
+  17,
+  33
+ ],
+ "at": [
+  16.531286786923005,
+  8.753199980521202,
+  16.534277118094323
+ ],
+ "yaw": -255.88359,
+ "pitch": 4.708344,
+ "health": 1.2970438,
+ "food": 7,
+ "saturation": 0.0,
+ "air": 300,
+ "absorption": 0.0,
+ "effects": [],
+ "inventory": [
+  {
+   "slot": 0,
+   "stack": {
+    "id": "minecraft:gravel",
+    "count": 2
+   }
+  },
+  {
+   "slot": 1,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 5
+   }
+  },
+  {
+   "slot": 2,
+   "stack": {
+    "id": "minecraft:rabbit_hide",
+    "count": 1
+   }
+  },
+  {
+   "slot": 3,
+   "stack": {
+    "id": "minecraft:string",
+    "count": 1
+   }
+  },
+  {
+   "slot": 5,
+   "stack": {
+    "id": "minecraft:netherrack",
+    "count": 64
+   }
+  },
+  {
+   "slot": 6,
+   "stack": {
+    "id": "minecraft:stone_sword",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 11
+    }
+   }
+  },
+  {
+   "slot": 7,
+   "stack": {
+    "id": "minecraft:spider_eye",
+    "count": 1
+   }
+  },
+  {
+   "slot": 8,
+   "stack": {
+    "id": "minecraft:spruce_planks",
+    "count": 1
+   }
+  },
+  {
+   "slot": 9,
+   "stack": {
+    "id": "minecraft:arrow",
+    "count": 2
+   }
+  },
+  {
+   "slot": 10,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 11,
+   "stack": {
+    "id": "minecraft:diorite",
+    "count": 52
+   }
+  },
+  {
+   "slot": 12,
+   "stack": {
+    "id": "minecraft:andesite",
+    "count": 34
+   }
+  },
+  {
+   "slot": 13,
+   "stack": {
+    "id": "minecraft:smooth_basalt",
+    "count": 10
+   }
+  },
+  {
+   "slot": 14,
+   "stack": {
+    "id": "minecraft:lapis_lazuli",
+    "count": 7
+   }
+  },
+  {
+   "slot": 15,
+   "stack": {
+    "id": "minecraft:calcite",
+    "count": 1
+   }
+  },
+  {
+   "slot": 16,
+   "stack": {
+    "id": "minecraft:gold_nugget",
+    "count": 11
+   }
+  },
+  {
+   "slot": 17,
+   "stack": {
+    "id": "minecraft:flint",
+    "count": 8
+   }
+  },
+  {
+   "slot": 18,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 19,
+   "stack": {
+    "id": "minecraft:coal",
+    "count": 7
+   }
+  },
+  {
+   "slot": 20,
+   "stack": {
+    "id": "minecraft:snowball",
+    "count": 6
+   }
+  },
+  {
+   "slot": 21,
+   "stack": {
+    "id": "minecraft:soul_soil",
+    "count": 16
+   }
+  },
+  {
+   "slot": 22,
+   "stack": {
+    "id": "minecraft:soul_sand",
+    "count": 5
+   }
+  },
+  {
+   "slot": 23,
+   "stack": {
+    "id": "minecraft:netherrack",
+    "count": 49
+   }
+  },
+  {
+   "slot": 35,
+   "stack": {
+    "id": "minecraft:raw_iron",
+    "count": 1
+   }
+  }
+ ],
+ "selected": 1,
+ "timeOfDay": 17523,
+ "raining": false,
+ "thundering": false,
+ "difficulty": "easy",
+ "goal": "DRAGON",
+ "stage": "End: Fortress: fight back - Back off from skeleton the way it came (tried elsewhere 2 times)",
+ "task": "Walk to the portal",
+ "stance": "PRESS_ON",
+ "habits": "[]",
+ "cause": "Echo was shot by Skeleton",
+ "ticks": 1200,
+ "memory": {
+  "version": 1,
+  "blocked": [],
+  "failures": [],
+  "approaches": [],
+  "unreachable": [],
+  "coverHeld": [],
+  "treesGivenUp": [],
+  "dug": [],
+  "tunnelled": [],
+  "visitedCaves": [],
+  "setAside": [],
+  "known": {},
+  "exploreStalls": 0,
+  "exploreFailures": 36,
+  "stuckSpells": 4,
+  "legLatchedTicks": 3,
+  "stuckLevel": 2,
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    55,
+    29,
+    -120
+   ],
+   "netherPortal": [
+    -146,
+    7,
+    -86
+   ]
+  },
+  "leftOut": 15074
+ },
+ "log": [
+  "[02:42:52] [Server thread/INFO]: Echo native_goto COMPLETED [Cut through east for a fortress: advance]",
+  "[02:42:52] [Server thread/INFO]: Echo native_break COMPLETED [Cut through east for a fortress: clear 280, 54, 153]",
+  "[02:42:52] [Server thread/INFO]: Echo native_break COMPLETED [Cut through east for a fortress: clear 280, 53, 153]",
+  "[02:42:52] [Server thread/INFO]: Echo native_goto COMPLETED [Cut through east for a fortress: advance]",
+  "[02:42:52] [Server thread/INFO]: Echo native_break COMPLETED [Cut through east for a fortress: clear 281, 54, 153]",
+  "[02:42:52] [Server thread/INFO]: Echo native_break COMPLETED [Cut through east for a fortress: clear 281, 53, 153]",
+  "[02:42:52] [Server thread/INFO]: Echo native_goto COMPLETED [Cut through east for a fortress: advance]",
+  "[02:42:52] [Server thread/INFO]: Echo native_break COMPLETED [Cut through east for a fortress: clear 282, 54, 153]",
+  "[02:42:52] [Server thread/INFO]: Echo native_break COMPLETED [Cut through east for a fortress: clear 282, 53, 153]",
+  "[02:42:53] [Server thread/INFO]: Echo native_goto COMPLETED [Cut through east for a fortress: advance]",
+  "[02:42:55] [Server thread/INFO]: Echo native_goto CANCELLED: A hostile mob is attacking; fight back first [Make a way east for a fortress]",
+  "[02:42:56] [Server thread/INFO]: Echo native_fight CANCELLED: Badly hurt; break off the fight [Fight skeleton]",
+  "[02:42:57] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from skeleton the way it came]",
+  "[02:42:57] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from skeleton]",
+  "[02:42:57] [Server thread/INFO]: Echo native_place COMPLETED [Take cover from skeleton]",
+  "[02:42:57] [Server thread/INFO]: Echo native_place COMPLETED [Take cover from skeleton]",
+  "[02:42:57] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from skeleton]",
+  "[02:43:03] [Server thread/INFO]: Echo native_goto COMPLETED [Walk to the portal]",
+  "[02:43:03] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from skeleton the way it came]",
+  "[02:43:04] [Server thread/INFO]: Echo native_goto CANCELLED: The player died [Walk to the portal]"
+ ],
+ "corpus": {
+  "run": "e40c14-7e487ea",
+  "seed": "707",
+  "build": "7e487ea",
+  "replay": "",
+  "source": "claude/corpus-data-e40c14-consoles-1223@bb4e3699:e40c14-7e487ea/707/replays/world/Echo-257523",
+  "class": "death: skeleton",
+  "staged": "the ground captured round the player at the time (the structure); the player made from its recorded state; nothing given beyond what it held",
+  "wave": 1
+ }
+}

@@ -53,6 +53,28 @@ public final class NativeFailurePageGameTests implements FabricGameTest {
         context.complete();
     }
 
+    /**
+     * A limit missed at one try fails every try after it, though it holds again (F-22c181): the runner tries a failed step again, and a
+     * limit asserted plainly there passed for a player done long after it.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "failurePage", tickLimit = 20)
+    public void aLimitMissedAtOneTryFailsEveryTryAfterIt(TestContext context) {
+        var limit = new KeptLimit();
+        limit.holds(context, true, "never said");
+        limit.still(context);
+        for (Runnable late : new Runnable[] {() -> limit.holds(context, false, "first"), () -> limit.holds(context, false, "second"),
+                () -> limit.holds(context, true, "third"), () -> limit.still(context)}) {
+            String said = null;
+            try {
+                late.run();
+            } catch (net.minecraft.test.GameTestException failure) {
+                said = failure.getMessage();
+            }
+            context.assertTrue("first".equals(said), "Its first failure said again: " + said);
+        }
+        context.complete();
+    }
+
     private static String page(ItemStack book) {
         WritableBookContentComponent content = book.get(DataComponentTypes.WRITABLE_BOOK_CONTENT);
         return content == null || content.pages().isEmpty() ? "" : content.pages().get(0).raw();
