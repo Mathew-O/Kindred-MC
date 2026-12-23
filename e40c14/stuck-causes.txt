@@ -1,0 +1,28 @@
+total 1076.6
+ 285.0  flood                          505 Echo 131, 505 Sol 121, 101 Echo 33
+ 115.4  deep water                     606 Kindred 67, 8675309 Sol 29, 404 Sol 20
+  95.9  no pickaxe below               20261030 Echo 51, 202 Sol 15, 202 Kindred 9, 202 Echo 3, 303 Kindred 3, 31102026 Echo 3, 31102026 Kindred 3, 404 Echo 3
+  88.0  gravel                         303 Sol 88
+  72.8  food wanted, no task           707 Sol 19, 101 Kindred 18, 707 Echo 9, 202 Echo 6, 505 Echo 6, 606 Sol 6, 303 Sol 3, 404 Sol 3
+  57.0  prepare, others                101 Sol 6, 303 Echo 6, 606 Sol 6, 707 Echo 6, 8675309 Kindred 6, 101 Kindred 3, 202 Sol 3, 20261030 Sol 3
+  42.0  iron, others                   505 Kindred 12, 505 Echo 6, 8675309 Sol 6, 20261030 Kindred 3, 303 Echo 3, 303 Kindred 3, 606 Kindred 3, 606 Sol 3
+  37.0  bare over portal               303 Kindred 37
+  36.0  cover, hoglin                  202 Sol 36
+  33.0  hoglin                         202 Echo 21, 505 Echo 9, 404 Sol 3
+  30.0  cast                           20261030 Sol 12, 31102026 Kindred 6, 101 Sol 3, 20261030 Echo 3, 20261030 Kindred 3, 8675309 Sol 3
+  25.8  walk                           505 Kindred 8, 404 Sol 6, 202 Echo 3, 202 Kindred 3, 20261030 Sol 3, 707 Kindred 3
+  24.0  fortress, others               8675309 Kindred 9, 101 Echo 3, 303 Kindred 3, 303 Sol 3, 404 Kindred 3, 606 Sol 3
+  23.7  others                         404 Kindred 8, 101 Sol 7, 404 Echo 4, 606 Kindred 3, 31102026 Echo 1
+  18.0  202 Kindred, iron, idle        202 Kindred 18
+  15.0  surface, no pickaxe            707 Kindred 9, 202 Kindred 3, 20261030 Kindred 3
+  15.0  202 Echo, no way on            202 Echo 15
+  15.0  202 Sol, idle by the fortress  202 Sol 15
+  15.0  wood                           31102026 Echo 12, 31102026 Kindred 3
+  12.0  logs and iron by turns         404 Sol 12
+   9.0  home refused                   101 Kindred 6, 202 Sol 3
+   6.0  flood-first                    404 Echo 3, 404 Kindred 3
+   6.0  way in                         101 Echo 3, 606 Kindred 3
+now 1077 {'101': 82, '202': 153, '20261030': 81, '303': 149, '31102026': 28, '404': 74, '505': 299, '606': 102, '707': 49, '8675309': 59} under 24: 0
+train 64 sure (#841) and F-25c4ew 893 {'101': 82, '202': 126, '20261030': 30, '303': 58, '31102026': 22, '404': 71, '505': 299, '606': 96, '707': 49, '8675309': 59} under 24: 1
+and #895 to #897 872 {'101': 73, '202': 123, '20261030': 30, '303': 58, '31102026': 22, '404': 65, '505': 299, '606': 93, '707': 49, '8675309': 59} under 24: 1
+and F-25c6k24, STRONGHOLD water 471 {'101': 40, '202': 123, '20261030': 30, '303': 58, '31102026': 22, '404': 45, '505': 47, '606': 27, '707': 49, '8675309': 30} under 24: 1
