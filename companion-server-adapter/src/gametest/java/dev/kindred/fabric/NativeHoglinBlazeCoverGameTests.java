@@ -35,22 +35,24 @@ import java.util.List;
  * hoglins were first after their players at 6.7 (202 Sol, behind this cover), 7.6 (404 Sol), 8.9 (202 Echo) and 12.5
  * (505 Echo) off.
  * <ul>
- * <li>HURT (counted): with its blocks, the hoglin {@value #NEAR} off. At {@value #JUDGED} ticks after the hoglin: alive, and
- * no more than {@value #LOOP} cancels "A hoglin is after it; out of its reach first". Then the hoglin is taken away, and
- * within {@value #OUT} ticks it is out and on its way: not closed in on every side at its feet, and its step no hole-up.
- * The base is to fail at least 7 of 10; the change is to pass at least 19 of 20 (40 of 40 on the branch for CI, the first
- * 20 counted).</li>
- * <li>SEAL (counted, the same bars): the hoglin {@value #FAR} off, time to set its blocks with room to spare. As HURT, and
- * it sealed itself in (its F-25c6p9 line says so).</li>
- * <li>NO BLOCKS (the change only; the base reported): no blocks to set, the hoglin {@value #NEAR} off. The same judging at
- * {@value #JUDGED} ticks.</li>
- * <li>OPEN (a figure, ten runs a side, no bar): the first staging, the hoglin {@value #OPEN_OFF} off as the cover's first
- * step begins, the player still in the open. As HURT.</li>
+ * <li>HURT (asserted; counted): with its blocks, the hoglin {@value #NEAR} off. Through {@value #JUDGED} ticks after the
+ * hoglin came, no more than {@value #LOOP} cancels "A hoglin is after it; out of its reach first", and not slain by the
+ * hoglin. A death to the blaze is read, not barred: half these players die to it whatever the hoglin does. Then the hoglin
+ * is taken away and, alive, it is out and on its way within {@value #OUT} ticks (not closed in on every side at its feet,
+ * its step no hole-up). The base on merged main is to fail at least 7 of 10; the change is to hold 40 of 40.</li>
+ * <li>SEAL (asserted; counted): the hoglin {@value #FAR} off, time to set its blocks with room to spare. No more than
+ * {@value #LOOP} cancels, and no death inside a closed seal (shut on every side at its feet or head when it died); a death
+ * after the seal has ended is read, not barred. Alive, out within {@value #OUT} ticks after the hoglin is taken away, as
+ * HURT. Whether it sealed itself in (its F-25c6p9 line) is reported.</li>
+ * <li>NO BLOCKS (logged, not asserted): no blocks to set, the hoglin {@value #NEAR} off: alive and no loop, judged against
+ * the base's figures.</li>
+ * <li>OPEN (logged, not asserted): the first staging, the hoglin {@value #OPEN_OFF} off as the cover's first step begins,
+ * the player still in the open. Alive and no loop, judged against the base's figures; at three health no rule wins it.</li>
  * <li>NO HOGLIN (guard): no hoglin. At {@value #JUDGED} ticks, no step of a seal or a way up for a hoglin was given.</li>
  * </ul>
  */
 public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
-    static final int HURT = 3, JUDGED = 1200, OUT = 600, LOOP = 20, LATE = 600;
+    static final int HURT = 3, JUDGED = 1200, OUT = 600, LOOP = 10, LATE = 600;
     /** The hoglin's distance across: as e40c14's nearest common (6.7, 7.6); farther, with time to seal; the first staging's. */
     static final int NEAR = 7, FAR = 16, OPEN_OFF = 6;
     /** A hoglin shuns a portal within eight blocks across (its sensor's box); the hoglin is set beyond this. */
@@ -86,7 +88,7 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
         BlazeEntity[] blaze = new BlazeEntity[1];
         HoglinEntity[] hoglin = new HoglinEntity[1];
         long[] arrived = {-1}, set = {-1}, came = {-1}, gone = {-1}, outAt = {-1};
-        boolean[] died = {false}, said = {false};
+        boolean[] died = {false}, said = {false}, diedClosedIn = {false};
         int[] cancelsAtJudge = {-1};
         String[] atJudge = {""}, last = {""}, hogAtJudge = {""};
         StringBuilder steps = new StringBuilder();
@@ -150,7 +152,10 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                     var player = f.player();
                     ServerWorld nether = player.getServerWorld();
                     long t = context.getTick() - set[0];
-                    if (!died[0] && (player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at ")))) died[0] = true;
+                    if (!died[0] && (player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at ")))) {
+                        died[0] = true;
+                        diedClosedIn[0] = closedIn(nether, player.getBlockPos()); // Inside a closed seal when it died: every side shut at its feet or head.
+                    }
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     if (!progress.equals(last[0]) && steps.length() < 1500) {
                         last[0] = progress;
@@ -196,18 +201,23 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                     boolean sealOrUp = lines.stream().anyMatch(l -> l.contains(name + " F-25c6p9")) || steps.toString().contains("Hole up: seal")
                             || steps.toString().contains("Out of the hoglin's reach");
                     boolean sealed = lines.stream().anyMatch(l -> l.startsWith(name + " F-25c6p9: ") && l.contains("seals itself in"));
+                    boolean byHoglin = lines.stream().anyMatch(l -> l.startsWith(name + " died at ") && l.contains(" was slain by Hoglin"));
+                    // The lead's bar: HURT and SEAL by what the change is for, the loop and the hoglin; NO BLOCKS and OPEN by
+                    // their life (logged, judged against the base). Alive, it must be out after the hoglin, or a player that walls
+                    // itself in and never comes out would pass.
                     boolean pass = switch (kase) {
-                        case HURT, OPEN -> alive && noLoop && outAt[0] >= 0;
-                        case SEAL -> alive && noLoop && outAt[0] >= 0 && sealed;
-                        case NO_BLOCKS -> alive && noLoop;
+                        case HURT -> noLoop && !byHoglin && (!alive || outAt[0] >= 0);
+                        case SEAL -> noLoop && !(died[0] && diedClosedIn[0]) && (!alive || outAt[0] >= 0);
+                        case OPEN, NO_BLOCKS -> alive && noLoop;
                         case NO_HOGLIN -> !sealOrUp;
                     };
-                    String done = String.format(java.util.Locale.ROOT, "hoglin came @%d, judged @%d: %s, health %.1f, %d hoglin cancels, %s; the hoglin at the judging: %s; at the judging: %s; out and on its way @%d",
-                            came[0], came[0] + JUDGED, alive ? "alive" : "died", player.getHealth(), cancels, sealed ? "sealed itself in" : "no seal", hogAtJudge[0], atJudge[0], outAt[0]) + "; its steps:" + steps;
+                    String done = String.format(java.util.Locale.ROOT, "hoglin came @%d, judged @%d: %s%s, health %.1f, %d hoglin cancels, %s; the hoglin at the judging: %s; at the judging: %s; out and on its way @%d",
+                            came[0], came[0] + JUDGED, alive ? "alive" : "died", !died[0] ? "" : byHoglin ? " (the hoglin)" : diedClosedIn[0] ? " (closed in)" : " (not the hoglin)", player.getHealth(), cancels, sealed ? "sealed itself in" : "no seal", hogAtJudge[0], atJudge[0], outAt[0]) + "; its steps:" + steps;
                     if (!said[0]) KindredMod.LOGGER.info("{} F-25c6p9 {}: {}; {}", name, kase, pass ? "PASS" : "FAIL", GameTestMessages.cap(done));
                     said[0] = true;
                     // Counted across runs from the line above; asserted only what every run must show (the guard).
-                    if (kase == Case.NO_HOGLIN) context.assertTrue(pass, "NO HOGLIN: " + GameTestMessages.cap(done));
+                    // Asserted (and so in CI) only what must hold every run: HURT, SEAL and the guard.
+                    if (kase == Case.HURT || kase == Case.SEAL || kase == Case.NO_HOGLIN) context.assertTrue(pass, kase + ": " + GameTestMessages.cap(done));
                     if (blaze[0] != null && blaze[0].isAlive()) blaze[0].discard();
                     if (hoglin[0] != null && hoglin[0].isAlive()) hoglin[0].discard();
                     f.runtime.stop();
