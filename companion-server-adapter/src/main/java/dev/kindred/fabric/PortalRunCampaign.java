@@ -13230,6 +13230,7 @@ final class PortalRunCampaign {
         return combatTask(task) || urgentTask(task) || label.startsWith("Get out of the water") || label.equals(WEAPON_TO_HAND)
                 || label.startsWith("Seal the shelter") || label.startsWith("Dig in");
     }
+
     /** Why a task is stopped for a mob that attacks. */
     static final String HOGLIN_AFTER_IT = "A hoglin is after it; out of its reach first";
     static final String FIGHT_BACK_FIRST = "A hostile mob is attacking; fight back first";
