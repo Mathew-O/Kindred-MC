@@ -1,8 +1,8 @@
-# Throwaway (MODES): F-22c160, Blazewall x100 a side. Never merged.
-name: MODES Blazewall x100 (F-22c160)
+# Throwaway (MODES): F-25c6i3f4 counted. Never merged.
+name: MODES blaze in reach (F-25c6i3f4)
 on:
   push:
-    branches: [claude/movement-1223-blazewall-x100]
+    branches: [claude/movement-1223-inreach-count]
 permissions:
   contents: read
 jobs:
@@ -13,14 +13,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: 1, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 22138cf8d7be97b15536643052ebb8386d7e996c}
-          - {side: main, part: 2, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 22138cf8d7be97b15536643052ebb8386d7e996c}
-          - {side: main, part: 3, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 22138cf8d7be97b15536643052ebb8386d7e996c}
-          - {side: main, part: 4, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 22138cf8d7be97b15536643052ebb8386d7e996c}
-          - {side: branch, part: 1, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: c6cf1adca44abb4a2d2149725c21be28b427c9af}
-          - {side: branch, part: 2, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: c6cf1adca44abb4a2d2149725c21be28b427c9af}
-          - {side: branch, part: 3, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: c6cf1adca44abb4a2d2149725c21be28b427c9af}
-          - {side: branch, part: 4, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: c6cf1adca44abb4a2d2149725c21be28b427c9af}
+          - {side: main, part: 1, n: 10, classes: "NativeBlazeRoundWallGameTests NativeBlazeInReachGameTests", sha: 415542a709c96d89a0404d7540ca77fabbaf2fb6}
+          - {side: branch, part: 1, n: 10, classes: "NativeBlazeRoundWallGameTests NativeBlazeInReachGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
+          - {side: branch, part: 2, n: 10, classes: "NativeBlazeRoundWallGameTests NativeBlazeInReachGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
+          - {side: branch, part: 3, n: 10, classes: "NativeBlazeInReachGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
+          - {side: branch, part: 4, n: 10, classes: "NativeBlazeInReachGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
+          - {side: wall, part: 1, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
+          - {side: wall, part: 2, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
+          - {side: wall, part: 3, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
+          - {side: wall, part: 4, n: 25, classes: "NativeBlazeWorldCoverGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
+          - {side: related, part: 1, n: 3, classes: "NativeBlazeHurtGameTests NativeBlazeLavaRimGameTests NativeBlazePointBlankGameTests NativeBlazeReachGameTests NativeBlazeSeekSeenGameTests NativeBlazeWalkStopGameTests NativeBlazeWithdrawGameTests NativeBlazeWorldCoverGameTests NativeCoverBlazeCloseGameTests NativeCoverCellGameTests NativeCoverClimbGameTests NativeCoverStaleGameTests NativeHomeFarGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
+          - {side: related, part: 2, n: 3, classes: "NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeUnarmedHeldGameTests NativeHeldToFightGameTests NativeHoglinFlipGameTests NativeHoglinHoldGameTests NativeHoglinTossGameTests NativeHurtPearlGameTests NativeEdgeFightGameTests NativeEndermanFightGameTests NativeFightForDropGameTests NativeFightLogGameTests NativeUnreachedFoeGameTests NativeWaterFightGameTests", sha: 9944a5c6a9ac6e41c62fe9aefa22c1e7a55c6649}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,7 +44,7 @@ jobs:
           d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+c for c in '${{ matrix.classes }}'.split()]; json.dump(d,open(p,'w'),indent=2)
           PY
           # The fixture's own watch written down each tick (a log line only; the code under test is the head's as it is).
-          python3 - <<'PY'
+          [ "${{ matrix.side }}" = wall ] && python3 - <<'PY'
           p='companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeWorldCoverGameTests.java'
           s=open(p,encoding='utf-8').read(); a='                        if (waits(progress)) waiting[0]++;\n'
           assert s.count(a)==1
