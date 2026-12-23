@@ -257,6 +257,11 @@ final class PortalRunCampaign {
         return trail.stream().skip(skip).map(PortalRunCampaign::cell).toList();
     }
 
+    /** The columns here it has been in the water in, by its own body, not its eyes (F-25c6k21). */
+    private final dev.kindred.core.route.WaterItWasIn waterItWasIn = new dev.kindred.core.route.WaterItWasIn();
+
+    dev.kindred.core.route.WaterItWasIn waterItWasIn() { return waterItWasIn; }
+
     /** The cells it has stood in this life, oldest first (fixtures only). */
     List<BlockPos> stoodForTest() { return List.copyOf(trail); }
     /** A run from a creeper found no way out: until then, wall it off or fight it instead. */
@@ -1467,6 +1472,7 @@ final class PortalRunCampaign {
         approaches.clear();
         snug = null; // A new life starts somewhere else, walled in nowhere.
         trail.clear();
+        waterItWasIn.clear();
         logHold.clear(); // F-25c4cr3: nothing held into a new life.
         holedUpSince = -1;
         holdingSince = -1;
@@ -3403,6 +3409,7 @@ final class PortalRunCampaign {
             trailHere = here == trailDimension ? Math.min(trailHere + 1, trail.size()) : 1;
             trailDimension = here;
         }
+        waterItWasIn.note(body.entity().getServerWorld().getRegistryKey(), cell(lastFeet), body.entity().isTouchingWater(), body.entity().isOnGround());
         if (exploredFrom != null) {
             exploreStalls = exploredFrom.getSquaredDistance(lastFeet) < 4 * 4 ? exploreStalls + 1 : 0;
             exploredFrom = null;
