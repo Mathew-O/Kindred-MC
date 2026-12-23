@@ -47,6 +47,8 @@ package dev.kindred.core.survival;
  *                          pickaxe (F-25c6j6)
  * @param sticks            sticks carried (F-25c6j5)
  * @param foodPoints        the points the food gives, as it is (F-25c4ej)
+ * @param huntsPearls       well enough to begin an enderman fight for its pearl, or in one already ({@link PearlHunt#may},
+ *                          F-25c6i17)
  */
 public record StrongholdRunSnapshot(
         Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
@@ -55,7 +57,21 @@ public record StrongholdRunSnapshot(
         boolean fortressSeen, boolean blazeSeen, boolean endermanSeen, boolean pearlHuntStalled,
         int throwsRecorded, boolean strongholdEstimate, boolean nearEstimate, boolean strongholdSeen,
         boolean portalRoomSeen, int framesFilled, int boats, int planks, int logs, boolean hurt, int pickaxeStone, int sticks, int weaponTier,
-        int foodPoints) {
+        int foodPoints, boolean huntsPearls) {
+
+    /** As before F-25c6i17: well enough for the enderman fight. */
+    public StrongholdRunSnapshot(Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
+                                 int swordTier, int pickaxeTier, int pickaxes, int armorPieces, int shields, int blocks, int ironIngots,
+                                 int blazeRods, int blazePowder, int enderPearls, int eyes,
+                                 boolean fortressSeen, boolean blazeSeen, boolean endermanSeen, boolean pearlHuntStalled,
+                                 int throwsRecorded, boolean strongholdEstimate, boolean nearEstimate, boolean strongholdSeen,
+                                 boolean portalRoomSeen, int framesFilled, int boats, int planks, int logs, boolean hurt, int pickaxeStone, int sticks,
+                                 int weaponTier, int foodPoints) {
+        this(dimension, portalKnown, edibleFood, foodLevel, swordTier, pickaxeTier, pickaxes, armorPieces, shields, blocks, ironIngots,
+                blazeRods, blazePowder, enderPearls, eyes, fortressSeen, blazeSeen, endermanSeen, pearlHuntStalled, throwsRecorded,
+                strongholdEstimate, nearEstimate, strongholdSeen, portalRoomSeen, framesFilled, boats, planks, logs, hurt, pickaxeStone, sticks,
+                weaponTier, foodPoints, true);
+    }
 
     /** As before F-25c6j6 and F-25c4ej: its weapon is its sword, its food counted by items only. */
     public StrongholdRunSnapshot(Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,

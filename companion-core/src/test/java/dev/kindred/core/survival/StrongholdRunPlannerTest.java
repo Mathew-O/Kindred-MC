@@ -28,7 +28,7 @@ class StrongholdRunPlannerTest {
 
     private static final class Builder {
         Dimension dimension = Dimension.OVERWORLD;
-        boolean portalKnown = true, fortressSeen, blazeSeen, endermanSeen, stalled, estimate, near, strongholdSeen, roomSeen, hurt;
+        boolean portalKnown = true, fortressSeen, blazeSeen, endermanSeen, stalled, estimate, near, strongholdSeen, roomSeen, hurt, unfit;
         int food = 3, foodLevel = 20, sword = 2, pickaxe = 2, pickaxes = 1, armor = 1, shields = 0, blocks = 10, iron = 0, pickaxeStone = 10;
         int weapon = -1;
         int rods, powder, pearls, eyes, throwsRecorded, filled, boats, planks, logs, sticks;
@@ -45,6 +45,8 @@ class StrongholdRunPlannerTest {
         Builder blaze() { blazeSeen = true; return this; }
         Builder hurt() { hurt = true; return this; }
         Builder enderman() { endermanSeen = true; return this; }
+        /** F-25c6i17: under the health a pearl hunt is begun at, and in none. */
+        Builder unfit() { unfit = true; return this; }
         Builder stalled() { stalled = true; return this; }
         Builder estimate() { estimate = true; return this; }
         Builder near() { near = true; return this; }
@@ -61,7 +63,7 @@ class StrongholdRunPlannerTest {
             return new StrongholdRunSnapshot(dimension, portalKnown, food, foodLevel, sword, pickaxe, pickaxes, armor, shields, blocks, iron,
                     rods, powder, pearls, eyes, fortressSeen, blazeSeen, endermanSeen, stalled, throwsRecorded, estimate, near,
                     strongholdSeen, roomSeen, filled, boats, planks, logs, hurt, pickaxeStone, sticks, weapon < 0 ? sword : weapon,
-                    food * PortalRunSnapshot.POINTS_AN_ITEM);
+                    food * PortalRunSnapshot.POINTS_AN_ITEM, !unfit);
         }
     }
 
@@ -329,6 +331,18 @@ class StrongholdRunPlannerTest {
         assertFalse(actions(fed).contains(Action.FIGHT_ENDERMAN), "hurt with food: no fight either");
         var well = justLit().ready().in(Dimension.NETHER).rods(6).enderman().build();
         assertEquals(Action.FIGHT_ENDERMAN, actions(well).getFirst(), "out of it, the fight as before");
+    }
+
+    @Test
+    void underTheHealthToBeginAtTheHuntIsLeftAndTheStagesNextStepHasTheTurn() {
+        // F-25c6i17: e40c14 606 Kindred was given the hunt at 12.3 health, e40c13 20261030 Echo at 14.2, 10.4, 10.4 and 6.5.
+        for (var b : List.of(justLit().ready().in(Dimension.NETHER), justLit().ready().in(Dimension.NETHER).rods(6), justLit().ready(), justLit().rods(6).pearls(8))) {
+            var well = actions(b.enderman().build());
+            var unfit = actions(b.unfit().build());
+            assertEquals(Action.FIGHT_ENDERMAN, well.getFirst(), "well enough: as before");
+            assertEquals(well.subList(1, well.size()), unfit, "all else the same, in the same order");
+            assertFalse(unfit.isEmpty(), "and there is a next step");
+        }
     }
 
     @Test
