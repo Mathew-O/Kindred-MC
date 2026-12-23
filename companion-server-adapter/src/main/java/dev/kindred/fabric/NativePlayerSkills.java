@@ -90,7 +90,7 @@ final class NativePlayerSkills {
                     Set.of(dev.kindred.core.EditPolicy.Kind.PLACE), Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
             case "native_boat" -> new SkillDescriptor(id, Set.of("mode"), Set.of("slot", "x", "y", "z", "target", "hx", "hz", "empty"), Set.of(), Set.of(),
                     Duration.ofSeconds(12), Duration.ofSeconds(10), 0);
-            case "native_row" -> new SkillDescriptor(id, Set.of("x", "z"), Set.of("range", "seconds", "land"), Set.of("move"), Set.of(),
+            case "native_row" -> new SkillDescriptor(id, Set.of("x", "z"), Set.of("range", "seconds", "land", "against"), Set.of("move"), Set.of(),
                     Duration.ofSeconds(125), Duration.ofSeconds(10), 0);
             // A minecart put on a rail, or broken to take it back (E-45e).
             case "native_cart" -> new SkillDescriptor(id, Set.of("mode"), Set.of("slot", "x", "y", "z", "target"), Set.of(), Set.of(),
@@ -245,9 +245,10 @@ final class NativePlayerSkills {
                     Integer.parseInt(arguments.get("y")), Integer.parseInt(arguments.get("z"))), Integer.parseInt(arguments.getOrDefault("seconds", "60")));
         }
         if (id.equals("native_row")) {
-            return new NativeRowSkill(body, lease, Double.parseDouble(arguments.get("x")), Double.parseDouble(arguments.get("z")),
+            var row = new NativeRowSkill(body, lease, Double.parseDouble(arguments.get("x")), Double.parseDouble(arguments.get("z")),
                     Double.parseDouble(arguments.getOrDefault("range", "3")), Integer.parseInt(arguments.getOrDefault("seconds", "30")),
                     Boolean.parseBoolean(arguments.getOrDefault("land", "false")));
+            return "true".equals(arguments.get("against")) ? row.against() : row;
         }
         if (id.equals("native_ride")) {
             var op = NativeRideSkill.Op.valueOf(arguments.get("op").toUpperCase(java.util.Locale.ROOT));
