@@ -3049,7 +3049,25 @@ final class PlayerRuntime {
     static final int ALIGHT_MARGIN = 2;
 
     static boolean alightOnly(ServerPlayerEntity player) {
-        return player.isOnFire() && !player.isInLava() && !isHazardousSituation(player, false);
+        return player.isOnFire() && !player.isInLava() && !isHazardousSituation(player, false) && !inFire(player);
+    }
+
+    /**
+     * Whether its body is in a fire's cell, its feet's own or one its side reaches into, as vanilla asks before it burns one
+     * (F-25c6n5d). In the edge of a fire beside it, e40c12r's 303 Sol was taken for alight and nothing more, and stood there until
+     * it died, twice.
+     */
+    private static boolean inFire(ServerPlayerEntity player) {
+        return fireTouching(player) != null;
+    }
+
+    /** The fire its body is in: at its feet if there is one there, else the nearest its side reaches into; null for none. */
+    private static BlockPos fireTouching(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        if (world.getBlockState(feet).isIn(BlockTags.FIRE)) return feet;
+        return BlockPos.stream(player.getBoundingBox().contract(1.0E-5)).filter(cell -> world.getBlockState(cell).isIn(BlockTags.FIRE)).map(BlockPos::toImmutable)
+                .min(java.util.Comparator.comparingDouble(cell -> cell.toCenterPos().squaredDistanceTo(player.getPos()))).orElse(null);
     }
 
     /** As {@link #isHazardousSituation(ServerPlayerEntity)}, counting being alight only when {@code burning} says so. */
@@ -4141,6 +4159,12 @@ final class PlayerRuntime {
         // it kept the meal that would outlast the fire from ever being eaten. RUNNER 2's run 2 on b05fe5d1, out of the lava
         // on ten health after a fall, made 23 such steps in a second and burned to death holding 16 bread (F-25c6n5).
         boolean alightAlone = alightOnly(player);
+        if (!alightAlone && player.isOnFire() && !player.isInLava() && !world.getBlockState(feetPos).isIn(BlockTags.FIRE) && inFire(player)
+                && server.getTicks() - entry.fireEdgeToldAt >= 20) {
+            entry.fireEdgeToldAt = server.getTicks();
+            KindredMod.LOGGER.info("{} in the edge of a fire beside {}, {} fire ticks: steps out of it, not a burn to outlast (F-25c6n5d)",
+                    entry.data.displayName(), feetPos.toShortString(), player.getFireTicks());
+        }
         if (!alightAlone) entry.alightSpellLine = 0;
         // Its health will not outlast the fire left (one a second, two to spare): a meal, whose saturation heals faster
         // than the fire burns, if it holds one it can eat in its hotbar; with none, it goes on with what it was doing.
@@ -4194,8 +4218,9 @@ final class PlayerRuntime {
             // punches it out. e40c5's 31102026 Echo stood 423 ticks in fire atop a one-wide nether_wart_block column, every
             // cell refused for "floor air not a full top" and 140 tasks cancelled with nothing in their place; staged, a
             // body that could be hurt burned to death there with #492's corner cells in.
-            BlockPos fireCell = feetPos;
-            if (direction == null && !inLava && mayEdit && world.getBlockState(fireCell).isIn(BlockTags.FIRE)) {
+            // In the edge of a fire there is none at its feet: the one its side reaches into, one after another (F-25c6n5d).
+            BlockPos fireCell = direction == null && !inLava && mayEdit ? fireTouching(player) : null;
+            if (fireCell != null) {
                 UUID taskId = UUID.nameUUIDFromBytes(("fire_at_feet:" + entry.data.id() + ":" + fireCell.asLong() + ":" + server.getTicks() / 40)
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
@@ -4206,8 +4231,8 @@ final class PlayerRuntime {
                         "y", String.valueOf(fireCell.getY()), "z", String.valueOf(fireCell.getZ()))));
                 if (server.getTicks() - entry.fireAtFeetLoggedTick >= 1200) {
                     entry.fireAtFeetLoggedTick = server.getTicks();
-                    KindredMod.LOGGER.info("{} puts out the fire at its feet at {}, no cell of the eight to step to (F-25c6g)",
-                            entry.data.displayName(), fireCell.toShortString());
+                    KindredMod.LOGGER.info("{} puts out the fire {} at {}, no cell of the eight to step to ({})", entry.data.displayName(),
+                            fireCell.equals(feetPos) ? "at its feet" : "its side is in", fireCell.toShortString(), fireCell.equals(feetPos) ? "F-25c6g" : "F-25c6n5d");
                 }
             }
             // In lava with lava on every side (F-25c6a): no cell beside it to step to, so it makes for the nearest dry
@@ -8567,9 +8592,9 @@ final class PlayerRuntime {
                 && !isHazardousSituation(body.entity(), false);
         // Nor a stop to putting that fire out, its own water poured or walked into (F-25c6b).
         boolean puttingOut = entry.fireOutTaskId != null && entry.fireOutTaskId.equals(entry.currentTaskId) && !isHazardousSituation(body.entity(), false)
-                // Nor to putting out the fire at its feet, while that fire is still there and it stands in it (F-25c6g).
+                // Nor to putting out the fire at its feet, while that fire is still there and it stands in it (F-25c6g), or in its edge (F-25c6n5d).
                 || entry.fireAtFeetTaskId != null && entry.fireAtFeetTaskId.equals(entry.currentTaskId) && "native_break".equals(entry.skillId)
-                        && entry.fireAtFeetCell != null && entry.fireAtFeetCell.equals(body.entity().getBlockPos())
+                        && entry.fireAtFeetCell != null && entry.fireAtFeetCell.equals(fireTouching(body.entity()))
                         && body.entity().getServerWorld().getBlockState(entry.fireAtFeetCell).isIn(BlockTags.FIRE)
                         && !body.entity().isInLava();
         // Nor a meal while alight and nothing more: the fire burns on through a step aside, and the meal outlasts it (F-25c6n5).
@@ -21221,6 +21246,8 @@ final class PlayerRuntime {
         private long waterEscapeRetryTick;
         /** When it last logged being in lava with no dry ground in sight to make for (F-25c6a), at most once a minute. */
         private long lavaEscapeLoggedTick = -1200;
+        /** When F-25c6n5d's line was last said, in server ticks: at most once a second. */
+        private long fireEdgeToldAt = Long.MIN_VALUE / 2;
         /** F-25c6n5's "alight out of the lava" line in this spell of being alight: 0 none, 1 with health to outlast it, 2 short. */
         private int alightSpellLine;
         /** When F-25c6l4's "lava escape: … refused" or "off the lava beside it" line was last logged, at most every 10 s. */
