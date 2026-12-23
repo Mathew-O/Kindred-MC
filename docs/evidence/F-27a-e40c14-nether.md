@@ -74,9 +74,14 @@ One run of all 498 on this branch (`22138cf8` with these scenes), beside two run
 
 ## Their first use, set down before it is played (the lead, 2026-12-23)
 
-**The same ten, ten games each, alone, on the same machine, on the first main with train 65.** Against the counts above.
+**Two sides, played at once, for #812 (F-25c6w1, magma cubes):** the last main without it and the first main with it. The same ten, ten games each, alone, on the same machine, the sides taking
+turns to go first. Magma cubes had a hand in 29 of the 64 deaths above, so the pair shows whether #812 does what it was built for.
 
-- **The headline:** all ten pooled, deaths of 100 against main `22138cf8`'s **64 of 100**, with Fisher's exact p, one-sided for fewer.
-- Each scene's two counts and its own p beside it. **No claim from one scene unless its p is 0.01 or less.**
-- **268172 should stay at 10:** F-25c6n12, which stops it, is not in train 65. If it does not, what moved it is found out.
-- It is a first look at whether the Nether got safer, on ten places chosen for their deaths. It is not a rate of anything in a whole game.
+- **The headline:** all ten pooled, deaths of 100 with #812 against deaths of 100 without, with Fisher's exact p, one-sided for fewer.
+- **Beside it:** the deaths a cube had a hand in, by the replays' own causes. Each scene's two counts and its own p. **No claim from one scene unless its p is 0.01 or less.**
+- **The counts above (64 of 100 on `22138cf8`) are not a side of it.** They show what the scenes do on an older main.
+- **268172 should stay at 10 on both** unless F-25c6n12, which stops it, or F-25c6n15 is on one of them. If it does not, what moved it is found out.
+- It is a first look, on ten places chosen for their deaths. It is not a rate of anything in a whole game.
+
+**An earlier plan had one side,** the first main with train 65 against the 64 above. Train 65 (#923) was closed before it merged, over #812's own case. 19 of 100 games had been played on its
+head, `8ce48308`. **They do not count, and nobody has read them.**
