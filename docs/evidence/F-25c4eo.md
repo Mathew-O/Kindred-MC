@@ -233,6 +233,10 @@ with this mend, 4 of 4 by LOOPS's runs of `f498a786` without it, none of 4 on ma
 The portal pool's "before" was first written as `ff6058ed`. With the scene walled round, that head passes it narrowly (1,359 ticks about the pool, one
 run; 2,141 unwalled), so it is judged on main, before any count.
 
+**The flooded cave in its whole shard** (REFACTOR's find: on #906's old head `bbdcff0e` it was red 2 of 2 on Actions, about 1 in 37 elsewhere; the ten above play its class alone). The
+shard's 74 classes together, Actions 51270823162: `bbdcff0e` x6, main 8fbcdc30 x4 for the page, `8d390e1b` x6. **Criterion, set down before it ran:** `bbdcff0e` fails the case at least 3 of 6, or
+it proves nothing; `8d390e1b` passes 6 of 6 with no spot over the bar.
+
 Local, not counted. Main fails all five of the live places (1 run); `ff6058ed` fails the Foot, the sill, 404's fall and 707's drowning (1 run). The
 branch passed all 24 cases in its last 2 runs: 606's fall out after 163 ticks, 8675309's 78, 404's 742 (98, 83 and 651 with wood); 749 ticks about 707's pool, at a full breath.
 
