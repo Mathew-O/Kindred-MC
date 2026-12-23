@@ -54,6 +54,15 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
         run(context, "Nearer", new Scene(55, true, false, false), in(15), 0, 400, false);
     }
 
+    /**
+     * BREATH RUNS DOWN: walking on under water with breath enough for its way, twelve blocks from its last air its breath is cut to 100 ticks
+     * and the air at the far end, out of its sight, is shut. Its breath alone does not bring it back; its health does. Back in its last air, alive.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underRunsDown", tickLimit = 900)
+    public void walkingOnWithItsBreathRunDownItTurnsBackToAirItLivesTo(TestContext context) {
+        run(context, "Returner", new Scene(11, true, false, false), in(2), 300, 400, false, 7, 100);
+    }
+
     /** From the pocket over the shaft down and {@code along} blocks into the passage. */
     private static List<BlockPos> in(int along) {
         var way = new java.util.ArrayList<BlockPos>();
@@ -76,6 +85,11 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
 
     /** Put along {@code way}, a cell a tick, then {@code air} left. {@code through}: out by the pool within {@code within} ticks; else in or back at the pocket. */
     private static void run(TestContext context, String name, Scene scene, List<BlockPos> way, int air, int within, boolean through) {
+        run(context, name, scene, way, air, within, through, 0, 0);
+    }
+
+    /** As that; with {@code cutAt} over 0, once it has walked so far along the passage by itself {@code left} ticks of air are left it, and the far end's air is shut. */
+    private static void run(TestContext context, String name, Scene scene, List<BlockPos> way, int air, int within, boolean through, int cutAt, int left) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 800);
         BlockPos o = context.getAbsolutePos(new BlockPos(11, 14, 24)).toImmutable();
         int[] n = {0, 0, 0}; // Ticks, the way put along, ticks with its head out at the end.
@@ -111,6 +125,15 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
                     player.setAir(air);
                 })
                 .createAndAdd(() -> {
+                    if (cutAt == 0) return;
+                    var player = f.player();
+                    BlockPos at = player.getBlockPos().subtract(o);
+                    context.assertTrue(player.isSubmergedInWater() && at.getX() >= cutAt, "Walking on by itself: at " + at.toShortString() + ", air " + player.getAir());
+                    for (BlockPos over : BlockPos.iterate(o.add(scene.length + 1, 2, -1), o.add(scene.length + 9, 8, 1))) context.getWorld().setBlockState(over, Blocks.STONE.getDefaultState());
+                    player.setAir(left);
+                    KindredMod.LOGGER.info("UNDER {}: its breath cut to {} at {}", name, left, at.toShortString());
+                })
+                .createAndAdd(() -> {
                     var player = f.player();
                     if (fault[0] == null && (player == null || player.isDead())) fault[0] = "Drowned after " + n[0] + " ticks; ";
                     context.assertTrue(player != null && !player.isDead(), fault[0] + seen);
@@ -121,7 +144,7 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
                     // Dead and made again elsewhere, or in the water where it should not be; dug out over the scene is neither.
                     if (fault[0] == null && player.getServerWorld() == context.getWorld() && at.getSquaredDistance(BlockPos.ORIGIN) > 60 * 60) fault[0] = "Drowned after " + n[0] + " ticks; ";
                     if (fault[0] == null && player.isTouchingWater() && at.getX() < -1) fault[0] = "Behind the rock, to air it had not seen; ";
-                    if (fault[0] == null && !through && player.isTouchingWater() && at.getX() > (scene.onTheWay ? 9 : way.getLast().getX() + 3)) fault[0] = "On by the long way; ";
+                    if (fault[0] == null && !through && player.isTouchingWater() && at.getX() > (scene.onTheWay ? 9 : Math.max(cutAt, way.getLast().getX()) + 3)) fault[0] = "On by the long way; ";
                     context.assertTrue(fault[0] == null, fault[0] + seen);
                     if (through) context.assertTrue(out && at.getX() > scene.length, "Its head out at the far end: " + seen);
                     else {
@@ -130,7 +153,7 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
                         if (out && there) n[2]++;
                         // On the way: that air taken before the far end's is all; its breath back, it swims on, as it should.
                         context.assertTrue(n[0] >= within || scene.onTheWay && n[2] >= 20, "Watching");
-                        context.assertTrue(n[2] >= 20 && player.getHealth() >= (air == 0 ? 1 : 10), "Its head out in the pocket, " + n[2] + " ticks of it: " + seen);
+                        context.assertTrue(n[2] >= 20 && player.getHealth() >= (air == 0 || cutAt > 0 ? 1 : 10), "Its head out in the pocket, " + n[2] + " ticks of it: " + seen);
                     }
                     context.assertTrue(n[0] <= within + 5, "Out, but only after " + n[0] + " ticks: " + seen);
                 })

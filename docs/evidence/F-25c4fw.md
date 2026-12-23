@@ -64,6 +64,9 @@ Built on #929's head, without F-25c4fl's ledge, so that each is measured alone.
 2. **AIR BEHIND** (STAGED: under water with 60 ticks left, air it has been in three blocks back, a way of twenty ahead): 40 of 40 back at its last air, not on.
    **AIR TOO FAR BACK** (STAGED: the air it has been in 35 blocks back, its breath at 0, health whole, its way out ten on): 40 of 40 on and out, alive.
    **AIR JUST IN REACH** (STAGED: that air 20 back, its breath at 0, health whole, no air seen ahead, its way on 40 long): 40 of 40 back in its last air and alive.
+   **BREATH RUNS DOWN** (STAGED, asked for by the lead while the count ran, on the same head: walking on by itself with breath enough for its way, twelve blocks from its last air its breath is cut to 100 ticks and the air at the far end, out of its
+   sight, is shut): x20, at least 19 back in its last air and alive, the turn-back line said. With `turnsBack`'s first condition (`swumUnder * 12 > air`) at least 7 of 10 fail. With no condition at all it would always turn back and pass, so that is not the
+   comparison. It is the only case here that goes through `turnsBack`: in AIR BEHIND and AIR JUST IN REACH the plan itself sends the player back.
    **AIR ON THE WAY** (STAGED: none known as it begins, the way out ten along, a pocket beside the passage in sight only from in it): 40 of 40, its head out in that pocket for 20 ticks and not past it first. What it does with its breath back is its own.
    **AIR UNSEEN** (STAGED: no air known, the nearest behind rock off its way, open water on its way): its own way, not the one behind the rock, 20 of 20. It guards point 3.
 3. **HEAD OUT** (STAGED: at the mouth of a way further than its breath, its head in air): refused as now, 40 of 40; the rule says nothing.
