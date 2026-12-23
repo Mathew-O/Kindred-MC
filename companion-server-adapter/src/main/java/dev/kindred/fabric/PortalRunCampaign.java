@@ -3631,6 +3631,7 @@ final class PortalRunCampaign {
                 }
             }
             if (food.isPresent()) {
+                hungryErrandSaid(player, snapshot, food.get().label());
                 progress = stageLabel(stage) + ": hurt and out of food - " + food.get().label();
                 return food;
             }
@@ -6493,6 +6494,35 @@ final class PortalRunCampaign {
             if (food != null && safeFood(stack)) points += stack.getCount() * food.nutrition();
         }
         return points;
+    }
+
+    /** When it was last on the errand hurt and out of food, and how long off it makes the next one a new one (F-25c4ey, log only). */
+    private long hungryErrandAt = Long.MIN_VALUE / 2;
+    private static final int HUNGRY_ERRAND_APART = 1200;
+
+    /**
+     * As a player sets out hurt and out of food (F-25c4ey, log only), once an errand: its health, food and armour, and what it
+     * knows of that could feed it, with how far that is: an animal in sight or seen in the last minute, water it has seen, a
+     * rod or the makings of one. Read from its own memory and sight; nothing is asked of the world beyond that.
+     */
+    private void hungryErrandSaid(ServerPlayerEntity player, PortalRunSnapshot s, String first) {
+        boolean on = lastTick - hungryErrandAt <= HUNGRY_ERRAND_APART;
+        hungryErrandAt = lastTick;
+        if (on) return;
+        BlockPos feet = player.getBlockPos();
+        var inSight = gameInSight(player, animal -> false).stream().mapToDouble(animal -> animal.getBlockPos().getSquaredDistance(feet)).min();
+        var seen = gameSeen.values().stream().filter(game -> lastTick - game.tick() <= GAME_MEMORY)
+                .mapToDouble(game -> game.at().getSquaredDistance(feet)).min();
+        var water = knowledge.all(WorldKnowledge.Kind.WATER).stream().mapToDouble(at -> at.getSquaredDistance(feet)).min();
+        String rod = player.getInventory().count(Items.FISHING_ROD) > 0 ? "held" : rodMakings(player) ? "could be made" : "none";
+        KindredMod.LOGGER.info("{} sets out hurt and out of food at {}: health {}, food {}, armour {}, sword tier {}; an animal in sight {}, seen lately {}; water {}; a rod {}; {} (F-25c4ey)",
+                player.getName().getString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                player.getHungerManager().getFoodLevel(), player.getArmor(), s.swordTier(), off(inSight), off(seen), off(water), rod, first);
+    }
+
+    /** A squared distance in words: how many blocks off, or none. */
+    private static String off(java.util.OptionalDouble squared) {
+        return squared.isEmpty() ? "none" : Math.round(Math.sqrt(squared.getAsDouble())) + " off";
     }
 
     /** What its bag holds in points, said when it changes, at most once a second (F-25c4ej's live measure). */

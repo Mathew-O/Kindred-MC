@@ -32,7 +32,7 @@ not quite the 21 on the deaths' page, which goes by the last errand before each 
 
 | | Errands | Died | Ate |
 | --- | --- | --- | --- |
-| **It saw or remembered an animal** | 26 | **2** | **22** |
+| **It came on an animal** | 26 | **2** | **22** |
 | **It never did** | 65 | **21** | 9 |
 | No armour | 45 | 16 | 15 |
 | Armour | 44 | 7 | 16 |
@@ -42,7 +42,8 @@ not quite the 21 on the deaths' page, which goes by the last errand before each 
 | Below Y 50 | 45 | 11 | 10 |
 | At Y 50 or up | 46 | 12 | 21 |
 
-- **An animal known is the whole difference.** e40c13 says the same: with one, 2 of 17 died and 13 ate; without, 10 of 53 and 9. Part of this is how it is counted: a player that finds one has, by then, lived long enough to.
+- **Coming on an animal is what feeds it, and none knew of one when it set out.** An earlier version of this page said "an animal known is the whole difference"; that was wrong. All 26 found theirs on the way,
+  253 ticks at the soonest, the median 3,355. On e40c13, 2 of the 17 had one within 100 ticks. So these rows say what finding one is worth, not what knowing of one beforehand would be.
 - **Armour halves it.** e40c13: 10 of 44 without, 2 of 26 with.
 - **The hour does not matter much.** The rule starts none at night. 22 of the 23 died by day.
 
@@ -58,7 +59,7 @@ not quite the 21 on the deaths' page, which goes by the last errand before each 
 | | Of the 21 with a replay | |
 | --- | --- | --- |
 | Blocks enough to wall itself in (12 or more) | **20** | |
-| The makings of a fishing rod | 6 | whether water was near is not known; one errand of the 91 fished |
+| The makings of a fishing rod | 6 | one errand of the 91 fished |
 | Bread's three wheat | 0 | |
 | A spider eye | 3 | not edible as the rule counts it |
 
@@ -68,7 +69,50 @@ not quite the 21 on the deaths' page, which goes by the last errand before each 
 ## What a person would do
 
 At food under 18 nothing heals, so waiting alone does not help either: walled in with an empty bag it is safe and stays hurt. A person would go for an animal they know of, by the shortest way, and come back; with none known they would first
-fish or make bread, and only then look, near home, giving every mob a wide berth. **What a player has to lose matters too:** one with no armour loses its tools and its place by dying, and wakes fed and healed.
+fish or make bread, and only then look, near home, giving every mob a wide berth. Dying to be healed is not a way: the lead's rule.
+
+## How far is enough
+
+The lead's question, for a limit on distance and time. **The numbers are against a short limit near home:** that is where a player finds least for its time.
+
+e40c14, the time before an animal is found, by how far the player is from where it set out (e40c13 in brackets):
+
+| Blocks from the start | Hours | Animals found | Died, none found | Found an hour | Died an hour |
+| --- | --- | --- | --- | --- | --- |
+| 0 to 31 | 2.64 (2.56) | 4 (3) | 9 (5) | 1.5 (1.2) | 3.4 (2.0) |
+| 32 to 63 | 1.45 (1.14) | 7 (2) | 4 (3) | 4.8 (1.8) | 2.8 (2.6) |
+| 64 to 95 | 0.72 (0.56) | 5 (2) | 4 (1) | 6.9 (3.6) | 5.6 (1.8) |
+| 96 to 127 | 0.56 (0.46) | 1 (3) | 2 (0) | 1.8 (6.5) | 3.6 (0) |
+| 128 to 191 | 0.58 (0.32) | 6 (5) | 1 (0) | 10.3 (15.6) | 1.7 (0) |
+| 192 and more | 0.49 (0.33) | 3 (2) | 1 (1) | 6.1 (6.1) | 2.0 (3.0) |
+
+- **The first animal** was 7 to 214 blocks off, the median 76. A limit of 64 blocks would have kept 11 of the 26, one of 128 blocks 17.
+- **The chance of dying does not climb with time:** 5.9 an hour in the first 600 ticks, then between 2 and 4.5 to the end. Nor does the chance of finding one fall off before about 9,000 ticks.
+- **"Near the start" is also where the climb is,** so the first row is partly time under ground, where there is nothing to find.
+- **The 9 who ate with no animal** did not find one: five ate rotten flesh they came by, one a carrot, one an apple, one was given or picked up meat, one ate something already in hand. They say nothing on distance.
+
+**Under ground is a cause of its own.** Of the 23, 9 died still under ground on "Climb toward the surface for food", at Y -19 to 49. The climb takes about half of all the time (3.9 of 7.6 hours).
+
+## Fishing
+
+| Of the 91 | | Of the 23 who died |
+| --- | --- | --- |
+| Surface water within 64 blocks across, read from the finished world | 79 | 21 |
+| ... within 32; within 12, as far as `fish` looks | 64; 41 | 16; 9 |
+| Two string picked up in that life, or a rod made | 22 | 5 |
+| **Water within 64 and the string** | **13** | **4** |
+
+**Water is nearly always there; the string is not.** Whether the player had seen the water is not known: the world was read after the run. String counts what was picked up less what a bow took, so it is a little high.
+
+## A teammate with food, anywhere in the Overworld
+
+In **14 of the 91** some teammate in the Overworld had 4 points or more in the bag by its last line, at 4 to 277 blocks, most of them past 80. In **2 of the 23** who died. So a call for food would have an answer about one time in seven
+today. MODES's work on the bags would raise that.
+
+## The new line
+
+`<player> sets out hurt and out of food at ...: health, food, armour, sword tier; an animal in sight, seen lately; water; a rod; its first step (F-25c4ey)`, once an errand, log only, in #902. It closes the gaps above: health at the start, and whether water was
+known. Food in a furnace is still not in it.
 
 ## Remaining
 
