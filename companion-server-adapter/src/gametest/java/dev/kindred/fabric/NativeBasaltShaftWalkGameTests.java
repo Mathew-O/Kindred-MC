@@ -43,8 +43,23 @@ public final class NativeBasaltShaftWalkGameTests implements FabricGameTest {
         run(context, "South", new BlockPos(275, -28, -261), new BlockPos(-266, 39, 269), 0, new Leg(new BlockPos(-266, 40, 279), "3", true));
     }
 
-    /** {@code o} brings the world's own cells to the test's. */
+    /** North from where 606 Echo may have stood after its dig: still, over the block's very edge, and a little short of it. */
+    @GameTest(templateName = "kindred_gametest:shaft-606", batchId = "basaltShaftEdge", tickLimit = WATCH + 900)
+    public void northFromTheVeryEdgeOfTheShaft(TestContext context) {
+        run(context, "Edge", new BlockPos(13, -58, 57), new BlockPos(-3, 77, -37), -0.7, 180, new Leg(new BlockPos(-3, 80, -53), "3", true));
+    }
+
+    @GameTest(templateName = "kindred_gametest:shaft-606", batchId = "basaltShaftNearEdge", tickLimit = WATCH + 900)
+    public void northFromNearTheEdgeOfTheShaft(TestContext context) {
+        run(context, "Nearedge", new BlockPos(13, -58, 57), new BlockPos(-3, 77, -37), -0.4, 180, new Leg(new BlockPos(-3, 80, -53), "3", true));
+    }
+
     private static void run(TestContext context, String name, BlockPos o, BlockPos start, float yaw, Leg... legs) {
+        run(context, name, o, start, 0, yaw, legs);
+    }
+
+    /** {@code o} brings the world's own cells to the test's; {@code dz} from the middle of its start's cell. */
+    private static void run(TestContext context, String name, BlockPos o, BlockPos start, double dz, float yaw, Leg... legs) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos from = context.getAbsolutePos(start.add(o));
         BlockPos back = start.subtract(from);
@@ -59,7 +74,7 @@ public final class NativeBasaltShaftWalkGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     context.getWorld().setTimeOfDay(1000);
-                    player.refreshPositionAndAngles(from.getX() + 0.5, from.getY(), from.getZ() + 0.5, yaw, 0);
+                    player.refreshPositionAndAngles(from.getX() + 0.5, from.getY(), from.getZ() + 0.5 + dz, yaw, 0);
                     player.setVelocity(Vec3d.ZERO);
                     player.getInventory().clear();
                     player.setHealth(20);
