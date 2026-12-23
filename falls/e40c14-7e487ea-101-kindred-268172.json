@@ -1,0 +1,459 @@
+{
+ "kind": "death",
+ "player": "Kindred",
+ "tick": 268172,
+ "dimension": "minecraft:the_nether",
+ "origin": [
+  -175,
+  62,
+  -110
+ ],
+ "size": [
+  33,
+  17,
+  33
+ ],
+ "at": [
+  16.5,
+  12.0,
+  16.5
+ ],
+ "yaw": -90.0,
+ "pitch": 0.0,
+ "health": 20.0,
+ "food": 20,
+ "saturation": 0.20000005,
+ "air": 300,
+ "absorption": 0.0,
+ "effects": [],
+ "inventory": [
+  {
+   "slot": 0,
+   "stack": {
+    "id": "minecraft:arrow",
+    "count": 1
+   }
+  },
+  {
+   "slot": 1,
+   "stack": {
+    "id": "minecraft:gravel",
+    "count": 38
+   }
+  },
+  {
+   "slot": 2,
+   "stack": {
+    "id": "minecraft:dirt",
+    "count": 5
+   }
+  },
+  {
+   "slot": 3,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 4,
+   "stack": {
+    "id": "minecraft:diorite",
+    "count": 5
+   }
+  },
+  {
+   "slot": 5,
+   "stack": {
+    "id": "minecraft:stone_sword",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 22
+    }
+   }
+  },
+  {
+   "slot": 6,
+   "stack": {
+    "id": "minecraft:dirt",
+    "count": 20
+   }
+  },
+  {
+   "slot": 7,
+   "stack": {
+    "id": "minecraft:stick",
+    "count": 10
+   }
+  },
+  {
+   "slot": 8,
+   "stack": {
+    "id": "minecraft:mutton",
+    "count": 3
+   }
+  },
+  {
+   "slot": 9,
+   "stack": {
+    "id": "minecraft:granite",
+    "count": 14
+   }
+  },
+  {
+   "slot": 10,
+   "stack": {
+    "id": "minecraft:raw_copper",
+    "count": 13
+   }
+  },
+  {
+   "slot": 11,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 12,
+   "stack": {
+    "id": "minecraft:andesite",
+    "count": 16
+   }
+  },
+  {
+   "slot": 13,
+   "stack": {
+    "id": "minecraft:coal",
+    "count": 2
+   }
+  },
+  {
+   "slot": 14,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 15
+   }
+  },
+  {
+   "slot": 15,
+   "stack": {
+    "id": "minecraft:oak_planks",
+    "count": 1
+   }
+  },
+  {
+   "slot": 16,
+   "stack": {
+    "id": "minecraft:white_wool",
+    "count": 1
+   }
+  },
+  {
+   "slot": 17,
+   "stack": {
+    "id": "minecraft:porkchop",
+    "count": 4
+   }
+  },
+  {
+   "slot": 18,
+   "stack": {
+    "id": "minecraft:black_wool",
+    "count": 1
+   }
+  },
+  {
+   "slot": 19,
+   "stack": {
+    "id": "minecraft:gray_wool",
+    "count": 1
+   }
+  },
+  {
+   "slot": 35,
+   "stack": {
+    "id": "minecraft:flint",
+    "count": 12
+   }
+  }
+ ],
+ "selected": 2,
+ "timeOfDay": 5395,
+ "raining": false,
+ "thundering": false,
+ "difficulty": "easy",
+ "goal": "DRAGON",
+ "stage": "End: Fortress: Find a Nether fortress for blazes",
+ "task": "nothing",
+ "stance": "PRESS_ON",
+ "habits": "[SPARE_PICKAXE]",
+ "cause": "Kindred discovered the floor was lava",
+ "ticks": 1200,
+ "memory": {
+  "version": 1,
+  "known": {
+   "LAVA": [
+    [
+     22,
+     9,
+     5
+    ],
+    [
+     22,
+     9,
+     7
+    ],
+    [
+     22,
+     0,
+     18
+    ],
+    [
+     23,
+     0,
+     18
+    ],
+    [
+     24,
+     9,
+     2
+    ],
+    [
+     24,
+     9,
+     3
+    ],
+    [
+     24,
+     9,
+     4
+    ],
+    [
+     23,
+     9,
+     3
+    ],
+    [
+     23,
+     9,
+     4
+    ],
+    [
+     23,
+     9,
+     9
+    ],
+    [
+     23,
+     9,
+     10
+    ],
+    [
+     26,
+     9,
+     1
+    ],
+    [
+     26,
+     9,
+     2
+    ],
+    [
+     26,
+     8,
+     8
+    ],
+    [
+     26,
+     8,
+     9
+    ],
+    [
+     26,
+     8,
+     10
+    ],
+    [
+     25,
+     9,
+     0
+    ],
+    [
+     25,
+     9,
+     1
+    ],
+    [
+     25,
+     9,
+     2
+    ],
+    [
+     25,
+     9,
+     3
+    ],
+    [
+     25,
+     8,
+     13
+    ],
+    [
+     28,
+     7,
+     13
+    ],
+    [
+     28,
+     8,
+     6
+    ],
+    [
+     28,
+     8,
+     7
+    ],
+    [
+     28,
+     8,
+     8
+    ],
+    [
+     28,
+     8,
+     9
+    ],
+    [
+     27,
+     8,
+     7
+    ],
+    [
+     27,
+     8,
+     8
+    ],
+    [
+     27,
+     8,
+     9
+    ],
+    [
+     30,
+     7,
+     12
+    ],
+    [
+     30,
+     7,
+     11
+    ],
+    [
+     30,
+     8,
+     4
+    ],
+    [
+     29,
+     7,
+     13
+    ],
+    [
+     29,
+     8,
+     5
+    ],
+    [
+     29,
+     8,
+     6
+    ],
+    [
+     32,
+     7,
+     9
+    ],
+    [
+     32,
+     7,
+     10
+    ],
+    [
+     32,
+     7,
+     11
+    ],
+    [
+     32,
+     8,
+     2
+    ],
+    [
+     31,
+     7,
+     10
+    ],
+    [
+     31,
+     7,
+     11
+    ],
+    [
+     31,
+     7,
+     12
+    ],
+    [
+     31,
+     8,
+     3
+    ]
+   ]
+  },
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    -511,
+    64,
+    -350
+   ],
+   "netherPortal": [
+    110,
+    8,
+    66
+   ]
+  }
+ },
+ "log": [
+  "[02:53:08] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:53:08] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:53:08] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:53:08] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:53:08] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:53:09] [Server thread/INFO]: Kindred native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Rest to heal]",
+  "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+  "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+  "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+  "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+  "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+  "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+  "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+  "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+  "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+  "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+  "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+  "[02:53:09] [Server thread/INFO]: Kindred native_eat CANCELLED: Hazard/threat detected: urgent retreat required [from evaluateEssentialSurvivalCandidates:4393]",
+  "[02:53:09] [Server thread/INFO]: Kindred native_eat dropped before it ran: paid=false/false generation=true stop=false cancelling=false hazard=false connected=true ledger=KNOWN_LEDGER_CLEAR blocker=",
+  "[02:53:09] [Server thread/INFO]: Kindred died at -155, 63, -94: Kindred discovered the floor was lava (tick 268172, day, under cover, hunger 19, armour 0, holding dirt, no shield; doing \"native_eat\" in \"End: Fortress: heal before going on\"; stance PRESS_ON, focus NONE, habits [SPARE_PICKAXE])"
+ ],
+ "corpus": {
+  "run": "e40c14-7e487ea",
+  "seed": "101",
+  "build": "7e487ea",
+  "replay": "",
+  "source": "claude/corpus-data-e40c14-consoles-1223@bb4e3699:e40c14-7e487ea/101/replays/world/Kindred-268172",
+  "class": "death: lava",
+  "staged": "the ground cut from the kept world at the end of the run, round its last footing before the fall; no mobs; the player made from its recording at the death, moved to that footing with its places moved with it and what it had set aside or found blocked left out; nothing given beyond what it held"
+ }
+}
