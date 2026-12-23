@@ -1,17 +1,19 @@
-# The failure corpus's merge gate (F-27a, tools/corpus/gate.sh) on GitHub's runners, started by hand for one ref
-# (F-22c69 step 3). The same steps as gate.sh, with its runs side by side instead of one after another:
-#   1. three whole-corpus runs of `ref`, each its own job on its own runner, from an empty corpus world;
-#   2. report.py against tools/corpus/baseline.json: the scenes that passed there and now fail two or more of the three;
-#   3. each flagged scene run alone (KINDRED_CORPUS_ONLY), three times on `ref` and three on the confirm commit (the
-#      merge-base with main, or `confirm_ref`): six jobs, a side and a round each;
-#   4. report.py with the confirming runs: a scene blocks only when `ref` fails it 2 of 3 and main passes it 2 of 3.
-# Scenes are never split across servers: a run holds the whole corpus in its clock batches, as gate.sh's does.
-# With `baseline_only`, steps 3 and 4 are skipped and the three runs are written as a candidate baseline.json
-# (an artifact; never committed by this workflow).
+# The failure corpus's merge gate (F-27a, F-27a12) on GitHub's runners, started by hand for one ref. The branch and its merge-base
+# with main (or `confirm_ref`) are run side by side in this same gate and judged against each other by tools/corpus/paired.py:
+#   1. three whole-corpus runs of each side, together, each from an empty corpus world; 2. three more of each when those are
+#   unclear; 3. each single scene that failed enough more on the branch, alone (KINDRED_CORPUS_ONLY), ten times a side; 4. the
+#   verdict, and what is sent for a read beside it. No baseline.json and no stored caps are read for the verdict. The judge is this
+#   workflow's own commit's, whichever commits the sides are. A scene only one side has is named and not judged. A run whose
+#   server hangs before its scenes end is made again, never counted as failures.
+# Scenes are never split across servers: a run holds the whole corpus in its clock batches.
+# With `old_rule` (off; at the lead's word only), the gate before F-27a12, as tools/corpus/gate.sh has it: three runs of `ref`,
+# report.py against tools/corpus/baseline.json, and each flagged scene alone three times on `ref` and on the merge-base: it blocks
+# only when `ref` fails it 2 of 3 and main passes it 2 of 3.
+# With `baseline_only`, only that rule's three runs, written as a candidate baseline.json (an artifact; never committed here).
 # No model key: the strategist is off unless KINDRED_STRATEGIST=on and a key are set, and this workflow sets neither.
 name: Corpus gate
 # The run's name shows what it gates, so a dispatcher can find its run from the API before any job has a log.
-run-name: "Corpus gate ${{ inputs.ref }}${{ inputs.baseline_only && ' (baseline)' || '' }}"
+run-name: "Corpus gate ${{ inputs.ref }}${{ inputs.baseline_only && ' (baseline)' || inputs.old_rule && ' (old rule)' || '' }}"
 on:
   workflow_dispatch:
     inputs:
@@ -20,30 +22,46 @@ on:
         required: true
         default: main
       confirm_ref:
-        description: Confirm flagged scenes on this commit instead of the merge-base with main
+        description: The other side, instead of the merge-base with main
         required: false
         default: ''
       baseline_only:
         description: Only the three runs and a candidate baseline (no confirming runs)
         type: boolean
         default: false
+      old_rule:
+        description: The rule before F-27a12, against the stored baseline (at the lead's word only)
+        type: boolean
+        default: false
+      paired_runs:
+        description: Whole-corpus runs a side at the start; three more are made when unclear only if this is 3
+        required: false
+        default: '3'
+      same_replay:
+        description: Run the other side on the ref's own replay code (the weekly run, this week's main against last week's)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: corpus-gate-${{ inputs.ref }}
+  group: corpus-gate-${{ inputs.ref }}${{ (inputs.old_rule || inputs.baseline_only) && '-old-rule' || '' }}
   cancel-in-progress: false
 jobs:
   # The ref named once as a full sha, which every job then checks out: a branch name moving while the gate runs (main
   # did, between the runs and the report of 50688132713) would otherwise put jobs of one gate on different commits.
   resolve:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 40
     outputs:
+      go: ${{ steps.fits.outputs.go }}
       sha: ${{ steps.sha.outputs.sha }}
+      main: ${{ steps.pair.outputs.main }}
+      runs: ${{ steps.pair.outputs.runs }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
+          fetch-depth: 0
       - id: sha
         env:
           REF: ${{ inputs.ref }}
@@ -51,7 +69,44 @@ jobs:
           sha=$(git rev-parse HEAD)
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "Gating $REF as $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+      - id: pair
+        if: ${{ !inputs.old_rule && !inputs.baseline_only }}
+        env:
+          OTHER: ${{ inputs.confirm_ref }}
+          RUNS: ${{ inputs.paired_runs }}
+          SAME_REPLAY: ${{ inputs.same_replay && '--same-replay' || '' }}
+        run: |
+          case "$RUNS" in [1-9]|1[0-9]|20) ;; *) echo "paired_runs is 1 to 20" >&2; exit 1 ;; esac
+          if [ -n "$OTHER" ]; then git fetch -q origin "$OTHER" 2>/dev/null || true; main=$(git rev-parse --verify "$OTHER^{commit}" 2>/dev/null || git rev-parse --verify FETCH_HEAD)
+          else main=$(git merge-base HEAD origin/main); fi
+          # Refused before any run when both sides are the same commit or the same code. The ref may not carry the script: this
+          # workflow's own commit does.
+          git show "$GITHUB_SHA:tools/corpus/paired_sides.py" > "$RUNNER_TEMP/paired_sides.py"
+          said=$(python3 "$RUNNER_TEMP/paired_sides.py" HEAD "$main" $SAME_REPLAY) && ok=true || ok=false
+          echo "$said" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$ok" = true ] || exit 1
+          echo "main=$main" >> "$GITHUB_OUTPUT"
+          echo "runs=$(seq -s, 1 "$RUNS" | sed 's/.*/[&]/')" >> "$GITHUB_OUTPUT"
+          echo "Against $main, $RUNS runs a side" | tee -a "$GITHUB_STEP_SUMMARY"
+      # With same_replay the other side is built with this side's replay code, which may call what that main has not got: compiled
+      # once here, before any run. When it does not build, nothing is judged and no run is made; the gates go on.
+      - if: ${{ inputs.same_replay && !inputs.old_rule && !inputs.baseline_only }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - id: fits
+        if: ${{ inputs.same_replay && !inputs.old_rule && !inputs.baseline_only }}
+        env:
+          MAIN: ${{ steps.pair.outputs.main }}
+        run: |
+          git show "$GITHUB_SHA:tools/corpus/replay_fits.sh" > "$RUNNER_TEMP/replay_fits.sh"
+          status=0
+          bash "$RUNNER_TEMP/replay_fits.sh" HEAD "$MAIN" "$RUNNER_TEMP/other" > "$RUNNER_TEMP/fits.md" || status=$?
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/fits.md"
+          case $status in 0) echo "go=true" ;; 2) echo "go=false" ;; *) exit 1 ;; esac >> "$GITHUB_OUTPUT"
   runs:
+    if: ${{ inputs.old_rule || inputs.baseline_only }}
     needs: resolve
     runs-on: ubuntu-latest
     # The job's wall-clock limit, not a game-side timeout: a whole-corpus run took 59 to 63 minutes on a 4-core container.
@@ -223,7 +278,7 @@ jobs:
           retention-days: 14
   verdict:
     needs: [resolve, report, confirm]
-    if: ${{ always() && !inputs.baseline_only && needs.report.result == 'success' }}
+    if: ${{ always() && inputs.old_rule && !inputs.baseline_only && needs.report.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -267,4 +322,240 @@ jobs:
           name: corpus-verdict-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/corpus-gate/verdict.md
           if-no-files-found: ignore
+          retention-days: 30
+  paired_runs:
+    needs: resolve
+    # `go` is false only when same_replay's other side does not build (above).
+    if: ${{ !inputs.old_rule && !inputs.baseline_only && needs.resolve.outputs.go != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [branch, main]
+        run: ${{ fromJSON(needs.resolve.outputs.runs) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'branch' && needs.resolve.outputs.sha || needs.resolve.outputs.main }}
+      # The scenes and the code that replays them, the ref's on both sides: only the game differs (F-27a12's weekly run).
+      - if: ${{ inputs.same_replay && matrix.side == 'main' }}
+        env:
+          THEIRS: ${{ needs.resolve.outputs.sha }}
+        run: |
+          git fetch -q --depth 1 origin "$THEIRS"
+          rm -rf companion-server-adapter/src/corpus
+          git checkout -q "$THEIRS" -- companion-server-adapter/src/corpus companion-server-adapter/src/gametest/java/dev/kindred/fabric/ReplayGameTests.java
+      - uses: actions/checkout@v4
+        with:
+          path: judge
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run the whole corpus once, from an empty corpus world
+        run: bash judge/tools/corpus/paired_run.sh build/pair/results-${{ matrix.run }} 60m
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paired-run-${{ matrix.side }}-${{ matrix.run }}-${{ github.run_id }}
+          path: build/pair/
+          overwrite: true
+          retention-days: 14
+      # The first three runs' worlds of each side, kept a week as the old rule keeps its own (F-22c69), to read a scene's ground and
+      # records. Named so that no later job's download of paired-* takes them.
+      - name: Pack the run's world
+        if: ${{ always() && matrix.run <= 3 }}
+        run: |
+          base=companion-server-adapter/build/corpus
+          [ -d "$base/world" ] || [ -d "$base/kindred" ] || { echo "No world to keep"; exit 0; }
+          mkdir -p build/corpus-world
+          tar -C "$base" -czf build/corpus-world/world.tar.gz world kindred 2>/dev/null || true
+          size=$(stat -c %s build/corpus-world/world.tar.gz 2>/dev/null || echo 0)
+          if [ "$size" -gt 1073741824 ]; then
+            echo "Whole world archive $((size / 1048576)) MB, over 1 GB: keeping the records and player data only"
+            tar -C "$base" -czf build/corpus-world/world.tar.gz kindred $(cd "$base" && ls -d world/playerdata 2>/dev/null) 2>/dev/null || true
+            size=$(stat -c %s build/corpus-world/world.tar.gz)
+          fi
+          echo "Kept world archive: $((size / 1048576)) MB" | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: ${{ always() && matrix.run <= 3 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-world-${{ matrix.side }}-${{ matrix.run }}-${{ github.run_id }}
+          path: build/corpus-world/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+          compression-level: 0
+  paired_first:
+    needs: [resolve, paired_runs]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      more: ${{ steps.first.outputs.more }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: paired-*-${{ github.run_id }}
+          path: build/pair
+      - id: first
+        env:
+          RUNS: ${{ inputs.paired_runs }}
+        run: |
+          python3 tools/corpus/paired.py first --branch build/pair/paired-run-branch-*/*.xml --main build/pair/paired-run-main-*/*.xml --out first.json
+          more=$(python3 -c 'import json; print(str(json.load(open("first.json"))["more"]).lower())')
+          [ "$RUNS" = 3 ] || more=false
+          echo "more=$more" >> "$GITHUB_OUTPUT"
+          echo "After $RUNS a side: $(cat first.json) Three more a side: $more" | tee -a "$GITHUB_STEP_SUMMARY"
+  paired_more:
+    needs: [resolve, paired_first]
+    if: ${{ needs.paired_first.outputs.more == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [branch, main]
+        run: [4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'branch' && needs.resolve.outputs.sha || needs.resolve.outputs.main }}
+      # The scenes and the code that replays them, the ref's on both sides: only the game differs (F-27a12's weekly run).
+      - if: ${{ inputs.same_replay && matrix.side == 'main' }}
+        env:
+          THEIRS: ${{ needs.resolve.outputs.sha }}
+        run: |
+          git fetch -q --depth 1 origin "$THEIRS"
+          rm -rf companion-server-adapter/src/corpus
+          git checkout -q "$THEIRS" -- companion-server-adapter/src/corpus companion-server-adapter/src/gametest/java/dev/kindred/fabric/ReplayGameTests.java
+      - uses: actions/checkout@v4
+        with:
+          path: judge
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run the whole corpus once, from an empty corpus world
+        run: bash judge/tools/corpus/paired_run.sh build/pair/results-${{ matrix.run }} 60m
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paired-run-${{ matrix.side }}-${{ matrix.run }}-${{ github.run_id }}
+          path: build/pair/
+          overwrite: true
+          retention-days: 14
+  paired_look:
+    needs: [paired_first, paired_more]
+    if: ${{ always() && needs.paired_first.result == 'success' && (needs.paired_more.result == 'success' || needs.paired_more.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      scenes: ${{ steps.look.outputs.scenes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: paired-*-${{ github.run_id }}
+          path: build/pair
+      - id: look
+        run: |
+          python3 tools/corpus/paired.py look --branch build/pair/paired-run-branch-*/*.xml --main build/pair/paired-run-main-*/*.xml --out scenes.json
+          echo "scenes=$(cat scenes.json)" >> "$GITHUB_OUTPUT"
+          echo "To run alone: $(cat scenes.json)" >> "$GITHUB_STEP_SUMMARY"
+  paired_alone:
+    needs: [resolve, paired_look]
+    if: ${{ always() && needs.paired_look.result == 'success' && needs.paired_look.outputs.scenes != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [branch, main]
+        rounds: ['1 2 3 4 5', '6 7 8 9 10']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'branch' && needs.resolve.outputs.sha || needs.resolve.outputs.main }}
+      # The scenes and the code that replays them, the ref's on both sides: only the game differs (F-27a12's weekly run).
+      - if: ${{ inputs.same_replay && matrix.side == 'main' }}
+        env:
+          THEIRS: ${{ needs.resolve.outputs.sha }}
+        run: |
+          git fetch -q --depth 1 origin "$THEIRS"
+          rm -rf companion-server-adapter/src/corpus
+          git checkout -q "$THEIRS" -- companion-server-adapter/src/corpus companion-server-adapter/src/gametest/java/dev/kindred/fabric/ReplayGameTests.java
+      - uses: actions/checkout@v4
+        with:
+          path: judge
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run each single scene alone, five times
+        env:
+          SCENES: ${{ needs.paired_look.outputs.scenes }}
+          ROUNDS: ${{ matrix.rounds }}
+        run: |
+          for round in $ROUNDS; do
+            for scene in $(python3 -c 'import json,os; print("\n".join(json.loads(os.environ["SCENES"])))'); do
+              KINDRED_CORPUS_ONLY=$scene bash judge/tools/corpus/paired_run.sh "build/pair/$scene.$round" 10m
+            done
+          done
+          echo "part=${ROUNDS%% *}" >> "$GITHUB_ENV"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paired-alone-${{ matrix.side }}-${{ env.part || 'lost' }}-${{ github.run_id }}
+          path: build/pair/
+          overwrite: true
+          retention-days: 14
+  paired_verdict:
+    needs: [resolve, paired_look, paired_alone]
+    if: ${{ always() && needs.paired_look.result == 'success' && (needs.paired_alone.result == 'success' || needs.paired_alone.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: paired-*-${{ github.run_id }}
+          path: build/pair
+      - name: The paired gate's verdict
+        env:
+          BRANCH: ${{ needs.resolve.outputs.sha }}
+          MAIN: ${{ needs.resolve.outputs.main }}
+        run: |
+          shopt -s nullglob
+          status=0
+          python3 tools/corpus/paired.py verdict --branch build/pair/paired-run-branch-*/*.xml --main build/pair/paired-run-main-*/*.xml \
+            --alone-branch build/pair/paired-alone-branch-*/*.xml --alone-main build/pair/paired-alone-main-*/*.xml --out verdict.md || status=$?
+          # Deaths soon after the change's own log lines: to read, never a refusal (own_lines.py).
+          git fetch -q --depth=1 origin "$BRANCH" "$MAIN"
+          echo >> verdict.md
+          python3 tools/corpus/own_lines.py "$BRANCH" "$MAIN" --runs build/pair/paired-run-branch-*/*.xml >> verdict.md \
+            || echo "**The change's own lines: not checked,** so sent for a read. own_lines.py failed; see the log." >> verdict.md
+          echo >> verdict.md
+          echo "Branch $BRANCH against main $MAIN" >> verdict.md
+          cat verdict.md >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paired-verdict-${{ github.run_id }}
+          path: verdict.md
+          overwrite: true
           retention-days: 30
