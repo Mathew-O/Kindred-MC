@@ -84,7 +84,10 @@ public final class CorpusGameTests implements FabricGameTest {
             // side, each replay setting them to its own record as it starts, so the last of ten to start set them for all
             // ten. Scenes go together by difficulty and weather, then by the time itself, from 0 to 23999.
             var order = new ArrayList<>(scenes.keySet());
-            order.sort(java.util.Comparator.comparing((String id) -> worldKey(scenes.get(id))).thenComparing(java.util.Comparator.naturalOrder()));
+            // A later wave is numbered after an earlier one, in batches of its own, so scenes added as a wave change no older batch. The server
+            // plays batches in an order of its own, so the new ones come among the old, whose places in the row they shift.
+            order.sort(java.util.Comparator.comparingInt((String id) -> wave(scenes.get(id))).thenComparing(id -> worldKey(scenes.get(id)))
+                    .thenComparing(java.util.Comparator.naturalOrder()));
             // A batch is at most ten scenes, all of one group, and only scenes whose day and night its clock keeps
             // (clockFits): a new group, or a scene that does not fit, starts a new batch.
             int batchNumber = -1, inBatch = BATCH;
@@ -92,7 +95,7 @@ public final class CorpusGameTests implements FabricGameTest {
             var members = new ArrayList<JsonObject>();
             for (String id : order) {
                 JsonObject scene = scenes.get(id);
-                String key = worldKey(scene), its = key.substring(0, Math.max(0, key.lastIndexOf('/')));
+                String key = worldKey(scene), its = wave(scene) + ":" + key.substring(0, Math.max(0, key.lastIndexOf('/')));
                 members.add(scene);
                 if (inBatch >= BATCH || !its.equals(group) || !clockFits(members)) {
                     batchNumber++;
@@ -119,6 +122,15 @@ public final class CorpusGameTests implements FabricGameTest {
             throw new IllegalStateException("A scene in " + CORPUS + " could not be read", unreadable);
         }
         return tests;
+    }
+
+    /**
+     * The wave a scene came to the corpus in ({@code corpus.wave}), 0 for none said. Without it, new scenes are sorted in among the old by
+     * time of day and fill their batches differently: e40c14's nine would have given 181 old scenes other batch-mates.
+     */
+    static int wave(JsonObject scene) {
+        return scene.has("corpus") && scene.get("corpus").isJsonObject() && scene.getAsJsonObject("corpus").has("wave")
+                ? scene.getAsJsonObject("corpus").get("wave").getAsInt() : 0;
     }
 
     /**

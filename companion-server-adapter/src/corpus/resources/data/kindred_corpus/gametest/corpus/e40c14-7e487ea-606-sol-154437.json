@@ -1,0 +1,1770 @@
+{
+ "kind": "death",
+ "player": "Sol",
+ "tick": 154437,
+ "dimension": "minecraft:the_nether",
+ "origin": [
+  -18,
+  70,
+  -53
+ ],
+ "size": [
+  33,
+  17,
+  33
+ ],
+ "at": [
+  16.62562306966216,
+  8.419999986886978,
+  16.30000001192093
+ ],
+ "yaw": 172.4068,
+ "pitch": -27.84372,
+ "health": 15.179999,
+ "food": 17,
+ "saturation": 0.0,
+ "air": 300,
+ "absorption": 0.0,
+ "effects": [],
+ "inventory": [
+  {
+   "slot": 0,
+   "stack": {
+    "id": "minecraft:birch_log",
+    "count": 1
+   }
+  },
+  {
+   "slot": 1,
+   "stack": {
+    "id": "minecraft:blackstone",
+    "count": 5
+   }
+  },
+  {
+   "slot": 2,
+   "stack": {
+    "id": "minecraft:netherrack",
+    "count": 22
+   }
+  },
+  {
+   "slot": 3,
+   "stack": {
+    "id": "minecraft:stone_sword",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 12
+    }
+   }
+  },
+  {
+   "slot": 4,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 5,
+   "stack": {
+    "id": "minecraft:bucket",
+    "count": 1
+   }
+  },
+  {
+   "slot": 6,
+   "stack": {
+    "id": "minecraft:iron_sword",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 21
+    }
+   }
+  },
+  {
+   "slot": 7,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 8,
+   "stack": {
+    "id": "minecraft:porkchop",
+    "count": 3
+   }
+  },
+  {
+   "slot": 9,
+   "stack": {
+    "id": "minecraft:gravel",
+    "count": 31
+   }
+  },
+  {
+   "slot": 10,
+   "stack": {
+    "id": "minecraft:stick",
+    "count": 21
+   }
+  },
+  {
+   "slot": 11,
+   "stack": {
+    "id": "minecraft:bow",
+    "count": 1
+   }
+  },
+  {
+   "slot": 12,
+   "stack": {
+    "id": "minecraft:dark_oak_log",
+    "count": 1
+   }
+  },
+  {
+   "slot": 13,
+   "stack": {
+    "id": "minecraft:leather",
+    "count": 1
+   }
+  },
+  {
+   "slot": 14,
+   "stack": {
+    "id": "minecraft:basalt",
+    "count": 64
+   }
+  },
+  {
+   "slot": 15,
+   "stack": {
+    "id": "minecraft:raw_iron",
+    "count": 3
+   }
+  },
+  {
+   "slot": 16,
+   "stack": {
+    "id": "minecraft:flint",
+    "count": 8
+   }
+  },
+  {
+   "slot": 17,
+   "stack": {
+    "id": "minecraft:water_bucket",
+    "count": 1
+   }
+  },
+  {
+   "slot": 18,
+   "stack": {
+    "id": "minecraft:white_wool",
+    "count": 2
+   }
+  },
+  {
+   "slot": 19,
+   "stack": {
+    "id": "minecraft:basalt",
+    "count": 38
+   }
+  },
+  {
+   "slot": 20,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 31
+   }
+  },
+  {
+   "slot": 21,
+   "stack": {
+    "id": "minecraft:white_bed",
+    "count": 1
+   }
+  },
+  {
+   "slot": 22,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 23,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 24,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 25,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 26,
+   "stack": {
+    "id": "minecraft:birch_boat",
+    "count": 1
+   }
+  },
+  {
+   "slot": 27,
+   "stack": {
+    "id": "minecraft:furnace",
+    "count": 1
+   }
+  },
+  {
+   "slot": 28,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 29,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 30,
+   "stack": {
+    "id": "minecraft:amethyst_block",
+    "count": 10
+   }
+  },
+  {
+   "slot": 31,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 32,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 33,
+   "stack": {
+    "id": "minecraft:andesite",
+    "count": 33
+   }
+  },
+  {
+   "slot": 34,
+   "stack": {
+    "id": "minecraft:arrow",
+    "count": 44
+   }
+  },
+  {
+   "slot": 35,
+   "stack": {
+    "id": "minecraft:birch_planks",
+    "count": 3
+   }
+  },
+  {
+   "slot": 38,
+   "stack": {
+    "id": "minecraft:iron_chestplate",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 10
+    }
+   }
+  },
+  {
+   "slot": 40,
+   "stack": {
+    "id": "minecraft:shield",
+    "count": 1
+   }
+  }
+ ],
+ "selected": 6,
+ "timeOfDay": 10437,
+ "raining": false,
+ "thundering": false,
+ "difficulty": "easy",
+ "goal": "DRAGON",
+ "stage": "End: Fortress: fight back - Fight magma_cube (tried elsewhere 2 times)",
+ "task": "Fight magma_cube",
+ "stance": "PRESS_ON",
+ "habits": "[]",
+ "cause": "Sol was slain by Magma Cube",
+ "ticks": 1200,
+ "memory": {
+  "version": 1,
+  "blocked": [],
+  "failures": [
+   {
+    "at": [
+     27,
+     16,
+     19
+    ],
+    "n": 1
+   }
+  ],
+  "approaches": [],
+  "unreachable": [
+   {
+    "at": [
+     28,
+     12,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     13,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     10,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     11,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     16,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     14,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     15,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     12,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     13,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     10,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     11,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     16,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     14,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     15,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     12,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     13,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     10,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     11,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     16,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     14,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     15,
+     20
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     12,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     13,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     10,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     11,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     16,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     14,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     15,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     12,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     13,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     10,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     11,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     16,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     14,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     15,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     12,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     13,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     10,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     11,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     16,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     14,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     15,
+     19
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     12,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     13,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     10,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     11,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     16,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     14,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     28,
+     15,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     12,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     13,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     10,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     11,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     16,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     14,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     26,
+     15,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     12,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     13,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     10,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     11,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     16,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     14,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   },
+   {
+    "at": [
+     27,
+     15,
+     18
+    ],
+    "left": 0,
+    "from": [
+     30,
+     3,
+     29
+    ]
+   }
+  ],
+  "coverHeld": [],
+  "treesGivenUp": [],
+  "dug": [
+   [
+    28,
+    4,
+    9
+   ],
+   [
+    28,
+    5,
+    2
+   ],
+   [
+    28,
+    5,
+    9
+   ],
+   [
+    28,
+    4,
+    2
+   ]
+  ],
+  "tunnelled": [
+   [
+    28,
+    4,
+    9
+   ],
+   [
+    28,
+    4,
+    3
+   ],
+   [
+    28,
+    4,
+    2
+   ],
+   [
+    28,
+    4,
+    0
+   ]
+  ],
+  "visitedCaves": [],
+  "setAside": [],
+  "known": {
+   "STONE": [
+    [
+     28,
+     3,
+     29
+    ]
+   ],
+   "LAVA": [
+    [
+     3,
+     6,
+     19
+    ],
+    [
+     7,
+     8,
+     1
+    ],
+    [
+     11,
+     8,
+     3
+    ],
+    [
+     7,
+     8,
+     2
+    ],
+    [
+     11,
+     8,
+     2
+    ],
+    [
+     11,
+     8,
+     1
+    ],
+    [
+     7,
+     8,
+     0
+    ],
+    [
+     11,
+     8,
+     0
+    ],
+    [
+     11,
+     8,
+     4
+    ],
+    [
+     7,
+     8,
+     4
+    ],
+    [
+     3,
+     6,
+     22
+    ],
+    [
+     3,
+     6,
+     21
+    ],
+    [
+     7,
+     8,
+     3
+    ],
+    [
+     3,
+     8,
+     5
+    ],
+    [
+     7,
+     8,
+     5
+    ],
+    [
+     3,
+     8,
+     6
+    ],
+    [
+     3,
+     8,
+     7
+    ],
+    [
+     11,
+     8,
+     5
+    ],
+    [
+     3,
+     8,
+     8
+    ],
+    [
+     2,
+     6,
+     19
+    ],
+    [
+     10,
+     8,
+     3
+    ],
+    [
+     6,
+     8,
+     0
+    ],
+    [
+     10,
+     8,
+     4
+    ],
+    [
+     6,
+     8,
+     4
+    ],
+    [
+     2,
+     6,
+     21
+    ],
+    [
+     2,
+     6,
+     22
+    ],
+    [
+     2,
+     6,
+     23
+    ],
+    [
+     6,
+     8,
+     3
+    ],
+    [
+     10,
+     8,
+     0
+    ],
+    [
+     10,
+     8,
+     1
+    ],
+    [
+     10,
+     8,
+     2
+    ],
+    [
+     6,
+     8,
+     2
+    ],
+    [
+     6,
+     8,
+     1
+    ],
+    [
+     6,
+     8,
+     6
+    ],
+    [
+     2,
+     8,
+     6
+    ],
+    [
+     6,
+     8,
+     5
+    ],
+    [
+     10,
+     8,
+     5
+    ],
+    [
+     2,
+     8,
+     7
+    ],
+    [
+     6,
+     8,
+     7
+    ],
+    [
+     2,
+     8,
+     8
+    ],
+    [
+     1,
+     6,
+     19
+    ],
+    [
+     1,
+     6,
+     20
+    ],
+    [
+     5,
+     8,
+     1
+    ],
+    [
+     9,
+     8,
+     3
+    ],
+    [
+     13,
+     8,
+     3
+    ],
+    [
+     5,
+     8,
+     3
+    ],
+    [
+     13,
+     8,
+     4
+    ],
+    [
+     5,
+     8,
+     4
+    ],
+    [
+     1,
+     6,
+     21
+    ],
+    [
+     9,
+     8,
+     4
+    ],
+    [
+     5,
+     8,
+     2
+    ],
+    [
+     9,
+     8,
+     2
+    ],
+    [
+     13,
+     8,
+     2
+    ],
+    [
+     9,
+     8,
+     1
+    ],
+    [
+     13,
+     8,
+     1
+    ],
+    [
+     5,
+     8,
+     0
+    ],
+    [
+     9,
+     8,
+     0
+    ],
+    [
+     5,
+     8,
+     6
+    ],
+    [
+     5,
+     8,
+     5
+    ],
+    [
+     9,
+     8,
+     5
+    ],
+    [
+     1,
+     8,
+     7
+    ],
+    [
+     1,
+     8,
+     8
+    ],
+    [
+     5,
+     8,
+     7
+    ],
+    [
+     0,
+     6,
+     19
+    ],
+    [
+     0,
+     6,
+     20
+    ],
+    [
+     4,
+     6,
+     19
+    ],
+    [
+     4,
+     8,
+     1
+    ],
+    [
+     8,
+     8,
+     0
+    ],
+    [
+     12,
+     8,
+     0
+    ],
+    [
+     4,
+     8,
+     0
+    ],
+    [
+     12,
+     8,
+     1
+    ],
+    [
+     8,
+     8,
+     1
+    ],
+    [
+     8,
+     8,
+     2
+    ],
+    [
+     12,
+     8,
+     2
+    ],
+    [
+     4,
+     8,
+     2
+    ],
+    [
+     12,
+     8,
+     3
+    ],
+    [
+     4,
+     8,
+     3
+    ],
+    [
+     12,
+     8,
+     4
+    ],
+    [
+     4,
+     8,
+     4
+    ],
+    [
+     0,
+     6,
+     21
+    ],
+    [
+     8,
+     8,
+     4
+    ],
+    [
+     8,
+     8,
+     3
+    ],
+    [
+     4,
+     8,
+     5
+    ],
+    [
+     12,
+     8,
+     6
+    ],
+    [
+     4,
+     8,
+     6
+    ],
+    [
+     8,
+     8,
+     5
+    ],
+    [
+     12,
+     8,
+     5
+    ],
+    [
+     4,
+     8,
+     7
+    ]
+   ],
+   "CAVE": [
+    [
+     28,
+     4,
+     29
+    ]
+   ],
+   "WARPED": [
+    [
+     1,
+     5,
+     31
+    ],
+    [
+     1,
+     5,
+     32
+    ],
+    [
+     0,
+     5,
+     32
+    ],
+    [
+     3,
+     5,
+     31
+    ],
+    [
+     3,
+     5,
+     32
+    ],
+    [
+     2,
+     5,
+     32
+    ],
+    [
+     2,
+     5,
+     30
+    ],
+    [
+     2,
+     5,
+     31
+    ],
+    [
+     5,
+     7,
+     30
+    ],
+    [
+     4,
+     6,
+     32
+    ]
+   ],
+   "NETHER_GOLD_ORE": [
+    [
+     27,
+     16,
+     19
+    ]
+   ]
+  },
+  "exploreStalls": 1,
+  "exploreFailures": 9,
+  "stuckSpells": 3,
+  "legLatchedTicks": 221,
+  "stuckLevel": 2,
+  "leg": {
+   "dimension": "minecraft:the_nether",
+   "overworldPortal": [
+    190,
+    -53,
+    -70
+   ],
+   "netherPortal": [
+    32,
+    -3,
+    39
+   ]
+  },
+  "leftOut": 14827
+ },
+ "log": [
+  "[02:35:53] [Server thread/INFO]: Sol native_break COMPLETED [Make a way north for a fortress: dig 10, 74, -95]",
+  "[02:35:53] [Server thread/INFO]: Sol native_break COMPLETED [Make a way north for a fortress: dig 10, 75, -95]",
+  "[02:35:53] [Server thread/INFO]: Sol native_goto COMPLETED [Make a way north for a fortress: walk on]",
+  "[02:35:53] [Server thread/INFO]: Sol native_break COMPLETED [Make a way north for a fortress: dig 10, 74, -96]",
+  "[02:35:53] [Server thread/INFO]: Sol native_wait COMPLETED [Look round for a way on]",
+  "[02:35:54] [Server thread/INFO]: Sol native_goto COMPLETED [Make a way south for a fortress]",
+  "[02:35:54] [Server thread/INFO]: Sol native_goto COMPLETED [Make a way south for a fortress]",
+  "[02:35:55] [Server thread/INFO]: Sol native_goto COMPLETED [Explore south for a fortress]",
+  "[02:35:55] [Server thread/INFO]: Sol native_goto COMPLETED [Make a way south for a fortress]",
+  "[02:35:56] [Server thread/INFO]: Sol native_discard COMPLETED [Drop surplus cobbled deepslate]",
+  "[02:35:56] [Server thread/INFO]: Sol native_goto COMPLETED [Make a way south for a fortress]",
+  "[02:35:56] [Server thread/INFO]: Sol native_discard COMPLETED [Drop surplus dirt]",
+  "[02:35:56] [Server thread/INFO]: Sol native_stair COMPLETED [Make a way south for a fortress: stairs up 1]",
+  "[02:35:58] [Server thread/INFO]: Sol native_goto COMPLETED [Make a way south for a fortress]",
+  "[02:35:59] [Server thread/INFO]: Sol native_fight BLOCKED: Lost sight of the target [Fight enderman]",
+  "[02:36:02] [Server thread/INFO]: Sol native_goto CANCELLED: A hostile mob is attacking; fight back first [Explore west for a fortress]",
+  "[02:36:04] [Server thread/INFO]: Sol native_fight COMPLETED [Fight magma_cube]",
+  "[02:36:06] [Server thread/INFO]: Sol native_fight BLOCKED: The way to the target is unsafe [Fight magma_cube]",
+  "[02:36:08] [Server thread/INFO]: Sol native_fight COMPLETED [Fight magma_cube]",
+  "[02:36:08] [Server thread/INFO]: Sol native_fight COMPLETED [Fight magma_cube]"
+ ],
+ "corpus": {
+  "run": "e40c14-7e487ea",
+  "seed": "606",
+  "build": "7e487ea",
+  "replay": "",
+  "source": "claude/corpus-data-e40c14-consoles-1223@bb4e3699:e40c14-7e487ea/606/replays/world/Sol-154437",
+  "class": "death: magma cube",
+  "staged": "the ground captured round the player at the time (the structure); the player made from its recorded state; nothing given beyond what it held",
+  "wave": 1
+ }
+}
