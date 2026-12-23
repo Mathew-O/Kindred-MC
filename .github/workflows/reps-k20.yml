@@ -13,19 +13,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: danger-joint-1, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 3, kind: DAN}
-          - {name: danger-joint-2, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 3, kind: DAN}
-          - {name: danger-base-1, ref: 4236ae75040ef8e9a29bafc971efd28b04e25a12, runs: 3, kind: DAN}
-          - {name: wayin-joint-1, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 5, kind: WAY}
-          - {name: wayin-joint-2, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 5, kind: WAY}
-          - {name: wayin-joint-3, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 5, kind: WAY}
-          - {name: wayin-joint-4, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 5, kind: WAY}
+          - {name: wayin-joint-1, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 5, kind: WAY}
+          - {name: wayin-joint-2, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 5, kind: WAY}
+          - {name: wayin-joint-3, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 5, kind: WAY}
+          - {name: wayin-joint-4, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 5, kind: WAY}
           - {name: wayin-main-1, ref: 3e5bfac107a55a3358e403c8889cc16328cf7f84, runs: 5, kind: WAY}
           - {name: wayin-main-2, ref: 3e5bfac107a55a3358e403c8889cc16328cf7f84, runs: 5, kind: WAY}
-          - {name: dry-joint-1, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 5, kind: DRY}
-          - {name: dry-joint-2, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 5, kind: DRY}
-          - {name: slice-joint-1, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 1, kind: SLA}
-          - {name: classes-joint-1, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 1, kind: CL}
+          - {name: dry-joint-1, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 5, kind: DRY}
+          - {name: dry-joint-2, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 5, kind: DRY}
+          - {name: sea-joint-1, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 10, kind: SEA}
+          - {name: sea-joint-2, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 10, kind: SEA}
+          - {name: sea-joint-3, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 10, kind: SEA}
+          - {name: slice-joint-1, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 1, kind: SLA}
+          - {name: classes-joint-1, ref: 92539891b62f0539dcd16bfc7912b62ea2297ab7, runs: 1, kind: CL}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,6 +41,7 @@ jobs:
           CLS=NativeDangerBelowGameTests
           if [ "${{ matrix.kind }}" = "WAY" ]; then CLS=NativeWayInGameTests; fi
           if [ "${{ matrix.kind }}" = "DRY" ]; then CLS="NativeDryStartGameTests NativeDryStartOpenSeaGameTests"; fi
+          if [ "${{ matrix.kind }}" = "SEA" ]; then CLS=NativeDryStartOpenSeaGameTests; fi
           if [ "${{ matrix.kind }}" = "SLA" ]; then CLS="NativeStairsBackUpGameTests NativeRoundTheWaterGameTests"; fi
           if [ "${{ matrix.kind }}" = "CL" ]; then CLS="NativeSealedPortalGameTests NativeDeepPortalGameTests NativePortalAboveGameTests NativePortalBoxGameTests NativeNightPortalGameTests NativeNightShelterGameTests NativeStrongholdGameTests NativeStrongholdTravelGameTests NativeStrongholdRoomSeenGameTests NativeEndLegWatchdogGameTests NativeHungryCrossingGameTests NativeFortressWalkGameTests NativeSealedUnderSeaGameTests NativeBoatGameTests NativeRimClimbGameTests NativeClimbLoopGameTests NativeOnceATickGameTests NativeAskedTwiceGameTests NativeDryStartGameTests NativePrepareMakingsGameTests NativeDeepWalkGameTests NativePortalCampaignGameTests NativeFollowUpGameTests NativePrepareSpareGameTests NativeTaggedWoodGameTests NativeTripWoodGameTests NativeDigBudgetGameTests NativeWayInGameTests NativeDryStartOpenSeaGameTests"; fi
           python3 - $CLS <<'PY'
@@ -64,7 +65,7 @@ jobs:
               if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
           print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
           PY
-            grep -a 'DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
+            grep -a 'DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
