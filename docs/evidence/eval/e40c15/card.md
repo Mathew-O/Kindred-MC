@@ -72,7 +72,8 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 | Change | The count | e40c14 | Mark | Marker | In the build |
 | --- | --- | --- | --- | --- | --- |
 | #843, F-25c6k15a | errands for flint or gravel begun with no pickaxe since the start or a death (goal lines) | 363 of 4,106, on nine seeds | 4.4% or fewer | `(F-25c6k15a)` | yes, train 63 |
-| **The shafts between basalt columns:** F-25c6n12 or a new row (NETHER LAVA) | Nether deaths by its own walk into lava or over an edge, per visit | 6 in 40, 15% | 7.5% or fewer | to come | ? |
+| **Its own walk, whatever the cause** | Nether deaths by its own walk into lava or over an edge, per visit | 6 in 40, 15% | 7.5% or fewer, judged only if fixes for more than F-25c6n12's case are in | those fixes' own | ? |
+| F-25c6n12 (NETHER LAVA) | of those, falls down a shaft its walk meant to jump: listed one by one | 1 of the 6 shown to be its case (101 Kindred 268172); three others did not fall on their staged ground | not judged: too few | `(F-25c6n12)` | ? |
 | #892, F-25c6n9 | its own looks and stops, by its line | new | counted only: none of the six above is its case | `(F-25c6n9)` | ? |
 | #812, F-25c6w1 | Nether deaths to magma cubes, per visit | 7 in 40 | 3 in 40 or fewer (7.5%) | `F-25c6w1` | ? |
 | #902, F-25c6k7b | loads of iron put in a furnace after a death and taken out again, of those loaded | to be counted with CENSUS 2's script | set by halving what is left in, before the start | to come | ? |
@@ -115,5 +116,5 @@ CI SPEED: thinking time. Reported, deciding nothing: ticks over 50 ms, falls, an
 
 1. The build, and each "?" above.
 2. CI SPEED's and MODES's marker lines (F-25c4ew, F-25c6i7), slice E's, F-25c6p9's and F-25c6k19's.
-3. The counts others hold: CENSUS 2 (F-25c6k7b, F-25c4ey), FACTIONS A (F-25c6p4, p8), LOOPS and STRONGHOLD (#888, #840, #794, #884), NETHER LAVA (the shafts).
+3. The counts others hold: CENSUS 2 (F-25c6k7b, F-25c4ey), FACTIONS A (F-25c6p4, p8), LOOPS and STRONGHOLD (#888, #840, #794, #884), NETHER LAVA (what else answers its own walk).
 4. The most each seed could fall, for this build.
