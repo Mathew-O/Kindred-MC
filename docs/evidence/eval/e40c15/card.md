@@ -56,7 +56,7 @@ The mark is half.** A row whose fix is not in the build is counted, not judged. 
 | Hoglins: waited out, or behind cover from a blaze with one after it | 69 | 0 | 34 or fewer | F-25c6p9 (FACTIONS A) | to come | ? |
 | No pickaxe, over its portal | 37 | 0 | 18 or fewer | F-25c6k19 | to come | ? |
 | By the fortress, nothing to do | 15 | 0, if it is F-25c6n10's case (not checked) | none judged | #876, F-25c6n10 | `below the fortress's deck` | ? |
-| Walk home refused | 9 | 0 | 4 or fewer | #895, F-25c6i7 | its line, to be named by MODES | ? |
+| Walk home refused | 9 | 0 | 4 or fewer | #895, F-25c6i7 | `walks home by legs to its portal` … `(F-25c6i7)`, once a spell, **if the build has F-25c6i8 part A;** with #895 only, `goes home for food to its portal at …, N off` with N over 96 and going down from line to line (MODES) | ? |
 | At the portal's level, its ways in spent | 6 | 0 | 3 or fewer | #897, F-25c6k18 | `(F-25c6k18)` | ? |
 | First dig refused for water | 6 | 0 | 3 or fewer | #896, F-25c6k21 | `(F-25c6k21)` | ? |
 | No fix in hand: one-offs and small causes | 278 | 278 | none | | | |
@@ -116,6 +116,6 @@ CI SPEED: thinking time. Reported, deciding nothing: ticks over 50 ms, falls, an
 ## To settle before the start
 
 1. The build, and each "?" above.
-2. CI SPEED's and MODES's marker lines (F-25c4ew, F-25c6i7), slice E's, F-25c6p9's and F-25c6k19's.
+2. CI SPEED's marker line (F-25c4ew), slice E's, F-25c6p9's and F-25c6k19's.
 3. The counts others hold: CENSUS 2 (F-25c6k7b, F-25c4ey), FACTIONS A (F-25c6p4, p8), LOOPS and STRONGHOLD (#888, #840, #794, #884), NETHER LAVA (what else answers its own walk).
 4. The most each seed could fall, for this build.
