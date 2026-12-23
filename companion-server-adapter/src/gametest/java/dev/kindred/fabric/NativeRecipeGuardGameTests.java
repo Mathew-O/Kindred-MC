@@ -28,9 +28,9 @@ import java.util.TreeMap;
  * exact here: the iron sword's stick, a need left out of {@code inputs} (see F-25c7a's evidence).
  */
 public final class NativeRecipeGuardGameTests implements FabricGameTest {
-    /** The vanilla recipe each need is made by: one of the beds and the golden helmet stand for their kinds. */
+    /** The vanilla recipe each need is made by: one of the beds and golden boots (F-25c6p4: the piece made at four) stand for their kinds. */
     private static final Map<String, String> VANILLA = Map.of("BOW", "minecraft:bow", "ARROWS", "minecraft:arrow", "STICKS", "minecraft:stick",
-            "SHIELD", "minecraft:shield", "IRON_SWORD", "minecraft:iron_sword", "BED", "minecraft:white_bed", "GOLD_ARMOR", "minecraft:golden_helmet");
+            "SHIELD", "minecraft:shield", "IRON_SWORD", "minecraft:iron_sword", "BED", "minecraft:white_bed", "GOLD_ARMOR", "minecraft:golden_boots");
     /** What the guide leaves out of a recipe on purpose, as the guard expects it: the ingredient and its count. */
     private static final Map<String, Map<String, Integer>> KNOWN_GAPS = Map.of("IRON_SWORD", Map.of("STICKS", 1));
 
