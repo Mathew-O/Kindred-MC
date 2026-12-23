@@ -9752,7 +9752,7 @@ final class PortalRunCampaign {
      * the lava's level, past the lava it saw across the cave (F-25c4ak). With neither way open it digs nothing. The core's
      * decision (F-35f: {@code Digger.toward}).
      */
-    private Optional<Task> digToward(NativePlayerBody body, BlockPos lava, String label) {
+    Optional<Task> digToward(NativePlayerBody body, BlockPos lava, String label) {
         return digger.toward(dig(body), cell(lava), label);
     }
 

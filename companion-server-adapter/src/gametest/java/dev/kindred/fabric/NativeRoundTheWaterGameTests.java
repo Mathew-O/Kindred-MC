@@ -68,7 +68,8 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
     private static void run(TestContext context, String name, int lake, int hall, int pool) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
         BlockPos[] origin = new BlockPos[1];
-        int[] ticks = new int[1], over = {-1}, furthest = {-1};
+        int[] ticks = new int[1], over = {-1}, furthest = {-1}, starts = {0};
+        String[] last = {""};
         StringBuilder trace = new StringBuilder();
         BlockPos begin = new BlockPos(INLAND, 0, 0);
         int back = -LAKE - ROCK, along = LAKE + ROCK, front = INLAND + 4, floor = -UNDER - 1;
@@ -92,8 +93,8 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                     var water = Blocks.WATER.getDefaultState();
                     for (BlockPos p : BlockPos.iterate(low, o.add(front, -1, along))) {
                         int x = p.getX() - o.getX(), y = p.getY() - o.getY(), z = p.getZ() - o.getZ();
-                        // The pool lies where its first dig comes down: begun some twelve from the portal's column on the side it came from.
-                        boolean pond = pool > 0 && y <= -ROOF && y > -ROOF - 4 && x >= 12 - pool && x < 12 && z >= -pool / 2 && z < pool / 2;
+                        // The pool lies where its first dig comes down to: winding round the portal's column, at (1, -4) by then.
+                        boolean pond = pool > 0 && y <= -ROOF && y > -ROOF - 4 && x >= 1 - pool / 2 && x < 1 + pool / 2 + pool % 2 && z >= -4 - pool / 2 && z < -4 + pool / 2;
                         int toward = hall > 0 ? hall : CAVE_TOWARD, high = hall > 0 && x > 8 ? HALL_HIGH : CAVE_HIGH;
                         if (pond || lake > 0 && y <= -ROOF && y >= -BED && Math.abs(x) <= lake && Math.abs(z) <= lake) {
                             world.setBlockState(p, water, quiet);
@@ -104,7 +105,8 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                     BlockPos frame = o.add(0, floor, -1);
                     NativeSealedPortalGameTests.litFrame(world, frame);
                     NativeSealedPortalGameTests.stage(context, f, o.add(begin), new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
-                    for (int slot = 1; slot <= 3; slot++) f.player().getInventory().setStack(slot, new ItemStack(Items.IRON_PICKAXE));
+                    // Slot 3 has the kit's food.
+                    for (int slot : new int[] {1, 2, 20}) f.player().getInventory().setStack(slot, new ItemStack(Items.IRON_PICKAXE));
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(origin[0].add(begin)), "On the ground"))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
@@ -117,13 +119,21 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                     double across = Math.hypot(at.getX(), at.getZ());
                     if (!through && over[0] < 0 && across <= StrongholdLeg.PORTAL_BELOW_ACROSS) over[0] = ticks[0];
                     if (!through && over[0] >= 0) furthest[0] = Math.max(furthest[0], (int) across);
+                    // Farther starts set out for: STAGING, that the pool was met at all, and the guard's one.
+                    String goal = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    if (goal.contains(StrongholdLeg.TO_DRY_START) && !last[0].contains(StrongholdLeg.TO_DRY_START)) starts[0]++;
+                    last[0] = goal;
                     if (ticks[0]++ % 500 == 0 && !through) trace.append(ticks[0] - 1).append(": ").append(at.toShortString()).append(' ')
                             .append(f.runtime.panelBots(Actor.console()).getFirst().goalProgress()).append("; ");
                     context.assertTrue(ticks[0] <= WATCH && (through || at.getY() <= floor + 2 && across <= 8), "By the portal, " + UNDER + " down, in " + WATCH
                             + " ticks: over it at " + over[0] + ", then as far off as " + furthest[0] + "; " + trace);
                 })
                 .createAndAdd(() -> {
-                    KindredMod.LOGGER.info("ROUND {} by its portal in {} ticks, over it at {}, then as far off as {}", name, ticks[0], over[0], furthest[0]);
+                    KindredMod.LOGGER.info("ROUND {} by its portal in {} ticks, over it at {}, then as far off as {}; walks to a farther start {}, marks {}", name, ticks[0], over[0],
+                            furthest[0], starts[0], f.runtime.campaignForTest(f.id).waterMarks().size());
+                    int marks = f.runtime.campaignForTest(f.id).waterMarks().size();
+                    context.assertTrue((lake > 0 || pool > 0) == marks > 0, "STAGING: water met " + marks + " times");
+                    context.assertTrue(pool == 0 || marks == 1, "One farther start for a small pool, its water met once: " + marks);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
