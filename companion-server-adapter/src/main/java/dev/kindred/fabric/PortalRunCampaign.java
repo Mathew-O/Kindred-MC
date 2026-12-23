@@ -2237,7 +2237,7 @@ final class PortalRunCampaign {
         // Its one spell brought one move elsewhere, and nothing after it: in a pit over its portal a player went round for
         // 13,000 ticks, counted as stuck and left to it (F-25c4fu). Another move for every further clock, the next heading
         // each time, and what the step had set aside given back as at its spell; no spell, and no level, is counted for it.
-        if (leg.moveAgain(stuckTicks)) {
+        if (false && leg.moveAgain(stuckTicks)) {
             digger.forgetTunnelled();
             // On from the heading its spell's move turned from: by the dig's own of now, turned meanwhile, the third went the first one's way
             // again and the one open way was never tried.
