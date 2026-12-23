@@ -1692,6 +1692,15 @@ final class StrongholdLeg {
                     farRested = 0;
                     KindredMod.LOGGER.info("{} farther start for its dig down to the portal: down at the portal's level at {}, {} to go across (F-25c6k24)",
                             player.getName().getString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.0f", across));
+                } else if (off > PORTAL_NEAR) {
+                    // Its stairs wind up to 7 off, a step further than the old shaft ended and out of reach of the ways in from there: it
+                    // walked and climbed about at the foot. Straight across till it is in reach, with no rest for so short a way.
+                    farAcross = portal;
+                    farAcrossFrom = across;
+                    farFoot = feet;
+                    farRested = FAR_REST_SECONDS;
+                    KindredMod.LOGGER.info("{} dig down to the portal: its stairs end at {}, {} off, out of reach; straight across (F-25c6k24a)",
+                            player.getName().getString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", off));
                 }
                 endPortalDescent(player, feet, "at the portal's level");
                 dugToPortalWalkFrom = 0;
@@ -2293,6 +2302,7 @@ final class StrongholdLeg {
         var knowledge = campaign.knowledge();
         var was = campaign.waterItWasIn();
         java.util.function.Predicate<dev.kindred.core.route.Cell> water = c -> knowledge.seenWaterColumn(NativeNavigator.pos(c)) || was.water(c);
+        dryStartAsked++;
         var chosen = dev.kindred.core.route.DryStart.choose(campaign.stoodHere(), water,
                 NativeNavigator.cell(feet), NativeNavigator.cell(portal), PORTAL_BELOW_ACROSS, dryStartsSpent);
         if (chosen.isEmpty()) {
@@ -2664,6 +2674,14 @@ final class StrongholdLeg {
         farLeft();
         endPortalDescent(descentWho == null ? "?" : descentWho, feet == null ? descentStart : feet, "left the descent: " + why);
     }
+
+    /** Whether it is on its way back to a dry start of F-25c6k4's and F-25c6k21's choosing, and not to a farther one from its marks (fixtures only). */
+    boolean dryStartOfItsOwnForTest() { return dryStart != null && farShaft == null; }
+
+    /** How often that choice was asked, afloat over its portal (fixtures only). */
+    int dryStartAskedForTest() { return dryStartAsked; }
+
+    private int dryStartAsked;
 
     /** Whether a descent to its portal is open (fixtures only). */
     boolean descentOpenForTest() { return descentOpen(); }
