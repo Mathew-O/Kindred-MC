@@ -306,6 +306,64 @@ The flooded cave in its whole shard (51270823162): **criterion not met**. The ol
 Beside it: held at a spot over the bar, old build 6 of 6, main `8fbcdc30` 4 of 4, `8d390e1b` 0 of 6; there in 3,764 to 4,354, 3,770 to 4,330 and
 1,829 to 2,469 ticks.
 
+### Counted (2026-12-23, Actions 51306718985, `bf278b49`): met but for one test of the classes
+
+| Set | Result |
+| --- | --- |
+| TOO LONG, before x10 (`7cf60103`) | 0 of 10 |
+| TOO LONG, new x40 | **40 of 40** |
+| ROUND THE CORNER, new x40 | **40 of 40** (before, for the page, 10 of 10) |
+| The iron test, ends closed | 40 of 40 on this branch, 20 of 20 on main ([F-25c4az](F-25c4az.md)) |
+| The pool and fall cases x20 | 260 of 260, the class of the Pooler and the Faller among them |
+| The other water cases x3, in the classes | all pass; the turn-back line in none, so their count of 20 stands |
+| The flooded cave x10 | 10 of 10, no spot over the bar |
+| The classes x3 | **1,040 of 1,041: not met as written.** `goalWalksBackUpTheWayItCameWhenItsPickaxeBreaksBelow` failed once: a dry stair, no line of the water rules in its log; it looked round first, then wore its last pickaxe out climbing for logs at the stair's top |
+
+**What the rule is for.** In TOO LONG the old Java came out alive at the far end. This rule does not save a life there: a player must not act on air it has never seen.
+So what it costs is the question.
+
+| Where | `7cf60103` | `bf278b49` |
+| --- | --- | --- |
+| Pooler, 707's pool: ticks till its head is out | 77 (76 to 77) | 77 (76 to 77); turned back in 20 of 20 |
+| Faller, 606's fall: ticks till out | 98 (95 to 98) | 98 (95 to 98); turned back in 1 of 20 |
+| Flooded cave: there in | 2,033 (1,787 to 2,396), 10 of 10 | 2,164 (1,822 to 2,940), 10 of 10; turned back in one run, the 2,940 |
+| Corpus, three rounds of the new head | | said in 4 scenes, 6 times |
+
+Those four scenes alone, ten a side:
+
+| | main `8fbcdc30` | `7cf60103` | `bf278b49` |
+| --- | --- | --- | --- |
+| 202 Echo out of its pocket, late counted (`e40a20-79a9aad-202-echo-134060`, `-138700`, `-143360`) | 0 of 30 | 6 of 30 | **0 of 30** |
+| 505 Sol drowned (`f29e-on-4h-505-sol-40984`) | 10 of 10 | 5 of 10 | 3 of 10 |
+
+**It costs Echo the late ways out it had on `7cf60103`** (one-sided p 0.012); main has none. That is [F-25c4fl](F-25c4fl.md).
+
+## The flooded cave: the long climb gone, the circle not
+
+Read from the logs, his goal lines counted (one each time the step changes, not separate climbs). The first row's runs are on `8d390e1b`, the same Java as `7cf60103`.
+
+| Build | Runs | "Climb to find another way" | "Make a way to the portal" | Highest Y | There in |
+| --- | --- | --- | --- | --- | --- |
+| `7cf60103`'s Java | 16 | 63 to 221 | 159 to 254 | 32 to 39 | 1,787 to 2,469 |
+| `bf278b49` | 10 | 64 to 214 | 170 to 242 | 32 to 39 | 1,822 to 2,940 |
+| main `8fbcdc30` | 4 | 112 to 117 | 267 to 318 | 103 | 3,770 to 4,330 |
+| `bbdcff0e` | 6 | 110 to 127 | 261 to 324 | 103 | 3,764 to 4,354 |
+| Three red runs of CI, none with these changes | 3 | 109 to 124 | 365 to 402 | 95 to 103 | not in 5,000 |
+
+**It no longer makes the long climb, 26 of 26, and still circles.** Not "mended": at about one red in sixteen, 26 clean runs come by chance one time in five. The circle is
+[F-25c4fm](F-25c4fm.md).
+
+**The mark for a red here is the highest Y.** With these changes in, a red of `outOfAFloodedCaveItComesOverToThePortalFarBelow` where the Caver never went above Y 39 is a new
+fault and is read, not run again as a known one.
+
+## The other reds and replays on this branch's heads
+
+- `gametests (1)` on `7cf60103`, `NativeToolsFirstGameTests.withOneLogItMakesItsPickaxeBeforeGoingForGravel`: not of these changes. It is F-25c6k16d, mended in #922.
+- CI SPEED's shaft on `7cf60103`: clean twice, dry in about 2 seconds, no deaths.
+- The corridor past the shaft's foot, on `7cf60103`: three of its first runs looped at 5,000 ticks or more, two of six on `f498a786`; three more looped at 4,384 to 5,136. With F-35c2 on top none
+  of six looped (479 to 749 ticks). It is F-35c2's.
+- 707's shaft at 24,000 ticks on `375d9a5f`, these changes as on `7cf60103` in it: 6 of 6 through the portal. No set without them, so it does not show their share.
+
 ## Remaining
 
-The count above, and one gate for the four.
+One gate: 51281569594 on `7cf60103`, which stands for the turn-back rule by the four scenes above.

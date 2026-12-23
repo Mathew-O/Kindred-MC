@@ -1,6 +1,6 @@
 # F-25c4ez — No way up through falling water while there is another
 
-Open 2026-12-23. Filed by Claude (STRONGHOLD), at the lead's word. No code. Criteria below, for the lead to read before anything is built.
+Open 2026-12-23. Filed by Claude (STRONGHOLD), at the lead's word. No code. Criteria below, accepted by the lead, with the ten-minute limit: it closes with nothing built if e40c15 has under 10 such minutes on purpose.
 
 ## What was seen
 
