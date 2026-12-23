@@ -662,8 +662,10 @@ final class StrongholdLeg {
         // On its way down to the portal the dig's own budget has counted its pickaxes (F-25c6k6): one of two worn out is no
         // reason to go back up for a spare. On main it left the dig for Prepare there, some 125 down, in 4 of 4 runs.
         // Nor on its way across at the portal's level (F-25c6k24): it went 35 up for one, thought better of it, and dug down again.
-        if ((descentOpen() || onWayAcross(player)) && !provisions.spareGivenUp()) {
-            if (s.pickaxes() < 2 && !spareHeldSaid) KindredMod.LOGGER.info("{} on its way down to the portal at {} with {} pickaxe(s): not back up for a spare (F-25c6k6)",
+        // Nor from its foot, for the last blocks into the portal (F-25c6k24b).
+        if ((descentOpen() || onWayAcross(player) || atItsFoot(player)) && !provisions.spareGivenUp()) {
+            if (!descentOpen() && !onWayAcross(player)) sayAtItsFoot(player, s.pickaxes() < 2 ? "with " + s.pickaxes() + " pickaxe(s): not back up for a spare" : null);
+            if (s.pickaxes() < 2 && !spareHeldSaid && (descentOpen() || onWayAcross(player))) KindredMod.LOGGER.info("{} on its way down to the portal at {} with {} pickaxe(s): not back up for a spare (F-25c6k6)",
                     player.getName().getString(), (descentOpen() ? descentPortal : farAcross).toShortString(), s.pickaxes());
             spareHeldSaid |= s.pickaxes() < 2;
             provisions = provisions.withSpareGivenUp();
@@ -717,14 +719,15 @@ final class StrongholdLeg {
             // e40c12r 505 Kindred left the dig five times in 11 levels for gravel for flint, on the pickaxe it dug with. Fighting,
             // eating, the night and being hurt are not follow-ups, and go on as they are. Nor on its way back to the dry ground the
             // dig is to begin from (F-25c6k4b): on e40c13's 606 seven such walks of 12 were left for one.
-            BlockPos holding = descentPortal != null ? descentPortal : dryStart != null ? approachPortal : onWayAcross(player) ? farAcross : null; // Nor on its way across (F-25c6k24).
+            BlockPos holding = descentPortal != null ? descentPortal : dryStart != null ? approachPortal : onWayAcross(player) ? farAcross
+                    : atItsFoot(player) ? atFoot : null; // Nor on its way across (F-25c6k24), nor from the foot of its dig (F-25c6k24b).
             if (holding != null && step.action() == StrongholdRunPlanner.Action.FOLLOW_UP) {
                 refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): not on its way down");
                 if (!holding.equals(errandHeldFor)) {
                     errandHeldFor = holding;
                     KindredMod.LOGGER.info("{} on its way {} at {}: no errand taken up, first {} ({})", player.getName().getString(),
-                            descentPortal != null ? "down to the portal" : dryStart != null ? "to dry ground to dig down to the portal" : "across to the portal", holding.toShortString(), step.why(),
-                            descentPortal != null ? "F-25c6k6 rule 4" : dryStart != null ? "F-25c6k4b" : "F-25c6k24");
+                            descentPortal != null ? "down to the portal" : dryStart != null ? "to dry ground to dig down to the portal" : onWayAcross(player) ? "across to the portal" : "into the portal", holding.toShortString(), step.why(),
+                            descentPortal != null ? "F-25c6k6 rule 4" : dryStart != null ? "F-25c6k4b" : onWayAcross(player) ? "F-25c6k24" : "F-25c6k24b");
                 }
                 continue;
             }
@@ -1331,6 +1334,7 @@ final class StrongholdLeg {
     String noHeadway(String stage) {
         approachPortal = null;
         farAcross = null; // Not held to it for good (F-25c6k24): looked at again as its walk and made way go.
+        atFoot = null; // Nor to the last blocks into it (F-25c6k24b).
         if (FIGHT_FOR_RODS.equals(stage) || FIGHT_FOR_PEARLS.equals(stage)) {
             boolean rods = FIGHT_FOR_RODS.equals(stage);
             var fought = rods ? blazesFought : endermenFought;
@@ -1644,6 +1648,7 @@ final class StrongholdLeg {
             }
             if (descentPortal != null) endPortalDescent(player, feet, "in the portal");
             farAcross = null; // Across (F-25c6k24).
+            atFoot = null; // In it (F-25c6k24b).
             dugToPortalWalkFrom = -1;
             makingWayInto = false;
             // Just come through it, the portal will not take it back while its cooldown lasts: standing in it starts the cooldown
@@ -1694,6 +1699,7 @@ final class StrongholdLeg {
             dryStart = null;
             farShaft = null;
             if (!portal.equals(farAcross)) farAcross = null;
+            if (!portal.equals(atFoot)) atFoot = null;
             dryStartsSpent.clear();
             walkClock.reset();
             atHeight = false;
@@ -1745,6 +1751,9 @@ final class StrongholdLeg {
                     KindredMod.LOGGER.info("{} dig down to the portal: its stairs end at {}, {} off, out of reach; straight across (F-25c6k24a)",
                             player.getName().getString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", off));
                 }
+                atFoot = portal;
+                atFootReach = Math.max(across, Math.hypot(descentStart.getX() - portal.getX(), descentStart.getZ() - portal.getZ())) + 2;
+                atFootSaid = false;
                 endPortalDescent(player, feet, "at the portal's level");
                 dugToPortalWalkFrom = 0;
                 makingWayInto = false;
@@ -2595,6 +2604,7 @@ final class StrongholdLeg {
     void farDied() {
         // Its way down was sound: not among the starts tried in vain, if it stands there in this life.
         if (farAcross != null && farTop != null) farTried.remove(NativeNavigator.cell(farTop));
+        atFoot = null; // F-25c6k24b.
         farAcross = null;
         // To the portal as ever, and a start chosen once it is by the water again: due at once, it was the first ground it stood
         // on in the new life, however far off, and the way across as long.
@@ -2865,6 +2875,30 @@ final class StrongholdLeg {
      */
     boolean onWayAcross(ServerPlayerEntity player) {
         return farAcross != null && overworld(player) && Math.abs(player.getBlockY() - farAcross.getY()) < PORTAL_FAR_BELOW;
+    }
+
+    /** The portal it has dug down to the level of and is not through yet (F-25c6k24b), and how far across from it that holds. */
+    private BlockPos atFoot;
+    private double atFootReach;
+    private boolean atFootSaid;
+
+    /**
+     * From the foot of its dig on into the portal (F-25c6k24b): no spare and no errand gone for, as on the way down. On 707's kept
+     * world Sol, some six off its portal after a dig of 109, went back up for the logs of a spare pickaxe for the rest of the run. It ends
+     * through the portal, with a death or another portal, off the portal's level, farther across than its dig began, and with the
+     * ways into the portal used up, so that it is not held there for good.
+     */
+    boolean atItsFoot(ServerPlayerEntity player) {
+        return atFoot != null && overworld(player) && Math.abs(player.getBlockY() - atFoot.getY()) < PORTAL_FAR_BELOW
+                && Math.hypot(player.getBlockX() - atFoot.getX(), player.getBlockZ() - atFoot.getZ()) <= atFootReach
+                && !(refusedWaysInto >= MAX_MADE_WAY_INTO && dugToPortalWalkFrom < 0);
+    }
+
+    /** Its one line a dig, when the hold there keeps it from something. */
+    private void sayAtItsFoot(ServerPlayerEntity player, String held) {
+        if (held == null || atFootSaid) return;
+        atFootSaid = true;
+        KindredMod.LOGGER.info("{} at the foot of its dig, by the portal at {}, {}; on into it (F-25c6k24b)", player.getName().getString(), atFoot.toShortString(), held);
     }
 
     /** The one line its dig down to the portal ends with (F-25c6k): from what Y to what Y, and why it ended. */
