@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (NETHER LAVA), claude/f25c4fh-fire-counts-1223, at the lead's word; from F-25c6i3e's read
-Status: approved by the lead, 23 December; the staged case written, the code to come
+Status: approved by the lead, 23 December; built on F-25c6i3f4 (9944a5c6a), read whole and approved by the lead at 3e4b39b9c; its count under way
 
 ## What was read
 
@@ -112,6 +112,13 @@ So the hall now has a passage's roof, four of air under it, where a blaze can't 
 | Blazecorner | 9 health, no fire, no block; the blaze 8 off and held still; a wall that hides a cell 5 off | out of its sight within 200 ticks, no walk stopped and no fight begun | main fails at least 7 of 10; the change 40 of 40 |
 
 Reported with no bar: when it first goes for the blaze and at what health, the least health, the bread eaten, the ticks to the end. "Main" here is 9944a5c6a, what the change stands on. Then the blaze, cover and hurt classes three times, a paired gate, and the fourth fortress batch, which decides.
+
+## To be counted beside it, by the lead's word (no code for any)
+
+1. **In the forty:** how often Blazeworn says "nothing to get behind, so it fights" with blocks in hand. A block just refused, or one already on the line, gives no cover for a moment, and that isn't bare ground. More than 2 of 40 goes back to the lead.
+2. **In the batch, from the fight records (F-25c4fj):** fights begun under 12 with the blaze in reach that went on with it more than 6 off, and how they ended.
+3. **In the corpus and the batch, what it costs:** ticks from the rule's line to "done healing", how many ended with "no gain", and how many were a player on its way home with its rods.
+4. **Also there:** players killed by a skeleton or ghast within 200 ticks of a walk that the exemption kept going.
 
 ## Not in it
 
