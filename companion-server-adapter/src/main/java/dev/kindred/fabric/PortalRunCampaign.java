@@ -10756,8 +10756,19 @@ final class PortalRunCampaign {
         // (F-25c6i7): asked for a wall it knew of there, e40c13's 303 Sol kept its cover 111 times about 350 from its portal.
         // Not while the blaze sees it: nothing shows that crossing the open then is better than its block.
         if (homeClear || portalStands && eye.squaredDistanceTo(Vec3d.ofCenter(portal)) > BLAZE_SEES * BLAZE_SEES) return home(body, portal, "out of the blaze's sight");
+        // Not seen for half a minute (F-25c6n14), where the blaze was then no longer says where it is: home all the same. Nothing else ended
+        // this: e40c14's 202 Sol, which could not heal, kept its cover 61,600 ticks, to its death. Seen again, it withdraws and the time begins afresh.
+        long unseen = lastTick - hurtBlazeSeenAt;
+        if (unseen >= BLAZE_BAR_LAPSES) {
+            if (!portalStands) return handBack(player, "home for food; no blaze seen for " + BLAZE_BAR_LAPSES + " ticks, and no portal it knows stands (F-25c6n14)");
+            return home(body, portal, "no blaze seen for " + BLAZE_BAR_LAPSES + " ticks, its portal " + Math.round(Math.sqrt(eye.squaredDistanceTo(Vec3d.ofCenter(portal))))
+                    + " from where it last saw one (F-25c6n14)");
+        }
         return keepCover(body, null, "its portal in the blaze's sight or gone");
     }
+
+    /** How long a blaze not seen keeps it from its way home (F-25c6n14), in ticks: as long as it remembers a piglin it saw (F-25c6p2). */
+    static final int BLAZE_BAR_LAPSES = 600;
 
     /**
      * Why its F-25c6i3a step gives way to {@link #defend} now, or null: a mob on foot in reach that is not the blaze, or a
