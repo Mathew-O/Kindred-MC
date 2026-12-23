@@ -89,7 +89,7 @@ public final class PortalRunPlanner {
     /** Food items to carry before work takes the player away from animals. */
     public static final int FOOD_STOCK = 3;
     /**
-     * The food floor (F-25c4ea): under this many edible items, before going below for its work or through to the Nether,
+     * The food floor (F-25c4ea): under this many edible items (since F-25c4ej, under {@link FoodStock#LOW} points), before going below for its work or through to the Nether,
      * it looks for food first. e40c10's five deaths that began hurt and out of food (deaths 1, 6, 9, 15, 20 of
      * {@code docs/evidence/e40c10-deaths.md}) went below or through with none.
      */
@@ -290,9 +290,9 @@ public final class PortalRunPlanner {
         // looks for some, while it can still go up to look. Not before a cast or the other steps of the stage: a fish at
         // a cast's own water left it in the cast's standing-water loop (corpus e40a20 404 kindred-127500). The adapter
         // offers the look only out of the ground, by day and not hurt; otherwise the step gives nothing, as before.
-        if (!foodFirst && s.edibleFood() < FOOD_FLOOR && belowGroundWork(s, facts, frameMethod(s, facts))
+        if (!foodFirst && s.foodPoints() < FoodStock.LOW && belowGroundWork(s, facts, frameMethod(s, facts))
                 && (primary.action() == Action.MINE_IRON || primary.action() == Action.MINE_DIAMOND)) {
-            steps.add(new Step(Action.SEEK_FOOD, "", FOOD_FLOOR - s.edibleFood(), stage(s, facts), FLOOR_BELOW));
+            steps.add(new Step(Action.SEEK_FOOD, "", Math.max(1, FOOD_FLOOR - s.edibleFood()), stage(s, facts), FLOOR_BELOW));
         }
         steps.add(primary);
         return steps;
