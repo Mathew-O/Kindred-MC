@@ -9,6 +9,10 @@ package dev.kindred.core.survival;
  * bound of 6,000. Given up, it stays so for that portal: it is not sent for wood again on the same dig. With no pickaxe held it is
  * never given up, and its clock has not begun: there is nothing to dig with.
  *
+ * <p>It is judged by the levels it set out for till it is over. Asked by one way down for 60 levels and by another in the same pass for
+ * 84, it was over by the one and begun afresh by the other, its time from nought each time and never up. For the same reason a trip over
+ * with nothing gained leaves its time to the next.
+ *
  * <p>A trip begun on a near miss, for a tree near, stays one (F-25c6k6a). Three levels up its own climb had turned the budget's
  * answer to "wood first", which has no limit on distance.
  */
@@ -19,18 +23,23 @@ public final class WoodSearch {
     public static final int NONE_NEAR = 200;
 
     private boolean on, near, over, night;
+    private int levels, setOutUses;
     private long last, spent, noneSince = -1;
 
-    /** Sets out at tick {@code now}, on a near miss or not; one under way goes on as it began. */
-    public void begin(long now, boolean nearMiss) {
+    /** Sets out at tick {@code now} with {@code has} uses for a dig of {@code digLevels}, on a near miss or not; one under way goes on as it began. */
+    public void begin(long now, int digLevels, int has, boolean nearMiss) {
         if (on || over) return;
         on = true;
         near = nearMiss;
         night = false;
+        levels = digLevels;
+        setOutUses = has;
         last = now;
-        spent = 0;
         noneSince = -1;
     }
+
+    /** The levels to judge it by: those it set out for while it is under way, else those {@code asked}. */
+    public int levels(int asked) { return on ? levels : asked; }
 
     /** Every pass, whatever it is doing, at tick {@code now}: the time since the last counts unless it was {@code dugIn} for the night then. */
     public void pass(long now, boolean dugIn) {
@@ -66,10 +75,17 @@ public final class WoodSearch {
         return true;
     }
 
-    /** It has what its dig needs: the trip is done, and a later one its own. */
-    public void got() {
+    /** It has what its dig needs, {@code has} uses: the trip is done, and with more than it set out with a later one has its own time. */
+    public void got(int has) {
+        if (on && has > setOutUses) spent = 0;
         on = false;
     }
+
+    /**
+     * Whether the leg's own clock stands still for it, a {@code pickaxe} held: only while its time runs. Whoever asks whether it is given
+     * up may not be asked for good, as below the portal's level, and then neither clock ran.
+     */
+    public boolean holdsTheLeg(boolean pickaxe) { return on && pickaxe && spent < AFTER; }
 
     public boolean on() { return on; }
 
