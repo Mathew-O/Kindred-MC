@@ -1226,6 +1226,9 @@ final class PortalRunCampaign {
             ownSeals.put(position(task.args()).asLong(), tick);
             if (atlas != null && atlasWorld != null) atlas.shelter(place(atlasWorld, lastFeet), "seal");
         }
+        // Work done far from where its looks for animals keep to: the next look keeps to where it then is (F-25c4ej, slice E).
+        if (task != null && completed && ("native_craft".equals(task.skill()) || "native_break".equals(task.skill()) || "native_place".equals(task.skill()))
+                && !task.label().contains("for animals")) lookRing.worked(lastFeet.getX(), lastFeet.getZ());
         // Cover refused "no effect or obstructed" (a living body's box in the cell): the cell is passed over a while, and the
         // cell said (F-25c4eb). The next decision built the same line to the same cell, refused 2 to 4 times in three
         // seconds while the mob closed (e40c10: 31102026 Sol, 404 Echo, 202 Kindred).
@@ -1445,6 +1448,11 @@ final class PortalRunCampaign {
         }
         deathCount++;
         floorLookTrouble("a death", tick);
+        // A new life's looks and stops have their own time, round where it then is (F-25c4ej, slice E).
+        floorLookAfresh();
+        floorSpentIron = false;
+        foodStock.newLife();
+        lookRing.forget();
         // A dig down to its portal open ends with the death, its heading put back (F-25c6k; the lead's review).
         stronghold.leaveDescent(pos, "a death");
         // Dead with its own bed standing where it set it down: it wakes there, and takes the bed up first (F-25c4di1).
@@ -6343,6 +6351,10 @@ final class PortalRunCampaign {
                         && player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING ? "its crossing held for food (F-25c6j1)"
                 : null;
         if (not != null) {
+            if ("below ground".equals(not) || "in a pit".equals(not)) {
+                Optional<Task> up = climbForLook(body, step, s);
+                if (up.isPresent()) return up;
+            }
             if (lastTick - floorToldAt >= 20) {
                 floorToldAt = lastTick;
                 KindredMod.LOGGER.info("{} food floor: {} of {} edible, not offered ({}) (F-25c4ea)", player.getName().getString(), s.edibleFood(),
@@ -6354,6 +6366,7 @@ final class PortalRunCampaign {
         if (s.edibleFood() > floorHeld && floorHeld >= 0
                 || floorSpent && (lastTick - floorSpentAt >= FoodStock.LOOK_EVERY || iron && !floorSpentIron)) floorLookAfresh();
         floorHeld = s.edibleFood();
+        if (foodStock.climbOver()) KindredMod.LOGGER.info("{} food floor: up at {} for its look (F-25c4ej)", player.getName().getString(), player.getBlockPos().toShortString());
         who = player.getName().getString();
         floorOn = true;
         boolean look = !step.why().equals(dev.kindred.core.survival.StrongholdRunPlanner.FLOOR_THROUGH_HUNT);
@@ -6405,8 +6418,13 @@ final class PortalRunCampaign {
                 floorLookWay = FoodLook.freshest(not, way -> stoodAlong(feet, way));
                 if (floorLookWay == null) break;
                 floorLookFrom = feet.toImmutable();
+                if (lookRing.looks(feet.getX(), feet.getZ(), lastTick)) {
+                    KindredMod.LOGGER.info("{} food floor: its looks keep within {} of {}, {} (F-25c4ej)", player.getName().getString(),
+                            dev.kindred.core.survival.LookRing.REACH, lookRing.x(), lookRing.z());
+                }
             }
-            Optional<Task> leg = explore(player, "animals", java.util.EnumSet.complementOf(java.util.EnumSet.of(floorLookWay)));
+            Optional<Task> leg = explore(player, "animals", java.util.EnumSet.complementOf(java.util.EnumSet.of(floorLookWay)),
+                    new BlockPos(lookRing.x(), feet.getY(), lookRing.z()), dev.kindred.core.survival.LookRing.REACH);
             if (leg.isPresent()) {
                 floorLook = position(leg.get().args());
                 foodStock.looked(lastTick, iron);
@@ -6415,6 +6433,35 @@ final class PortalRunCampaign {
             floorHeadingOver(player, feet);
         }
         return floorLookSpent(player, s, before, iron, "none found");
+    }
+
+    /** Where its looks for animals keep to (F-25c4ej, slice E). */
+    private final dev.kindred.core.survival.LookRing lookRing = new dev.kindred.core.survival.LookRing();
+
+    /**
+     * Up out of the ground for the look it still has to take before it goes through (F-25c4ej, slice E): by day and not hurt,
+     * once a look, for at most {@link FoodStock#CLIMB_TICKS}. In e40c14 a player below ground by day, short of food, had no
+     * step from the floor and stood there: 51 of the 99 minutes in which no food step gave a task. Not at the work below,
+     * whose look came before it dug, nor where the trip's own hold for food has it. Empty with no step of a climb, and then
+     * over for that look: the plan's next step has its turn, and the two do not undo each other.
+     */
+    private Optional<Task> climbForLook(NativePlayerBody body, PortalRunPlanner.Step step, PortalRunSnapshot s) {
+        var player = body.entity();
+        boolean iron = s.pickaxeTier() >= 3;
+        if (!step.why().equals(dev.kindred.core.survival.StrongholdRunPlanner.FLOOR_THROUGH) || obsidianSite != null || generator != null || generatorPlan != null
+                || s.edibleFood() == 0 && player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING
+                || floorSpent && lastTick - floorSpentAt < FoodStock.LOOK_EVERY && !(iron && !floorSpentIron)) return Optional.empty();
+        if (floorSpent) floorLookAfresh();
+        if (!foodStock.mayClimb(lastTick) || !foodStock.mayLook(lastTick, iron)) return Optional.empty();
+        Optional<Task> up = wayUp(body, "Climb out to look for animals").map(this::heldClimb);
+        if (up.isEmpty()) {
+            if (foodStock.climbOver()) KindredMod.LOGGER.info("{} food floor: no way on up at {}, its climb for a look given up (F-25c4ej)",
+                    player.getName().getString(), player.getBlockPos().toShortString());
+            return up;
+        }
+        if (foodStock.climbs(lastTick)) KindredMod.LOGGER.info("{} food floor: {} of {} edible, below ground; climbs out for its look from {} (F-25c4ej)",
+                player.getName().getString(), s.edibleFood(), PortalRunPlanner.FOOD_FLOOR, player.getBlockPos().toShortString());
+        return up;
     }
 
     /** How far {@code feet} is from where its look's heading began, across the ground. */
@@ -6452,6 +6499,7 @@ final class PortalRunCampaign {
 
     /** Its look forgotten, and a new one to take. */
     private void floorLookAfresh() {
+        foodStock.lookAfresh();
         floorSpent = false;
         floorLook = null;
         floorLookWay = null;
@@ -6528,7 +6576,7 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("{} food stock: asked for a hunt at {} points, its step set aside, none given (F-25c4ej)", player.getName().getString(), points);
         }
         if (task.isEmpty()) return stockEnds(player, points, "no way to it");
-        foodStock.took(tick, iron);
+        foodStock.took(tick, iron, points);
         stocking = true;
         if (tick - stockToldAt >= 20) {
             stockToldAt = tick;
@@ -7255,14 +7303,24 @@ final class PortalRunCampaign {
         return explore(player, what, Set.of());
     }
 
+    private long inwardToldAt = Long.MIN_VALUE / 2;
+
     /** As {@link #explore(ServerPlayerEntity, String)}, never one of the ways {@code not} (F-25c6k10). */
     private Optional<Task> explore(ServerPlayerEntity player, String what, Set<FoodLook.Way> not) {
+        return explore(player, what, not, exploreAnchor(player, player.getBlockPos()), EXPLORE_RADIUS);
+    }
+
+    /**
+     * As {@link #explore(ServerPlayerEntity, String, Set)}, within {@code reach} of {@code anchor}. Outside it, a way that comes
+     * nearer is still open (F-25c4ej, slice E): past 192 blocks from home every way was refused, the way home too.
+     */
+    private Optional<Task> explore(ServerPlayerEntity player, String what, Set<FoodLook.Way> not, BlockPos anchor, int reach) {
         var world = player.getServerWorld();
         if (exploreHeading == null) {
             Direction[] headings = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
             exploreHeading = headings[Math.floorMod(exploreFailures + (int) (player.getUuid().getLeastSignificantBits() & 3), 4)];
         }
-        BlockPos anchor = exploreAnchor(player, player.getBlockPos());
+        BlockPos feet = player.getBlockPos();
         // The ground ahead as it sees it from where it stands (F-35m): a top out of its sight gives the walk its own height,
         // for the route to find the way, as under the ground; the heightmap of a column it cannot see is never used.
         var looks = WorldKnowledge.looks(player, 8);
@@ -7271,7 +7329,8 @@ final class PortalRunCampaign {
             BlockPos ahead = player.getBlockPos().offset(exploreHeading, 28);
             if (!world.isChunkLoaded(ahead)) ahead = player.getBlockPos().offset(exploreHeading, 12);
             if (!world.isChunkLoaded(ahead)) continue;
-            if (Math.hypot(ahead.getX() - anchor.getX(), ahead.getZ() - anchor.getZ()) > EXPLORE_RADIUS) continue;
+            if (!dev.kindred.core.survival.LookRing.allows(anchor.getX(), anchor.getZ(), reach, feet.getX(), feet.getZ(), ahead.getX(), ahead.getZ())) continue;
+            boolean inward = Math.hypot(ahead.getX() - anchor.getX(), ahead.getZ() - anchor.getZ()) > reach;
             Optional<BlockPos> top = looks.ground(ahead.getX(), ahead.getZ());
             // A barrier column, which a survival player cannot see, sets no look's height: the top of the GameTest's own
             // fence round a scene drew a hurt player's look up over a tree onto it, and off the canopy (F-22c66).
@@ -7280,6 +7339,11 @@ final class PortalRunCampaign {
             if (onSurface && !world.getFluidState(top.get()).isEmpty()) continue;
             BlockPos target = new BlockPos(ahead.getX(), onSurface ? top.get().getY() + 1 : player.getBlockY(), ahead.getZ());
             if (blocked(target) || unreachable(target)) continue;
+            if (inward && lastTick - inwardToldAt >= 200) {
+                inwardToldAt = lastTick;
+                KindredMod.LOGGER.info("F-25c4ej: {} at {} explores {} for {}, back toward {}, more than {} off", player.getName().getString(), feet.toShortString(),
+                        exploreHeading.asString(), what, anchor.toShortString(), reach);
+            }
             return Optional.of(go(target, 3, true, "Explore " + exploreHeading.asString() + " for " + what));
         }
         return Optional.empty();

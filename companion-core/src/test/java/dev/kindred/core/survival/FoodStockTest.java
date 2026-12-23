@@ -38,7 +38,7 @@ class FoodStockTest {
         var stock = new FoodStock();
         for (long t = 0; t < FoodStock.STOP_TICKS; t += 20) {
             assertEquals(FoodStock.Verdict.ON, stock.verdict(t, 3, false, true), "tick " + t);
-            stock.took(t, true);
+            stock.took(t, true, 3);
         }
         assertEquals(FoodStock.Verdict.STOP_OVER, stock.verdict(1800, 3, false, true));
         stock.rest(1800);
@@ -47,11 +47,12 @@ class FoodStockTest {
     }
 
     @Test
-    void looksBeforeTheIronPickaxeShareTheStopsTwoMinutes() {
+    void looksBeforeTheIronPickaxeHaveThreeMinutesOfTheirOwn() {
         var stock = new FoodStock();
         long t = 0;
-        for (; t <= 1200; t += 20) stock.took(t, false);
-        for (int i = 0; i <= 60; i++, t += 20) {
+        for (; t <= 3600; t += 20) stock.took(t, false, 0);
+        assertEquals(FoodStock.Verdict.EARLY_OVER, at(stock, t, 3), "the stops' own time is over");
+        for (int i = 0; i <= 180; i++, t += 20) {
             assertTrue(stock.mayLook(t, false), "tick " + t);
             stock.looked(t, false);
         }
@@ -78,9 +79,9 @@ class FoodStockTest {
     @Test
     void aGapBeginsANewStop() {
         var stock = new FoodStock();
-        stock.took(0, true);
+        stock.took(0, true, 3);
         assertEquals(FoodStock.Verdict.ON, stock.verdict(5000, 3, false, true));
-        stock.took(5000, true);
+        stock.took(5000, true, 3);
         assertEquals(FoodStock.Verdict.ON, stock.verdict(5100, 3, false, true));
     }
 
@@ -88,8 +89,43 @@ class FoodStockTest {
     void allItsStopsBeforeTheIronPickaxeAreBoundedTogether() {
         var stock = new FoodStock();
         long t = 0;
-        for (int stop = 0; stop < 2; stop++, t += 1000) for (int i = 0; i <= 60; i++, t += 20) stock.took(t, false);
+        for (int stop = 0; stop < 3; stop++, t += 1000) for (int i = 0; i <= 60; i++, t += 20) stock.took(t, false, 0);
         assertEquals(FoodStock.Verdict.EARLY_OVER, stock.verdict(t, 3, false, false));
         assertEquals(FoodStock.Verdict.ON, stock.verdict(t, 3, false, true));
+    }
+
+    @Test
+    void withTwelvePointsAStopSpendsNoneOfTheLifesTime() {
+        var stock = new FoodStock();
+        long t = 0;
+        for (int stop = 0; stop < 6; stop++, t += 1000) for (int i = 0; i <= 60; i++, t += 20) stock.took(t, false, 12);
+        assertEquals(FoodStock.Verdict.ON, stock.verdict(t, 3, false, false));
+    }
+
+    @Test
+    void aNewLifeHasAllItsTimeAgain() {
+        var stock = new FoodStock();
+        long t = 0;
+        for (; t <= 3600; t += 20) { stock.took(t, false, 0); stock.looked(t, false); }
+        assertFalse(stock.mayLook(t, false));
+        assertEquals(FoodStock.Verdict.EARLY_OVER, at(stock, t, 0));
+        stock.newLife();
+        assertTrue(stock.mayLook(t, false));
+        assertEquals(FoodStock.Verdict.ON, at(stock, t, 0));
+    }
+
+    @Test
+    void itClimbsOutOnceForALook() {
+        var stock = new FoodStock();
+        assertTrue(stock.mayClimb(0));
+        assertTrue(stock.climbs(0), "it begins");
+        assertFalse(stock.climbs(20), "the same climb");
+        assertTrue(stock.mayClimb(5999));
+        assertFalse(stock.mayClimb(6000), "five minutes at most");
+        assertTrue(stock.climbOver(), "up");
+        assertFalse(stock.climbOver(), "said once");
+        assertFalse(stock.mayClimb(100), "down again: no second climb for the same look");
+        stock.lookAfresh();
+        assertTrue(stock.mayClimb(100), "a new look");
     }
 }

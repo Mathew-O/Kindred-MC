@@ -313,7 +313,15 @@ class PortalRunPlannerTest {
         }
         sim.food = PortalRunPlanner.FOOD_FLOOR;
         assertEquals(-1, indexOf(PortalRunPlanner.plan(sim.snapshot(), WorldFacts.ordinary()), PortalRunPlanner.FLOOR_BELOW), "the floor held: none");
-        // No work below (wood stage, a wooden pickaxe): no floor step, the route as before.
+        // Before the first dig of a life too (F-25c4ej, slice E): a wooden pickaxe, its stone still to fetch.
+        Sim first = new Sim();
+        first.pick = 1; first.pickaxes = 1; first.sticks = 8; first.planks = 24; first.logs = 8; first.tableNearby = true; first.food = 0;
+        var dig = PortalRunPlanner.plan(first.snapshot(), WorldFacts.ordinary());
+        assertEquals(PortalRunPlanner.FIRST_DIG, dig.getLast().why());
+        assertEquals(dig.size() - 2, indexOf(dig, PortalRunPlanner.FLOOR_BELOW), "asked last before it digs: " + dig);
+        first.food = PortalRunPlanner.FOOD_FLOOR + 3;
+        assertEquals(-1, indexOf(PortalRunPlanner.plan(first.snapshot(), WorldFacts.ordinary()), PortalRunPlanner.FLOOR_BELOW), "fed: none");
+        // No work below (wood stage): no floor step, the route as before.
         Sim early = new Sim();
         early.food = 0;
         assertEquals(-1, indexOf(PortalRunPlanner.plan(early.snapshot(), WorldFacts.ordinary()), PortalRunPlanner.FLOOR_BELOW));
