@@ -1,0 +1,244 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.Actor;
+import dev.kindred.core.survival.SurvivalGoal;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.mob.BlazeEntity;
+import net.minecraft.entity.mob.HoglinEntity;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.World;
+
+import java.util.List;
+
+/**
+ * In plain terms (F-25c6p9, part 4): in the Nether, an AI player badly hurt by a blaze and keeping behind cover from it,
+ * with nothing to eat, that a hoglin comes for is not stuck between the two. It closes itself in with its own blocks if it
+ * has the time and the blocks, or gets two up out of the hoglin's reach where the blaze cannot see it, or else does what it
+ * does for a hoglin; and when the hoglin is gone it comes out and goes on.
+ *
+ * Technical: e40c14's 202 Sol, 3 health, nothing to eat, behind cover from a blaze: "native_wait CANCELLED: A hoglin is
+ * after it; out of its reach first [Keep behind cover from blaze]" 15,273 times in 36 minutes, then into lava. The runtime
+ * stops the cover for the hoglin; the campaign's cover (F-25c6i3a) comes before {@code defend}'s hoglin handling and gives
+ * the cover again. STAGED: {@link NativeBlazeWorldCoverGameTests}' hall and crossing, at {@value #HURT} health, food
+ * {@value NativeBlazeWorldCoverGameTests#FOOD} with nothing to eat, a stone sword and a shield, the blaze as there; once a
+ * step of its cover is under way, a live adult hoglin {@value #HOGLIN_OFF} off on the floor, on the side away from the
+ * blaze, after it.
+ * <ul>
+ * <li>HURT (counted): with its blocks. At {@value #JUDGED} ticks after the hoglin: alive, and no more than {@value #LOOP}
+ * cancels "A hoglin is after it; out of its reach first". Then the hoglin is taken away, and within {@value #OUT} ticks it
+ * is out and on its way: not closed in on every side at its feet, and its step no hole-up. The base is to fail at least 7 of
+ * 10; the change is to pass at least 19 of 20 (40 of 40 on the branch for CI, the first 20 counted).</li>
+ * <li>NO BLOCKS (the change only; the base reported): no blocks to set. The same judging at {@value #JUDGED} ticks.</li>
+ * <li>NO HOGLIN (guard): no hoglin. At {@value #JUDGED} ticks, no step of a seal or a way up for a hoglin was given.</li>
+ * </ul>
+ */
+public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
+    static final int HURT = 3, HOGLIN_OFF = 6, JUDGED = 1200, OUT = 600, LOOP = 20;
+    /** A hoglin shuns a portal within eight blocks across (its sensor's box); the hoglin is set beyond this. */
+    static final int SHUNNED = 9;
+    static final String CANCEL = "A hoglin is after it; out of its reach first";
+
+    enum Case { HURT, NO_BLOCKS, NO_HOGLIN }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinBlazeCoverHurt", tickLimit = 6000)
+    public void badlyHurtBehindBlazeCoverAHoglinDoesNotHoldItInALoop(TestContext context) { run(context, "Coverhog", Case.HURT); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinBlazeCoverNoBlocks", tickLimit = 6000)
+    public void withNoBlocksBehindBlazeCoverAHoglinDoesNotHoldItInALoop(TestContext context) { run(context, "Coverbare", Case.NO_BLOCKS); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinBlazeCoverNone", tickLimit = 6000)
+    public void withNoHoglinItsBlazeCoverGoesOnAsBefore(TestContext context) { run(context, "Covernone", Case.NO_HOGLIN); }
+
+    private static void run(TestContext context, String name, Case kase) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 5600);
+        List<String> lines = watch(context, name);
+        BlockPos[] p = new BlockPos[1], c = new BlockPos[1], outFrom = new BlockPos[1];
+        BlazeEntity[] blaze = new BlazeEntity[1];
+        HoglinEntity[] hoglin = new HoglinEntity[1];
+        long[] arrived = {-1}, set = {-1}, came = {-1}, gone = {-1}, outAt = {-1};
+        boolean[] died = {false}, said = {false};
+        int[] cancelsAtJudge = {-1};
+        String[] atJudge = {""}, last = {""}, hogAtJudge = {""};
+        StringBuilder steps = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    BlockPos lit = NativeStrongholdGameTests.litPortal(context);
+                    var nether = context.getWorld().getServer().getWorld(World.NETHER);
+                    p[0] = NativeFortressWalkGameTests.standFor(lit);
+                    c[0] = p[0].add(NativeBlazeWorldCoverGameTests.PORTAL_BACK, 0, 0);
+                    FixtureGround.keep(context, nether, c[0].add(-11, -4, -10), c[0].add(17, 10, 10));
+                    NativeBlazeWorldCoverGameTests.hall(nether, c[0], true);
+                    NativeFortressWalkGameTests.portal(context, nether, p[0]);
+                    BlockPos built = c[0];
+                    FixtureGround.whenDone(context, () -> NativeBlazeWorldCoverGameTests.hall(nether, built, false));
+                    context.getWorld().setTimeOfDay(1000);
+                    var player = f.player();
+                    BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
+                    player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
+                    NativeStrongholdGameTests.stockedForTheNether(player);
+                    player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
+                            "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                    arrived[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    if (context.getTick() - arrived[0] < NativeBlazeWorldCoverGameTests.SETTLE) throw new net.minecraft.test.GameTestException("Coming out");
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    ServerWorld nether = player.getServerWorld();
+                    NativeBlazeWorldCoverGameTests.hall(nether, c[0], true);
+                    NativeFortressWalkGameTests.portal(context, nether, p[0]);
+                    player.refreshPositionAndAngles(c[0].getX() + 0.5, c[0].getY(), c[0].getZ() + 0.5, -90, 0);
+                    player.fallDistance = 0;
+                    player.setHealth(HURT);
+                    player.getHungerManager().setFoodLevel(NativeBlazeWorldCoverGameTests.FOOD);
+                    player.getHungerManager().setSaturationLevel(0);
+                    var inventory = player.getInventory();
+                    for (int i = 0; i < inventory.size(); i++) {
+                        var stack = inventory.getStack(i);
+                        if (stack.contains(net.minecraft.component.DataComponentTypes.FOOD)) inventory.setStack(i, ItemStack.EMPTY);
+                        if (kase == Case.NO_BLOCKS && stack.getItem() instanceof BlockItem) inventory.setStack(i, ItemStack.EMPTY);
+                    }
+                    var mob = new BlazeEntity(EntityType.BLAZE, nether);
+                    mob.refreshPositionAndAngles(c[0].getX() + 0.5 + NativeBlazeWorldCoverGameTests.OFF, c[0].getY() + 3, c[0].getZ() + 0.5, 90, 0);
+                    mob.setPersistent();
+                    context.assertTrue(nether.spawnEntity(mob), "Blaze set");
+                    mob.setTarget(player); // STAGED: set on the player.
+                    blaze[0] = mob;
+                    lines.clear();
+                    set[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    ServerWorld nether = player.getServerWorld();
+                    long t = context.getTick() - set[0];
+                    if (!died[0] && (player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at ")))) died[0] = true;
+                    String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                    if (!progress.equals(last[0]) && steps.length() < 1500) {
+                        last[0] = progress;
+                        steps.append(" @").append(t).append(' ').append(progress).append(';');
+                    }
+                    // The hoglin, once a step of its cover is under way (or, for NO HOGLIN, the clock starts then).
+                    if (came[0] < 0 && (progress.contains("Keep behind cover from blaze") || progress.contains("Withdraw out of the blaze's sight")
+                            || progress.contains("Out of the blaze's sight") || t >= 600)) {
+                        came[0] = t;
+                        if (kase != Case.NO_HOGLIN) {
+                            BlockPos spot = spotAway(nether, player.getBlockPos(), blaze[0], p[0]);
+                            var hog = EntityType.HOGLIN.create(nether);
+                            hog.refreshPositionAndAngles(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0, 0);
+                            hog.setBaby(false);
+                            hog.setPersistent();
+                            nether.spawnEntity(hog);
+                            hog.getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.ATTACK_TARGET, player);
+                            hoglin[0] = hog;
+                        }
+                    }
+                    if (died[0] || came[0] < 0) {
+                        if (!died[0]) throw new net.minecraft.test.GameTestException("Waiting for its cover: " + t);
+                    } else if (cancelsAtJudge[0] < 0) {
+                        if (t - came[0] < JUDGED) throw new net.minecraft.test.GameTestException("Watching: " + t);
+                        cancelsAtJudge[0] = cancels(lines, name);
+                        atJudge[0] = progress;
+                        hogAtJudge[0] = hoglin[0] == null ? "none" : String.format(java.util.Locale.ROOT, "%s, %.1f off, %.1f below, %s",
+                                hoglin[0].isAlive() ? "alive" : "dead", Math.hypot(hoglin[0].getX() - player.getX(), hoglin[0].getZ() - player.getZ()),
+                                player.getY() - hoglin[0].getY(), hoglin[0].getTarget() == player ? "after it" : "not after it");
+                        if (hoglin[0] != null) hoglin[0].discard(); // STAGED: the hoglin taken away.
+                        gone[0] = t;
+                        outFrom[0] = player.getBlockPos();
+                    }
+                    if (!died[0] && gone[0] >= 0 && kase == Case.HURT && outAt[0] < 0) {
+                        if (!closedIn(nether, player.getBlockPos()) && !progress.contains("Hole up")) outAt[0] = t;
+                        else if (t - gone[0] < OUT) throw new net.minecraft.test.GameTestException("Waiting for it to come out: " + t);
+                    }
+                    int cancels = cancelsAtJudge[0] < 0 ? cancels(lines, name) : cancelsAtJudge[0];
+                    boolean noLoop = cancels <= LOOP;
+                    boolean alive = !died[0];
+                    boolean sealOrUp = lines.stream().anyMatch(l -> l.contains(name + " F-25c6p9")) || steps.toString().contains("Hole up: seal")
+                            || steps.toString().contains("Out of the hoglin's reach");
+                    boolean pass = switch (kase) {
+                        case HURT -> alive && noLoop && outAt[0] >= 0;
+                        case NO_BLOCKS -> alive && noLoop;
+                        case NO_HOGLIN -> !sealOrUp;
+                    };
+                    String done = String.format(java.util.Locale.ROOT, "hoglin came @%d, judged @%d: %s, health %.1f, %d hoglin cancels; the hoglin at the judging: %s; at the judging: %s; out and on its way @%d",
+                            came[0], came[0] + JUDGED, alive ? "alive" : "died", player.getHealth(), cancels, hogAtJudge[0], atJudge[0], outAt[0]) + "; its steps:" + steps;
+                    if (!said[0]) KindredMod.LOGGER.info("{} F-25c6p9 {}: {}; {}", name, kase, pass ? "PASS" : "FAIL", GameTestMessages.cap(done));
+                    said[0] = true;
+                    // Counted across runs from the line above; asserted only what every run must show (the guard).
+                    if (kase == Case.NO_HOGLIN) context.assertTrue(pass, "NO HOGLIN: " + GameTestMessages.cap(done));
+                    if (blaze[0] != null && blaze[0].isAlive()) blaze[0].discard();
+                    if (hoglin[0] != null && hoglin[0].isAlive()) hoglin[0].discard();
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /** Every console line of this player's, and the goal's no-progress lines. */
+    private static List<String> watch(TestContext context, String name) {
+        List<String> lines = new java.util.concurrent.CopyOnWriteArrayList<>();
+        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("hoglinBlazeCover-" + name, null, null, true,
+                org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
+            @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                if (line.startsWith(name + " ") || line.startsWith("Goal made no progress")) lines.add(line);
+            }
+        };
+        var logContext = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
+        var root = logContext.getConfiguration().getRootLogger();
+        appender.start();
+        root.addAppender(appender, null, null);
+        logContext.updateLoggers();
+        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
+        return lines;
+    }
+
+    /** The cancels for a hoglin the console has for it so far. */
+    private static int cancels(List<String> lines, String name) {
+        return (int) lines.stream().filter(l -> l.startsWith(name + " ") && l.contains("CANCELLED") && l.contains(CANCEL)).count();
+    }
+
+    /** Closed in at its feet: every side cell at its feet or its head is solid (the fixture's own reading). */
+    private static boolean closedIn(ServerWorld world, BlockPos feet) {
+        for (Direction side : Direction.Type.HORIZONTAL) {
+            BlockPos at = feet.offset(side);
+            if (world.getBlockState(at).getCollisionShape(world, at).isEmpty() && world.getBlockState(at.up()).getCollisionShape(world, at.up()).isEmpty()) return false;
+        }
+        return true;
+    }
+
+    /**
+     * A floor cell {@value #HOGLIN_OFF} off the player on the side away from the blaze, open two high and more than
+     * {@value #SHUNNED} across from its portal, which a hoglin shuns; the nearest such.
+     */
+    private static BlockPos spotAway(ServerWorld world, BlockPos feet, BlazeEntity blaze, BlockPos portal) {
+        double ax = feet.getX() - blaze.getX(), az = feet.getZ() - blaze.getZ();
+        double len = Math.max(1e-3, Math.sqrt(ax * ax + az * az));
+        for (int off = HOGLIN_OFF; off <= HOGLIN_OFF + 4; off++) {
+            for (int turn = 0; turn < 16; turn++) {
+                double a = Math.atan2(az, ax) + (turn % 2 == 0 ? 1 : -1) * (turn / 2) * Math.PI / 8;
+                BlockPos at = BlockPos.ofFloored(feet.getX() + 0.5 + Math.cos(a) * off, feet.getY(), feet.getZ() + 0.5 + Math.sin(a) * off);
+                if (Math.max(Math.abs(at.getX() - portal.getX()), Math.abs(at.getZ() - portal.getZ())) <= SHUNNED) continue;
+                if (world.getBlockState(at).isAir() && world.getBlockState(at.up()).isAir() && !world.getBlockState(at.down()).isAir()) return at;
+            }
+        }
+        return feet.add((int) Math.round(ax / len * HOGLIN_OFF), 0, (int) Math.round(az / len * HOGLIN_OFF));
+    }
+}
