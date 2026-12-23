@@ -10,7 +10,7 @@
 | --- | --- |
 | Worlds | 848677377, 101, 1530142077, 31102026. **Picked from [the last batch](../s1-fortress-3/card.md) because a blaze was met there** in 3 of 4 runs each; in the other five worlds in 1 of 4 or none. So nothing here is a rate for whole crossings |
 | Runs | nine a world a side, 36 a side; 9,600 ticks; `goal=dragon; cap=24`, no key; `--other-build` |
-| **Without (the base), played first** | **?** the commit F-25c4fh will stand on, by NETHER LAVA and MODES: a main after train 67, or MODES's F-25c6i3f4. **It must have** F-27a16's harness beside it (#941) and **F-25c4fj** (NETHER LAVA, log only: where the blaze is, the player's fire, and a `killed` event). Both sides carry it |
+| **Without (the base), played first** | **?** the first main that has both F-27a16's harness (#941) and **F-25c4fj** (NETHER LAVA, log only: where the blaze is, the player's fire, and a `killed` event). F-25c4fh will stand on it (NETHER LAVA), so both sides carry it; whatever else is on main by then is on both sides too |
 | **With** | that same commit and F-25c4fh's own lines, nothing else. Main may move meanwhile |
 | Played on | GitHub's runners, both sides, after trains and gates; in halves if it would hold them up. Not compared with s1-fortress-3, which ran in a session's container |
 | Kept | `encounters.tar.gz` of every run |
@@ -24,7 +24,7 @@
    the change then needs about 17 or 18, by how they fall among the worlds.
 2. **Not from one world alone: no more blaze deaths than main in at least three of the four worlds.**
 3. **The guard, so that running away cannot win it:** runs with at least one blaze killed by that player, **not worse than main at p < 0.10.** **"Killed" means the record shows this player's blow took the blaze's last
-   health,** by F-25c4fj's `killed` event. Without it the records cannot say so: a fight that is won ends "The target was defeated or is gone", which holds as well for a blaze that despawned or burned out of sight, and its health there is the player's
+   health,** by F-25c4fj's `killed` event: a run counts if any fight against a blaze has one. A blaze killed by a blow outside a fight is missed. Without it the records cannot say so: a fight that is won ends "The target was defeated or is gone", which holds as well for a blaze that despawned or burned out of sight, and its health there is the player's
    belief. The console's "fight ends COMPLETED" is that same line. So the fights counted as won in
    the last batch are at most that many.
 
