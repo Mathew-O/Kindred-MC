@@ -67,6 +67,7 @@ public final class NativeUnreachedFoeGameTests implements FabricGameTest {
             ticks[0]++;
             if (f.runtime.campaignForTest(f.id).peek().filter(t -> t.label().startsWith("Fight")).isPresent()) ticks[1]++;
         });
+        var limit = new KeptLimit();
         staged(context, f, name, p, ledge, () -> foe[0] = onTheLedge(context, EntityType.CREEPER, p[0], ledge))
                 .createAndAdd(() -> {
                     context.assertTrue(brokeOff(lines) > 0, "The first fight, ended by itself");
@@ -78,7 +79,7 @@ public final class NativeUnreachedFoeGameTests implements FabricGameTest {
                     if (doneAfter[0]++ == 0) KindredMod.LOGGER.info("Unreached foe {}: {} of {} ticks in fights, {} step(s) of its work done, health {}, the foe {} off", name,
                             ticks[1], WINDOW, done, f.player().getHealth(), foe[0].isAlive() ? String.format("%.1f", f.player().distanceTo(foe[0])) : "dead,");
                     if (ticks[1] > FIGHTING_MOST) throw new net.minecraft.test.GameTestException(ticks[1] + " of " + WINDOW + " ticks in fights");
-                    if (done < 1) throw new net.minecraft.test.GameTestException("No step of its work done");
+                    limit.holds(context, done >= 1, "No step of its work done");
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
@@ -102,6 +103,7 @@ public final class NativeUnreachedFoeGameTests implements FabricGameTest {
         BlockPos[] p = new BlockPos[1];
         long[] at = {-1};
         int[] fights = new int[1];
+        var limit = new KeptLimit();
         staged(context, f, name, p, -4, () -> foe[0] = onTheLedge(context, EntityType.CREEPER, p[0], -4))
                 .createAndAdd(() -> {
                     context.assertTrue(brokeOff(lines) > 0, "The first fight, ended by itself");
@@ -112,7 +114,7 @@ public final class NativeUnreachedFoeGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     long since = context.getTick() - at[0];
-                    if (since > 550 && started(lines) == fights[0]) throw new net.minecraft.test.GameTestException("Not fought in " + since + " ticks, "
+                    limit.holds(context, since <= 550 || started(lines) != fights[0], "Not fought in " + since + " ticks, "
                             + (foe[0].isAlive() ? "the creeper " + f.player().distanceTo(foe[0]) + " off" : "the creeper gone"));
                     context.assertTrue(started(lines) > fights[0], "Fought again");
                     KindredMod.LOGGER.info("Unreached foe {}: fought again {} ticks after its way over, health {}", name, since, f.player().getHealth());
