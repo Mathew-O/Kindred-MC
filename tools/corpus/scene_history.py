@@ -22,6 +22,7 @@ import subprocess
 import zipfile
 
 REPO = 'Mathew-O/Kindred-MC'
+BY_HAND = '\n## Played on two builds by hand\n'
 LINE = re.compile(r'([A-Za-z0-9][\w.-]*-\d+) \(branch failed (\d) of (\d), main passed (\d) of (\d)\)')
 
 
@@ -88,6 +89,15 @@ def table(gates):
     return '\n'.join(lines) + '\n'
 
 
+def kept(path):
+    """The section written by hand at the end of an earlier table, so making the table again does not lose it."""
+    if not os.path.exists(path):
+        return ''
+    with open(path, encoding='utf-8') as f:
+        _, mark, rest = f.read().partition(BY_HAND)
+    return mark + rest
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('folder')
@@ -108,8 +118,9 @@ def main():
         return
     text = table(gates)
     if args.out:
+        by_hand = kept(args.out)
         with open(args.out, 'w', encoding='utf-8') as f:
-            f.write(text)
+            f.write(text + by_hand)
     else:
         print(text, end='')
 
