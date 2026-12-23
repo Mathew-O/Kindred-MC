@@ -6,9 +6,10 @@ package dev.kindred.fabric;
  * only after "Badly hurt", at about 5 health, and five of the six died on that very walk.
  *
  * Technical: pure, one per campaign. Which part of the rule holds ({@link #part}), whether a turn back may be given now
- * ({@link #allowed}), and the spell of one turn back: begun at its first step, carried on by the steps that follow within
- * {@link #SPELL_GAP} ticks, and ended (died, fought, or let go) with one line saying which part fired, how it stood, and
- * how it ended. The way back itself, and whether it is open, are the campaign's ({@code trailAwayFrom}).
+ * ({@link #allowed}), and the spell of one turn back: begun at its first step, carried on until the campaign finds it clear
+ * of the piglins or ends it in a fight (saying why), or, failing either, {@link #SPELL_GAP} ticks after its last step; told
+ * in one line saying which part fired, how it stood, and how it ended. The way back itself, along its trail as it was when
+ * the turn back began, and whether it is open, are the campaign's ({@code trailAwayFrom}).
  */
 final class PiglinTurnBack {
     /** Under this health a piglin fight's start is a turn back. */
@@ -48,7 +49,7 @@ final class PiglinTurnBack {
     boolean allowed() { return open || turns < PER_VISIT; }
 
     /**
-     * Whether one is under way: it goes on until let go, whatever its health (the lead's review): asked again at 12.1 it
+     * Whether one is under way: it goes on until it ends, whatever its health (the lead's review): asked again at 12.1 it
      * would turn round to fight, and the next blow would begin another.
      */
     boolean underWay() { return open; }

@@ -7421,9 +7421,23 @@ final class PortalRunCampaign {
      * every one of {@code hunters} at least two blocks further off than now.
      */
     private Optional<BlockPos> trailAwayFrom(List<MobEntity> hunters) {
-        if (trail.size() < 3) return Optional.empty();
-        int index = nearestOnTrail();
-        var cells = new java.util.ArrayList<>(trail);
+        return trailAwayFrom(hunters, new java.util.ArrayList<>(trail));
+    }
+
+    /**
+     * {@link #trailAwayFrom(List)} along {@code cells}, a trail as it was taken (F-25c6p3's turn back keeps to its trail as
+     * it was when it began: the live trail takes on the walk back too, and four to twelve back from there is the ground just
+     * left, toward the mobs). Its nearest cell to the feet, the latest of equals.
+     */
+    private Optional<BlockPos> trailAwayFrom(List<MobEntity> hunters, List<BlockPos> cells) {
+        if (cells.size() < 3) return Optional.empty();
+        int index = -1, at = 0;
+        double best = Double.MAX_VALUE;
+        for (BlockPos cell : cells) {
+            double d = cell.getSquaredDistance(lastFeet);
+            if (d <= best) { best = d; index = at; }
+            at++;
+        }
         for (int back = 12; back >= 4; back--) {
             int i = index - back;
             if (i < 0) continue;
@@ -10302,6 +10316,20 @@ final class PortalRunCampaign {
             Optional<Task> wall = cover(body, creeper);
             return wall.isPresent() ? wall : Optional.of(new Task("native_fight", strike.args(), strike.label()));
         }
+        // F-25c6p3: a turn back under way goes on until it is clear of the piglins, and no "Fight piglin" while it runs.
+        // What ends it in a fight is said each time: a walk just failed, no cell left on its trail as it began, lava seen at
+        // the way's end with one close, or held to fight.
+        if (piglinTurnBack.underWay() && PiglinSight.nether(player)) {
+            if (clearOfPiglins(player)) {
+                endTurnBack(player, String.format(java.util.Locale.ROOT, "clear at %.1f health", player.getHealth()));
+            } else if (heldToFight(player)) {
+                endTurnBack(player, String.format(java.util.Locale.ROOT, "in a fight at %.1f health: held to fight", player.getHealth()));
+            } else {
+                Optional<Task> turn = turnBack(player, "piglin");
+                if (turn.isPresent()) return turn;
+                endTurnBack(player, String.format(java.util.Locale.ROOT, "in a fight at %.1f health: %s", player.getHealth(), turnRefused));
+            }
+        }
         // A creeper's fuse heard close by with none in sight (E-71f1a): round a corner, past a pillar, a block above or
         // below, where the line of sight above finds none. The same run, away from the way it was heard: no more than the
         // sound tells (its kind, its eighth of a turn, near), never where the creeper is.
@@ -10463,8 +10491,8 @@ final class PortalRunCampaign {
             holdingSince = -1;
         }
         // A turn back under way that falls to a fight here, for whatever reason (held to fight, no way back), is told so.
-        String ended = piglinTurnBack.end(lastTick, String.format(java.util.Locale.ROOT, "in a fight at %.1f health", player.getHealth()), fromEntry(player));
-        if (ended != null) KindredMod.LOGGER.info("{} F-25c6p3: {}", player.getName().getString(), ended);
+        endTurnBack(player, String.format(java.util.Locale.ROOT, "in a fight at %.1f health: %s", player.getHealth(),
+                turnRefused.isEmpty() ? "another way to a fight" : turnRefused));
         Task strike = strike(player, nearest, "Fight " + name);
         return Optional.of(new Task("native_fight", strike.args(), strike.label()));
     }
@@ -10480,23 +10508,84 @@ final class PortalRunCampaign {
      * and not toward lava it sees with one on foot close). Empty otherwise: it fights as before.
      */
     private Optional<Task> turnBack(ServerPlayerEntity player, String name) {
+        turnRefused = "";
+        boolean under = piglinTurnBack.underWay();
         // A way off that just failed is not given again at once, as backOff does not: with its trail blocked the same walk
         // would be given every plan while it is struck. It fights, as before.
-        if (lastTick < backOffFailedUntil) return Optional.empty();
-        // Its part is read only to begin one: one under way goes on whatever its health, until let go.
-        var part = piglinTurnBack.underWay() ? null : PiglinTurnBack.part(player.getArmor(), player.getHealth());
-        if (!piglinTurnBack.underWay() && (part == null || !piglinTurnBack.allowed())) return Optional.empty();
-        var hunters = Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16),
-                mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "turn back");
-        if (hunters.isEmpty()) return Optional.empty();
-        Optional<BlockPos> back = trailAwayFrom(hunters);
-        if (back.isEmpty()) return Optional.empty();
-        boolean meleeClose = hunters.stream().allMatch(Threats::melee)
-                && hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE);
-        if (meleeClose && lavaSeenBy(player, back.get(), name)) return Optional.empty();
-        if (piglinTurnBack.underWay()) piglinTurnBack.turned(lastTick, null, 0, 0, 0, "", "");
-        else piglinTurnBack.turned(lastTick, part, player.getHealth(), player.getArmor(), deaths(player), PiglinSight.counts(player), fromEntry(player));
+        if (lastTick < backOffFailedUntil) {
+            turnRefused = "a walk just failed";
+            return Optional.empty();
+        }
+        // Its part is read only to begin one: one under way goes on whatever its health, until it is clear.
+        var part = under ? null : PiglinTurnBack.part(player.getArmor(), player.getHealth());
+        if (!under && (part == null || !piglinTurnBack.allowed())) return Optional.empty();
+        var away = awayFrom(player);
+        if (away.isEmpty()) {
+            turnRefused = "nothing after it to go back from";
+            return Optional.empty();
+        }
+        // Along its trail as it was when the turn back began, never the turn back's own steps.
+        List<BlockPos> path = under ? turnTrail : List.copyOf(trail);
+        Optional<BlockPos> back = trailAwayFrom(away, path);
+        if (back.isEmpty()) {
+            turnRefused = "no cell left on its trail as it began";
+            return Optional.empty();
+        }
+        boolean meleeClose = away.stream().allMatch(Threats::melee)
+                && away.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE);
+        if (meleeClose && lavaSeenBy(player, back.get(), name)) {
+            turnRefused = "lava seen at the way's end, one on foot close";
+            return Optional.empty();
+        }
+        if (under) piglinTurnBack.turned(lastTick, null, 0, 0, 0, "", "");
+        else {
+            turnTrail = path;
+            piglinTurnBack.turned(lastTick, part, player.getHealth(), player.getArmor(), deaths(player), PiglinSight.counts(player), fromEntry(player));
+        }
         return Optional.of(new Task("native_goto", coords(back.get(), Map.of("range", "1", "partial", "true", "sprint", "true")), TURN_BACK));
+    }
+
+    /** Its trail as it was when the turn back under way began (F-25c6p3). */
+    private List<BlockPos> turnTrail = List.of();
+    /** Why the last turn back asked for was not given, for its line. */
+    private String turnRefused = "";
+
+    /**
+     * What a turn back goes back from (F-25c6p3): the mobs after it within 16, as {@link #backOff} takes them, and the
+     * piglins it sees within 16 (F-25c6p2's sightings this tick, no second look): one that loses its target for a tick is
+     * still gone back from.
+     */
+    private List<MobEntity> awayFrom(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        var away = new java.util.ArrayList<MobEntity>(Threats.in(world, player.getBoundingBox().expand(16, 6, 16),
+                mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "turn back"));
+        for (var piglin : seenPiglinsWithin(player, 16)) if (!away.contains(piglin)) away.add(piglin);
+        return away;
+    }
+
+    /** The piglins its eyes saw this tick (F-25c6p2's memory, no second look) within {@code range}. */
+    private static List<net.minecraft.entity.mob.PiglinEntity> seenPiglinsWithin(ServerPlayerEntity player, double range) {
+        var memory = PiglinSight.memory(player);
+        if (player.getServerWorld().getTime() - memory.updatedAt > 1) return List.of();
+        var out = new java.util.ArrayList<net.minecraft.entity.mob.PiglinEntity>();
+        for (var id : memory.seenNow) {
+            if (player.getServerWorld().getEntity(id) instanceof net.minecraft.entity.mob.PiglinEntity piglin && piglin.isAlive()
+                    && player.squaredDistanceTo(piglin) <= range * range) out.add(piglin);
+        }
+        return out;
+    }
+
+    /** Clear of the piglins (F-25c6p3): none after it within 32, and none it sees within 16. */
+    private boolean clearOfPiglins(ServerPlayerEntity player) {
+        boolean after = !Threats.in(player.getServerWorld(), player.getBoundingBox().expand(32, 8, 32),
+                mob -> mob.isAlive() && mob.getTarget() == player && mob instanceof net.minecraft.entity.mob.PiglinEntity).isEmpty();
+        return !after && seenPiglinsWithin(player, 16).isEmpty();
+    }
+
+    /** Ends the turn back under way, if any, as {@code how}, with its line. */
+    private void endTurnBack(ServerPlayerEntity player, String how) {
+        String ended = piglinTurnBack.end(lastTick, how, fromEntry(player));
+        if (ended != null) KindredMod.LOGGER.info("{} F-25c6p3: {}", player.getName().getString(), ended);
     }
 
     /** How far it is from its Nether entry as it knows it, for F-25c6p3's line, or "unknown". */
