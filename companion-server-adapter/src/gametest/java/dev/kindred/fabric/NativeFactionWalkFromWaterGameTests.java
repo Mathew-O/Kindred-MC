@@ -62,6 +62,22 @@ public final class NativeFactionWalkFromWaterGameTests implements FabricGameTest
         run(context, Case.RIM);
     }
 
+    /**
+     * RIM again, with a jump at the rim (F-22c152a): every {@value #BOB_EVERY} ticks of the watch the player is given a
+     * jump's lift, as a player bobbing or jumping at the rim does, so its feet come out of the water for a few ticks. In CI
+     * the rim case asked its walk so, once between two holds, as its feet cleared the water ("asked at y -52, at the
+     * surface"; #918's run 51262831378, #820's run 51094605358: 2 in about 149 runs). The hold is to stay till it stands on
+     * ground out of the water. STAGED: the lift; asserted as RIM.
+     */
+    @GameTest(templateName = NativeSwimBackGameTests.SEA, skyAccess = true, batchId = "factionWaterYieldRimBob", tickLimit = 1400)
+    public void atTheRimJumpingInDeepWaterWithDryGroundBehindItAsksNoFactionWalk(TestContext context) {
+        run(context, Case.RIM_BOB);
+    }
+
+    /** Ticks between the staged jumps at the rim, and the lift of each (a player's jump gives 0.42 on land; in water it rises less). */
+    static final int BOB_EVERY = 20;
+    static final double BOB_LIFT = 0.6;
+
     /** The crossing's corridor, east of the stand, relative to the pool's middle: its start, the channel, its far land. */
     private static final int CROSS_START = 88, CHANNEL_FROM = 104, CHANNEL_TO = 113, CROSS_END = 140;
 
@@ -143,10 +159,11 @@ public final class NativeFactionWalkFromWaterGameTests implements FabricGameTest
     /** Ticks a walk across the channel gets. */
     static final int CROSS_WITHIN = 1200;
 
-    enum Case { STOOD, NEVER, LAND, RIM }
+    enum Case { STOOD, NEVER, LAND, RIM, RIM_BOB }
 
     private static void run(TestContext context, Case which) {
-        boolean water = which != Case.LAND, held = which == Case.STOOD || which == Case.RIM;
+        boolean atRim = which == Case.RIM || which == Case.RIM_BOB;
+        boolean water = which != Case.LAND, held = which == Case.STOOD || atRim;
         int r = NativeSwimBackGameTests.R, home = NativeSwimBackGameTests.HOME;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1100);
         BlockPos[] at = new BlockPos[1];
@@ -195,7 +212,7 @@ public final class NativeFactionWalkFromWaterGameTests implements FabricGameTest
                         // the step from the stand ended on the tick it was set in the water, and the walk was asked then; with
                         // one still running, its turn was held by that task alone. Stopped and resumed, as its owner may: the
                         // task aborted, what it remembers (the dry ground it stood on) kept, and resumed once it is in the water.
-                        if (which == Case.RIM) {
+                        if (atRim) {
                             if (!stopped[0]) context.assertTrue(f.runtime.nativeLifecycle(f.source, "stop", f.id) == 1, "Stopped on the stand");
                             stopped[0] = true;
                             // Its abort settles on a later tick: this step is tried again until no task runs.
@@ -203,8 +220,8 @@ public final class NativeFactionWalkFromWaterGameTests implements FabricGameTest
                             context.assertTrue(!state.equals("RUNNING") && !state.equals("PAUSING") && !state.equals("COMPLETING"),
                                     "No task running: " + f.runtime.nativeSkillForTest(f.id) + " " + state);
                         }
-                        place(player, which == Case.RIM ? at[0].add(r, 0, 0) : at[0], true);
-                        if (which == Case.RIM) context.assertTrue(f.runtime.nativeLifecycle(f.source, "resume", f.id) == 1, "Resumed in the water");
+                        place(player, atRim ? at[0].add(r, 0, 0) : at[0], true);
+                        if (atRim) context.assertTrue(f.runtime.nativeLifecycle(f.source, "resume", f.id) == 1, "Resumed in the water");
                         context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal started again");
                     }
                     // Its faction founded and its claim walk due on the same tick it is set where it is, as when a faction
@@ -230,6 +247,11 @@ public final class NativeFactionWalkFromWaterGameTests implements FabricGameTest
                 .createAndAdd(() -> {
                     var player = f.player();
                     long since = context.getTick() - staged[0];
+                    // STAGED (RIM_BOB): a jump's lift at the rim, every BOB_EVERY ticks while it is in the water.
+                    if (which == Case.RIM_BOB && since > 0 && since % BOB_EVERY == 0 && player.isTouchingWater()) {
+                        player.setVelocity(player.getVelocity().x, BOB_LIFT, player.getVelocity().z);
+                        player.velocityModified = true;
+                    }
                     // A walk asked at all: running now, or already ended, refused or done (a refusal from the water comes
                     // within the tick it is asked, as on main, so running alone would not see it).
                     int asked = f.runtime.factionBlockedForTest(f.id)[0] + f.runtime.factionWalksEndedForTest(f.id).size();
