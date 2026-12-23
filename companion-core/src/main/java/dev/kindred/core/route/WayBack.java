@@ -26,6 +26,12 @@ public final class WayBack {
     /** A join between two cells of the way in, either way along. */
     public record Join(Cell from, Cell to) { }
 
+    /** What bore a player in a cell of its way in: ground under its feet, or water or a ladder, where it can rise straight up. */
+    public enum Footing { GROUND, HELD }
+
+    /** A rise along a way too steep to walk: from the cell stood in at {@code at} along it, {@code up} blocks to the next. */
+    public record Rise(int at, int up) { }
+
     private record Seen(Cell cell, int cost) { }
 
     private WayBack() { }
@@ -63,6 +69,26 @@ public final class WayBack {
         var way = new ArrayList<Cell>();
         for (Cell cell = goal; cell != null; cell = before.get(cell)) way.add(cell);
         return List.copyOf(way.reversed());
+    }
+
+    /**
+     * The first rise along {@code way} that cannot be walked: from one cell it stood on ground in to the next such cell, more
+     * blocks up than across, as where it dropped off a ledge or dug the floor out from under itself. Cells it only fell
+     * through ({@code footing} has none for them) are passed over; a rise from or to one that held it is none. Null: none.
+     */
+    public static Rise tooSteep(List<Cell> way, Map<Cell, Footing> footing) {
+        int last = -1;
+        for (int i = 0; i < way.size(); i++) {
+            Footing here = footing.get(way.get(i));
+            if (here == null) continue;
+            if (last >= 0 && here == Footing.GROUND && footing.get(way.get(last)) == Footing.GROUND) {
+                Cell from = way.get(last), to = way.get(i);
+                int up = to.y() - from.y();
+                if (up > Math.abs(to.x() - from.x()) + Math.abs(to.z() - from.z())) return new Rise(last, up);
+            }
+            last = i;
+        }
+        return null;
     }
 
     private static void relax(Seen at, Cell to, Set<Join> shut, Map<Cell, Integer> cost, Map<Cell, Cell> before, PriorityQueue<Seen> next) {

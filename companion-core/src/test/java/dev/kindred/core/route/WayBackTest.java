@@ -64,6 +64,38 @@ class WayBackTest {
         assertEquals(in.reversed(), WayBack.shortest(in, List.of()));
     }
 
+    private static java.util.Map<Cell, WayBack.Footing> stood(List<Cell> cells) {
+        var footing = new java.util.HashMap<Cell, WayBack.Footing>();
+        for (Cell cell : cells) footing.put(cell, WayBack.Footing.GROUND);
+        return footing;
+    }
+
+    @Test
+    void aStairIsNeverTooSteepHoweverItWasRunDown() {
+        var stair = line(0, 0, 0, 1, 1, 0, 2, 2, 0, 3, 3, 0);
+        assertEquals(null, WayBack.tooSteep(stair, stood(stair)));
+        // Run down, it is over the next step before it lands there, and a step may be missing from its record.
+        var run = line(0, 0, 0, 0, 1, 0, 2, 2, 0, 2, 3, 0, 3, 3, 0);
+        assertEquals(null, WayBack.tooSteep(run, stood(line(0, 0, 0, 2, 2, 0, 3, 3, 0))));
+    }
+
+    @Test
+    void aFloorDugOutOrADropIsTooSteep() {
+        // 20261030 Echo's: at the foot of its stair it dug the floor out from under itself, block by block, standing on each.
+        var foot = line(1, 0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0, 4, 1);
+        assertEquals(new WayBack.Rise(1, 1), WayBack.tooSteep(foot, stood(foot)));
+        var ledge = line(0, 0, 0, 1, 1, 0, 1, 2, 0, 1, 3, 0);
+        assertEquals(new WayBack.Rise(0, 3), WayBack.tooSteep(ledge, stood(line(0, 0, 0, 1, 3, 0))));
+    }
+
+    @Test
+    void upThroughWaterOrALadderIsNotTooSteep() {
+        var shaft = line(0, 0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 1, 3, 0);
+        var footing = stood(shaft);
+        for (int y = 1; y <= 3; y++) footing.put(new Cell(0, y, 0), WayBack.Footing.HELD);
+        assertEquals(null, WayBack.tooSteep(shaft, footing));
+    }
+
     @Test
     void whereItIsAlongTheWayIsTheFurthestCellInReach() {
         var way = line(3, 4, 0, 2, 4, 0, 1, 4, 0, 0, 5, 0);

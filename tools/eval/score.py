@@ -341,7 +341,10 @@ def score(build_dir, use_metrics=True):
     per_seed, kinds, scenarios, short, other_jars, hung = {}, set(), set(), {}, {}, {}
     caps = set()
     build_info = build_dir / "build.json"
-    build_jar = json.loads(build_info.read_text(encoding="utf-8")).get("jar") if build_info.is_file() else None
+    build_record = json.loads(build_info.read_text(encoding="utf-8")) if build_info.is_file() else {}
+    build_jar = build_record.get("jar")
+    # A stage batch (E-40s): stopped at a stage, or started from a world kept at one. Never earned, whatever its files say.
+    stage_batch = build_record.get("stageBatch")
     free_runs = {}
     for folder in seeds:
         run_info = folder / "run.json"
@@ -363,7 +366,7 @@ def score(build_dir, use_metrics=True):
         free = [name for name in ("teleport", "freeItems") if policy.get(name)]
         if free:
             free_runs[folder.name] = free
-        kinds.add("staged" if free else result["kind"])
+        kinds.add("stage batch, non-qualifying" if stage_batch else "staged" if free else result["kind"])
         scenarios.add(result["scenario"])
         caps.add(activity_cap(result))
         hours = max(result["ticksRun"], 1) / TICKS_PER_HOUR
@@ -432,6 +435,7 @@ def score(build_dir, use_metrics=True):
         factions = result.get("factions")
         per_seed[folder.name] = {"complete": result["complete"], "ticksRun": result["ticksRun"], "hours": round(hours, 2), "chatter": chatter,
                                  "factions": factions, "server": result.get("server"),
+                                 **({"itemViolations": carried_in(result.get("items"))} if stage_batch else {}),
                                  "teamFurthest": STAGES[best] if best >= 0 else "none", "teamFurthestIndex": best,
                                  "teamDeathsPerHour": round(sum(p["deaths"] for p in players.values()) / hours, 2), "players": players}
         # E-70a: a night slept through passes in moments, so a run's ticks cover more of the world's days. The same counts
@@ -496,10 +500,49 @@ def score(build_dir, use_metrics=True):
             for cause, n in p["causes"].items():
                 causes[cause] = causes.get(cause, 0) + n
     return {"build": build_dir.name, "jar": build_jar, "otherJars": other_jars, "stopHung": hung, "seeds": sorted(per_seed), "missing": missing, "short": short,
+            **({"stageBatch": stage_batch} if stage_batch else {}),
             "freeSwitches": free_runs, "kinds": sorted(kinds), "scenarios": sorted(scenarios),
             "activityCaps": sorted(caps),
             "team": team, "deathCauses": dict(sorted(causes.items(), key=lambda kv: -kv[1])),
             "stuckKinds": stuck_kinds, "deathKinds": death_kinds, "perSeed": per_seed}
+
+
+def carried_in(items):
+    """(started with, other, untagged pickups) of a run's item ledger: the violations for what a player already held when it
+    was started from a kept world, which the ledger counts since an earned run starts empty; every other; and the pickups of
+    drops with no tag, as every drop that lay in the world when it was saved is. None without a ledger."""
+    if not items or "violationCount" not in items:
+        return None
+    started = sum(" started with " in v for v in items.get("violations", []))
+    return started, items["violationCount"] - started, items.get("untaggedPickups", 0)
+
+
+def stage_lines(summary):
+    """A stage batch's own words in the summary (E-40s): what it is, what its restart lost, and a table by world. Runs from
+    one world are not independent, so they are counted within it and never pooled into one rate."""
+    batch = summary["stageBatch"]
+    lines = ["**STAGE BATCH, NON-QUALIFYING:** for diagnosis; it counts toward no rung and no exit batch."]
+    if batch.get("stopOn"):
+        lines.append("Each run was stopped on the first console line matching `%s`, or ran to its end." % batch["stopOn"])
+    if batch.get("worlds"):
+        lines += ["Each run started from a kept world. What that restart cost: %s." % batch["restartLoses"],
+                  "The tables over all runs below pool runs from the same world: read them by world, here.",
+                  "The item ledger counts one violation for each player that starts with items, as every player here does; those are said apart from any other. "
+                  "A drop that lay in the world when it was saved has lost its source's tag, so picking it up can count one too: read any "
+                  "other violation against the untagged pickups beside it, and against the console.", "",
+                  "| World (seed) | Made by | Its stage line | Runs | Deaths, each run | Runs with blaze rods | Furthest stage, each run | Item violations, each run (carried in + other; untagged pickups) |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for seed, world in batch["worlds"].items():
+            ran = [summary["perSeed"][r] for r in world["runs"] if r in summary["perSeed"]]
+            deaths = [sum(p["deaths"] for p in s["players"].values()) for s in ran]
+            furthest = [s["teamFurthestIndex"] for s in ran]
+            found = [s.get("itemViolations") for s in ran]
+            made = world.get("madeBy")
+            lines.append("| %s | %s | %s | %d of %d | %s | %d of %d | %s | %s |" % (
+                seed, "not recorded" if not made else "this build" if world["sameBuild"] else "**another build** (jar %s)" % made[:12], world["line"].split("]: ", 1)[-1].replace("|", "/"), len(ran), len(world["runs"]), ", ".join(map(str, deaths)) or "-",
+                sum(f >= STAGES.index("blaze_rods") for f in furthest), len(ran), ", ".join(STAGES[f] if f >= 0 else "none" for f in furthest) or "-",
+                ", ".join("%d + %d; %d" % tuple(v) if v else "not recorded" for v in found) or "-"))
+        lines.append("")
+    return lines
 
 
 def activity_cap(result):
@@ -548,6 +591,8 @@ def markdown(summary):
     kind = " and ".join(summary["kinds"]) or "none"
     lines.append("Runs: %d seeds (%s), %s. Scenario: %s." % (len(summary["seeds"]), ", ".join(summary["seeds"]), kind.upper(),
                                                            "; ".join(summary["scenarios"]) or "none"))
+    if summary.get("stageBatch"):
+        lines += stage_lines(summary)
     if summary.get("activityCaps"):
         lines.append("Daily activity cap: %s." % "; ".join(summary["activityCaps"]))
     if "staged" in summary["kinds"]:
