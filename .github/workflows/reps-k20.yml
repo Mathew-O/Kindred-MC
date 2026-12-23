@@ -13,19 +13,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: danger-joint-1, ref: 16340811bf37c14c52168378f1ab9a4a078e76c3, runs: 3, kind: DAN}
-          - {name: danger-joint-2, ref: 16340811bf37c14c52168378f1ab9a4a078e76c3, runs: 3, kind: DAN}
+          - {name: danger-joint-1, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 3, kind: DAN}
+          - {name: danger-joint-2, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 3, kind: DAN}
           - {name: danger-base-1, ref: 4236ae75040ef8e9a29bafc971efd28b04e25a12, runs: 3, kind: DAN}
-          - {name: wayin-joint-1, ref: 16340811bf37c14c52168378f1ab9a4a078e76c3, runs: 5, kind: WAY}
-          - {name: wayin-joint-2, ref: 16340811bf37c14c52168378f1ab9a4a078e76c3, runs: 5, kind: WAY}
-          - {name: wayin-joint-3, ref: 16340811bf37c14c52168378f1ab9a4a078e76c3, runs: 5, kind: WAY}
-          - {name: wayin-joint-4, ref: 16340811bf37c14c52168378f1ab9a4a078e76c3, runs: 5, kind: WAY}
+          - {name: wayin-joint-1, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 5, kind: WAY}
+          - {name: wayin-joint-2, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 5, kind: WAY}
+          - {name: wayin-joint-3, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 5, kind: WAY}
+          - {name: wayin-joint-4, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 5, kind: WAY}
           - {name: wayin-main-1, ref: 3e5bfac107a55a3358e403c8889cc16328cf7f84, runs: 5, kind: WAY}
           - {name: wayin-main-2, ref: 3e5bfac107a55a3358e403c8889cc16328cf7f84, runs: 5, kind: WAY}
-          - {name: dry-joint-1, ref: 16340811bf37c14c52168378f1ab9a4a078e76c3, runs: 5, kind: DRY}
-          - {name: dry-joint-2, ref: 16340811bf37c14c52168378f1ab9a4a078e76c3, runs: 5, kind: DRY}
-          - {name: slice-joint-1, ref: 16340811bf37c14c52168378f1ab9a4a078e76c3, runs: 1, kind: SLA}
-          - {name: classes-joint-1, ref: 16340811bf37c14c52168378f1ab9a4a078e76c3, runs: 1, kind: CL}
+          - {name: dry-joint-1, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 5, kind: DRY}
+          - {name: dry-joint-2, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 5, kind: DRY}
+          - {name: slice-joint-1, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 1, kind: SLA}
+          - {name: classes-joint-1, ref: 9d555d3ebc17d6d73003547ec7f65c1f9e9b813a, runs: 1, kind: CL}
     steps:
       - uses: actions/checkout@v4
         with:
