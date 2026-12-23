@@ -138,6 +138,73 @@ public final class NativePoolGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * STILL ROOF: STAGED, in stone: from a pocket of air a flooded passage two high, a place in it three high, rock over all of it and the water
+     * still, then the open five on. In that higher place it is held for a stuck count, as by something in its way, and let go with 200 ticks of
+     * breath. There is no air over it there: it is under that roof for 60 ticks more at most, and its head is out, on or back, within 250.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "poolStillRoof", tickLimit = 900)
+    public void underAStillRoofItDoesNotLetGoOfTheLowWay(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 800);
+        BlockPos o = context.getAbsolutePos(new BlockPos(16, 14, 24)).toImmutable();
+        BlockPos high = o.add(4, 0, 0);
+        int[] n = {0, 0, 300, 0}; // Ticks held, ticks since, the least air, ticks under the higher roof.
+        String[] fault = {null};
+        StringBuilder seen = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Roofed"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    FixtureGround.keep(context, o.add(-6, -5, -6), o.add(22, 9, 6));
+                    for (BlockPos at : BlockPos.iterate(o.add(-6, -5, -6), o.add(22, 9, 6))) world.setBlockState(at, Blocks.STONE.getDefaultState());
+                    for (BlockPos at : BlockPos.iterate(o, o.add(12, 1, 0))) world.setBlockState(at, Blocks.WATER.getDefaultState());
+                    world.setBlockState(high.up(2), Blocks.WATER.getDefaultState());
+                    for (BlockPos at : BlockPos.iterate(o.up(2), o.up(3))) world.setBlockState(at, Blocks.AIR.getDefaultState());
+                    for (BlockPos at : BlockPos.iterate(o.add(10, 2, -1), o.add(20, 8, 1))) world.setBlockState(at, Blocks.AIR.getDefaultState());
+                    var player = f.player();
+                    var bag = player.getInventory();
+                    bag.clear();
+                    bag.setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                    bag.setStack(1, new ItemStack(Items.PORKCHOP, 4));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY() + 0.8, o.getZ() + 0.5, -90, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    BlockPos at = player.getBlockPos().subtract(o);
+                    if (n[0] == 0) context.assertTrue(at.getX() == 4 && player.isSubmergedInWater(), "Walking on by itself: at " + at.toShortString());
+                    player.refreshPositionAndAngles(high.getX() + 0.5, high.getY() + 0.05, high.getZ() + 0.5, player.getYaw(), player.getPitch());
+                    player.setVelocity(Vec3d.ZERO);
+                    player.setAir(200);
+                    context.assertTrue(n[0]++ >= 50, "Held");
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    if (fault[0] == null && (player == null || player.isDead())) fault[0] = "Drowned after " + n[1] + " ticks; ";
+                    context.assertTrue(fault[0] == null, fault[0] + seen);
+                    if (n[1]++ % 10 == 0) seen.append(n[1]).append(": ").append(player.getPos().subtract(Vec3d.of(o)).toString()).append(" air ").append(player.getAir()).append("; ");
+                    n[2] = Math.min(n[2], player.getAir());
+                    if (player.getBlockPos().getX() == high.getX()) n[3]++;
+                    if (n[3] > 60) fault[0] = "Up against the still roof " + n[3] + " ticks; ";
+                    if (n[1] > 250) fault[0] = "Its head not out in 250 ticks; ";
+                    context.assertTrue(fault[0] == null, fault[0] + seen);
+                    context.assertTrue(!player.isSubmergedInWater(), "Its head out");
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("POOL Roofed: head out after {} ticks, {} of them under the higher roof, least air {}, at {}", n[1], n[3], n[2], f.player().getBlockPos().subtract(o).toShortString());
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
     private static void top(TestContext context, String name, Ground ground, BlockPos at) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2800);
         BlockPos[] shift = new BlockPos[1];

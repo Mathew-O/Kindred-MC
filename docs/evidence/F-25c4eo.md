@@ -385,11 +385,21 @@ Main's retreat without an end under water is noted for a row of its own; nothing
 **The mend** (`NativeGoToSkill.upForBreath`). A walk held to a low way, that has got nowhere there once (a stuck count), its head under and its breath down to 200 ticks, with air over it in that very place, swims up for that air until its breath is at 280 or it is a waypoint on.
 A swim for air keeps to the low way. It logs a line each time: "gets nowhere on the low way, its breath N: up for the air over it".
 
+- **Air over it** means its eyes come out of the water, straight up: the game's own test for a head under water is the eyes' height against the water's, nothing taken off (`Entity.isSubmergedIn`, 1.21.1). Under a block a body 1.8 tall has its eyes at 0.82 of the cell:
+  flowing water of level 7 stands at 0.78 and leaves room, still water at 0.89 leaves none.
+- **It has an end.** Its head not out in 40 ticks, it takes the low way again and does not let go a second time at that waypoint. No case stages this: with the test above right, none was found where it is needed.
+
+The first form (`19794bec`) took any water under 0.95 of its cell for room, still water under rock too, and held to it without an end: found by the lead reading it, its count 51398075583 stopped before it was read.
+
+**"Waits with its head out"** was said from the air cell beside the pocket, not in it, in the plays read; whether its head was out was not logged for that moment.
+
 Two blunter forms were tried and dropped: letting go at every other stuck count failed the 404 shaft case (it gets through there with its head out), and letting go on a swim for air failed the one under a sill.
 
 ### Criteria, written before any counted play
 
 1. **HELD DOWN** (STAGED: the pocket's ground as it was when it stepped in, water and all; its breath never gone and alive 1,000 ticks on): `e5cb76f1` fails 10 of 10, the mend 40 of 40, the line said in each.
+   **STILL ROOF** (STAGED: a flooded passage two high with one place in it three high, rock over all of it, the water still; held there for a stuck count and let go with 200 ticks of breath): `19794bec` fails 10 of 10, up against the roof over 60 ticks; the mend 40 of 40,
+   under it 60 ticks at most and its head out within 250.
 2. **The gate's scene alone:** `e5cb76f1` x10; the mend x20, drowned in none, and failed in no more than 3. Main failed 0 of 10 in the gate and 1 of 12 in two other gates' whole runs. Each failure is read.
 3. TOO LONG and ROUND THE CORNER 40 of 40. The pool class and air first x20, at least 19. The flooded cave x20, at least 19, no spot over its bar.
 4. The classes x3. The new line is reported for every class it is said in.

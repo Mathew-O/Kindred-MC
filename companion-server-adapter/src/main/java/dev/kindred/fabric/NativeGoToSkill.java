@@ -716,32 +716,44 @@ final class NativeGoToSkill implements SkillBody {
         return solid(world, next.up(2));
     }
 
-    /** Let go of the low way to breathe, until its breath is back or it is a waypoint on. */
-    private int breathesAt = -1;
+    /** Let go of the low way to breathe at this waypoint, or found no air so there; and the tick its head was last out, or it let go. */
+    private int breathesAt = -1, noAirAt = -1, lastOut;
 
     /**
      * Held to the low way and getting nowhere, its head under and its breath down to {@value #LOW_BREATH} ticks, with air over it in this very
-     * place: it swims up for that. On 404 Kindred, pinned on a corner by the current, was held down so until it drowned, room for its head
-     * over it (gate 51281569594). A swim for air is on its way to some already, and keeps to it.
+     * place: it swims up for that, until its breath is back or it is a waypoint on. On 404 Kindred, pinned on a corner by the current, was held
+     * down so until it drowned, room for its head over it (gate 51281569594). A swim for air is on its way to some already, and keeps to it.
+     * Its head not out in {@value #OUT_BY} ticks, there was none to be had: the low way again, and not let go a second time at that waypoint.
      */
     private boolean upForBreath(net.minecraft.server.network.ServerPlayerEntity player) {
-        if (breathesAt == index && player.getAir() < BREATH_BACK) return true;
+        if (breathesAt == index && player.getAir() < BREATH_BACK) {
+            if (!player.isSubmergedInWater()) lastOut = ticks;
+            if (ticks - lastOut < OUT_BY) return true;
+            noAirAt = index;
+            KindredMod.LOGGER.info("F-25c4eo: {} at {} its head not out in {} ticks: the low way again, breath {}", player.getName().getString(),
+                    player.getBlockPos().toShortString(), OUT_BY, player.getAir());
+        }
         breathesAt = -1;
-        if (forAir || stuckCounts == 0 || !player.isSubmergedInWater() || player.getAir() > LOW_BREATH || !roomOver(player)) return false;
+        if (forAir || noAirAt == index || stuckCounts == 0 || !player.isSubmergedInWater() || player.getAir() > LOW_BREATH || !roomOver(player)) return false;
         breathesAt = index;
+        lastOut = ticks;
         KindredMod.LOGGER.info("F-25c4eo: {} at {} gets nowhere on the low way, its breath {}: up for the air over it", player.getName().getString(),
                 player.getBlockPos().toShortString(), player.getAir());
         return true;
     }
-    private static final int LOW_BREATH = 200, BREATH_BACK = 280;
+    private static final int LOW_BREATH = 200, BREATH_BACK = 280, OUT_BY = 40;
 
-    /** Whether the water it is in ends in air straight over it, be it under a block: water that flows does not fill its top cell. */
+    /**
+     * Whether its eyes come out of the water it is in, straight up: air over its top cell, or under a block the water standing lower than they
+     * get there. The game's own test for a head under water is its eyes against the water's height. Still water, 0.89 of its cell, leaves none.
+     */
     private static boolean roomOver(net.minecraft.server.network.ServerPlayerEntity player) {
         var world = player.getServerWorld();
         BlockPos top = player.getBlockPos();
         for (int k = 0; k < OPEN_OVER && world.getFluidState(top.up()).isIn(net.minecraft.registry.tag.FluidTags.WATER); k++) top = top.up();
         if (world.getFluidState(top.up()).isIn(net.minecraft.registry.tag.FluidTags.WATER)) return false;
-        return !solid(world, top.up()) || world.getFluidState(top).getHeight(world, top) < 0.95f;
+        double eyes = 1 - (player.getHeight() - player.getStandingEyeHeight());
+        return !solid(world, top.up()) || world.getFluidState(top).getHeight(world, top) < eyes;
     }
 
     private static boolean solid(net.minecraft.server.world.ServerWorld world, BlockPos at) {
