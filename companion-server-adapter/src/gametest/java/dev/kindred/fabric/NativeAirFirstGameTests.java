@@ -27,7 +27,7 @@ public final class NativeAirFirstGameTests implements FabricGameTest {
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "airOverhang", tickLimit = 1500)
     public void underAnOverhangItGoesBackToTheOpenWaterBeforeItDigs(TestContext context) {
-        run(context, "Overhang", NativeAirFirstGameTests::overhang, List.of(new BlockPos(0, -1, 0)), 200, 900, 100, null);
+        run(context, "Overhang", NativeAirFirstGameTests::overhang, List.of(new BlockPos(0, -1, 0)), 300, 200, 900, 100, null);
     }
 
     /**
@@ -38,7 +38,7 @@ public final class NativeAirFirstGameTests implements FabricGameTest {
     public void roundACornerItGoesBackToTheAirItHadThoughItSeesNone(TestContext context) {
         run(context, "Remembered", NativeAirFirstGameTests::corner, List.of(new BlockPos(0, 0, 0), new BlockPos(0, -1, 0), new BlockPos(0, -2, 0),
                 new BlockPos(0, -3, 0), new BlockPos(0, -3, 1), new BlockPos(0, -3, 2), new BlockPos(0, -3, 3), new BlockPos(1, -3, 3),
-                new BlockPos(2, -3, 3), new BlockPos(3, -3, 3)), 260, 300, 100, null);
+                new BlockPos(2, -3, 3), new BlockPos(3, -3, 3)), 300, 260, 300, 100, null);
     }
 
     /**
@@ -52,7 +52,36 @@ public final class NativeAirFirstGameTests implements FabricGameTest {
             corner(world, o);
             world.setBlockState(o.add(3, -1, 3), Blocks.DIRT.getDefaultState());
             for (int y = 0; y <= 4; y++) world.setBlockState(o.add(3, y, 3), Blocks.AIR.getDefaultState());
-        }, List.of(new BlockPos(3, -3, 3)), 260, 300, 0, new BlockPos(3, -1, 3));
+        }, List.of(new BlockPos(3, -3, 3)), 300, 260, 300, 0, new BlockPos(3, -1, 3));
+    }
+
+    /**
+     * STAGED: carried 21 blocks through a flooded tunnel, 140 ticks of breath left: the air it had is further than that swims,
+     * the roof of dirt over the tunnel's last four is not, its feet on the bottom. Its head out within 135 ticks, which the way
+     * back takes far longer than.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "airTooFar", tickLimit = 1200)
+    public void withItsAirTooFarBackForItsBreathItDigsTheRoofItCan(TestContext context) {
+        run(context, "TooFar", (world, o) -> {
+            well(world, o);
+            for (BlockPos at : LONG.subList(4, LONG.size())) flood(world, o.add(at));
+            for (int z = 3; z <= 6; z++) {
+                world.setBlockState(o.add(7, -1, z), Blocks.DIRT.getDefaultState());
+                for (int y = 0; y <= 4; y++) world.setBlockState(o.add(7, y, z), Blocks.AIR.getDefaultState());
+            }
+        }, LONG, 140, 135, 300, 0, null);
+    }
+
+    /** Down the well, seven south, seven east and four back north. */
+    private static final List<BlockPos> LONG = longWay();
+
+    private static List<BlockPos> longWay() {
+        var way = new java.util.ArrayList<BlockPos>();
+        for (int y = 0; y >= -3; y--) way.add(new BlockPos(0, y, 0));
+        for (int z = 1; z <= 7; z++) way.add(new BlockPos(0, -3, z));
+        for (int x = 1; x <= 7; x++) way.add(new BlockPos(x, -3, 7));
+        for (int z = 6; z >= 3; z--) way.add(new BlockPos(7, -3, z));
+        return List.copyOf(way);
     }
 
     private interface Scene { void build(ServerWorld world, BlockPos o); }
@@ -68,13 +97,20 @@ public final class NativeAirFirstGameTests implements FabricGameTest {
 
     /** A well of open water at {@code o}, and from its foot a flooded tunnel two high, south and then east. */
     private static void corner(ServerWorld world, BlockPos o) {
+        well(world, o);
+        for (BlockPos at : List.of(new BlockPos(0, -3, 1), new BlockPos(0, -3, 2), new BlockPos(0, -3, 3), new BlockPos(1, -3, 3), new BlockPos(2, -3, 3), new BlockPos(3, -3, 3))) flood(world, o.add(at));
+    }
+
+    /** A well of water four deep in solid rock, open over it. */
+    private static void well(ServerWorld world, BlockPos o) {
         fill(world, o, Blocks.STONE);
         for (int y = -3; y <= 0; y++) world.setBlockState(o.up(y), Blocks.WATER.getDefaultState());
         for (int y = 1; y <= 8; y++) world.setBlockState(o.up(y), Blocks.AIR.getDefaultState());
-        for (BlockPos at : List.of(new BlockPos(0, -3, 1), new BlockPos(0, -3, 2), new BlockPos(0, -3, 3), new BlockPos(1, -3, 3), new BlockPos(2, -3, 3), new BlockPos(3, -3, 3))) {
-            world.setBlockState(o.add(at), Blocks.WATER.getDefaultState());
-            world.setBlockState(o.add(at).up(), Blocks.WATER.getDefaultState());
-        }
+    }
+
+    private static void flood(ServerWorld world, BlockPos at) {
+        world.setBlockState(at, Blocks.WATER.getDefaultState());
+        world.setBlockState(at.up(), Blocks.WATER.getDefaultState());
     }
 
     private static void fill(ServerWorld world, BlockPos o, Block block) {
@@ -82,7 +118,7 @@ public final class NativeAirFirstGameTests implements FabricGameTest {
     }
 
     /** Set in the scene cell by cell along {@code way}, its goal then begun: its head out by {@code out}, alive to {@code end}. */
-    private static void run(TestContext context, String name, Scene scene, List<BlockPos> way, int out, int end, int leastAir, BlockPos dug) {
+    private static void run(TestContext context, String name, Scene scene, List<BlockPos> way, int breath, int out, int end, int leastAir, BlockPos dug) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 700);
         BlockPos o = context.getAbsolutePos(new BlockPos(40, 12, 40));
         int[] n = {0, -1, 300};
@@ -95,6 +131,7 @@ public final class NativeAirFirstGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     FixtureGround.keep(context, o.add(-R, -7, -R), o.add(R, 8, R));
                     FixtureGround.simulated(context, o.add(-R, -7, -R), o.add(R, -7, R));
+                    PortalRunCampaign.airSearchWorstNanos = 0;
                     scene.build(context.getWorld(), o);
                     context.getWorld().setTimeOfDay(6000);
                     var player = f.player();
@@ -114,7 +151,10 @@ public final class NativeAirFirstGameTests implements FabricGameTest {
                     int step = Math.max(0, n[0]++ - 5);
                     set(player, o.add(way.get(Math.min(step, way.size() - 1))));
                     context.assertTrue(step >= way.size() - 1 && player.isSubmergedInWater(), "Not there yet");
-                    player.setAir(player.getMaxAir());
+                    player.setAir(breath);
+                    // A swim begun as it was carried, with breath for it then, is let end first: a step running is not replaced.
+                    String doing = String.valueOf(f.runtime.nativeActivityStatus(Actor.console(), f.id));
+                    context.assertTrue(breath == player.getMaxAir() || !doing.contains("native_goto") || step > way.size() + 200, "Its swim not over yet: " + doing);
                     n[0] = 0;
                 })
                 .createAndAdd(() -> {
@@ -133,7 +173,8 @@ public final class NativeAirFirstGameTests implements FabricGameTest {
                     if (dug != null) context.assertTrue(context.getWorld().getBlockState(o.add(dug)).isAir(), "Out by another way than the roof: " + seen);
                 })
                 .createAndAdd(() -> {
-                    KindredMod.LOGGER.info("F-25c4et {}: head out after {} ticks, least air {}", name, n[1], n[2]);
+                    KindredMod.LOGGER.info("F-25c4et {}: head out after {} ticks, least air {}, its longest look for air {} us", name, n[1], n[2],
+                            PortalRunCampaign.airSearchWorstNanos / 1000);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
