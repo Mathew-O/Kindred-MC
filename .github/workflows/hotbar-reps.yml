@@ -1,0 +1,110 @@
+# Throwaway (F-25c4fr): the hotbar class on main's campaign x10 and on the branch x40.
+# Both arms are the branch at 8a06a338aca12e37559965ee1db81e1e8d511a10; main's has PortalRunCampaign.java as at 5b54557e.
+name: F-25c4fr hotbar reps
+on:
+  push:
+    branches: [claude/ci-speed-1223-hotbar-slots-reps]
+permissions:
+  contents: read
+jobs:
+  runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {arm: main, part: 1, reps: 10}
+          - {arm: branch, part: 1, reps: 14}
+          - {arm: branch, part: 2, reps: 13}
+          - {arm: branch, part: 3, reps: 13}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a06a338aca12e37559965ee1db81e1e8d511a10
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run
+        run: |
+          set -u
+          J=companion-server-adapter/src/gametest/resources/fabric.mod.json
+          C=companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
+          if [ "${{ matrix.arm }}" = main ]; then git show 5b54557e5:$C > $C; fi
+          git diff --stat
+          python3 - "$J" <<'PY'
+          import json, sys
+          p = sys.argv[1]
+          d = json.load(open(p))
+          d['entrypoints']['fabric-gametest'] = ['dev.kindred.fabric.' + c for c in ('NativeHotbarSwapGameTests',)]
+          json.dump(d, open(p, 'w'), indent=2)
+          PY
+          mkdir -p out; none=0
+          for i in $(seq 1 ${{ matrix.reps }}); do
+            bash ./gradlew --no-daemon :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            if grep -aqE "All [0-9]+ required tests passed" out/run-$i.log; then r=pass
+            elif grep -aqE "required tests? failed" out/run-$i.log; then r=failed
+            else r=none; none=1; fi
+            echo "RUN $i $r" | tee -a out/results.txt
+            grep -a -oE "Hotbar turns: flint by [0-9]+, turns [0-9]+" out/run-$i.log | tee -a out/results.txt || true
+            python3 - companion-server-adapter/build/gametest-results.xml <<'PY' | tee -a out/results.txt
+          import re, sys
+          from pathlib import Path
+          p = Path(sys.argv[1])
+          for m in re.finditer(r'<testcase[^>]*name="([^"]+)"[^>]*?(/?)>(?:<failure[^>]*message="([^"]*)")?', p.read_text() if p.exists() else ''):
+              t = re.search(r'put each other away: tick \d+, turns (\d+)', m[3] or '')
+              print('CASE', m[1].split('.')[-1], 'pass' if m[3] is None else 'circled %s' % t[1] if t else 'failed: ' + m[3][:200])
+          PY
+            rm -f companion-server-adapter/build/gametest-results.xml
+            grep -a -A40 "required tests\? failed" out/run-$i.log | grep -a -oE '\- native[a-z]+gametests\.[a-z0-9]+' | sort -u | tee -a out/results.txt || true
+            gzip -f out/run-$i.log
+          done
+          echo "NONE=$none" >> "$GITHUB_ENV"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reps-${{ matrix.arm }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
+      - name: Every run gave a result
+        run: test "$NONE" = 0
+  count:
+    needs: runs
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: got
+      - name: Count, and fail below the bars
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import re
+          from pathlib import Path
+          TURNS, TORCH = 'withafullhotbaritstableanditsgraveldonotputeachotheraway', 'withafullhotbaritsealsitsshelterandthetorchdoesnotundoit'
+          runs = {}
+          for f in sorted(Path('got').glob('*/results.txt')):
+              arm = f.parent.name.split('-')[1]
+              for run in re.split(r'^RUN \d+ ', f.read_text(), flags=re.M)[1:]:
+                  runs.setdefault(arm, []).append((run.split()[0], dict(re.findall(r'^CASE (\S+) (.*)$', run, flags=re.M))))
+          print('| Arm | Runs | Table and gravel: flint had | circled (more than 5 turns) | otherwise failed | Block and torch held |\n| --- | --- | --- | --- | --- | --- |')
+          n = {}
+          for arm, rs in sorted(runs.items()):
+              t = [c.get(TURNS, 'no result') for _, c in rs]
+              n[arm] = (len(rs), t.count('pass'), sum(x.startswith('circled') for x in t), sum(c.get(TORCH) == 'pass' for _, c in rs))
+              print('| %s | %d | %d | %d | %s | %d |' % (arm, *n[arm][:3], [x for x in t if x != 'pass' and not x.startswith('circled')] or 'none', n[arm][3]))
+          bad = []
+          def bar(ok, what):
+              if not ok: bad.append(what)
+          m, b = n.get('main', (0,) * 4), n.get('branch', (0,) * 4)
+          bar(m[0] == 10 and m[2] >= 7, "main's code circles at least 7 of 10")
+          bar(b[0] == 40 and b[1] == 40, 'the branch 40 of 40 with the flint')
+          bar(b[0] == 40 and b[3] == 40, "F-25c4dk's case 40 of 40")
+          print('\nBelow its bar: ' + ('; '.join(bad) or 'none'))
+          Path('bad').write_text('\n'.join(bad))
+          PY
+          test ! -s bad
