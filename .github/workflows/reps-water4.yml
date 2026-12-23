@@ -1,5 +1,5 @@
 # Throwaway (STRONGHOLD): F-25c4fw, BREATH RUNS DOWN on 8b08f21702b5c3cc7ddbdb023b6165834f24e37e, against turnsBack's first condition on 82dcf494070178ab797feb50538907813f4c6949. Never merged.
-name: breath runs down, first condition x10, new x20
+name: breath runs down, new x20 more, for CI's forty
 on:
   push:
     branches: [claude/fw-turn-reps-1223]
@@ -13,7 +13,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {kind: before10, part: 1, n: 10, ref: 82dcf494070178ab797feb50538907813f4c6949, cls: "NativeUnderAlreadyGameTests"}
           - {kind: new20, part: 1, n: 10, ref: 8b08f21702b5c3cc7ddbdb023b6165834f24e37e, cls: "NativeUnderAlreadyGameTests"}
           - {kind: new20, part: 2, n: 10, ref: 8b08f21702b5c3cc7ddbdb023b6165834f24e37e, cls: "NativeUnderAlreadyGameTests"}
     steps:
@@ -57,7 +56,7 @@ jobs:
           python3 - <<'PY'
           import glob, gzip, os, collections, xml.etree.ElementTree as ET
           ok=True; T=['| set | test | passed | runs |','| --- | --- | --- | --- |']
-          for kind,want in (('before10',10),('new20',20)):
+          for kind,want in (('new20',20),):
               n=collections.Counter(); p=collections.Counter()
               for f in glob.glob(f'all/{kind}-*/run-*.xml'):
                   for tc in ET.parse(f).iter('testcase'):
