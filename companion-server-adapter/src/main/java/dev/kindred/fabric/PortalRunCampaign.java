@@ -14319,9 +14319,14 @@ final class PortalRunCampaign {
         if (step.off() <= 4) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), TO_HERD + ": a look round"));
         BlockPos to = step.off() > 40 ? legToward(feet, at, 40) : at;
         if (!step.makeWay()) return Optional.of(go(to, 3, true, label));
+        // In the air on a step of its own no way is planned, which is not the same as none: it lands first (F-25c6n16).
+        if (inTheAir(player)) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), TO_HERD + ": land first"));
         Optional<Task> way = buildRoute(body, to, cell -> cell.getSquaredDistance(to) <= 3 * 3, false, label);
         return way.isPresent() ? way : herdLeft(player, herdWalk.noWay(step.herd(), here, lastTick));
     }
+
+    /** Off the ground and not in water, on a jump or a fall: {@link #buildRoute} plans nothing until it lands. */
+    static boolean inTheAir(ServerPlayerEntity player) { return !player.isOnGround() && !player.isTouchingWater(); }
 
     private static BlockPos herdAt(dev.kindred.core.atlas.Herds.Herd herd) { return new BlockPos(herd.at().x(), herd.at().y(), herd.at().z()); }
 

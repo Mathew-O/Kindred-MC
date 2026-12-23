@@ -58,6 +58,46 @@ class HerdWalkTest {
     }
 
     @Test
+    void drawnBackEachTimeItEndsWithinSixBreaks() {
+        var walk = new HerdWalk();
+        var herds = herds(100);
+        ask(walk, herds, 0, 10_000);
+        assertEquals(What.GO, ask(walk, herds, 10, 10_020).what());
+        long t = 10_020;
+        for (int i = 1; i < HerdWalk.BREAKS; i++) {
+            assertEquals(What.GO, ask(walk, herds, 0, t += 60).what(), "break " + i);
+            assertEquals(What.GO, ask(walk, herds, 10, t += 20).what(), "the same ten blocks gained again");
+        }
+        var left = ask(walk, herds, 0, t + 60);
+        assertEquals(What.LEFT, left.what());
+        assertEquals("broken off 6 times, no nearer than 90 blocks", left.why());
+    }
+
+    @Test
+    void brokenOffFiveTimesAndThenLetThroughItArrives() {
+        var walk = new HerdWalk();
+        var herds = herds(100);
+        ask(walk, herds, 0, 10_000);
+        long t = 10_000;
+        for (int i = 1; i < HerdWalk.BREAKS; i++) assertEquals(What.GO, ask(walk, herds, 0, t += 60).what(), "break " + i);
+        for (int x = 5; x <= 100; x += 5) assertEquals(What.GO, ask(walk, herds, x, t += 20).what(), "at " + x);
+        for (int i = 1; i < HerdWalk.BREAKS; i++) assertEquals(What.GO, ask(walk, herds, 100, t += 60).what(), "its breaks counted from nothing again, " + i);
+    }
+
+    @Test
+    void anotherPlaceBeginsWithNoBreaks() {
+        var walk = new HerdWalk();
+        var herds = herds(100, -150);
+        ask(walk, herds, 0, 10_000);
+        long t = 10_000;
+        for (int i = 1; i < HerdWalk.BREAKS; i++) ask(walk, herds, 0, t += 60);
+        assertEquals(What.LEFT, ask(walk, herds, 0, t += 60).what());
+        var next = ask(walk, herds, 0, t += 20);
+        assertEquals(at(-150), next.herd().at());
+        assertEquals(What.GO, ask(walk, herds, 0, t + 60).what());
+    }
+
+    @Test
     void aLongWalkOfItsOwnIsNoBreakingOff() {
         var walk = new HerdWalk();
         var herds = herds(100);

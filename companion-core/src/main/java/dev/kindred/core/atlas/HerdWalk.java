@@ -11,12 +11,14 @@ import java.util.function.Predicate;
  * Technical: F-25c4ey. Pure. A place refused {@link #REFUSALS} times, with no way to make to it, or no {@link #GAIN} blocks
  * gained in {@link #STALL} ticks of going, is left for {@link #ASIDE} ticks; and it is not the next one taken, until another
  * has been or the player stands {@link #ELSEWHERE} off where it gave it up. A walk broken off (not asked for in
- * {@link #BROKEN_OFF} ticks, its own steps aside) begins its count afresh from where the player then stands.
+ * {@link #BROKEN_OFF} ticks, its own steps aside) begins its count afresh from where the player then stands; but broken off
+ * {@link #BREAKS} times with no {@link #GAIN} blocks gained on the nearest it ever was, it is left too, or a walk drawn back
+ * each time would never end.
  */
 public final class HerdWalk {
     /** How far off a place may be, across. */
     public static final int REACH = 256;
-    public static final int ASIDE = 2400, STALL = 600, REFUSALS = 3, GAIN = 4, BROKEN_OFF = 40, ELSEWHERE = 32;
+    public static final int ASIDE = 2400, STALL = 600, REFUSALS = 3, GAIN = 4, BROKEN_OFF = 40, ELSEWHERE = 32, BREAKS = 6;
 
     /** What to do now: nothing known; go to {@code herd}, {@code off} blocks away, by a made way or by a walk; or it was just left, and why. */
     public record Step(What what, Herds.Herd herd, double off, boolean begun, boolean makeWay, String why) { }
@@ -27,9 +29,10 @@ public final class HerdWalk {
 
     private final Map<Atlas.Place, Long> aside = new HashMap<>();
     private Atlas.Place to, givenUp, givenUpFrom;
-    private double nearest;
+    /** The nearest since it last began, and the nearest ever on the way to this place, across its breaks. */
+    private double nearest, best;
     private long gainedAt, touchedAt;
-    private int refusals;
+    private int refusals, breaks;
 
     /** The next step from {@code here} at {@code tick}, among the places {@code allowed} takes. */
     public Step ask(Herds herds, Atlas.Place here, long tick, Predicate<Herds.Herd> allowed) {
@@ -44,8 +47,13 @@ public final class HerdWalk {
             to = herd == null ? null : herd.at();
             if (herd == null) return NOTHING;
             givenUp = null;
-        }
+        } else if (brokenOff) breaks++;
         double off = herd.at().flatDistance(here);
+        if (begun || off <= best - GAIN) {
+            best = off;
+            breaks = 0;
+        }
+        if (breaks >= BREAKS) return left(herd, here, tick, "broken off " + breaks + " times, no nearer than " + Math.round(best) + " blocks");
         if (begun || brokenOff || off <= nearest - GAIN) {
             nearest = off;
             gainedAt = tick;
