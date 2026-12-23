@@ -84,4 +84,16 @@ public final class NativeBringWanderedGameTests implements FabricGameTest {
     public void aPlayerWithNoPickaxeMakesOneOfTheRailsIron(TestContext context) {
         NativeBringGameTests.scene(context, true, false, false, true, false, false, false, false, false, false, false, false, false, 22);
     }
+
+    /**
+     * F-22c172. As the first, Hal with two dirt, and the librarian loose and off the line once the cart is down, on the ground beyond water
+     * four wide: the line back from there wants four blocks of bridge and one to shut the cell. 100 ticks on it is back where it first
+     * stood, as one that strolls on, as CI's might have been (#890, run 51229476054). Hal brings it home, never beginning a bridge it
+     * has too few blocks for ("I ran out of blocks to bridge the water for the librarian."). Staged: the librarian (its AI off) set there,
+     * then back, once.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBeyondWater", tickLimit = 14000)
+    public void aLibrarianBeyondMoreWaterThanItHasBlocksForIsStillBroughtHome(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 23);
+    }
 }

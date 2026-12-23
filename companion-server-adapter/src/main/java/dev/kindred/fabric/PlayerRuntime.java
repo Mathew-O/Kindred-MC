@@ -12811,6 +12811,8 @@ final class PlayerRuntime {
          */
         long waitFrom = -1;
         BlockPos waitColumn;
+        /** F-22c172: what the line back from where it stands would want of plain blocks, where Hal has too few for its bridge; else null. */
+        String shortOfBridge;
         /** Every rail it has put down, to take up again; and how often it has laid the line again. */
         final Set<BlockPos> laid = new HashSet<>();
         int replans;
@@ -13525,12 +13527,25 @@ final class PlayerRuntime {
                         if (now - b.waitFrom < BRING_WANDER_WAIT) return List.of(waitTask(task, "For the " + b.noun + " to stand where a line starts"));
                         KindredMod.LOGGER.info("{} bringing: F-22c156: the wait for the {} ended, {} ticks on, no line from {}", entry.data.displayName(),
                                 b.noun, now - b.waitFrom, villager.getBlockPos().toShortString());
-                        return giveUp(entry, body, "No rail line from where the " + b.noun + " wandered to.");
+                        return giveUp(entry, body, noLineBack(b));
                     }
                     var again = dev.kindred.core.construction.RailRoute.plan(bringGround(world, b), villager.getBlockX(), villager.getBlockZ(),
                             new dev.kindred.core.construction.Pos(b.origin.getX(), b.origin.getY(), b.origin.getZ()), b.cells, b.layout,
                             dev.kindred.core.construction.TradingHall.cells(b.cells, b.layout).get(b.cellIndex), heldBoat(world, b) != null
                                     ? dev.kindred.core.construction.RailRoute.BOAT_ROOM : dev.kindred.core.construction.RailRoute.CART_ROOM);
+                    // F-22c172: its bridge counted as the first plan's is, one more to shut the cell with: a line there are too few blocks
+                    // for is no line to begin.
+                    b.shortOfBridge = null;
+                    if (again.isPresent()) {
+                        int open = (int) again.get().bridge().stream().filter(p -> world.getBlockState(new BlockPos(p.x(), p.y(), p.z())).isReplaceable()).count();
+                        int plain = shutterSlot(player) < 0 ? 0 : plainBlocks(player);
+                        if (open > 0 && plain < 1 + open) {
+                            b.shortOfBridge = (1 + open) + " plain blocks I can take back (I have " + plain + ")";
+                            if (b.waitFrom < 0) KindredMod.LOGGER.info("{} bringing: F-22c172: the line back from the {} at {} wants {} plain blocks and it has {}; not begun",
+                                    entry.data.displayName(), b.noun, villager.getBlockPos().toShortString(), 1 + open, plain);
+                            again = Optional.empty();
+                        }
+                    }
                     if (again.isEmpty()) {
                         // F-22c156: one loose may stroll on to where a line starts: waited for, a while from the first empty plan.
                         if (loose && (b.waitFrom < 0 || now - b.waitFrom < BRING_WANDER_WAIT)) {
@@ -13544,7 +13559,7 @@ final class PlayerRuntime {
                         }
                         if (loose) KindredMod.LOGGER.info("{} bringing: F-22c156: the wait for the {} ended, {} ticks on, no line from {}",
                                 entry.data.displayName(), b.noun, now - b.waitFrom, villager.getBlockPos().toShortString());
-                        return giveUp(entry, body, "No rail line from where the " + b.noun + " wandered to.");
+                        return giveUp(entry, body, noLineBack(b));
                     }
                     if (b.waitFrom >= 0) {
                         KindredMod.LOGGER.info("{} bringing: F-22c156: the wait for the {} ended, {} ticks on, a line from {}", entry.data.displayName(),
@@ -14686,6 +14701,12 @@ final class PlayerRuntime {
 
     private static final net.minecraft.util.math.Direction[] BRIDGE_FACES = {net.minecraft.util.math.Direction.NORTH, net.minecraft.util.math.Direction.SOUTH,
             net.minecraft.util.math.Direction.WEST, net.minecraft.util.math.Direction.EAST, net.minecraft.util.math.Direction.DOWN};
+
+    /** Why no line is laid again from where the villager is: none there, or a bridge it has too few blocks for (F-22c172). */
+    private static String noLineBack(Bring b) {
+        return b.shortOfBridge == null ? "No rail line from where the " + b.noun + " wandered to."
+                : "To bring the " + b.noun + " home from where it wandered to, over the water, I need " + b.shortOfBridge + ".";
+    }
 
     /** The ground for a line laid again: its own bridge's blocks count as ground, whatever they are made of. */
     private static dev.kindred.core.construction.BaseSite.Ground bringGround(net.minecraft.server.world.ServerWorld world, Bring b) {
