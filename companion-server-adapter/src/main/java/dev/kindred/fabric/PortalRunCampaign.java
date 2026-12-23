@@ -3941,7 +3941,7 @@ final class PortalRunCampaign {
             Optional<Task> up = climb(body, "Climb to find another way");
             if (up.isPresent()) {
                 paced(tick);
-                cellsAside.until(lastFeet.asLong(), lastTick + 2400); // A dead end: do not step back down into it.
+                cellsAside.leftBehind(lastFeet.asLong(), lastTick + 2400); // A dead end: do not step back down into it.
                 progress = stageLabel(stage) + ": no way on from here - " + up.get().label();
                 if (rim && rimClimbFrom == null) {
                     rimClimbFrom = feetNow;
@@ -7897,6 +7897,7 @@ final class PortalRunCampaign {
         @Override public boolean swimming() { return PlayerRuntime.inDeepWater(player); }
         @Override public boolean groundBelow() { return PortalRunCampaign.groundBelow(player); }
         @Override public boolean blocked(Cell cell) { return keep.contains(cell.asLong()) || PortalRunCampaign.this.blocked(pos(cell)); }
+        @Override public boolean refused(Cell cell) { return keep.contains(cell.asLong()) || coverHeld.contains(cell.asLong()) || cellsAside.refused(cell.asLong(), lastTick); }
         @Override public void setAside(Cell cell, long until) { cellsAside.until(cell.asLong(), until); }
         @Override public boolean breakableNow(Cell cell) { return PortalRunCampaign.this.breakableNow(body, pos(cell)); }
         @Override public boolean handClearable(Cell cell) { return PortalRunCampaign.this.handClearable(body, pos(cell)); }
@@ -14321,6 +14322,7 @@ final class PortalRunCampaign {
             var one = new com.google.gson.JsonObject();
             one.add("at", array(at));
             one.addProperty("left", entry.getValue() - tick);
+            if (!cellsAside.refused(entry.getKey(), tick)) one.addProperty("leftBehind", true); // F-25c6k23.
             blocked.add(one);
         }
         memory.add("blocked", blocked);
@@ -14494,7 +14496,9 @@ final class PortalRunCampaign {
         each.accept("blocked", one -> {
             BlockPos pos = at.apply(one.get("at"));
             if (pos == null) { dropped.add("blocked: " + one); return; }
-            cellsAside.until(pos.asLong(), tick + one.get("left").getAsLong());
+            long until = tick + one.get("left").getAsLong();
+            if (one.has("leftBehind") && one.get("leftBehind").getAsBoolean()) cellsAside.leftBehind(pos.asLong(), until);
+            else cellsAside.until(pos.asLong(), until);
         });
         each.accept("failures", one -> {
             BlockPos pos = at.apply(one.get("at"));

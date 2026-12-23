@@ -74,6 +74,11 @@ public final class Digger {
         T settle(String label);
         /** A block from {@code slot} put under its feet at {@code feet} at the top of a jump. */
         T pillar(Cell feet, int slot, String label);
+        /**
+         * {@link #blocked} for a refusal, and not only for having been climbed from (F-25c6k23): asked of a step up and of a wall to
+         * walk to, neither of which steps back down.
+         */
+        default boolean refused(Cell cell) { return blocked(cell); }
         /** The block in {@code slot} brought onto the hotbar. */
         T swap(int slot, String label);
         /** A portal's own cell, at the feet or the head: no wall of a climb's (F-25c6k22). None by default. */
@@ -127,8 +132,15 @@ public final class Digger {
      * Where the climb last walked "to the wall" from and to, and when; and the last wall it walked to and found no step up
      * from, and when (F-25c6j2).
      */
-    private Cell wallFrom, wallTo, deadWall;
-    private long wallTick, deadWallTick;
+    private Cell wallFrom, wallTo;
+    private long wallTick;
+    /** The walls it found no step up at and when, each no way up for a while: all of them, or three were gone round for good (F-25c6k23). */
+    private final java.util.Map<Cell, Long> deadWalls = new java.util.LinkedHashMap<>();
+
+    private boolean deadWall(Cell wall, long now) {
+        Long at = deadWalls.get(wall);
+        return at != null && now - at < 1200;
+    }
     /** When its line for a walk back to the wall refused was last said: at most once a second (F-25c6j2). */
     private long wallRefusedSaid = Long.MIN_VALUE / 2;
     /** Where a climb last found water over its ceiling every way up, when, and the way it tunnels out (F-25c4ah). */
@@ -804,7 +816,7 @@ public final class Digger {
             Cell landing = step.up();
             // Nothing to climb onto this way, or a landing it already failed to reach (live run 49 tried one 232 times).
             // Nor a portal's foot, a step up from the ground before it: that is into the portal, not up (F-25c6k22).
-            boolean refused = passable(world, step) || body.blocked(landing) || body.portal(landing);
+            boolean refused = passable(world, step) || body.refused(landing) || body.portal(landing);
             for (Cell cell : List.of(feet.up(2), landing, landing.up())) {
                 if (refused || passable(world, cell) && walk.passable(cell)) continue;
                 // The climb for water (F-25c4dz): a cell of its own step refused only for water above or beside it is dug
@@ -1007,7 +1019,7 @@ public final class Digger {
                     // Not to one whose walk was just refused, set aside as any refused walk's end is: the next nearest, or none
                     // (F-25c6k23). In e40c13 two players asked for one such wall 1,625 times in 6.4 minutes of play, its foot
                     // open but no ground the walk would stand on.
-                    if (n > 1 && body.blocked(feet.add(side.dx * (n - 1), 0, side.dz * (n - 1)))) {
+                    if (n > 1 && body.refused(feet.add(side.dx * (n - 1), 0, side.dz * (n - 1)))) {
                         setAside = feet.add(side.dx * (n - 1), 0, side.dz * (n - 1));
                         break;
                     }
@@ -1027,9 +1039,9 @@ public final class Digger {
         }
         // Come to the wall it walked to, nothing climbed from there: that wall is no way up for a while, from anywhere.
         // Whether or not there is another: looked at only with one, two spots a step apart were walked between for good (F-25c6k22).
-        if (feet.equals(wallTo) && now - wallTick < 1200 && !(feet.equals(deadWall) && now - deadWallTick < 1200)) {
-            deadWall = feet;
-            deadWallTick = now;
+        if (feet.equals(wallTo) && now - wallTick < 1200 && !deadWall(feet, now)) {
+            deadWalls.values().removeIf(at -> now - at >= 1200);
+            deadWalls.put(feet, now);
             if (toWall == null) {
                 body.diagnostic("climb: the wall at " + feet.x() + ", " + feet.y() + ", " + feet.z() + " is no way up, no other within four (F-25c6k22)");
             }
@@ -1049,11 +1061,11 @@ public final class Digger {
         // there: between two walls it can dig no stair up from, it went from one to the other and back for good. In F-25c6j1's
         // sealed chamber (NativeClimbLoopGameTests) Shutin went "to the wall" east and west between the two cells of its
         // portal's opening 233 to 264 times a watch, never a block higher (F-25c6j2). The same window as the step aside's.
-        if (wall.equals(wallFrom) && feet.equals(wallTo) && now - wallTick < 1200 || wall.equals(deadWall) && now - deadWallTick < 1200) {
+        if (wall.equals(wallFrom) && feet.equals(wallTo) && now - wallTick < 1200 || deadWall(wall, now)) {
             if (now - wallRefusedSaid >= 20) {
                 wallRefusedSaid = now;
                 body.diagnostic("climb: to the wall from " + feet.x() + ", " + feet.y() + ", " + feet.z() + " back to " + wall.x() + ", "
-                        + wall.y() + ", " + wall.z() + " refused, " + (wall.equals(deadWall) ? "it found no step up there" : "its last to the wall came from there with no step up") + " (F-25c6j2)");
+                        + wall.y() + ", " + wall.z() + " refused, " + (deadWall(wall, now) ? "it found no step up there" : "its last to the wall came from there with no step up") + " (F-25c6j2)");
             }
             return Optional.empty();
         }

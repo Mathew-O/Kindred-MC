@@ -80,7 +80,9 @@ class DiggerTest {
         @Override public boolean onGround() { return !world.empty(feet.x(), feet.y() - 1, feet.z()); }
         @Override public boolean swimming() { return false; }
         @Override public boolean groundBelow() { return true; }
-        @Override public boolean blocked(Cell cell) { return aside.getOrDefault(cell.asLong(), 0L) > now(); }
+        final java.util.Set<Cell> behind = new java.util.HashSet<>();
+        @Override public boolean blocked(Cell cell) { return refused(cell) || behind.contains(cell); }
+        @Override public boolean refused(Cell cell) { return aside.getOrDefault(cell.asLong(), 0L) > now(); }
         @Override public void setAside(Cell cell, long until) { aside.merge(cell.asLong(), until, Math::max); }
         @Override public boolean breakableNow(Cell cell) { return pickaxe && reach(cell) && !world.empty(cell.x(), cell.y(), cell.z()); }
         @Override public boolean handClearable(Cell cell) { return false; }
@@ -156,6 +158,51 @@ class DiggerTest {
         assertEquals(Optional.of("go -3, 0, 0 Up: to the wall"), new Digger().climb(body, "Up"), "the next");
         body.setAside(new Cell(-3, 0, 0), 1_000);
         assertEquals(Optional.empty(), new Digger().climb(body, "Up"), "and no other");
+    }
+
+    /**
+     * F-25c6k23: 505 Echo's foot in e40c14, two steps up open and both climbed from before: it steps up again. One a walk was
+     * refused to is passed over, and with both refused there is no step.
+     */
+    @Test
+    void aStepUpItOnlyClimbedFromIsTakenAgainAndOneRefusedIsNot() {
+        var scene = pocket().set(0, 2, 0, Block.AIR);
+        Cell north = new Cell(0, 1, -1), west = new Cell(-1, 1, 0);
+        for (Cell step : new Cell[] {north, west}) scene.set(step.x(), 1, step.z(), Block.AIR).set(step.x(), 2, step.z(), Block.AIR);
+        var body = new Body(scene, new Cell(0, 0, 0));
+        body.pickaxe = false;
+        body.behind.add(north);
+        body.behind.add(west);
+        assertEquals(Optional.of("go 0, 1, -1 Up: step up"), new Digger().climb(body, "Up"));
+        body.setAside(north, 1_000);
+        assertEquals(Optional.of("go -1, 1, 0 Up: step up"), new Digger().climb(body, "Up"));
+        body.setAside(west, 1_000);
+        assertEquals(Optional.empty(), new Digger().climb(body, "Up"));
+    }
+
+    /**
+     * F-25c6k23: walls are on a level, so nothing gained tells one walk from the next. In an open room it cannot dig, brought back to
+     * its middle whenever the climb has nothing left, it walks to each of the four walls at most once.
+     */
+    @Test
+    void theWallsOfARoomItCannotDigAreEachWalkedToOnce() {
+        var scene = new Scene();
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) for (int y = 0; y <= 2; y++) scene.set(x, y, z, Block.AIR);
+        var digger = new Digger();
+        Cell at = new Cell(0, 0, 0);
+        var walked = new java.util.ArrayList<String>();
+        for (int i = 0; i < 100; i++) {
+            var body = new Body(scene, at);
+            body.pickaxe = false;
+            var step = digger.climb(body, "Up");
+            if (step.isEmpty()) { at = new Cell(i % 2, 0, i / 2 % 2); continue; }
+            assertTrue(step.get().endsWith("to the wall"), step.get());
+            walked.add(step.get());
+            String[] to = step.get().split(" Up")[0].substring(3).split(", ");
+            at = new Cell(Integer.parseInt(to[0]), Integer.parseInt(to[1]), Integer.parseInt(to[2]));
+        }
+        assertEquals(new java.util.HashSet<>(walked).size(), walked.size(), "none twice: " + walked);
+        assertFalse(walked.isEmpty());
     }
 
     /**
