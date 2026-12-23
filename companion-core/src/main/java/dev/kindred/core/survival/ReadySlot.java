@@ -16,8 +16,18 @@ public final class ReadySlot {
     /** No such time: never made ready, never seen in use. */
     public static final long NEVER = Long.MIN_VALUE / 2;
 
-    /** What a hotbar slot holds: nothing; something no step keeps to hand; a block; a torch; a tool, food or the like, kept to hand. */
-    public enum Held { EMPTY, LOOSE, BLOCK, TORCH, KEPT }
+    /**
+     * What a hotbar slot holds. With no slot free, the later of these goes only when nothing earlier can: water where it does
+     * not stay poured (the Nether); a tool or the like kept to hand; a block, a torch, or the only food on the hotbar; and last
+     * of all the only water bucket on it, which breaks a fall only from there (E-07d).
+     */
+    public enum Held {
+        EMPTY(0), LOOSE(0), USELESS_WATER(0), KEPT(1), BLOCK(2), TORCH(2), ONLY_FOOD(2), ONLY_WATER(3);
+
+        private final int last;
+
+        Held(int last) { this.last = last; }
+    }
 
     /**
      * One hotbar slot.
@@ -48,8 +58,8 @@ public final class ReadySlot {
     }
 
     /**
-     * The slot a thing made ready goes into: a {@link #free} one; else of those not needed the one used longest ago, a torch or a
-     * block only when nothing else is left; else, all needed, the one made ready longest ago. Of equals, the last.
+     * The slot a thing made ready goes into: a {@link #free} one; else of those not needed the one used longest ago, in the
+     * order {@link Held} gives; else, all needed, the one made ready longest ago. Of equals, the last.
      */
     public static int choose(List<Slot> hotbar, long now) {
         int free = free(hotbar, now);
@@ -68,9 +78,6 @@ public final class ReadySlot {
     }
 
     private static boolean before(Slot a, Slot b) {
-        boolean aPlaced = placed(a), bPlaced = placed(b);
-        return aPlaced != bPlaced ? bPlaced : a.used() <= b.used();
+        return a.held().last != b.held().last ? a.held().last < b.held().last : a.used() <= b.used();
     }
-
-    private static boolean placed(Slot slot) { return slot.held() == Held.BLOCK || slot.held() == Held.TORCH; }
 }

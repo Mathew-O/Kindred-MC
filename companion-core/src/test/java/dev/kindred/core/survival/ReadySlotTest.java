@@ -73,6 +73,34 @@ class ReadySlotTest {
     }
 
     @Test
+    void theOnlyWaterBucketGoesAfterEverythingElseNotSpared() {
+        // Used longest ago of all, as a bucket is, and still the last to go: after the tools, a torch and the only block.
+        assertEquals(8, ReadySlot.choose(hotbar(of(Held.ONLY_WATER)), NOW));
+        var bar = new ArrayList<Slot>();
+        bar.add(of(Held.ONLY_WATER));
+        bar.add(used(Held.TORCH, 1));
+        for (int s = 2; s < 9; s++) bar.add(spared(Held.KEPT));
+        assertEquals(1, ReadySlot.choose(bar, NOW), "the torch before the bucket");
+        bar.set(1, used(Held.BLOCK, 1));
+        assertEquals(1, ReadySlot.choose(bar, NOW), "the last block before the bucket");
+    }
+
+    @Test
+    void whereWaterDoesNotStayPouredTheBucketGoesFirst() {
+        assertEquals(3, ReadySlot.choose(hotbar(used(Held.KEPT, 900), of(Held.KEPT), of(Held.TORCH), used(Held.USELESS_WATER, 1)), NOW));
+    }
+
+    @Test
+    void theOnlyFoodGoesAfterTheTools() {
+        assertEquals(8, ReadySlot.choose(hotbar(of(Held.ONLY_FOOD)), NOW));
+        var bar = new ArrayList<Slot>();
+        bar.add(of(Held.ONLY_WATER));
+        bar.add(of(Held.ONLY_FOOD));
+        for (int s = 2; s < 9; s++) bar.add(spared(Held.KEPT));
+        assertEquals(1, ReadySlot.choose(bar, NOW), "food can be readied again from the bag; a fall does not wait");
+    }
+
+    @Test
     void aSwordOrTheToolInHandIsNeverPutAway() {
         // The spared ones were used longest ago of all, and still stay.
         assertEquals(4, ReadySlot.choose(hotbar(spared(Held.KEPT), spared(Held.KEPT), used(Held.KEPT, 10), used(Held.KEPT, 20), used(Held.KEPT, 30)), NOW));

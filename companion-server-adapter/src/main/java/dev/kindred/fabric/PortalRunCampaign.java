@@ -9057,6 +9057,12 @@ final class PortalRunCampaign {
     private final Map<Item, Long> readiedAt = new HashMap<>(), inHandAt = new HashMap<>();
     private long slotSaid = ReadySlot.NEVER;
 
+    /** Whether no hotbar slot but {@code slot} holds such a thing. */
+    private static boolean onlyOne(net.minecraft.entity.player.PlayerInventory inventory, int slot, Predicate<ItemStack> such) {
+        for (int s = 0; s < 9; s++) if (s != slot && such.test(inventory.getStack(s))) return false;
+        return true;
+    }
+
     /** The hotbar as {@link ReadySlot} reads it. */
     private List<ReadySlot.Slot> hotbar(ServerPlayerEntity player, long now) {
         var inventory = player.getInventory();
@@ -9065,6 +9071,11 @@ final class PortalRunCampaign {
             var stack = inventory.getStack(s);
             var held = stack.isEmpty() ? ReadySlot.Held.EMPTY
                     : stack.isOf(Items.TORCH) || stack.isOf(Items.SOUL_TORCH) ? ReadySlot.Held.TORCH
+                    // As PlayerRuntime.clutchSlot: it breaks a fall from the hotbar only, and not where water boils away.
+                    : stack.isOf(Items.WATER_BUCKET) && player.getServerWorld().getDimension().ultrawarm() ? ReadySlot.Held.USELESS_WATER
+                    : stack.isOf(Items.WATER_BUCKET) && onlyOne(inventory, s, other -> other.isOf(Items.WATER_BUCKET)) ? ReadySlot.Held.ONLY_WATER
+                    // A meal while hurt is readied from the bag, but not one eaten to outlast a fire (F-25c6n5).
+                    : stack.contains(DataComponentTypes.FOOD) && onlyOne(inventory, s, other -> other.contains(DataComponentTypes.FOOD)) ? ReadySlot.Held.ONLY_FOOD
                     : keptToHand(stack) ? ReadySlot.Held.KEPT
                     : stack.getItem() instanceof net.minecraft.item.BlockItem ? ReadySlot.Held.BLOCK : ReadySlot.Held.LOOSE;
             boolean spared = stack.isIn(ItemTags.SWORDS) || onlyWeaponAt(inventory, s)

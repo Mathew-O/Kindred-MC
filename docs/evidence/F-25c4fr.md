@@ -32,15 +32,26 @@ In this change "needed" is: made ready within the last 600 ticks and still on th
 1. an empty slot;
 2. one holding nothing kept to hand and nothing needed;
 3. a block not needed, while another block stays;
-4. of what is left and not needed, the one used longest ago, a torch or a block last;
+4. of what is left and not needed, the one used longest ago: tools and the like first, then a torch, the last block or the only
+   food, and last the only water bucket (in the Nether, where water does not stay poured, the bucket goes first);
 5. with everything needed, the one made ready longest ago.
 
 A sword, the only sword or axe, and the tool in the player's hand are left out of all five; only a hotbar of nothing else gives
 one up.
 
+**The water bucket and the food (the lead's addition, before the count was run).** "Used longest ago" is nearly always the
+water bucket, and a fall is broken with water only from the hotbar (E-07d). Main gave up slot 8 whatever it held, so it lost
+the bucket now and then; the first form of this change would have nearly every time. The only food on the hotbar: a meal while
+hurt readies itself from the bag (`PlayerRuntime`), but a meal eaten to outlast a fire is taken from the hotbar alone (F-25c6n5),
+and so is a rescue plan's. So it goes with the torch and the last block, not with the tools.
+
+**Left as it is:** the meal's own swap and `NativeBreakAction`'s choose their slot by rules of their own, and may still take the
+bucket's.
+
 ## Bars, fixed before any run
 
-- **Units** for the choice: each of the five, and a sword and a tool in hand never put away.
+- **Units** for the choice: each of the five, a sword and a tool in hand never put away, and (added before the count) the only
+  water bucket last in the Overworld and first in the Nether.
 - **One case,** `NativeHotbarSwapGameTests`: a full hotbar, table and gravel carried, both wanted on the way, no room for
   the table where it stands. Main: at least 7 of 10 circle, that is, more than 5 changes between the same two. This
   change: 40 of 40 with the flint had and no more than 5 changes.
@@ -55,7 +66,8 @@ one up.
 **The case's goal is the End portal's,** not the portal's as first tried: flint and a bow for later are wanted on the way only by a
 goal past the Nether portal. The two tries before that, a goal that wanted neither and one the fixture refuses, are not counted.
 
-**The count** (main 10, this change 40, on Actions, run 51332684416): not in yet.
+**The count** (main 10, this change 40, on Actions): begun on `8a06a338` (run 51332684416), cancelled for the bucket before any
+result was read, and begun again from zero.
 
 **A gate is needed.** In two of main's whole corpus runs (gate 51255227068) 95 to 98 players readied something, and 4 to 8 readied two different
 things within 30 seconds. None took turns there. It follows the count, if that meets its bars.
