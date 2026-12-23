@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS) / `claude/f25c4ev-back-off-level-1223`, built on F-25c4er, now on main
-Status: in progress. Counted, every bar met; F-25c4er is on main (train 64) and merged in; its paired gate is next.
+Status: done 2026-12-23. Counted, every bar met; its paired gate passed.
 
 ## The case
 
@@ -75,3 +75,15 @@ The few in place are walks of under a block in the hall's corner, where it can g
 | 33 fight, cover, way-off and hearing classes ×3 | not run | 594 of 594 | met |
 
 The branch turns to the zombie a few ticks later, as on main it was held to fight already by its walks in place. It cost no health in 20 runs. Since then only log lines were added.
+
+## Its gate passed (run 51260184865)
+
+`6bc54aefe` against main `8fbcdc303`. Three whole runs a side were enough: 128.7 scenes failing a run against 137.3, p 0.971. Zombie deaths, read first, 104 against 124; spiders 14 against 8; every kind's corrected p is 1. None of its seven scenes run alone, ten a side, is over the line; the nearest,
+e40a20-79a9aad-8675309-kindred-127220, failed 7 times against 4 (p 0.185).
+
+**It acted:** its own lines came 23, 17 and 22 times. Two deaths soon after one were sent for a read, and accepted by the lead:
+
+| Scene (run 3) | The death | Read |
+| --- | --- | --- |
+| factions-110-…-kindred-190720 | shot by a skeleton 2 ticks after the line | too soon to be its doing; main's side has the same end in one of three |
+| factions-e40a16seeds-…-8675309-echo-106722 | a fall 12 ticks after it, backing off from a zombie on a ledge at 1.0 health | **not ruled out:** the back-off set it walking. Main's side has one such fall in three at the same depth, and at 1.0 health any fall of four kills |
