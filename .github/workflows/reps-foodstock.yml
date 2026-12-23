@@ -45,7 +45,7 @@ jobs:
           p='companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeWorldCoverGameTests.java'
           s=open(p,encoding='utf-8').read(); a='                        if (waits(progress)) waiting[0]++;\n'
           assert s.count(a)==1
-          s=s.replace(a,a+'                        KindredMod.LOGGER.info(String.format(java.util.Locale.ROOT, "BWREC %d seen %s off %.1f p %.2f %.2f %.2f b %.2f %.2f %.2f h %.1f | %s", t, mob.isAlive() && player.getServerWorld() == mob.getWorld() && seen(mob, player), Math.sqrt(player.squaredDistanceTo(mob)), player.getX() - c[0].getX(), player.getY() - c[0].getY(), player.getZ() - c[0].getZ(), mob.getX() - c[0].getX(), mob.getY() - c[0].getY(), mob.getZ() - c[0].getZ(), player.getHealth(), progress));\n')
+          s=s.replace(a,a+'                        KindredMod.LOGGER.info(String.format(java.util.Locale.ROOT, "BWREC %d seen %s off %.1f p %.2f %.2f %.2f b %.2f %.2f %.2f h %.1f balls %s | %s", t, mob.isAlive() && player.getServerWorld() == mob.getWorld() && seen(mob, player), Math.sqrt(player.squaredDistanceTo(mob)), player.getX() - c[0].getX(), player.getY() - c[0].getY(), player.getZ() - c[0].getZ(), mob.getX() - c[0].getX(), mob.getY() - c[0].getY(), mob.getZ() - c[0].getZ(), player.getHealth(), mob.getWorld().getEntitiesByClass(net.minecraft.entity.projectile.SmallFireballEntity.class, new net.minecraft.util.math.Box(c[0]).expand(24), e -> true).stream().map(e -> e.getId() + (e.getOwner() == mob ? "" : "x")).toList(), progress));\n')
           open(p,'w',encoding='utf-8').write(s)
           PY
           mkdir -p out
