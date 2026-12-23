@@ -1,0 +1,19 @@
+plugins { id 'fabric-loom' version '1.10.5' }
+
+// The versions are the repository's own pins, read and never repeated here.
+def pins = new Properties()
+file('../../../gradle.properties').withInputStream { pins.load(it) }
+version = '1'
+
+dependencies {
+    minecraft "com.mojang:minecraft:${pins.minecraft_version}"
+    mappings "net.fabricmc:yarn:${pins.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${pins.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${pins.fabric_version}"
+}
+
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
