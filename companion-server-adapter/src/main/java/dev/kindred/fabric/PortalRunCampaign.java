@@ -14515,8 +14515,24 @@ final class PortalRunCampaign {
                 animal -> animal.isAlive() && !animal.isBaby() && !blocked(animal.getBlockPos()) && player.canSee(animal));
         if (animals.isEmpty()) return Optional.empty();
         PassiveEntity nearest = animals.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
-        if (player.squaredDistanceTo(nearest) <= 2.8 * 2.8) return Optional.of(strike(player, nearest, "Hunt " + what));
-        return Optional.of(go(nearest.getBlockPos(), 2.0, false, "Approach " + what));
+        return Optional.of(strikeOrApproach(player, nearest, "Hunt " + what, "Approach " + what));
+    }
+
+    /**
+     * The next step of any hunt of an animal in sight (F-25c4ff): a strike wherever the blow would be taken, by the blow's own
+     * measure, and else a walk to it: to within 2 of its block, or, where that walk has ended and it is still out of reach, 1.
+     */
+    static Task strikeOrApproach(ServerPlayerEntity player, PassiveEntity animal, String strike, String approach) {
+        if (NativeFightAction.reaches(player, animal)) {
+            double off = Math.sqrt(player.squaredDistanceTo(animal));
+            if (off > 2.8) {
+                KindredMod.LOGGER.info("{} strikes the {} from {} off, within a blow's reach (F-25c4ff)", player.getName().getString(),
+                        Registries.ENTITY_TYPE.getId(animal.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.2f", off));
+            }
+            return strike(player, animal, strike);
+        }
+        BlockPos at = animal.getBlockPos();
+        return go(at, player.getBlockPos().getSquaredDistance(at) <= 4 ? 1.0 : 2.0, false, approach);
     }
 
     /**
@@ -14687,11 +14703,9 @@ final class PortalRunCampaign {
         for (PassiveEntity animal : animals) gameSeen.put(animal.getUuid(), new GameSighting(animal.getBlockPos().toImmutable(), now));
         if (animals.isEmpty()) return backToGame(body, now);
         PassiveEntity nearest = animals.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
-        if (player.squaredDistanceTo(nearest) <= 2.8 * 2.8) {
-            struckSaid(player, nearest, kinds.getOrDefault(nearest.getType(), 0), points);
-            return Optional.of(strike(player, nearest, "Hunt " + Registries.ENTITY_TYPE.getId(nearest.getType()).getPath()));
-        }
-        return Optional.of(go(nearest.getBlockPos(), 2.0, false, "Approach " + Registries.ENTITY_TYPE.getId(nearest.getType()).getPath()));
+        if (NativeFightAction.reaches(player, nearest)) struckSaid(player, nearest, kinds.getOrDefault(nearest.getType(), 0), points);
+        String what = Registries.ENTITY_TYPE.getId(nearest.getType()).getPath();
+        return Optional.of(strikeOrApproach(player, nearest, "Hunt " + what, "Approach " + what));
     }
 
     // ------------------------------------------------------------------ replay memory (F-27a)
