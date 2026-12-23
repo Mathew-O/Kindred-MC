@@ -14882,6 +14882,8 @@ final class PortalRunCampaign {
         var player = body.entity();
         var world = player.getServerWorld();
         var drops = foodDrops(player);
+        Optional<Task> fallen = fallenFood(player, drops);
+        if (fallen.isPresent()) return fallen;
         // A drop no walk gets into is set aside as the loose pickup sets it aside (F-25c6j3): its walk just refused, the
         // leaves in the way first, else avoided; its cell with no way in and no head room to open, set aside a minute. The
         // hunt asked "Pick up food" of meat lying where no walk went, again and again, the refusal never read (F-25c6j1's
@@ -14902,6 +14904,13 @@ final class PortalRunCampaign {
                 huntAsideSaid(player, at, "no way into its cell");
                 continue;
             }
+            if (!drop.isOnGround() && !drop.isTouchingWater() && fallingAt == null) {
+                fallingAt = at.toImmutable();
+                fallingId = drop.getUuid();
+                fallingSince = lastTick;
+                fallingRefused = false;
+                fallingSaid = false;
+            }
             return Optional.of(go(at, 0.6, false, "Pick up food"));
         }
         // From twelve points up, the last two of a kind in sight are left, whatever the hunt is for (F-25c4en).
@@ -14919,6 +14928,85 @@ final class PortalRunCampaign {
             return Optional.of(strike(player, nearest, "Hunt " + Registries.ENTITY_TYPE.getId(nearest.getType()).getPath()));
         }
         return Optional.of(go(nearest.getBlockPos(), 2.0, false, "Approach " + Registries.ENTITY_TYPE.getId(nearest.getType()).getPath()));
+    }
+
+    /** Food it saw falling as it asked for the walk to it (F-25c6j3a): the last place it saw it, which, since when, and whether that walk was refused. */
+    private BlockPos fallingAt;
+    private java.util.UUID fallingId;
+    private long fallingSince;
+    private boolean fallingRefused, fallingSaid;
+    /** How long food seen falling is looked for once the walk to it was refused. */
+    private static final int FALLEN_FOR = 100;
+
+    /**
+     * Food whose walk was refused while it fell is not set aside (F-25c6j3a): nothing stands in a cell of air, and it comes to rest
+     * elsewhere. To within two of where it last saw it, down first where it can stand below that place, and a look again; seen at
+     * rest, it is asked for as any drop. Not within two of lava nor for a drop over three. After {@value #FALLEN_FOR} ticks with nothing
+     * seen it is set aside, as F-25c6j3 does. Empty with none such.
+     */
+    private Optional<Task> fallenFood(ServerPlayerEntity player, List<ItemEntity> drops) {
+        if (fallingAt == null) return Optional.empty();
+        var world = player.getServerWorld();
+        for (ItemEntity drop : drops) {
+            if (!drop.getUuid().equals(fallingId)) continue;
+            if (drop.isOnGround() || drop.isTouchingWater()) {
+                // At rest and in its sight: the refusal was of a place it has left.
+                if (fallingAt.equals(refusedPickup)) refusedPickup = null;
+                fallingAt = null;
+                return Optional.empty();
+            }
+            if (!fallingRefused && !fallingAt.equals(refusedPickup)) return Optional.empty();
+            if (fallingAt.equals(refusedPickup)) refusedPickup = null;
+            fallingRefused = true;
+            fallingAt = drop.getBlockPos().toImmutable();
+        }
+        if (fallingAt.equals(refusedPickup)) {
+            refusedPickup = null;
+            fallingRefused = true;
+        }
+        if (!fallingRefused) {
+            // Its walk still under way, or done with nothing there: no refusal, nothing to make good.
+            if (lastTick - fallingSince > FALLEN_FOR) fallingAt = null;
+            return Optional.empty();
+        }
+        String why = lastTick - fallingSince > FALLEN_FOR ? "seen falling, not seen since" : lavaAround(world, fallingAt, 2) || lavaUnder(world, fallingAt) ? "it fell by lava"
+                : overDeepDrop(world, fallingAt) ? "it fell down a deep drop" : blocked(fallingAt) ? "no way near it" : null;
+        if (why != null) {
+            avoid(fallingAt, false, false, lastTick);
+            if (huntAsideSaidAt < 0 || lastTick - huntAsideSaidAt >= 20) {
+                huntAsideSaidAt = lastTick;
+                KindredMod.LOGGER.info("{} sets aside the food that fell at {}: {} (F-25c6j3a)", player.getName().getString(), fallingAt.toShortString(), why);
+            }
+            fallingAt = null;
+            return Optional.empty();
+        }
+        if (!fallingSaid) {
+            fallingSaid = true;
+            KindredMod.LOGGER.info("{} goes after food it saw fall at {}, {} off (F-25c6j3a)", player.getName().getString(), fallingAt.toShortString(),
+                    Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(fallingAt))));
+        }
+        var navigator = new NativeNavigator(world).throughDoors();
+        for (int down = 2; down >= 0; down--) {
+            BlockPos under = fallingAt.down(down);
+            if (navigator.standable(under) && !blocked(under) && !lavaAround(world, under, 2)) return Optional.of(go(under, 0.6, false, "To where it saw food fall"));
+        }
+        if (player.getBlockPos().getSquaredDistance(fallingAt) <= 2 * 2) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "Look for the food that fell"));
+        return Optional.of(go(fallingAt, 2.0, false, "To where it saw food fall"));
+    }
+
+    /** Lava within four blocks straight under {@code from}, nothing solid between. */
+    private static boolean lavaUnder(ServerWorld world, BlockPos from) {
+        for (int down = 1; down <= 4; down++) {
+            if (world.getFluidState(from.down(down)).isIn(FluidTags.LAVA)) return true;
+            if (!world.getBlockState(from.down(down)).getCollisionShape(world, from.down(down)).isEmpty()) return false;
+        }
+        return false;
+    }
+
+    /** Nothing to stand on within three blocks under {@code from}. */
+    private static boolean overDeepDrop(ServerWorld world, BlockPos from) {
+        for (int down = 1; down <= 4; down++) if (!world.getBlockState(from.down(down)).getCollisionShape(world, from.down(down)).isEmpty()) return false;
+        return true;
     }
 
     // ------------------------------------------------------------------ replay memory (F-27a)
