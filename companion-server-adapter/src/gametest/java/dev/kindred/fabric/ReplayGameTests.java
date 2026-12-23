@@ -346,6 +346,11 @@ public final class ReplayGameTests implements FabricGameTest {
 
     /** As {@link #play(TestContext, JsonObject, int, int)}, for the scene {@code scene} (its id; null for one staged). */
     static void play(TestContext context, JsonObject replay, String scene, int run, int ticks) {
+        play(context, replay, scene, run, ticks, BlockPos.ORIGIN);
+    }
+
+    /** As above, the scene's box standing {@code inset} from its plot's corner: for one laid into wider ground by its fixture. */
+    static void play(TestContext context, JsonObject replay, String scene, int run, int ticks, BlockPos inset) {
         var testWorld = context.getWorld();
         var server = testWorld.getServer();
         JsonObject state = replay;
@@ -354,7 +359,7 @@ public final class ReplayGameTests implements FabricGameTest {
         int begun = server.getTicks();
         int[] settleTries = {0};
         // A test's own position is its structure block's, one below the structure, so the structure's corner is (0, 1, 0).
-        BlockPos testBox = context.getAbsolutePos(BlockPos.ORIGIN.up()).toImmutable();
+        BlockPos testBox = context.getAbsolutePos(BlockPos.ORIGIN.up()).add(inset).toImmutable();
         // Played in the dimension it was recorded in (F-27a2): a Nether scene in the Nether, with its heat, its water that
         // boils away and its own mobs, not on Overworld ground.
         var recorded = recordedWorld(server, state, testWorld);
