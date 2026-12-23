@@ -11065,7 +11065,7 @@ final class PortalRunCampaign {
                         Registries.ENTITY_TYPE.getId(mob.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(mob)),
                         String.format(java.util.Locale.ROOT, "%.1f", aside.distance()), switch (why) {
                             case TIME_UP -> "its time is up";
-                            case CAME_NEARER -> "it came nearer";
+                            case CAME_NEARER -> "it left its spot or came nearer";
                             case IN_REACH -> "it is in reach";
                             case HURT_BY_IT -> "it hurt the player";
                         }, lastTick));

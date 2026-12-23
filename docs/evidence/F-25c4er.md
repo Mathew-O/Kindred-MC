@@ -2,7 +2,7 @@
 
 Date: 2026-12-22
 Agent / branch: Claude (LOOPS) / `claude/f25c4er-unreached-foe-1222`, from main `262cc554c`
-Status: in progress. Built, its fixtures seen once each side; not counted, not gated.
+Status: in progress. Counted, every bar met; the gate to run.
 
 ## The case
 
@@ -83,3 +83,21 @@ Files: core `tactics/Standoffs` (new); adapter `NativeFightAction` (`touched`, `
   sword. Hence the rule on one lost from sight.
 
 `StandoffsTest` passes, 7 of 7.
+
+## The count (run 51200876907, on GitHub's runners)
+
+`db1925975` against main `262cc554c` with the fixture alone (`46c49914`).
+
+| Case | Main ×10 | Branch ×20 | Bar |
+| --- | --- | --- | --- |
+| Across lava | 0 of 10 pass, each at 1,000 of 1,000 ticks in fights | 20 of 20 | met |
+| Work beside it | 0 of 10 pass, the same | 20 of 20 | met |
+| It can come | 10 of 10 | 19 of 20 | met |
+| A skeleton that hurts it | 10 of 10 | 20 of 20 | met |
+| A zombie lost close by | 10 of 10 | 20 of 20 | met |
+| The 32 fight, cover, way-off and hearing classes ×3 | not run | 579 of 579 (193 tests) | met |
+
+**The one failure:** the creeper came over the new way straight at the player with its fuse lit. The player stepped away five times and the creeper was gone within a second or
+so, the player unhurt, so there was nothing left to fight. On main it would have been fought. That is the cost of stepping away from a lit one, seen in 1 of 20.
+
+Since then only the words of one log line have changed ("it left its spot or came nearer"), and main `23cf683f5` (train 61) is merged in.
