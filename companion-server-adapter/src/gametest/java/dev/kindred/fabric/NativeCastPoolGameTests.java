@@ -97,6 +97,7 @@ public final class NativeCastPoolGameTests implements FabricGameTest {
         StringBuilder seen = new StringBuilder();
         // Where its feet stood, relative to the alcove, each time they moved: for a failure's message.
         java.util.ArrayDeque<String> moves = new java.util.ArrayDeque<>();
+        var limit = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Caster"))
@@ -155,7 +156,7 @@ public final class NativeCastPoolGameTests implements FabricGameTest {
                         if (moves.size() > 40) moves.removeFirst();
                     }
                     boolean lava = player.getInventory().count(Items.LAVA_BUCKET) > 0;
-                    context.assertTrue(++watched[0] <= BUDGET || lava, within("No bucket of lava in " + BUDGET + " ticks (" + dug[0] + " dig steps toward it); its feet's last moves "
+                    limit.holds(context, ++watched[0] <= BUDGET || lava, within("No bucket of lava in " + BUDGET + " ticks (" + dug[0] + " dig steps toward it); its feet's last moves "
                             + moves + ": " + seen));
                     context.assertTrue(lava, "Not yet");
                 })
