@@ -98,13 +98,13 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     // and Fedgate: the change at least 19 of 20, Fedgate the code without it at least 9 of 10.
 
     /**
-     * Hungrygate (F-25c4ea1): by day, food 12, nothing to eat, on the open floor by its portal: not through in {@value #WATCH} ticks. First staged at night, before any
+     * Hungrygate (F-25c4ea1): by day, food 12, nothing to eat, on the open floor by its portal: over {@value #WATCH} ticks not through, or only by its hold's own rule ({@link #releasedByItsRule}). First staged at night, before any
      * counted run: there it digs in till morning with the change and without it, so nothing of the gate was asked.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateDay", tickLimit = 3000)
     public void byDayWithNothingToEatItIsNotLetThrough(TestContext context) {
         run(context, "Hungrygate", 12, 0f, 0, OPEN, WATCH, 1000, -1, (crossed, food, held, holds, lowest, done) -> {
-            context.assertTrue(crossed < 0, "Not through to the Nether in " + WATCH + " ticks: " + done);
+            context.assertTrue(crossed < 0 || releasedByItsRule(crossed, holds), "Not through to the Nether in " + WATCH + " ticks, or only once its hold gave up by its rule: " + done + "; " + holds.getLast());
             context.assertTrue(!holds.isEmpty(), "Its crossing held: " + done);
         });
     }
@@ -113,9 +113,29 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateFull", tickLimit = 3000)
     public void withAFullBarAndNothingToEatItIsNotLetThrough(TestContext context) {
         run(context, "Fullgate", 20, 5f, 0, OPEN, WATCH, 1000, -1, (crossed, food, held, holds, lowest, done) -> {
-            context.assertTrue(crossed < 0, "Not through to the Nether in " + WATCH + " ticks: " + done);
+            context.assertTrue(crossed < 0 || releasedByItsRule(crossed, holds), "Not through to the Nether in " + WATCH + " ticks, or only once its hold gave up by its rule: " + done + "; " + holds.getLast());
             context.assertTrue(!holds.isEmpty(), "Its crossing held: " + done);
         });
+    }
+
+    /** The hold's own rule: nothing gained in this many ticks of daylight, and it is given up. */
+    private static final int NOTHING_GAINED = 1800;
+
+    /**
+     * Hungrygate's and Fullgate's other way to pass (changed by the lead on 23 December, after Hungrygate failed one of its first four: it had asked for never through in {@value #WATCH} ticks, set before
+     * the rule that gives a hold up after 1,800 with nothing gained, and that rule had let the player through at 2,035). Through only once the hold has given up by that rule: not before tick 1,800, by the player's own place; its
+     * give-up said before it is through, and at least 1,800 ticks after the last gain it named.
+     */
+    private static boolean releasedByItsRule(int crossed, List<String> holds) {
+        if (crossed < NOTHING_GAINED) return false;
+        int gained = 0;
+        for (String line : holds) {
+            var gain = java.util.regex.Pattern.compile("crossing held: gained, .*?, (\\d+) ticks in").matcher(line);
+            if (gain.find()) gained = Integer.parseInt(gain.group(1));
+            var over = java.util.regex.Pattern.compile("crossing held (\\d+) ticks, .*ended: let through hungry, nothing gained in " + NOTHING_GAINED).matcher(line);
+            if (over.find()) return Integer.parseInt(over.group(1)) - gained >= NOTHING_GAINED;
+        }
+        return false;
     }
 
     /** Gatelimit (F-25c4ea1): by day, its light held STAGED to 200 short of the whole day: let through within 1,200 ticks, and not back within the {@value #STAYS} after. */
