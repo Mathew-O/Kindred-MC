@@ -34,7 +34,7 @@ STAGED, `NativeNearFoeGameTests`: a walled floor, a fence across it 3 east of th
 | Case | Passes when | Bar |
 | --- | --- | --- |
 | Nearone, a zombie on it | that zombie dead, the player alive | main fails at least 7 of 10; the change 40 of 40 |
-| Nearcubes, three small magma cubes on it | all three dead, the player alive | the same |
+| Nearcubes, three small magma cubes round the place at the fence where it comes to a stand | all three dead, the player alive | the same |
 | Nearedge, as Nearone, lava a block beside its way | the same, and never in the lava | the same |
 | Nearcreeper, a creeper on it; Nearpiglin, a zombified piglin at peace in reach | never struck by the player | main 9 of 10; the change 40 of 40 |
 | Nearalone, no fence, only the foe | the foe dead, the player alive | the same |
@@ -42,6 +42,12 @@ STAGED, `NativeNearFoeGameTests`: a walled floor, a fence across it 3 east of th
 An iron sword kills this zombie in four blows, one each 13 ticks, and a small cube in one, so 200 ticks are enough. Reported with no bar: the tick of the first blow at a near one, and the player's health at the end.
 
 Then `NativeMagmaCubeGameTests`' Split at 40 of 40 with F-25c6w1 on top, its "none of them" lines and its least health reported; the fight and edge classes three times; one paired gate, read by this change's line and by E-07e5's "none of them" lines a run on each side.
+
+## The first count, stopped and void
+
+On the first staging the change passed 23 of 24 and missed one: Nearcubes, one small cube of three alive at tick 200, the player at full health. The cubes were set down behind the player, which walks away from them to the fence, and they had to hop after it. Four runs with a trace: a cube was in a blow's reach
+for 20 to 26 ticks of the 129 to 153 each run took, and one in reach waited at most 15 ticks for a blow, about the sword's own recovery. So the scene was slow, not the player. **The scene is mended, not the change or the criteria:** the cubes now start round the place where it comes to a stand. One trial of main and two of the
+change: main struck none in 200 ticks and was at 12.3 health; the change had all three dead by tick 69 and 92. Both sides are counted again from zero, all cases. Main's first ten, on the old staging: Nearone, Nearcubes and Nearedge failed 10, the other three passed 10.
 
 ## Remaining
 

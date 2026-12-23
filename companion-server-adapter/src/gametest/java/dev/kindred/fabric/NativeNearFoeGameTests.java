@@ -30,7 +30,8 @@ import java.util.Locale;
  * The fight is asked for directly, on the foe, and again whenever it ends: nothing else decides.
  * <ul>
  * <li>Nearone: a zombie 2 west of the player, after it.</li>
- * <li>Nearcubes: three small magma cubes round it, after it.</li>
+ * <li>Nearcubes: three small magma cubes after it, round the place at the fence where it comes to a stand. (Set down behind it at
+ * first: it walked away from them, and in 1 of 24 runs one had not hopped within reach in time.)</li>
  * <li>Nearedge: as Nearone, on a way two blocks wide with lava along its north side, a block from the player's.</li>
  * <li>Nearcreeper: a creeper 2 west, after it.</li>
  * <li>Nearpiglin: a zombified piglin at peace, held still by the place at the fence the player comes to.</li>
@@ -78,6 +79,8 @@ public final class NativeNearFoeGameTests implements FabricGameTest {
         List<MobEntity> near = new ArrayList<>();
         int[] tick = {0}, first = {-1}, asked = {0};
         double[] nearest = {99};
+        // Ticks with a near one in a blow's reach, the first of them, and the longest run of them with no blow landed.
+        int[] within = {0}, since = {-1}, waited = {0}, longest = {0}, alive = {0};
         float[] health = {20};
         String[] verdict = {""};
         boolean[] burned = {false}, died = {false}, struck = {false}, logged = {false};
@@ -130,7 +133,7 @@ public final class NativeNearFoeGameTests implements FabricGameTest {
                             near.getFirst().setAiDisabled(true);
                         }
                         case CUBES -> {
-                            for (double[] by : new double[][]{{-2, 0}, {-1, 1.8}, {-1, -1.8}}) {
+                            for (double[] by : new double[][]{{2.2, 1.6}, {2.2, -1.6}, {0.6, 1.6}}) {
                                 MagmaCubeEntity cube = context.spawnEntity(EntityType.MAGMA_CUBE, context.getRelative(player.getPos().add(by[0], 0, by[1])));
                                 cube.setSize(1, true);
                                 cube.setPersistent();
@@ -151,6 +154,16 @@ public final class NativeNearFoeGameTests implements FabricGameTest {
                     burned[0] |= player.isInLava();
                     died[0] |= !player.isAlive();
                     if (!died[0]) health[0] = player.getHealth();
+                    boolean inReach = near.stream().anyMatch(mob -> mob.isAlive() && player.canInteractWithEntity(mob, 0) && player.canSee(mob));
+                    int left = (int) near.stream().filter(MobEntity::isAlive).count();
+                    boolean landed = left < alive[0] || near.stream().anyMatch(mob -> mob.hurtTime == mob.maxHurtTime && mob.hurtTime > 0);
+                    alive[0] = left;
+                    if (inReach) {
+                        within[0]++;
+                        if (since[0] < 0) since[0] = tick[0];
+                    }
+                    waited[0] = inReach && !landed ? waited[0] + 1 : 0;
+                    longest[0] = Math.max(longest[0], waited[0]);
                     for (var mob : near) {
                         if (mob.isAlive()) nearest[0] = Math.min(nearest[0], player.distanceTo(mob));
                         var source = mob.getRecentDamageSource();
@@ -168,8 +181,8 @@ public final class NativeNearFoeGameTests implements FabricGameTest {
                     // Judged once, on the tick the watch ended: this step is asked again each tick after a failure, while the fight goes on.
                     if (logged[0]) throw new net.minecraft.test.GameTestException("Judged already: " + verdict[0]);
                     long left = near.stream().filter(MobEntity::isAlive).count();
-                    String report = String.format(Locale.ROOT, "%d ticks, %d of %d near alive, the nearest it came %.1f, first struck at %d, foe dead %s, player alive %s at %.1f health, in lava %s, fights asked %d",
-                            tick[0], left, near.size(), nearest[0], first[0], !foe[0].isAlive(), !died[0], health[0], burned[0], asked[0]);
+                    String report = String.format(Locale.ROOT, "%d ticks, %d of %d near alive, the nearest it came %.1f, first struck at %d, foe dead %s, player alive %s at %.1f health, in lava %s, fights asked %d; one in reach from %d, %d ticks in all, %d at the longest with no blow landed",
+                            tick[0], left, near.size(), nearest[0], first[0], !foe[0].isAlive(), !died[0], health[0], burned[0], asked[0], since[0], within[0], longest[0]);
                     logged[0] = true;
                     verdict[0] = report;
                     KindredMod.LOGGER.info("Near foe ({}): {}", name, report);
