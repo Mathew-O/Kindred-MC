@@ -46,6 +46,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li>(e) Eleven: as (a), at 11 health, where before no errand began. Main is expected to fail at least 7 of 10; the branch
  *   passes at least 19 of 20.</li>
  * </ul>
+ * Staging amended before any count, the criteria unchanged: its goal is stopped before it is put in the far corner and set going
+ * again there. In one uncounted run a walk begun beside the herd went on after the move and took it back in sight of the cows.
  * The limit, from the design: the walk about 70 blocks at 4.3 a second, 330 ticks; two cows at some four strikes each, 200;
  * a pass's latency and the eating, 200. Some 730; {@value #WATCH} leaves two thirds more.
  */
@@ -53,7 +55,7 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
     static final int HALF = 44, OFF = 60, MET = 120, WATCH = 1200, THERE = 12, ON = 400, FIRST = 200;
     private static final int MID = 60;
 
-    private enum Kind { HERD, GONE, RESTART, NEVER, ELEVEN }
+    private enum Kind { HERD, GONE, RESTART, NEVER, ELEVEN, SHUT }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "herdMemoryHerder", tickLimit = WATCH + 900)
     public void hurtAndHungryItGoesBackToTheHerdItMet(TestContext context) { run(context, "Herder", Kind.HERD); }
@@ -70,6 +72,9 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "herdMemoryEleven", tickLimit = WATCH + 900)
     public void atElevenHealthItGoesForFoodToo(TestContext context) { run(context, "Eleven", Kind.ELEVEN); }
 
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "herdMemoryShutout", tickLimit = WATCH + 900)
+    public void aPlaceItCannotGetToIsLeftAndNotTriedAgainNext(TestContext context) { run(context, "Shutout", Kind.SHUT); }
+
     private static void run(TestContext context, String name, Kind kind) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + (kind == Kind.RESTART ? 1400 : 800));
         var server = context.getWorld().getServer();
@@ -85,7 +90,7 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
             @Override public void append(LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
                 if (!line.startsWith(name) || !line.contains("(F-25c4ey)")) return;
-                if (line.contains("strikes off") && struck[0] < 0) struck[0] = ticks[0];
+                if (line.contains(kind == Kind.SHUT ? "leaves where it saw animals" : "strikes off") && struck[0] < 0) struck[0] = ticks[0];
                 if (lines.size() < 12) lines.add("@" + ticks[0] + " " + line);
             }
         };
@@ -121,9 +126,10 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
                     context.assertTrue(++ticks[0] >= (kind == Kind.NEVER ? 2 : MET), "Beside the herd: " + ticks[0]);
                     context.assertTrue(cows.stream().allMatch(CowEntity::isAlive), "Both cows left alone");
                 });
+        // Stopped, so that no walk begun beside the herd goes on after it is put in the far corner.
+        run.createAndAdd(() -> context.assertTrue(f.runtime.nativeLifecycle(f.source, "stop", f.id) == 1, "Stopped"));
         if (kind == Kind.RESTART) {
-            run.createAndAdd(() -> context.assertTrue(f.runtime.nativeLifecycle(f.source, "stop", f.id) == 1, "Stopped"))
-                    .createAndAdd(() -> f.runtime.stop())
+            run.createAndAdd(() -> f.runtime.stop())
                     .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Stopped for the restart"))
                     .createAndAdd(() -> { f.runtime = new PlayerRuntime(server, f.directory, NativePlayerSaves::read, writer -> writer); f.runtime.start(); })
                     .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Restarted"))
@@ -139,14 +145,18 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(10);
                     player.getHungerManager().setSaturationLevel(0);
                     player.setHealth(kind == Kind.ELEVEN ? 11 : 6);
+                    if (kind == Kind.SHUT) bedrock(context.getWorld(), at[1], 8);
                     if (kind == Kind.GONE) for (int i = 0; i < 2; i++) {
                         cows.get(i).refreshPositionAndAngles(at[2].getX() + 0.5, at[2].getY(), at[2].getZ() - 0.5 + i, 0, 0);
                     }
-                    if (kind == Kind.RESTART) context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal after the restart");
                     food[0] = 10;
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(at[0]), "In the far corner"))
+                .createAndAdd(() -> {
                     ticks[0] = 0;
                     lines.clear();
                     struck[0] = -1;
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal again");
                 })
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(1000);
@@ -172,7 +182,7 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
                         last[0] = progress;
                         if (trail.length() < 700) trail.append(" @").append(ticks[0]).append(' ').append(progress).append(';');
                     }
-                    boolean over = dead[0] || ticks[0] >= WATCH || ate[0] && kind != Kind.GONE && kind != Kind.NEVER;
+                    boolean over = dead[0] || ticks[0] >= WATCH || ate[0] && kind != Kind.GONE && kind != Kind.NEVER && kind != Kind.SHUT;
                     context.assertTrue(over, "Watching: " + ticks[0]);
                 })
                 .createAndAdd(() -> {
@@ -194,11 +204,25 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
                             context.assertTrue(nearNew[0] > THERE, "Not to where they are now: " + t);
                             context.assertTrue(looked[0] >= 0 && looked[0] <= struck[0] + ON, "On to a new look: " + t);
                         }
+                        case SHUT -> {
+                            context.assertTrue(set[0] >= 1, "It set off for the place: " + t);
+                            context.assertTrue(struck[0] >= 0, "The place left: " + t);
+                            context.assertTrue(again[0] == 0, "Not set off for again: " + t);
+                            context.assertTrue(looked[0] >= 0 && looked[0] <= struck[0] + ON, "On to a new look: " + t);
+                        }
                         case NEVER -> context.assertTrue(firstLook[0] >= 0 && firstLook[0] <= FIRST && set[0] == 0, "A look as before: " + t);
                     }
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    /** The paddock's wall in bedrock, its gap shut and its foot too. */
+    private static void bedrock(ServerWorld world, BlockPos at, int r) {
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            if (Math.abs(x) != r && Math.abs(z) != r) continue;
+            for (int y = -4; y < 4; y++) world.setBlockState(at.add(x, y, z), Blocks.BEDROCK.getDefaultState());
+        }
     }
 
     /** A wall of stone four high round {@code at}, {@code r} off, with a gap three wide at its corner toward the far corner. */
