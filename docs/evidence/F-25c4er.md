@@ -2,7 +2,7 @@
 
 Date: 2026-12-22
 Agent / branch: Claude (LOOPS) / `claude/f25c4er-unreached-foe-1222`, from main `262cc554c`
-Status: in progress. Counted, every bar met; the gate to run.
+Status: in progress. Counted, every bar met; the gate's runs judged and clear. CI, then a train.
 
 ## The case
 
@@ -101,3 +101,24 @@ Files: core `tactics/Standoffs` (new); adapter `NativeFightAction` (`touched`, `
 so (blown up, most likely; not logged), and the player went back to its work, its health then not logged. There was nothing left to fight. On main it would have been fought. That is the cost of stepping away from a lit one, seen in 1 of 20.
 
 Since then only the words of one log line have changed ("it left its spot or came nearer"), and main `23cf683f5` (train 61) is merged in.
+
+## The gate (run 51215157516, 2026-12-23), judged by hand
+
+Three whole-corpus runs of `1f91f6a5d` beside three of main's (run 51193824499, `ec3e0422d`), on the 472 scenes both have, by the paired gate's own count (`tools/corpus/paired.py`). The two sides were not run in one gate, so this is a hand comparison, not its verdict.
+
+| | Branch | Main |
+| --- | --- | --- |
+| Failing a run | 115, 122, 114 (117.0) | 132, 122, 122 (125.3) |
+| Creeper deaths, three runs | 9 | 12 |
+| Zombie deaths | 112 | 113 |
+| Skeleton deaths | 57 | 58 |
+
+- **All scenes together:** p = 0.97 that the branch is worse; no death kind is over (creeper the nearest, corrected p = 0.73). By the paired rule no more runs were wanted. The creeper and zombie rows were looked at first, being the change's own.
+- **Where the change acted:** 7 scenes, 29 lines over the three runs. It acted in **none** of the 14 scenes the branch failed at least twice more than main (17 went the other way), so those 14 were not run alone.
+- **Two of the 7 failed once on the branch and never on main,** both stuck and not killed. In `8675309-kindred-130860` the failing run has no line of the change. In `8675309-kindred-87020` it has four; the player had already "tried elsewhere 4 times" before the first,
+  let a zombie be 8.1 off that it had no safe way to, and was stuck on for some 3,600 ticks after the last. Not a harm seen, and not shown to be none.
+- The gate's own report, under the old rule, had not run when this was written.
+
+Main `2803b8ce6` (train 62) was merged in after the gate's runs.
+
+With this change, at the lead's word, `tools/corpus/scene-history.md` names two scenes where the first heading decides the result (from F-27a12's runs).

@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS) / `claude/f25c4es-no-effect-1223`, stacked on F-25c4er (`claude/f25c4er-unreached-foe-1222`) and the three water changes (`claude/water-three-1222` at `f2554d509`)
-Status: in progress. Built, its cases seen a few times a side; read by the lead at `c1ac32c9d`, its change made; not counted, not gated.
+Status: in progress. Counted, every bar met; its gate waits until F-25c4er and the water changes are on main.
 
 ## The gap
 
@@ -63,3 +63,18 @@ Then the watchdog, rescue, water and fight classes ×3, and one gate, once F-25c
 
 2026-12-23, local, on the code as it now stands. The branch passes all five in 2 of 2 runs: the spell at 633 and 635 ticks, one rescue wanted, no move while hurt, no spell at rest, the player's blow first. Main fails the first two in 2 of 2
 and passes the three controls. `NoEffectTest` passes, 4 of 4.
+
+## The count (run 51223323763, on GitHub's runners)
+
+`040f022e9` against `bc030fa0b` (what it stands on, with the case and the hook).
+
+| Case | Main ×10 | Branch ×20 | Bar |
+| --- | --- | --- | --- |
+| `backingOffToWhereItStandsOverAndOverCountsAsStuck` | 0 pass | 20 | met |
+| `stuckSoItWantsOneRescueAndNoMore` | 0 pass | 20 | met |
+| `hurtMeanwhileItsSafetyStepStillGoesFirst` | 10 | 20 | met |
+| `restingToHealIsNotStuckHoweverLong` | 10 | 20 | met |
+| `onItsWayElsewhereAnotherMobIsStillFought` | 10 | 20 | met |
+| The 43 watchdog, rescue, water and fight classes ×3 | not run | 717 of 717 (239 tests) | met |
+
+On main the player was given some 1,300 back-offs over 2,797 ticks with no spell counted and no rescue wanted. Main (train 62) was merged in after this count, with F-25c4er's branch.
