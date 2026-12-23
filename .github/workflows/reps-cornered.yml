@@ -1,8 +1,8 @@
-# Throwaway (STRONGHOLD, F-25c4eo): branch 6f0afbc69d0c3919e74db2abcacac0229f2a0de8, main as 39346b3b40c3a637c73c6c779bad9680e3834cf3. Never merged.
-name: water fall main x10 branch x20
+# Throwaway (STRONGHOLD, F-25c4dh12): branch 5ecd6b62cf403bd4f26427d5cfb48d3e6838c134 x20. Never merged.
+name: cornered and hurt x20
 on:
   push:
-    branches: [claude/f25c4eo-reps-branch-1222]
+    branches: [claude/f25c4dh12-reps-1223]
 permissions:
   contents: read
 jobs:
@@ -13,12 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {kind: main10, part: 1, n: 5, ref: 39346b3b40c3a637c73c6c779bad9680e3834cf3, cls: "NativeFallTopGameTests"}
-          - {kind: main10, part: 2, n: 5, ref: 39346b3b40c3a637c73c6c779bad9680e3834cf3, cls: "NativeFallTopGameTests"}
-          - {kind: x20, part: 1, n: 5, ref: 6f0afbc69d0c3919e74db2abcacac0229f2a0de8, cls: "NativeFallTopGameTests"}
-          - {kind: x20, part: 2, n: 5, ref: 6f0afbc69d0c3919e74db2abcacac0229f2a0de8, cls: "NativeFallTopGameTests"}
-          - {kind: x20, part: 3, n: 5, ref: 6f0afbc69d0c3919e74db2abcacac0229f2a0de8, cls: "NativeFallTopGameTests"}
-          - {kind: x20, part: 4, n: 5, ref: 6f0afbc69d0c3919e74db2abcacac0229f2a0de8, cls: "NativeFallTopGameTests"}
+          - {kind: x20, part: 1, n: 5, ref: 5ecd6b62cf403bd4f26427d5cfb48d3e6838c134, cls: "NativeCorneredHurtGameTests NativeCoverClimbGameTests NativeHeldToFightGameTests NativeUnarmedHeldGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeKnockbackLavaGameTests"}
+          - {kind: x20, part: 2, n: 5, ref: 5ecd6b62cf403bd4f26427d5cfb48d3e6838c134, cls: "NativeCorneredHurtGameTests NativeCoverClimbGameTests NativeHeldToFightGameTests NativeUnarmedHeldGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeKnockbackLavaGameTests"}
+          - {kind: x20, part: 3, n: 5, ref: 5ecd6b62cf403bd4f26427d5cfb48d3e6838c134, cls: "NativeCorneredHurtGameTests NativeCoverClimbGameTests NativeHeldToFightGameTests NativeUnarmedHeldGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeKnockbackLavaGameTests"}
+          - {kind: x20, part: 4, n: 5, ref: 5ecd6b62cf403bd4f26427d5cfb48d3e6838c134, cls: "NativeCorneredHurtGameTests NativeCoverClimbGameTests NativeHeldToFightGameTests NativeUnarmedHeldGameTests NativeBackOffFlipGameTests NativeStruckBackOffGameTests NativeWayOffGameTests NativeRetreatHeadwayGameTests NativeKnockbackLavaGameTests"}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,9 +56,9 @@ jobs:
           path: all
       - run: |
           python3 - <<'PY'
-          import glob, os, collections, xml.etree.ElementTree as ET
+          import glob, gzip, os, collections, xml.etree.ElementTree as ET
           ok=True; T=['| set | test | passed | runs | bar |','| --- | --- | --- | --- | --- |']
-          for kind,want,need in (('main10',10,None),('x20',20,19)):
+          for kind,want,need in (('x20',20,19),):
               n=collections.Counter(); p=collections.Counter(); fs=glob.glob(f'all/{kind}-*/run-*.xml')
               for f in fs:
                   for tc in ET.parse(f).iter('testcase'):
@@ -68,5 +66,7 @@ jobs:
               short=[k for k in n if n[k]!=want or ((p[k]>3 if any(x in k.lower() for x in ('deepfall','lowfall','nowalkgetsitout')) else False) if need is None else p[k]<need)]; ok&=len(fs)==want and bool(n) and not short
               T.append(f'| {kind} | {len(n)} tests, all runs | {sum(p.values())} | {sum(n.values())} | {len(fs)} of {want} result files; {len(short)} below |')
               for k in (sorted(n) if kind!='classes' else short): T.append(f'| {kind} | {k} | {p[k]} | {n[k]} | {"met" if k not in short else "NOT met"} |')
+          held=sum('held to fight until' in gzip.open(f,'rt',errors='replace').read() for f in glob.glob('all/x20-*/run-*.log.gz')); ok&=held>=19
+          T.append(f'| x20 | runs with "held to fight until" | {held} | 20 | {"met" if held>=19 else "NOT met"} |')
           s='\n'.join(T); print(s); open(os.environ['GITHUB_STEP_SUMMARY'],'a').write(s+'\n'); raise SystemExit(0 if ok else 1)
           PY
