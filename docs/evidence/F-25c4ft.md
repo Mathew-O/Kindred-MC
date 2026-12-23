@@ -50,5 +50,5 @@ field main does not read. New captures carry it.
 - KINDRED and ECHO: main still inside at 1,800 ticks in at least 7 of 10 of each; the change out by the wall 40 of 40. **F-25c4fp alone is counted too, 10 runs:** it gets out by a tunnel, so it should fail this, and is said either way.
 - Each guard: 40 of 40.
 - By unit test: the three conditions and the choice of side.
-- The classes ×3 whose source names the hole-up, a shelter or its seal, but for the replay classes; listed here once read, before the count.
+- The classes ×3 whose source names the hole-up, a night's shelter or its seal, a dig-in, or a cell set aside, but for this row's, F-25c4fp's own and the replay classes: `NativeBackOffFlip`, `NativeBedRetry`, `NativeClosedShelter`, `NativeCombat`, `NativeDryStartOpenSea`, `NativeEndermanFight`, `NativeFactionPlay`, `NativeFactionShelter`, `NativeHotbarSwap`, `NativeKitBeforeNight`, `NativeLogsKeptOut`, `NativeNightMeanwhile`, `NativeNightPortal`, `NativeNightShelter`, `NativeNightWalk`, `NativeNights`, `NativePassageSeal`, `NativePortalCampaign`, `NativePortalNightfall`, `NativeRelocateColumn`, `NativeShelterWay`, `NativeStaleRetry`, `NativeSwimBack`, `NativeTripDown`, `NativeUnarmedHeld`, `NativeUnreachedFoe`.
 - A paired gate, its deaths read: any death within 1,200 ticks of a wall opened is named.
