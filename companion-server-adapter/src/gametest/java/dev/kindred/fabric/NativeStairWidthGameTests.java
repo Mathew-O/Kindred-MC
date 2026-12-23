@@ -58,7 +58,7 @@ public final class NativeStairWidthGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "stairWidthShort", tickLimit = 600)
     public void aJumpThatFallsShortLeavesItOnItsStepAndSaysSo(TestContext context) { climb(context, "Shortfall", Kind.SHORT, 2); }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "stairWidthFree", tickLimit = 600)
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "stairWidthFree", tickLimit = 600)
     public void withNothingNearItsHeadItsStairIsAsBefore(TestContext context) { climb(context, "Freely", Kind.FREE, 6); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "stairWidthNothing", tickLimit = 600)
