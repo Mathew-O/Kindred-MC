@@ -44,6 +44,8 @@ public final class Digger {
         void setAside(Cell cell, long until);
         /** A block it could break right now from where it stands. */
         boolean breakableNow(Cell cell);
+        /** A lit portal's block, which a climb never steps up into (F-25c6j2a); nowhere by default. */
+        default boolean portal(Cell cell) { return false; }
         /** Rock a player with no pickaxe at all can still punch through. */
         boolean handClearable(Cell cell);
         /**
@@ -120,13 +122,19 @@ public final class Digger {
     private Cell asideFrom, asideTo;
     private long asideTick;
     /**
-     * Where the climb last walked "to the wall" from and to, and when; and the last wall it walked to and found no step up
-     * from, and when (F-25c6j2).
+     * Where the climb last walked "to the wall" from and to, and when (F-25c6j2).
      */
-    private Cell wallFrom, wallTo, deadWall;
-    private long wallTick, deadWallTick;
+    private Cell wallFrom, wallTo;
+    private long wallTick;
+    /**
+     * The walls it walked to and found no step up from, each with when (F-25c6j2). Every one, not the last alone (F-25c6j2a): in a
+     * room sealed in rock it cannot dig, with more walls than two, it went round them for good.
+     */
+    private final Map<Cell, Long> deadWalls = new HashMap<>();
     /** When its line for a walk back to the wall refused was last said: at most once a second (F-25c6j2). */
     private long wallRefusedSaid = Long.MIN_VALUE / 2;
+    /** When its line for a step up into a portal passed over was last said: ten seconds apart at least (F-25c6j2a). */
+    private long portalStepSaid = Long.MIN_VALUE / 2;
     /** Where a climb last found water over its ceiling every way up, when, and the way it tunnels out (F-25c4ah). */
     private Cell underWaterAt;
     private long underWaterTick;
@@ -800,6 +808,16 @@ public final class Digger {
             Cell landing = step.up();
             // Nothing to climb onto this way, or a landing it already failed to reach (live run 49 tried one 232 times).
             boolean refused = passable(world, step) || body.blocked(landing);
+            // Nor up onto its own portal's bottom row (F-25c6j2a): room to stand, but between the frame's posts no step goes on up,
+            // and the walk back out was refused as one to the wall it came from. Hungry, a player stood there its 600 ticks and
+            // went through at food 6, twice in 162 plays of its fixture and every time it began at its portal's foot.
+            if (!refused && (body.portal(landing) || body.portal(landing.up()))) {
+                refused = true;
+                if (now - portalStepSaid >= 200) {
+                    portalStepSaid = now;
+                    body.diagnostic("climb: no step up into the portal at " + at(landing) + " (F-25c6j2a)");
+                }
+            }
             for (Cell cell : List.of(feet.up(2), landing, landing.up())) {
                 if (refused || passable(world, cell) && walk.passable(cell)) continue;
                 // The climb for water (F-25c4dz): a cell of its own step refused only for water above or beside it is dug
@@ -1018,15 +1036,13 @@ public final class Digger {
         // sealed chamber (NativeClimbLoopGameTests) Shutin went "to the wall" east and west between the two cells of its
         // portal's opening 233 to 264 times a watch, never a block higher (F-25c6j2). The same window as the step aside's.
         // Come to the wall it walked to, nothing climbed from there: that wall is no way up for a while, from anywhere.
-        if (feet.equals(wallTo) && now - wallTick < 1200 && !(feet.equals(deadWall) && now - deadWallTick < 1200)) {
-            deadWall = feet;
-            deadWallTick = now;
-        }
-        if (wall.equals(wallFrom) && feet.equals(wallTo) && now - wallTick < 1200 || wall.equals(deadWall) && now - deadWallTick < 1200) {
+        deadWalls.values().removeIf(at -> now - at >= 1200);
+        if (feet.equals(wallTo) && now - wallTick < 1200) deadWalls.putIfAbsent(feet, now);
+        if (wall.equals(wallFrom) && feet.equals(wallTo) && now - wallTick < 1200 || deadWalls.containsKey(wall)) {
             if (now - wallRefusedSaid >= 20) {
                 wallRefusedSaid = now;
                 body.diagnostic("climb: to the wall from " + feet.x() + ", " + feet.y() + ", " + feet.z() + " back to " + wall.x() + ", "
-                        + wall.y() + ", " + wall.z() + " refused, " + (wall.equals(deadWall) ? "it found no step up there" : "its last to the wall came from there with no step up") + " (F-25c6j2)");
+                        + wall.y() + ", " + wall.z() + " refused, " + (deadWalls.containsKey(wall) ? "it found no step up there" : "its last to the wall came from there with no step up") + " (F-25c6j2)");
             }
             return Optional.empty();
         }

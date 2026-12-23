@@ -8284,6 +8284,7 @@ final class PortalRunCampaign {
         @Override public boolean groundBelow() { return PortalRunCampaign.groundBelow(player); }
         @Override public boolean blocked(Cell cell) { return keep.contains(cell.asLong()) || PortalRunCampaign.this.blocked(pos(cell)); }
         @Override public void setAside(Cell cell, long until) { cellsAside.until(cell.asLong(), until); }
+        @Override public boolean portal(Cell cell) { return body.entity().getServerWorld().getBlockState(pos(cell)).isOf(Blocks.NETHER_PORTAL); }
         @Override public boolean breakableNow(Cell cell) { return PortalRunCampaign.this.breakableNow(body, pos(cell)); }
         @Override public boolean handClearable(Cell cell) { return PortalRunCampaign.this.handClearable(body, pos(cell)); }
         @Override public boolean handClearableLater(Cell cell) { return PortalRunCampaign.this.handClearableLater(body, pos(cell)); }
