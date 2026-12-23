@@ -383,6 +383,7 @@
       "dev.kindred.fabric.NativeEdgeFightAirborneGameTests",
       "dev.kindred.fabric.NativeEdgeFightControlGameTests",
       "dev.kindred.fabric.NativeEdgeStrikeGameTests",
+      "dev.kindred.fabric.NativeTossLengthGameTests",
       "dev.kindred.fabric.NativeStaleRetryGameTests",
       "dev.kindred.fabric.NativeStaleUnloadGameTests",
       "dev.kindred.fabric.NativeSupportHazardGameTests",
