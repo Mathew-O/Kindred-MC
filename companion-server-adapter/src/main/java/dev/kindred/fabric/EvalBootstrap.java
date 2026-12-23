@@ -256,7 +256,7 @@ final class EvalBootstrap implements RunObserver {
 
     /**
      * The thinking slices the players were given since the last report (ten game minutes, or what is left at the run's
-     * end; the first from the run's start, F-27a16), by kind, the ticks whose two
+     * end; the first from the run's start, F-27a17), by kind, the ticks whose two
      * milliseconds ran out, and the time the slices took: a goal plans its next step only in its slice, so a step
      * waits on it.
      */
