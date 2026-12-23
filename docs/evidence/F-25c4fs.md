@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Agent / branch: Claude, CI SPEED (claude/ci-speed-1223-bucket-to-hand, on F-25c4fr's), at the lead's word
 Build: F-25c4fr's head `281c262a` (main `125f8881` in it) and this change
-Status: in progress (built; its count to come)
+Status: counted, every bar met; its gate and CI to come
 
 A fall is broken with water only from the hotbar (`PlayerRuntime.clutchSlot`, E-07d). What e40c14's ten players that died by a fall
 (F-25c4fn's list) carried, from their death recordings in run 51222108962:
@@ -53,6 +53,16 @@ not needed. Main: at least 7 of 10 dead in each. The change: 40 of 40 alive in e
 Not every such line is this change's doing: with the falls habit learned, main brings the bucket too, only without a line (the lead). So a player with the habit is left out when the gate's own lines are read.
 
 ## Results
+
+**The count: every bar met** (`6b17f47d0`, run 51347748532 on GitHub's runners; main's side is the same commit with `125f8881`'s `PortalRunCampaign`, `PlayerRuntime` and `NativeBreakAction`).
+
+| | Main ×10 | This change ×40 | Bar |
+| --- | --- | --- | --- |
+| Slot free: killed / lived | **10** / 0 | 0 / **40** | main at least 7 killed; the change 40 lived |
+| Hotbar full: killed / lived | **10** / 0 | 0 / **40** | the same |
+| The ten other cases all passed | – | **40** | 40 |
+
+With the change every one of the 80 landed unhurt, at 6.8 health. On main F-25c4fr's own case failed 10 of 10 beside them, as it should without that change; the other nine passed each time.
 
 **The code was read by the lead before the count** (`3aa63d65`, 23 December). Two small things went in after it, at the lead's word, before any count began:
 - The step is not given while it is set aside. Three failures of one task set it aside for 1,200 ticks, and this step had not asked. No unit: it needs a world with a swap that fails; read only.
