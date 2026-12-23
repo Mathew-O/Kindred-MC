@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (NETHER LAVA), claude/f25c4fh-fire-counts-1223, at the lead's word; from F-25c6i3e's read
-Status: approved by the lead, 23 December; built on F-25c6i3f4 (9944a5c6a), read whole and approved by the lead at 3e4b39b9c; counted there, 40 of 40; mended after it at the lead's word, and to be counted again from zero
+Status: approved by the lead, 23 December; built on F-25c6i3f4 (9944a5c6a), read whole and approved by the lead at 3e4b39b9c; counted there, 40 of 40; mended since at the lead's word; the fifth start failed at its fortieth run, one death, with the lead
 
 ## What was read
 
@@ -177,6 +177,9 @@ The idle check is stricter with it: a tick counts as walking only if the player 
 - **The back-off from the blaze goes on through its own burning too,** as the walk to a hidden cell does, with the same limits; the line says which of the two. In 2 of 25 trial and count runs it was called off, not given again, and the rule read that as nothing to get behind and fought at 5.2 counted, a block in hand. Both won.
 
 The count begins again from zero, all seven cases.
+
+**The fifth start, at 7d8c3649, failed at its last run: 39 of 40 passed whole, and in one Blazeover died.** Hidden, resting and still over six health, it was struck for six by the blaze come down upon it. Under six health the hurt spell is main's again, by the rule's own mark: it backed off, its block was refused, and it then rested in the open in the blaze's sight for some 60 ticks until a fireball killed it. So it died of the older rule, in a spell this one began; on main the same case is fought at once, won 8 of 10 and lost 2.
+None of the rule's own steps failed in the forty. Over them: "nothing to get behind" with a block in hand, none; the walk to a hidden cell went on alight in all 40; the back-off went on alight in 2; a meal was broken off in 1; no second broken meal in one place, so that part rests on its unit test. Blazeover ended with 14.0 health on average, the death as nought, main's with 5.3.
 
 **Beside it:** "nothing to get behind, a block in hand", with more than 2 of 40 to the lead as before.
 
