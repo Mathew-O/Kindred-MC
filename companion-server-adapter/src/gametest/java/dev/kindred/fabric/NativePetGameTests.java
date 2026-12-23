@@ -391,4 +391,71 @@ public final class NativePetGameTests implements FabricGameTest {
                 .createAndAdd(() -> FixtureGround.restore(context))
                 .completeIfSuccessful();
     }
+
+    /**
+     * A sitting pet of its own behind a wall one block high with an open end is named from the open side, not through the wall
+     * (F-22c177; the lead's check). STAGED: a row of cobblestone wall, too high to hop, between it and its wolf, two blocks apart, in
+     * the game's reach and out of its sight; the row's end three blocks along. Not in CI's set.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "petsBehindAWall", tickLimit = 1200)
+    public void aPetBehindAWallIsNamedFromTheOpenSide(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1100);
+        BlockPos o = context.getAbsolutePos(new BlockPos(12, 0, 12));
+        WolfEntity[] wolf = {null};
+        long[] staged = {-1};
+        String[] verdict = {null};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Hal"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player() != null && f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    FixtureGround.keep(context, o.add(-12, 0, -12), o.add(20, 16, 20));
+                    for (int x = -12; x <= 20; x++) for (int z = -12; z <= 20; z++) {
+                        for (int y = 0; y <= 5; y++) world.setBlockState(o.add(x, y, z), Blocks.DIRT.getDefaultState());
+                        world.setBlockState(o.add(x, 6, z), Blocks.GRASS_BLOCK.getDefaultState());
+                        for (int y = 7; y <= 16; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
+                    }
+                    for (int z = 2; z <= 14; z++) world.setBlockState(o.add(5, 7, z), Blocks.COBBLESTONE_WALL.getDefaultState());
+                    world.setTimeOfDay(1000);
+                    var player = f.player();
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    var tag = new ItemStack(Items.NAME_TAG);
+                    tag.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME, net.minecraft.text.Text.literal("Bramble"));
+                    inventory.setStack(1, tag);
+                    inventory.setStack(3, new ItemStack(Items.BREAD, 8));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                    player.refreshPositionAndAngles(o.getX() + 4.5, o.getY() + 7, o.getZ() + 4.5, 0, 0);
+                    var own = wolf[0] = wolf(context, o.add(6, 7, 4));
+                    own.setOwner(player);
+                    own.setSitting(true);
+                    own.setInSittingPose(true);
+                    own.setAiDisabled(true);
+                    context.assertTrue(player.canInteractWithEntity(own, 0) && !player.canSee(own), "Staged: in reach, out of sight");
+                    staged[0] = world.getTime();
+                    context.assertTrue(f.runtime.setPets(f.source, true) == 1, "Pets on");
+                    context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
+                })
+                .createAndAdd(() -> {
+                    if (verdict[0] == null) {
+                        var player = f.player();
+                        long waited = context.getWorld().getTime() - staged[0];
+                        boolean named = wolf[0].hasCustomName();
+                        if (!named && waited < 400) throw new net.minecraft.test.GameTestException("Watching: " + waited);
+                        boolean seen = player.canSee(wolf[0]);
+                        String told = (named ? "named" : "not named") + " after " + waited + " ticks from " + player.getBlockPos().subtract(o).toShortString()
+                                + ", in its sight " + seen + "; " + f.runtime.nativeLastResult(f.id);
+                        verdict[0] = named && seen ? "" : told;
+                        KindredMod.LOGGER.info("Pet behind a wall: {}; {}", verdict[0].isEmpty() ? "ok" : "wrong", told);
+                    }
+                    context.assertTrue(verdict[0].isEmpty(), verdict[0]);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
 }
