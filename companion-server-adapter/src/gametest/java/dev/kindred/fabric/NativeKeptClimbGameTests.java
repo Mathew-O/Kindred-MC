@@ -25,6 +25,7 @@ import net.minecraft.util.math.Direction;
  * met water beside it and its farther starts are used up; it has pickaxes enough, its search for wood being over in the run.
  * <li>Stranded and Pitted: longR1's pit over the same portal (352 climb steps undone), its dig given up in the one, as in the run, and in the
  * other refused at the pit's floor by bedrock laid there, and still to be begun from higher up.
+ * <li>Shallow: the same with the ground over it taken off, four deep under the sky, watched to the end for what it does once it is up (the lead's case).
  * <li>Sunken: 505's pit, where two of e40c14's players ended their game. A guard: from its ground alone a way up is found on either side.</ul>
  */
 public final class NativeKeptClimbGameTests implements FabricGameTest {
@@ -34,32 +35,40 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "keptClimbPit", tickLimit = WATCH + 600)
     public void in707sPitOverItsPortalItClimbsOut(TestContext context) {
-        run(context, "Pitted", "climbpit-707", new BlockPos(-5 + 21, 57 - 56, 62 - 46), new BlockPos(0, -110, 0), 20, 20, true, false, List.of(),
+        run(context, "Pitted", "climbpit-707", new BlockPos(-5 + 21, 57 - 56, 62 - 46), new BlockPos(0, -110, 0), 20, 20, true, false, 0, List.of(),
                 List.of(new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.BREAD, 31), new ItemStack(Items.COBBLESTONE, 64)));
     }
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "keptClimbGivenUp", tickLimit = WATCH + 600)
     public void in707sPitWithItsDigGivenUpItClimbsOut(TestContext context) {
-        run(context, "Stranded", "climbpit-707", new BlockPos(-5 + 21, 57 - 56, 62 - 46), new BlockPos(0, -110, 0), 20, 20, true, true, List.of(),
+        run(context, "Stranded", "climbpit-707", new BlockPos(-5 + 21, 57 - 56, 62 - 46), new BlockPos(0, -110, 0), 20, 20, true, true, 0, List.of(),
                 List.of(new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.BREAD, 31), new ItemStack(Items.COBBLESTONE, 64)));
     }
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "keptClimbCircle", tickLimit = WATCH + 600)
     public void over707sPortalWithNoStartLeftItClimbsOut(TestContext context) {
-        run(context, "Circler", "climbcircle-707", new BlockPos(-5 + 22, 53 - 46, 62 - 44), new BlockPos(0, -106, 0), 20, 20, false, false, List.of(new BlockPos(-12 + 22, 58 - 46, 62 - 44), new BlockPos(18 + 22, 58 - 46, 76 - 44)),
+        run(context, "Circler", "climbcircle-707", new BlockPos(-5 + 22, 53 - 46, 62 - 44), new BlockPos(0, -106, 0), 20, 20, false, false, 0, List.of(new BlockPos(-12 + 22, 58 - 46, 62 - 44), new BlockPos(18 + 22, 58 - 46, 76 - 44)),
                 List.of(new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.BREAD, 30), new ItemStack(Items.CRAFTING_TABLE), new ItemStack(Items.WATER_BUCKET)));
+    }
+
+    /** Longr1's pit with the ground over it taken off, four deep and open to the sky: led back once, it wants to go farther up than there is. */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "keptClimbShallow", tickLimit = WATCH + 600)
+    public void outOfAShallowPitItNeitherStandsAndWaitsNorJumpsBackDown(TestContext context) {
+        run(context, "Shallow", "climbpit-707", new BlockPos(-5 + 21, 57 - 56, 62 - 46), new BlockPos(0, -110, 0), 20, 20, true, true, 4, List.of(),
+                List.of(new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.BREAD, 31), new ItemStack(Items.COBBLESTONE, 64)));
     }
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "keptClimb505", tickLimit = WATCH + 600)
     public void in505sPitWithItsDigGivenUpItClimbsOut(TestContext context) {
-        run(context, "Sunken", "climbpit-505", new BlockPos(-79 + 96, 48 - 47, 2 + 14), new BlockPos(-1, -73, 0), 20, 16, false, true, List.of(),
+        run(context, "Sunken", "climbpit-505", new BlockPos(-79 + 96, 48 - 47, 2 + 14), new BlockPos(-1, -73, 0), 20, 16, false, true, 0, List.of(),
                 List.of(new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.STICK, 11), new ItemStack(Items.BREAD, 16)));
     }
 
-    private static void run(TestContext context, String name, String ground, BlockPos start, BlockPos toPortal, float health, int food, boolean deep, boolean givenUp, List<BlockPos> marks, List<ItemStack> bag) {
+    private static void run(TestContext context, String name, String ground, BlockPos start, BlockPos toPortal, float health, int food, boolean deep, boolean givenUp, int open, List<BlockPos> marks, List<ItemStack> bag) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH);
         BlockPos[] origin = new BlockPos[1];
         int[] n = {0, 0, 0, 0, 0}; // Ticks; highest over its start; climb steps asked for; steps undone; the tick it was out.
+        int[] idle = {0, 0, 0}; // Ticks on end with no step, up out of an open pit; the most; jumps down asked for there.
         int[] step = {Integer.MIN_VALUE, 0}; // The height its last climb step was asked at, and whether a way to the portal was asked for from over it since.
         String[] was = {""};
         StringBuilder trace = new StringBuilder();
@@ -85,6 +94,7 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                     if (deep) for (BlockPos at : BlockPos.iterate(corner.up(), far.add(-1, 0, -1).withY(corner.getY() + 1))) {
                         if (world.getBlockState(at).isOpaqueFullCube(world, at)) world.setBlockState(at, Blocks.BEDROCK.getDefaultState());
                     }
+                    if (open > 0) for (BlockPos at : BlockPos.iterate(corner.withY(o.getY() + open), far.add(-1, -1, -1))) world.setBlockState(at, Blocks.AIR.getDefaultState(), Block.FORCE_STATE | Block.NOTIFY_LISTENERS);
                     BlockPos frame = portal.add(0, -1, -1);
                     NativeSealedPortalGameTests.litFrame(world, frame);
                     NativeSealedPortalGameTests.stage(context, f, o, new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
@@ -115,20 +125,28 @@ public final class NativeKeptClimbGameTests implements FabricGameTest {
                         step[1] = 1;
                     }
                     if (!goal.equals(was[0]) && trace.length() < 3000) trace.append(n[0]).append(": ").append(at.toShortString()).append(' ').append(goal.replaceFirst("End: Nether: ", "")).append("; ");
+                    if (open > 0 && at.getY() >= open) {
+                        idle[0] = goal.contains("waiting for a feasible step") || goal.contains("looks for its way from here") ? idle[0] + 1 : 0;
+                        idle[1] = Math.max(idle[1], idle[0]);
+                        if (goal.contains("no way on from here") && goal.contains("ump") && !goal.equals(was[0])) idle[2]++;
+                    }
                     was[0] = goal;
                     n[0]++;
-                    boolean out = at.getY() >= OUT && player.isOnGround();
+                    boolean out = at.getY() >= (open > 0 ? open : OUT) && player.isOnGround();
                     if (out && n[4] == 0) n[4] = n[0];
+                    if (open > 0) out = false; // Watched to the end, for what it does up there.
                     context.assertTrue(out || n[0] >= WATCH, "In the hole still");
                 })
                 .createAndAdd(() -> {
                     KindredMod.LOGGER.info("KEPT CLIMB {}: out at {}, {} ticks watched, {} up at most, {} climb steps asked for, {} undone, at {}", name, n[4], n[0], n[1], n[2], n[3],
                             f.player().getBlockPos().subtract(origin[0]).toShortString());
+                    if (open > 0) KindredMod.LOGGER.info("KEPT CLIMB {} in the open: {} ticks on end without a step at most, {} jumps down asked for", name, idle[1], idle[2]);
                     KindredMod.LOGGER.info("KEPT CLIMB {} trace: {}", name, trace);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> context.assertTrue(n[4] > 0, name + ": not out of its hole in " + WATCH + " ticks, " + n[1] + " up at most, " + n[3] + " of " + n[2] + " climb steps undone"))
+                .createAndAdd(() -> context.assertTrue(idle[1] <= 40 && idle[2] == 0, name + ": out in the open it stood " + idle[1] + " ticks on end without a step, and was asked to jump down " + idle[2] + " times"))
                 .completeIfSuccessful();
     }
 }

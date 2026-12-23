@@ -2,6 +2,7 @@ package dev.kindred.core.route;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -68,5 +69,59 @@ class KeptClimbTest {
         assertTrue(kept.begun());
         kept.ended(KeptWay.Way.MAKE, false);
         assertEquals(KeptWay.Way.WALK, kept.ask(220, 113));
+    }
+
+    @Test void afterALongClimbTheMadeWayIsStillFirstAndNearerCountsFromUpThere() {
+        var kept = new KeptWay();
+        kept.ask(0, 110);
+        kept.started(KeptWay.Way.WALK);
+        kept.ended(KeptWay.Way.WALK, true);
+        kept.ask(20, 110);
+        kept.ended(KeptWay.Way.MAKE, false);
+        kept.climbed();
+        long up = 20 + 3 * KeptWay.FORGET;
+        assertEquals(KeptWay.Way.MAKE, kept.ask(up, 134), "asked for the first time in 3,600 ticks");
+        kept.started(KeptWay.Way.MAKE);
+        assertEquals(KeptWay.Way.MAKE, kept.ask(up + 500, 131), "three nearer than from up there, though farther than the bottom");
+        assertEquals(KeptWay.Way.MAKE, kept.ask(up + 500 + KeptWay.MADE_NO_NEARER - 1, 131), "so its time began again");
+        assertEquals(KeptWay.Way.WALK, kept.ask(up + 500 + KeptWay.MADE_NO_NEARER, 131));
+    }
+
+    @Test void outInTheOpenIsUpHoweverFewBlocksItWas() {
+        var climb = new KeptClimb();
+        assertFalse(climb.open(), "none kept");
+        climb.step(at(50), 0);
+        assertFalse(climb.holds(at(53), true, 20));
+        climb.gotUp();
+        assertTrue(climb.holds(at(50), true, 40), "back: six up this time");
+        assertTrue(climb.open());
+        assertTrue(climb.gotUp());
+        assertFalse(climb.holds(at(54), true, 60));
+        assertTrue(climb.from(at(50)));
+        assertFalse(climb.from(at(54)));
+    }
+
+    @Test void eachBeginningAndEndIsToldOnce() {
+        var climb = new KeptClimb();
+        climb.step(at(50), 0);
+        assertTrue(climb.tellBegun());
+        assertFalse(climb.tellBegun());
+        assertNull(climb.tellEnded());
+        climb.holds(at(53), true, 20);
+        assertEquals(KeptClimb.End.UP, climb.tellEnded());
+        assertNull(climb.tellEnded());
+        climb.holds(at(50), true, 40);
+        assertTrue(climb.tellBegun());
+        climb.refused();
+        assertEquals(KeptClimb.End.REFUSED, climb.tellEnded());
+        climb.refused();
+        assertNull(climb.tellEnded(), "none kept, none ended");
+        climb.holds(at(50), true, 60);
+        climb.holds(at(51), true, 80);
+        climb.holds(at(51), true, 80 + KeptClimb.TIME);
+        assertEquals(KeptClimb.End.NO_HIGHER, climb.tellEnded());
+        climb.holds(at(50), true, 900);
+        climb.reset();
+        assertEquals(KeptClimb.End.FORGOTTEN, climb.tellEnded());
     }
 }

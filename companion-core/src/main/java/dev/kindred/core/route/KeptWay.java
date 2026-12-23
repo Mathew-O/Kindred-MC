@@ -42,13 +42,14 @@ public final class KeptWay {
         long gap = now - last;
         last = now;
         begun = false;
+        if (makeFirst) { // However long the climb was, and nearer counts from up here: farther off than the bottom, it was never beaten.
+            makeFirst = false;
+            nearest = off;
+            return begin(Way.MAKE, now);
+        }
         if (way == null || gap > FORGET && !running) {
             nearest = off;
             return begin(Way.WALK, now);
-        }
-        if (makeFirst) {
-            makeFirst = false;
-            return begin(Way.MAKE, now);
         }
         if (gap > PASS && !running) since += gap;
         if (off <= nearest - NEARER) {

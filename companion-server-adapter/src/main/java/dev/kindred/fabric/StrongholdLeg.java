@@ -828,6 +828,7 @@ final class StrongholdLeg {
     void died() {
         keptWay.reset();
         keptClimb.reset();
+        tellClimb(null);
     }
 
     /** For the unit test: the way to the portal it keeps to (F-35c2). */
@@ -1110,11 +1111,35 @@ final class StrongholdLeg {
     /** The climb out from where neither was found, kept to (F-35c3), and the tick it last found neither. */
     private final dev.kindred.core.route.KeptClimb keptClimb = new dev.kindred.core.route.KeptClimb();
     private long noWayAt = Long.MIN_VALUE / 2;
+    /** Whose climb it is, for its lines. */
+    private String climber;
 
     /** The campaign's climb "to find another way" at tick {@code now}: a step of it given at {@code feet}, or none to give (F-35c3). */
     void climbsOut(BlockPos feet, boolean given, long now) {
         if (!given) keptClimb.refused();
         else if (noWayAt == now) keptClimb.step(NativeNavigator.cell(feet), now);
+        tellClimb(feet);
+    }
+
+    /** Whether a climb out is kept to (F-35c3). */
+    boolean climbing() { return keptClimb.held(); }
+
+    /** Neither underground nor below a rim nor walled in, the campaign asks for no climb: one kept is over, and up (F-35c3). Whether one was. */
+    boolean climbedIntoTheOpen(BlockPos feet) {
+        boolean was = keptClimb.open();
+        tellClimb(feet);
+        return was;
+    }
+
+    /** Whether {@code landing} is the bottom it has climbed out of (F-35c3): no place to jump down to. */
+    boolean climbedOutOf(BlockPos landing) { return keptClimb.from(NativeNavigator.cell(landing)); }
+
+    /** A climb begun to be kept to, and one ended and why: said once each, as deaths are read by such lines (F-35c3). */
+    private void tellClimb(BlockPos feet) {
+        String who = climber == null ? "?" : climber, at = feet == null ? "its death" : feet.toShortString();
+        if (keptClimb.tellBegun()) KindredMod.LOGGER.info("F-35c3: {} keeps to its climb out from {}, for {} up", who, at, keptClimb.far());
+        var ended = keptClimb.tellEnded();
+        if (ended != null) KindredMod.LOGGER.info("F-35c3: {}'s climb out ends at {}: {}", who, at, ended);
     }
     /** The step through this portal entry has been logged (F-25c6j): once an entry, cleared on stepping out. */
     private boolean stepThroughLogged;
@@ -1734,6 +1759,7 @@ final class StrongholdLeg {
             approachPortal = portal;
             keptWay.reset();
             keptClimb.reset();
+            tellClimb(feet);
             madeWayFrom = -1;
             dugToPortalWalkFrom = -1;
             makingWayInto = false;
@@ -2000,14 +2026,14 @@ final class StrongholdLeg {
         }
         // Neither way found from here, it climbs: kept to for a few blocks, and then the made way and the dig down asked for from up there
         // before the walk, which leads back down (F-35c3). Nothing given here goes on to the campaign's own climb.
-        if (keptClimb.holds(NativeNavigator.cell(feet), player.isOnGround(), campaign.lastTick())) {
+        climber = player.getName().getString();
+        boolean climbs = keptClimb.holds(NativeNavigator.cell(feet), player.isOnGround(), campaign.lastTick());
+        tellClimb(feet);
+        if (climbs) {
             noWayAt = campaign.lastTick();
             return Optional.empty();
         }
-        if (keptClimb.gotUp()) {
-            keptWay.climbed();
-            KindredMod.LOGGER.info("F-35c3: {} has climbed to {}, {} up, and looks for its way to the portal from there", player.getName().getString(), feet.toShortString(), keptClimb.far());
-        }
+        if (keptClimb.gotUp()) keptWay.climbed();
         // One of the two at a time, kept to until it ends or gets nowhere (F-35c2). Chosen between at every ask, by whether the
         // portal was nearer than at the last one, they took turns while one walk ran, and led to and fro.
         long now = world.getTime();
