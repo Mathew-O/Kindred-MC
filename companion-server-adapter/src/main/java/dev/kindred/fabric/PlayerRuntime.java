@@ -5680,6 +5680,7 @@ final class PlayerRuntime {
         if (tick % 20 != 0) return;
         String biome = world.getBiome(feet).getKey().map(key -> key.getValue().toString()).orElse(null);
         entry.atlas.visit(PortalRunCampaign.place(world, feet), biome, world.getTime());
+        if (entry.campaign != null) entry.campaign.glanceForHerds(player); // F-25c4ey: where it sees animals, and places now bare.
         var bed = player.getSpawnPointPosition();
         if (bed != null && player.getSpawnPointDimension() == world.getRegistryKey() && tick % 1200 == 0) {
             entry.atlas.shelter(PortalRunCampaign.place(world, bed), "bed");
