@@ -9723,7 +9723,7 @@ final class PortalRunCampaign {
      * or stood beside open tonight ({@link #knownOpen}): the floor under the cell it would dig to and what lies past it are rock until it is there. Its end
      * cell is solid now and so is the floor under it, as far as it sees; no liquid by a cell to dig, nothing that falls over them, and each its own to break. Never back into a cell it stood in tonight, or under one.
      */
-    private FartherIn fartherIn(NativePlayerBody body, BlockPos feet, java.util.Set<Direction> open) {
+    private FartherIn fartherIn(NativePlayerBody body, BlockPos feet, java.util.Set<Direction> open, java.util.function.Predicate<BlockPos> knownOpen) {
         var player = body.entity();
         var world = player.getServerWorld();
         int blocks = 0;
@@ -9733,11 +9733,11 @@ final class PortalRunCampaign {
         for (boolean down : new boolean[] {false, true}) for (Direction way : Direction.Type.HORIZONTAL) {
             var step = new FartherIn(way, down);
             BlockPos to = step.to(feet);
-            if (knownOpen(player, to) || knownOpen(player, to.down()) || closeInStood.contains(to) || closeInStood.contains(to.up())) continue;
+            if (knownOpen.test(to) || knownOpen.test(to.down()) || closeInStood.contains(to) || closeInStood.contains(to.up())) continue;
             int dig = 0;
             boolean may = true;
             for (BlockPos cell : step.cells(feet)) {
-                if (knownOpen(player, cell)) continue;
+                if (knownOpen.test(cell)) continue;
                 dig++;
                 // A step down's last cell is hidden by the one over it: what it is, and whether it breaks, is found once it is
                 // dug to. Liquid and what falls are the shared guards' own reads.
@@ -9747,11 +9747,11 @@ final class PortalRunCampaign {
                         && !(world.getBlockState(cell.up()).getBlock() instanceof net.minecraft.block.FallingBlock);
             }
             if (!may) continue;
-            int left = down || knownOpen(player, to.up(2)) ? 1 : 0;
+            int left = down || knownOpen.test(to.up(2)) ? 1 : 0;
             for (Direction side : Direction.Type.HORIZONTAL) {
                 if (side == way.getOpposite()) continue;
-                if (knownOpen(player, to.offset(side))) left++;
-                if (knownOpen(player, to.up().offset(side))) left++;
+                if (knownOpen.test(to.offset(side))) left++;
+                if (knownOpen.test(to.up().offset(side))) left++;
             }
             int cost = (left + (down ? 1 : 2) <= Math.min(blocks, 4) ? dig * 10 + left : 1_000 + left * 100 + dig * 10) + (open.contains(way.getOpposite()) ? 1 : 0);
             if (cost < least) {
@@ -9761,6 +9761,20 @@ final class PortalRunCampaign {
         }
         return best;
     }
+
+    /** The step farther in by all it knows open, said when that isn't the one it would take by what it sees from here (F-22c186). */
+    private FartherIn fartherIn(NativePlayerBody body, BlockPos feet, java.util.Set<Direction> open) {
+        var player = body.entity();
+        var step = fartherIn(body, feet, open, cell -> knownOpen(player, cell));
+        var bySight = fartherIn(body, feet, open, cell -> seenOpen(player, cell));
+        if (!java.util.Objects.equals(step, bySight)) {
+            KindredMod.LOGGER.info("F-22c186: {} at {} digs on {}, not {}: open cells it stood beside there, out of sight from here (tick {})", player.getName().getString(),
+                    feet.toShortString(), said(step), said(bySight), lastTick);
+        }
+        return step;
+    }
+
+    private static String said(FartherIn step) { return step == null ? "nowhere" : "to the " + step.way().asString() + (step.down() ? ", a step down" : ""); }
 
     /** The most nodes the night's look at a walk's way searches: a walk from a shelter is a short one. */
     private static final int WAY_NODES = 4_000;
