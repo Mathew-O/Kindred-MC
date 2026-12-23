@@ -8291,6 +8291,34 @@ final class PortalRunCampaign {
                 && net.minecraft.block.FallingBlock.canFallThrough(world.getBlockState(head));
     }
 
+    /** Where, and since when, {@link #settledFirst} has waited: sand hanging with nothing to set it off is not waited on for good. */
+    private BlockPos fallAt;
+    private long fallSince;
+    /** The most it waits for one fall (ticks). */
+    static final int FALL_WAIT = 60;
+
+    /**
+     * A made way's walk on, or a wait first while sand or gravel comes down into it (F-25c6k18), as a tunnel waits (F-25c4bv).
+     * e40c13's 404 Kindred, 5.4 from its portal, dug the cell ahead, stepped in, was buried from above, stepped back and dug
+     * it again until its ways were spent. Waited for, what fell is dug from beside it, one block at a time, till none is left.
+     */
+    Task settledFirst(ServerPlayerEntity player, Task step, String label) {
+        BlockPos to = "native_goto".equals(step.skill()) ? position(step.args()) : null;
+        if (to == null || !comingDownOnTheWay(player.getServerWorld(), player.getBlockPos(), to)) {
+            fallAt = null; // Dug again, or clear: the next fall is waited for afresh.
+            return step;
+        }
+        if (!to.equals(fallAt)) {
+            fallAt = to;
+            fallSince = lastTick;
+            KindredMod.LOGGER.info("{} way into the portal: waits for what falls on the way to {}, at {} (F-25c6k18)", player.getName().getString(),
+                    to.toShortString(), player.getBlockPos().toShortString());
+        }
+        if (lastTick - fallSince > FALL_WAIT) return step;
+        return new Task("native_wait", Map.of("seconds", "1", "fallen", "true", "x", String.valueOf(to.getX()), "y", String.valueOf(to.getY()),
+                "z", String.valueOf(to.getZ())), label + ": let what falls settle");
+    }
+
     /** A moment's wait while what falls ahead comes to rest, before stepping under it (F-25c4bv). */
     private static Task settle(String label) {
         return new Task("native_wait", Map.of("seconds", "1"), label + ": let what falls settle");
@@ -13638,7 +13666,7 @@ final class PortalRunCampaign {
      * either one's height, or into {@code to} itself: a short walk's way, as to a drop in reach. Not where it stands: what
      * comes down there is the wall it digs out of ({@link #digOut}), and waiting under it would not help.
      */
-    private static boolean comingDownOnTheWay(ServerWorld world, BlockPos from, BlockPos to) {
+    static boolean comingDownOnTheWay(ServerWorld world, BlockPos from, BlockPos to) {
         int steps = Math.max(1, (int) Math.ceil(Math.sqrt(from.getSquaredDistance(to)) * 2));
         var seen = new java.util.HashSet<Long>();
         for (int i = 1; i <= steps; i++) {

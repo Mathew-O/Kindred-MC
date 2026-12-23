@@ -1650,6 +1650,7 @@ final class StrongholdLeg {
                     BlockPos into = portal;
                     Optional<PortalRunCampaign.Task> step = campaign.buildRoute(body, into, pos -> pos.getSquaredDistance(into) <= 1, false, "Make a way into the portal");
                     if (step.isPresent()) {
+                        step = Optional.of(campaign.settledFirst(player, step.get(), "Make a way into the portal"));
                         wayIntoStep = step.get();
                         return step;
                     }
@@ -1679,6 +1680,7 @@ final class StrongholdLeg {
                         BlockPos into = portal;
                         Optional<PortalRunCampaign.Task> step = campaign.buildRoute(body, into, pos -> pos.getSquaredDistance(into) <= 1, false, "Make a way into the portal");
                         if (step.isPresent()) {
+                            step = Optional.of(campaign.settledFirst(player, step.get(), "Make a way into the portal"));
                             wayIntoStep = step.get();
                             return step;
                         }
