@@ -3640,7 +3640,7 @@ final class PortalRunCampaign {
         boolean overworld = player.getServerWorld().getDimension().hasSkyLight();
         boolean dark = player.getServerWorld().isNight() && overworld;
         // Under twelve, not ten: from ten to twelve the food floor gave nothing either, and nobody helped it (F-25c4ey). But from
-        // ten up only with somewhere to go: an animal in sight or seen lately, water by it and a rod, or a place it saw animals at,
+        // ten up only with somewhere to go: an animal in sight or seen lately, water it has seen and a rod or its makings, or a place it saw animals at,
         // and it climbs for such a place alone. With none it goes on with its work: a look anywhere has no end, and the replay
         // e40a20 707 Echo 80020, at 10.6 where there were no animals, looked for 3,600 ticks and never dug its iron.
         if (player.getHealth() < HUNGRY_HURT && snapshot.edibleFood() == 0 && player.getHungerManager().getFoodLevel() < 18 && overworld && !dark) {
@@ -3654,13 +3654,9 @@ final class PortalRunCampaign {
             boolean band = hungryUpAt != null && feet.getY() >= hungryUpAt.getY() - 3 && feet.getY() <= hungryUpAt.getY()
                     && feet.getSquaredDistance(hungryUpAt) <= 32 * 32;
             boolean anywhere = player.getHealth() < HUNGRY_ANYWHERE;
-            Optional<Task> food = below ? anywhere || knowsHerd(player) ? wayUp(body, "Climb toward the surface for food") : Optional.empty()
+            Optional<Task> food = below ? anywhere || knowsHerd(player) || knowsWater(player) ? wayUp(body, "Climb toward the surface for food") : Optional.empty()
                     // Back to where it saw animals before it looks anywhere (F-25c4ey).
-<<<<<<< HEAD
-                    : hunt(body).or(() -> fishForItsFood(body)).or(() -> toSeenWater(body)).or(() -> toHerd(body)).or(() -> groundBelow(player) ? explore(body, "animals") : Optional.empty());
-=======
-                    : hunt(body).or(() -> fish(body)).or(() -> toHerd(body)).or(() -> anywhere && groundBelow(player) ? explore(body, "animals") : Optional.empty());
->>>>>>> a617bd5bb112db50eb609c9f1e84aaddd50f5fe2
+                    : hunt(body).or(() -> fishForItsFood(body)).or(() -> toSeenWater(body)).or(() -> toHerd(body)).or(() -> anywhere && groundBelow(player) ? explore(body, "animals") : Optional.empty());
             // Within a few blocks of where it last had the sky, and still below a rim beside it, a look for animals whose
             // walk would take it lower than there is not taken (on top, with no rim, it looks as before): it climbs on, the
             // climb held until it is above there or has no step left; with no step left, it looks as before. Two up in its
@@ -6596,7 +6592,7 @@ final class PortalRunCampaign {
         var water = knowledge.all(WorldKnowledge.Kind.WATER).stream().mapToDouble(at -> at.getSquaredDistance(feet)).min();
         String rod = player.getInventory().count(Items.FISHING_ROD) > 0 ? "held" : rodMakings(player) ? "could be made" : "none";
         // What main does too is said in main's own words, so that a read of this change's lines finds its acts alone.
-        if (player.getHealth() < HUNGRY_ANYWHERE && !first.startsWith(TO_HERD)) {
+        if (player.getHealth() < HUNGRY_ANYWHERE && !first.startsWith(TO_HERD) && !first.startsWith(TO_WATER)) {
             KindredMod.LOGGER.info("{} sets out hurt and out of food at {}: health {}, food {}, armour {}, sword tier {}; an animal in sight {}, seen lately {}; water {}; a rod {}; {} (F-25c4ey)",
                     player.getName().getString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
                     player.getHungerManager().getFoodLevel(), player.getArmor(), s.swordTier(), off(inSight), off(seen), off(water), rod, first);
@@ -15003,10 +14999,7 @@ final class PortalRunCampaign {
         BlockPos feet = player.getBlockPos();
         var here = place(world, feet);
         if (!waterWalk.walking(lastTick)) {
-            waters = new dev.kindred.core.atlas.Herds();
-            for (var seen : atlas.seenNear(dev.kindred.core.atlas.Atlas.Resource.WATER, here, WATER_WITHIN)) {
-                if (seen.at().y() >= WATER_LEAST_Y) waters.saw(seen.at(), "water", 1, seen.last());
-            }
+            waters = watersSeen(here);
             var herd = atlas.herds().nearest(here, dev.kindred.core.atlas.HerdWalk.REACH, known -> true);
             var water = waters.nearest(here, WATER_WITHIN, known -> !waterLeft(known.at(), 16));
             if (water.isEmpty() || herd.isPresent() && herd.get().at().flatDistance(here) < water.get().at().flatDistance(here)) return Optional.empty();
@@ -15050,6 +15043,23 @@ final class PortalRunCampaign {
         return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(32, 12, 32), mob -> mob.isAlive() && player.canSee(mob)
                         && (toWater == null && mob instanceof net.minecraft.entity.mob.DrownedEntity || mob.squaredDistanceTo(near) <= WATER_CLEAR * WATER_CLEAR)).stream()
                 .map(mob -> Registries.ENTITY_TYPE.getId(mob.getType()).getPath()).min(java.util.Comparator.comparing(kind -> !kind.equals("drowned"))).orElse(null);
+    }
+
+    /** The waters it has seen near {@code here} that it would go to. */
+    private dev.kindred.core.atlas.Herds watersSeen(dev.kindred.core.atlas.Atlas.Place here) {
+        var known = new dev.kindred.core.atlas.Herds();
+        for (var seen : atlas.seenNear(dev.kindred.core.atlas.Atlas.Resource.WATER, here, WATER_WITHIN)) {
+            if (seen.at().y() >= WATER_LEAST_Y) known.saw(seen.at(), "water", 1, seen.last());
+        }
+        return known;
+    }
+
+    /** Whether it knows water to fish at, near enough and not left, with a rod or the makings of one. */
+    private boolean knowsWater(ServerPlayerEntity player) {
+        if (atlas == null || player.getInventory().count(Items.FISHING_ROD) == 0 && !rodMakings(player)) return false;
+        var here = place(player.getServerWorld(), player.getBlockPos());
+        return waterWalk.knows(watersSeen(here), here, lastTick, water -> water.at().flatDistance(here) <= WATER_WITHIN && !waterLeft(water.at(), 16)
+                && TerritoryGuard.mayWork(player, herdAt(water)));
     }
 
     private boolean waterLeft(dev.kindred.core.atlas.Atlas.Place at, double within) {
