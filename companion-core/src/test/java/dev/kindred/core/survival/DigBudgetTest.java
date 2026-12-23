@@ -1,0 +1,49 @@
+package dev.kindred.core.survival;
+
+import dev.kindred.core.survival.DigBudget.Verdict;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/** Whether its pickaxes reach the portal (F-25c6k6). */
+class DigBudgetTest {
+    private static final int WOODEN = 59, STONE = 131, IRON = 250;
+
+    @Test
+    void anIronPickaxeAloneBeginsAHundredBelow() {
+        assertEquals(230, DigBudget.needed(100));
+        assertEquals(Verdict.BEGIN, DigBudget.verdict(100, DigBudget.has(IRON, 0, 0, 0, false)));
+        assertEquals(Verdict.WOOD_IF_NEAR, DigBudget.verdict(127, DigBudget.has(IRON, 0, 0, 0, false)), "101 Sol's depth");
+    }
+
+    @Test
+    void aWoodenOneAloneDoesNotBeginSixtyBelow() {
+        assertEquals(Verdict.WOOD_FIRST, DigBudget.verdict(60, DigBudget.has(WOODEN, 0, 0, 0, false)));
+        assertEquals(Verdict.BEGIN, DigBudget.verdict(25, DigBudget.has(WOODEN, 0, 0, 0, false)));
+        assertEquals(Verdict.WOOD_IF_NEAR, DigBudget.verdict(34, DigBudget.has(WOODEN, 0, 0, 0, false)));
+        assertEquals(Verdict.WOOD_FIRST, DigBudget.verdict(35, DigBudget.has(WOODEN, 0, 0, 0, false)));
+    }
+
+    @Test
+    void twoLogsAreATableAndFourPickaxes() {
+        assertEquals(4, DigBudget.makeable(0, 0, 2, false));
+        assertEquals(0, DigBudget.makeable(0, 0, 1, false), "the table takes the one log");
+        assertEquals(4, DigBudget.makeable(0, 0, 1, true));
+        assertEquals(1, DigBudget.makeable(2, 0, 0, true));
+        assertEquals(0, DigBudget.makeable(2, 0, 0, false), "sticks and no table");
+        assertEquals(0, DigBudget.makeable(1, 1, 0, true), "a stick and a plank");
+        assertEquals(Verdict.BEGIN, DigBudget.verdict(127, DigBudget.has(WOODEN, 0, 0, 2, false)));
+    }
+
+    @Test
+    void withNoPickaxeTheWoodIsNoneToTheDig() {
+        assertEquals(0, DigBudget.has(0, 8, 8, 8, true));
+        assertEquals(Verdict.WOOD_FIRST, DigBudget.verdict(8, 0));
+    }
+
+    @Test
+    void wornPickaxesCountByWhatIsLeft() {
+        assertEquals(Verdict.BEGIN, DigBudget.verdict(60, DigBudget.has(STONE + 7, 0, 0, 0, false)));
+        assertEquals(Verdict.WOOD_IF_NEAR, DigBudget.verdict(60, DigBudget.has(STONE - 20, 0, 0, 0, false)));
+    }
+}
