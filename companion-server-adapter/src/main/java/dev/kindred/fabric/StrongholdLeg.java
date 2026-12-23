@@ -1124,8 +1124,8 @@ final class StrongholdLeg {
     private Direction asideWay;
     private BlockPos asideFrom;
     private int asideTurns, asides;
-    /** The portal it goes across to at its level, a farther start's way down done, and how long it has rested first. */
-    private BlockPos farAcross;
+    /** The portal it goes across to at its level, a farther start's way down done; the foot of that way, where alone it rests first, and for how long. */
+    private BlockPos farAcross, farFoot;
     private int farRested;
     static final String AWAY_FROM_WATER = "Away from the water to dig down to the portal";
     static final String FAR_REST = "Rest before the way across to the portal";
@@ -1623,6 +1623,7 @@ final class StrongholdLeg {
                 if (descentShaft != null) {
                     farDue = false;
                     farAcross = portal;
+                    farFoot = feet;
                     farRested = 0;
                     KindredMod.LOGGER.info("{} farther start for its dig down to the portal: down at the portal's level at {}, {} to go across (F-25c6k24)",
                             player.getName().getString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.0f", across));
@@ -1750,8 +1751,8 @@ final class StrongholdLeg {
             Optional<PortalRunCampaign.Task> far = fartherStart(body, policy, portal, feet, below);
             if (far.isPresent()) return far;
         }
-        // Down at its level some way off: rested first, since the way across is a dark cave's (F-25c6k24).
-        if (portal.equals(farAcross) && player.getHealth() < FAR_HEALTH && player.getHungerManager().getFoodLevel() >= 18 && farRested < FAR_REST_SECONDS) {
+        // Down at its level some way off: rested first, at the foot of its own shaft and nowhere further on, since the way across is a dark cave's (F-25c6k24).
+        if (portal.equals(farAcross) && feet.getSquaredDistance(farFoot) <= 2 && player.getHealth() < FAR_HEALTH && player.getHungerManager().getFoodLevel() >= 18 && farRested < FAR_REST_SECONDS) {
             farRested += 4;
             return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "4"), FAR_REST));
         }
