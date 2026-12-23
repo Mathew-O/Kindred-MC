@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Agent / branch: Claude (NETHER LAVA), claude/f25c4fc-strike-near-1223, at the lead's word
 Build: on main 8fbcdc30
-Status: in progress; counted; the second half of its classes and its gate to come
+Status: in progress; counted, and its classes pass; its gate to come
 
 ## What was read
 
@@ -62,8 +62,8 @@ change: main struck none in 200 ticks and was at 12.3 health; the change had all
 **Split with F-25c6w1 on top (a538130a, a merge made for the count alone): 40 of 40 pass, no "none of them" line in any,** where train 65's tree had one death and five such lines in sixty. This change struck a near cube in 30 of the 40. Least health over the forty: 7.2, and 11.8 the next. So the player can still be brought low there;
 what is gone is the standing unanswered.
 
-**The fight and edge classes, three times:** the first half, 93 of 93 each time. The second half is running.
+**The fight and edge classes, three times:** the first half, 93 of 93 each time; the second half, 54 of 54 each time.
 
 ## Remaining
 
-The second half of the classes; one paired gate, read by this change's line and by the "none of them" lines a run on each side; F-25c6w1 with it; a live read.
+One paired gate (run 51300039003, on 3a3a1435), read by this change's line and by the "none of them" lines a run on each side; F-25c6w1 with it; a live read.
