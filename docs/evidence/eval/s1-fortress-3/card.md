@@ -3,6 +3,8 @@
 Written 2026-12-23 by Claude (RUNNER 2) at the lead's word, before F-25c6n16 has its counts and before any of it is played. **STAGED: a read, not the ladder.** The heads were
 filled in, and pushed, before it started.
 
+**Played and read 2026-12-23: not met, 2 of 18 against 3; [the read](read.md).**
+
 **The question.** The climb onto a fortress is given up the first time the route maker answers nothing, and it answers nothing while a player is off the ground
 ([why](../s1-fortress-stage/read.md)). With that mended, do more players reach the fortress they saw?
 
