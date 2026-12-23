@@ -150,6 +150,15 @@ final class NativeNavigator {
         return this;
     }
 
+    /** Whether a cell with water over it is no way to take: a route its head stays out of the water on (F-25c4eo). */
+    private boolean headOut;
+
+    /** The same navigator, its routes never under water: for a body whose breath does not cover the way there (F-25c4eo). */
+    NativeNavigator headOut() {
+        headOut = true;
+        return this;
+    }
+
     NativeNavigator throughDoors() {
         doors = true;
         core.forgetPassage();
@@ -388,7 +397,8 @@ final class NativeNavigator {
 
         @Override
         public boolean harms(int x, int y, int z) {
-            return hazard(state(new BlockPos(x, y, z)));
+            BlockPos pos = new BlockPos(x, y, z);
+            return hazard(state(pos)) || headOut && fluid(x, y, z) == Fluid.WATER && fluid(x, y + 1, z) == Fluid.WATER;
         }
 
         @Override

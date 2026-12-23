@@ -279,6 +279,9 @@ final class NativeGoToSkill implements SkillBody {
         return found.complete() && found.nodes().size() >= 2;
     }
 
+    /** Its way went under water further than its breath: the rest of this walk is planned with its head out (F-25c4eo). */
+    private boolean noDive;
+
     private boolean plan() {
         var player = body.entity();
         var navigator = new NativeNavigator(player.getServerWorld(), maxDrop).throughDoors();
@@ -291,6 +294,7 @@ final class NativeGoToSkill implements SkillBody {
         }
         if (engage != null) navigator.avoiding(dangers());
         if (shun != null) navigator.shunning(shun);
+        if (noDive) navigator.headOut();
         if (enter) {
             navigator.entering(target);
             enterStands = navigator.portalStands(target);
@@ -464,6 +468,19 @@ final class NativeGoToSkill implements SkillBody {
                 }
                 next = path.get(index);
             }
+        }
+        // Its way goes down under water further than its breath: another is looked for, its head out all the way, and none found
+        // the walk ends there. It hung at the surface over the dive it would not make, asked for again and again: on world
+        // 707 Sol was held about one pool so for 2,900 ticks, its portal's way on some 40 cells under water (F-25c4eo).
+        if (!noDive && player.isTouchingWater() && pos.y - next.getY() >= 1 && waterUnder(player) && !breathFor(player)) {
+            noDive = true;
+            KindredMod.LOGGER.info("F-25c4eo: {} at {} no breath for its way under water toward {}; a way with its head out", player.getName().getString(),
+                    feet.toShortString(), target.toShortString());
+            if (!plan()) {
+                body.stopInputs();
+                return Step.blocked("Route to " + target.toShortString() + " is under water, further than its breath", true);
+            }
+            next = path.get(index);
         }
         // A closed wooden door on the way is opened as a player opens it, and shut again behind once through (M-01b).
         BlockPos door = closedDoor(next) ? next : closedDoor(next.up()) ? next.up() : null;
@@ -641,7 +658,7 @@ final class NativeGoToSkill implements SkillBody {
                 && world.getBlockState(feet.down()).getCollisionShape(world, feet.down()).isEmpty();
     }
 
-    /** A dry cell two high and no more, a solid block over it: only a body at its own level goes in. */
+    /** A cell its head is out of the water in, a solid block straight over that: only a body at its own level goes in. */
     private static boolean lowWay(net.minecraft.server.network.ServerPlayerEntity player, BlockPos next) {
         var world = player.getServerWorld();
         BlockPos lintel = next.up(2);
@@ -660,8 +677,11 @@ final class NativeGoToSkill implements SkillBody {
             else along++;
             out = !world.getFluidState(cell.up()).isIn(net.minecraft.registry.tag.FluidTags.WATER);
         }
-        return dev.kindred.core.route.DiveBreath.covers(player.getAir(), down, along, out);
+        return dev.kindred.core.route.DiveBreath.covers(player.getAir(), down, along, out, body.swumUnder());
     }
+
+    /** Whether it has said that it keeps to a low way. */
+    private boolean lowSaid;
 
     private boolean steer(BlockPos next, Vec3d pos) {
         var player = body.entity();
@@ -740,11 +760,18 @@ final class NativeGoToSkill implements SkillBody {
         double over = pos.y - next.getY();
         boolean goesDown = over >= 1 || over > 0.3 && from != null && from.getY() > next.getY();
         if (inWater && goesDown && waterUnder(player) && breathFor(player)) {
+            // Standing on the edge of a block over it, it walks off first: the sneak that swims down keeps a body on its edge.
+            if (grounded) return body.walk(lease.get(), 1.0f, 0, false, false, yaw, 40f);
             return body.dive(lease.get(), toNext < 0.15 ? 0 : 1.0f, yaw, 40f);
         }
         // Out of the water by a way no higher than its body, at its own level or lower: gone through at that level. Swum up as for
         // any other, it floated against the block over the way and drowned a block from dry ground, at the foot of a fall (F-25c4eo). Whatever its breath: the air is in that cell.
         boolean low = inWater && next.getY() <= Math.floor(pos.y) && toNext < 1.6 && lowWay(player, next);
+        if (low && !lowSaid) {
+            lowSaid = true; // Once a walk.
+            KindredMod.LOGGER.info("F-25c4eo: {} at {} keeps to the low way at {}, not swum up over it", player.getName().getString(), player.getBlockPos().toShortString(),
+                    next.toShortString());
+        }
         if (low && over > 0.1 && !grounded) return body.dive(lease.get(), toNext < 0.15 ? 0 : 1.0f, yaw, 10f);
         boolean jump = !low && (grounded && (stepUp || player.horizontalCollision || sprintJump))
                 || !low && (inWater && (next.getY() >= Math.floor(pos.y) || player.isSubmergedInWater()));

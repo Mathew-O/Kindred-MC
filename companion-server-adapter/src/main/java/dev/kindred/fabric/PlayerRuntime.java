@@ -1920,6 +1920,7 @@ final class PlayerRuntime {
         if (entry == null || entry.nativeBody == null || !entry.nativeBody.connected()) return reject(source, "Native player unavailable.");
         if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
         entry.campaign.observe(entry.nativeBody.entity());
+        entry.nativeBody.swumUnder(entry.campaign.swumUnder());
         var task = entry.campaign.buildRoute(entry.nativeBody, edits, target, pos -> pos.equals(target), "Route");
         if (task.isEmpty()) return 0;
         return nativeTask(source, id, task.get().skill(), task.get().args());
@@ -8485,6 +8486,7 @@ final class PlayerRuntime {
                 var campaign = entry.campaign;
                 body.drainOwnEdits(pos -> campaign.edited(body.entity().getServerWorld(), pos));
                 entry.campaign.observe(body.entity());
+                body.swumUnder(entry.campaign.swumUnder());
             }
         }
 

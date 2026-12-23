@@ -628,6 +628,11 @@ final class NativePlayerBody implements BodyAdapter {
         return true;
     }
 
+    /** Blocks it has swum under water since its last air (F-25c4eo): 0 with its head out, or where that is not known. */
+    private int swumUnder;
+    int swumUnder() { return swumUnder; }
+    void swumUnder(int blocks) { swumUnder = blocks; }
+
     /** How many degrees the yaw still has to turn to face {@code yaw}. */
     float turnLeft(float yaw) {
         return Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(yaw - player.getYaw()));

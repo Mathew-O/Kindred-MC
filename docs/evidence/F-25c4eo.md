@@ -171,8 +171,40 @@ cases, STAGED:
 Local runs, not counted: branch 2 of 2 on both (Foot 19 and 20 ticks, FootShort 15 and 16); main 0 of 1 and 1 of 1. Then CI SPEED's
 stage again on the new head, before the gate.
 
-Not explained yet: in a plain run of the same world, Sol was about a pool at 24, 62, 72 for 2,900 ticks, the way out let go four
-times (F-25c4ep's line), before it got out.
+**Counted against this branch as it was, not main (the lead):** main never swims down to such a foot, so the fault is this branch's own.
+Foot is judged on `ff6058ed`, x10, and must fail at least 7; the count begun against main (51237097654) was stopped, unread.
+
+## Held where its way goes on under water: two more finds, and mended (2026-12-23)
+
+Neither is counted yet. Both were found on `57fdfc22` and `6be5926b` by CI SPEED's and REFACTOR's stages, before the gate.
+
+**1. On a ledge in the water (REFACTOR's flooded cave, `NativeDeepWalkGameTests`).** At Y 31 the walk made no progress a block from the
+next cell of its way, one down. The body stood on the edge of the block it had come over, sneaking: to swim down it holds the sneak,
+and the sneak is what keeps a player from walking off an edge. This branch's own fault. Standing on ground, it now walks off first and
+swims down after.
+
+**2. A way further under water than its breath (world 707, the pool at 22, 61, 73).** Sol was about it for 2,900 ticks. Its way to the
+portal went some 40 cells under water; the dive was refused for breath, rightly, and the walk then hung at the surface until it was
+counted stuck five times, and was asked for again. Now a walk whose dive is refused looks once for a way with its head out all along,
+and with none it ends there ("Route to ... is under water, further than its breath"), so that the plan goes on to its next way. And a
+dive made a leg at a time counts the way back from where it already is: each leg was within its breath, and the swim up from the foot
+was not (seen in this scene before it was walled: 23 down a fall off the recorded ground's edge, health 20 to 14 on the way up).
+
+**STAGED:** `NativePoolGameTests` on the run's own ground (e40c11r's world 707, x -16 to 40, y -58 to 84, z 48 to 96, its outermost
+cells bedrock), its own lit portal in it.
+
+**Criteria, set down before any counted run:**
+
+| Case | Passes when | Before | Branch x20 |
+| --- | --- | --- | --- |
+| Foot | as above | `ff6058ed` x10: fails at least 7 | at least 19 |
+| Pool, portal below (`aboutAPool...`) | at most 1,500 of 3,000 ticks about the pool, alive | `ff6058ed` x10: fails at least 7 | at least 19 |
+| REFACTOR's flooded cave | "No spot, in any of the ten, with more than 40 goal lines and 5 or more 'no progress' lines" (the lead's words); its time beside it | `ff6058ed`: held in ten of ten | ten of ten |
+| CI SPEED's staged shaft, twice | in the water no longer than main | the two runs above | both |
+
+The pools are run on main too, for the page. Local, not counted: `ff6058ed` fails both (1 run; 2,141 ticks about the pool), the branch
+passes both in its last 2 runs (749 ticks about the pool, never under a full breath); the cave 0 spots over the bar in 6 runs, there in 1,842 to
+3,152 ticks (main's ten: 2,826 to 4,312).
 
 ## Remaining
 

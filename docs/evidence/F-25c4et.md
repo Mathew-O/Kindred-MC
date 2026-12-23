@@ -77,6 +77,29 @@ Actions 51212499044, 2026-12-23, branch `507c8bc2`, main `72cf89c6`: branch 80 o
 Actions 51224168937, 2026-12-23, `57fdfc22` (main 2803b8ce merged in, the Java patch-id 988953861207f84b before it and after): 70 classes,
 292 tests, three times each, 876 of 876.
 
+## Drowned with air eleven blocks up: found by CI SPEED's stage, and mended (2026-12-23)
+
+On `6be5926b`, world 707, Sol drowned at 7, 55, 77 (tick 9,234): some 420 ticks under water, the air it knew eleven blocks up through open
+water, and it never moved. Every tick said both "it digs the roof, 57 ticks" and "no dig, 57 ticks, more than its breath".
+
+**The cause was not those two.** On the way to the End, the leg's own move elsewhere ("try elsewhere, toward -5, 54, 86") was given out in the
+place of the plan's step, whatever that step was; the deep-water stop ended it on its first tick; and a step so stopped is not given
+out. So the swim for air was chosen each tick and dropped each tick, for the 1,200 ticks the move is kept. Main has the same rule.
+
+**The change:** a move elsewhere that the deep-water stop would end gives way to the plan's own way out of the water, said once.
+
+**And the two lines, which were wrong as well** (the lead's reading), settled now once a time under (`AirChoice`, core):
+- swim first where the breath swims to the air it knows, no margin held back; then a dig its breath covers; and never neither: with both
+  refused it swims for the nearest air it knows;
+- kept once begun: a dig's own ticks do not take it back halfway, nor does a swim turn to a dig on its way, unless it has had twice its time;
+- a roof that is the low place on a way it sees counts the whole way to the air behind it, not two blocks;
+- each thing said once a time under. That run had 827 lines.
+
+**STAGED:** `NativePoolGameTests.onAMoveElsewhere...` on the run's own ground: swum down from the air at 9, 62, 79, the leg's move under way, 198
+ticks of breath left. **Criteria, before any counted run:** passes when its breath is never gone, and it is alive 600 ticks on. Main x10
+fails at least 7; branch x20 at least 19. Local, not counted: `ff6058ed` drowns at the live cell with the live words; the branch has its head out after 76 ticks, 125 of breath
+left, in 9 runs of 9.
+
 ## Remaining
 
 The counts, the classes and the gate above.

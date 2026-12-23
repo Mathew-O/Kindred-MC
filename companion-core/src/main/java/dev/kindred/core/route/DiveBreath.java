@@ -17,10 +17,12 @@ public final class DiveBreath {
      * @param air the breath left, in ticks
      * @param down blocks of the way that go down, {@code along} the rest, up to where the head is next out of the water
      * @param out whether the way comes to such a place at all; if not, the way back is counted too
+     * @param back blocks it has swum under water since its last air: part of that way back. Without it, a way down made a leg at
+     *             a time was within its breath at every leg, and the swim up from its foot was not
      */
-    public static boolean covers(int air, int down, int along, boolean out) {
+    public static boolean covers(int air, int down, int along, boolean out, int back) {
         int need = down * DOWN_TICKS + along * ALONG_TICKS;
-        if (!out) need += (down + along) * ALONG_TICKS;
+        if (!out) need += (down + along + Math.max(0, back)) * ALONG_TICKS;
         return need + KEPT <= air;
     }
 }

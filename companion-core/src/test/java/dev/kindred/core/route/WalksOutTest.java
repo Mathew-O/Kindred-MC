@@ -61,11 +61,14 @@ class WalksOutTest {
     @Test
     void aDiveIsOnlyTheBreathItHas() {
         int deepest = (300 - DiveBreath.KEPT) / DiveBreath.DOWN_TICKS;
-        assertTrue(DiveBreath.covers(300, deepest, 0, true));
-        assertFalse(DiveBreath.covers(300, deepest + 1, 0, true));
-        assertTrue(DiveBreath.covers(300, 22, 2, true), "606 Sol's fall");
-        assertFalse(DiveBreath.covers(150, 22, 2, true), "half a breath");
-        assertFalse(DiveBreath.covers(300, 22, 0, false), "no air at its end: the way back counted");
-        assertFalse(DiveBreath.covers(300, 6, 20, true), "the staged bend");
+        assertTrue(DiveBreath.covers(300, deepest, 0, true, 0));
+        assertFalse(DiveBreath.covers(300, deepest + 1, 0, true, 0));
+        assertTrue(DiveBreath.covers(300, 22, 2, true, 0), "606 Sol's fall");
+        assertFalse(DiveBreath.covers(150, 22, 2, true, 0), "half a breath");
+        assertFalse(DiveBreath.covers(300, 22, 0, false, 0), "no air at its end: the way back counted");
+        assertFalse(DiveBreath.covers(300, 6, 20, true, 0), "the staged bend");
+        assertTrue(DiveBreath.covers(240, 6, 0, false, 5), "36 down, and 11 back up from there");
+        assertFalse(DiveBreath.covers(240, 6, 0, false, 10), "a leg at a time, no further than it can swim back");
+        assertTrue(DiveBreath.covers(240, 6, 0, true, 10), "air at its foot: no way back wanted");
     }
 }

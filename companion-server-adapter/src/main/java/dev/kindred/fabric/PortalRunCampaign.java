@@ -1933,6 +1933,7 @@ final class PortalRunCampaign {
             // Its step's own headway instead (F-25c6k3): a spell with none is counted and a move elsewhere begun, as the
             // watchdog's are, in this dimension.
             Optional<Task> away = legHeadway(body, planned, nightIn, tick);
+            if (away.isPresent() && airBefore(body, away.get(), planned)) return planned;
             if (away.isPresent()) {
                 progress = stageLabel(stage) + NO_PROGRESS_HERE + away.get().label();
                 lastActive = false;
@@ -1995,6 +1996,7 @@ final class PortalRunCampaign {
                 endRelocating();
                 away = Optional.empty();
             }
+            if (away.isPresent() && airBefore(body, away.get(), planned)) return planned;
             if (away.isPresent()) {
                 progress = stageLabel(stage) + NO_PROGRESS_HERE + away.get().label();
                 lastActive = true;
@@ -2004,6 +2006,27 @@ final class PortalRunCampaign {
         lastActive = active;
         if (stuckLevel > 0) progress += " (tried elsewhere " + stuckLevel + (stuckLevel == 1 ? " time)" : " times)");
         return planned;
+    }
+
+    /** Whether it has said that its move elsewhere waits for air (F-25c4et): once till the move has the turn again. */
+    private boolean airBeforeSaid;
+
+    /**
+     * Whether the plan's own way out of the water goes before {@code away}, a move elsewhere that the deep-water stop would end on
+     * its first tick (F-25c4et). Given out in the plan's place and stopped, neither was done: on world 707 Sol, 142 ticks of breath
+     * left and the air it knew eleven blocks up, was given nothing for some 420 ticks and drowned where it was.
+     */
+    private boolean airBefore(NativePlayerBody body, Task away, Optional<Task> planned) {
+        var player = body.entity();
+        if (planned.isEmpty() || !DEEP_WATER_STOP.equals(stopFor(player, away)) || DEEP_WATER_STOP.equals(stopFor(player, planned.get()))) {
+            airBeforeSaid = false;
+            return false;
+        }
+        if (!airBeforeSaid) KindredMod.LOGGER.info("F-25c4et: {} at {} its move elsewhere waits: {} (breath {})", player.getName().getString(),
+                player.getBlockPos().toShortString(), planned.get().label(), player.getAir());
+        airBeforeSaid = true;
+        lastActive = false;
+        return true;
     }
 
     /**
@@ -3108,6 +3131,14 @@ final class PortalRunCampaign {
         relocateTo(target);
     }
 
+    /** The End leg's own move elsewhere toward {@code target}, begun now as its spell begins one (fixtures only, F-25c4et). */
+    void legMoveForTest(ServerPlayerEntity player, BlockPos target) {
+        relocateForTest(target);
+        legRelocate = true;
+        legRelocateWorld = player.getServerWorld().getRegistryKey();
+        legRelocateSince = lastTick;
+    }
+
     /**
      * F-25c6j6: the leg's move elsewhere for a weapon's makings, {@code n} of {@link WeaponHold#MOVES}: a move along where it
      * is (never home nor up), taken and bounded as the leg's own move after a spell (F-25c6k3), on its own heading.
@@ -4117,20 +4148,28 @@ final class PortalRunCampaign {
         // Kindred drowned twice under an overhang, by hand at sandstone, the open air it had dropped in from three blocks back.
         Optional<BlockPos> breath = Optional.empty();
         Optional<AirWay> nearestAir = Optional.empty();
+        Optional<LowGap> gap = Optional.empty();
+        if (!player.isSubmergedInWater() || above != null) {
+            airChoice.over();
+            breathSaid.clear();
+        }
         if (player.isSubmergedInWater() && above == null) {
             long began = System.nanoTime();
             var look = airLook(player, feet);
             nearestAir = nearestAir(look);
             breath = nearestAir.filter(air -> airReached(player, air)).map(AirWay::cell);
-            var gap = breath.isPresent() ? Optional.<LowGap>empty() : look.gap();
+            gap = breath.isPresent() ? Optional.empty() : look.gap();
             airSearchWorstNanos = Math.max(airSearchWorstNanos, System.nanoTime() - began);
             if (gap.isPresent() && !blocked(gap.get().block()) && !(world.getBlockState(gap.get().block().up()).getBlock() instanceof net.minecraft.block.FallingBlock)) {
                 BlockPos block = gap.get().block();
                 String label = "Get out of the water: open the way up at " + block.toShortString();
                 int ticks = digTicks(body, block);
-                if (dev.kindred.core.route.AirMemory.reaches(player.getAir(), gap.get().blocks(), ticks)) {
-                    if (breakableNow(body, block)) return Optional.of(clearAt(block, label));
-                    if (handClearable(body, block)) return Optional.of(clearAt(block, label + " by hand"));
+                if (airChoice.digs(lastTick, block.asLong(), ticks, gap.get().blocks(), player.getAir())) {
+                    boolean tool = breakableNow(body, block);
+                    if (tool || handClearable(body, block)) {
+                        airChoice.digging(lastTick, block.asLong(), ticks);
+                        return Optional.of(clearAt(block, tool ? label : label + " by hand"));
+                    }
                 } else sayBreath(player, "no dig at " + block.toShortString() + ", " + ticks + " ticks, more than its breath");
             }
         }
@@ -4140,13 +4179,13 @@ final class PortalRunCampaign {
         // two blocks below such a bend, dug at its shaft's wall until it drowned (F-27's drowning replay).
         // Then the roof over its head, if its breath covers that; and only then the nearest air it knows though it is too far.
         if (shortOfBreath && above == null) {
-            if (breath.isPresent()) return Optional.of(go(breath.get(), 0.5, true, "Get out of the water: up for air"));
-            Optional<Task> roof = roofInTime(body, feet);
+            if (breath.isPresent()) return Optional.of(swimToAir(nearestAir.get()));
+            Optional<Task> roof = roofInTime(body, feet, gap);
             if (roof.isPresent()) return roof;
             if (nearestAir.isPresent()) {
                 sayBreath(player, "nothing in reach of its breath; the nearest air it knows, at " + nearestAir.get().cell().toShortString() + ", "
                         + nearestAir.get().blocks() + " blocks");
-                return Optional.of(go(nearestAir.get().cell(), 0.5, true, "Get out of the water: up for air"));
+                return Optional.of(swimToAir(nearestAir.get()));
             }
         }
         // Not dry ground a walk out has failed to get to: in a stream down a hillside the current carried Echo past it each
@@ -4195,9 +4234,9 @@ final class PortalRunCampaign {
         // No dry ground it can swim to, as in a flooded pit, and its head above water: a step dug out of the side and
         // climbed onto, as a player gets out, before anything else is dug from the water (F-25c4t).
         // Its head under: to the air it knows first, and with none in reach the dig is all there is (F-25c4et).
-        if (breath.isPresent()) return Optional.of(go(breath.get(), 0.5, true, "Get out of the water: up for air"));
+        if (breath.isPresent()) return Optional.of(swimToAir(nearestAir.get()));
         if (player.isSubmergedInWater() && above == null) {
-            Optional<Task> roof = roofInTime(body, feet);
+            Optional<Task> roof = roofInTime(body, feet, gap);
             if (roof.isPresent()) return roof;
             sayBreath(player, "no air and no dig in reach of its breath; it digs what it can");
             return climb(body, "Climb out of the water").or(() -> roofOver(body, feet));
@@ -4409,14 +4448,20 @@ final class PortalRunCampaign {
 
     /** Its last air and its swim since (F-25c4et). */
     private final dev.kindred.core.route.AirMemory airMemory = new dev.kindred.core.route.AirMemory();
-    /** What it last said of its breath, and where: once a place. */
-    private String breathSaid = "";
+    /** Blocks it has swum under water since its last air; 0 where it knows none. */
+    int swumUnder() {
+        int back = airMemory.blocks();
+        return back == Integer.MAX_VALUE ? 0 : back;
+    }
+
+    /** What it has said of its breath this time under. */
+    private final Set<String> breathSaid = new HashSet<>();
 
     private void sayBreath(ServerPlayerEntity player, String what) {
-        String line = player.getBlockPos().toShortString() + ": " + what;
-        if (line.equals(breathSaid)) return;
-        breathSaid = line;
-        KindredMod.LOGGER.info("F-25c4et: {} its head under at {}, breath {}", player.getName().getString(), line, player.getAir());
+        // Once a time under for each thing said, wherever it is and however far: said by the cell, one swim was a line a tick.
+        if (!breathSaid.add(what.replaceAll("-?\\d+", "#"))) return;
+        KindredMod.LOGGER.info("F-25c4et: {} its head under at {}: {}, breath {}", player.getName().getString(), player.getBlockPos().toShortString(), what,
+                player.getAir());
     }
 
     /** The longest one plan has taken to look for air under water, in nanoseconds (for the cost read, F-25c4et). */
@@ -4447,20 +4492,34 @@ final class PortalRunCampaign {
         return Optional.of(new AirWay(pos(airMemory.air().orElseThrow()), back));
     }
 
-    /** Whether its breath swims to {@code air}; said once a place when it does. */
+    /** Whether its breath swims to {@code air}; said once a time under when it does. */
     private boolean airReached(ServerPlayerEntity player, AirWay air) {
-        if (!dev.kindred.core.route.AirMemory.reaches(player.getAir(), air.blocks(), 0)) return false;
+        if (!airChoice.swims(lastTick, player.getAir(), air.blocks())) return false;
         sayBreath(player, "to the air it knows at " + air.cell().toShortString() + ", " + air.blocks() + " blocks");
         return true;
     }
 
-    /** The roof over its head, if it breaks and is swum through on the breath it has. */
-    private Optional<Task> roofInTime(NativePlayerBody body, BlockPos feet) {
+    /** Swim or dig, settled once a time under (F-25c4et). */
+    private final dev.kindred.core.route.AirChoice airChoice = new dev.kindred.core.route.AirChoice();
+
+    private Task swimToAir(AirWay air) {
+        airChoice.swimming(lastTick, air.blocks());
+        return go(air.cell(), 0.5, true, "Get out of the water: up for air");
+    }
+
+    /**
+     * The roof over its head, if it breaks and is swum through on the breath it has. Where it is the low place on a way it sees
+     * ({@code gap}), the air is as far as that way is; else what is over it is not known, and is hoped to be air.
+     */
+    private Optional<Task> roofInTime(NativePlayerBody body, BlockPos feet, Optional<LowGap> gap) {
         var player = body.entity();
         Optional<Task> roof = roofOver(body, feet);
         if (roof.isEmpty()) return roof;
-        int ticks = digTicks(body, position(roof.get().args()));
-        if (!dev.kindred.core.route.AirMemory.reaches(player.getAir(), 2, ticks)) return Optional.empty();
+        BlockPos block = position(roof.get().args());
+        int ticks = digTicks(body, block);
+        int blocks = gap.filter(low -> low.block().equals(block)).map(LowGap::blocks).orElse(2);
+        if (!airChoice.digs(lastTick, block.asLong(), ticks, blocks, player.getAir())) return Optional.empty();
+        airChoice.digging(lastTick, block.asLong(), ticks);
         sayBreath(player, "no air in reach of its breath; it digs the roof, " + ticks + " ticks");
         return roof;
     }
