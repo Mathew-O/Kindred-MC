@@ -66,5 +66,6 @@ Then the fight, cover and way-off classes ×3, and one gate.
   counted apart (the lead).
 - **What it touches,** from the bodies' sizes (the lead's reading): only a low foe below the player. A zombie or a creeper two down is always within a blow when it is within 2.8 by the feet. A silverfish, a cave spider, and
   a spider in part of the range are not.
-- **A hunt doesn't use this fight.** It strikes with `native_attack`, so no "goes closer to the chicken" is to be expected. `huntFor` asks for that strike within the same 2.8 by the feet, so an animal two down may be
-  refused in the same way. That isn't looked at here.
+- **A hunt doesn't use this fight.** It strikes with `native_attack`, so no "goes closer to the chicken" is to be expected. Its blows can be refused in the
+  same way, but there's no loop there: in e40c14's ten games 170 of some 2,400 hunting blows were refused as out of reach, never more than twice in a row for a player (164 single, 3 pairs). It steps closer or goes
+  elsewhere by itself (the lead's count).
