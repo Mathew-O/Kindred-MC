@@ -137,6 +137,11 @@ final class PortalRunCampaign {
      */
     private final CoveredWalkHold logHold = new CoveredWalkHold();
     private NativePlayerBody logHoldBody;
+
+    /** The body this pass decides for, when {@code player} is its player (F-25c6p8's gold step reads its furnace by it). */
+    NativePlayerBody bodyFor(ServerPlayerEntity player) {
+        return logHoldBody != null && logHoldBody.entity() == player ? logHoldBody : null;
+    }
     private long logHoldSaidAt = Long.MIN_VALUE;
     private BlockPos lastFeet = BlockPos.ORIGIN;
     private final Map<Long, Integer> approaches = new HashMap<>();

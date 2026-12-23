@@ -673,6 +673,8 @@ final class StrongholdLeg {
         if (s.pickaxes() >= 2 || provisions.spareGivenUp() || !overworld(player)) spareGatherFloor = null;
         if (stage == StrongholdRunPlanner.Stage.DESCEND) followUps.end(Objective.END_FIGHT, player, "going down to the stronghold");
         if (stage == StrongholdRunPlanner.Stage.NETHER && overworld(player)) followUps.end(Objective.NETHER_TRIP, player, "going through to the Nether");
+        // Its gold at the crossing (F-25c6p8) is said as it waits in the portal; out of the Overworld, ready to say it again.
+        if (!overworld(player)) followUps.crossing(player);
         Objective gate = stage == StrongholdRunPlanner.Stage.PREPARE ? Objective.NETHER_TRIP
                 : stage == StrongholdRunPlanner.Stage.PROVISION ? Objective.END_FIGHT : null;
         refused.setLength(0);
@@ -1531,6 +1533,7 @@ final class StrongholdLeg {
                 }
             }
             headway = new Headway("in the portal", feet.toImmutable(), 0, "in the portal, its crossing not yet come");
+            if (overworld(player)) campaign.followUps().crossing(player);
             return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "4"), PortalRunCampaign.IN_PORTAL));
         }
         stepThroughLogged = false;

@@ -68,6 +68,9 @@ final class FollowUps {
     private StrongholdRunPlanner.Provisions provisions = StrongholdRunPlanner.Provisions.NONE;
     private Set<Objective> ahead = Set.of();
 
+    /** Whether the Nether trip is among the tasks ahead, as last assessed (F-25c6p8: its only gold stays on till it is over). */
+    boolean netherTripAhead() { return ahead.contains(Objective.NETHER_TRIP); }
+
     /** The follow-ups for the given goal. */
     FollowUps(PortalRunCampaign campaign) {
         this.campaign = campaign;
@@ -445,6 +448,13 @@ final class FollowUps {
                 // Nether gold ore close by with a pickaxe to mine it, or nuggets enough for an ingot: in any dimension.
                 // Not ore with a piglin about, which mining gold would turn on the player.
                 case "GOLD" -> {
+                    // In the Overworld (F-25c6p8): gold ore seen on its way, raw gold to smelt, or the furnace's gold; never
+                    // hunted for, and never the crossing held: the portal's own step follows as soon as none is at hand.
+                    if (player.getWorld().getRegistryKey() == World.OVERWORLD) {
+                        if (player.getInventory().count(Items.GOLD_NUGGET) >= 9 || overworldGold(body(player), world, feet) != null) at.add(Need.GOLD);
+                        else goldDetourEnded(player);
+                        continue;
+                    }
                     int near = goldRadius(player, false);
                     boolean ore = goldFirst(player)
                             && player.getInventory().containsAny(stack -> stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES))
@@ -462,6 +472,130 @@ final class FollowUps {
             }
         }
         return at;
+    }
+
+    /** Within this of where it stands, a seen gold ore is on its way (F-25c6p8): never further, never looked for. */
+    static final int GOLD_ON_THE_WAY = 16;
+    /** Ingots' worth of gold for golden boots (F-25c6p4's recipe). */
+    static final int BOOTS_GOLD = 4;
+
+    /** What the Overworld's gold step would do now (F-25c6p8), and why, or null for nothing. */
+    private record OverworldGold(String what, BlockPos ore) { }
+
+    /** The body this follow-up runs for, as the campaign has it. */
+    private NativePlayerBody body(ServerPlayerEntity player) {
+        return campaign.bodyFor(player);
+    }
+
+    /** Ingots' worth of gold held, raw gold and nuggets counted: raw as an ingot each, nine nuggets an ingot. */
+    static int goldWorth(ServerPlayerEntity player) {
+        var inventory = player.getInventory();
+        return inventory.count(Items.GOLD_INGOT) + inventory.count(Items.RAW_GOLD) + inventory.count(Items.GOLD_NUGGET) / 9;
+    }
+
+    /** Whether it holds or wears any piece of gold armour. */
+    static boolean goldPiece(ServerPlayerEntity player) {
+        var inventory = player.getInventory();
+        // The whole inventory, its armour slots in it.
+        for (int slot = 0; slot < inventory.size(); slot++) if (golden(inventory.getStack(slot))) return true;
+        return false;
+    }
+
+    private static boolean ironPickaxe(ServerPlayerEntity player) {
+        return player.getInventory().containsAny(stack -> stack.isOf(Items.IRON_PICKAXE) || stack.isOf(Items.DIAMOND_PICKAXE) || stack.isOf(Items.NETHERITE_PICKAXE));
+    }
+
+    /**
+     * The Overworld's gold step now (F-25c6p8), with no golden piece held: the furnace's gold ingots taken out, raw gold
+     * smelting waited for, raw gold smelted (beside raw iron it smelts anyway, or with all four), else, with an iron
+     * pickaxe and under four ingots' worth, a seen gold ore within {@link #GOLD_ON_THE_WAY} mined. Null for none.
+     */
+    private OverworldGold overworldGold(NativePlayerBody body, net.minecraft.server.world.ServerWorld world, BlockPos feet) {
+        if (body == null) return null;
+        var player = body.entity();
+        if (goldPiece(player)) return null;
+        var inventory = player.getInventory();
+        if (campaign.takeSmelted(body, Items.GOLD_INGOT).isPresent()) return new OverworldGold("take", null);
+        if (campaign.smelting(body, Items.RAW_GOLD)) return new OverworldGold("wait", null);
+        int raw = inventory.count(Items.RAW_GOLD);
+        if (raw > 0 && (goldWorth(player) >= BOOTS_GOLD || inventory.count(Items.RAW_IRON) > 0)) return new OverworldGold("smelt", null);
+        if (!ironPickaxe(player) || goldWorth(player) >= BOOTS_GOLD) return null;
+        var ore = campaign.knowledge().nearest(world, WorldKnowledge.Kind.GOLD_ORE, feet,
+                b -> b.getSquaredDistance(feet) <= GOLD_ON_THE_WAY * GOLD_ON_THE_WAY && isGoldOre(world, b));
+        return ore.map(b -> new OverworldGold("mine", b)).orElse(null);
+    }
+
+    private static boolean isGoldOre(net.minecraft.server.world.ServerWorld world, BlockPos b) {
+        var state = world.getBlockState(b);
+        return state.isOf(Blocks.GOLD_ORE) || state.isOf(Blocks.DEEPSLATE_GOLD_ORE);
+    }
+
+    /** When this spell of the Overworld's gold step began (F-25c6p8), or -1; its first line said. */
+    private long goldDetourSince = -1;
+
+    private Optional<PortalRunCampaign.Task> overworldGoldStep(NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        var step = overworldGold(body, world, player.getBlockPos());
+        if (step == null) return Optional.empty();
+        if (goldDetourSince < 0) {
+            goldDetourSince = campaign.lastTick();
+            int seen = (int) campaign.knowledge().count(WorldKnowledge.Kind.GOLD_ORE);
+            KindredMod.LOGGER.info("{} F-25c6p8: gold on its way: {} ({} gold ore seen, {} ingots' worth held)", player.getName().getString(),
+                    step.what().equals("mine") ? "gold ore " + String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(step.ore().getSquaredDistance(player.getBlockPos()))) + " off taken"
+                            : step.what().equals("smelt") ? "raw gold smelted at its furnace" : "its furnace's gold", seen, goldWorth(player));
+        }
+        // The crossing's own act, by name for a gate to count: once for each ore it goes for.
+        if (step.what().equals("mine") && !step.ore().equals(goldOreSaid)) {
+            goldOreSaid = step.ore();
+            KindredMod.LOGGER.info("{} F-25c6p8: mines the gold on its way, {} off, for the boots ({} ingots' worth held)", player.getName().getString(),
+                    String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(step.ore().getSquaredDistance(player.getBlockPos()))), goldWorth(player));
+        }
+        return switch (step.what()) {
+            case "take" -> campaign.takeSmelted(body, Items.GOLD_INGOT);
+            case "wait" -> Optional.of(new PortalRunCampaign.Task("native_wait", java.util.Map.of("seconds", "1"), "Wait by the furnace for its gold"));
+            case "smelt" -> campaign.smeltItem(body, Items.RAW_GOLD, player.getInventory().count(Items.RAW_GOLD), "Smelt raw gold");
+            default -> campaign.gather(body, WorldKnowledge.Kind.GOLD_ORE, GOLD_ON_THE_WAY, "gold ore on its way", b -> isGoldOre(world, b));
+        };
+    }
+
+    /** The last ore F-25c6p8's mining line was said for. */
+    private BlockPos goldOreSaid;
+    /** Whether this Overworld spell's crossing line was said (F-25c6p8). */
+    private boolean crossingSaid;
+
+    /**
+     * Going through to the Nether (F-25c6p8), said once a crossing: with gold on, or without and why: no iron pickaxe, no
+     * gold ore seen, or short of four ingots' worth (it crosses for gold with fewer, the crossing never held).
+     */
+    void crossing(ServerPlayerEntity player) {
+        if (player.getWorld().getRegistryKey() != World.OVERWORLD) { crossingSaid = false; return; }
+        if (crossingSaid) return;
+        crossingSaid = true;
+        String worn = null;
+        for (var slot : java.util.List.of(net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.entity.EquipmentSlot.CHEST,
+                net.minecraft.entity.EquipmentSlot.LEGS, net.minecraft.entity.EquipmentSlot.FEET)) {
+            if (golden(player.getEquippedStack(slot))) worn = Registries.ITEM.getId(player.getEquippedStack(slot).getItem()).getPath();
+        }
+        if (worn != null) {
+            KindredMod.LOGGER.info("{} F-25c6p8: crosses with gold on ({})", player.getName().getString(), worn);
+            return;
+        }
+        int seen = (int) campaign.knowledge().count(WorldKnowledge.Kind.GOLD_ORE);
+        var inventory = player.getInventory();
+        String why = goldPiece(player) ? "a golden piece carried, not worn" : goldWorth(player) >= BOOTS_GOLD ? "four ingots' worth not made into boots"
+                : !ironPickaxe(player) ? "no iron pickaxe" : seen == 0 && inventory.count(Items.RAW_GOLD) + inventory.count(Items.GOLD_INGOT) == 0
+                ? "no gold ore seen" : "short of four ingots' worth";
+        KindredMod.LOGGER.info("{} F-25c6p8: crosses for gold with fewer than four ingots: {} ingots' worth, {} gold ore seen; {}",
+                player.getName().getString(), goldWorth(player), seen, why);
+    }
+
+    /** The gold step's spell over (F-25c6p8): how many ticks it took, and what it holds. */
+    private void goldDetourEnded(ServerPlayerEntity player) {
+        if (goldDetourSince < 0) return;
+        KindredMod.LOGGER.info("{} F-25c6p8: gold on its way done after {} ticks: {} ingots' worth held, {}", player.getName().getString(),
+                campaign.lastTick() - goldDetourSince, goldWorth(player), goldPiece(player) ? "a golden piece made" : "no golden piece");
+        goldDetourSince = -1;
     }
 
     /**
@@ -584,6 +718,7 @@ final class FollowUps {
                     .or(() -> shared(PortalRunPlanner.Action.SEEK_FOOD, count, why, p, body, policy)) : Optional.empty();
             // Nuggets made up into ingots first, then the ore: any pickaxe mines it, two to six nuggets a block.
             case "GOLD" -> player.getInventory().count(Items.GOLD_NUGGET) >= 9 ? craftAtTable(body, "gold_ingot_from_nuggets")
+                    : player.getWorld().getRegistryKey() == World.OVERWORLD ? overworldGoldStep(body)
                     : !goldFirst(player) ? Optional.empty()
                     : campaign.gather(body, WorldKnowledge.Kind.NETHER_GOLD_ORE, goldRadius(player, due), "nether gold ore",
                             ore -> RoamingEdits.clearOfPiglins(player.getServerWorld(), ore));

@@ -30,7 +30,7 @@ public final class Sight {
     /** The kinds of block it keeps, in the adapter's order. */
     public enum Kind {
         LOG, STONE, COAL_ORE, IRON_ORE, DIAMOND_ORE, GRAVEL, WATER, LAVA, CRAFTING_TABLE, FURNACE, OBSIDIAN, CAVE, LEAVES,
-        NETHER_BRICK, SPAWNER, WARPED, PORTAL, STONE_BRICK, END_PORTAL_FRAME, COBWEB, NETHER_GOLD_ORE, CONTAINER, GOLD_BLOCK
+        NETHER_BRICK, SPAWNER, WARPED, PORTAL, STONE_BRICK, END_PORTAL_FRAME, COBWEB, NETHER_GOLD_ORE, CONTAINER, GOLD_BLOCK, GOLD_ORE
     }
 
     public static final int HORIZONTAL_RADIUS = 32;
@@ -80,7 +80,7 @@ public final class Sight {
         return kind == Kind.COAL_ORE || kind == Kind.IRON_ORE || kind == Kind.DIAMOND_ORE || kind == Kind.WATER || kind == Kind.LAVA
                 || kind == Kind.CAVE || kind == Kind.SPAWNER || kind == Kind.STONE_BRICK || kind == Kind.END_PORTAL_FRAME
                 || kind == Kind.NETHER_BRICK || kind == Kind.COBWEB || kind == Kind.NETHER_GOLD_ORE || kind == Kind.CONTAINER
-                || kind == Kind.GOLD_BLOCK;
+                || kind == Kind.GOLD_BLOCK || kind == Kind.GOLD_ORE;
     }
 
     /**
