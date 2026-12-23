@@ -1,5 +1,5 @@
 # Throwaway (F-25c4fr): the hotbar class on main's campaign x10 and on the branch x40.
-# Both arms are the branch at 8a06a338aca12e37559965ee1db81e1e8d511a10; main's has PortalRunCampaign.java as at 5b54557e.
+# Both arms are the branch at cfc758ca836cefccab433892ea21f7c019a4f704; main's has PortalRunCampaign.java as at 5b54557e.
 name: F-25c4fr hotbar reps
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8a06a338aca12e37559965ee1db81e1e8d511a10
+          ref: cfc758ca836cefccab433892ea21f7c019a4f704
           fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
