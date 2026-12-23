@@ -7417,9 +7417,19 @@ final class PortalRunCampaign {
      * every one of {@code hunters} at least two blocks further off than now.
      */
     private Optional<BlockPos> trailAwayFrom(List<MobEntity> hunters) {
-        if (trail.size() < 3) return Optional.empty();
-        int index = nearestOnTrail();
-        var cells = new java.util.ArrayList<>(trail);
+        return trailAwayFrom(hunters, new java.util.ArrayList<>(trail));
+    }
+
+    /** {@link #trailAwayFrom(List)} along {@code cells}, a trail as it was taken (F-25c6p6); its nearest to the feet, the latest of equals. */
+    private Optional<BlockPos> trailAwayFrom(List<MobEntity> hunters, List<BlockPos> cells) {
+        if (cells.size() < 3) return Optional.empty();
+        int index = -1, at = 0;
+        double best = Double.MAX_VALUE;
+        for (BlockPos cell : cells) {
+            double d = cell.getSquaredDistance(lastFeet);
+            if (d <= best) { best = d; index = at; }
+            at++;
+        }
         for (int back = 12; back >= 4; back--) {
             int i = index - back;
             if (i < 0) continue;
@@ -10969,6 +10979,14 @@ final class PortalRunCampaign {
                 mob -> mob.isAlive() && mob.getTarget() == player && !Threats.airborne(mob), player, "hunters").size();
     }
 
+    /** F-25c6p6's spell of backing off the way it came. */
+    private final WayItCame wayItCame = new WayItCame();
+
+    /** Its deaths, as vanilla counts them in its statistics: a spell of backing off ends at one. */
+    private static int deaths(ServerPlayerEntity player) {
+        return player.getStatHandler().getStat(net.minecraft.stat.Stats.CUSTOM.getOrCreateStat(net.minecraft.stat.Stats.DEATHS));
+    }
+
     /** Too hurt to fight: put distance between the player and whatever is after it. */
     private Optional<Task> backOff(ServerPlayerEntity player) {
         // A way off that just failed is not tried again at once: in live run 59 it was tried a dozen times in a row
@@ -10992,9 +11010,20 @@ final class PortalRunCampaign {
         boolean meleeClose = hunters.stream().allMatch(Threats::melee)
                 && hunters.stream().noneMatch(mob -> mob instanceof net.minecraft.entity.mob.WardenEntity)
                 && hunters.stream().anyMatch(mob -> player.squaredDistanceTo(mob) <= MELEE_CLOSE * MELEE_CLOSE);
-        Optional<BlockPos> back = trailAwayFrom(hunters);
+        // F-25c6p6: along its trail as it was when this spell of backing off the way it came began, not with its own walk
+        // back on it (from there four to twelve back is the ground just left, toward the mobs).
+        String here = world.getRegistryKey().getValue().toString();
+        int died = deaths(player);
+        List<BlockPos> path = wayItCame.cells(lastTick, here, died, () -> new java.util.ArrayList<>(trail));
+        Optional<BlockPos> back = trailAwayFrom(hunters, path);
         if (back.isPresent()) {
             if (meleeClose && lavaSeenBy(player, back.get(), name)) return Optional.empty();
+            boolean copied = wayItCame.running();
+            wayItCame.stepped(lastTick, path, here, died);
+            if (copied && trailAwayFrom(hunters).isEmpty() && wayItCame.firstSave()) {
+                KindredMod.LOGGER.info("{} F-25c6p6: backs off from {} the way it came along its trail as it began ({} cells), {} off: the live trail gives none",
+                        player.getName().getString(), name, path.size(), String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(back.get().getSquaredDistance(lastFeet))));
+            }
             return Optional.of(new Task("native_goto", coords(back.get(), Map.of("range", "1", "partial", "true", "sprint", "true")),
                     "Back off from " + name + " the way it came"));
         }
