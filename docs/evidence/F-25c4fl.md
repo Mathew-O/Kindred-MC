@@ -89,7 +89,15 @@ Built in the core's `LedgeStep` (the geometry and the end, six unit tests) and `
 | The air-first class (F-25c4et) x20 | 120 of 120; ticks and least air as on `8d390e1b`, the Overhang at 227 once in twenty |
 | The classes x3, F-25c4eo's water cases among them | **1,053 of 1,053** |
 
-"No further up to the ledge" was said in none of the 103 logs, so the mend made after the count was sent (`5dd3bce4`) cannot have acted in it, and the count stands for it. The gate is to come, against #929's head.
+"No further up to the ledge" was said in none of the 103 logs, so the mend made after the count was sent (`5dd3bce4`) cannot have acted in it, and the count stands for it.
+
+## The gate: passed (2026-12-23)
+
+Run 51354706277, `f6628403` against #929's head `e5cb76f1`: all scenes p 0.95 (118 failing a run against 126), no kind of death over its line, eighteen scenes alone and none at 0.01. No death within 200 ticks after one of this change's lines.
+
+One scene was marked to be read: `e40a15-dbf4e5c-8675309-kindred-69308`, 7 of 10 failed alone against 3, each slain by a zombie. The change did not act there: none of its lines in any of the ten plays.
+
+**#929 changed after this gate began** (its head now `ddd7a8ea`: a player held to a low way swims up to breathe). That is on neither side here. Whether this gate stands on that head too is the lead's to say.
 
 ## Criteria for part 1, the measuring: written, not started (the lead: it waits until something shows it is needed)
 
