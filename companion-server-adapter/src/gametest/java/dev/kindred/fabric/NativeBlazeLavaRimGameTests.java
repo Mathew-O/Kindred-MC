@@ -51,6 +51,7 @@ public final class NativeBlazeLavaRimGameTests implements FabricGameTest {
         // The first breach, kept: a failed assertion in a step is tried again the next tick, so a breach that passes is not lost.
         String[] breach = {null};
         boolean[] stopped = {false};
+        var limit = new KeptLimit();
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Blazer"))
@@ -122,8 +123,9 @@ public final class NativeBlazeLavaRimGameTests implements FabricGameTest {
                         context.assertTrue(breach[0] == null, String.valueOf(breach[0]));
                     } else {
                         if (fought[0] < 0 && progress.endsWith("Fight blaze") && distance <= NativeFightAction.REACH + 1) fought[0] = since;
+                        limit.still(context);
                         if (fought[0] < 0 || mob.getHealth() >= mob.getMaxHealth()) {
-                            context.assertTrue(since <= BOUND, "A fight asked within reach and the blaze hurt within " + BOUND + " ticks: asked at "
+                            limit.holds(context, since <= BOUND, "A fight asked within reach and the blaze hurt within " + BOUND + " ticks: asked at "
                                     + fought[0] + "; " + progress + " at " + String.format("%.1f", distance) + " blocks, its health " + mob.getHealth());
                             throw new net.minecraft.test.GameTestException("Not yet: " + progress);
                         }
