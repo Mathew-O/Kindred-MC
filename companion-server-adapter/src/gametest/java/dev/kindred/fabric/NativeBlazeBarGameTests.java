@@ -26,7 +26,8 @@ import java.util.List;
  *
  * STAGED: {@link NativeBlazeWithdrawGameTests}' crossing, hall, passage, hurt, hunger and blaze; but its portal, the one it came out by,
  * stands lit in the hall itself, by its south-west corner, open to where the blaze is, not to the passage it hides in. {@value #SETTLE} ticks after it comes
- * out it is set in the hall.
+ * out it is set in the hall {@value #BACK} west of its middle, by the passage's mouth, the blaze {@value #OFF} east of it. (In the middle, as first staged, it found no ground out of the
+ * blaze's sight in two of the first four trials, kept its cover and died in some 75 ticks with and without the change, before what is judged here begins.)
  * <ul>
  * <li>Near: once the blaze has not seen it for {@value #GONE} ticks the blaze is taken away. Passes when it is in the Overworld within
  * {@value #WATCH} ticks of that; fails when it is not, or dies. A STAGING ERROR when it is not out of the blaze's sight in {@value #OUT_BY} ticks, or
@@ -36,7 +37,7 @@ import java.util.List;
  * </ul>
  */
 public final class NativeBlazeBarGameTests implements FabricGameTest {
-    static final int HURT = 5, FOOD = 16, OFF = 10, SETTLE = 10, GONE = 20, OUT_BY = 400, WATCH = 1000, GUARD = 3000;
+    static final int HURT = 5, FOOD = 16, OFF = 10, BACK = 9, SETTLE = 10, GONE = 20, OUT_BY = 400, WATCH = 1000, GUARD = 3000;
     /** The portal from the hall's middle: in the hall, by its south-west corner. */
     private static final int PORTAL_X = -7, PORTAL_Z = 6;
 
@@ -96,7 +97,7 @@ public final class NativeBlazeBarGameTests implements FabricGameTest {
                     context.assertTrue(player.getBlockPos().isWithinDistance(p[0], 4), "Came out in the hall: at " + player.getBlockPos() + ", the portal at " + p[0]);
                     NativeBlazeWithdrawGameTests.hall(nether, c[0], true);
                     NativeFortressWalkGameTests.portal(context, nether, p[0]);
-                    player.refreshPositionAndAngles(c[0].getX() + 0.5, c[0].getY(), c[0].getZ() + 0.5, -90, 0);
+                    player.refreshPositionAndAngles(c[0].getX() + 0.5 - BACK, c[0].getY(), c[0].getZ() + 0.5, -90, 0);
                     player.fallDistance = 0;
                     player.setHealth(HURT);
                     player.getHungerManager().setFoodLevel(FOOD);
@@ -104,7 +105,7 @@ public final class NativeBlazeBarGameTests implements FabricGameTest {
                     var inventory = player.getInventory();
                     for (int i = 0; i < inventory.size(); i++) if (inventory.getStack(i).contains(net.minecraft.component.DataComponentTypes.FOOD)) inventory.setStack(i, ItemStack.EMPTY);
                     var mob = new BlazeEntity(EntityType.BLAZE, nether);
-                    mob.refreshPositionAndAngles(c[0].getX() + 0.5 + OFF, c[0].getY() + 3, c[0].getZ() + 0.5, 90, 0);
+                    mob.refreshPositionAndAngles(c[0].getX() + 0.5 + OFF - BACK, c[0].getY() + 3, c[0].getZ() + 0.5, 90, 0);
                     mob.setPersistent();
                     context.assertTrue(nether.spawnEntity(mob), "Blaze set");
                     mob.setTarget(player); // STAGED: set on the player.
