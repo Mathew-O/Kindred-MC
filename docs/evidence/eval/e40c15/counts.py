@@ -176,7 +176,7 @@ def main():
     row('#812: Nether deaths to magma cubes', '%d in %d visits, %.1f%%' % (len(cubes), len(visits), 100 * len(cubes) / max(1, len(visits))), r'\(F-25c6w1\)', [tell(s, d) for s, d in cubes])
     every = [life for s in seeds for life in lives(run / s.name / 'console.txt')]
     loads = lambda some: '%d takes of %d loads; %d of %d lives that loaded took none out' % (sum(r[2] for r in some if r[1]), sum(r[1] for r in some), sum(r[1] > 0 and r[2] == 0 for r in some), sum(r[1] > 0 for r in some))
-    row('F-25c6k7b: iron loaded after a death and taken out again', 'lives that gave the chestplate up: %s. Every life: %s' % (loads([r for r in every if r[0]]), loads(every)), r'\(F-25c6k7b\)')
+    row('F-25c6k7b: iron loaded after a death and taken out again', '(mark: every life, none out in 38%% or fewer; here %.0f%%) ' % (100 * sum(r[1] > 0 and r[2] == 0 for r in every) / max(1, sum(r[1] > 0 for r in every))) + 'lives that gave the chestplate up: %s. Every life: %s' % (loads([r for r in every if r[0]]), loads(every)), r'\(F-25c6k7b\)')
     row('F-22c169: iron promised and spent', 'lines only: how often it held back', r'\(F-22c169\)', [x for s in seeds for _, x in s.said(r'\(F-22c169\)')])
     toss = [(s, d) for s, d in nether if re.search('lava', d['how']) and (re.search('Hoglin', d['how']) or 'hoglin' in ' '.join(x for t, x in s.players[d['who']].lines if 0 <= d['tick'] - t <= 200))]
     row('E-07e4: into lava with a hoglin by', '%d; whether it was a toss is read by hand' % len(toss), None, [tell(s, d) for s, d in toss])

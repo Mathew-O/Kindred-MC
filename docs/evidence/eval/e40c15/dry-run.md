@@ -76,7 +76,7 @@ It runs `causes.py` (stuck by cause) and `counts.py` (the two rules, the exit ta
 - **The causes' marks are half of the script's figures, rounded down:** 95, 116, 51, 42, 40, 36, 18. The batch is read by rule, so its marks are too.
 - **Walk home refused, ways in spent, first dig refused for water: reported, no mark.** Each was 3 or 4 minutes, one spell, and the last can't be told from deep water.
 - **First crossings with gold worn (F-25c6p4, p8): off the card.** No line says it, and gold boots are one piece like any other in E-40u's.
-- **F-25c6k7b:** counted by CENSUS 2's `loads.py`, which needs no hand work. Its mark is still to be set: one take can hold more than one load's iron, so "lives that took none out" is proposed as the count.
+- **F-25c6k7b:** counted by CENSUS 2's `loads.py`, which needs no hand work. One take can hold more than one load's iron, so the mark is on the lives that loaded and took none out: 38% or fewer, half of e40c14's 24 of 31.
 - **F-25c6k19 is off:** tests only, nothing in play changes by it. The minutes it stood beside are still counted.
 - **F-25c6n14: a figure, no mark.** No commit names it on any branch.
 
