@@ -68,6 +68,10 @@ from the same cell for 20 ticks, unless the low place it found has been opened s
 
 Four of e40c13's five players killed by mobs in or by the water (505 Kindred, 707 Echo, 404 Kindred, 202 Echo).
 
+## Counted: met
+
+Actions 51212499044, 2026-12-23, branch `507c8bc2`, main `72cf89c6`: branch 80 of 80, 20 of 20 in each of the four cases; main 0 of 40.
+
 ## Remaining
 
 The counts, the classes and the gate above.

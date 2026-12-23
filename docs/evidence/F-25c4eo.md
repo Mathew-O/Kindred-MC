@@ -130,6 +130,11 @@ out). The Well was first a column of bubbles over soul sand, which threw the pla
 Local runs, not counted: branch 5 of 5 twice (Deep 87 ticks, Low 38, Well 806 and 807, Shut looked again at 2,650 and 2,667, the
 drowned hit after 23); main 0 of 4 once, before the drowned's case; eight water classes on the branch, 18 of 18 once.
 
+## Counted: met
+
+Actions 51212505042, 2026-12-23, branch `6f0afbc6`, main `39346b3b`: branch 100 of 100, 20 of 20 in each of the five cases; main 0 of
+10 on Deep, Low and Well, and for the page 10 of 10 on Drowned and 0 of 10 on Shut.
+
 ## Remaining
 
 The counts, the classes and the gate above.
