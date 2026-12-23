@@ -14,7 +14,7 @@ def with_note(folder,*a,**k):
     prepare(folder,*a,**k); shutil.copy2(S/'latenote/build/libs/late-note-1.jar',folder/'mods')
 r.prepare=with_note
 for name in sys.argv[2:]:
-    jar=S/('tw/jar11' if name.startswith('old') else 'tw/jar12' if name.startswith('new') else 'tw/jarmain' if name.startswith('main') else 'tw/jarlong' if name.startswith('long') else 'tw/jarall3' if name.startswith('all3') else 'tw/jarbase' if name.startswith('base') else 'tw/jarwater_f498' if name.startswith('f498') else 'tw/jarf35' if name.startswith('f35') else 'tw/jarwater' if name.startswith('water') else 'tw/jarheld' if name.startswith('held') else 'tw/jar'+name[1:3])/'kindred-mc-0.1.0-SNAPSHOT.jar'
+    jar=S/('tw/jar11' if name.startswith('old') else 'tw/jar12' if name.startswith('new') else 'tw/jarmain' if name.startswith('main') else 'tw/jarjoint2' if name.startswith('joint2') else 'tw/jarlong' if name.startswith('long') else 'tw/jarall3' if name.startswith('all3') else 'tw/jarbase' if name.startswith('base') else 'tw/jarwater_f498' if name.startswith('f498') else 'tw/jarf35' if name.startswith('f35') else 'tw/jarwater' if name.startswith('water') else 'tw/jarheld' if name.startswith('held') else 'tw/jar'+name[1:3])/'kindred-mc-0.1.0-SNAPSHOT.jar'
     assert r.digest(st/'world')==want
     sys.argv=['run.py','--jar',str(jar),'--name',name+'-stage','--from-stage',str(st),*KEEP,'--timeout','5400','--out',str(S/'tw/out'),'--scenario','starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=%s; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on'%ticks]
     r.main()

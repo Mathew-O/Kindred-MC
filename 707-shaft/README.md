@@ -90,3 +90,8 @@ Thinking in the first 12,000 ticks: 9.3 to 11.5 seconds, as on `375d9a5f` (8 to 
 - #911's own shore cases, 120 of 120 on #929's head (the lead's figure), stay the proof of the rule itself.
 
 **longR11,** the last played: crossed at 16,364, to and fro at the portal 109 times, away after 933 ticks, alive at 1,200 from either count, never nearer the shore than 26 blocks in that time. So of eleven: ten crossed, one stuck for good, no turn-back line, no early lava death, and none by the shore.
+
+## Three for F-35c2's last change (joint2-R1–3, 12,000 ticks each)
+
+Build `cc66524473936c8e972d814a7cbba8f2c2a63cf5` (LOOPS), which differs from the long runs' build in `StrongholdLeg` alone; the jar's sha256 is `4f4daf4938787168e421ac11b11836c984e9db98efdf0012f4878061d4ed83e8`. Ticks in the corridor: 974, 475, 699; none looped. "Sol dry start for its dig down to the portal: chosen": never.
+Nobody was through the portal by 12,000 ticks, as in every set of that length; all three were digging down at the end, at Y -21, -3 and -44.
