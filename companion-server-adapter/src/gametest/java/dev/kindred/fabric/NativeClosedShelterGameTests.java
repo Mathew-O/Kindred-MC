@@ -58,12 +58,12 @@ public final class NativeClosedShelterGameTests implements FabricGameTest {
         boolean unseen() { return this == CAVE || this == HOLE; }
     }
 
-    private static boolean open(TestContext context, BlockPos cell) {
+    static boolean open(TestContext context, BlockPos cell) {
         return context.getWorld().getBlockState(cell).getCollisionShape(context.getWorld(), cell).isEmpty();
     }
 
     /** The ways in round the cell it stands in: sides open at feet or head, and over its head counted as a side of its own. */
-    private static int sidesOpen(TestContext context, BlockPos feet) {
+    static int sidesOpen(TestContext context, BlockPos feet) {
         int sides = 0;
         for (Direction side : Direction.Type.HORIZONTAL) if (open(context, feet.offset(side)) || open(context, feet.up().offset(side))) sides++;
         return sides;

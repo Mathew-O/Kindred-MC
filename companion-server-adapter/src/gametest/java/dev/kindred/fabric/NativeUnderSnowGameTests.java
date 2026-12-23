@@ -63,17 +63,52 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
     }
 
     /**
-     * In plain terms: caught by night on the same field, a player finds no way to dig in, as before, and its log says once that the snow hid the ground.
+     * In plain terms: caught by night on the same field, a player brushes the snow off, digs in and is shut in; it had gone about its work in the open all night.
      *
-     * Technical: the line for every other dig down (F-25c6k24f; the lead's), of which nothing depends. STAGED: the field, night, a pickaxe in hand and nothing
-     * to build with. It passes when "Dig in for the night" is said to be hidden under a cover, once in {@value #NIGHT} ticks however often it is asked.
+     * Technical: F-25c6k26. STAGED: the field, night, a stone pickaxe and nothing else. Shut in as {@link NativeClosedShelterGameTests} has it: no side open at its
+     * feet or head, nor over it, within {@value #NIGHT} ticks.
      */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "underSnowNight", tickLimit = NIGHT + 400)
-    public void caughtByNightUnderSnowItsLogSaysOnceWhatHidTheGround(TestContext context) {
-        String name = "Snownight";
-        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, NIGHT + 300);
+    public void caughtByNightUnderSnowItDigsInAndIsShutIn(TestContext context) { night(context, "Snownight", (x, z) -> Blocks.SNOW.getDefaultState()); }
+
+    /** A control: the same with no snow on it, where it always could. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bareNight", tickLimit = NIGHT + 400)
+    public void caughtByNightOnBareGroundItDigsInAsBefore(TestContext context) { night(context, "Barenight", (x, z) -> Blocks.AIR.getDefaultState()); }
+
+    /**
+     * The line for every other dig down (F-25c6k24f; the lead's), of which nothing depends: by day the same player wants stone, cannot dig for it, and its log says
+     * once what hid the ground, however often it is asked.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "underSnowDay", tickLimit = NIGHT + 400)
+    public void wantingStoneUnderSnowItsLogSaysOnceWhatHidTheGround(TestContext context) {
+        String name = "Snowday";
         var lines = new java.util.concurrent.CopyOnWriteArrayList<String>();
         listen(context, "F-25c6k24f: " + name + " finds no way down", lines);
+        out(context, name, 1000, (x, z) -> Blocks.SNOW.getDefaultState(), (f, at, tick) -> {
+            context.assertTrue(tick >= 600, "Watching on");
+            long stone = lines.stream().filter(l -> l.contains("[Dig for stone]")).count();
+            KindredMod.LOGGER.info("UNDERSNOW {} watched {} ticks: {} line(s) {}", name, tick, stone, lines);
+            context.assertTrue(stone >= 1, "Its log says the snow hid the ground: " + lines);
+            context.assertTrue(stone <= 3, "Once a spell, not once a tick: " + stone);
+        });
+    }
+
+    private static void night(TestContext context, String name, Cover cover) {
+        out(context, name, 14_000, cover, (f, at, tick) -> {
+            var feet = f.player().getBlockPos();
+            int sides = NativeClosedShelterGameTests.sidesOpen(context, feet);
+            boolean over = NativeClosedShelterGameTests.open(context, feet.up(2));
+            context.assertTrue(f.player().isAlive() && sides == 0 && !over, "Shut in within " + NIGHT + " ticks: at " + feet.subtract(at).toShortString() + ", sides open " + sides + (over ? " and over it" : "")
+                    + ", " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+            KindredMod.LOGGER.info("UNDERSNOW {} shut in after {} ticks, at {}", name, tick, feet.subtract(at).toShortString());
+        });
+    }
+
+    private interface Watch { void at(NativePaidSkillsGameTests.Fixture f, BlockPos field, int tick); }
+
+    /** A player out on the field at {@code time}, a stone pickaxe and nothing else in its bag, its goal a portal; {@code watch} asked each tick. */
+    private static void out(TestContext context, String name, long time, Cover cover, Watch watch) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, NIGHT + 300);
         BlockPos[] at = new BlockPos[1];
         int[] ticks = new int[1];
         context.createTimedTaskRunner()
@@ -82,31 +117,28 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
-                    BlockPos o = at[0] = field(context, f, name, (x, z) -> Blocks.SNOW.getDefaultState());
+                    BlockPos o = at[0] = field(context, f, name, cover);
                     var player = f.player();
                     player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 0, 0);
                     player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                     player.getInventory().clear();
                     player.getInventory().setStack(0, new ItemStack(Items.STONE_PICKAXE));
-                    context.getWorld().setTimeOfDay(14_000);
+                    context.getWorld().setTimeOfDay(time);
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(at[0]), "On the field"))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted"))
                 .createAndAdd(() -> {
-                    context.getWorld().setTimeOfDay(14_000);
+                    context.getWorld().setTimeOfDay(time);
                     ticks[0]++;
-                    context.assertTrue(ticks[0] >= NIGHT, "Watching on");
-                    long night = lines.stream().filter(l -> l.contains("[Dig in for the night]")).count();
-                    KindredMod.LOGGER.info("UNDERSNOW {} watched {} ticks: {} line(s) {}", name, ticks[0], night, lines);
-                    context.assertTrue(night >= 1, "Its log says the snow hid the ground: " + lines);
-                    context.assertTrue(night <= 2, "Once a spell, not once a tick: " + night);
+                    context.assertTrue(f.player() != null && ticks[0] <= NIGHT, "Its watch over, " + NIGHT + " ticks");
+                    watch.at(f, at[0], ticks[0]);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
 
-    private static final int NIGHT = 600;
+    private static final int NIGHT = 1200;
 
     private static void listen(TestContext context, String from, java.util.List<String> lines) {
         var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("underSnow", null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
