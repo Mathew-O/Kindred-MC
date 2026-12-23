@@ -1,0 +1,54 @@
+# F-25c4ft — A player opens its own shelter once it is as well as it can get
+
+Date: 2026-12-23
+Agent / branch: Claude (COMMS), `claude/f25c4ft-own-shelter-1223`, at the lead's word; from F-25c4fp's fixture
+Build: on F-25c4fp's branch (`ac797a47e`), itself on main `125f8881f` (train 68)
+Status: in progress; criteria below committed before the fixture and the code
+
+## The fault
+
+Hurt and outmatched below ground, a player walls itself in ("Hole up: seal"), and each block of that wall is set aside for 6,000 ticks so that nothing takes it down. Nothing gives it back sooner. With the mob gone and its healing done, or with
+nothing to heal on, its walks home are refused by its own wall, its climb may not be cut through it, and it stands. Two of e40c14's stuck spells were this: 8675309 Kindred at 266,080 and 707 Echo at 166,520, each in a pocket of two cells with four
+dirt blocks of its own round it, about 5,400 ticks after the last went up.
+
+## The rule (the lead's, agreed before code)
+
+Inside a wall of its own, below ground, a player opens it when all of these hold:
+
+- **As well as it can get:** health 18 or more, or nothing to heal on (food under 18 and nothing to eat in the bag).
+- **Quiet:** no hostile seen, and none within 8, for 200 ticks on end.
+- **Not night under the sky:** at night, not where opening it lets it out under the open sky.
+
+Then:
+
+- **By its ordinary dig,** the side it wants to leave by first: toward the walk it was last refused, else home, else the way it was digging. A side is its feet's and its head's cell; overhead counts only when it has no side.
+- **Only the blocks it put up for that shelter.** The rest of that wall stands, but is no longer set aside, so a stair may be cut through it. A cell set aside since for another reason stays aside, and the cave stays marked dangerous as before.
+- **The blocks it digs go back in the bag.**
+- A line when it opens, with how long the wall had stood.
+
+While it cannot heal, the wait "recover behind the wall" (up to 2,400 ticks) ends by the same rule: it heals nothing. A wall opened is not a gain and no new ground, so no stuck clock is put back by it.
+
+## Cases
+
+STAGED: F-25c4fp's two captures, laid as there, with what was set aside given the 3,400 ticks it had when the stand began. The captures do not say which cells are its wall; the fixture adds that (the four dirt blocks set aside round each), in a
+field main does not read. New captures carry it.
+
+| Case | As it was | Pass |
+| --- | --- | --- |
+| **KINDRED**, 8675309 at 266,080 | 13.4 health, food 15, nothing to eat | within 1,800 ticks it has left its pocket of two cells, **the first cell it leaves into being one of its wall's**, and not on a move elsewhere |
+| **ECHO**, 707 at 166,520 | 8 health, food 6, nothing to eat | the same |
+
+**Guards, STAGED on Kindred's ground, 700 ticks each, its wall standing throughout:**
+
+- **MOB:** a zombie that cannot move, walled in four off (within 8, not seen).
+- **HEALING:** 6 health, food 18, eight bread: the wall stands until its health is 18.
+- **NIGHT:** night, its pocket right under the open sky.
+- **OTHER:** one of the four set aside again for another reason: that cell is not dug.
+
+## Bars
+
+- KINDRED and ECHO: main still inside at 1,800 ticks in at least 7 of 10 of each; the change out by the wall 40 of 40. **F-25c4fp alone is counted too, 10 runs:** it gets out by a tunnel, so it should fail this, and is said either way.
+- Each guard: 40 of 40.
+- By unit test: the three conditions and the choice of side.
+- The classes ×3 whose source names the hole-up, a shelter or its seal, but for the replay classes; listed here once read, before the count.
+- A paired gate, its deaths read: any death within 1,200 ticks of a wall opened is named.
