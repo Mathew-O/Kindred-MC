@@ -17,7 +17,7 @@ import java.util.Set;
 /**
  * In plain terms: where an AI player twice walked down to a lava shore and died in it, does it still go in?
  *
- * Technical: F-25c6n11a, a question and not a case for CI. STAGED on the ground of a death kept by its replay (seed 707, build 375d9a5f, Sol
+ * Technical: F-25c6n11b, a question and not a case for CI. STAGED on the ground of a death kept by its replay (seed 707, build 375d9a5f, Sol
  * at 36, 30, 5, tick 13309), 33 by 17 by 33, its blocks as they were then, a shell of bedrock at its sides and foot. The walk alone, with no
  * plan running: "Explore east for a fortress" as that log has it, from 38, 37, 9, the
  * highest place of that walk the kept ground holds, to 34, 32, 6. In both deaths one walk was under way from about 10, 34, 6 to the end, and its
