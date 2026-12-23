@@ -62,7 +62,91 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
         FixtureGround.whenDone(context, () -> FAST.remove(box));
     }
 
+    /**
+     * In plain terms: caught by night on the same field, a player finds no way to dig in, as before, and its log says once that the snow hid the ground.
+     *
+     * Technical: the line for every other dig down (F-25c6k24f; the lead's), of which nothing depends. STAGED: the field, night, a pickaxe in hand and nothing
+     * to build with. It passes when "Dig in for the night" is said to be hidden under a cover, once in {@value #NIGHT} ticks however often it is asked.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "underSnowNight", tickLimit = NIGHT + 400)
+    public void caughtByNightUnderSnowItsLogSaysOnceWhatHidTheGround(TestContext context) {
+        String name = "Snownight";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, NIGHT + 300);
+        var lines = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        listen(context, "F-25c6k24f: " + name + " finds no way down", lines);
+        BlockPos[] at = new BlockPos[1];
+        int[] ticks = new int[1];
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    BlockPos o = at[0] = field(context, f, name, (x, z) -> Blocks.SNOW.getDefaultState());
+                    var player = f.player();
+                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 0, 0);
+                    player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                    player.getInventory().clear();
+                    player.getInventory().setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                    context.getWorld().setTimeOfDay(14_000);
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(at[0]), "On the field"))
+                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted"))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(14_000);
+                    ticks[0]++;
+                    context.assertTrue(ticks[0] >= NIGHT, "Watching on");
+                    long night = lines.stream().filter(l -> l.contains("[Dig in for the night]")).count();
+                    KindredMod.LOGGER.info("UNDERSNOW {} watched {} ticks: {} line(s) {}", name, ticks[0], night, lines);
+                    context.assertTrue(night >= 1, "Its log says the snow hid the ground: " + lines);
+                    context.assertTrue(night <= 2, "Once a spell, not once a tick: " + night);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    private static final int NIGHT = 600;
+
+    private static void listen(TestContext context, String from, java.util.List<String> lines) {
+        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("underSnow", null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
+            @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                if (line.startsWith(from)) lines.add(line);
+            }
+        };
+        var logContext = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
+        var root = logContext.getConfiguration().getRootLogger();
+        appender.start();
+        root.addAppender(appender, null, null);
+        logContext.updateLoggers();
+        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
+    }
+
     private interface Cover { BlockState at(int x, int z); }
+
+    /** The level field, its middle returned: one layer of {@code cover} on grass, earth and stone. */
+    private static BlockPos field(TestContext context, NativePaidSkillsGameTests.Fixture f, String name, Cover cover) {
+        var world = context.getWorld();
+        BlockPos p = f.player().getBlockPos();
+        // Far off the test grid: its chunks are let go at the end, and the grid's own must not be.
+        BlockPos o = new BlockPos((p.getX() >> 4 << 4) + 4008, 80, (p.getZ() >> 4 << 4) + 8);
+        int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
+        BlockPos low = o.add(-REACH, -UNDER - 4, -REACH), top = o.add(REACH, 3, REACH);
+        for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, true);
+        FixtureGround.whenDone(context, () -> {
+            for (BlockPos cell : BlockPos.iterate(low, top)) if (!world.getBlockState(cell).isAir()) world.setBlockState(cell, Blocks.AIR.getDefaultState(), quiet);
+            for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, false);
+        });
+        for (BlockPos cell : BlockPos.iterate(low, o.add(REACH, 0, REACH))) {
+            int down = cell.getY() - o.getY();
+            BlockState over = cover.at(cell.getX() - o.getX(), cell.getZ() - o.getZ());
+            world.setBlockState(cell, down == 0 ? over : down == -1 ? Blocks.GRASS_BLOCK.getDefaultState().with(Properties.SNOWY, over.isOf(Blocks.SNOW))
+                    : (down >= -4 ? Blocks.DIRT : Blocks.STONE).getDefaultState(), quiet);
+        }
+        if (name.equals("Snowfast")) holdFast(context, low, top);
+        return o;
+    }
 
     private static void run(TestContext context, String name, Cover cover) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 100);
@@ -77,23 +161,7 @@ public final class NativeUnderSnowGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     var world = context.getWorld();
-                    BlockPos p = f.player().getBlockPos();
-                    // Far off the test grid: its chunks are let go at the end, and the grid's own must not be.
-                    BlockPos o = at[0] = new BlockPos((p.getX() >> 4 << 4) + 4008, 80, (p.getZ() >> 4 << 4) + 8);
-                    int quiet = Block.FORCE_STATE | Block.NOTIFY_LISTENERS;
-                    BlockPos low = o.add(-REACH, -UNDER - 4, -REACH), top = o.add(REACH, 3, REACH);
-                    for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, true);
-                    FixtureGround.whenDone(context, () -> {
-                        for (BlockPos cell : BlockPos.iterate(low, top)) if (!world.getBlockState(cell).isAir()) world.setBlockState(cell, Blocks.AIR.getDefaultState(), quiet);
-                        for (int x = low.getX() >> 4; x <= top.getX() >> 4; x++) for (int z = low.getZ() >> 4; z <= top.getZ() >> 4; z++) world.setChunkForced(x, z, false);
-                    });
-                    for (BlockPos cell : BlockPos.iterate(low, o.add(REACH, 0, REACH))) {
-                        int down = cell.getY() - o.getY();
-                        BlockState over = cover.at(cell.getX() - o.getX(), cell.getZ() - o.getZ());
-                        world.setBlockState(cell, down == 0 ? over : down == -1 ? Blocks.GRASS_BLOCK.getDefaultState().with(Properties.SNOWY, over.isOf(Blocks.SNOW))
-                                : (down >= -4 ? Blocks.DIRT : Blocks.STONE).getDefaultState(), quiet);
-                    }
-                    if (name.equals("Snowfast")) holdFast(context, low, top);
+                    BlockPos o = at[0] = field(context, f, name, cover);
                     BlockPos frame = o.add(0, -UNDER, -1);
                     for (BlockPos cell : BlockPos.iterate(frame.add(-2, 1, -1), frame.add(2, 4, 4))) world.setBlockState(cell, Blocks.AIR.getDefaultState());
                     NativeSealedPortalGameTests.litFrame(world, frame);
