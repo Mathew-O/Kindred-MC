@@ -126,10 +126,10 @@ def page(text, runs, over=None, lava_over=LAVA_OVER):
     """runs: each run's (outcomes by scene, log lines)."""
     over = over or OVER
     if not text:
-        return "**The change's own lines: not checked.** It prints none of its own.\n"
+        return "**The change's own lines: not checked,** so sent for a read. It prints none of its own.\n"
     results = [near(log, text) for _, log in runs]
     if not any(count for count, _ in results):
-        return "**The change's own lines: not checked.** None was printed in these runs, so it was not seen to act.\n"
+        return "**The change's own lines: not checked,** so sent for a read. None was printed in these runs, so it was not seen to act.\n"
     counts = [collections.Counter(bar(o) for o in out.values() if o not in ("pass", "stuck")) for out, _ in runs]
     lava = sum(c["lava"] for c in counts) / len(runs)
     send, show = [], collections.Counter()

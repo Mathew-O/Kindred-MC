@@ -195,4 +195,28 @@ class TradingHallTest {
         }
         throw new AssertionError("No bed head in the cell at x " + x);
     }
+
+    /**
+     * F-22c156: the cell a villager stands in, on its floor or up on its bed, is found from the block it stands in; the
+     * front, the corridor, the walls and outside the door are no cell's. As CI's #747 had it: on the middle cell's bed.
+     */
+    @Test
+    void theCellAVillagerStandsInIsFoundFromItsFloorOrBedOnly() {
+        var cells = TradingHall.cells(3);
+        // The middle cell's bed's head (z 1), its foot (z 2) and its floor (z 3), at the floor's level and a block either side.
+        for (int z = 1; z <= 3; z++) for (int y = 0; y <= 2; y++) {
+            org.junit.jupiter.api.Assertions.assertEquals(java.util.Optional.of(cells.get(1)), TradingHall.cellHolding(cells, 4, y, z), "z " + z + ", y " + y);
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.Optional.of(cells.get(0)), TradingHall.cellHolding(cells, 1, 1, 1));
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.Optional.of(cells.get(2)), TradingHall.cellHolding(cells, 7, 1, 1));
+        // The front (z 4), the corridor (z 5, 6), the doorway (z 7), outside it (z 8), the back wall (z 0), a wall between cells.
+        for (int z : new int[] {0, 4, 5, 6, 7, 8}) org.junit.jupiter.api.Assertions.assertTrue(TradingHall.cellHolding(cells, 4, 1, z).isEmpty(), "z " + z);
+        for (int x : new int[] {0, 2, 3, 5, 6, 8}) org.junit.jupiter.api.Assertions.assertTrue(TradingHall.cellHolding(cells, x, 1, 2).isEmpty(), "x " + x);
+        // Above the bed by two, or under the floor.
+        org.junit.jupiter.api.Assertions.assertTrue(TradingHall.cellHolding(cells, 4, 3, 2).isEmpty());
+        org.junit.jupiter.api.Assertions.assertTrue(TradingHall.cellHolding(cells, 4, -1, 2).isEmpty());
+        // As a hall built before F-22c122 lays its cells out: the middle cell at x 3.
+        var legacy = TradingHall.cells(3, TradingHall.Layout.LEGACY);
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.Optional.of(legacy.get(1)), TradingHall.cellHolding(legacy, 3, 1, 2));
+    }
 }

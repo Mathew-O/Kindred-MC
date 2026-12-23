@@ -1,10 +1,11 @@
-# This week's main against last week's (F-27a12), Sunday night: 20 whole-corpus runs a side in corpus-gate.yml's paired mode.
+# This week's main against last week's (F-27a12), Sunday 04:17 UTC, a quiet hour: 20 whole-corpus runs a side in corpus-gate.yml.
 # One branch's gate cannot see five more failing scenes a run, so small harms could add up unseen. Skipped when nothing that
 # plays changed in the week. Both sides run this week's replay code and scenes, so only the game differs.
+# If it is stopped, that goes to the lead, and the gates pause until it is read.
 name: Corpus weekly
 on:
   schedule:
-    - cron: '23 22 * * 0'
+    - cron: '17 4 * * 0'
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,5 +31,5 @@ jobs:
             echo "Nothing that plays changed from ${last:0:8} to ${now:0:8}: no run this week" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
           fi
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/corpus-gate.yml/dispatches" -f ref=main -f "inputs[ref]=$now" -f "inputs[confirm_ref]=$last" \
-            -F 'inputs[paired]=true' -f 'inputs[paired_runs]=20' -F 'inputs[same_replay]=true'
+            -f 'inputs[paired_runs]=20' -F 'inputs[same_replay]=true'
           echo "Started: main ${now:0:8} against last week's ${last:0:8}, 20 runs a side" | tee -a "$GITHUB_STEP_SUMMARY"
