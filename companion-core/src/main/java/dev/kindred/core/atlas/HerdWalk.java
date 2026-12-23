@@ -63,6 +63,9 @@ public final class HerdWalk {
         return new Step(What.GO, herd, off, begun, refusals > 0, "");
     }
 
+    /** Whether a walk to a place is under way at {@code tick}: begun, not left, and asked for lately (F-25c4ey3). */
+    public boolean walking(long tick) { return to != null && tick - touchedAt <= STALL; }
+
     /** One of its own steps ended at {@code tick}, {@code refused} for want of a way or not: the time it took is no breaking off. */
     public void ended(long tick, boolean refused) {
         touchedAt = tick;

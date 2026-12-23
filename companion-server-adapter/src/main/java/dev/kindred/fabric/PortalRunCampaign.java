@@ -1087,6 +1087,7 @@ final class PortalRunCampaign {
         if (task != null && !completed && TO_SEEN_SHORE_LABEL.equals(task.label())) seenShore.swimFailed();
         if (task != null && !completed && StrongholdLeg.TO_DRY_START.equals(task.label())) stronghold.dryStartMissed(); // F-25c6k4
         herdWalkEnded(task, completed, why, tick); // F-25c4ey
+        waterWalkEnded(task, completed, why, tick); // F-25c4ey3
         roomDropEnded(task, completed);
         if (task != null && completed) {
             completedForTest.add(task.label());
@@ -3651,7 +3652,7 @@ final class PortalRunCampaign {
                     && feet.getSquaredDistance(hungryUpAt) <= 32 * 32;
             Optional<Task> food = below ? wayUp(body, "Climb toward the surface for food")
                     // Back to where it saw animals before it looks anywhere (F-25c4ey).
-                    : hunt(body).or(() -> fish(body)).or(() -> toHerd(body)).or(() -> groundBelow(player) ? explore(body, "animals") : Optional.empty());
+                    : hunt(body).or(() -> fishForItsFood(body)).or(() -> toSeenWater(body)).or(() -> toHerd(body)).or(() -> groundBelow(player) ? explore(body, "animals") : Optional.empty());
             // Within a few blocks of where it last had the sky, and still below a rim beside it, a look for animals whose
             // walk would take it lower than there is not taken (on top, with no rim, it looks as before): it climbs on, the
             // climb held until it is above there or has no step left; with no step left, it looks as before. Two up in its
@@ -3680,6 +3681,7 @@ final class PortalRunCampaign {
                 return food;
             }
         } else {
+            if (bout != null && player.getHungerManager().getFoodLevel() >= 18) boutOver(player, "fed"); // F-25c4ey3
             hungryUpAt = null;
             hungryOnTop = false;
         }
@@ -14907,6 +14909,140 @@ final class PortalRunCampaign {
     private void herdWalkEnded(Task task, boolean completed, String why, long tick) {
         if (task == null || !task.label().startsWith(TO_HERD)) return;
         herdWalk.ended(tick, !completed && why != null && (why.contains("No walkable route") || why.contains("is blocked")));
+    }
+
+    // ------------------------------------------------------------------ fishing at water it has seen (F-25c4ey3)
+
+    static final String TO_WATER = LookWalk.TO_WATER;
+    /** How far off water it has seen may be, across; how near a hostile in its sight may be while it fishes; how long a water given up is left. */
+    private static final int WATER_WITHIN = 64, WATER_CLEAR = 16, WATER_ASIDE = 2400;
+    /** The least height of water it goes to: open water under the sky, not a pool in a cave. */
+    private static final int WATER_LEAST_Y = 55;
+
+    /** The water it is on its way to, by {@link dev.kindred.core.atlas.HerdWalk}'s rule, among those it knew as it set out. */
+    private final dev.kindred.core.atlas.HerdWalk waterWalk = new dev.kindred.core.atlas.HerdWalk();
+    private dev.kindred.core.atlas.Herds waters = new dev.kindred.core.atlas.Herds();
+    /** Waters given up, each till when; a water within 16 of one is that one: its place in the atlas is the last cell seen of it. */
+    private final Map<dev.kindred.core.atlas.Atlas.Place, Long> watersLeft = new HashMap<>();
+    private dev.kindred.core.survival.FishingBout bout;
+    private long boutAskedAt;
+    /** The way to where it could cast from found none, at the water of this bout. */
+    private boolean boutNoWay;
+
+    /**
+     * On the errand hurt and out of food, as {@link #fish} but with an end (F-25c4ey3): five casts running with nothing to eat, or
+     * {@value dev.kindred.core.survival.FishingBout#LONGEST} ticks there no better fed, and that water is left for {@value #WATER_ASIDE} ticks.
+     * None with a hostile in its own sight within {@value #WATER_CLEAR}, or a drowned in its sight at all; the drowned's water is left as well.
+     */
+    private Optional<Task> fishForItsFood(NativePlayerBody body) {
+        var player = body.entity();
+        Optional<Task> cast = fish(body);
+        if (cast.isEmpty()) return cast;
+        var here = place(player.getServerWorld(), player.getBlockPos());
+        if (waterLeft(here, 16)) return Optional.empty();
+        String mob = waterWatchedBy(player);
+        if (mob != null) {
+            if (mob.equals("drowned")) leaveWater(player, here, "a drowned in sight");
+            return Optional.empty();
+        }
+        // Away from it a good while, a fight or a night between: another bout.
+        if (bout != null && (lastTick - boutAskedAt > 1200 || bout.at().flatDistance(here) > 24)) boutOver(player, "broken off");
+        int food = player.getHungerManager().getFoodLevel(), held = foodPoints(player);
+        if (bout == null) {
+            bout = new dev.kindred.core.survival.FishingBout(here, lastTick, food, held);
+            boutNoWay = false;
+        }
+        boutAskedAt = lastTick;
+        bout.has(food, held, lastTick);
+        String over = boutNoWay ? "no way to where it could cast" : bout.over(lastTick);
+        if (over == null) return cast;
+        leaveWater(player, here, over);
+        return Optional.empty();
+    }
+
+    /**
+     * With a rod or the makings of one and no water by it, to the nearest water it has seen itself, {@value #WATER_WITHIN} blocks off at
+     * most (F-25c4ey3); first to a place it saw animals at if that is nearer. Once by it {@link #fishForItsFood} takes over. The walk is
+     * left by {@link dev.kindred.core.atlas.HerdWalk}'s rule. Of e40c14's 91 such errands 22 began with the string for a rod, 15 of them with water
+     * seen before within 64; fish() looked within 12 alone.
+     */
+    private Optional<Task> toSeenWater(NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        if (atlas == null || world.getRegistryKey() != net.minecraft.world.World.OVERWORLD) return Optional.empty();
+        if (player.getInventory().count(Items.FISHING_ROD) == 0 && !rodMakings(player)) return Optional.empty();
+        BlockPos feet = player.getBlockPos();
+        var here = place(world, feet);
+        if (!waterWalk.walking(lastTick)) {
+            waters = new dev.kindred.core.atlas.Herds();
+            for (var seen : atlas.seenNear(dev.kindred.core.atlas.Atlas.Resource.WATER, here, WATER_WITHIN)) {
+                if (seen.at().y() >= WATER_LEAST_Y) waters.saw(seen.at(), "water", 1, seen.last());
+            }
+            var herd = atlas.herds().nearest(here, dev.kindred.core.atlas.HerdWalk.REACH, known -> true);
+            var water = waters.nearest(here, WATER_WITHIN, known -> !waterLeft(known.at(), 16));
+            if (water.isEmpty() || herd.isPresent() && herd.get().at().flatDistance(here) < water.get().at().flatDistance(here)) return Optional.empty();
+        }
+        var step = waterWalk.ask(waters, here, lastTick, water -> !waterLeft(water.at(), 16) && TerritoryGuard.mayWork(player, herdAt(water)));
+        if (step.what() == dev.kindred.core.atlas.HerdWalk.What.NONE) return Optional.empty();
+        if (step.what() == dev.kindred.core.atlas.HerdWalk.What.LEFT) {
+            leaveWater(player, step.herd().at(), step.why());
+            return Optional.empty();
+        }
+        BlockPos at = herdAt(step.herd());
+        if (step.begun()) KindredMod.LOGGER.info("{} sets out for water it has seen to fish: at {}, {} off, food {}, health {}, {} (F-25c4ey3)", player.getName().getString(),
+                at.toShortString(), Math.round(step.off()), player.getHungerManager().getFoodLevel(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                player.getInventory().count(Items.FISHING_ROD) > 0 ? "a rod held" : "a rod to make");
+        String mob = waterWatchedBy(player);
+        if ("drowned".equals(mob)) {
+            leaveWater(player, step.herd().at(), "a drowned in sight");
+            return Optional.empty();
+        }
+        // By it, and no still open water to fish within reach of it.
+        if (step.off() <= 4) {
+            leaveWater(player, step.herd().at(), "no water to fish there");
+            return Optional.empty();
+        }
+        String label = TO_WATER + " at " + at.toShortString();
+        BlockPos to = step.off() > 40 ? legToward(feet, at, 40) : at;
+        if (!step.makeWay()) return Optional.of(go(to, 3, true, label));
+        if (inTheAir(player)) return Optional.of(new Task("native_wait", Map.of("seconds", "1", "landed", "true"), TO_WATER + ": land first"));
+        Optional<Task> way = buildRoute(body, to, cell -> cell.getSquaredDistance(to) <= 3 * 3, false, label);
+        if (way.isEmpty()) leaveWater(player, step.herd().at(), waterWalk.noWay(step.herd(), here, lastTick).why());
+        return way;
+    }
+
+    /** The mob that keeps it from standing by water with its line out: any drowned it sees, or a hostile it sees near; null for none. */
+    private static String waterWatchedBy(ServerPlayerEntity player) {
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(32, 12, 32), mob -> mob.isAlive() && player.canSee(mob)
+                        && (mob instanceof net.minecraft.entity.mob.DrownedEntity || player.squaredDistanceTo(mob) <= WATER_CLEAR * WATER_CLEAR)).stream()
+                .map(mob -> Registries.ENTITY_TYPE.getId(mob.getType()).getPath()).min(java.util.Comparator.comparing(kind -> !kind.equals("drowned"))).orElse(null);
+    }
+
+    private boolean waterLeft(dev.kindred.core.atlas.Atlas.Place at, double within) {
+        watersLeft.values().removeIf(until -> until <= lastTick);
+        return watersLeft.keySet().stream().anyMatch(left -> left.dimension().equals(at.dimension()) && left.flatDistance(at) <= within);
+    }
+
+    private void leaveWater(ServerPlayerEntity player, dev.kindred.core.atlas.Atlas.Place at, String why) {
+        watersLeft.put(at, lastTick + WATER_ASIDE);
+        KindredMod.LOGGER.info("{} leaves the water at {}, {}, {} for {} ticks: {} (F-25c4ey3)", player.getName().getString(), at.x(), at.y(), at.z(), WATER_ASIDE, why);
+        boutOver(player, why);
+    }
+
+    /** Its fishing at a water over: said, if it had begun. */
+    private void boutOver(ServerPlayerEntity player, String why) {
+        if (bout == null) return;
+        KindredMod.LOGGER.info("{} ends its fishing at {}, {}, {}: {}; {} (F-25c4ey3)", player.getName().getString(), bout.at().x(), bout.at().y(), bout.at().z(), why,
+                bout.told(lastTick, player.getHungerManager().getFoodLevel()));
+        bout = null;
+    }
+
+    private void waterWalkEnded(Task task, boolean completed, String why, long tick) {
+        if (task == null) return;
+        if (bout != null && task.skill().equals("native_fish")) bout.castEnded();
+        boolean noWay = !completed && why != null && (why.contains("No walkable route") || why.contains("is blocked"));
+        if (noWay && task.label().equals("To the water to fish")) boutNoWay = true;
+        if (task.label().startsWith(TO_WATER)) waterWalk.ended(tick, noWay);
     }
 
     /** The grown animals in sight it hunts for food, but those {@code spare} names. */
