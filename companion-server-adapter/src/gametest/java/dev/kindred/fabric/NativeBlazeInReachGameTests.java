@@ -191,6 +191,12 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                             var place = new Vec3d(here.x + CLOSE_X - west, c[0].getY(), here.z + CLOSE_Z);
                             if (line(player, place.add(0, mob.getStandingEyeHeight(), 0))) to = place;
                         }
+                        // Hidden further along the wall, its corner is between them at all of those: then as far off, further round, the nearest such place that sees it.
+                        for (int turn = 10; turn <= 180 && to == null; turn += 10) for (int side = -1; side <= 1 && to == null; side += 2) {
+                            double angle = Math.atan2(CLOSE_Z, CLOSE_X) + side * Math.toRadians(turn), off = Math.hypot(CLOSE_X, CLOSE_Z);
+                            var place = new Vec3d(here.x + off * Math.cos(angle), c[0].getY(), here.z + off * Math.sin(angle));
+                            if (player.getServerWorld().isSpaceEmpty(EntityType.BLAZE.getDimensions().getBoxAt(place)) && line(player, place.add(0, mob.getStandingEyeHeight(), 0))) to = place;
+                        }
                     }
                     else for (double[] from : SEEN_FROM) {
                         var place = new Vec3d(c[0].getX() + from[0], c[0].getY(), c[0].getZ() + from[1]);
@@ -237,19 +243,30 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                             }
                             for (var ball : mob.getWorld().getEntitiesByClass(SmallFireballEntity.class, new Box(c[0]).expand(24), e -> true)) if (known.add(ball.getId())) balls[0]++;
                         }
-                        // COMES ROUND: once hidden a while and forgotten by the blaze (it hovers till then, and cannot walk; in the four it had been), up the wall's west face by its own walking, to where it saw the player, and no farther by us.
-                        if (kind == Case.COMES_ROUND && offAt[0] < 0 && !died && hiddenFor[0] >= HIDDEN && (mob.getTarget() == null && mob.isOnGround() || hiddenFor[0] >= 3 * HIDDEN)) {
+                        // COMES ROUND, STAGED: held still from the tick the player is hidden from it. Left to itself, in one play of 40 it hunted the player
+                        // the whole time and the walk round never came to be tried; the walk is what is tested, not the hiding.
+                        if (kind == Case.COMES_ROUND && offAt[0] < 0 && !died && hiddenFor[0] > 0 && !mob.isAiDisabled()) {
+                            mob.setAiDisabled(true);
+                            mob.setVelocity(Vec3d.ZERO);
+                        }
+                        // Once hidden a while, its target taken from it (it hovers with one, and cannot walk; in the four it had none), up the wall's west face by its own walking, to where it saw the player, and no farther by us.
+                        if (kind == Case.COMES_ROUND && offAt[0] < 0 && !died && hiddenFor[0] >= HIDDEN) {
+                            mob.setAiDisabled(false);
                             mob.setTarget(null);
                             offAt[0] = context.getTick();
                             mob.refreshPositionAndAngles(c[0].getX() + FACE_X, c[0].getY(), c[0].getZ() + FACE_FROM_Z, 180, 0);
                             mob.setVelocity(Vec3d.ZERO);
                         }
                         long since = offAt[0] < 0 ? -1 : context.getTick() - offAt[0];
-                        // Its walk's end lies past that place, as in the four; the order is given again while it is not walking, and taken back there.
+                        // Its walk's end lies well past that place (one block past, it stopped about 0.2 short of it in most plays, and what it saw was luck); the order is given again
+                        // while it walks to nowhere or, by its own wandering, elsewhere, and taken back there.
                         if (kind == Case.COMES_ROUND && since >= 0 && !there[0] && !died) {
                             there[0] = mob.getZ() - c[0].getZ() <= FACE_TO_Z || since > 60;
                             if (there[0]) mob.getNavigation().stop();
-                            else if (mob.getNavigation().isIdle()) mob.getNavigation().startMovingTo(c[0].getX() + FACE_X, c[0].getY(), c[0].getZ() + FACE_TO_Z - 1.1, 1.0);
+                            else {
+                                BlockPos end = c[0].add(2, 0, 0);
+                                if (mob.getNavigation().isIdle() || !end.equals(mob.getNavigation().getTargetPos())) mob.getNavigation().startMovingTo(end.getX() + 0.5, end.getY(), end.getZ() + 0.5, 0, 1.0);
+                            }
                         }
                         if (kind == Case.COMES_ROUND && since >= 0 && since % 10 == 0) KindredMod.LOGGER.info("Comes round {}: blaze {} {}, {} off, sees it {}", since,
                                 String.format(Locale.ROOT, "%.2f", mob.getX() - c[0].getX()), String.format(Locale.ROOT, "%.2f", mob.getZ() - c[0].getZ()), String.format(Locale.ROOT, "%.1f", player.distanceTo(mob)), seen(mob, player));

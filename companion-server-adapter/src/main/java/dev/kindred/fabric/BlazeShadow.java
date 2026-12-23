@@ -36,17 +36,43 @@ final class BlazeShadow {
     /** Where to go on to, the cells of the way there in order, and the blaze's way round to it and to where it stood. */
     record Further(BlockPos cell, List<BlockPos> way, int round, int here) { }
 
+    /** How many cells of the blaze's way one tick follows: all of it, 2,625 cells in the open, in five, and the walk over it in a sixth. */
+    static final int SLICE = 525;
+
     /**
-     * One search in two halves, a tick each: the blaze's way first, then the player's walk over it. Both together took up to 42 ms of a
-     * tick's 50. Dropped with its first half when the blaze sees the player in between.
+     * One search over several ticks: the blaze's way, {@value #SLICE} cells of it a tick, then the player's walk over it. Run for nearly the
+     * first time, as it mostly is, the blaze's way alone took up to 73 ms of a tick's 50. By cells and not by the clock, so that a slow
+     * server finds the cell a fast one does. Dropped when the blaze sees the player in between.
      */
     static final class Search {
-        private final Map<BlockPos, Integer> flown;
+        private final Map<BlockPos, Integer> flown = new HashMap<>();
+        private final ArrayDeque<BlockPos> next = new ArrayDeque<>();
+        private final Predicate<BlockPos> open;
 
-        /** The first half: the blaze's way from {@code from}, where it was last seen. */
-        Search(BlockPos from, Predicate<BlockPos> open) { flown = BlazeShadow.flown(from, open); }
+        /** The blaze's way from {@code from}, where it was last seen; none of it followed yet. */
+        Search(BlockPos from, Predicate<BlockPos> open) {
+            this.open = open;
+            flown.put(from.toImmutable(), 0);
+            next.add(from.toImmutable());
+        }
 
-        /** The second: as {@link BlazeShadow#further}. */
+        /** Follows the blaze's way over at most {@code cells} more; whether all of it is followed. */
+        boolean follow(int cells) {
+            for (int i = 0; i < cells && !next.isEmpty(); i++) {
+                BlockPos at = next.poll();
+                int d = flown.get(at);
+                if (d >= FLOWN) continue;
+                for (var way : net.minecraft.util.math.Direction.values()) {
+                    BlockPos cell = at.offset(way);
+                    if (flown.containsKey(cell) || !open.test(cell)) continue;
+                    flown.put(cell, d + 1);
+                    next.add(cell);
+                }
+            }
+            return next.isEmpty();
+        }
+
+        /** Then the player's walk: as {@link BlazeShadow#further}. */
         Further further(BlockPos feet, Predicate<BlockPos> shadow, BiPredicate<BlockPos, BlockPos> sees) { return BlazeShadow.further(feet, flown, shadow, sees); }
 
         int round(BlockPos cell, BiPredicate<BlockPos, BlockPos> sees) { return BlazeShadow.round(flown, cell, sees); }
@@ -55,22 +81,9 @@ final class BlazeShadow {
     }
 
     static Map<BlockPos, Integer> flown(BlockPos from, Predicate<BlockPos> open) {
-        var far = new HashMap<BlockPos, Integer>();
-        var next = new ArrayDeque<BlockPos>();
-        far.put(from.toImmutable(), 0);
-        next.add(from.toImmutable());
-        while (!next.isEmpty()) {
-            BlockPos at = next.poll();
-            int d = far.get(at);
-            if (d >= FLOWN) continue;
-            for (var way : net.minecraft.util.math.Direction.values()) {
-                BlockPos cell = at.offset(way);
-                if (far.containsKey(cell) || !open.test(cell)) continue;
-                far.put(cell, d + 1);
-                next.add(cell);
-            }
-        }
-        return far;
+        var search = new Search(from, open);
+        search.follow(Integer.MAX_VALUE);
+        return search.flown;
     }
 
     /** The blaze's way to the nearest place within {@value #NEAR} of {@code cell} that sees it, by {@code sees(place, cell)}; {@value #FLOWN} for that or more. */
