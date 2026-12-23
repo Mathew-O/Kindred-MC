@@ -145,7 +145,8 @@ public final class NativeRodsHomeGameTests implements FabricGameTest {
      * At home by its lit portal with a rod, at ten health and food 16 with nothing to eat, its trip's gathering given up
      * (STAGED, as {@link NativeHungryCrossingGameTests}'): for {@value #WAITS} ticks with no animal about it does not go
      * through; a cow then set by it, it eats, and goes through with something eaten. The cow is kept from crossing (STAGED): struck
-     * and running by the lit portal, a cow goes through it now and then, and there is nothing left to eat.
+     * and running by the lit portal, a cow goes through it now and then, and there is nothing left to eat. The space behind
+     * the portal's frame is filled in (STAGED), so that it cannot stand there unseen.
      */
     static final int WAITS = 300;
 
@@ -165,6 +166,9 @@ public final class NativeRodsHomeGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
                 .createAndAdd(() -> {
                     NativeStrongholdGameTests.litPortal(context);
+                    // STAGED: the three rows behind the frame filled in, to its top: a cow run in there was out of the player's sight.
+                    for (BlockPos cell : BlockPos.iterate(context.getAbsolutePos(new BlockPos(0, 2, 0)), context.getAbsolutePos(new BlockPos(7, 6, 2))))
+                        context.getWorld().setBlockState(cell, Blocks.STONE.getDefaultState());
                     context.getWorld().setTimeOfDay(1000);
                     var player = f.player();
                     BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
