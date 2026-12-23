@@ -1567,6 +1567,20 @@ final class PortalRunCampaign {
         return false;
     }
 
+    /** Whether a danger bars {@code step} to its dig down to its portal (F-25c6k20a), asked beforehand and with nothing noted. */
+    boolean dangerBarsDig(BlockPos step) {
+        boolean dig = portalDig;
+        BlockPos over = passedOver, arm = armPassed;
+        portalDig = true;
+        try {
+            return dangerBelow(step);
+        } finally {
+            portalDig = dig;
+            passedOver = over;
+            armPassed = arm;
+        }
+    }
+
     /** Its dig down to its portal under way, for {@link #dangerBelow} (F-25c6k20). */
     private boolean portalDig;
     /** A danger its last step of that dig went down over, too far below to bar it (F-25c6k20), or null. */
