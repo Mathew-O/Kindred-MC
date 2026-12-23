@@ -250,6 +250,8 @@ final class PortalRunCampaign {
     private float healthSeen;
     private long hurtAt = Long.MIN_VALUE / 2;
     private int noEffectSpells;
+    /** The mobs the row's own steps were about: the foe of each fight, the hunters of each back-off (F-25c4es). */
+    private final Set<java.util.UUID> rowFoes = new HashSet<>();
     private long steppedAwayAt = Long.MIN_VALUE / 2;
     private long foeUntil;
     private BlockPos home;
@@ -1830,7 +1832,7 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         boolean danger = inDanger(body.entity());
-        boolean active = planned.isEmpty() || !uncounted(planned.get());
+        boolean active = planned.isEmpty() || !uncounted(body.entity(), planned.get());
         // Counted, but its safety step still goes first while it is in danger (F-25c4es): the move elsewhere waits.
         boolean safetyFirst = danger && planned.isPresent() && passive(planned.get()) && active;
         if (nightIn) {
@@ -2009,7 +2011,8 @@ final class PortalRunCampaign {
                         relocate.toShortString(), tick - legRelocateSince);
                 endRelocating();
             }
-            if (relocate != null && world.equals(legRelocateWorld) && !nightIn && planned.isPresent() && passive(planned.get()) && inDanger(player)) {
+            if (relocate != null && world.equals(legRelocateWorld) && !nightIn && planned.isPresent() && passive(planned.get()) && noEffect.counts()
+                    && inDanger(player)) {
                 leg.pass(null, 0, false); // The move is kept, and its safety step goes first (F-25c4es).
                 return Optional.empty();
             }
@@ -2056,7 +2059,7 @@ final class PortalRunCampaign {
         // line, never counted.
         // The leg's own fight for a drop (slice d) is its work, though a fight of the campaign's own is a wait: told apart by
         // the task the leg gave out for it.
-        boolean passiveStep = planned.isPresent() && uncounted(planned.get()) && !planned.get().label().equals(h.label());
+        boolean passiveStep = planned.isPresent() && uncounted(player, planned.get()) && !planned.get().label().equals(h.label());
         // One clock an item for the fight for a drop (slice d), and a pass with nothing of the leg's own to do (slice f): no
         // target, "-" for it.
         String at = h.target() == null ? "-" : h.target().toShortString();
@@ -3305,7 +3308,10 @@ final class PortalRunCampaign {
     private Optional<Task> plan(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
         lastTick = tick;
         lastFeet = body.entity().getBlockPos().toImmutable();
-        if (planForTest != null) return planForTest.get();
+        if (planForTest != null) {
+            Optional<Task> given = planForTest.get();
+            if (given != null) return given;
+        }
         noteWorkableGround(body.entity(), lastFeet);
         notchClimbed(body.entity());
         pacedWhere();
@@ -11250,8 +11256,13 @@ final class PortalRunCampaign {
      * in 198 game minutes. That one counts again only close by or with its fuse lit, to be stepped away from.
      */
     private CreeperEntity creeperAfter(ServerPlayerEntity player) {
+        return creeperAfter(player, creeper -> true);
+    }
+
+    /** As {@link #creeperAfter(ServerPlayerEntity)}, only those {@code counted}. */
+    private CreeperEntity creeperAfter(ServerPlayerEntity player, Predicate<CreeperEntity> counted) {
         return player.getServerWorld().getEntitiesByClass(CreeperEntity.class, player.getBoundingBox().expand(8, 4, 8),
-                        creeper -> creeper.isAlive() && (creeper.getTarget() == player || creeper.getFuseSpeed() > 0) && player.canSee(creeper)
+                        creeper -> counted.test(creeper) && creeper.isAlive() && (creeper.getTarget() == player || creeper.getFuseSpeed() > 0) && player.canSee(creeper)
                                 && (leftAlone(player, creeper) ? tooNear(player, creeper)
                                         : ignoredFoes.getOrDefault(creeper.getUuid(), Long.MIN_VALUE) < lastTick || player.squaredDistanceTo(creeper) < 5 * 5))
                 .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
@@ -11303,7 +11314,13 @@ final class PortalRunCampaign {
                     : dev.kindred.core.survival.NoEffect.Kind.SAFETY;
             boolean made = fight ? ended.completed() || touched.orElse(false)
                     : ended.completed() && !Set.of("native_goto", "native_wait", "native_walk", "native_retreat", "native_traverse").contains(task.skill());
-            if (noEffect.ended(kind, made, player.getX(), player.getY(), player.getZ(), player.getHealth())) {
+            boolean begins = noEffect.ended(kind, made, player.getX(), player.getY(), player.getZ(), player.getHealth());
+            if (noEffect.row() == 0) rowFoes.clear();
+            else if (kind == dev.kindred.core.survival.NoEffect.Kind.SAFETY && !task.label().startsWith("Get out of the water")) {
+                if (fight && task.args().containsKey("target")) rowFoes.add(java.util.UUID.fromString(task.args().get("target")));
+                else huntersNear(player).forEach(mob -> rowFoes.add(mob.getUuid()));
+            }
+            if (begins) {
                 noEffectSpells++;
                 KindredMod.LOGGER.info("F-25c4es: {} has done {} safety steps running to no effect at {}, the last \"{}\": counted as time stuck from here (tick {})",
                         player.getName().getString(), noEffect.row(), player.getBlockPos().toShortString(), task.label(), lastTick);
@@ -11313,8 +11330,30 @@ final class PortalRunCampaign {
     }
 
     /** Whether {@code task} is a wait or a safety step whose time is not time stuck: not one that has come to nothing over and over. */
-    private boolean uncounted(Task task) {
-        return passive(task) && !(noEffect.counts() && safetyStep(task));
+    private boolean uncounted(ServerPlayerEntity player, Task task) {
+        return passive(task) && !(noEffect.counts() && safetyStep(task) && !aboutAnother(player, task));
+    }
+
+    /** Whether a safety step is about a mob the row was not: a fight with it, or a step back or cover with it among the hunters. */
+    private boolean aboutAnother(ServerPlayerEntity player, Task task) {
+        if (task.label().startsWith("Get out of the water")) return false;
+        if (task.args().containsKey("target")) return !rowFoes.contains(java.util.UUID.fromString(task.args().get("target")));
+        return huntersNear(player).stream().anyMatch(mob -> !rowFoes.contains(mob.getUuid()));
+    }
+
+    /** The mobs after the player within sixteen, as a back-off looks for them. */
+    private static List<MobEntity> huntersNear(ServerPlayerEntity player) {
+        return Threats.in(player.getServerWorld(), player.getBoundingBox().expand(16, 6, 16), mob -> mob.isAlive() && mob.getTarget() == player, player, "no effect");
+    }
+
+    /**
+     * The mobs that do not stop {@code running} (F-25c4es): those the row's steps came to nothing about, while the row counts, the
+     * player is in no danger and none of them has its fuse lit; else none. A row with no mob in it, the water's, has none.
+     */
+    private Set<java.util.UUID> passedOver(ServerPlayerEntity player, Task running) {
+        if (rowFoes.isEmpty() || !noEffect.counts() || safetyStep(running) || inDanger(player)) return Set.of();
+        for (var id : rowFoes) if (player.getServerWorld().getEntity(id) instanceof CreeperEntity creeper && creeper.getFuseSpeed() > 0) return Set.of();
+        return rowFoes;
     }
 
     /** In danger now: hurt in the last five seconds, in lava, alight, or short of air. Its safety step is then not taken from it. */
@@ -11325,7 +11364,7 @@ final class PortalRunCampaign {
                 || player.getAir() < player.getMaxAir() / 2;
     }
 
-    /** For fixtures (F-25c4es): what the plan gives out, in its place; the watchdog and all after it as they are. */
+    /** For fixtures (F-25c4es): what the plan gives out, in its place (null: the plan's own); the watchdog and all after it as they are. */
     private java.util.function.Supplier<Optional<Task>> planForTest;
 
     void planForTest(java.util.function.Supplier<Optional<Task>> plan) { planForTest = plan; }
@@ -13536,20 +13575,17 @@ final class PortalRunCampaign {
         if (hoglin != null && !outOfReach(player, hoglin) && !running.label().startsWith("Fight hoglin") && !running.label().startsWith("Fight zoglin")) {
             return HOGLIN_AFTER_IT;
         }
-        // Its safety steps have come to nothing over and over and nothing is hurting it (F-25c4es): the mob it could do nothing
-        // about does not stop the move elsewhere, which would only be given out and stopped by turns. A lit fuse still does.
-        if (noEffect.counts() && !safetyStep(running) && !inDanger(player)) {
-            var near = creeperAfter(player);
-            if (near == null || near.getFuseSpeed() <= 0) return null;
-        }
         // Badly hurt, the goal starts no fight (threats() is empty below six health), but a mob on foot in reach still stops
         // its work: defend() backs off from it, takes cover or, cornered, fights it. In ReplayGameTests' echo-73670 on main
         // `335da88` the hungry climb went on digging by hand with a zombie on the player, and the zombie killed it (F-25c4dd).
         // A creeper's fuse heard close by, none in sight (E-71f1a): its work stops for the run, as for one it sees.
         if (hissHeard() && creeperAfter(player) == null) return HISS_HEARD_STOP;
-        List<MobEntity> threats = threats(player);
-        boolean creeper = player.getHealth() >= 6 && creeperAfter(player) != null;
-        MobEntity inReach = onFootInReach(player, mob -> !leftAlone(player, mob));
+        // The mobs its safety steps came to nothing about do not stop its move elsewhere, which would only be given out and
+        // stopped by turns (F-25c4es); any other does.
+        var passed = passedOver(player, running);
+        List<MobEntity> threats = threats(player).stream().filter(mob -> !passed.contains(mob.getUuid())).toList();
+        boolean creeper = player.getHealth() >= 6 && creeperAfter(player, mob -> !passed.contains(mob.getUuid())) != null;
+        MobEntity inReach = onFootInReach(player, mob -> !leftAlone(player, mob) && !passed.contains(mob.getUuid()));
         if (threats.isEmpty() && !creeper && inReach == null) return null;
         // Hurt, getting out of a blaze's sight or keeping behind cover from it, with only a blaze in reach (and only blazes
         // after it): the step goes on. Walking out of its sight is walking away from it, as "Take cover" already is; stopped,

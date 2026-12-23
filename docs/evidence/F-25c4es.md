@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS) / `claude/f25c4es-no-effect-1223`, stacked on F-25c4er (`claude/f25c4er-unreached-foe-1222`) and the three water changes (`claude/water-three-1222` at `f2554d509`)
-Status: in progress. Built, its cases seen a few times a side; not counted, not gated. The diff goes to the lead before the count.
+Status: in progress. Built, its cases seen a few times a side; read by the lead at `c1ac32c9d`, its change made; not counted, not gated.
 
 ## The gap
 
@@ -30,12 +30,15 @@ Most of the 604 should go by the two changes this is stacked on. This is for the
 - **No threshold moves.** A spell is still three minutes and a rescue is still wanted after one, once a spell, by the code as it was.
 - **Waits and rests** (daylight, healing, behind a wall) neither count nor end a row; nor does work that came to nothing, whose time is counted already. Waiting afloat with no way out does count.
 - **In danger** (hurt in the last five seconds, in lava, alight, or air under half) the time counts and its safety step still goes first.
-- **Its move elsewhere is not stopped for the mob it could do nothing about,** which would give it out and stop it by turns; a lit creeper still stops it, and so does danger.
+- **Its move elsewhere is not stopped by the mobs the row was about,** and by no others (the lead's): the foe of each of its fights, the hunters of its back-offs, by id, forgotten when the row ends. Stopped by them it would
+  only be given out and stopped by turns. Any other mob stops it as on any walk and is fought; so does danger, or a lit fuse on one of them. A row in the water has none.
 - **Beside F-25c4eo:** its limit (three refused walks) comes first, and the step it then gives, a block laid or a bank dug, is an effect, so the row starts again. Both do not act on one stretch.
 
 **One change from the outline:** air gained is not an effect. A body afloat bobs under and up, its air falling and coming back each time, so it would have ended every row in the water.
 
-Files: core `survival/NoEffect` (new); adapter `PortalRunCampaign` (`stepsToNoEffect`, `uncounted`, `inDanger`, `nextTask`, `legHeadway`, `stopFor`; `planForTest`, for fixtures).
+**Limits:** a player going to and fro between two places more than two blocks apart never makes a row, and neither does one a current carries.
+
+Files: core `survival/NoEffect` (new); adapter `PortalRunCampaign` (`stepsToNoEffect`, `uncounted`, `aboutAnother`, `passedOver`, `inDanger`, `nextTask`, `legHeadway`, `stopFor`; `planForTest`, for fixtures).
 
 ## Criteria, before any count
 
@@ -49,10 +52,13 @@ Files: core `survival/NoEffect` (new); adapter `PortalRunCampaign` (`stepsToNoEf
 | `stuckSoItWantsOneRescueAndNoMore` | exactly one rescue wanted in 2,000 ticks | at least 7 fail | at least 19 pass |
 | `hurtMeanwhileItsSafetyStepStillGoesFirst` | hurt every 60 ticks, no move elsewhere given out | at least 9 pass (a control) | at least 19 pass |
 | `restingToHealIsNotStuckHoweverLong` | "Rest to heal" over and over, no spell | at least 9 pass (a control) | at least 19 pass |
+| `onItsWayElsewhereAnotherMobIsStillFought` | the move elsewhere under way, a zombie new to it comes from the side: its blow lands first (the lead's guard) | at least 9 pass | at least 19 pass |
 
-Then the watchdog, rescue, water and fight classes ×3, and one gate. In the gate, stuck spells and rescues are expected to go up; deaths are read first.
+In the last case main never counts the back-offs, so after 900 ticks the plan gives nothing instead, which main does count.
+
+Then the watchdog, rescue, water and fight classes ×3, and one gate, once F-25c4er and the water changes are on main (the lead's). In the gate, stuck spells and rescues are expected to go up; deaths are read first.
 
 ## Seen so far (not counted)
 
-2026-12-23, local. The branch passes all four in 2 of 2 runs: the spell at 634 and 635 ticks, one rescue wanted, no move while hurt, no spell at rest. Main fails the first two in its 1 run (no spell in 2,797 ticks, no rescue)
-and passes both controls. `NoEffectTest` passes, 4 of 4.
+2026-12-23, local, on the code as it now stands. The branch passes all five in 2 of 2 runs: the spell at 633 and 635 ticks, one rescue wanted, no move while hurt, no spell at rest, the player's blow first. Main fails the first two in 2 of 2
+and passes the three controls. `NoEffectTest` passes, 4 of 4.

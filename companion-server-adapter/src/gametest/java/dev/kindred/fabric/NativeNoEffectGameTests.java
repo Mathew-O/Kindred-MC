@@ -19,7 +19,7 @@ import net.minecraft.util.math.BlockPos;
 public final class NativeNoEffectGameTests implements FabricGameTest {
     private static final long STUCK = 600, WATCH = 2_000;
 
-    private enum Case { BACK_OFF, RESCUE, HURT, REST }
+    private enum Case { BACK_OFF, RESCUE, HURT, REST, ANOTHER }
 
     /**
      * In plain terms: a player backs off from something to the very spot it stands on, again and again. After a few tries that
@@ -66,17 +66,49 @@ public final class NativeNoEffectGameTests implements FabricGameTest {
         play(context, "Restful", Case.REST);
     }
 
+    /**
+     * In plain terms: the third control, the lead's. On its way elsewhere a zombie it has not met comes at it from the side. It
+     * turns and strikes before it is struck.
+     *
+     * Technical: F-25c4es passes over only the mobs its row was about. As its move elsewhere begins, the plan's own steps are back
+     * and a zombie, its AI on, is set down four off to the side, the player with an iron sword. Main never counts the back-offs, so
+     * after {@link #UNCOUNTED} ticks with no spell the plan gives nothing instead, which main counts. Fails if the zombie's blow
+     * lands first.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "noEffectAnother", tickLimit = 2_800)
+    public void onItsWayElsewhereAnotherMobIsStillFought(TestContext context) {
+        play(context, "Sidecome", Case.ANOTHER);
+    }
+
+    private static final long UNCOUNTED = 900;
+
     private static void play(TestContext context, String name, Case what) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         long[] at = {-1};
         int[] given = new int[3];
         BlockPos[] p = new BlockPos[1];
         var rescues = new java.util.TreeSet<Integer>();
+        var zombie = new net.minecraft.entity.mob.ZombieEntity[1];
+        String[] first = new String[1];
         context.runAtEveryTick(() -> {
             if (at[0] < 0 || f.player() == null) return;
             var campaign = f.runtime.campaignForTest(f.id);
             if (campaign != null && campaign.peek().filter(t -> t.label().contains("elsewhere")).isPresent()) given[1]++;
             if (campaign != null && campaign.rescueWanted() > 0) rescues.add(campaign.rescueWanted());
+            if (zombie[0] != null && first[0] == null) {
+                if (zombie[0].getAttacker() == f.player()) first[0] = "the player";
+                else if (f.player().getAttacker() == zombie[0]) first[0] = "the zombie";
+            }
+            if (what == Case.ANOTHER && zombie[0] == null && given[1] > 0) {
+                var player = f.player();
+                zombie[0] = net.minecraft.entity.EntityType.ZOMBIE.create(context.getWorld());
+                boolean alongX = Math.abs(player.getVelocity().x) >= Math.abs(player.getVelocity().z);
+                zombie[0].refreshPositionAndAngles(player.getX() + (alongX ? 0 : 4), player.getY(), player.getZ() + (alongX ? 4 : 0), 180, 0);
+                zombie[0].setBaby(false);
+                zombie[0].setPersistent();
+                zombie[0].setTarget(player);
+                context.getWorld().spawnEntity(zombie[0]);
+            }
             if (what == Case.HURT && context.getTick() % 60 == 0) {
                 f.player().timeUntilRegen = 0;
                 f.player().damage(context.getWorld().getDamageSources().generic(), 0.5f);
@@ -95,6 +127,7 @@ public final class NativeNoEffectGameTests implements FabricGameTest {
                     player.refreshPositionAndAngles(p[0].getX() - 3.5, p[0].getY(), p[0].getZ() - 3.5, 0, 0);
                     p[0] = player.getBlockPos().toImmutable();
                     player.getInventory().clear();
+                    if (what == Case.ANOTHER) player.getInventory().setStack(0, new net.minecraft.item.ItemStack(net.minecraft.item.Items.IRON_SWORD));
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(17); // Fed, and not so full that it heals.
                     player.getHungerManager().setSaturationLevel(0);
@@ -104,6 +137,8 @@ public final class NativeNoEffectGameTests implements FabricGameTest {
                     campaign.planForTest(() -> {
                         // Every pass: with no adviser the server puts it off again each tick.
                         if (what == Case.RESCUE) campaign.rescueOn(true);
+                        if (zombie[0] != null) return null; // The plan's own from here.
+                        if (what == Case.ANOTHER && campaign.stuckSpells() == 0 && context.getTick() - at[0] > UNCOUNTED) return java.util.Optional.empty();
                         if (!f.player().getBlockPos().isWithinDistance(p[0], 2.5)) return java.util.Optional.of(new PortalRunCampaign.Task("native_wait",
                                 java.util.Map.of("seconds", "1"), "Wait for daylight"));
                         given[0]++;
@@ -119,6 +154,13 @@ public final class NativeNoEffectGameTests implements FabricGameTest {
                     boolean gone = !f.player().getBlockPos().isWithinDistance(p[0], 4);
                     String said = spells + " spell(s), " + given[1] + " ticks on its move elsewhere, " + (gone ? "gone" : "where it was") + ", " + given[0]
                             + " steps asked, " + rescues.size() + " rescue(s) wanted, health " + f.player().getHealth();
+                    if (what == Case.ANOTHER) {
+                        context.assertTrue(first[0] != null, "A blow either way: " + since + " ticks, " + said);
+                        if (given[2]++ == 0) KindredMod.LOGGER.info("No effect {}: {} struck first, {} ticks, {}", name, first[0], since, said);
+                        context.assertTrue(first[0].equals("the player"), "Struck first by the zombie: " + said);
+                        f.runtime.stop();
+                        return;
+                    }
                     if (since > WATCH && what == Case.BACK_OFF) throw new net.minecraft.test.GameTestException("Not seen in " + since + " ticks: " + said);
                     context.assertTrue(what == Case.BACK_OFF ? spells > 0 && gone : since > WATCH, "Watching: " + since + " ticks, " + said);
                     if (given[2]++ == 0) KindredMod.LOGGER.info("No effect {}: {} ticks, {}", name, since, said);
