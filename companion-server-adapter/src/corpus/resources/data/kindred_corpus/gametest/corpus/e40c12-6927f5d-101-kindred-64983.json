@@ -1,0 +1,1743 @@
+{
+ "kind": "death",
+ "player": "Kindred",
+ "tick": 64983,
+ "dimension": "minecraft:the_nether",
+ "origin": [
+  -57,
+  29,
+  -191
+ ],
+ "size": [
+  33,
+  17,
+  33
+ ],
+ "at": [
+  16.96241439006102,
+  8.001335979112149,
+  16.423433856446053
+ ],
+ "yaw": -73.719765,
+ "pitch": 31.808905,
+ "health": 16.64,
+ "food": 20,
+ "saturation": 6.8,
+ "air": 300,
+ "absorption": 0.0,
+ "effects": [],
+ "inventory": [
+  {
+   "slot": 0,
+   "stack": {
+    "id": "minecraft:cooked_porkchop",
+    "count": 1
+   }
+  },
+  {
+   "slot": 1,
+   "stack": {
+    "id": "minecraft:raw_iron",
+    "count": 1
+   }
+  },
+  {
+   "slot": 2,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 38
+   }
+  },
+  {
+   "slot": 3,
+   "stack": {
+    "id": "minecraft:water_bucket",
+    "count": 1
+   }
+  },
+  {
+   "slot": 4,
+   "stack": {
+    "id": "minecraft:stone_sword",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 17
+    }
+   }
+  },
+  {
+   "slot": 5,
+   "stack": {
+    "id": "minecraft:netherrack",
+    "count": 11
+   }
+  },
+  {
+   "slot": 6,
+   "stack": {
+    "id": "minecraft:torch",
+    "count": 3
+   }
+  },
+  {
+   "slot": 7,
+   "stack": {
+    "id": "minecraft:flint_and_steel",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 1
+    }
+   }
+  },
+  {
+   "slot": 8,
+   "stack": {
+    "id": "minecraft:stone_pickaxe",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 25
+    }
+   }
+  },
+  {
+   "slot": 9,
+   "stack": {
+    "id": "minecraft:stick",
+    "count": 10
+   }
+  },
+  {
+   "slot": 10,
+   "stack": {
+    "id": "minecraft:gravel",
+    "count": 8
+   }
+  },
+  {
+   "slot": 11,
+   "stack": {
+    "id": "minecraft:basalt",
+    "count": 24
+   }
+  },
+  {
+   "slot": 12,
+   "stack": {
+    "id": "minecraft:blackstone",
+    "count": 6
+   }
+  },
+  {
+   "slot": 13,
+   "stack": {
+    "id": "minecraft:furnace",
+    "count": 1
+   }
+  },
+  {
+   "slot": 14,
+   "stack": {
+    "id": "minecraft:raw_copper",
+    "count": 4
+   }
+  },
+  {
+   "slot": 15,
+   "stack": {
+    "id": "minecraft:rotten_flesh",
+    "count": 2
+   }
+  },
+  {
+   "slot": 18,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 19,
+   "stack": {
+    "id": "minecraft:flint",
+    "count": 10
+   }
+  },
+  {
+   "slot": 20,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 21,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 19
+   }
+  },
+  {
+   "slot": 22,
+   "stack": {
+    "id": "minecraft:andesite",
+    "count": 15
+   }
+  },
+  {
+   "slot": 23,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 24,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 25,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 26,
+   "stack": {
+    "id": "minecraft:andesite",
+    "count": 64
+   }
+  },
+  {
+   "slot": 28,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 29,
+   "stack": {
+    "id": "minecraft:coal",
+    "count": 1
+   }
+  },
+  {
+   "slot": 30,
+   "stack": {
+    "id": "minecraft:crafting_table",
+    "count": 1
+   }
+  },
+  {
+   "slot": 31,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 64
+   }
+  },
+  {
+   "slot": 32,
+   "stack": {
+    "id": "minecraft:cobbled_deepslate",
+    "count": 64
+   }
+  },
+  {
+   "slot": 33,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 54
+   }
+  },
+  {
+   "slot": 34,
+   "stack": {
+    "id": "minecraft:lapis_lazuli",
+    "count": 13
+   }
+  },
+  {
+   "slot": 35,
+   "stack": {
+    "id": "minecraft:bucket",
+    "count": 1
+   }
+  },
+  {
+   "slot": 38,
+   "stack": {
+    "id": "minecraft:iron_chestplate",
+    "count": 1,
+    "components": {
+     "minecraft:damage": 9
+    }
+   }
+  },
+  {
+   "slot": 40,
+   "stack": {
+    "id": "minecraft:shield",
+    "count": 1
+   }
+  }
+ ],
+ "selected": 4,
+ "timeOfDay": 1323,
+ "raining": false,
+ "thundering": false,
+ "difficulty": "easy",
+ "goal": "DRAGON",
+ "stage": "End: Fortress: fight back - Fight magma_cube",
+ "task": "Fight magma_cube",
+ "stance": "PRESS_ON",
+ "habits": "[SPARE_PICKAXE]",
+ "cause": "Kindred was slain by Magma Cube",
+ "ticks": 1200,
+ "memory": {
+  "version": 1,
+  "blocked": [
+   {
+    "at": [
+     10,
+     7,
+     16
+    ],
+    "left": 2346
+   },
+   {
+    "at": [
+     31,
+     11,
+     18
+    ],
+    "left": 9481
+   },
+   {
+    "at": [
+     16,
+     8,
+     16
+    ],
+    "left": 2349
+   }
+  ],
+  "failures": [
+   {
+    "at": [
+     31,
+     11,
+     18
+    ],
+    "n": 3
+   },
+   {
+    "at": [
+     16,
+     8,
+     16
+    ],
+    "n": 1
+   },
+   {
+    "at": [
+     10,
+     7,
+     16
+    ],
+    "n": 1
+   }
+  ],
+  "approaches": [],
+  "unreachable": [],
+  "coverHeld": [],
+  "treesGivenUp": [],
+  "dug": [],
+  "tunnelled": [],
+  "visitedCaves": [],
+  "setAside": [
+   {
+    "skill": "native_goto",
+    "label": "Climb above the lava sea for a fortress",
+    "args": {
+     "partial": "true",
+     "range": "0.5"
+    },
+    "at": [
+     31,
+     11,
+     18
+    ],
+    "left": 1081
+   }
+  ],
+  "known": {
+   "GRAVEL": [
+    [
+     25,
+     4,
+     9
+    ],
+    [
+     26,
+     4,
+     8
+    ],
+    [
+     27,
+     4,
+     8
+    ],
+    [
+     28,
+     4,
+     8
+    ],
+    [
+     29,
+     4,
+     8
+    ],
+    [
+     30,
+     4,
+     7
+    ],
+    [
+     31,
+     4,
+     7
+    ],
+    [
+     14,
+     4,
+     1
+    ],
+    [
+     22,
+     4,
+     9
+    ],
+    [
+     24,
+     4,
+     9
+    ]
+   ],
+   "LAVA": [
+    [
+     25,
+     6,
+     15
+    ],
+    [
+     25,
+     6,
+     18
+    ],
+    [
+     25,
+     6,
+     14
+    ],
+    [
+     25,
+     13,
+     28
+    ],
+    [
+     25,
+     13,
+     30
+    ],
+    [
+     26,
+     6,
+     18
+    ],
+    [
+     26,
+     6,
+     19
+    ],
+    [
+     26,
+     6,
+     12
+    ],
+    [
+     26,
+     6,
+     13
+    ],
+    [
+     26,
+     6,
+     14
+    ],
+    [
+     26,
+     13,
+     25
+    ],
+    [
+     26,
+     13,
+     26
+    ],
+    [
+     26,
+     13,
+     27
+    ],
+    [
+     26,
+     13,
+     28
+    ],
+    [
+     26,
+     13,
+     30
+    ],
+    [
+     27,
+     6,
+     16
+    ],
+    [
+     27,
+     6,
+     17
+    ],
+    [
+     27,
+     6,
+     18
+    ],
+    [
+     27,
+     6,
+     19
+    ],
+    [
+     27,
+     6,
+     13
+    ],
+    [
+     27,
+     6,
+     14
+    ],
+    [
+     27,
+     13,
+     29
+    ],
+    [
+     28,
+     6,
+     15
+    ],
+    [
+     28,
+     6,
+     16
+    ],
+    [
+     28,
+     6,
+     17
+    ],
+    [
+     28,
+     6,
+     18
+    ],
+    [
+     28,
+     6,
+     19
+    ],
+    [
+     28,
+     6,
+     13
+    ],
+    [
+     28,
+     6,
+     14
+    ],
+    [
+     28,
+     13,
+     30
+    ],
+    [
+     29,
+     5,
+     11
+    ],
+    [
+     29,
+     6,
+     15
+    ],
+    [
+     29,
+     6,
+     16
+    ],
+    [
+     29,
+     6,
+     17
+    ],
+    [
+     29,
+     6,
+     18
+    ],
+    [
+     29,
+     6,
+     20
+    ],
+    [
+     29,
+     6,
+     14
+    ],
+    [
+     29,
+     12,
+     25
+    ],
+    [
+     29,
+     12,
+     26
+    ],
+    [
+     29,
+     12,
+     27
+    ],
+    [
+     30,
+     5,
+     10
+    ],
+    [
+     30,
+     5,
+     11
+    ],
+    [
+     30,
+     6,
+     15
+    ],
+    [
+     30,
+     6,
+     16
+    ],
+    [
+     30,
+     6,
+     14
+    ],
+    [
+     30,
+     12,
+     26
+    ],
+    [
+     30,
+     12,
+     27
+    ],
+    [
+     30,
+     13,
+     30
+    ],
+    [
+     31,
+     5,
+     10
+    ],
+    [
+     31,
+     6,
+     15
+    ],
+    [
+     31,
+     13,
+     31
+    ],
+    [
+     31,
+     13,
+     29
+    ],
+    [
+     32,
+     5,
+     9
+    ],
+    [
+     32,
+     13,
+     31
+    ],
+    [
+     32,
+     13,
+     32
+    ],
+    [
+     32,
+     13,
+     29
+    ],
+    [
+     32,
+     13,
+     30
+    ],
+    [
+     7,
+     2,
+     31
+    ],
+    [
+     7,
+     2,
+     32
+    ],
+    [
+     7,
+     2,
+     30
+    ],
+    [
+     8,
+     2,
+     31
+    ],
+    [
+     8,
+     2,
+     32
+    ],
+    [
+     8,
+     2,
+     29
+    ],
+    [
+     8,
+     2,
+     30
+    ],
+    [
+     9,
+     2,
+     31
+    ],
+    [
+     9,
+     2,
+     32
+    ],
+    [
+     9,
+     2,
+     26
+    ],
+    [
+     9,
+     2,
+     27
+    ],
+    [
+     9,
+     2,
+     28
+    ],
+    [
+     9,
+     2,
+     29
+    ],
+    [
+     9,
+     2,
+     30
+    ],
+    [
+     10,
+     2,
+     31
+    ],
+    [
+     10,
+     2,
+     32
+    ],
+    [
+     10,
+     2,
+     25
+    ],
+    [
+     10,
+     2,
+     26
+    ],
+    [
+     10,
+     2,
+     27
+    ],
+    [
+     10,
+     2,
+     28
+    ],
+    [
+     10,
+     2,
+     29
+    ],
+    [
+     10,
+     2,
+     30
+    ],
+    [
+     11,
+     6,
+     10
+    ],
+    [
+     11,
+     2,
+     31
+    ],
+    [
+     11,
+     2,
+     32
+    ],
+    [
+     11,
+     2,
+     24
+    ],
+    [
+     11,
+     2,
+     25
+    ],
+    [
+     11,
+     2,
+     26
+    ],
+    [
+     11,
+     2,
+     27
+    ],
+    [
+     11,
+     2,
+     28
+    ],
+    [
+     11,
+     2,
+     29
+    ],
+    [
+     11,
+     2,
+     30
+    ],
+    [
+     12,
+     6,
+     7
+    ],
+    [
+     12,
+     6,
+     8
+    ],
+    [
+     12,
+     6,
+     9
+    ],
+    [
+     12,
+     6,
+     10
+    ],
+    [
+     12,
+     6,
+     11
+    ],
+    [
+     12,
+     2,
+     31
+    ],
+    [
+     12,
+     2,
+     32
+    ],
+    [
+     12,
+     2,
+     23
+    ],
+    [
+     12,
+     2,
+     24
+    ],
+    [
+     12,
+     2,
+     25
+    ],
+    [
+     12,
+     2,
+     26
+    ],
+    [
+     12,
+     2,
+     27
+    ],
+    [
+     12,
+     2,
+     28
+    ],
+    [
+     12,
+     2,
+     29
+    ],
+    [
+     12,
+     2,
+     30
+    ],
+    [
+     13,
+     6,
+     8
+    ],
+    [
+     13,
+     6,
+     9
+    ],
+    [
+     13,
+     6,
+     10
+    ],
+    [
+     13,
+     6,
+     11
+    ],
+    [
+     13,
+     6,
+     12
+    ],
+    [
+     13,
+     2,
+     31
+    ],
+    [
+     13,
+     2,
+     32
+    ],
+    [
+     13,
+     2,
+     25
+    ],
+    [
+     13,
+     2,
+     22
+    ],
+    [
+     13,
+     2,
+     23
+    ],
+    [
+     13,
+     2,
+     24
+    ],
+    [
+     13,
+     2,
+     26
+    ],
+    [
+     13,
+     2,
+     27
+    ],
+    [
+     13,
+     2,
+     28
+    ],
+    [
+     13,
+     2,
+     29
+    ],
+    [
+     13,
+     2,
+     30
+    ],
+    [
+     14,
+     6,
+     9
+    ],
+    [
+     14,
+     6,
+     10
+    ],
+    [
+     14,
+     6,
+     11
+    ],
+    [
+     14,
+     6,
+     12
+    ],
+    [
+     14,
+     6,
+     13
+    ],
+    [
+     14,
+     2,
+     31
+    ],
+    [
+     14,
+     2,
+     25
+    ],
+    [
+     14,
+     2,
+     22
+    ],
+    [
+     14,
+     2,
+     23
+    ],
+    [
+     14,
+     2,
+     24
+    ],
+    [
+     14,
+     2,
+     26
+    ],
+    [
+     14,
+     2,
+     27
+    ],
+    [
+     14,
+     2,
+     28
+    ],
+    [
+     14,
+     2,
+     29
+    ],
+    [
+     14,
+     2,
+     30
+    ],
+    [
+     15,
+     6,
+     10
+    ],
+    [
+     15,
+     6,
+     11
+    ],
+    [
+     15,
+     6,
+     12
+    ],
+    [
+     15,
+     6,
+     13
+    ],
+    [
+     15,
+     6,
+     14
+    ],
+    [
+     15,
+     2,
+     24
+    ],
+    [
+     15,
+     2,
+     21
+    ],
+    [
+     15,
+     2,
+     22
+    ],
+    [
+     15,
+     2,
+     23
+    ],
+    [
+     15,
+     2,
+     25
+    ],
+    [
+     15,
+     2,
+     26
+    ],
+    [
+     15,
+     2,
+     27
+    ],
+    [
+     15,
+     2,
+     28
+    ],
+    [
+     15,
+     2,
+     29
+    ],
+    [
+     15,
+     2,
+     30
+    ],
+    [
+     16,
+     6,
+     15
+    ],
+    [
+     16,
+     6,
+     11
+    ],
+    [
+     16,
+     6,
+     12
+    ],
+    [
+     16,
+     6,
+     13
+    ],
+    [
+     16,
+     6,
+     14
+    ],
+    [
+     16,
+     2,
+     23
+    ],
+    [
+     16,
+     2,
+     20
+    ],
+    [
+     16,
+     2,
+     21
+    ],
+    [
+     16,
+     2,
+     22
+    ],
+    [
+     16,
+     2,
+     24
+    ],
+    [
+     16,
+     2,
+     25
+    ],
+    [
+     16,
+     2,
+     26
+    ],
+    [
+     16,
+     2,
+     27
+    ],
+    [
+     16,
+     2,
+     28
+    ],
+    [
+     16,
+     2,
+     29
+    ],
+    [
+     17,
+     6,
+     15
+    ],
+    [
+     17,
+     6,
+     12
+    ],
+    [
+     17,
+     6,
+     13
+    ],
+    [
+     17,
+     6,
+     14
+    ],
+    [
+     17,
+     2,
+     22
+    ],
+    [
+     17,
+     2,
+     19
+    ],
+    [
+     17,
+     2,
+     20
+    ],
+    [
+     17,
+     2,
+     21
+    ],
+    [
+     17,
+     2,
+     23
+    ],
+    [
+     17,
+     2,
+     24
+    ],
+    [
+     17,
+     2,
+     25
+    ],
+    [
+     17,
+     2,
+     26
+    ],
+    [
+     17,
+     2,
+     27
+    ],
+    [
+     17,
+     2,
+     28
+    ],
+    [
+     17,
+     2,
+     29
+    ],
+    [
+     18,
+     6,
+     15
+    ],
+    [
+     18,
+     6,
+     16
+    ],
+    [
+     18,
+     6,
+     12
+    ],
+    [
+     18,
+     6,
+     13
+    ],
+    [
+     18,
+     6,
+     14
+    ],
+    [
+     18,
+     2,
+     22
+    ],
+    [
+     18,
+     2,
+     19
+    ],
+    [
+     18,
+     2,
+     20
+    ],
+    [
+     18,
+     2,
+     21
+    ],
+    [
+     18,
+     2,
+     23
+    ],
+    [
+     18,
+     2,
+     24
+    ],
+    [
+     18,
+     2,
+     25
+    ],
+    [
+     18,
+     2,
+     26
+    ],
+    [
+     18,
+     2,
+     27
+    ],
+    [
+     18,
+     2,
+     28
+    ],
+    [
+     18,
+     2,
+     29
+    ],
+    [
+     19,
+     6,
+     15
+    ],
+    [
+     19,
+     6,
+     16
+    ],
+    [
+     19,
+     6,
+     12
+    ],
+    [
+     19,
+     6,
+     13
+    ],
+    [
+     19,
+     6,
+     14
+    ],
+    [
+     19,
+     2,
+     19
+    ],
+    [
+     19,
+     2,
+     23
+    ],
+    [
+     19,
+     2,
+     24
+    ],
+    [
+     19,
+     2,
+     25
+    ],
+    [
+     19,
+     2,
+     26
+    ],
+    [
+     19,
+     2,
+     27
+    ],
+    [
+     19,
+     2,
+     28
+    ],
+    [
+     20,
+     6,
+     15
+    ],
+    [
+     20,
+     6,
+     12
+    ],
+    [
+     20,
+     6,
+     13
+    ],
+    [
+     20,
+     6,
+     14
+    ],
+    [
+     20,
+     2,
+     23
+    ],
+    [
+     20,
+     2,
+     24
+    ],
+    [
+     20,
+     2,
+     25
+    ],
+    [
+     20,
+     2,
+     26
+    ],
+    [
+     20,
+     2,
+     27
+    ],
+    [
+     20,
+     2,
+     28
+    ],
+    [
+     21,
+     6,
+     15
+    ],
+    [
+     21,
+     6,
+     12
+    ],
+    [
+     21,
+     6,
+     13
+    ],
+    [
+     21,
+     6,
+     14
+    ],
+    [
+     21,
+     2,
+     23
+    ],
+    [
+     21,
+     2,
+     24
+    ],
+    [
+     21,
+     2,
+     25
+    ],
+    [
+     21,
+     2,
+     26
+    ],
+    [
+     21,
+     2,
+     27
+    ],
+    [
+     21,
+     2,
+     28
+    ],
+    [
+     22,
+     6,
+     15
+    ],
+    [
+     22,
+     6,
+     12
+    ],
+    [
+     22,
+     6,
+     13
+    ],
+    [
+     22,
+     6,
+     14
+    ],
+    [
+     22,
+     2,
+     23
+    ],
+    [
+     22,
+     2,
+     24
+    ],
+    [
+     22,
+     2,
+     25
+    ],
+    [
+     22,
+     2,
+     26
+    ],
+    [
+     22,
+     2,
+     27
+    ],
+    [
+     23,
+     6,
+     15
+    ],
+    [
+     23,
+     6,
+     16
+    ],
+    [
+     23,
+     6,
+     12
+    ],
+    [
+     23,
+     14,
+     27
+    ],
+    [
+     23,
+     14,
+     28
+    ],
+    [
+     23,
+     2,
+     23
+    ],
+    [
+     23,
+     2,
+     24
+    ],
+    [
+     23,
+     2,
+     25
+    ],
+    [
+     23,
+     2,
+     26
+    ],
+    [
+     24,
+     6,
+     15
+    ],
+    [
+     24,
+     6,
+     13
+    ],
+    [
+     24,
+     6,
+     14
+    ],
+    [
+     24,
+     14,
+     26
+    ],
+    [
+     24,
+     2,
+     23
+    ],
+    [
+     24,
+     2,
+     24
+    ],
+    [
+     24,
+     2,
+     25
+    ]
+   ]
+  },
+  "strandedAt": [
+   17,
+   7,
+   16
+  ],
+  "strandedWalks": 4,
+  "strandedAgo": 54,
+  "exploreStalls": 1,
+  "exploreFailures": 42,
+  "stuckSpells": 0,
+  "legLatchedTicks": 0,
+  "stuckLevel": 0,
+  "leftOut": 8545
+ },
+ "log": [
+  "[11:07:01] [Server thread/INFO]: Kindred native_fight BLOCKED: The fight broke off [Fight magma_cube]",
+  "[11:07:02] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way north for a fortress: walk on]",
+  "[11:07:03] [Server thread/INFO]: Kindred native_break COMPLETED [Cut through north for a fortress: clear -48, 44, -129]",
+  "[11:07:04] [Server thread/INFO]: Kindred native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Make a way north for a fortress: walk on]",
+  "[11:07:05] [Server thread/INFO]: Kindred native_retreat COMPLETED [from evaluateEssentialSurvivalCandidates:4077]",
+  "[11:07:06] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way north for a fortress: walk on]",
+  "[11:07:06] [Server thread/INFO]: Kindred native_stair COMPLETED [Make a way north for a fortress: stairs up 2]",
+  "[11:07:08] [Server thread/INFO]: Kindred native_goto COMPLETED [Explore east for a fortress]",
+  "[11:07:12] [Server thread/INFO]: Kindred native_goto COMPLETED [Make a way north for a fortress: walk on]",
+  "[11:07:17] [Server thread/INFO]: Kindred native_goto CANCELLED: A hostile mob is attacking; fight back first [Explore north for a fortress]",
+  "[11:07:28] [Server thread/INFO]: Kindred native_fight BLOCKED: The fight broke off [Fight magma_cube]",
+  "[11:07:28] [Server thread/INFO]: Kindred native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
+  "[11:07:28] [Server thread/INFO]: Kindred native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
+  "[11:07:29] [Server thread/INFO]: Kindred native_lava_escape COMPLETED [from evaluateEssentialSurvivalCandidates:4114]",
+  "[11:07:30] [Server thread/INFO]: Kindred native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Climb above the lava sea for a fortress]",
+  "[11:07:30] [Server thread/INFO]: Kindred native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Climb above the lava sea for a fortress]",
+  "[11:07:30] [Server thread/INFO]: Kindred native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Climb above the lava sea for a fortress]",
+  "[11:07:32] [Server thread/INFO]: Kindred native_fight CANCELLED: Badly hurt; break off the fight [Fight magma_cube]",
+  "[11:07:32] [Server thread/INFO]: Kindred native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Back off from magma_cube]",
+  "[11:07:32] [Server thread/INFO]: Kindred native_place CANCELLED: Hazard/threat detected: urgent retreat required [Take cover from magma_cube]"
+ ],
+ "corpus": {
+  "run": "e40c12-6927f5d",
+  "seed": "101",
+  "build": "6927f5d",
+  "replay": "",
+  "source": "claude/corpus-data-e40c12-consoles-1222@edd4db6:e40c12-6927f5d/101/replays/world/Kindred-64983",
+  "class": "death: magma cube",
+  "staged": "the ground captured round the player at the time (the structure); the player made from its recorded state; nothing given beyond what it held"
+ }
+}
