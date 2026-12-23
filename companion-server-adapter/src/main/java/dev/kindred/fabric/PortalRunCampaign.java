@@ -3833,6 +3833,8 @@ final class PortalRunCampaign {
     long surfacePlans, drySearches, drySearchNodes;
 
     /** The swim back's label: its failure gives that cell up (M-06m3). */
+    // MEASURE BRANCH ONLY (F-25c4eo): the names its fixture reads; nothing on main says the second.
+    static final String WALK_OUT_LABEL = "Get out of the water: to dry ground", AFLOAT_LABEL = "Get out of the water: no way out yet, head out and looking";
     static final String BACK_TO_DRY_LABEL = "Get out of the water: back to dry ground it stood on";
     /** Where it last stood on dry ground, on its own feet, in which dimension (M-06m3). */
     private final dev.kindred.core.route.DryMemory dryMemory = new dev.kindred.core.route.DryMemory();
