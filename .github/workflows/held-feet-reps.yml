@@ -1,0 +1,98 @@
+# Throwaway: the counts of F-25c6k1b part 1 (2ad57f4fbd314a0b0d6f03875d17451b85996615) and F-25c4ew (6857027aa7fe1255df469109cdd7d925d219aace), each at its own head, and main (2803b8ce) beside them.
+# The last job counts, and fails below the bars on docs/evidence/F-25c6k1b.md and F-25c4ew.md.
+name: F-25c6k1b and F-25c4ew reps
+on:
+  push:
+    branches: [claude/ci-speed-1223-held-feet-reps]
+permissions:
+  contents: read
+jobs:
+  runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {what: held, arm: branch, ref: 2ad57f4fbd314a0b0d6f03875d17451b85996615, reps: 20, classes: 'NativeHeldPlanGameTests NativeFutilePlanGameTests'}
+          - {what: held, arm: main, ref: 2803b8ce647b511653d59b8bd384641c3194ffb5, reps: 10, classes: 'NativeHeldPlanGameTests NativeFutilePlanGameTests'}
+          - {what: feet, arm: branch, ref: 6857027aa7fe1255df469109cdd7d925d219aace, reps: 20, classes: 'NativeFeetInGravelGameTests'}
+          - {what: feet, arm: main, ref: 2803b8ce647b511653d59b8bd384641c3194ffb5, reps: 10, classes: 'NativeFeetInGravelGameTests'}
+          - {what: near, arm: branch, ref: 6857027aa7fe1255df469109cdd7d925d219aace, reps: 3, classes: 'NativeFallingColumnGameTests NativeWallInWaterGameTests NativeGravelTunnelGameTests'}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run
+        run: |
+          set -u
+          T=companion-server-adapter/src/gametest/java/dev/kindred/fabric
+          if [ "${{ matrix.arm }} ${{ matrix.what }}" = "main held" ]; then
+            # The case that can run on main: the first version of the class, before the one that reads the kept answers' count.
+            git checkout 211faf17fa10d6f5693829d662f5961d80e9c87c -- $T/NativeHeldPlanGameTests.java $T/NativeFutilePlanGameTests.java
+          fi
+          if [ "${{ matrix.arm }} ${{ matrix.what }}" = "main feet" ]; then git checkout 6857027aa7fe1255df469109cdd7d925d219aace -- $T/NativeFeetInGravelGameTests.java; fi
+          git diff --stat HEAD
+          python3 - ${{ matrix.classes }} <<'PY'
+          import json, sys
+          p = 'companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d = json.load(open(p)); d['entrypoints']['fabric-gametest'] = ['dev.kindred.fabric.' + c for c in sys.argv[1:]]
+          json.dump(d, open(p, 'w'), indent=2)
+          PY
+          mkdir -p out; none=0
+          for i in $(seq 1 ${{ matrix.reps }}); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --no-daemon :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml || none=1
+            gzip -f out/run-$i.log
+          done
+          echo "NONE=$none" >> "$GITHUB_ENV"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reps-${{ matrix.what }}-${{ matrix.arm }}
+          path: out/
+          retention-days: 14
+      - name: Every run gave a result
+        run: test "$NONE" = 0
+  count:
+    needs: runs
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: got
+      - name: Count, and fail below the bars
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as E
+          from pathlib import Path
+          n = {}
+          for f in sorted(Path('got').glob('*/run-*.xml')):
+              _, what, arm = f.parent.name.split('-')
+              for c in E.parse(f).iter('testcase'):
+                  n.setdefault((what, arm, c.get('name').lower()), []).append(c.find('failure') is None and c.find('skipped') is None)
+          print('| Count | Arm | Case | Passed | Runs |\n| --- | --- | --- | --- | --- |')
+          for k, v in sorted(n.items()): print('| %s | %s | %s | %d | %d |' % (*k, sum(v), len(v)))
+          bad = []
+          def group(what, arm, part=''): return {k[2]: v for k, v in n.items() if k[:2] == (what, arm) and part in k[2]}
+          def bar(got, cases, runs, ok, say):
+              if len(got) != cases or any(len(v) != runs or not ok(sum(v)) for v in got.values()): bad.append(say)
+          bar(group('held', 'branch'), 5, 20, lambda p: p >= 19, 'the kept answer and F-25c6k1: every case at least 19 of 20')
+          bar(group('held', 'main', 'askedforthesameway'), 1, 10, lambda p: p <= 3, 'the kept answer: main fails at least 7 of 10')
+          bar(group('feet', 'branch'), 2, 20, lambda p: p >= 19, 'its feet in gravel: both cases at least 19 of 20')
+          bar(group('feet', 'main'), 2, 10, lambda p: p <= 3, 'its feet in gravel: main fails both at least 7 of 10')
+          near = group('near', 'branch')
+          if len(near) != 6 or any(len(v) != 3 or not all(v) for v in near.values()): bad.append('the three classes beside it: 3 of 3')
+          print('\nBelow its bar: ' + ('; '.join(bad) or 'none'))
+          Path('bad').write_text('\n'.join(bad))
+          PY
+          test ! -s bad
