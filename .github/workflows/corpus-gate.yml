@@ -46,9 +46,11 @@ permissions:
 concurrency:
   group: corpus-gate-${{ inputs.ref }}${{ (inputs.old_rule || inputs.baseline_only) && '-old-rule' || '' }}
   cancel-in-progress: false
-# The libraries come from the cache main's own build saved (build.yml's GameTest shards), and no job here saves one (F-22c173). Each
-# saved its own before, and a job new to the cache took the newest of any: the E-40 score's, with a quarter of the libraries, so
-# its gate's jobs fetched the rest at once and Maven Central refused them (429).
+# The libraries come from the cache main's own build saved (build.yml's GameTest shards), and no job here saves one (F-22c174).
+# Each saved its own before, and a job new to the cache took the newest of any: the E-40 score's, with a quarter of the
+# libraries, so its gate's jobs fetched the rest at once and Maven Central refused them (429). A cache missing or renamed is no
+# error: the libraries are fetched, as before, and the step after says how much there was. The setting is not in the action's
+# docs that could be found: a small size there is how it shows that it stopped working.
 env:
   GRADLE_BUILD_ACTION_CACHE_KEY_JOB: gametests
 jobs:
@@ -131,6 +133,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
+      - name: What the library cache gave (its key is in the step above)
+        run: |
+          libraries=~/.gradle/caches/modules-2/files-2.1
+          mb=$(du -sm $libraries 2>/dev/null | cut -f1 || true); files=$(find $libraries -type f 2>/dev/null | wc -l || true)
+          echo "Library cache: ${files:-0} files, ${mb:-0} MB"
+          [ "${mb:-0}" -ge 100 ] || echo "::warning::Only ${mb:-0} MB of libraries in the cache; the rest is fetched (F-22c174)"
       - name: Run the whole corpus once, from an empty corpus world
         run: |
           mkdir -p build/corpus-gate
@@ -260,6 +268,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
+      - name: What the library cache gave (its key is in the step above)
+        run: |
+          libraries=~/.gradle/caches/modules-2/files-2.1
+          mb=$(du -sm $libraries 2>/dev/null | cut -f1 || true); files=$(find $libraries -type f 2>/dev/null | wc -l || true)
+          echo "Library cache: ${files:-0} files, ${mb:-0} MB"
+          [ "${mb:-0}" -ge 100 ] || echo "::warning::Only ${mb:-0} MB of libraries in the cache; the rest is fetched (F-22c174)"
       - name: Run each flagged scene alone
         env:
           FLAGGED: ${{ needs.report.outputs.flagged }}
@@ -365,6 +379,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
+      - name: What the library cache gave (its key is in the step above)
+        run: |
+          libraries=~/.gradle/caches/modules-2/files-2.1
+          mb=$(du -sm $libraries 2>/dev/null | cut -f1 || true); files=$(find $libraries -type f 2>/dev/null | wc -l || true)
+          echo "Library cache: ${files:-0} files, ${mb:-0} MB"
+          [ "${mb:-0}" -ge 100 ] || echo "::warning::Only ${mb:-0} MB of libraries in the cache; the rest is fetched (F-22c174)"
       - name: Run the whole corpus once, from an empty corpus world
         run: bash judge/tools/corpus/paired_run.sh build/pair/results-${{ matrix.run }} 60m
       - if: always()
@@ -455,6 +475,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
+      - name: What the library cache gave (its key is in the step above)
+        run: |
+          libraries=~/.gradle/caches/modules-2/files-2.1
+          mb=$(du -sm $libraries 2>/dev/null | cut -f1 || true); files=$(find $libraries -type f 2>/dev/null | wc -l || true)
+          echo "Library cache: ${files:-0} files, ${mb:-0} MB"
+          [ "${mb:-0}" -ge 100 ] || echo "::warning::Only ${mb:-0} MB of libraries in the cache; the rest is fetched (F-22c174)"
       - name: Run the whole corpus once, from an empty corpus world
         run: bash judge/tools/corpus/paired_run.sh build/pair/results-${{ matrix.run }} 60m
       - if: always()
@@ -517,6 +543,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
+      - name: What the library cache gave (its key is in the step above)
+        run: |
+          libraries=~/.gradle/caches/modules-2/files-2.1
+          mb=$(du -sm $libraries 2>/dev/null | cut -f1 || true); files=$(find $libraries -type f 2>/dev/null | wc -l || true)
+          echo "Library cache: ${files:-0} files, ${mb:-0} MB"
+          [ "${mb:-0}" -ge 100 ] || echo "::warning::Only ${mb:-0} MB of libraries in the cache; the rest is fetched (F-22c174)"
       - name: Run each single scene alone, five times
         env:
           SCENES: ${{ needs.paired_look.outputs.scenes }}
