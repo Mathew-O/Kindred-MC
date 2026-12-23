@@ -57,4 +57,45 @@ class PortalEntryTest {
         assertTrue(past.complete());
         for (Cell c : past.nodes()) assertFalse(new Navigator(new Field()).portal(c), "through the portal on the way past: " + c);
     }
+
+    /** F-25c6j7: the goal's stand walled off in front and behind, its one way through the portal's other stand. */
+    private static final class Sealed implements Terrain {
+        private final Field field = new Field();
+        /** Walls either side of the goal's stand (2, 1, 0) and at its frame end, as a shelter sealed there; the stand at z 1 open. */
+        private static boolean wall(int x, int y, int z) { return y >= 0 && y <= 3 && ((x == 1 || x == 3) && z == 0 || x == 2 && z == -1); }
+        @Override public boolean portal(int x, int y, int z) { return field.portal(x, y, z); }
+        @Override public boolean loaded(int x, int y, int z) { return field.loaded(x, y, z); }
+        @Override public Fluid fluid(int x, int y, int z) { return Fluid.NONE; }
+        @Override public boolean harms(int x, int y, int z) { return false; }
+        @Override public boolean passThrough(int x, int y, int z) { return !wall(x, y, z) && field.passThrough(x, y, z); }
+        @Override public boolean supports(int x, int y, int z) { return wall(x, y, z) || field.supports(x, y, z); }
+        @Override public boolean bears(int x, int y, int z) { return wall(x, y, z) || field.bears(x, y, z); }
+        @Override public boolean scorches(int x, int y, int z) { return false; }
+        @Override public boolean bottomHalf(int x, int y, int z) { return false; }
+        @Override public boolean replaceable(int x, int y, int z) { return !wall(x, y, z) && field.replaceable(x, y, z); }
+        @Override public float hardness(int x, int y, int z) { return wall(x, y, z) || !field.passThrough(x, y, z) ? 50f : 0f; }
+        @Override public boolean placeAgainst(int x, int y, int z) { return wall(x, y, z) || field.placeAgainst(x, y, z); }
+    }
+
+    @Test
+    void aPortalsStandsAreItsOwnCellsAtThatLevelAndNoOthers() {
+        assertEquals(java.util.Set.of(at(2, 1, 0), at(2, 1, 1)), new Navigator(new Field()).portalStands(at(2, 1, 0)));
+        assertEquals(java.util.Set.of(at(5, 0, 0)), new Navigator(new Field()).portalStands(at(5, 0, 0)), "in no portal, itself alone");
+    }
+
+    @Test
+    void aWalkInWhoseGoalsStandIsSealedOffGoesByThePortalsOtherStand() {
+        Cell start = at(1, 0, 1), into = at(2, 1, 0);
+        var navigator = new Navigator(new Sealed()).entering(into);
+        var stands = navigator.portalStands(into);
+        var found = navigator.find(start, into, stands::contains, Navigator.DEFAULT_MAX_NODES, 96);
+        assertTrue(found.complete(), "expanded " + found.expanded());
+        assertEquals(at(2, 1, 1), found.nodes().get(found.nodes().size() - 1));
+        assertTrue(found.expanded() < 200, "found at once: " + found.expanded());
+        // Not meant to enter: the same walk is refused, and one past the portal still goes round both its stands.
+        assertFalse(new Navigator(new Sealed()).find(start, into, stands::contains, Navigator.DEFAULT_MAX_NODES, 96).complete());
+        var past = new Navigator(new Sealed()).find(at(-2, 0, 1), at(6, 0, 1), at(6, 0, 1)::equals, Navigator.DEFAULT_MAX_NODES, 96);
+        assertTrue(past.complete());
+        for (Cell c : past.nodes()) assertFalse(navigator.portal(c), "through the portal on the way past: " + c);
+    }
 }

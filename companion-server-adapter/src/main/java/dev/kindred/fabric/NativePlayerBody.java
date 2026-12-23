@@ -284,6 +284,23 @@ final class NativePlayerBody implements BodyAdapter {
 
     dev.kindred.core.tactics.HealthBeliefs beliefs() { return beliefs; }
 
+    /**
+     * A fight that ended by itself, its foe still alive (F-25c4er): whether a hit landed either way, and where the foe was.
+     * One stopped for something else (a hazard, a stop, the match's end) is not recorded.
+     */
+    record FightEnd(UUID foe, boolean touched, double distance, net.minecraft.util.math.Vec3d at, String why) { }
+
+    private FightEnd fightEnd;
+
+    void fightEnded(FightEnd end) { fightEnd = end; }
+
+    /** The last fight's end, once. */
+    java.util.Optional<FightEnd> takeFightEnd() {
+        var end = java.util.Optional.ofNullable(fightEnd);
+        fightEnd = null;
+        return end;
+    }
+
     void pvp(java.util.function.BiPredicate<UUID, UUID> rule) { pvp = java.util.Objects.requireNonNull(rule); }
 
     /** Whether a strike at {@code target} is allowed at all: any creature but this player, a player only as {@link #pvp} allows. */
@@ -2856,6 +2873,11 @@ final class NativePlayerBody implements BodyAdapter {
         if (arbiter != null) arbiter.tick();
         ticksRun++;
         tickHook.run();
+        // F-25c6p2 (i): what its eyes see of the piglins about it, each tick in the Nether, so a piglin it lost sight of is
+        // remembered where it last saw it.
+        // F-25c6p5 (log only): a piglin's first blow in a fight told, read before the memory moves on a tick.
+        PiglinFightLog.tick(player);
+        if (PiglinSight.nether(player) && !StrongholdLeg.wearsGold(player)) PiglinSight.update(player);
         if (!current(controls)
                 || ((forward != 0 || sideways != 0 || jump || sprint || rowForward || rowLeft || rowRight) && !gate.permits(controls, Intent.MOVE, null))
                 || (player.isUsingItem() && !gate.permits(controls, Intent.EAT, null) && !gate.permits(controls, Intent.BLOCK, null)

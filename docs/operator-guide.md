@@ -1146,6 +1146,28 @@ never written. The next start blocks that player; nothing is done again and no i
 
 On the walk, the kill caught 2 of the 8 (both digging andesite); both were settled `notdone`, and all 8 played on.
 
+### After a crash: a player whose save and record disagree
+
+Rare. A player's own save (`world/playerdata`) and Kindred's record of it each say which dimension it is in. A crash in the
+very tick a player comes home to the Overworld through a portal can leave them saying different ones. Kindred does not guess which is right (F-31l).
+A normal stop or a disconnect does not do this.
+
+- **What you see:** `aiplayer native connect <name>` answers `Native connection requires reconciliation; no replacement
+  inventory will be created.`, and `aiplayer native list` shows it `BLOCKED` with the same words. The server log says why:
+  `Native save dimension differs from metadata; reconcile before loading`.
+- **What it means:** the player is kept out so that it is not put in the wrong place. Its save, with all it carries, is not
+  touched, and the other players play on.
+- **`aiplayer native settle` does not help:** no action is waiting. No command repairs this one yet.
+- **To get it back:** stop the server and restore the last whole-world backup from before the crash. Everyone goes back to
+  that time. If the others have since done more than that is worth, leave it blocked. Do not edit or delete its save, and do
+  not make a new player under its name: neither brings back what it carries. (Not walked on a real crash.)
+- **How often to back up:** this can only happen if the server crashes in the very tick a player comes home through a
+  portal, and the way back is the last backup. So the time between backups is the most play it can cost, if you restore before playing on.
+  The Factions pack backs up every 3 hours and keeps the last 16, so at most 3 hours; once those 16 are used up, a backup
+  from before the crash is gone. For less at risk, set a shorter `backupInterval` (in seconds) in
+  `config/textile_backup.json5`, and raise `backupsToKeep` with it. Before a Nether or End trip that matters, `/backup
+  start` makes one at once (read the warning on it under "Backups" first).
+
 ### Checking the World Record after a crash
 
 With the server **stopped**, on a copy of `world/kindred/companions.sqlite` (with its `-wal` beside it, if one is
@@ -1346,9 +1368,10 @@ of three; one that does not is left out.
 
 `./gradlew :companion-server-adapter:runCorpus` plays every kept death again from its own ground and state, one test a
 scene. It takes about 25 minutes on four cores. `python3 tools/corpus/report.py <results.xml>...` prints the share that
-come through. `tools/corpus/gate.sh` runs it three times and compares the result with `tools/corpus/baseline.json`. It
-then runs any scene that newly fails alone, on the change and on main as the change has it (its merge-base with
-origin/main; `--main-ref REF` for another), before saying the change broke it.
+come through. A change is judged by `corpus-gate.yml` on GitHub, which runs it and the main it was built on side by side
+and compares the two ([F-27a12](evidence/F-27a12.md)); a pass says "no broad harm" and nothing more. `tools/corpus/gate.sh`
+is the check before it, on this machine: three runs against `tools/corpus/baseline.json`, then any scene that newly fails
+alone, on the change and on its merge-base with origin/main (`--main-ref REF` for another).
 `KINDRED_CORPUS_ONLY=<id>,<id>` in the environment runs only those scenes.
 Nothing in a world is touched: the corpus runs in its own GameTest server. Each run starts from an empty corpus world: `build/corpus/world` and
 `build/corpus/kindred` are deleted first, so a run never depends on what earlier runs in that checkout left.

@@ -466,6 +466,16 @@ final class PlayerRuntime {
         persistNativeSaveReceipt(entry);
     }
 
+    /**
+     * Before its body is saved for the last time: its record follows a crossing made this very tick (F-31l). The body goes
+     * through a portal in its own tick and the record follows on its next; stopped or disconnected between the two, the save
+     * said one dimension and the record the other, and every reconnect was refused.
+     */
+    private void followCrossing(Entry entry) {
+        var body = entry.nativeBody;
+        if (body != null && body.connected() && body.entity() != null && body.entity().isAlive()) applyDimensionTransit(entry, body);
+    }
+
     private void reconcileExpeditionArrival(Entry entry) {
         if (entry.expeditionState == null || entry.nativeBody == null || !entry.nativeBody.connected()) {
             return;
@@ -1517,6 +1527,7 @@ final class PlayerRuntime {
     private void detachNative(Entry entry, String reason) {
         entry.pendingConnection = null;
         entry.nativePending = false;
+        followCrossing(entry);
         halt(entry, Actor.console(), reason);
         // A body taken out of the game leaves its match as any player who leaves does.
         if (entry.nativeBody != null && entry.nativeBody.entity() != null) matches.departed(entry.nativeBody.entity().getUuid()).ifPresent(this::announce);
@@ -3038,7 +3049,25 @@ final class PlayerRuntime {
     static final int ALIGHT_MARGIN = 2;
 
     static boolean alightOnly(ServerPlayerEntity player) {
-        return player.isOnFire() && !player.isInLava() && !isHazardousSituation(player, false);
+        return player.isOnFire() && !player.isInLava() && !isHazardousSituation(player, false) && !inFire(player);
+    }
+
+    /**
+     * Whether its body is in a fire's cell, its feet's own or one its side reaches into, as vanilla asks before it burns one
+     * (F-25c6n5d). In the edge of a fire beside it, e40c12r's 303 Sol was taken for alight and nothing more, and stood there until
+     * it died, twice.
+     */
+    private static boolean inFire(ServerPlayerEntity player) {
+        return fireTouching(player) != null;
+    }
+
+    /** The fire its body is in: at its feet if there is one there, else the nearest its side reaches into; null for none. */
+    private static BlockPos fireTouching(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        if (world.getBlockState(feet).isIn(BlockTags.FIRE)) return feet;
+        return BlockPos.stream(player.getBoundingBox().contract(1.0E-5)).filter(cell -> world.getBlockState(cell).isIn(BlockTags.FIRE)).map(BlockPos::toImmutable)
+                .min(java.util.Comparator.comparingDouble(cell -> cell.toCenterPos().squaredDistanceTo(player.getPos()))).orElse(null);
     }
 
     /** As {@link #isHazardousSituation(ServerPlayerEntity)}, counting being alight only when {@code burning} says so. */
@@ -4130,6 +4159,12 @@ final class PlayerRuntime {
         // it kept the meal that would outlast the fire from ever being eaten. RUNNER 2's run 2 on b05fe5d1, out of the lava
         // on ten health after a fall, made 23 such steps in a second and burned to death holding 16 bread (F-25c6n5).
         boolean alightAlone = alightOnly(player);
+        if (!alightAlone && player.isOnFire() && !player.isInLava() && !world.getBlockState(feetPos).isIn(BlockTags.FIRE) && inFire(player)
+                && server.getTicks() - entry.fireEdgeToldAt >= 20) {
+            entry.fireEdgeToldAt = server.getTicks();
+            KindredMod.LOGGER.info("{} in the edge of a fire beside {}, {} fire ticks: steps out of it, not a burn to outlast (F-25c6n5d)",
+                    entry.data.displayName(), feetPos.toShortString(), player.getFireTicks());
+        }
         if (!alightAlone) entry.alightSpellLine = 0;
         // Its health will not outlast the fire left (one a second, two to spare): a meal, whose saturation heals faster
         // than the fire burns, if it holds one it can eat in its hotbar; with none, it goes on with what it was doing.
@@ -4183,8 +4218,9 @@ final class PlayerRuntime {
             // punches it out. e40c5's 31102026 Echo stood 423 ticks in fire atop a one-wide nether_wart_block column, every
             // cell refused for "floor air not a full top" and 140 tasks cancelled with nothing in their place; staged, a
             // body that could be hurt burned to death there with #492's corner cells in.
-            BlockPos fireCell = feetPos;
-            if (direction == null && !inLava && mayEdit && world.getBlockState(fireCell).isIn(BlockTags.FIRE)) {
+            // In the edge of a fire there is none at its feet: the one its side reaches into, one after another (F-25c6n5d).
+            BlockPos fireCell = direction == null && !inLava && mayEdit ? fireTouching(player) : null;
+            if (fireCell != null) {
                 UUID taskId = UUID.nameUUIDFromBytes(("fire_at_feet:" + entry.data.id() + ":" + fireCell.asLong() + ":" + server.getTicks() / 40)
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
@@ -4195,8 +4231,8 @@ final class PlayerRuntime {
                         "y", String.valueOf(fireCell.getY()), "z", String.valueOf(fireCell.getZ()))));
                 if (server.getTicks() - entry.fireAtFeetLoggedTick >= 1200) {
                     entry.fireAtFeetLoggedTick = server.getTicks();
-                    KindredMod.LOGGER.info("{} puts out the fire at its feet at {}, no cell of the eight to step to (F-25c6g)",
-                            entry.data.displayName(), fireCell.toShortString());
+                    KindredMod.LOGGER.info("{} puts out the fire {} at {}, no cell of the eight to step to ({})", entry.data.displayName(),
+                            fireCell.equals(feetPos) ? "at its feet" : "its side is in", fireCell.toShortString(), fireCell.equals(feetPos) ? "F-25c6g" : "F-25c6n5d");
                 }
             }
             // In lava with lava on every side (F-25c6a): no cell beside it to step to, so it makes for the nearest dry
@@ -5828,7 +5864,7 @@ final class PlayerRuntime {
         entry.activeCampaignTask = null;
         if (task != null && entry.campaignFightInterrupt) {
             entry.campaignFightInterrupt = false;
-            entry.campaign.taskInterrupted(task);
+            entry.campaign.taskInterrupted(task, entry.runner.reason().orElse(""));
         } else if (task != null && state != SkillRunner.State.COMPLETED
                 && entry.runner.reason().orElse("").startsWith("Break preconditions changed before dispatch")) {
             entry.campaign.taskRefusedForNow(task, server.getTicks()); // The player was still moving; nothing happened.
@@ -8408,6 +8444,7 @@ final class PlayerRuntime {
         if (body.entity() != null) {
             applyDimensionTransit(entry, body);
             reconcileExpeditionArrival(entry);
+            if (entry.campaign != null) entry.campaign.closeInTick(body.entity());
             if (server.getTicks() % 10 == 0) {
                 keepStores(entry);
                 keepVillagers(entry);
@@ -8554,9 +8591,9 @@ final class PlayerRuntime {
                 && !isHazardousSituation(body.entity(), false);
         // Nor a stop to putting that fire out, its own water poured or walked into (F-25c6b).
         boolean puttingOut = entry.fireOutTaskId != null && entry.fireOutTaskId.equals(entry.currentTaskId) && !isHazardousSituation(body.entity(), false)
-                // Nor to putting out the fire at its feet, while that fire is still there and it stands in it (F-25c6g).
+                // Nor to putting out the fire at its feet, while that fire is still there and it stands in it (F-25c6g), or in its edge (F-25c6n5d).
                 || entry.fireAtFeetTaskId != null && entry.fireAtFeetTaskId.equals(entry.currentTaskId) && "native_break".equals(entry.skillId)
-                        && entry.fireAtFeetCell != null && entry.fireAtFeetCell.equals(body.entity().getBlockPos())
+                        && entry.fireAtFeetCell != null && entry.fireAtFeetCell.equals(fireTouching(body.entity()))
                         && body.entity().getServerWorld().getBlockState(entry.fireAtFeetCell).isIn(BlockTags.FIRE)
                         && !body.entity().isInLava();
         // Nor a meal while alight and nothing more: the fire burns on through a step aside, and the meal outlasts it (F-25c6n5).
@@ -10831,6 +10868,9 @@ final class PlayerRuntime {
                     || other.snapshot().stopLatched() || matches.active(mate.getUuid()).isPresent()) continue;
             team.add(other);
         }
+        // A teammate it can see with too little food: it leaves that one the herd (F-25c4ej).
+        entry.campaign.mateShort(team.stream().skip(1).map(member -> member.nativeBody.entity())
+                .anyMatch(mate -> PortalRunCampaign.foodPoints(mate) < dev.kindred.core.survival.FoodStock.LOW && player.canSee(mate)));
         if (team.size() < 2 || matches.active(player.getUuid()).isPresent()) {
             entry.campaign.team(dev.kindred.core.survival.PortalRunPlanner.Team.ALONE);
             entry.runPart = null;
@@ -12775,6 +12815,16 @@ final class PlayerRuntime {
         /** Whether it went aside; and the rows done before the crossing proper, which the far bank's test does not count. */
         boolean wentAside;
         int rowsAside, asideAtRows;
+        /** F-22c156c: rows in to the bank for a boat left short of it, and the rows done as the last was set about (-1: none now). */
+        int rowsIn, inAtRows = -1;
+        /** F-22c156e: when the boat, Hal out of it by the bank, was first waited for to come to rest (-1: not now). */
+        long restFrom = -1;
+        /** F-22c156c: where a row in heads: straight at the nearest bank a line runs along, a way inland of it. */
+        Vec3d inTo;
+        /** F-22c156d: when a villager to be held, standing in water with no crossing planned, was first waited for (-1 before). */
+        long wadeFrom = -1;
+        /** F-22c156d: whether a boat set on the water beside it was said. */
+        boolean afloatSaid;
         /** Whether it has walked to the boat's spot rather than the villager (said once). */
         boolean walkedToSpot;
         /** The hall's blocks taken out over the line for a villager riding in its boat, and what each was, to put back. */
@@ -13040,6 +13090,19 @@ final class PlayerRuntime {
                     return bringCandidates(entry, body);
                 }
                 var hold = bringTask(entry, "hold:" + b.boatTries);
+                // F-22c156d: standing in water, no solid ground beside it is in a look's way: a boat goes where the look first meets
+                // the water. To be rowed across, it is held there, the boat set on the water beside it; with no crossing planned it
+                // is waited for to come ashore, a while and no try spent, and then held or not as before.
+                boolean wading = world.getFluidState(villager.getBlockPos()).isIn(net.minecraft.registry.tag.FluidTags.WATER);
+                boolean afloat = wading && b.crossing != null && !b.crossed;
+                if (wading && !afloat) {
+                    if (b.wadeFrom < 0) {
+                        b.wadeFrom = now;
+                        KindredMod.LOGGER.info("{} bringing: F-22c156d: the {} stands in water, {}; waiting for it to come ashore (at most {} ticks)", entry.data.displayName(),
+                                b.noun, villager.getBlockPos().toShortString(), BRING_WANDER_WAIT);
+                    }
+                    if (now - b.wadeFrom < BRING_WANDER_WAIT) return List.of(waitTask(hold, "For the " + b.noun + " to come ashore"));
+                }
                 if (boatSlot >= 9) return List.of(new NativeTaskCandidate(hold, "native_swap", Map.of("source", String.valueOf(boatSlot), "target", "8")));
                 // On the middle of a block beside it, on the side away from the player: a boat is not put down where it
                 // would overlap a mob or a player, and one put down within a fifth of a block of a villager takes it up.
@@ -13051,8 +13114,18 @@ final class PlayerRuntime {
                 // librarian was never held in a boat, and it wandered off every line laid to it (CI on PR #25, 78f081b)
                 // (F-22c18). With none in sight, the farthest as before.
                 boolean groundSeen = false;
+                Vec3d aim = null;
                 for (var d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
                     var beside = villager.getBlockPos().offset(d);
+                    if (afloat) {
+                        var spot = afloatSpot(world, player, villager, beside);
+                        if (spot == null) continue;
+                        if (ground == null || player.getEyePos().squaredDistanceTo(spot) < player.getEyePos().squaredDistanceTo(aim)) {
+                            ground = beside.toImmutable();
+                            aim = spot;
+                        }
+                        continue;
+                    }
                     if (!world.getBlockState(beside.down()).isSideSolidFullSquare(world, beside.down(), net.minecraft.util.math.Direction.UP)
                             || !world.getBlockState(beside).getCollisionShape(world, beside).isEmpty() || !world.getBlockState(beside.up()).getCollisionShape(world, beside.up()).isEmpty()) continue;
                     var boatBox = new net.minecraft.util.math.Box(beside.getX() + 0.5 - 0.6875, beside.getY(), beside.getZ() + 0.5 - 0.6875,
@@ -13070,8 +13143,7 @@ final class PlayerRuntime {
                 }
                 // None of those fits (it stands off its block's middle, at its job site say): just clear of it along a side,
                 // a tenth of a block between their boxes, the boat's middle put down on whatever block that falls on.
-                Vec3d aim = null;
-                if (ground == null) {
+                if (ground == null && !afloat) {
                     for (var d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
                         Vec3d c = villager.getPos().add(d.getOffsetX() * 1.1, 0, d.getOffsetZ() * 1.1);
                         var feet = BlockPos.ofFloored(c.x, villager.getY() + 0.1, c.z);
@@ -13113,6 +13185,11 @@ final class PlayerRuntime {
                     args.put("hx", String.format(java.util.Locale.ROOT, "%.3f", aim.x));
                     args.put("hz", String.format(java.util.Locale.ROOT, "%.3f", aim.z));
                 }
+                if (afloat && !b.afloatSaid) {
+                    b.afloatSaid = true;
+                    KindredMod.LOGGER.info("{} bringing: F-22c156d: the {} stands in water, {}; a boat set on the water beside it, at {}", entry.data.displayName(), b.noun,
+                            villager.getBlockPos().toShortString(), ground.toShortString());
+                }
                 b.boatStep = new NativeTaskCandidate(hold, "native_boat", Map.copyOf(args));
                 return List.of(b.boatStep);
             }
@@ -13139,9 +13216,24 @@ final class PlayerRuntime {
                 var water = b.crossing.water();
                 double wx = water.x() + 0.5, wz = water.z() + 0.5;
                 double left = Math.hypot(boat.getX() - wx, boat.getZ() - wz);
+                // F-22c156c: left short of the bank: rowed on against it, the row ending where the boat meets the shore.
+                if (b.inAtRows >= 0) {
+                    if (b.rows > b.inAtRows) {
+                        KindredMod.LOGGER.info("{} bringing: F-22c156c: rowed the {} in, {} off the landing now (row in {})", entry.data.displayName(), b.noun,
+                                String.format(java.util.Locale.ROOT, "%.1f", left), b.rowsIn);
+                        b.inAtRows = -1;
+                        b.phase = Bring.Phase.LAND;
+                        return bringCandidates(entry, body);
+                    }
+                    return List.of(new NativeTaskCandidate(bringTask(entry, "row in:" + b.rowsIn), "native_row", Map.of(
+                            "x", String.format(java.util.Locale.ROOT, "%.2f", b.inTo.x), "z", String.format(java.util.Locale.ROOT, "%.2f", b.inTo.z),
+                            "range", "0.5", "seconds", "20", "land", "true", "against", "true")));
+                }
+                // F-22c156c: a row still under way is let end: judged across while it ran, the boat was left where that found it.
+                boolean rowing = "native_row".equals(entry.skillId) && entry.runner.state() == SkillRunner.State.RUNNING;
                 // There, or aground against the far bank well across (a row ends at the first shore met afloat).
                 boolean ashore = b.rows > b.rowsAside && boat.isTouchingWater() && left < b.rowFrom.distanceTo(new Vec3d(wx, b.rowFrom.y, wz)) / 2;
-                if (left <= 2.5 || ashore) {
+                if ((left <= 2.5 || ashore) && !rowing) {
                     KindredMod.LOGGER.info("{} bringing: rowed the {} across to {} ({} rows), {} off the landing", entry.data.displayName(), b.noun,
                             boat.getBlockPos().toShortString(), b.rows, String.format(java.util.Locale.ROOT, "%.1f", left));
                     b.phase = Bring.Phase.LAND;
@@ -13188,6 +13280,14 @@ final class PlayerRuntime {
                 }
                 var boat = heldBoat(world, b);
                 if (boat == null) return giveUp(entry, body, "The " + b.noun + " got out of its boat.");
+                // F-22c156e: rowed up to the bank, the boat runs on along it when Hal gets out, at times three blocks: the line past
+                // where it was then was a line past an empty bank, and the cart rolled by. So it is let come to rest first, a while.
+                if (b.restFrom < 0) b.restFrom = now;
+                double drift = boat.getVelocity().horizontalLength();
+                if (drift > BRING_REST_SPEED && now - b.restFrom < BRING_REST_WAIT) return List.of(waitTask(task, "For the boat to come to rest by the bank"));
+                KindredMod.LOGGER.info("{} bringing: F-22c156e: the {}'s boat {} by the bank after {} ticks, at {}", entry.data.displayName(), b.noun,
+                        drift > BRING_REST_SPEED ? String.format(java.util.Locale.ROOT, "still moving, %.3f a tick,", drift) : "at rest", now - b.restFrom, boat.getPos());
+                b.restFrom = -1;
                 // The line laid along the bank past the boat: a rolling empty cart takes up a boat its box comes within a
                 // fifth of a block of, there beside its rail as well as before it, and carries it on, villager and all.
                 var ground = bringGround(world, b);
@@ -13206,6 +13306,32 @@ final class PlayerRuntime {
                         best = line.get();
                         dock = bank;
                     }
+                }
+                if (best == null && b.rowsIn < BRING_ROWS_IN) {
+                    // The nearest bank a line runs along, straight off the boat; else where it was rowed to.
+                    BlockPos bank = null;
+                    for (int out = 1; out <= 3 && bank == null; out++) for (var d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+                        var at = boat.getBlockPos().offset(d, out);
+                        var line = dev.kindred.core.construction.RailRoute.plan(ground, at.getX(), at.getZ(), hallAt, b.cells, b.layout, cell,
+                                dev.kindred.core.construction.RailRoute.BOAT_ROOM);
+                        if (line.isEmpty() || !line.get().bridge().isEmpty()) continue;
+                        bank = at;
+                        // Well inland, so that a little to one side is no turn, and the boat is pressed square on.
+                        b.inTo = new Vec3d(at.getX() + 0.5 + 2 * d.getOffsetX(), boat.getY(), at.getZ() + 0.5 + 2 * d.getOffsetZ());
+                        break;
+                    }
+                    if (bank == null) {
+                        var landing = b.crossing.landing();
+                        bank = new BlockPos(landing.x(), landing.y(), landing.z());
+                        b.inTo = new Vec3d(bank.getX() + 0.5, boat.getY(), bank.getZ() + 0.5);
+                    }
+                    b.rowsIn++;
+                    b.inAtRows = b.rows;
+                    KindredMod.LOGGER.info("{} bringing: F-22c156c: the {}'s boat is {} from the bank at {}, {}, no line past it; back in to row it on (row in {} of {})",
+                            entry.data.displayName(), b.noun, String.format(java.util.Locale.ROOT, "%.2f", Math.hypot(boat.getX() - bank.getX() - 0.5, boat.getZ() - bank.getZ() - 0.5)),
+                            bank.getX(), bank.getZ(), b.rowsIn, BRING_ROWS_IN);
+                    b.phase = Bring.Phase.BOARD;
+                    return bringCandidates(entry, body);
                 }
                 if (best == null) return giveUp(entry, body, "No line along the bank past the " + b.noun + "'s boat.");
                 b.rails = best.rails().stream().map(p -> new BlockPos(p.x(), p.y(), p.z())).toList();
@@ -14310,6 +14436,11 @@ final class PlayerRuntime {
 
     /** F-22c156: how long a loose villager off the line, where no line starts, is waited for to stand where one does. */
     static final int BRING_WANDER_WAIT = 200;
+    /** F-22c156c: how often a boat rowed across and left short of the bank is rowed in to it before the bring is given up. */
+    static final int BRING_ROWS_IN = 2;
+    /** F-22c156e: how long a boat by the bank is waited for to come to rest, in ticks, and the speed a tick it is at rest under. */
+    static final int BRING_REST_WAIT = 100;
+    static final double BRING_REST_SPEED = 0.01;
     /** F-22c156: how long laying an adopted cell's floor rail is kept to before it is let be, and said. */
     static final int ADOPTED_RAIL_TICKS = 100;
 
@@ -14964,6 +15095,32 @@ final class PlayerRuntime {
             return at.toImmutable();
         }
         return null;
+    }
+
+    /**
+     * F-22c156d: where to look for a boat to go on the water at {@code at}, by {@code villager} wading there, near enough to
+     * take it up; or null: no open water there, a boat in the way of something, or the water out of the player's sight. The
+     * point is on the plane of the block's top, on the look to the water's surface, where the boat goes.
+     */
+    private static Vec3d afloatSpot(net.minecraft.server.world.ServerWorld world, ServerPlayerEntity player, net.minecraft.entity.Entity villager, BlockPos at) {
+        var fluid = world.getFluidState(at);
+        if (!fluid.isIn(net.minecraft.registry.tag.FluidTags.WATER) || !world.getBlockState(at).getCollisionShape(world, at).isEmpty()
+                || !world.getBlockState(at.up()).isAir()) return null;
+        double surface = at.getY() + fluid.getHeight(world, at);
+        // Its middle as near the block's as takes the villager up: a tenth of a block between their boxes at most.
+        var box = villager.getBoundingBox();
+        double x = Math.max(box.minX - 0.7875, Math.min(box.maxX + 0.7875, at.getX() + 0.5)), z = Math.max(box.minZ - 0.7875, Math.min(box.maxZ + 0.7875, at.getZ() + 0.5));
+        var boat = new net.minecraft.util.math.Box(x - 0.6875, surface, z - 0.6875, x + 0.6875, surface + 0.5625, z + 0.6875);
+        if (boat.intersects(box) || boat.intersects(player.getBoundingBox()) || !world.isSpaceEmpty(boat)) return null;
+        var eye = player.getEyePos();
+        double top = at.getY() + 1.0;
+        if (eye.y <= top + 0.1) return null;
+        var hit = world.raycast(new net.minecraft.world.RaycastContext(eye, new Vec3d(x, surface - 0.01, z),
+                net.minecraft.world.RaycastContext.ShapeType.OUTLINE, net.minecraft.world.RaycastContext.FluidHandling.ANY, player));
+        if (hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS || !hit.getBlockPos().equals(at)) return null;
+        double part = (eye.y - top) / (eye.y - surface);
+        var look = new Vec3d(eye.x + (x - eye.x) * part, top, eye.z + (z - eye.z) * part);
+        return look.x >= at.getX() && look.x <= at.getX() + 1 && look.z >= at.getZ() && look.z <= at.getZ() + 1 ? look : null;
     }
 
     /** Whether the player's look at the top of {@code block}, at ({@code x}, {@code z}), meets that block first (F-22c18). */
@@ -17708,6 +17865,7 @@ final class PlayerRuntime {
         for (Entry entry : entries.values()) {
             entry.pendingConnection = null;
             entry.nativePending = false;
+            followCrossing(entry);
             if (entry.arbiter != null) halt(entry, Actor.console(), "Server stopped; manual resume required.");
             if (entry.nativeBody != null) entry.nativeBody.disconnect("its runtime stopping");
             closeNativeActivity(entry);
@@ -21002,6 +21160,8 @@ final class PlayerRuntime {
         private long waterEscapeRetryTick;
         /** When it last logged being in lava with no dry ground in sight to make for (F-25c6a), at most once a minute. */
         private long lavaEscapeLoggedTick = -1200;
+        /** When F-25c6n5d's line was last said, in server ticks: at most once a second. */
+        private long fireEdgeToldAt = Long.MIN_VALUE / 2;
         /** F-25c6n5's "alight out of the lava" line in this spell of being alight: 0 none, 1 with health to outlast it, 2 short. */
         private int alightSpellLine;
         /** When F-25c6l4's "lava escape: … refused" or "off the lava beside it" line was last logged, at most every 10 s. */
