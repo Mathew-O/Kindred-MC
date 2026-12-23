@@ -1030,6 +1030,9 @@ public final class Digger {
         if (feet.equals(wallTo) && now - wallTick < 1200 && !(feet.equals(deadWall) && now - deadWallTick < 1200)) {
             deadWall = feet;
             deadWallTick = now;
+            if (toWall == null) {
+                body.diagnostic("climb: the wall at " + feet.x() + ", " + feet.y() + ", " + feet.z() + " is no way up, no other within four (F-25c6k22)");
+            }
         }
         // Standing in a portal with no wall to go to: out of it first, and the climb goes on from beside it (F-25c6k22).
         if (toWall == null) return body.portal(feet) ? body.outOfPortal(label) : Optional.empty();
