@@ -40,3 +40,9 @@ The shore as a scene didn't show the fault: without #911, 0 of 20 died and 0 of 
 - **The bar (the lead's):** 0 = fewer lava deaths, just past the line (0 of 20 against 2 of 6 is p 0.046, one-sided; 0 of 19 is 0.050 and 0 of 18 is 0.054, so with fewer counted the p is given as it falls). 1 or more = not shown, and each is read by hand.
 - **Also reported, no bar:** crossings; every "saw lava under it", "walks on" and "does not hop" near 36, 32, 5 with the positions before it; "leg made no headway"; seconds of thinking in the first 12,000 ticks.
 - All twenty are played whatever the first ones show. A run lost to the machine is played again and said.
+
+**The lead's additions (2026-12-23, before any is played):** the wording for a 0 is "this build has fewer lava deaths there"; no second twenty without #911. For every run, one line on how Sol stands 1,200 ticks after crossing (alive, dead by what, or stuck where), and for every lava death the block it stepped off.
+
+No log line gives that block, so the test-only add-on in these runs' own servers (`tools/late-note/`) now also writes `steps.jsonl`: in a player's first 1,300 ticks in the Nether, each change of the block it stands on, and of being in lava or on fire. It reads and changes nothing; `tools/after.py` reads it. The mod's jar is untouched. all3L1–6 were played without it.
+
+`all3T1` is a trial of that on `375d9a5f`, 18,600 ticks. It is not one of the base's six nor of the twenty.
