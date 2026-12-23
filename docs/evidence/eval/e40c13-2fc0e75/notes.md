@@ -129,6 +129,26 @@ e40c12r's first row was one seed's. Here it is spread over the others.
 
 [deaths.md](deaths.md) has all 77, with which fix in flight would have changed each: none 50, likely 7, can't say 20.
 
+## The Nether kit's clock, and the lives that never crossed again (CENSUS 2's read)
+
+Added 2026-12-23, at the lead's word. **Reported only: no mark on e40c14's card rests on it.** CENSUS 2's scripts and full read are in #876 (`armour-after-a-death.md`).
+
+> 36 lives after a death went on at the 36,000 limit without part of their kit. 12 crossed again, 7 died first, and 17 were still in the Overworld when the run ended.
+> Eleven of those 24 had more than 100,000 ticks left. Seven of the 24 had lost their last pickaxe and could not dig down to a portal built at the lava; F-25c6k6 (#855)
+> answers that and was not in this build.
+
+The 36 and the 12 are also this page's own counts: 36 "goes on without" lines at that limit, and 12 crossings after a death.
+
+What held some of them, by [REFACTOR's stuck table](../../E-40-e40c13-stuck.md):
+
+| Life | What held it | Row |
+| --- | --- | --- |
+| 404 Sol, 20261030 Sol | over the portal with no pickaxe, every dig refused | F-25c6k6 (#855) |
+| 505 Sol | has a pickaxe, the walk to a deep portal gets no nearer | F-25c6k5 (#847) |
+| 101 Sol, 606 Echo | no pickaxe, below ground, far from the portal | F-25c6k16 (#841) |
+| 505 Kindred, 606 Kindred | over the portal in or by water, digs refused for liquid | F-25c6k4b, then F-25c6k21 |
+| 404 Kindred | at the portal's level, its ways in spent | F-25c6k18 |
+
 ## Players' thinking time (CI SPEED's count)
 
 Refused for time by seed: 101 1.3%, 202 1.2, 20261030 2.3, 303 2.3, 31102026 1.1, 404 1.7, 505 4.6, 606 5.8, 707 1.1, 8675309 0.6. The median of

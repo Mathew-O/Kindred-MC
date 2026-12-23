@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The failure corpus's merge gate (F-27a): run the corpus three times on this checkout, flag any scene that passed in
+# The failure corpus's merge gate as it was before F-27a12, kept to be used at the lead's word only; corpus-gate.yml's own is the gate.
+# (F-27a): run the corpus three times on this checkout, flag any scene that passed in
 # tools/corpus/baseline.json (the last runs on main, with their sha) and now fails in two or more of the three, then
 # confirm each flagged scene: run alone three times here and three times on main as this branch has it (its merge-base
 # with origin/main, so merges that land on main while the gate runs are not counted against it). A flagged scene blocks only when
