@@ -13192,10 +13192,12 @@ final class PortalRunCampaign {
         // a way home, cover, eating or a fight back. In e40c11's seed 202 Sol's walk on, set out a moment before F-25c6p's
         // hold fired, ran on, and the piglins struck within the second.
         if (running != null && stronghold.onwardRunning(running) && player.getServerWorld().getRegistryKey() == net.minecraft.world.World.NETHER) {
-            var piglin = StrongholdLeg.piglinSeenNoGold(player);
+            // Seen, or remembered where it lost sight of one (F-25c6p2 (i)).
+            var piglin = PiglinSight.nearestWithinReach(player);
             if (piglin != null) {
-                KindredMod.LOGGER.info("{} F-25c6p1: its step on stopped, a piglin seen {} off, no gold worn - {}", player.getName().getString(),
-                        String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(piglin.squaredDistanceTo(player))), running.label());
+                KindredMod.LOGGER.info("{} F-25c6p1: its step on stopped, a piglin {} {} off, no gold worn{} - {}", player.getName().getString(),
+                        piglin.how(), String.format(java.util.Locale.ROOT, "%.1f", piglin.distance()),
+                        piglin.seen() ? "" : " (F-25c6p2: remembered, none seen)", running.label());
                 return PIGLIN_STOP;
             }
         }
