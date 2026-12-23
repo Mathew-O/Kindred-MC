@@ -159,6 +159,26 @@ class DiggerTest {
     }
 
     /**
+     * F-25c6k22: walked to its one wall and finding no step up there, with no other wall within four, it does not walk to it again
+     * from two cells off.
+     */
+    @Test
+    void theOneWallItFoundNoStepUpAtIsNotWalkedToAgain() {
+        var scene = pocket();
+        for (int x = -8; x <= 1; x++) scene.set(x, 0, 0, Block.AIR).set(x, 1, 0, Block.AIR);
+        var digger = new Digger();
+        var from = new Body(scene, new Cell(0, 0, 0));
+        from.pickaxe = false;
+        assertEquals(Optional.of("go 1, 0, 0 Up: to the wall"), digger.climb(from, "Up"));
+        var at = new Body(scene, new Cell(1, 0, 0));
+        at.pickaxe = false;
+        assertEquals(Optional.empty(), digger.climb(at, "Up"), "nothing at the wall, and no other");
+        var off = new Body(scene, new Cell(-1, 0, 0));
+        off.pickaxe = false;
+        assertEquals(Optional.empty(), digger.climb(off, "Up"), "not to it again");
+    }
+
+    /**
      * F-25c6j2: two cells open in rock it cannot dig, side by side. From the one it walks "to the wall", to the other; from
      * there, back to the first is refused, and from the first again, back to the second, where it found no step up. On main
      * it went between them for good (NativeClimbLoopGameTests: 233 to 264 walks a watch, never a block higher).
