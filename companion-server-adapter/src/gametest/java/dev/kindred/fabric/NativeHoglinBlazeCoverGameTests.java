@@ -35,7 +35,8 @@ import java.util.List;
  * hoglins were first after their players at 6.7 (202 Sol, behind this cover), 7.6 (404 Sol), 8.9 (202 Echo) and 12.5
  * (505 Echo) off.
  * <ul>
- * <li>HURT (asserted; counted): with its blocks, the hoglin {@value #NEAR} off. Through {@value #JUDGED} ticks after the
+ * <li>HURT (logged since count 4, when the climb two up was taken out; counted before): with its blocks, the hoglin
+ * {@value #NEAR} off. Through {@value #JUDGED} ticks after the
  * hoglin came, no more than {@value #LOOP} cancels "A hoglin is after it; out of its reach first", and not slain by the
  * hoglin. A death to the blaze is read, not barred: half these players die to it whatever the hoglin does. Then the hoglin
  * is taken away and, alive, it is out and on its way within {@value #OUT} ticks (not closed in on every side at its feet,
@@ -249,8 +250,9 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                     if (!said[0]) KindredMod.LOGGER.info("{} F-25c6p9 {}: {}; {}", name, kase, unseen ? "UNSEEN (first in clear sight and after it " + (Double.isNaN(firstOff) ? "never" : String.format(java.util.Locale.ROOT, "%.1f off", firstOff)) + ")" : pass ? "PASS" : "FAIL", GameTestMessages.cap(done));
                     said[0] = true;
                     // Counted across runs from the line above; asserted only what every run must show (the guard).
-                    // Asserted (and so in CI) only what must hold every run: HURT, SEAL and the guard.
-                    if (kase == Case.HURT || kase == Case.SEAL || kase == Case.NO_HOGLIN) context.assertTrue(pass, kase + ": " + GameTestMessages.cap(done));
+                    // Asserted (and so in CI) only what must hold every run: SEAL and the guard. HURT is logged since the climb
+                    // was taken out after count 4: without it the player does there what main does.
+                    if (kase == Case.SEAL || kase == Case.NO_HOGLIN) context.assertTrue(pass, kase + ": " + GameTestMessages.cap(done));
                     if (blaze[0] != null && blaze[0].isAlive()) blaze[0].discard();
                     if (hoglin[0] != null && hoglin[0].isAlive()) hoglin[0].discard();
                     f.runtime.stop();
