@@ -19,7 +19,7 @@ What it takes: against 3 on main 9 of 18, against 4 10, against 5 12, against 6 
 
 **Beside it, deciding nothing:**
 - **climbs onto the fortress:** begun, finished ("is up on the fortress"), given up, and given up with the player's own step still running (2b: 38, 0, 38, most);
-- **falls from a stair of its own,** each with its cell and what it fell into. Both of 2b's deaths on 31102026 were one such fall. **More climbs means more stairs: if this side has more
+- **falls from a stair of its own,** each with its cell and what it fell into. Both of 2b's deaths on 31102026 were one such fall (F-25c6n17, with CENSUS 2). **More climbs means more stairs: if this side has more
   deaths by them than the other, that is told with the judged number, not after it;**
 - which worlds changed hands, and ticks alive by world, from the death line's own tick;
 - runs within 16 blocks of a blaze spawner; what killed the rest, wither skeletons apart; food and gold at the start.
