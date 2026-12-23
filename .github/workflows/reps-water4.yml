@@ -1,4 +1,4 @@
-# Throwaway (STRONGHOLD): F-25c4fw, not a count: does 505 Sol ask twice on e2698c9353abe5127771ca26558a1c7680356204. Never merged.
+# Throwaway (STRONGHOLD): F-25c4fw, not a count: does 505 Sol ask twice on ad85b3f853ff8705aa38b31094594a63f58e6bbf. Never merged.
 name: 505 Sol x40, scouting
 on:
   push:
@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: new, part: 1, ref: e2698c9353abe5127771ca26558a1c7680356204}
-          - {side: new, part: 2, ref: e2698c9353abe5127771ca26558a1c7680356204}
-          - {side: new, part: 3, ref: e2698c9353abe5127771ca26558a1c7680356204}
-          - {side: new, part: 4, ref: e2698c9353abe5127771ca26558a1c7680356204}
+          - {side: new, part: 1, ref: ad85b3f853ff8705aa38b31094594a63f58e6bbf}
+          - {side: new, part: 2, ref: ad85b3f853ff8705aa38b31094594a63f58e6bbf}
+          - {side: new, part: 3, ref: ad85b3f853ff8705aa38b31094594a63f58e6bbf}
+          - {side: new, part: 4, ref: ad85b3f853ff8705aa38b31094594a63f58e6bbf}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,7 +32,7 @@ jobs:
             rm -rf companion-server-adapter/build/corpus/world companion-server-adapter/build/corpus/kindred companion-server-adapter/build/corpus-results.xml
             KINDRED_CORPUS_ONLY=f29e-on-4h-505-sol-40984 timeout 900 bash ./gradlew --max-workers=2 :companion-server-adapter:runCorpus > out/run-$r.log 2>&1 || true
             cp companion-server-adapter/build/corpus-results.xml out/run-$r.xml || true
-            { python3 -c "import xml.etree.ElementTree as E;print([(t.find('failure').get('message') or '')[:120] if t.find('failure') is not None else 'pass' for t in E.parse('out/run-$r.xml').iter('testcase') if 'spacer' not in t.get('name')])"; grep -aE "asks for the air|its air there seen as|head not out in" out/run-$r.log | cut -c1-330; } | sed "s/^/run $r: /" | tee -a "$GITHUB_STEP_SUMMARY" || true
+            { python3 -c "import xml.etree.ElementTree as E;print([(t.find('failure').get('message') or '')[:120] if t.find('failure') is not None else 'pass' for t in E.parse('out/run-$r.xml').iter('testcase') if 'spacer' not in t.get('name')])"; grep -aE "asks for the air|its air there seen as|head not out in|its walk ends for the air" out/run-$r.log | cut -c1-330; } | sed "s/^/run $r: /" | tee -a "$GITHUB_STEP_SUMMARY" || true
             gzip -f out/run-$r.log
           done
       - if: always()
