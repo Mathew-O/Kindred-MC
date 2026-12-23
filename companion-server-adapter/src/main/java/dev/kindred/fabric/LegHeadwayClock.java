@@ -29,6 +29,8 @@ final class LegHeadwayClock {
     /** A spell was counted at this key and no headway made since: one spell a stall (slice e). */
     private boolean spent;
     private boolean spentLogged;
+    /** The further moves elsewhere this stall has had since its spell (F-25c4fu). */
+    private int movesAgain;
 
     /**
      * A pass at the step {@code key}, {@code off} from what it is getting to: a new key starts afresh, and a new best at
@@ -50,11 +52,13 @@ final class LegHeadwayClock {
             this.waitLogged = false;
             this.spent = false;
             this.spentLogged = false;
+            this.movesAgain = 0;
         } else if (!waiting && off <= best - HEADWAY) {
             this.best = off;
             this.worked = 0;
             this.spent = false;
             this.spentLogged = false;
+            this.movesAgain = 0;
         }
         this.working = !waiting;
         this.waiting = waiting;
@@ -99,6 +103,7 @@ final class LegHeadwayClock {
         best = Math.min(best, off);
         spent = true;
         spentLogged = false;
+        movesAgain = 0;
     }
 
     /** True once a stall, when a step spent by its spell has gone {@code bound} more ticks with no headway: logged, never counted. */
@@ -107,6 +112,19 @@ final class LegHeadwayClock {
         spentLogged = true;
         return true;
     }
+
+    /**
+     * True each time a step spent by its spell has gone {@code bound} more ticks of work with no headway: another move
+     * elsewhere is due, and no spell (F-25c4fu). The move itself pauses the clock, so its own time brings no next one nearer.
+     */
+    boolean moveAgain(long bound) {
+        if (!spent || !working || worked <= bound * (movesAgain + 1)) return false;
+        movesAgain++;
+        return true;
+    }
+
+    /** The further moves elsewhere this stall has had since its spell: each takes the next heading (F-25c4fu). */
+    int movesAgain() { return movesAgain; }
 
     boolean spent() { return spent; }
 
@@ -129,6 +147,7 @@ final class LegHeadwayClock {
         elsewhere = false;
         spent = false;
         spentLogged = false;
+        movesAgain = 0;
     }
 
     String key() { return key; }

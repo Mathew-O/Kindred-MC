@@ -2227,6 +2227,21 @@ final class PortalRunCampaign {
                     player.getName().getString(), leg.worked(), h.stage(), at, LegHeadwayClock.bestText(StrongholdLeg.fightStage(h.stage()), leg.best()),
                     legLatchedTicks);
         }
+        // Its one spell brought one move elsewhere, and nothing after it: in a pit over its portal a player went round for
+        // 13,000 ticks, counted as stuck and left to it (F-25c4fu). Another move for every further clock, the next heading
+        // each time, and what the step had set aside given back as at its spell; no spell, and no level, is counted for it.
+        if (leg.moveAgain(stuckTicks)) {
+            digger.forgetTunnelled();
+            relocateFor(stuckLevel + leg.movesAgain(), false);
+            legRelocate = true;
+            legRelocateWorld = world;
+            legRelocateSince = tick;
+            String again = stronghold.noHeadway(h.stage());
+            if (again != null) KindredMod.LOGGER.info("{} sets aside {} (F-25c6k3)", player.getName().getString(), again);
+            KindredMod.LOGGER.info("{} leg moves elsewhere again, {} time(s) since its spell: {}, {}, from {} to {}; no spell counted (F-25c4fu)",
+                    player.getName().getString(), leg.movesAgain(), h.stage(), at, lastFeet.toShortString(), relocate.toShortString());
+            return Optional.empty();
+        }
         if (leg.spell(stuckTicks)) {
             KindredMod.LOGGER.info("{} leg made no headway: {}, {}, {} ticks, {} (F-25c6k3)", player.getName().getString(), h.stage(),
                     at, leg.worked(), LegHeadwayClock.bestText(StrongholdLeg.fightStage(h.stage()), leg.best()));

@@ -275,6 +275,44 @@ class LegHeadwayClockTest {
     }
 
     /**
+     * F-25c4fu: after its one spell, a stall that goes on is due another move elsewhere for each further clock of work,
+     * and still no spell; a move under way pauses the clock, and headway or a new step starts the count of them again.
+     */
+    @Test
+    void aStallThatGoesOnIsDueAnotherMoveEachClockAndNoSpell() {
+        var clock = new LegHeadwayClock();
+        clock.pass(WALK, 40, false);
+        assertTrue(walk(clock, 40, BOUND + 2 * STEP), "the spell");
+        assertFalse(clock.moveAgain(BOUND), "none before its spell is counted");
+        clock.spellCountedOnce(40);
+        int moves = 0, spells = 0;
+        for (long t = 0; t < 3 * BOUND + 2 * STEP; t += STEP) {
+            clock.elapsed(STEP);
+            clock.pass(WALK, 40, false);
+            if (clock.moveAgain(BOUND)) {
+                moves++;
+                assertEquals(moves, clock.movesAgain());
+                assertFalse(clock.moveAgain(BOUND), "once a clock, not on every pass past it");
+                // The move elsewhere, as long as it likes: no time of the step's.
+                clock.pass(null, 0, false);
+                for (long m = 0; m < 2 * BOUND; m += STEP) {
+                    clock.elapsed(STEP);
+                    clock.pass(null, 0, false);
+                    assertFalse(clock.moveAgain(BOUND), "none due while it is under way");
+                }
+                clock.pass(WALK, 40, false);
+            }
+            if (clock.spell(BOUND)) spells++;
+        }
+        assertEquals(3, moves, "one for each of three further clocks");
+        assertEquals(0, spells, "and no further spell");
+        clock.elapsed(STEP);
+        clock.pass(WALK, 39, false);
+        assertEquals(0, clock.movesAgain(), "headway: the stall is over");
+        assertFalse(clock.moveAgain(BOUND));
+    }
+
+    /**
      * F-25c6k3e1: a stall's spell keeps the stall's best. Spelled while it stood 0.5 worse than its best, coming back to
      * within half a block of that best is no headway and does not re-arm the clock; only a new best below it does.
      */
