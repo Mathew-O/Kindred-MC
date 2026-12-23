@@ -38,7 +38,7 @@ import java.util.Locale;
  * to eat, a shield, the blaze ten east and three up, its AI on, set on the player). Then:
  * <ul>
  *   <li><b>CLOSE</b>: once it has kept still behind the wall, out of the blaze's sight, for {@value #STILL} ticks, the blaze is set
- *   {@value #CLOSE_X} east and {@value #CLOSE_Z} south of the player, as in the clearest of the deaths on record as it saw the player, 2.8 off,
+ *   {@value #CLOSE_X} east and {@value #CLOSE_Z} south of the player, as in the clearest of the deaths on record as it saw the player, 2.8 off (up to {@value #CLOSE_WEST} further west where the wall's corner is between them),
  *   its AI on (a new one in the first one's place, no shot loaded, as after a while unseen). Fails on a death, or on more than {@value #LONG_SPELL} ticks in the blaze's sight in one spell, within {@value #WATCH}.</li>
  *   <li><b>STEP BACK</b>: the same, but the blaze is set at the first of the places on record from which it sees the player and is
  *   over four off, within {@value #FRESH} ticks of a new second's wait begun. Fails when the player has not moved {@value #MOVED} of a block
@@ -46,12 +46,12 @@ import java.util.Locale;
  *   <li><b>NO CELL</b>, a guard: the hall without its wall and with its portal taken away, the blaze set 2.5 off the player as it is set
  *   down. Passes when, within {@value #GUARD_WATCH} ticks, it backs off from the blaze, fights it or puts up cover, as before.</li>
  * </ul>
- * A STAGING ERROR when it dies, or never keeps still behind the wall, before the blaze is set. The blaze's sight is the
+ * A STAGING ERROR when it dies, or never keeps still behind the wall, before the blaze is set, or no such place sees it; CLOSE is NOT TESTED, which fails, if the blaze never saw it. The blaze's sight is the
  * fixture's own reading; each case tells the longest spell, the shots in it, how near the blaze came and what killed the player.
  */
 public final class NativeBlazeInReachGameTests implements FabricGameTest {
     static final int STILL = 40, WATCH = 200, LONG_SPELL = 40, FRESH = 3, QUICK = 6, GUARD_WATCH = 60, STAGE_BY = 600, HURT = 5, FOOD = 16, OFF = 10, SETTLE = 10;
-    static final double CLOSE_X = 1.99, CLOSE_Z = 2.03, MOVED = 0.03;
+    static final double CLOSE_X = 1.99, CLOSE_Z = 2.03, CLOSE_WEST = 0.8, MOVED = 0.03;
     private static final int WEST = 10, EAST = 16, SIDE = 9, ROOF = 9, PORTAL_BACK = NativeBlazeWorldCoverGameTests.PORTAL_BACK;
     /** Where the blaze stood as it saw the player again, from the hall's middle, on record (F-25c6i3f1's table). */
     private static final double[][] SEEN_FROM = {{8.0, -2.6}, {10.0, -4.6}, {7.7, 8.9}, {8.7, -8.5}, {-1.6, 8.5}};
@@ -161,13 +161,19 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                     }
                     if (context.getTick() - stillSince[0] < STILL || kind == Case.STEP_BACK && context.getTick() - waitBegan[0] >= FRESH) throw new GameTestException("Not yet still: " + t + " " + progress);
                     Vec3d to = null;
-                    if (kind == Case.CLOSE) to = new Vec3d(here.x + CLOSE_X, c[0].getY(), here.z + CLOSE_Z);
+                    if (kind == Case.CLOSE) {
+                        // From the wall's east cell its corner may be between them there: then a little further west, to where it sees the player.
+                        for (double west = 0; west <= CLOSE_WEST && to == null; west += 0.1) {
+                            var place = new Vec3d(here.x + CLOSE_X - west, c[0].getY(), here.z + CLOSE_Z);
+                            if (line(player, place.add(0, mob.getStandingEyeHeight(), 0))) to = place;
+                        }
+                    }
                     else for (double[] from : SEEN_FROM) {
                         var place = new Vec3d(c[0].getX() + from[0], c[0].getY(), c[0].getZ() + from[1]);
                         if (to == null && place.distanceTo(here) > 4 && line(player, place.add(0, mob.getStandingEyeHeight(), 0))) to = place;
                     }
                     if (to == null) {
-                        verdict[0] = "STAGING ERROR: no place on record sees it at " + player.getBlockPos().subtract(c[0]).toShortString();
+                        verdict[0] = "STAGING ERROR: no place for the blaze sees it at " + player.getBlockPos().subtract(c[0]).toShortString();
                         return;
                     }
                     // A new blaze in its place: the first one's shot was already loaded from its look at the start, and it fired at
@@ -200,7 +206,7 @@ public final class NativeBlazeInReachGameTests implements FabricGameTest {
                         double moved = stood[0] == null ? 0 : player.getPos().distanceTo(stood[0]);
                         boolean defends = lines.stream().anyMatch(l -> l.contains("Back off from blaze") || l.contains("Fight blaze") || l.contains("Take cover from blaze"));
                         String end = switch (kind) {
-                            case CLOSE -> died ? "Died" : longest[0] > LONG_SPELL ? "Over " + LONG_SPELL + " ticks in the blaze's sight" : t >= WATCH ? "" : null;
+                            case CLOSE -> died ? "Died" : longest[0] > LONG_SPELL ? "Over " + LONG_SPELL + " ticks in the blaze's sight" : t >= WATCH ? seenAll[0] > 0 ? "" : "NOT TESTED: never in the blaze's sight" : null;
                             case STEP_BACK -> died ? "Died" : moved >= MOVED ? "" : t >= QUICK ? "Stood still in the blaze's sight" : null;
                             case NO_CELL -> defends ? "" : died || t >= GUARD_WATCH ? "No defence of its own" : null;
                         };
