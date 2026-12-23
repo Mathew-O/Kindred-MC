@@ -49,6 +49,10 @@ import java.util.List;
  * slays it) and that fails the bar is UNSEEN: no way was left by then. It only excuses a failure: a run that meets the bar
  * passes, however late it saw the hoglin. It passes and says UNSEEN in its line; counted aside, at most 4 in 40 for each
  * case; in CI more than 1 in 10 goes to the lead.</li>
+ * <li>STAGED for every case but LATE: the hoglin's spot has a clear line from its eyes to the player's as it comes (count 3
+ * had 6 of 40 HURT runs whose hoglin the wall hid till 3.5 off).</li>
+ * <li>LATE (logged, not asserted): as HURT, but the hoglin's spot is one the walls hide from the player: the late sight
+ * played as its own figure on both sides, with its deaths.</li>
  * <li>NO BLOCKS (logged, not asserted): no blocks to set, the hoglin {@value #NEAR} off: alive and no loop, judged against
  * the base's figures.</li>
  * <li>OPEN (logged, not asserted): the first staging, the hoglin {@value #OPEN_OFF} off as the cover's first step begins,
@@ -67,7 +71,7 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
     static final String CANCEL = "A hoglin is after it; out of its reach first";
 
     enum Case {
-        HURT(NEAR, false), SEAL(FAR, false), NO_BLOCKS(NEAR, false), OPEN(OPEN_OFF, true), NO_HOGLIN(NEAR, false);
+        HURT(NEAR, false), SEAL(FAR, false), NO_BLOCKS(NEAR, false), OPEN(OPEN_OFF, true), NO_HOGLIN(NEAR, false), LATE(NEAR, false);
         final int off;
         final boolean early;
         Case(int off, boolean early) { this.off = off; this.early = early; }
@@ -81,6 +85,9 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinBlazeCoverOpen", tickLimit = 6000)
     public void badlyHurtInTheOpenAHoglinOnItAtOnceIsAFigure(TestContext context) { run(context, "Coveropen", Case.OPEN); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinBlazeCoverLate", tickLimit = 6000)
+    public void badlyHurtBehindBlazeCoverAHoglinHiddenTillNearIsAFigure(TestContext context) { run(context, "Coverlate", Case.LATE); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinBlazeCoverNoBlocks", tickLimit = 6000)
     public void withNoBlocksBehindBlazeCoverAHoglinDoesNotHoldItInALoop(TestContext context) { run(context, "Coverbare", Case.NO_BLOCKS); }
@@ -176,7 +183,8 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                     if (came[0] < 0 && (coverOn || t >= LATE)) {
                         came[0] = t;
                         if (kase != Case.NO_HOGLIN) {
-                            BlockPos spot = spotAway(nether, player.getBlockPos(), blaze[0], p[0], kase.off);
+                            // STAGED: a spot with a clear line to the player as the hoglin comes; for LATE, one the walls hide.
+                            BlockPos spot = spotAway(nether, player, blaze[0], p[0], kase.off, kase != Case.LATE);
                             context.assertTrue(spot != null, "No floor " + kase.off + " off for the hoglin");
                             var hog = EntityType.HOGLIN.create(nether);
                             hog.refreshPositionAndAngles(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0, 0);
@@ -227,7 +235,7 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
                     boolean met = switch (kase) {
                         case HURT -> noLoop && !byHoglin && (!alive || outAt[0] >= 0);
                         case SEAL -> noLoop && !(died[0] && diedClosedIn[0]) && (!alive || outAt[0] >= 0);
-                        case OPEN, NO_BLOCKS -> alive && noLoop;
+                        case OPEN, NO_BLOCKS, LATE -> alive && noLoop;
                         case NO_HOGLIN -> !sealOrUp;
                     };
                     // UNSEEN only excuses a failure: a run that meets the bar passes, however late it saw the hoglin.
@@ -288,14 +296,19 @@ public final class NativeHoglinBlazeCoverGameTests implements FabricGameTest {
      * A floor cell {@code off} off the player (to two more), as near the side away from the blaze as there is one, open two
      * high and more than {@value #SHUNNED} across from its portal, which a hoglin shuns; null if the hall has none.
      */
-    private static BlockPos spotAway(ServerWorld world, BlockPos feet, BlazeEntity blaze, BlockPos portal, int distance) {
+    private static BlockPos spotAway(ServerWorld world, net.minecraft.server.network.ServerPlayerEntity player, BlazeEntity blaze, BlockPos portal, int distance, boolean inSight) {
+        BlockPos feet = player.getBlockPos();
         double ax = feet.getX() - blaze.getX(), az = feet.getZ() - blaze.getZ();
         for (int off = distance; off <= distance + 2; off++) {
             for (int turn = 0; turn < 16; turn++) {
                 double a = Math.atan2(az, ax) + (turn % 2 == 0 ? 1 : -1) * (turn / 2) * Math.PI / 8;
                 BlockPos at = BlockPos.ofFloored(feet.getX() + 0.5 + Math.cos(a) * off, feet.getY(), feet.getZ() + 0.5 + Math.sin(a) * off);
                 if (Math.max(Math.abs(at.getX() - portal.getX()), Math.abs(at.getZ() - portal.getZ())) <= SHUNNED) continue;
-                if (world.getBlockState(at).isAir() && world.getBlockState(at.up()).isAir() && !world.getBlockState(at.down()).isAir()) return at;
+                if (!(world.getBlockState(at).isAir() && world.getBlockState(at.up()).isAir() && !world.getBlockState(at.down()).isAir())) continue;
+                // A clear line from the hoglin's eyes there to the player's (or, for LATE, none).
+                var line = world.raycast(new net.minecraft.world.RaycastContext(net.minecraft.util.math.Vec3d.ofBottomCenter(at).add(0, 0.9, 0), player.getEyePos(),
+                        net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+                if ((line.getType() == net.minecraft.util.hit.HitResult.Type.MISS) == inSight) return at;
             }
         }
         return null;

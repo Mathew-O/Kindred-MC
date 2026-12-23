@@ -3605,7 +3605,7 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": " + fromHoglin.get().label();
             return fromHoglin;
         }
-        boolean hoglinHolds = hoglinAfter(player) != null || treedSince >= 0 || heldAfterTreed(player);
+        boolean hoglinHolds = hoglinAfter(player) != null || treedSince >= 0 || heldAfterTreed(player) || upHeld();
         Optional<Task> outOfFire = onFootInReach(player) == null && !hoglinHolds ? coverFromBlaze(body, snapshot) : Optional.empty();
         if (outOfFire.isPresent()) {
             progress = stageLabel(stage) + ": " + outOfFire.get().label();
@@ -12095,6 +12095,23 @@ final class PortalRunCampaign {
     /** F-25c6p9: the hoglin whose way was chosen, and the way: "seal", "up" or "defend". */
     private java.util.UUID hogChoiceFor;
     private String hogChoice;
+    /** F-25c6p9: its hold up there: since when, the hoglin last seen near, its health, its last two blows, and whether it is over. */
+    private long hogUpSince = Long.MIN_VALUE, hogUpSeen, hogUpBlow = Long.MIN_VALUE, hogUpBlowBefore = Long.MIN_VALUE;
+    private float hogUpHealth;
+    private boolean hogUpOver;
+
+    /** Whether it is held up there by the chosen climb, which holds the walk into cover back too. */
+    private boolean upHeld() {
+        return "up".equals(hogChoice) && !hogUpOver && hogUpSince != Long.MIN_VALUE;
+    }
+
+    /** The nearest blaze it sees, as {@link #coverFromBlaze} looks for one. */
+    private static net.minecraft.entity.mob.BlazeEntity seenBlaze(ServerPlayerEntity player) {
+        double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
+        return player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class,
+                        player.getBoundingBox().expand(range, range / 2, range), mob -> mob.isAlive() && player.canSee(mob)).stream()
+                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+    }
     /** The height of its feet when it chose, and when. */
     private int hogChoiceY;
     private long hogChoiceAt = Long.MIN_VALUE / 2;
@@ -12175,6 +12192,8 @@ final class PortalRunCampaign {
         clearOpening();
         hogChoiceFor = null;
         hogChoice = null;
+        hogUpSince = Long.MIN_VALUE;
+        hogUpOver = false;
         hogClimbHit = hogClimbReached = false;
         hogClimbOver = true;
     }
@@ -12318,8 +12337,41 @@ final class PortalRunCampaign {
             if (inItsOwnWay) return Optional.of(intoTheMiddle(hogSealFeet, HOGLIN_SEAL + ": to the middle of its cell"));
             return Optional.of(new Task("native_wait", Map.of("seconds", "1"), HOGLIN_SEAL + ": wait it out"));
         }
+        // Up by the chosen climb (two above where it chose it, standing): held there, the walk into cover with it, till no
+        // hoglin has been seen near for UP_QUIET ticks, as the seal's end; struck twice there within UP_STRUCK_WITHIN, the
+        // hold ends. A block set where it stands, between it and a blaze it sees, is allowed. In count 3 the cover walked
+        // three players off their pillars at once, the hoglin 2.9 off out of their sight below, and it killed all three.
+        if ("up".equals(hogChoice) && !hogUpOver && player.isOnGround() && feet.getY() >= hogChoiceY + 2) {
+            if (hogUpSince == Long.MIN_VALUE) {
+                hogUpSince = hogUpSeen = lastTick;
+                hogUpHealth = player.getHealth();
+                hogUpBlow = hogUpBlowBefore = Long.MIN_VALUE;
+                KindredMod.LOGGER.info("{} F-25c6p9: up out of the hoglin's reach at {}; held there till no hoglin is seen near for {} ticks",
+                        name, feet.toShortString(), HoglinUnderFire.UP_QUIET);
+            }
+            var near = hoglin != null ? hoglin : hoglinNear(player);
+            if (near != null) hogUpSeen = lastTick;
+            if (player.getHealth() < hogUpHealth - 0.01f) {
+                hogUpBlowBefore = hogUpBlow;
+                hogUpBlow = lastTick;
+            }
+            hogUpHealth = player.getHealth();
+            String ends = HoglinUnderFire.upHoldEnds(lastTick - hogUpSeen, hogUpBlowBefore, hogUpBlow);
+            if (ends != null) {
+                KindredMod.LOGGER.info("{} F-25c6p9: its hold up there ends after {} ticks: {}", name, lastTick - hogUpSince, ends);
+                hogUpOver = true;
+                return Optional.empty();
+            }
+            var blaze = seenBlaze(player);
+            if (blaze != null) {
+                Optional<Task> block = cover(body, blaze).filter(task -> "native_place".equals(task.skill()));
+                if (block.isPresent()) return block;
+            }
+            if (near != null) return Optional.empty(); // defend's treed spell: its wait, its strike from above
+            return Optional.of(new Task("native_wait", Map.of("seconds", "1"), OUT_OF_REACH + ": wait it out"));
+        }
         if (hoglin == null || outOfReach(player, hoglin)) {
-            if (hoglin == null && treedSince < 0) hogChoiceFor = null;
+            if (hoglin == null && treedSince < 0 && !upHeld()) hogChoiceFor = null;
             return Optional.empty();
         }
         if (!hurtSpell || hurtBlazeSeenAt == Long.MIN_VALUE || hurtBlazeEye == null || hurtBlazeWorld != world.getRegistryKey()) return Optional.empty();
@@ -12338,6 +12390,8 @@ final class PortalRunCampaign {
             hogChoice = choice.way().name().toLowerCase(java.util.Locale.ROOT);
             hogChoiceY = feet.getY();
             hogChoiceAt = lastTick;
+            hogUpSince = Long.MIN_VALUE;
+            hogUpOver = false;
             hogClimbTop = feet.getY();
             hogClimbHigherAt = world.getServer().getTicks();
             hogClimbHit = hogClimbReached = hogClimbOver = false;

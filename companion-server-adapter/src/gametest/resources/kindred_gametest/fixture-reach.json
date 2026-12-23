@@ -188,6 +188,10 @@
    31,
    19
   ],
+  "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglinhiddentillnearisafigure": [
+   31,
+   19
+  ],
   "nativehoglinblazecovergametests.withnohoglinitsblazecovergoesonasbefore": [
    31,
    19
@@ -2362,6 +2366,7 @@
   "nativehoglinblazecovergametests.withnoblocksbehindblazecoverahoglindoesnotholditinaloop": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverafarhoglinitsealsitselfinandcomesout": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.badlyhurtintheopenahoglinonitatonceisafigure": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
+  "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglinhiddentillnearisafigure": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglinblazecovergametests.withnohoglinitsblazecovergoesonasbefore": "F-25c6p9: the blaze-world-cover hall, as that fixture's span (its Nether hall round its plot's image)",
   "nativehoglingroundfightgametests.afitplayerinagroundfightwithonehoglinreported": "F-25c6p9: the hoglin toss fixture's netherrack floor, -8 to 14 round the plot, as that fixture's reach",
   "nativehoglingroundfightgametests.atfourteenwithnochestplateinagroundfightwithonehoglinreported": "F-25c6p9: as its sister case, the hoglin toss fixture's floor",
@@ -2421,6 +2426,7 @@
   "nativehoglinblazecovergametests.withnoblocksbehindblazecoverahoglindoesnotholditinaloop",
   "nativehoglinblazecovergametests.badlyhurtbehindblazecoverafarhoglinitsealsitselfinandcomesout",
   "nativehoglinblazecovergametests.badlyhurtintheopenahoglinonitatonceisafigure",
+  "nativehoglinblazecovergametests.badlyhurtbehindblazecoverahoglinhiddentillnearisafigure",
   "nativehoglinblazecovergametests.withnohoglinitsblazecovergoesonasbefore",
   "nativehurtpearlgametests.badlyhurtandunfedinthenetheritgoeshomeratherthanstartthefightitsguardbreaksoff",
   "nativelavaseaheadinggametests.whenitsfirstheadingfailsitsturntakesthegroundnotthelavasea",

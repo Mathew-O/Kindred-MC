@@ -36,6 +36,19 @@ final class HoglinUnderFire {
         return chosenUp && sameHoglin && !reachedHeight && sinceHigher < CLIMB_STALL && !hitOnTheWay;
     }
 
+    /** Up by the chosen climb, it is held there till no hoglin has been seen near this long, the seal's own end. */
+    static final long UP_QUIET = 300;
+    /** Struck this often up there within {@link #UP_STRUCK_WITHIN} ticks, the hold up there ends. */
+    static final int UP_STRUCK = 2;
+    static final long UP_STRUCK_WITHIN = 100;
+
+    /** Whether the hold up there ends: the hoglin unseen near {@link #UP_QUIET} ticks, or struck {@link #UP_STRUCK} times within {@link #UP_STRUCK_WITHIN}. */
+    static String upHoldEnds(long sinceHoglinSeen, long previousBlow, long lastBlow) {
+        if (sinceHoglinSeen >= UP_QUIET) return "no hoglin seen near for " + UP_QUIET + " ticks";
+        if (previousBlow > Long.MIN_VALUE && lastBlow - previousBlow <= UP_STRUCK_WITHIN) return "struck twice up there within " + UP_STRUCK_WITHIN + " ticks";
+        return null;
+    }
+
     /** A foot's block that takes longer than this to break is put back, its head's with it, rather than broken in the blaze's sight. */
     static final long OPEN_UNDER_FIRE = 40;
 
@@ -85,15 +98,14 @@ final class HoglinUnderFire {
             return new Choice(Way.SEAL, String.format(java.util.Locale.ROOT, "%d cells, %d blocks, about %d ticks to set, the hoglin on it in about %d",
                     cells, blocks, needs, arrives));
         }
-        // Seen by the blaze two up is the smaller danger: it needs some 60 ticks from seeing a player to its first shot, and
-        // the hoglin kills in one or two blows; defend climbed there anyway, only to be broken off halfway (count 1's run 35).
-        if (blocks > 0 && headRoom && timeToGetUp) {
+        // Two up only where the blaze, where it last saw it, cannot see it. Up "though it would see it" was taken out at the
+        // lead's word: over counts 2 and 3 it was given 5 times and all 5 died; there it does what main does.
+        if (blocks > 0 && headRoom && hidden && timeToGetUp) {
             String seal = cells == 0 ? "nothing open to seal" : blocks < cells ? blocks + " blocks for " + cells + " cells"
                     : "about " + needs + " ticks to seal, the hoglin on it in about " + arrives + ", too little room";
-            return new Choice(Way.UP, seal + (hidden ? "; two up, the blaze where it last saw it cannot see it"
-                    : "; two up, though the blaze where it last saw it would see it"));
+            return new Choice(Way.UP, seal + "; two up, the blaze where it last saw it cannot see it");
         }
-        String why = blocks == 0 ? "no blocks" : !headRoom ? "no footing or head room for a climb"
+        String why = blocks == 0 ? "no blocks" : !headRoom ? "no footing or head room for a climb" : !hidden ? "two up, the blaze where it last saw it would see it"
                 : "the hoglin too near to get up in time (on it in about " + arrives + " ticks, a climb takes " + CLIMB_TICKS + " at the least)";
         return new Choice(Way.DEFEND, why);
     }

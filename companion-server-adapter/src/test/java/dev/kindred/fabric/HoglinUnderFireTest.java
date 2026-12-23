@@ -29,11 +29,11 @@ class HoglinUnderFireTest {
     }
 
     @Test
-    void upWithFootingAndTimeSeenOrNot() {
-        // Seen by the blaze two up is a reason in the line, not a bar (count 1's run 35).
+    void upOnlyHiddenWithFootingAndTime() {
+        // Two up where the blaze, where it last saw it, would see it: what main does (taken out after counts 2 and 3).
         var seen = HoglinUnderFire.choose(6, 64, 8, true, false, true);
-        assertEquals(HoglinUnderFire.Way.UP, seen.way());
-        assertTrue(seen.why().contains("though the blaze where it last saw it would see it"));
+        assertEquals(HoglinUnderFire.Way.DEFEND, seen.way());
+        assertTrue(seen.why().contains("would see it"));
         assertEquals(HoglinUnderFire.Way.DEFEND, HoglinUnderFire.choose(6, 64, 8, false, true, true).way());
         assertEquals(HoglinUnderFire.Way.DEFEND, HoglinUnderFire.choose(6, 64, 8, true, true, false).way());
         // 4.8 off (SEAL run 1's second choice): on it in 14 ticks, too soon for a climb of 23.
@@ -83,6 +83,15 @@ class HoglinUnderFireTest {
         // The side put back is its only one (the others natural wall): that one again, never none.
         assertEquals("east", HoglinUnderFire.sideToOpen(java.util.List.of("east"), "east"));
         assertEquals(null, HoglinUnderFire.sideToOpen(java.util.List.<String>of(), "east"));
+    }
+
+    @Test
+    void theHoldUpThereEndsAsTheSealsDoesOrOnTwoBlows() {
+        assertEquals(null, HoglinUnderFire.upHoldEnds(299, Long.MIN_VALUE, 50));
+        assertTrue(HoglinUnderFire.upHoldEnds(300, Long.MIN_VALUE, 50).startsWith("no hoglin"));
+        // Two blows 100 ticks apart end it; 101 apart do not.
+        assertTrue(HoglinUnderFire.upHoldEnds(10, 400, 500).startsWith("struck twice"));
+        assertEquals(null, HoglinUnderFire.upHoldEnds(10, 400, 501));
     }
 
     @Test
