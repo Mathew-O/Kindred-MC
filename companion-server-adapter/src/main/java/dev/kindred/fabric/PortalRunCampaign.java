@@ -6518,8 +6518,7 @@ final class PortalRunCampaign {
             return stockEnds(player, points, "not here");
         }
         // The last two of a kind left, by what is in sight now.
-        var kinds = new HashMap<net.minecraft.entity.EntityType<?>, Integer>();
-        for (PassiveEntity animal : gameInSight(player, animal -> false)) kinds.merge(animal.getType(), 1, Integer::sum);
+        var kinds = kindsInSight(player);
         java.util.function.Predicate<PassiveEntity> spare = animal -> FoodStock.spared(points, kinds.getOrDefault(animal.getType(), 0));
         // Only what is in sight: a walk back to where game was last seen is the plan's own, for the food it needs.
         if (foodDrops(player).isEmpty() && gameInSight(player, spare).isEmpty()) return stockEnds(player, points, kinds.isEmpty() ? "no game in sight" : "the last two left");
@@ -14174,6 +14173,24 @@ final class PortalRunCampaign {
         KindredMod.LOGGER.info("{} sets aside the food drop at {} for the hunt: {} (F-25c6j3)", player.getName().getString(), at.toShortString(), why);
     }
 
+    /** How many grown animals of each kind it hunts are in its sight. */
+    private Map<net.minecraft.entity.EntityType<?>, Integer> kindsInSight(ServerPlayerEntity player) {
+        var kinds = new HashMap<net.minecraft.entity.EntityType<?>, Integer>();
+        for (PassiveEntity animal : gameInSight(player, animal -> false)) kinds.merge(animal.getType(), 1, Integer::sum);
+        return kinds;
+    }
+
+    /** The animals it has said it struck. */
+    private final Set<java.util.UUID> struckSaid = new HashSet<>();
+
+    /** Each animal it strikes, said once, with how many of its kind it saw and what it held (F-25c4en's live measure). */
+    private void struckSaid(ServerPlayerEntity player, PassiveEntity animal, int inSight, int points) {
+        if (struckSaid.size() >= 256) struckSaid.clear();
+        if (!struckSaid.add(animal.getUuid())) return;
+        KindredMod.LOGGER.info("{} hunt: strikes a {}, {} of its kind in sight, {} points in the bag{} (F-25c4en)", player.getName().getString(),
+                Registries.ENTITY_TYPE.getId(animal.getType()).getPath(), inSight, points, inSight <= FoodStock.PAIR ? ", one of the last two" : "");
+    }
+
     /** Food lying in sight close by. */
     private List<ItemEntity> foodDrops(ServerPlayerEntity player) {
         var world = player.getServerWorld();
@@ -14216,12 +14233,18 @@ final class PortalRunCampaign {
             }
             return Optional.of(go(at, 0.6, false, "Pick up food"));
         }
-        var animals = gameInSight(player, spare);
+        // From twelve points up, the last two of a kind in sight are left, whatever the hunt is for (F-25c4en).
+        int points = foodPoints(player);
+        var kinds = kindsInSight(player);
+        java.util.function.Predicate<PassiveEntity> pair = animal -> FoodStock.spared(points, kinds.getOrDefault(animal.getType(), 0));
+        for (PassiveEntity left : gameInSight(player, pair.negate())) gameSeen.remove(left.getUuid()); // Left, not lost: no walk back to it.
+        var animals = gameInSight(player, spare.or(pair));
         long now = world.getTime();
         for (PassiveEntity animal : animals) gameSeen.put(animal.getUuid(), new GameSighting(animal.getBlockPos().toImmutable(), now));
         if (animals.isEmpty()) return backToGame(body, now);
         PassiveEntity nearest = animals.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
         if (player.squaredDistanceTo(nearest) <= 2.8 * 2.8) {
+            struckSaid(player, nearest, kinds.getOrDefault(nearest.getType(), 0), points);
             return Optional.of(strike(player, nearest, "Hunt " + Registries.ENTITY_TYPE.getId(nearest.getType()).getPath()));
         }
         return Optional.of(go(nearest.getBlockPos(), 2.0, false, "Approach " + Registries.ENTITY_TYPE.getId(nearest.getType()).getPath()));
