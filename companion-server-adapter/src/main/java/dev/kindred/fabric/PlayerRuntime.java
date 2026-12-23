@@ -12825,6 +12825,7 @@ final class PlayerRuntime {
         /** F-22c179: the try at holding it whose boat's item it went into the water for, and since when. */
         int wadedTry = -1;
         long wadedFrom;
+        boolean wading;
         /**
          * The block of its own that stops the line's open end, beyond a rail of its own in the cell it pushes from, and
          * whether the stop was looked at for this roll (F-22c30): a loaded cart rolling back fast went through the player
@@ -13142,17 +13143,25 @@ final class PlayerRuntime {
                             .or(() -> navigator.nearestReachableDryStand(water, 400, 3, cell -> Math.abs(cell.getX() - lying.getX()) <= 2
                                     && Math.abs(cell.getZ() - lying.getZ()) <= 2));
                     if (stand.isPresent()) return List.of(standAt(bringTask(entry, "boat item:" + b.boatTries), stand.get()));
+                    // Not short of breath or hurt, and not with a drowned in sight: the boat isn't worth that.
+                    boolean unsafe = player.getAir() < player.getMaxAir() / 2 || player.getHealth() < player.getMaxHealth() * 0.6f
+                            || !world.getEntitiesByClass(net.minecraft.entity.mob.DrownedEntity.class, player.getBoundingBox().expand(WADE_DROWNED), d -> d.isAlive() && player.canSee(d)).isEmpty();
                     if (b.wadedTry != b.boatTries) {
                         b.wadedTry = b.boatTries;
                         b.wadedFrom = now;
-                        KindredMod.LOGGER.info("{} bringing: F-22c179: its boat lies on the water at {}, no dry ground by it that a way leads to; in for it", entry.data.displayName(),
+                        b.wading = true;
+                        if (!unsafe) KindredMod.LOGGER.info("{} bringing: F-22c179: its boat lies on the water at {}, no dry ground by it that a way leads to; in for it", entry.data.displayName(),
                                 lying.toShortString());
                     }
-                    if (now - b.wadedFrom > WADE_FOR_BOAT) return giveUp(entry, body, "I couldn't get my boat back out of the water.");
+                    if (unsafe || now - b.wadedFrom > WADE_FOR_BOAT) {
+                        wadeOver(entry, b, now, unsafe ? "not safe to be in the water (air " + player.getAir() + ", health " + player.getHealth() + ")" : "not reached in time");
+                        return giveUp(entry, body, "I couldn't get my boat back out of the water.");
+                    }
                     return List.of(new NativeTaskCandidate(bringTask(entry, "boat item:" + b.boatTries), "native_goto", Map.of("x", String.valueOf(water.getX()),
                             "y", String.valueOf(water.getY()), "z", String.valueOf(water.getZ()), "range", "0.5", "partial", "true")));
                 }
                 int boatSlot = boatSlot(player);
+                if (b.wading) wadeOver(entry, b, now, boatSlot >= 0 ? "it has it" : "its item is gone");
                 if (boatSlot < 0 || b.boatTries >= 6 || b.boatRefusals >= 12 || !opensOverhead(player, b)) {
                     // No boat to hand, or it would not take the villager up: brought as the cart comes instead.
                     KindredMod.LOGGER.info("{} bringing: the {} not held ({} boats put down, {} not put down, {}); laying the line to it as it stands", entry.data.displayName(), b.noun,
@@ -14607,6 +14616,8 @@ final class PlayerRuntime {
     static final double BRING_REST_SPEED = 0.01;
     /** F-22c179: how long it goes into the water for its boat's item, in ticks, before the bring is given up. */
     static final int WADE_FOR_BOAT = 400;
+    /** F-22c179: how far off a drowned in sight keeps it out of the water, in blocks. */
+    static final int WADE_DROWNED = 16;
     /** F-22c156: how long laying an adopted cell's floor rail is kept to before it is let be, and said. */
     static final int ADOPTED_RAIL_TICKS = 100;
 
@@ -14875,6 +14886,12 @@ final class PlayerRuntime {
     private static NativeTaskCandidate breakAt(dev.kindred.core.TaskPreferences.Candidate task, BlockPos at) {
         return new NativeTaskCandidate(task, "native_break", Map.of("x", String.valueOf(at.getX()), "y", String.valueOf(at.getY()),
                 "z", String.valueOf(at.getZ()), "collect", "true"));
+    }
+
+    /** F-22c179: its go into the water for its boat's item over, said once: how it ended and how long it took. */
+    private static void wadeOver(Entry entry, Bring b, long now, String how) {
+        b.wading = false;
+        KindredMod.LOGGER.info("{} bringing: F-22c179: done with its boat on the water after {} ticks: {}", entry.data.displayName(), now - b.wadedFrom, how);
     }
 
     /**
