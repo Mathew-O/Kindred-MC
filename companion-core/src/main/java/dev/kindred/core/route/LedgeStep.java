@@ -80,4 +80,25 @@ public final class LedgeStep {
         }
         return Optional.empty();
     }
+
+    /** What one time in the water may spend on it: a block that goes down and does not help would else have no end. */
+    public static final class Use {
+        /** Blocks put down, moves aside made, and steps of either kind refused. */
+        public static final int BLOCKS = 3, ASIDES = 6, REFUSALS = 6;
+        private int blocks, asides, refusals;
+
+        public void put() { blocks++; }
+        public void aside() { asides++; }
+
+        /** A step of it was refused. Whether another may be tried. */
+        public boolean failed() { return ++refusals < REFUSALS; }
+
+        /** Whether it has had its share. */
+        public boolean over() { return blocks >= BLOCKS || asides >= ASIDES || refusals >= REFUSALS; }
+
+        /** It stands dry, or died. */
+        public void clear() { blocks = asides = refusals = 0; }
+
+        @Override public String toString() { return blocks + " blocks put down, " + asides + " times aside, " + refusals + " refused"; }
+    }
 }

@@ -1072,6 +1072,10 @@ final class PortalRunCampaign {
     private final StaleRetry staleRetry = new StaleRetry();
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
+        if (task != null && completed && task.label().startsWith(LEDGE_LABEL)) {
+            if ("native_place".equals(task.skill())) ledgeUse.put();
+            else if (task.label().endsWith(LEDGE_ASIDE)) ledgeUse.aside();
+        }
         stronghold.taskEnded(task); // No longer running onward (F-25c6p1).
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
@@ -1396,7 +1400,7 @@ final class PortalRunCampaign {
         // Its block to stand on in the water, refused as it bobbed into the cell: tried again as it next rises, a few times,
         // not set aside (F-25c4eo).
         if (task.label().startsWith(STAND_IN_WATER_LABEL) && "native_place".equals(task.skill()) && ++outStandTries < OUT_STAND_TRIES) return;
-        if (task.label().startsWith(LEDGE_LABEL) && ++ledgeTries < LEDGE_TRIES) return;
+        if (task.label().startsWith(LEDGE_LABEL) && ledgeUse.failed()) return;
         boolean pickupRefused = "native_goto".equals(task.skill()) && task.label().startsWith("Pick up ") && pos != null
                 && leafClears.getOrDefault(pos.asLong(), 0) < LEAF_CLEARS;
         if (pickupRefused) refusedPickup = pos.toImmutable();
@@ -4448,10 +4452,10 @@ final class PortalRunCampaign {
     }
 
     static final String LEDGE_LABEL = "Get out of the water: a block to reach the ledge";
-    /** How often a step up to a ledge failed since it last stood dry, and what it has said of one. */
-    private int ledgeTries;
-    private boolean ledgeSaid, ledgeBareSaid;
-    private static final int LEDGE_TRIES = 6;
+    private static final String LEDGE_ASIDE = ": aside first";
+    /** What it has spent on a ledge since it last stood dry, and what it has said of one. */
+    private final dev.kindred.core.route.LedgeStep.Use ledgeUse = new dev.kindred.core.route.LedgeStep.Use();
+    private boolean ledgeSaid, ledgeBareSaid, ledgeOverSaid;
     /** The cells and the faces of blocks it has seen about it this time in the water: it bobs, and they go in and out of its sight. */
     private final Set<Long> ledgeCells = new HashSet<>();
     private final Set<Face> ledgeFaces = new HashSet<>();
@@ -4465,7 +4469,13 @@ final class PortalRunCampaign {
      */
     private Optional<Task> upToTheLedge(NativePlayerBody body) {
         var player = body.entity();
-        if (ledgeTries >= LEDGE_TRIES || player.isSubmergedInWater()) return Optional.empty();
+        if (ledgeUse.over()) {
+            if (!ledgeOverSaid) KindredMod.LOGGER.info("F-25c4fl: {} at {} no further up to the ledge: {}; not tried again until it has stood dry", player.getName().getString(),
+                    player.getBlockPos().toShortString(), ledgeUse);
+            ledgeOverSaid = true;
+            return Optional.empty();
+        }
+        if (player.isSubmergedInWater()) return Optional.empty();
         var world = player.getServerWorld();
         BlockPos top = player.getBlockPos();
         while (top.getY() > player.getBlockY() - 2 && !world.getFluidState(top).isIn(FluidTags.WATER)) top = top.down();
@@ -4526,7 +4536,7 @@ final class PortalRunCampaign {
             // Its own body where the block goes: over to the next open water first.
             for (Direction way : Direction.Type.HORIZONTAL) {
                 BlockPos aside = put.offset(way);
-                if (ground.water(cell(aside)) && ground.open(cell(aside.up()))) return Optional.of(go(aside, 0.3, false, LEDGE_LABEL + ": aside first"));
+                if (ground.water(cell(aside)) && ground.open(cell(aside.up()))) return Optional.of(go(aside, 0.3, false, LEDGE_LABEL + LEDGE_ASIDE));
             }
             return Optional.empty();
         }
@@ -4586,8 +4596,8 @@ final class PortalRunCampaign {
         outDig = null;
         outStandTries = 0;
         afloatSaid = null;
-        ledgeTries = 0;
-        ledgeSaid = ledgeBareSaid = false;
+        ledgeUse.clear();
+        ledgeSaid = ledgeBareSaid = ledgeOverSaid = false;
         ledgeCells.clear();
         ledgeFaces.clear();
     }

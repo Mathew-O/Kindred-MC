@@ -63,4 +63,24 @@ class LedgeStepTest {
         solid.remove(new Cell(3, 9, 0));
         assertTrue(LedgeStep.next(ground, new Cell(0, 9, 0), c -> true).isEmpty(), "open water all round");
     }
+
+    @Test
+    void threeBlocksOrSixMovesAsideAreTheEndOfItUntilItStandsDry() {
+        var use = new LedgeStep.Use();
+        use.put();
+        use.put();
+        assertFalse(use.over(), "the two a ledge takes");
+        use.put();
+        assertTrue(use.over());
+        use.clear();
+        assertFalse(use.over());
+        for (int i = 0; i < 5; i++) use.aside();
+        assertFalse(use.over());
+        use.aside();
+        assertTrue(use.over());
+        use.clear();
+        for (int i = 0; i < 5; i++) assertTrue(use.failed());
+        assertFalse(use.failed());
+        assertTrue(use.over());
+    }
 }

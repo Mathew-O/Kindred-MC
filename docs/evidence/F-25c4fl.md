@@ -61,13 +61,16 @@ seconds, and it drowned where it was. Staying is no safer there. Drowned, ten a 
 first needs one to go against, and it goes up from there. It puts down stone, dirt and the like first, then planks, then logs; never its table, and its last log only with its health or its air going. Only what it has
 seen or touches this time in the water counts: the ledge, the cells over it, the face a block goes against. With nothing to put down it says once what it lacks ("nothing to stand on") and waits as before.
 
-Built in the core's `LedgeStep` (the geometry, three unit tests) and `PortalRunCampaign.upToTheLedge`. It is asked both where walks out were refused, as Echo's were, and where there was never one to ask for.
+**Its end:** in one time in the water at most three blocks put down, six moves aside, six refusals; past any of them it is out until it has stood dry, and says so once. No counted play should reach it.
 
-1. **POCKET** (STAGED: a flooded room, a pocket of air, the ledge two over the water's top cell, 7 logs and a table): `e5cb76f1` 0 of 10 out in 1,200 ticks; the new Java 20 of 20, on the ledge, unhurt, at most 3 logs used.
+Built in the core's `LedgeStep` (the geometry and the end, four unit tests) and `PortalRunCampaign.upToTheLedge`. It is asked both where walks out were refused, as Echo's were, and where there was never one to ask for.
+
+1. **POCKET** (STAGED: a flooded room, a pocket of air, the ledge two over the water's top cell, 7 logs and a table): `e5cb76f1` 0 of 10 out in 1,200 ticks; the new Java 20 of 20, on the ledge, unhurt, at most 3 logs used. To join CI the four cases want 40 of 40, played at once.
 2. **STONE** (the same with 7 cobblestone): the new Java 20 of 20.
 3. **BARE** (the same with nothing to put down): it waits as now, 20 of 20 alive, its table kept, and says once what it lacks.
 4. **LOW LEDGE** (the ledge at the water's edge): 20 of 20 out by a walk, no block used.
 5. The three 202 scenes alone x10: Echo out in at least 24 of 30 (`7cf60103` 6 of 30, main and `bf278b49` 0 of 30).
-6. The water cases of F-25c4eo x3 and the classes x3, all pass; one gate.
+6. The water cases of F-25c4eo x3 and the classes x3, all pass; one gate. The air-first class (F-25c4et) x20, as the rule acts in one of its cases: at least 19 each, and its ticks and least air beside those of `8d390e1b`
+   x20. In a first run its Overhang came to 227 air once, where it had been 273 or 274 in all twenty.
 
 Each part has its own case, its criteria before any run. **No number may let it swim blind again:** a way out has to be seen, as now.
