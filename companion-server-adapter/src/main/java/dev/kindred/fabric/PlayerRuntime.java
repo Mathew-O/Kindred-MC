@@ -12822,6 +12822,9 @@ final class PlayerRuntime {
         /** F-22c175: where the boat holding the villager was broken as it gave up; its item is looked for there too. Null when none was. */
         BlockPos boatBroken;
         boolean boatBrokenSaid;
+        /** F-22c179: the try at holding it whose boat's item it went into the water for, and since when. */
+        int wadedTry = -1;
+        long wadedFrom;
         /**
          * The block of its own that stops the line's open end, beyond a rail of its own in the cell it pushes from, and
          * whether the stop was looked at for this roll (F-22c30): a loaded cart rolling back fast went through the player
@@ -13127,9 +13130,27 @@ final class PlayerRuntime {
                     // no route three times over and the bring gave up, the librarian still to row across (the lake
                     // fixture, alone, on 7 November; in PR #32's CI the same).
                     BlockPos lying = boatLying.getFirst().getBlockPos();
-                    BlockPos stand = world.getFluidState(lying).isEmpty() && world.getFluidState(lying.down()).isEmpty() ? lying
-                            : new NativeNavigator(world).nearestDryStand(lying, 2, 1).orElse(lying);
-                    return List.of(standAt(bringTask(entry, "boat item:" + b.boatTries), stand));
+                    if (world.getFluidState(lying).isEmpty() && world.getFluidState(lying.down()).isEmpty())
+                        return List.of(standAt(bringTask(entry, "boat item:" + b.boatTries), lying));
+                    // F-22c179: only dry ground a way leads to from the water it lies on. The nearest was the bank's end outside a fence, no
+                    // walk went there, and three refusals in one second ended the bring, the boat left till it was gone. With none by it, to
+                    // it through the water, as a player wades in for what floats there.
+                    BlockPos water = world.getFluidState(lying).isEmpty() ? lying.down() : lying;
+                    var navigator = new NativeNavigator(world);
+                    var dry = navigator.nearestDryStand(lying, 2, 1);
+                    var stand = dry.isEmpty() ? dry : navigator.nearestReachableDryStand(water, 400, 3, dry.get()::equals)
+                            .or(() -> navigator.nearestReachableDryStand(water, 400, 3, cell -> Math.abs(cell.getX() - lying.getX()) <= 2
+                                    && Math.abs(cell.getZ() - lying.getZ()) <= 2));
+                    if (stand.isPresent()) return List.of(standAt(bringTask(entry, "boat item:" + b.boatTries), stand.get()));
+                    if (b.wadedTry != b.boatTries) {
+                        b.wadedTry = b.boatTries;
+                        b.wadedFrom = now;
+                        KindredMod.LOGGER.info("{} bringing: F-22c179: its boat lies on the water at {}, no dry ground by it that a way leads to; in for it", entry.data.displayName(),
+                                lying.toShortString());
+                    }
+                    if (now - b.wadedFrom > WADE_FOR_BOAT) return giveUp(entry, body, "I couldn't get my boat back out of the water.");
+                    return List.of(new NativeTaskCandidate(bringTask(entry, "boat item:" + b.boatTries), "native_goto", Map.of("x", String.valueOf(water.getX()),
+                            "y", String.valueOf(water.getY()), "z", String.valueOf(water.getZ()), "range", "0.5", "partial", "true")));
                 }
                 int boatSlot = boatSlot(player);
                 if (boatSlot < 0 || b.boatTries >= 6 || b.boatRefusals >= 12 || !opensOverhead(player, b)) {
@@ -14584,6 +14605,8 @@ final class PlayerRuntime {
     /** F-22c156e: how long a boat by the bank is waited for to come to rest, in ticks, and the speed a tick it is at rest under. */
     static final int BRING_REST_WAIT = 100;
     static final double BRING_REST_SPEED = 0.01;
+    /** F-22c179: how long it goes into the water for its boat's item, in ticks, before the bring is given up. */
+    static final int WADE_FOR_BOAT = 400;
     /** F-22c156: how long laying an adopted cell's floor rail is kept to before it is let be, and said. */
     static final int ADOPTED_RAIL_TICKS = 100;
 
