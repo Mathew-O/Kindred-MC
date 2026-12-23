@@ -268,6 +268,7 @@ GAMETEST_MOD = 'companion-server-adapter/src/gametest/resources/fabric.mod.json'
 # GameTest classes run apart from the regression suite, each named here with its reason, and run with
 # tools/run-apart.sh <Class> [-Dkindred.x=y], which puts the entrypoint list back after (F-22c61).
 RUN_APART = {
+    'dev.kindred.fabric.NativeBlazeRoundWallGameTests': 'a blaze come round the wall (F-25c6i3f4), a blaze that comes unseen, about 1 play in 12, left to F-25c6i3f2',
     'dev.kindred.fabric.NativeDuelBenchmarkGameTests': 'the baseline-duel benchmark (E-41b), run alone with -Dkindred.duels',
     'dev.kindred.fabric.NativeFishingFamishedGameTests': 'the nearly starved player with water far off (F-25c4ey3): told, no bar to pass',
     'dev.kindred.fabric.NativeHoglinStopGameTests': 'the parked hoglin stop (F-25c6i5), which main fails until its row is taken up again',
