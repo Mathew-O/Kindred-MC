@@ -77,6 +77,6 @@ included, once six scenes that pass in it and failed two or more of that run's t
 - **its flagged scenes are compared with run 51193824499 by hand;**
 - **a scene that passed all three of that run's and fails two or more of the branch's three is flagged too,** though the old file does not flag it. Both come from
   `python3 -I tools/corpus/report.py results-1.xml results-2.xml results-3.xml --baseline NEW`, where NEW is the `baseline.json` in that run's artifact
-  `corpus-report-51193824499-1`;
+  `corpus-report-51193824499-1`. **A branch without these 16 scenes gets four of them flagged for not being there:** leave out every `e40c12-6927f5d-…` it names;
 - **the six are in no verdict:** `e40a17-7bc5b42-505-sol-66039`, `e40a20-79a9aad-606-echo-70440`, `e40a20-79a9aad-8675309-kindred-34442`,
   `e40c1-eed2dc5-8675309-echo-87200`, `f29e-on-101-sol-88809` and `factions-e40a16seeds-b7b4bec-707-kindred-90496`.
