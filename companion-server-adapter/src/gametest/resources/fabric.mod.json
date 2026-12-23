@@ -108,6 +108,7 @@
       "dev.kindred.fabric.NativePoolGameTests",
       "dev.kindred.fabric.NativeShelterPoolGameTests",
       "dev.kindred.fabric.NativeLowTunnelGameTests",
+      "dev.kindred.fabric.NativeSeenAirGameTests",
       "dev.kindred.fabric.NativeAirFirstGameTests",
       "dev.kindred.fabric.NativeBubbleColumnGameTests",
       "dev.kindred.fabric.NativeDigFillGameTests",
