@@ -42,6 +42,14 @@ Fall's 3, other's 4 and witch's 2 each rest on one run of the six: a gate whose 
 over 1 (the next-highest runs) still gets the 10 s by-step check, even under the cap. No other kind does: zombie's 42 is now
 reached by two runs.
 
+Which run of main to compare a gate with (2026-12-22, the lead's word):
+  - A branch on main 262cc554 (train 60) or later: run 51193824499, three runs of ec3e0422, which is 262cc554 plus 16 new e40c12 Nether
+    scenes and no other change. Read the older scenes alone against the caps above: the 16 would raise lava, fall and other for no fault.
+  - The six runs above are main from before train 59's own code (5395c9f0 and F-27a10). They fit the ground of a gate on train 59 or later,
+    and not what train 59 or 60 did to play.
+  - Not a gate from before F-27a10: against one, four scenes go from 0 of 15 failing to 4 of 4 with no fault of the branch
+    (f29e-on-4h-31102026-kindred-216171; in factions-110-d5057a4-110, kindred-254029, sol-187246 and sol-21363).
+
 The bar from 2026-12-21, for the replay before F-27a10 (F-22c69; for gates started after it landed; gates in flight report
 both bars), from ACTUAL counts over six Actions runs of main (bf66596f, run 50688132713, and 33e90117, run 50699725093, three each): each kind's cap is
 its worst run of the six, lava the higher of the two three-run means, a kind seen in none of the six 0:
