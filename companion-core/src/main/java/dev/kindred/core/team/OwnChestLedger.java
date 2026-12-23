@@ -36,6 +36,19 @@ public final class OwnChestLedger {
         return takenOut ? moved(ledger, picked, true) : Map.copyOf(new TreeMap<>(ledger));
     }
 
+    /**
+     * What a store at a chest may take out, as it opens: not a store of its own this moment (or no body), nothing at all,
+     * never "everything"; a store of its own by another rule (assigned, a base's), null, meaning everything, as before; a
+     * chest it placed itself, its ledger, or nothing if it has none. The owner's rule is about other people's chests, so
+     * an unlimited take is never what a doubt falls back on.
+     */
+    public static Map<String, Integer> allowance(boolean own, boolean placed, java.util.function.Supplier<Map<String, Integer>> ledger) {
+        if (!own) return Map.of();
+        if (!placed) return null;
+        var found = ledger.get();
+        return found == null ? Map.of() : found;
+    }
+
     private static void keep(Map<String, Integer> out, String item, int count) {
         if (count > 0) out.put(item, count);
         else out.remove(item);

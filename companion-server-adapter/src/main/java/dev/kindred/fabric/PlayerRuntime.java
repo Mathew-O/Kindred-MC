@@ -15413,11 +15413,10 @@ final class PlayerRuntime {
                 player = entry.nativeBody != null && entry.nativeBody.connected() ? entry.nativeBody.entity() : null;
                 var store = player == null ? null : ownStoreNow(entry, player, pos);
                 placed = store != null && store.placed() ? placedChest(entry, player, pos) : null;
-                if (store == null || !store.placed()) return null;
-                // Its own as a chest it placed, but no record of it: nothing of it to take.
-                if (placed == null) return Map.of();
-                var ledger = PlacedChests.ledger(player.getServerWorld(), pos, player.getUuid(), placed.placement());
-                return ledger == null ? Map.of() : ledger;
+                // Not its own this moment, or no body: nothing, never everything. Its own by another rule: everything, as
+                // before. A chest it placed itself: its ledger (nothing with no record of it).
+                return dev.kindred.core.team.OwnChestLedger.allowance(store != null, store != null && store.placed(),
+                        () -> placed == null ? null : PlacedChests.ledger(player.getServerWorld(), pos, player.getUuid(), placed.placement()));
             }
 
             @Override public void moved(Map<String, Integer> byItem, boolean takenOut) {

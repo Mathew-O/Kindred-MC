@@ -36,4 +36,14 @@ class OwnChestLedgerTest {
         var later = OwnChestLedger.fallen(OwnChestLedger.uncertain(ledger, Map.of(DIRT, 16), true), Map.of(DIRT, 16, BREAD, 5));
         assertEquals(Map.of(BREAD, 5), later);
     }
+
+    @Test
+    void notItsOwnThisMomentItMayTakeNothingNeverEverything() {
+        assertEquals(Map.of(), OwnChestLedger.allowance(false, false, () -> Map.of(DIRT, 16)), "Not its own: nothing");
+        assertEquals(Map.of(), OwnChestLedger.allowance(false, true, () -> Map.of(DIRT, 16)), "Not its own, though it placed one there: nothing");
+        assertEquals(null, OwnChestLedger.allowance(true, false, () -> Map.of(DIRT, 16)), "Its own by another rule: everything, as before");
+        assertEquals(Map.of(DIRT, 16), OwnChestLedger.allowance(true, true, () -> Map.of(DIRT, 16)), "A chest it placed itself: its ledger");
+        assertEquals(Map.of(), OwnChestLedger.allowance(true, true, () -> null), "Placed, but no ledger to read: nothing");
+    }
 }
+
