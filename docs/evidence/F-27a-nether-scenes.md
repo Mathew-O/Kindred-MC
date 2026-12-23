@@ -51,7 +51,8 @@ step of the End's plan is asked for. 303 Sol 106935 plays as "Fortress" and not 
 kind, so none of those can lose a death to them, and the mobs come before the fire.
 
 **Checked on nine runs of main** (51054637434, 51079454790 and 51193824499, three each), the old script against the new: with the five added back to "other", every
-older kind is the same in every run. Still "other": husks, phantoms and one enderman. **None of the five occurs in the 472 older scenes.**
+older kind is the same in every run. Still "other": husks, phantoms and one enderman. A zombified piglin would count as
+"piglin": "zombie" is not in its name. **None of the five occurs in the 472 older scenes.**
 
 ## Their caps
 
@@ -67,3 +68,15 @@ By the rule of the others: the worst of the runs there are, lava by its three-ru
 | lava, mean | 2, 2, 3 (2.33) | 7.67 and 2.33: **10.0** for a branch with the scenes in it |
 
 The older kinds' caps are in [F-27a10](F-27a10.md) and do not change: none of the 16 died by one of them.
+
+## Flagged scenes until `baseline.json` is written again (the lead, 2026-12-23)
+
+`tools/corpus/baseline.json` is from `9dfe82cf`, older than trains 57 to 60, and a gate's own report flags against it. It will be written from run 51193824499, these 16 scenes
+included, once six scenes that pass in it and failed two or more of that run's three are settled. Until then, for a gate on `262cc554` or later:
+
+- **its flagged scenes are compared with run 51193824499 by hand;**
+- **a scene that passed all three of that run's and fails two or more of the branch's three is flagged too,** though the old file does not flag it. Both come from
+  `python3 -I tools/corpus/report.py results-1.xml results-2.xml results-3.xml --baseline NEW`, where NEW is the `baseline.json` in that run's artifact
+  `corpus-report-51193824499-1`;
+- **the six are in no verdict:** `e40a17-7bc5b42-505-sol-66039`, `e40a20-79a9aad-606-echo-70440`, `e40a20-79a9aad-8675309-kindred-34442`,
+  `e40c1-eed2dc5-8675309-echo-87200`, `f29e-on-101-sol-88809` and `factions-e40a16seeds-b7b4bec-707-kindred-90496`.
