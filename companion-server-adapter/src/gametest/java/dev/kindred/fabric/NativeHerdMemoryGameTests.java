@@ -45,6 +45,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   ticks, as before, and no walk to a remembered place comes. Main at least 9 of 10, the branch at least 19 of 20.</li>
  *   <li>(e) Eleven: as (a), at 11 health, where before no errand began. Main is expected to fail at least 7 of 10; the branch
  *   passes at least 19 of 20.</li>
+ *   <li>(g) Stepper: as (a), but the paddock stands on bedrock {@value #LEDGE} high, and the player has 24 cobblestone too: no walk goes
+ *   there, and it has to make steps up, in the air between them. Pass as (a). Main is expected to fail at least 7 of 10; the
+ *   branch passes at least 19 of 20. Added before any run of it, on the lead's find that the first step up of a made way left
+ *   the place for good.</li>
  * </ul>
  * Staging amended before any count, the criteria unchanged: its goal is stopped before it is put in the far corner and set going
  * again there. In one uncounted run a walk begun beside the herd went on after the move and took it back in sight of the cows.
@@ -52,10 +56,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * a pass's latency and the eating, 200. Some 730; {@value #WATCH} leaves two thirds more.
  */
 public final class NativeHerdMemoryGameTests implements FabricGameTest {
-    static final int HALF = 44, OFF = 60, MET = 120, WATCH = 1200, THERE = 12, ON = 400, FIRST = 200;
+    static final int HALF = 44, OFF = 60, MET = 120, WATCH = 1200, THERE = 12, ON = 400, FIRST = 200, LEDGE = 3;
     private static final int MID = 60;
 
-    private enum Kind { HERD, GONE, RESTART, NEVER, ELEVEN, SHUT }
+    private enum Kind { HERD, GONE, RESTART, NEVER, ELEVEN, SHUT, LEDGE }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "herdMemoryHerder", tickLimit = WATCH + 900)
     public void hurtAndHungryItGoesBackToTheHerdItMet(TestContext context) { run(context, "Herder", Kind.HERD); }
@@ -74,6 +78,9 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "herdMemoryShutout", tickLimit = WATCH + 900)
     public void aPlaceItCannotGetToIsLeftAndNotTriedAgainNext(TestContext context) { run(context, "Shutout", Kind.SHUT); }
+
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "herdMemoryStepper", tickLimit = WATCH + 900)
+    public void upALedgeOnItsOwnStepsItGetsBackToTheHerd(TestContext context) { run(context, "Stepper", Kind.LEDGE); }
 
     private static void run(TestContext context, String name, Kind kind) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + (kind == Kind.RESTART ? 1400 : 800));
@@ -109,7 +116,8 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
                     BlockPos o = context.getAbsolutePos(new BlockPos(MID, 8, MID));
                     NativeFoodStockGameTests.ground(context, world, o.add(-HALF, 0, -HALF), o.add(HALF, 0, HALF));
                     at[0] = o.add(-24, 0, -24);
-                    at[1] = o.add(18, 0, 18);
+                    at[1] = o.add(18, kind == Kind.LEDGE ? LEDGE : 0, 18);
+                    if (kind == Kind.LEDGE) ledge(world, at[1], 11);
                     at[2] = o.add(36, 0, -36);
                     paddock(world, at[1], 8, true);
                     paddock(world, at[2], 2, false);
@@ -142,6 +150,7 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
                     var player = f.player();
                     NativeFoodStockGameTests.set(player, at[0]);
                     player.getInventory().setStack(0, new ItemStack(Items.STONE_SWORD));
+                    if (kind == Kind.LEDGE) player.getInventory().setStack(1, new ItemStack(Items.COBBLESTONE, 24));
                     player.getHungerManager().setFoodLevel(10);
                     player.getHungerManager().setSaturationLevel(0);
                     player.setHealth(kind == Kind.ELEVEN ? 11 : 6);
@@ -196,7 +205,7 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
                     String t = GameTestMessages.cap(told[0]);
                     context.assertTrue(!dead[0], "Alive: " + t);
                     switch (kind) {
-                        case HERD, RESTART, ELEVEN -> context.assertTrue(ate[0], "It ate: " + t);
+                        case HERD, RESTART, ELEVEN, LEDGE -> context.assertTrue(ate[0], "It ate: " + t);
                         case GONE -> {
                             context.assertTrue(nearOld[0] <= THERE, "It went where it saw them: " + t);
                             context.assertTrue(struck[0] >= 0, "The place struck off: " + t);
@@ -215,6 +224,11 @@ public final class NativeHerdMemoryGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
+    }
+
+    /** Ground {@value #LEDGE} up in bedrock, {@code r} out from under {@code at}: no walk goes up it and no pick digs into it. */
+    private static void ledge(ServerWorld world, BlockPos at, int r) {
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) for (int y = -LEDGE; y < 0; y++) world.setBlockState(at.add(x, y, z), Blocks.BEDROCK.getDefaultState());
     }
 
     /** The paddock's wall in bedrock, its gap shut and its foot too. */
