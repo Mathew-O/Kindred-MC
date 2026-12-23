@@ -60,7 +60,8 @@ class StrongholdRunPlannerTest {
         StrongholdRunSnapshot build() {
             return new StrongholdRunSnapshot(dimension, portalKnown, food, foodLevel, sword, pickaxe, pickaxes, armor, shields, blocks, iron,
                     rods, powder, pearls, eyes, fortressSeen, blazeSeen, endermanSeen, stalled, throwsRecorded, estimate, near,
-                    strongholdSeen, roomSeen, filled, boats, planks, logs, hurt, pickaxeStone, sticks, weapon < 0 ? sword : weapon);
+                    strongholdSeen, roomSeen, filled, boats, planks, logs, hurt, pickaxeStone, sticks, weapon < 0 ? sword : weapon,
+                    food * PortalRunSnapshot.POINTS_AN_ITEM);
         }
     }
 

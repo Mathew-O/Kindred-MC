@@ -46,6 +46,7 @@ package dev.kindred.core.survival;
  * @param weaponTier        its best melee weapon on the sword tier scale: a sword or an axe (2 stone, 3 iron), never a
  *                          pickaxe (F-25c6j6)
  * @param sticks            sticks carried (F-25c6j5)
+ * @param foodPoints        the points the food gives, as it is (F-25c4ej)
  */
 public record StrongholdRunSnapshot(
         Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
@@ -53,9 +54,10 @@ public record StrongholdRunSnapshot(
         int blazeRods, int blazePowder, int enderPearls, int eyes,
         boolean fortressSeen, boolean blazeSeen, boolean endermanSeen, boolean pearlHuntStalled,
         int throwsRecorded, boolean strongholdEstimate, boolean nearEstimate, boolean strongholdSeen,
-        boolean portalRoomSeen, int framesFilled, int boats, int planks, int logs, boolean hurt, int pickaxeStone, int sticks, int weaponTier) {
+        boolean portalRoomSeen, int framesFilled, int boats, int planks, int logs, boolean hurt, int pickaxeStone, int sticks, int weaponTier,
+        int foodPoints) {
 
-    /** As before F-25c6j6: its weapon is its sword. */
+    /** As before F-25c6j6 and F-25c4ej: its weapon is its sword, its food counted by items only. */
     public StrongholdRunSnapshot(Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
                                  int swordTier, int pickaxeTier, int pickaxes, int armorPieces, int shields, int blocks, int ironIngots,
                                  int blazeRods, int blazePowder, int enderPearls, int eyes,
@@ -65,7 +67,7 @@ public record StrongholdRunSnapshot(
         this(dimension, portalKnown, edibleFood, foodLevel, swordTier, pickaxeTier, pickaxes, armorPieces, shields, blocks, ironIngots,
                 blazeRods, blazePowder, enderPearls, eyes, fortressSeen, blazeSeen, endermanSeen, pearlHuntStalled, throwsRecorded,
                 strongholdEstimate, nearEstimate, strongholdSeen, portalRoomSeen, framesFilled, boats, planks, logs, hurt, pickaxeStone, sticks,
-                swordTier);
+                swordTier, edibleFood * PortalRunSnapshot.POINTS_AN_ITEM);
     }
 
     public enum Dimension { OVERWORLD, NETHER, END }
