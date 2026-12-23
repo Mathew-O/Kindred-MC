@@ -103,3 +103,21 @@ is changed, nor any bar. Main ×10 and the change ×40 are counted again from ze
 
 **Not touched by this:** the reading of the consoles and captures, the unit tests, and the classes, none of which use this ground.
 
+## The count, on the right ground (2026-12-23)
+
+From zero, on `d25930523` (code `985a74682`), against main `125f8881f` (train 68) with this fixture and its test hooks only. The box had as many open cells as its capture leaves out in every case.
+
+| Case | Main | This change |
+| --- | --- | --- |
+| **KINDRED** | 0 of 10: 1,800 ticks where it stood, no step | **40 of 40** |
+| **ECHO** | 0 of 10: the same | **40 of 40** |
+| **MOB, HEALING, FURNACE, EDGE** | not a bar: main has no such rule | **40 of 40 each** |
+| **CLOCK** | not a bar | **40 of 40** |
+
+A step of its own plan was done 1,088 to 1,106 ticks in. No case made a second early move in the forty.
+
+**The classes, 45, ×3** (244 cases a round, on `985a74682`; none uses the ground above): 243, 243 and 244 passed. Both reds are `NativeClosedShelterGameTests`:
+
+- **The stone ledge** (its own bar was 19 of 20): shot dead by its penned skeleton at tick 512, before any early move. On CI it fails 4 of 113 plays, on four branches without this change (CI GREEN's count).
+- **The ledge with its old cell set aside:** not closed in within 900 ticks. No early move and no line of this change in that run. On CI 0 of 113. **So it is compared, 10 runs of the class a side, before it is called not this change's.** The class has since become a row of its own, F-22c186.
+
