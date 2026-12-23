@@ -102,6 +102,13 @@ Also held by this step in e40c13, from another session's reading of the consoles
 nothing there, part 2 may. Why its walks were refused is not read. 8675309 Echo at 27, 33, 65 was at the foot of the same fall
 as Kindred's stay.
 
+## The three water changes as one
+
+F-25c4eo, F-25c4et and F-25c4eu land as one pull request, from `claude/water-three-1222`, where their classes and gate run. The
+merge first had a line of its own that sent a player under rock to air before the hold here. No case failed without it: with it
+the head came out 73 and 77 ticks on, without it 183 and 187, with 115 and 119 ticks of breath left, since walks are held only
+where it had air close by and it goes to that at half its breath already. It was taken out; the case, Sunk, is kept as a guard.
+
 ## Criteria, set down before any counted run
 
 `NativeFallTopGameTests`, every scene STAGED. Main is measured on `claude/f25c4eo-main-1222`, main and two label names.
@@ -113,10 +120,11 @@ as Kindred's stay.
 | Well: walled round, the only way under too long for a breath; 8 cobblestone, no pickaxe | the same in 1,800 | fails at least 7 | at least 19 |
 | Shut: the well in obsidian, nothing to put down | waits 600 ticks, head out, unhurt, at most 12 steps before; asks for a walk again in 3,200 | not judged: main has no such step | at least 19 |
 | Drowned: Shut's well, a stone sword, a drowned let in at its foot once it waits | the drowned hit within 100 ticks, the player alive at 600 | for the page only | at least 19 |
+| Sunk (joint branch only): held in the Well with nothing to put down, digging by hand, put under rock beside it | head out in 260 ticks, breath never under 60, alive at 600 | not judged | at least 19 |
 
 Any damage fails the first three. Then the affected classes three times, all passing, and one corpus gate.
 
-Set after seeing local runs: Shut's 3,200 (2,600 at first; it looked again at about 2,670, when the dry cells' own set-aside ran
+Set after seeing local runs: Sunk's 260 ticks and 60 breath (200 and 100 at first, which it met by 13 ticks); Shut's 3,200 (2,600 at first; it looked again at about 2,670, when the dry cells' own set-aside ran
 out). The Well was first a column of bubbles over soul sand, which threw the player about at the surface; it is a flooded bend now.
 
 Local runs, not counted: branch 5 of 5 twice (Deep 87 ticks, Low 38, Well 806 and 807, Shut looked again at 2,650 and 2,667, the

@@ -3981,10 +3981,7 @@ final class PortalRunCampaign {
         // swims below, to the ground it last stood on and to a shore it sees, are not those walks, and are tried first; but a
         // block to stand on or a step out once begun is gone on with.
         boolean held = walksOut.held(cell(feet), lastTick);
-        // But not under rock with its breath going: then to air first, as below (F-25c4et). Bobbing at the top of a fall, its head
-        // goes under for a moment only.
-        boolean sunk = player.isSubmergedInWater() && above == null && player.getAir() < player.getMaxAir() - 40;
-        if (held && !sunk && (outDig != null || player.isOnGround())) return outWithoutAWalk(body, above);
+        if (held && (outDig != null || player.isOnGround())) return outWithoutAWalk(body, above);
         var dry = held ? Optional.<BlockPos>empty() : drySearch(1, world, navigator, feet, 4000, 16, p -> !blocked(p) && !waterRound(world, p))
                 .or(() -> drySearch(2, world, navigator, feet, 4000, 16, p -> !blocked(p)));
         if (dry.isPresent()) return Optional.of(go(dry.get(), 0.8, true, "Get out of the water: to dry ground"));
@@ -4013,7 +4010,7 @@ final class PortalRunCampaign {
                 return Optional.of(go(stand, 1.0, true, TO_SEEN_SHORE_LABEL));
             }
         }
-        if (held && !sunk) return outWithoutAWalk(body, above);
+        if (held) return outWithoutAWalk(body, above);
         if (player.isSubmergedInWater() && above != null && !above.equals(feet)) {
             return Optional.of(go(above, 0.5, true, "Get out of the water: up for air"));
         }

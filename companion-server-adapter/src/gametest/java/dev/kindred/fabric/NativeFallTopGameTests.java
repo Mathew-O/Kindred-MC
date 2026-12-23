@@ -126,6 +126,54 @@ public final class NativeFallTopGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /**
+     * STAGED, for the two changes together (F-25c4eo with F-25c4et): the well in stone, nothing to put down and no pickaxe,
+     * with an alcove of water beside it a block under its top, rock over that. Once its walks are held and it digs its step out
+     * by hand, it is put in the alcove, its head under rock, as a current would carry it. Its head out within 260 ticks, its
+     * breath never under 60, and alive at 600: to the air beside it, not digging on under the rock because its walks are held.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "fallTopSunk", tickLimit = 3200)
+    public void itsWalksHeldAndItsHeadUnderRockItGoesToAirFirst(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 700);
+        BlockPos o = context.getAbsolutePos(new BlockPos(40, 8, 40));
+        int[] n = {0, -1, -1, 300}; // ticks watched, ticks since it was put under, when its head came out, least air
+        StringBuilder seen = new StringBuilder();
+        begin(context, f, o, 6, false, false, (world, at) -> {
+            well(world, at, Blocks.STONE);
+            for (int y = 4; y <= 5; y++) world.setBlockState(at.add(0, y, 1), Blocks.WATER.getDefaultState());
+        })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(6000);
+                    var player = f.player();
+                    context.assertTrue(player != null && !player.isDead(), "It drowned: " + seen);
+                    var bots = f.runtime.panelBots(Actor.console());
+                    String step = bots.isEmpty() ? "" : bots.getFirst().goalProgress();
+                    n[0]++;
+                    if (n[1] < 0) {
+                        context.assertTrue(step.contains("Climb out of the water: clear"), "Not digging yet: " + step);
+                        player.refreshPositionAndAngles(o.getX() + 0.5, o.getY() + 4, o.getZ() + 1.5, 0, 0);
+                        player.setVelocity(Vec3d.ZERO);
+                        player.setAir(player.getMaxAir());
+                        n[1] = 0;
+                        context.assertTrue(false, "Put under the rock");
+                    }
+                    n[1]++;
+                    n[3] = Math.min(n[3], player.getAir());
+                    if (n[1] % 30 == 1) seen.append(n[1]).append(": ").append(step).append(" @ ").append(player.getBlockPos().subtract(o).toShortString()).append(" air ").append(player.getAir()).append("; ");
+                    if (n[2] < 0 && n[1] > 5 && !player.isSubmergedInWater()) n[2] = n[1];
+                    context.assertTrue(n[3] >= 60, "Down to " + n[3] + " air: " + seen);
+                    context.assertTrue(n[2] >= 0 || n[1] <= 260, "Its head still under after 260 ticks: " + seen);
+                    context.assertTrue(n[2] >= 0 && n[1] >= 600, "Watching");
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("F-25c4eo Sunk: head out after {} ticks, least air {}", n[2], n[3]);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
     private interface Scene { void build(ServerWorld world, BlockPos o); }
 
     /** A shaft open to the west of a rock wall, the fall down the wall at {@code o}, dry ground from {@code ledge} up west of it. */
