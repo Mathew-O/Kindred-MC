@@ -918,7 +918,7 @@ final class StrongholdLeg {
                     // The spare pickaxe's stone, kept off its portal and its feet (F-25c6j5).
                     : step.why().equals(StrongholdRunPlanner.SPARE_STONE) ? campaign.spareStone(body, overworldPortal, spareFloor(player))
                     : shared(PortalRunPlanner.Action.GATHER_STONE, "", step, p, body, policy);
-            case CRAFT -> craftStep(body, step.item()).or(() -> prepareMakings(step, body, policy));
+            case CRAFT -> smeltedFirst(step, p, body, policy).or(() -> craftStep(body, step.item())).or(() -> prepareMakings(step, body, policy));
             case ENTER_PORTAL -> crossingFood(step, s, p, body, policy).or(() -> enterPortal(body, policy));
             case FIND_FORTRESS -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, "a fortress");
             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
@@ -974,6 +974,30 @@ final class StrongholdLeg {
         }
         return Optional.of(makings.get().getValue());
     }
+
+    /**
+     * What its furnace has finished, taken out before Prepare spends iron ({@link PortalRunPlanner#smeltedFirst}, F-25c6k7b): the
+     * snapshot counts it as held, and neither the craft nor its makings take it out. In the Overworld only, as they are.
+     */
+    private Optional<PortalRunCampaign.Task> smeltedFirst(StrongholdRunPlanner.Step step, PortalRunSnapshot p, NativePlayerBody body,
+                                                          EditPolicy.ServerPolicy policy) {
+        var player = body.entity();
+        if (step.stage() != StrongholdRunPlanner.Stage.PREPARE || !overworld(player)) return Optional.empty();
+        // Iron only, and not while it is set aside: with no room in its pack the furnace refuses it, and after three refusals the
+        // craft and its makings have their turn.
+        var task = PortalRunPlanner.smeltedFirst(p, step.item()).filter(take -> campaign.ironFinishedNear(player))
+                .flatMap(take -> campaign.realize(take, p, body, policy)).filter(take -> !campaign.setAside(take));
+        long now = player.getServerWorld().getTime();
+        if (task.isPresent() && now - smeltedSaidAt >= 20) {
+            smeltedSaidAt = now;
+            KindredMod.LOGGER.info("{}: the {} smelted taken out before its {}: {} (F-25c6k7b)", player.getName().getString(), p.furnaceOutput(),
+                    step.item(), task.get().label());
+        }
+        return task;
+    }
+
+    /** When its line for iron taken out first was last said: at most once a second (F-25c6k7b). */
+    private long smeltedSaidAt = Long.MIN_VALUE / 2;
 
     /** SEEK_FOOD's climb out, by its label (F-25c6j1). */
     private static final String CLIMB_FOR_FOOD = "Climb out to look for animals";
