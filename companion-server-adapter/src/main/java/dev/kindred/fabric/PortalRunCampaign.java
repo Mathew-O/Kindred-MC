@@ -2035,7 +2035,7 @@ final class PortalRunCampaign {
      */
     private boolean airBefore(NativePlayerBody body, Task away, Optional<Task> planned) {
         var player = body.entity();
-        if (planned.isEmpty() || !DEEP_WATER_STOP.equals(stopFor(player, away)) || DEEP_WATER_STOP.equals(stopFor(player, planned.get()))) {
+        if (planned.isEmpty() || !body.turning() && !DEEP_WATER_STOP.equals(stopFor(player, away)) || DEEP_WATER_STOP.equals(stopFor(player, planned.get()))) {
             airBeforeSaid = false;
             return false;
         }
@@ -4194,6 +4194,13 @@ final class PortalRunCampaign {
             if (state.getFluidState().isIn(net.minecraft.registry.tag.FluidTags.WATER)) continue;
             if (state.getCollisionShape(world, cell).isEmpty() && state.getFluidState().isEmpty()) above = cell.down();
             break;
+        }
+        // Turned round under water, no air seen ahead (F-25c4eo): straight up if there is air there, else back the way it swam. The nearest
+        // dry ground was by the way it had just turned back from.
+        if (body.turning() && player.isSubmergedInWater()) {
+            if (above != null && !above.equals(feet)) return Optional.of(go(above, 0.5, true, "Get out of the water: up for air"));
+            int back = airMemory.blocks();
+            if (back > 0 && back != Integer.MAX_VALUE) return Optional.of(swimToAir(new AirWay(pos(airMemory.air().orElseThrow()), back)));
         }
         // Head under and breath short: straight up first. With the head out, breath comes back by itself.
         boolean shortOfBreath = player.isSubmergedInWater() && player.getAir() < player.getMaxAir() / 2;
@@ -11957,7 +11964,7 @@ final class PortalRunCampaign {
     }
 
     /** Whether the player sees {@code cell} open from its eyes: a sight line to its middle meets nothing that collides. */
-    private static boolean seenOpenFrom(ServerPlayerEntity player, BlockPos cell) {
+    static boolean seenOpenFrom(ServerPlayerEntity player, BlockPos cell) {
         var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(cell),
                 net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
         return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS;

@@ -389,6 +389,10 @@ final class NativeGoToSkill implements SkillBody {
                 return Step.blocked("No walkable route toward " + target.toShortString(), true);
             }
         }
+        if (turnsBack(player)) {
+            body.stopInputs();
+            return Step.blocked("Route to " + target.toShortString() + " is under water, further than its breath", true);
+        }
         Vec3d pos = player.getPos();
         // With corners rounded, the nearest of the next few waypoints on this level is where the route has got to.
         int nearest = index;
@@ -705,9 +709,60 @@ final class NativeGoToSkill implements SkillBody {
         return !world.getBlockState(at).getCollisionShape(world, at).isEmpty();
     }
 
+    /** The next cell on its way where its head is out of the water, past any water before it; none, its way's last cell. */
+    private BlockPos nextAir() {
+        for (int k = index; k < path.size(); k++) if (!headUnder(path.get(k))) return path.get(k);
+        return path.getLast();
+    }
+
+    /** Whether a body standing in {@code cell} has its head under water. */
+    private boolean headUnder(BlockPos cell) {
+        return body.entity().getServerWorld().getFluidState(cell.up()).isIn(net.minecraft.registry.tag.FluidTags.WATER);
+    }
+
+    /** The places its way comes up for air that it has had in sight on this walk. */
+    private final java.util.Set<BlockPos> seenAir = new java.util.HashSet<>();
+
+    /**
+     * Under water, the next air on its way counts once it has had it in sight. Until then its breath must cover the way back to its last
+     * air; when it is about to no longer, it turns round, and that way is too long for it until it has stood somewhere else (F-25c4eo).
+     * It had gone by the world's own word that there was air: down eleven blocks to a gap it had not seen, and out under a wall.
+     */
+    private boolean turnsBack(net.minecraft.server.network.ServerPlayerEntity player) {
+        if (forAir || !player.isSubmergedInWater()) return false;
+        BlockPos air = nextAir();
+        if (seenAir.contains(air)) return false;
+        if (!headUnder(air) && PortalRunCampaign.seenOpenFrom(player, air.up())) {
+            seenAir.add(air);
+            return false;
+        }
+        if (dev.kindred.core.route.DiveBreath.back(player.getAir(), body.swumUnder() + 1)) return false;
+        KindredMod.LOGGER.info("F-25c4eo: {} at {} turns back, no air seen ahead on its way under water to {}: {} blocks from its last, breath {}",
+                player.getName().getString(), player.getBlockPos().toShortString(), air.toShortString(), body.swumUnder(), player.getAir());
+        body.turnedBack(air, player.getBlockPos());
+        return true;
+    }
+
+    /** Whether it has said that it dives; once a walk. */
+    private boolean diveSaid;
+
+    private void sayDive(net.minecraft.server.network.ServerPlayerEntity player) {
+        if (diveSaid || forAir) return;
+        // A step into water that its head stays out of, or a way a block down, is no dive.
+        BlockPos air = nextAir();
+        int low = player.getBlockPos().getY();
+        for (int k = index; k < path.size() && headUnder(path.get(k)); k++) low = Math.min(low, path.get(k).getY());
+        int down = player.getBlockPos().getY() - low;
+        if (down < 2) return;
+        diveSaid = true;
+        KindredMod.LOGGER.info("F-25c4eo: {} at {} dives, {} blocks down on its way to its next air at {}, breath {}; its way to {} {}", player.getName().getString(),
+                player.getBlockPos().toShortString(), down, air.toShortString(), player.getAir(), target.toShortString(), pathComplete ? "gets there" : "does not get there");
+    }
+
     /** Whether the breath it has covers the way ahead to the next place its head is out of the water, with a margin. */
     private boolean breathFor(net.minecraft.server.network.ServerPlayerEntity player) {
         if (forAir) return true;
+        if (body.tooLongUnder(nextAir())) return false;
         var world = player.getServerWorld();
         int down = 0, along = 0;
         boolean out = false;
@@ -809,6 +864,7 @@ final class NativeGoToSkill implements SkillBody {
         if (inWater && goesDown && waterUnder(player) && breathFor(player)) {
             // Standing on the edge of a block over it, it walks off first: the sneak that swims down keeps a body on its edge.
             if (grounded) return body.walk(lease.get(), 1.0f, 0, false, false, yaw, 40f);
+            sayDive(player);
             return body.dive(lease.get(), toNext < 0.15 ? 0 : 1.0f, yaw, 40f);
         }
         // On by a way no higher than its body, at its own level or lower: gone through at that level. Swum up as for any other, it

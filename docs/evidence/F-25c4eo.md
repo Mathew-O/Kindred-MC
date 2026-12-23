@@ -268,6 +268,36 @@ Actions 51268895898, `8d390e1b` with main 8fbcdc30 in it. For all four water cha
 
 Counted on the scenes with wood in the bag for the three falls, as written above. CI SPEED's shaft was last run on `f498a786`; it is asked for twice more on this head.
 
+## Air it has not seen is none: found by CI, criteria set down before any counted run (2026-12-23)
+
+`gametests (4)` went red on `7cf60103`: `NativeAtlasGameTests.ironItSawAcrossDeepWaterItCannotClimbOutOfIsLetGoAfterAWalkOrTwo`. The class
+alone, run here: `7cf60103` fails 7 of 12, main `8fbcdc30` 0 of 11.
+
+- **The scene:** its channel is twelve deep, the stone at its two ends three deep, so its water ran out under them.
+- **The player:** both builds plan a way down the channel, out under the near wall and on along the floor of the test world, which does not
+  reach the iron. Main bobs over it. `7cf60103` dived. Four more failing runs, traced: head under 117 to 118 ticks, least air 179 to 180 of
+  300, health 20; the first air past the water came in sight only at Y -49, eleven blocks down.
+- **The fault:** `breathFor` counted that air before the player had seen it. With it, 210 of 300 ticks; with the way back in its place, 486.
+
+**The rule (the lead's):** the start of a dive is as it was. Under water, the next air on its way counts once it has had it in sight; until then
+its breath must cover the way back to its last air, with the 60 ticks kept as before. When it is about to no longer, it turns round, swims back to
+that air before any other way out of the water, and that way is too long for it until it has stood on dry ground 16 blocks from where it turned.
+It says when it dives (two blocks down or more, once a walk; how far, its breath, whether its way gets there) and when it turns back.
+
+**Criteria.** Both cases are STAGED (`NativeSeenAirGameTests`).
+
+1. TOO LONG (a flooded tunnel, its air round a corner and up a shaft): `7cf60103` fails at least 7 of 10, past the point where its breath covers the
+   way back with no air seen. The new Java 40 of 40: back at its own air, alive and unhurt, not in the tunnel again within 1,200 ticks.
+2. ROUND THE CORNER (the channel with the gap left open): the new Java 40 of 40 down, out and alive, never past that point with no air seen. A guard.
+3. The 27 water cases x3 on the new Java, all pass. Where the turn-back line is said in none of a case's runs its count of 20 stands; where it is
+   said, the case is played to 20 again and passes at least 19. Known already from the first runs: a Faller's and a Pooler's case.
+4. The iron test with its channel closed at its ends: 40 of 40 on this branch, the first 20 on `7cf60103`; 20 of 20 on main, the first 8 done.
+5. The classes x3, all pass.
+
+The flooded cave in its whole shard (51270823162): **criterion not met**. The old build's test failed 0 of 6, so the run says nothing of that red.
+Beside it: held at a spot over the bar, old build 6 of 6, main `8fbcdc30` 4 of 4, `8d390e1b` 0 of 6; there in 3,764 to 4,354, 3,770 to 4,330 and
+1,829 to 2,469 ticks.
+
 ## Remaining
 
-One gate for the four, CI SPEED's shaft on this head, and the flooded cave in its whole shard (51270823162).
+The count above, and one gate for the four.

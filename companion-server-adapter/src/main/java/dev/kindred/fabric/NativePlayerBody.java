@@ -648,7 +648,29 @@ final class NativePlayerBody implements BodyAdapter {
     /** Blocks it has swum under water since its last air (F-25c4eo): 0 with its head out, or where that is not known. */
     private int swumUnder;
     int swumUnder() { return swumUnder; }
-    void swumUnder(int blocks) { swumUnder = blocks; }
+    void swumUnder(int blocks) {
+        swumUnder = blocks;
+        if (blocks == 0) turning = false;
+    }
+
+    /** The air a way under water led to that it turned back from unseen, and where it turned (F-25c4eo); null for none. */
+    private BlockPos tooLongTo, turnedAt;
+    void turnedBack(BlockPos air, BlockPos at) {
+        tooLongTo = air;
+        turnedAt = at;
+        turning = true;
+    }
+
+    /** On its way back to its last air, turned round under water, until its head is out. */
+    private boolean turning;
+    boolean turning() { return turning; }
+
+    /** Whether {@code air} is the end of the way under water it turned back from, until it has stood on dry ground {@value #ELSEWHERE} blocks from there. */
+    boolean tooLongUnder(BlockPos air) {
+        if (tooLongTo != null && player.isOnGround() && !player.isTouchingWater() && !player.getBlockPos().isWithinDistance(turnedAt, ELSEWHERE)) tooLongTo = null;
+        return tooLongTo != null && air.isWithinDistance(tooLongTo, 3);
+    }
+    private static final int ELSEWHERE = 16;
 
     /** How many degrees the yaw still has to turn to face {@code yaw}. */
     float turnLeft(float yaw) {

@@ -25,4 +25,9 @@ public final class DiveBreath {
         if (!out) need += (down + along + Math.max(0, back)) * ALONG_TICKS;
         return need + KEPT <= air;
     }
+
+    /** Whether {@code air} ticks of breath cover the way back, {@code blocks} long, with the same kept. */
+    public static boolean back(int air, int blocks) {
+        return blocks * ALONG_TICKS + KEPT <= air;
+    }
 }
