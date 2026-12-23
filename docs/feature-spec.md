@@ -1156,8 +1156,8 @@ Completed entries below retain their original bounded evidence. Reopened or unfi
   - [ ] F-25c4es — The stuck watchdog sees a player that is refused one step over and over. Open 2026-12-22: filed, no code; the eval counts such stays meanwhile (`tools/eval/missed_stuck.py`).
   - [ ] F-25c4et — Its head under and rock over it, it goes to air it knows before it digs, and digs only what its breath covers. Open 2026-12-23: built, count met, classes and gate to come; [evidence](evidence/F-25c4et.md).
   - [ ] F-25c4eu — Caught in a column of bubbles that pulls down on magma, it goes out to the side, and leaves what lies in one. Open 2026-12-23: built, count met, classes and gate to come; [evidence](evidence/F-25c4eu.md).
-  - [ ] F-25c4fb — A low mob on a stair is struck from the ground when the strike from a jump is refused. Open 2026-12-23: filed, no code; [evidence](evidence/F-25c4fb.md).
   - [x] F-25c4f — Smelting fuel: sticks burnt last, planks rather than whole logs. Completed 2026-10-30; [evidence](evidence/F-25c4f.md).
+  - [ ] F-25c4fb — A low mob on a stair is struck from the ground when the strike from a jump is refused. Open 2026-12-23: filed, no code; [evidence](evidence/F-25c4fb.md).
   - [x] F-25c4g — Never dig out the block gravel rests on over its head. Completed 2026-10-30; [evidence](evidence/F-25c4g.md).
   - [x] F-25c4h — A workstation in reach is at hand, whatever walks failed round it. Completed 2026-10-30; [evidence](evidence/F-25c4h.md).
   - [x] F-25c4i — The trip's wood taken among the trees before the first stone; no spare pickaxe fetched from the surface. Completed 2026-10-30; [evidence](evidence/F-25c4i.md).
