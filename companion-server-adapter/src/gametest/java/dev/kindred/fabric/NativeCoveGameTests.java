@@ -65,6 +65,81 @@ public final class NativeCoveGameTests implements FabricGameTest {
     private static final int WEST = -20, NORTH = -20, DEEP = 5;
 
     /**
+     * STAGED after e40c13's 404 Kindred, shot by a skeleton as the water step and "Back off" took turns: afloat in a pool five
+     * deep, the shore level with the water four blocks off, a skeleton on it six off and after it; a stone sword, a shield, an
+     * iron chestplate, full health. Alive after 1,200 ticks, and out of the water or rid of the skeleton.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "coveSkeleton", tickLimit = 2000)
+    public void afloatByAShoreWithASkeletonOnItItLives(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 700);
+        BlockPos o = context.getAbsolutePos(new BlockPos(40, 10, 40)); // The water's top cell in the pool's middle.
+        var mob = new net.minecraft.entity.mob.SkeletonEntity[1];
+        int[] n = new int[1];
+        float[] least = {20};
+        StringBuilder seen = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Archer"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    FixtureGround.keep(context, o.add(-14, -7, -14), o.add(14, 8, 14));
+                    FixtureGround.simulated(context, o.add(-14, -7, -14), o.add(14, -7, 14));
+                    for (int x = -14; x <= 14; x++) for (int z = -14; z <= 14; z++) for (int y = -7; y <= 8; y++) {
+                        boolean pool = Math.abs(x) <= 3 && Math.abs(z) <= 3 && y >= -4 && y <= 0;
+                        boolean wall = (Math.abs(x) == 14 || Math.abs(z) == 14) && y <= 4;
+                        world.setBlockState(o.add(x, y, z), (wall ? Blocks.OBSIDIAN : pool ? Blocks.WATER : y > 0 ? Blocks.AIR : Blocks.STONE).getDefaultState());
+                    }
+                    world.setTimeOfDay(6000);
+                    var player = f.player();
+                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, -90, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                    var inventory = player.getInventory();
+                    inventory.clear();
+                    for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR || slot == EquipmentSlot.OFFHAND) player.equipStack(slot, ItemStack.EMPTY);
+                    inventory.setStack(0, new ItemStack(Items.STONE_SWORD));
+                    inventory.setStack(1, new ItemStack(Items.STONE_PICKAXE));
+                    inventory.setStack(2, new ItemStack(Items.BREAD, 8));
+                    inventory.setStack(3, new ItemStack(Items.COBBLESTONE, 16));
+                    player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+                    player.equipStack(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                })
+                .createAndAdd(() -> context.assertTrue(PlayerRuntime.inDeepWater(f.player()) && !f.player().isOnGround(), "Afloat"))
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    var world = context.getWorld();
+                    mob[0] = net.minecraft.entity.EntityType.SKELETON.create(world);
+                    mob[0].refreshPositionAndAngles(o.getX() + 6.5, o.getY() + 1, o.getZ() + 0.5, 90, 0);
+                    mob[0].equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+                    mob[0].equipStack(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET)); // By day, it does not burn.
+                    mob[0].setPersistent();
+                    world.spawnEntity(mob[0]);
+                    mob[0].setTarget(f.player());
+                })
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(6000);
+                    var player = f.player();
+                    context.assertTrue(player != null && !player.isDead() && player.getBlockPos().isWithinDistance(o, 40), "Shot: " + seen);
+                    least[0] = Math.min(least[0], player.getHealth());
+                    var bots = f.runtime.panelBots(Actor.console());
+                    if (n[0]++ % 60 == 0) seen.append(n[0]).append(": ").append(bots.isEmpty() ? "" : bots.getFirst().goalProgress()).append(" @ ")
+                            .append(player.getBlockPos().subtract(o).toShortString()).append(" health ").append((int) player.getHealth()).append("; ");
+                    context.assertTrue(n[0] >= 1200, "Watching");
+                    context.assertTrue(!mob[0].isAlive() || player.isOnGround() && !player.isTouchingWater(), "Still in the water, the skeleton alive: " + seen);
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("F-25c4ep Skeleton: alive after {} ticks, least health {}, the skeleton {}", n[0], least[0], mob[0].isAlive() ? "alive" : "dead");
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    /**
      * STAGED as e40c12r's 31102026 Kindred was for 58 minutes: afloat in the cove, sand cliffs round it, a ledge level with the
      * water, no tool, 18 sand; a tree on the low shore at the river's end. On its feet out of the water within 300 ticks, back
      * in deep water no more than twice after that, and a log in its bag within 3,000.

@@ -30,7 +30,8 @@ By the same count e40c12r's cove, on its seed, is 1,017 bobs and 33.2 minutes fo
 stricter rule than the 892 above. The minutes are the time in such runs, not time a fix is shown to save.
 
 Not bobs, and not this row's: 3,092 other quick returns. 606 Kindred's 1,094, 29 minutes about 285, 61, -126, and 20261030 Sol's
-664, 12 minutes about -90, 43, -44, are the walk to the portal and the water step by turns in the same cell.
+664, 12 minutes about -90, 43, -44, are the walk to the portal and the water step by turns in the same cell: F-25c6k4b's,
+with F-25c6k21 where the column it floats in is not known as water yet (the lead).
 
 ## The deaths by the water in e40c13
 
@@ -47,6 +48,8 @@ Not bobs, and not this row's: 3,092 other quick returns. 606 Kindred's 1,094, 29
 2. One check for the walk out and for F-25c4eo's hold: in the water yet, its feet in it or bobbed up straight over it.
 3. A mob after it within 8 still has the turn at a bob, its head out and half its breath left: the fight, the back-off or the
    cover. It now keeps it for 200 ticks, no dip handing it back, and then the way out has as long.
+   The log says, once a spell each (`F-25c4ep:`): a bob held as no end of getting out, the way out let go, and a mob having
+   the turn.
 4. As before: short of breath comes first, the runtime eats of itself, and a log cut from the water is asked for whenever
    the water step is.
 
@@ -62,11 +65,21 @@ tree put at the river's end, which the saved region does not reach. Main is meas
 | --- | --- | --- | --- |
 | Cove: afloat, sand cliffs round it, a ledge level with the water, no tool | on its feet out of the water in 300 ticks, back in deep water no more than twice, a log in 3,000 | fails at least 7 | at least 19 |
 
+The mob's turn, in the same class, STAGED after 404 Kindred: afloat in a pool, the shore four off, a skeleton on it six off and
+after it; a stone sword, a shield, an iron chestplate.
+
+| Case | Passes when | Joint branch without part 1, x20 | Branch x20 |
+| --- | --- | --- | --- |
+| Skeleton | alive after 1,200 ticks, and out of the water or rid of the skeleton | the measure | not worse at one-sided Fisher p < 0.10 |
+
+If it is worse, the 200 ticks go and the mob has its turn as on main, a bob at a time (the lead). The joint branch is measured on
+`claude/f25c4ep-joint-1222`.
+
 Then the water, log and fight classes three times, all passing, and one gate, behind the joint branch's.
 
 Local runs, not counted: branch 10 of 10, a log after 298 to 412 ticks, back in once in nine and twice in one, the water step taken
 up 2 or 3 times; main 0 of 2, back in 14 and 16 times, the water step taken up 108 and 107. On the joint
-branch without part 1, 0 of 2. Fifteen water classes, one run each, all passed.
+branch without part 1, 0 of 3. Skeleton: 3 of 3 with part 1, 1 of 1 without. Fifteen water classes, one run each, all passed.
 
 ## Where the trace is
 

@@ -3912,8 +3912,21 @@ final class PortalRunCampaign {
         boolean deep = PlayerRuntime.inDeepWater(player) || wadingTwoDeep(player);
         boolean heldHere = walksOut.held(cell(player.getBlockPos()), lastTick);
         if (!deep) {
-            if (player.isOnGround()) leavingWater.done();
-            if (!stillInWater(player) || !heldHere && !leavingWater.kept(lastTick)) return Optional.empty();
+            if (player.isOnGround()) {
+                leavingWater.done();
+                bobSaid = false;
+            }
+            if (!stillInWater(player)) return Optional.empty();
+            if (!heldHere) {
+                boolean leaving = leavingWater.begun();
+                if (!leavingWater.kept(lastTick)) {
+                    if (leaving) sayLeaving(player, "gets no nearer to a way out in " + dev.kindred.core.route.LeavingWater.NO_NEARER + " ticks: let go for a while");
+                    bobSaid = false;
+                    return Optional.empty();
+                }
+                if (!bobSaid) sayLeaving(player, "bobs up, still getting out: the way out goes on");
+                bobSaid = true;
+            }
         }
         // A mob after it: at a bob the fight, the back-off or the cover from it has the turn, as ever, and now keeps it for a
         // while, no dip handing it back; then the way out has as long.
@@ -4069,7 +4082,15 @@ final class PortalRunCampaign {
         if (deep || lastTick < fightAfloatAgain) return false;
         fightAfloatUntil = lastTick + FIGHT_AFLOAT;
         fightAfloatAgain = fightAfloatUntil + FIGHT_AFLOAT;
+        sayLeaving(player, "a mob after it has the turn, for " + FIGHT_AFLOAT + " ticks at most");
         return true;
+    }
+
+    /** Whether it has said, of this way out, that a bob is no end of it (F-25c4ep). */
+    private boolean bobSaid;
+
+    private void sayLeaving(ServerPlayerEntity player, String what) {
+        KindredMod.LOGGER.info("F-25c4ep: {} at {} {} (tick {})", player.getName().getString(), player.getBlockPos().toShortString(), what, lastTick);
     }
 
     /** Its walks out of the water refused from where it is (F-25c4eo). */
@@ -4143,6 +4164,7 @@ final class PortalRunCampaign {
     /** It stands dry, or died: nothing of a way out of the water is kept (F-25c4eo). */
     private void outOfTheWater() {
         leavingWater.done();
+        bobSaid = false;
         walksOut.forget();
         outDig = null;
         outStandTries = 0;

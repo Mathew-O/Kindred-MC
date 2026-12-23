@@ -43,6 +43,9 @@ public final class LeavingWater {
         return false;
     }
 
+    /** Whether a way out is being kept to, as last asked. */
+    public boolean begun() { return begun; }
+
     /** It stands on ground, died, or is in another dimension. */
     public void done() {
         begun = false;
