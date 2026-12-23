@@ -16501,6 +16501,9 @@ final class PlayerRuntime {
         return null;
     }
 
+    /** How often running its table or furnace may be missed for want of searches before its netherite is held (F-22c125). */
+    private static final int NETHERITE_CUT_SHORT_MOST = 5;
+
     private List<NativeTaskCandidate> netheriteSteps(Entry entry, NativePlayerBody body) {
         var player = body.entity();
         long now = server.getTicks();
@@ -16553,7 +16556,19 @@ final class PlayerRuntime {
         KindredMod.LOGGER.info("{} netherite: {}{}", entry.data.displayName(), step.get(), step.get() instanceof dev.kindred.core.Netherite.Step.Upgrade ? ""
                 : next.map(t -> " by " + t.skill() + " " + t.args()).orElse(" by nothing it can do now"));
         if (!(step.get() instanceof dev.kindred.core.Netherite.Step.Upgrade upgrade)) {
-            if (next.isEmpty()) return netheriteHold(entry, now + 1200, "nothing it can do now for " + step.get());
+            // Its table or furnace not found because the tick's searches ran out, two asks in one tick, is not one that isn't
+            // there: no hold, and it is asked again (F-22c125). The hold came round to the same two asks each time. Cut short so
+            // NETHERITE_CUT_SHORT_MOST times running, with none found between, it is held as before: a search too wide for any tick.
+            if (next.isPresent()) entry.netheriteCutShort = 0;
+            else if (body.searchCutShortNow() && ++entry.netheriteCutShort < NETHERITE_CUT_SHORT_MOST) {
+                netheriteHeld(entry, "its search cut short", "its search cut short this tick; asked again");
+                entry.routineRefreshPending = true;
+                return null;
+            }
+            if (next.isEmpty()) {
+                entry.netheriteCutShort = 0;
+                return netheriteHold(entry, now + 1200, "nothing it can do now for " + step.get());
+            }
             if ("native_place".equals(next.get().skill())) entry.netheritePlaceId = task.id();
             return List.of(new NativeTaskCandidate(task, next.get().skill(), next.get().args()));
         }
@@ -21372,6 +21387,8 @@ final class PlayerRuntime {
         /** Why its netherite was last held, as said (F-22c125), and what set its next look. */
         private String netheriteHeldWhy;
         private String netheriteHoldCause;
+        /** Steps of its netherite running found empty by a search cut short. */
+        private int netheriteCutShort;
         /** The task its last furnace or table was offered to be put down by, for its netherite: once placed it is its own. */
         private UUID netheritePlaceId;
         /** Whether its fights with players use its melee tactics (E-41b); off only for a benchmark's declared baseline. */

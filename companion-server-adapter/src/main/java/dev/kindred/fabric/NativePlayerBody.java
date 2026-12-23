@@ -1204,6 +1204,8 @@ final class NativePlayerBody implements BodyAdapter {
 
     /** When it last said a search was cut short (F-22c162): at most once a second a player. */
     private long cutShortSaid = Long.MIN_VALUE / 2;
+    /** The tick its last such search was in. */
+    private long cutShortAt = Long.MIN_VALUE / 2;
     /** Searches cut short with nothing found since the last line. */
     private int cutShort;
 
@@ -1214,11 +1216,17 @@ final class NativePlayerBody implements BodyAdapter {
     private void searchCutShort(double maxReach) {
         cutShort++;
         long now = player.getServerWorld().getServer().getTicks();
+        cutShortAt = now;
         if (now - cutShortSaid < 20) return;
         KindredMod.LOGGER.info("{} F-22c162: a block search {} about it cut short by the tick's scan budget, nothing found yet ({} since last said)",
                 player.getName().getString(), maxReach, cutShort);
         cutShortSaid = now;
         cutShort = 0;
+    }
+
+    /** Whether a search of its ran out of the tick's budget this tick with nothing found: "nothing there" is not known (F-22c125). */
+    boolean searchCutShortNow() {
+        return cutShortAt == player.getServerWorld().getServer().getTicks();
     }
 
     Optional<BlockPos> findNearbyBlockMatching(double maxReach, Predicate<BlockState> matcher) {
