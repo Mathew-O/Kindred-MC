@@ -11597,6 +11597,8 @@ final class PortalRunCampaign {
 
     /** F-25c6p9: where it stands sealed from a hoglin, the cells it set there, and when a hoglin was last seen after it. */
     private BlockPos hogSealFeet;
+    /** Whether that seal is the one up out of the hoglin's reach, which no hoglin below breaks off. */
+    private boolean hogSealUp;
     private final List<BlockPos> hogSealCells = new java.util.ArrayList<>();
     private long hogSealSeen = Long.MIN_VALUE;
     /** F-25c6p9: the hoglin whose way was chosen, and the way: "seal", "up" or "defend". */
@@ -11642,6 +11644,7 @@ final class PortalRunCampaign {
     /** F-25c6p9: nothing kept from a hoglin past a death or into another world: no seal, opening, choice or climb. */
     private void hoglinUnderFireCleared() {
         hogSealFeet = null;
+        hogSealUp = false;
         hogSealCells.clear();
         hogSealSeen = Long.MIN_VALUE;
         clearOpening();
@@ -11704,7 +11707,7 @@ final class PortalRunCampaign {
             if (hoglin != null) hogSealSeen = lastTick;
             boolean done = sealCells(world, hogSealFeet).isEmpty();
             String end = !feet.equals(hogSealFeet) ? "it is no longer where it sealed itself in"
-                    : !done && hoglin != null && player.squaredDistanceTo(hoglin) <= HOGLIN_CLOSE * HOGLIN_CLOSE ? "the hoglin on it before the seal was done"
+                    : !hogSealUp && !done && hoglin != null && player.squaredDistanceTo(hoglin) <= HOGLIN_CLOSE * HOGLIN_CLOSE ? "the hoglin on it before the seal was done"
                     : lastTick - hogSealSeen >= SEAL_QUIET ? "no hoglin seen after it for " + SEAL_QUIET + " ticks" : null;
             if (end != null) {
                 boolean out = end.startsWith("no hoglin");
@@ -11720,12 +11723,13 @@ final class PortalRunCampaign {
                     hogOpenFoot = side;
                 }
                 hogSealFeet = null;
+                hogSealUp = false;
                 hogSealCells.clear();
                 hogChoiceFor = null;
                 return hogOpenFrom == null ? Optional.empty() : hoglinUnderFire(body);
             }
             boolean inItsOwnWay = false;
-            for (BlockPos cell : sealCells(world, hogSealFeet)) {
+            for (BlockPos cell : sealOrder(world, hogSealFeet)) {
                 if (occupied(world, cell)) {
                     // Its own body over the cell's edge (it stands off its cell's middle): the block will not go in there.
                     inItsOwnWay |= player.getBoundingBox().intersects(new Box(cell)) && world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class,
@@ -11740,6 +11744,19 @@ final class PortalRunCampaign {
             }
             if (inItsOwnWay) return Optional.of(intoTheMiddle(hogSealFeet, HOGLIN_SEAL + ": to the middle of its cell"));
             return Optional.of(new Task("native_wait", Map.of("seconds", "1"), HOGLIN_SEAL + ": wait it out"));
+        }
+        // Up out of its reach by the way it chose: the hurry is over, and it closes itself in up there against what will
+        // hold a block (the wall's face, then its own blocks), the side the blaze was last seen on first, a lid last; a
+        // blaze's first shot comes some three seconds after it sees the player, a block takes six ticks.
+        if (hoglin != null && outOfReach(player, hoglin) && "up".equals(hogChoice) && hoglin.getUuid().equals(hogChoiceFor) && player.isOnGround()) {
+            KindredMod.LOGGER.info("{} F-25c6p9: up out of the hoglin's reach at {}, closes itself in up there ({} open beside it, the lid {})", name,
+                    feet.toShortString(), sealCells(world, feet).size(), opening(world, feet.up(2)) ? "open" : "closed");
+            hogChoice = "up-sealed";
+            hogSealFeet = feet.toImmutable();
+            hogSealUp = true;
+            hogSealCells.clear();
+            hogSealSeen = lastTick;
+            return hoglinUnderFire(body);
         }
         if (hoglin == null || outOfReach(player, hoglin)) {
             if (hoglin == null && treedSince < 0) hogChoiceFor = null;
@@ -11773,6 +11790,18 @@ final class PortalRunCampaign {
         }
         if ("up".equals(hogChoice)) return outOfReach(body, hoglin);
         return Optional.empty();
+    }
+
+    /**
+     * The cells a seal sets, in order: those beside its feet and head nearest where it last saw the blaze first, then the
+     * rest, then the lid over its head. Each only if it will take a block from where it stands ({@link #placeBlock}).
+     */
+    private List<BlockPos> sealOrder(ServerWorld world, BlockPos feet) {
+        var cells = new java.util.ArrayList<>(sealCells(world, feet));
+        Vec3d eye = hurtBlazeEye;
+        if (eye != null) cells.sort(java.util.Comparator.comparingDouble(cell -> eye.squaredDistanceTo(Vec3d.ofCenter(cell))));
+        if (opening(world, feet.up(2))) cells.add(feet.up(2));
+        return cells;
     }
 
     /** The open cells beside its feet and head that a seal from a hoglin closes. */
