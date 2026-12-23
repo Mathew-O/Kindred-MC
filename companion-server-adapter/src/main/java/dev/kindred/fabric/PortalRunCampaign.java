@@ -1387,6 +1387,9 @@ final class PortalRunCampaign {
         // way back for what it had dropped before).
         boolean again = dropSite != null && tick <= dropSiteUntil;
         if (again && !burned) event("leaves what it dropped at " + pos.toShortString().replace(",", "") + ": it died again before it had its things back");
+        cornerTo = null; // A spell of the life that ended (F-25c6i13).
+        ghastSeenAt = Long.MIN_VALUE / 2;
+        ghastHidFrom = false;
         dropSite = burned || again ? null : pos.toImmutable();
         dropSiteUntil = tick + 5_000;
         dropsGuarded = killedByMob;
@@ -10693,10 +10696,21 @@ final class PortalRunCampaign {
     private Optional<Task> roundTheCorner(ServerPlayerEntity player, MobEntity shooter) {
         if (!player.canSee(shooter)) return Optional.empty();
         Vec3d eye = shooter.getEyePos();
-        if (cornerTo == null || player.getBlockPos().equals(cornerTo) || !hidden(player, eye, cornerTo)) cornerTo = lookForCover(player, eye);
+        BlockPos feet = player.getBlockPos();
+        // Never asked of a cell far off or in another world, whose ground the asking could load.
+        if (cornerTo != null && (cornerWorld != player.getServerWorld().getRegistryKey() || !cornerTo.isWithinDistance(feet, WITHDRAW_REACH + 1))) cornerTo = null;
+        boolean first = cornerTo == null;
+        if (cornerTo == null || feet.equals(cornerTo) || !hidden(player, eye, cornerTo)) {
+            // None from this cell: not looked for again from it for a second, however the shooter moves.
+            if (feet.equals(noCornerFrom) && lastTick - noCornerAt < CORNER_LOOK_EVERY) return Optional.empty();
+            cornerTo = lookForCover(player, eye);
+            cornerWorld = player.getServerWorld().getRegistryKey();
+            noCornerFrom = cornerTo == null ? feet.toImmutable() : null;
+            noCornerAt = lastTick;
+        }
         if (cornerTo == null) return Optional.empty();
         String kind = Registries.ENTITY_TYPE.getId(shooter.getType()).getPath();
-        if (lastTick - cornerToldAt >= 20) {
+        if (first || lastTick - cornerToldAt >= 20) {
             cornerToldAt = lastTick;
             KindredMod.LOGGER.info("F-25c6i13: {} no cover to be put up; out of the {}'s sight to {} ({} health)", player.getName().getString(), kind,
                     cornerTo.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
@@ -10704,22 +10718,34 @@ final class PortalRunCampaign {
         return Optional.of(goWary(cornerTo, 0.5, true, "Withdraw out of the " + kind + "'s sight", ""));
     }
 
-    /** Ticks after a ghast last saw it hurt for which one is still about; and the longest it rests on past ten health for one. */
-    static final int GHAST_ABOUT = 200, GHAST_REST_MOST = 900;
+    /**
+     * Ticks after a ghast last saw it hurt for which it rests on, thirty seconds: on a full stomach it heals one health in
+     * four seconds, so ten would send it out at twelve. And the longest it rests on past ten health for one in all.
+     */
+    static final int GHAST_ABOUT = 600, GHAST_REST_MOST = 900;
+    /** Whether it is out of the ghast's sight or on its way there: not in the open with nowhere to go. */
+    private boolean ghastHidFrom;
+    /** Whether this spell's line has been said. */
+    private boolean ghastTold;
     /** When a ghast last saw it hurt, and since when that has been so without a break of {@link #GHAST_ABOUT}. */
     private long ghastSeenAt = Long.MIN_VALUE / 2, ghastRestSince = Long.MIN_VALUE / 2;
 
     /**
      * Whether it rests on to sixteen health for a ghast about (F-25c6i13): one saw it hurt in the last {@value #GHAST_ABOUT}
-     * ticks, and no longer than {@value #GHAST_REST_MOST} in all, so it is no new way to stand still. Going on at ten, it
-     * walked back out in front of the same ghast.
+     * ticks, none sees it now or it still hides from the one that does, and no longer than {@value #GHAST_REST_MOST} in all,
+     * so it is no new way to stand still. Going on at ten, it walked back out in front of the same ghast.
      */
     private boolean ghastRest(ServerPlayerEntity player) {
-        return player.isAlive() && lastTick - ghastSeenAt <= GHAST_ABOUT && lastTick - ghastRestSince <= GHAST_REST_MOST;
+        return player.isAlive() && ghastHidFrom && lastTick - ghastSeenAt <= GHAST_ABOUT && lastTick - ghastRestSince <= GHAST_REST_MOST;
     }
 
     /** The cell {@link #roundTheCorner} goes to; or null. */
     private BlockPos cornerTo;
+    private net.minecraft.registry.RegistryKey<net.minecraft.world.World> cornerWorld;
+    /** Where it last found no such cell, and when: not looked for again from there for {@link #CORNER_LOOK_EVERY} ticks. */
+    private BlockPos noCornerFrom;
+    private long noCornerAt = Long.MIN_VALUE / 2;
+    static final int CORNER_LOOK_EVERY = 20;
     private long cornerToldAt = Long.MIN_VALUE / 2;
 
     /**
@@ -10736,15 +10762,25 @@ final class PortalRunCampaign {
                         mob -> mob.isAlive() && mob.getTarget() == player && player.canSee(mob)).stream()
                 .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
         if (onFootInReach(player) != null) return Optional.empty();
-        if (ghast == null) return ghastRest(player) ? boxIn(body, null) : Optional.empty();
+        if (ghast == null) {
+            if (!ghastHidFrom && lastTick - ghastSeenAt <= GHAST_ABOUT) ghastHidFrom = true; // Out of its sight, whichever way.
+            return ghastRest(player) ? boxIn(body, null) : Optional.empty();
+        }
         if (lastTick - ghastSeenAt > GHAST_ABOUT) {
             ghastRestSince = lastTick;
-            KindredMod.LOGGER.info("F-25c6i13: {} hurt ({} health) with a ghast that sees it {} off: out of its sight, and rests there to {}",
-                    player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
-                    Math.round(player.distanceTo(ghast)), Math.round(HURT_SPELL_END));
+            ghastTold = false;
         }
         ghastSeenAt = lastTick;
-        return cover(body, ghast).or(() -> boxIn(body, ghast)).or(() -> roundTheCorner(player, ghast));
+        Optional<Task> step = cover(body, ghast).or(() -> boxIn(body, ghast)).or(() -> roundTheCorner(player, ghast));
+        ghastHidFrom = step.isPresent(); // In the open with nowhere to go, it rests no longer than it does today.
+        if (step.isPresent() && !ghastTold) {
+            // Once a spell, at its first step: what a gate reads it by.
+            ghastTold = true;
+            KindredMod.LOGGER.info("F-25c6i13: {} hurt ({} health) with a ghast that sees it {} off: out of its sight, {}, and rests there to {}",
+                    player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+                    Math.round(player.distanceTo(ghast)), step.get().label(), Math.round(HURT_SPELL_END));
+        }
+        return step;
     }
 
     /**
