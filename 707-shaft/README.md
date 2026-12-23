@@ -46,3 +46,5 @@ The shore as a scene didn't show the fault: without #911, 0 of 20 died and 0 of 
 No log line gives that block, so the test-only add-on in these runs' own servers (`tools/late-note/`) now also writes `steps.jsonl`: in a player's first 1,300 ticks in the Nether, each change of the block it stands on, and of being in lava or on fire. It reads and changes nothing; `tools/after.py` reads it. The mod's jar is untouched. all3L1–6 were played without it.
 
 `all3T1` is a trial of that on `375d9a5f`, 18,600 ticks. It is not one of the base's six nor of the twenty.
+
+In the trial the headway clock did run out, so on this build at over 12,000 ticks it is now 1 of 7, not 0 of 6: more for chance and against the length.

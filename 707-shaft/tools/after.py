@@ -8,6 +8,7 @@ for n in sys.argv[1:]:
     con=open(d/'console.txt',errors='replace').read()
     head=len(re.findall(r'Sol leg made no headway',con))
     lines={k:len(re.findall(r'\]: Sol[^\n]*'+k,con)) for k in ('saw lava under it','walks on','does not hop')}
+    if not (d/'steps.jsonl').exists() and 'We Need to Go Deeper' in con: print(f'{n}: crossed, but played without the step note; not read'); continue
     if not S: print(f'{n}: never crossed; headway clock {head}'); continue
     cross=S[0]['tick']; W=[x for x in S if x['since']<=1200]
     dead=next((x for x in W if x['dead']),None); full=any(x['since']==1200 for x in S)
