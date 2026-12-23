@@ -65,6 +65,16 @@ class DryStartTest {
         assertEquals(Optional.of(west), choose(west, east));
     }
 
+    /** e40c13's 606: at the waterline every step down was refused for the sea; four back, none of it is within three (F-25c6k4b). */
+    @Test
+    void aCellBackFromTheWaterGoesBeforeANearerOneByIt() {
+        Cell four = new Cell(-408, 64, -59), three = new Cell(-408, 64, -57), further = new Cell(-408, 64, -62), line = new Cell(-408, 63, -55);
+        assertTrue(DryStart.backFromWater(SHORE, SEA) && !DryStart.backFromWater(three, SEA));
+        assertEquals(Optional.of(SHORE), choose(line, three, SHORE, four, further), "the nearest of those back from it");
+        assertEquals(Optional.of(SHORE), choose(further, four, SHORE, three, line), "in either order");
+        assertEquals(Optional.of(line), choose(three, line), "with none back from it, the nearest as before");
+    }
+
     @Test
     void nothingStoodInDryIsNone() {
         assertTrue(choose(SWUM, AFLOAT).isEmpty());
