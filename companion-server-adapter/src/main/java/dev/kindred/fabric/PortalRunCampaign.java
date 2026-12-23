@@ -3799,6 +3799,7 @@ final class PortalRunCampaign {
             Optional<Task> up = climbingByNight ? wayUp(body, "Climb toward the surface for logs") : Optional.empty();
             climbingByNight = false;
             if (up.isPresent()) {
+                sayClimbsByNight(player);
                 progress = stageLabel(stage) + ": " + steps.getLast().why() + " - " + up.get().label();
                 return up;
             }
@@ -7528,6 +7529,20 @@ final class PortalRunCampaign {
         if (way != null && !way.isEmpty()) return way.getFirst().y() - player.getBlockY() > NIGHT_NEAR_SKY;
         DepthSeen seen = depthSeen(player);
         return seen.known() && seen.depth() > NIGHT_NEAR_SKY;
+    }
+
+    /** The world's day in whose night it last said that it climbs on. */
+    private long climbedByNightSaid = -1;
+
+    /** Said once a night, for by night its steps have the same words as by day (F-25c6k16a). */
+    private void sayClimbsByNight(ServerPlayerEntity player) {
+        long day = player.getServerWorld().getTimeOfDay() / 24_000;
+        if (day == climbedByNightSaid) return;
+        climbedByNightSaid = day;
+        var way = waysIn.get(player.getServerWorld().getRegistryKey());
+        int below = way != null && !way.isEmpty() ? way.getFirst().y() - player.getBlockY() : depthSeen(player).depth();
+        KindredMod.LOGGER.info("{} climbs on by night from {}, {} below the open sky it knows (F-25c6k16a)",
+                player.getName().getString(), player.getBlockPos().toShortString(), below);
     }
 
     // ---- its own way back (F-25c6k16)
