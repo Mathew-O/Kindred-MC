@@ -1188,7 +1188,8 @@ public final class NativeBringGameTests implements FabricGameTest {
                             boolean shut = world.getBlockState(front).isOf(Blocks.DIRT);
                             for (var item : world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, new net.minecraft.util.math.Box(front).union(new net.minecraft.util.math.Box(floor)).expand(1),
                                     i -> i.isAlive() && i.getStack().isOf(Items.RAIL))) {
-                                item.setPosition(floor.getX() + 0.88, floor.getY(), floor.getZ() + 0.32);
+                                // 0.875, its side against the wall: at the log's rounded 0.88 it is in the wall, and is pushed along it out of reach.
+                                item.setPosition(floor.getX() + 0.875, floor.getY(), floor.getZ() + 0.32);
                                 item.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                                 item.setPickupDelay(shut ? 0 : 20);
                                 if (shut) {
