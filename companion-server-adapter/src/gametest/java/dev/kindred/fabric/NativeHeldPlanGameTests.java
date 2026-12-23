@@ -62,7 +62,7 @@ public final class NativeHeldPlanGameTests implements FabricGameTest {
                     if (in[0] == 0) switch (phase[0]) {
                         case 1 -> context.getWorld().setBlockState(o[0].add(10, 0, 0), Blocks.BEDROCK.getDefaultState(), Block.NOTIFY_LISTENERS);
                         case 3 -> f.player().getInventory().setStack(9, new ItemStack(Items.FEATHER));
-                        case 5 -> f.runtime.campaignForTest(f.id).taskFinished(first[0].orElseThrow(), true, context.getTick());
+                        case 5 -> f.runtime.campaignForTest(f.id).taskFinished(first[0].orElseThrow(), true, context.getWorld().getServer().getTicks());
                         case 7 -> { if (context.getTick() - planned[0] <= HELD) return; }
                         default -> { }
                     }
@@ -145,7 +145,8 @@ public final class NativeHeldPlanGameTests implements FabricGameTest {
                     BlockPos cell = o.add(3, 0, 0);
                     boolean before = campaign.blocked(cell);
                     campaign.bridgeEnded(java.util.Map.of("stopped_at", cell.toShortString(), "reason", "stuck"));
-                    campaign.taskFinished(east.get(), false, context.getTick());
+                    // On the server's clock, the campaign's own: on the test's, a set-aside is long over once the server has run a minute.
+                    campaign.taskFinished(east.get(), false, context.getWorld().getServer().getTicks());
                     result[0] = !before && campaign.blocked(cell) ? "set aside" : before ? "set aside before it failed" : "NOT set aside";
                     KindredMod.LOGGER.info("Held plan fixture: the cell the kept bridge stopped at, {}: {}", cell.toShortString(), result[0]);
                 })
