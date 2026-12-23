@@ -2,7 +2,7 @@
 name: MODES walk-stop fixture x40
 on:
   push:
-    branches: [claude/movement-1222-food-reps-u]
+    branches: [claude/movement-1222-food-reps-v]
 permissions:
   contents: read
 jobs:
@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: mended, part: 1, n: 10, classes: "NativeBlazeWalkStopGameTests", sha: e2ca257649f90394cde9a4efebffc0ac33b09ed1}
-          - {side: mended, part: 2, n: 10, classes: "NativeBlazeWalkStopGameTests", sha: e2ca257649f90394cde9a4efebffc0ac33b09ed1}
-          - {side: mended, part: 3, n: 10, classes: "NativeBlazeWalkStopGameTests", sha: e2ca257649f90394cde9a4efebffc0ac33b09ed1}
-          - {side: mended, part: 4, n: 10, classes: "NativeBlazeWalkStopGameTests", sha: e2ca257649f90394cde9a4efebffc0ac33b09ed1}
+          - {side: mended, part: 1, n: 10, classes: "NativeBlazeWalkStopGameTests", sha: 6a93414f8df179ff68498ab525a92d664d758027}
+          - {side: mended, part: 2, n: 10, classes: "NativeBlazeWalkStopGameTests", sha: 6a93414f8df179ff68498ab525a92d664d758027}
+          - {side: mended, part: 3, n: 10, classes: "NativeBlazeWalkStopGameTests", sha: 6a93414f8df179ff68498ab525a92d664d758027}
+          - {side: mended, part: 4, n: 10, classes: "NativeBlazeWalkStopGameTests", sha: 6a93414f8df179ff68498ab525a92d664d758027}
     steps:
       - uses: actions/checkout@v4
         with:
