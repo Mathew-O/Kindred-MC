@@ -47,7 +47,7 @@ final class NativePlayerSkills {
     static SkillDescriptor descriptor(String id) {
         return switch (id) {
             // The optional point is what it waits on, looked at as it waits (E-33a).
-            case "native_wait" -> new SkillDescriptor(id, Set.of("seconds"), Set.of("x", "y", "z", "landed", "tread"), Set.of(), Set.of(),
+            case "native_wait" -> new SkillDescriptor(id, Set.of("seconds"), Set.of("x", "y", "z", "landed", "fallen", "tread"), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
             case "native_eat" -> new SkillDescriptor(id, Set.of("slot"), Set.of(), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
@@ -294,6 +294,11 @@ final class NativePlayerSkills {
             if (Boolean.parseBoolean(arguments.get("landed"))) return new MovementSkills.Landing(body, value);
             // Afloat, its head held out of the water as it waits (F-25c4eo).
             if (Boolean.parseBoolean(arguments.get("tread"))) return new Tread(body, lease, value);
+            // Until nothing more comes down on the way to the cell, at most the seconds given (F-25c6k18).
+            if (Boolean.parseBoolean(arguments.get("fallen"))) {
+                return new MovementSkills.Fallen(body, value, new net.minecraft.util.math.BlockPos(Integer.parseInt(arguments.get("x")),
+                        Integer.parseInt(arguments.get("y")), Integer.parseInt(arguments.get("z"))));
+            }
             if (habits == null || habits.gaze() == null) return new MovementSkills.Wait(value);
             Gaze.Point work = arguments.containsKey("x") && arguments.containsKey("y") && arguments.containsKey("z")
                     ? new Gaze.Point(Integer.parseInt(arguments.get("x")) + 0.5, Integer.parseInt(arguments.get("y")) + 0.5,
