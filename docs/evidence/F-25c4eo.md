@@ -79,6 +79,11 @@ Read from the code, four stays of e40c13 and their saved worlds, and one throwaw
 
 The ground is as each game ended. 707's water there sits a little differently from what its stuck cell suggests.
 
+Seen live again on train 62's main (2803b8ce), in CI SPEED's kept world 707, as the lead passed it on, not read here: Sol at the top
+of a one-wide shaft with water falling down it, -14, 69 to 70, 63, for about 24,000 ticks, 20 of the run's 30 minutes. Each refused
+walk was searched afresh up to five times: 9.6 of the 13.3 seconds of walk search in its late ticks. CI SPEED is asked to play that
+world on this branch at `57fdfc22`; what comes of it goes here before the gate.
+
 ## The change
 
 1. **Swimming down.** `NativePlayerBody.dive` holds sneak and gives vanilla's own push (0.04 a tick) in water. The walk uses it
