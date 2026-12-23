@@ -1,0 +1,51 @@
+# F-25c4fp — A player with no step to take does not stand till the watchdog moves it
+
+Date: 2026-12-23
+Agent / branch: Claude (COMMS), `claude/f25c4fp-no-step-1223`, at the lead's word; from e40c14's one-offs (#952)
+Build: main `5b54557e`
+Status: in progress; criteria below committed before the fixture and the code
+
+## The fault
+
+When its plan gives no step ("waiting for a feasible step"), a player stands until the watchdog's three minutes are up, and is then moved on by a move that was open to it all along. In e40c14 54 of the 157
+official stuck spells were at least half such standing, 162 of their 471 minutes; after 46 of the 54 there was no further spell within four minutes.
+
+## The rule (the lead's, agreed before code)
+
+- **No step for 200 ticks on end, and nothing it waits for on purpose:** the watchdog's own move is begun early, as F-35k begins one for a player pacing a ledge (`relocateFor`, `relocateStep`,
+  `relocateEarly`). It runs to its end; a fight, a back-off and the other safety steps cut in as on any walk.
+- **The purposes, one list, in core (`NoStep`):** dug in for the night; night under the sky; a hostile near; healing, only while it can heal (food 18 or more, or food in the bag); its own furnace burning in reach;
+  a portal's cooldown; a hand-over under way. Lava or a drop beside it holds it too. **The Fortress and Blaze rods stages stay out of this version.** A plan left empty in any other words is said as a wait not on the
+  list, and it stays.
+- **The measuring stays honest.** An early move is no spell and does not reset the stuck clock, nor does ground stood on in it. Only a gain, or new ground on a step of the plan, resets it, as before.
+- **No model call and no rescue from it.**
+- **At most three on end** without progress; then the watchdog's own time.
+- **An errand refused** three times is set aside for a minute, as before, and is not asked again from the cell it was refused in. As an early move ends, the walks refused where it began are let go.
+- A line each time, and one when a purpose holds it, once each.
+
+## Cases
+
+**On their own ground (STAGED as every replay is):** the game's own capture of each spell, with the player's kit, health, food and memory (run 51222108962's records). Home, outside the captured box, is set where the log has it.
+
+| Case | As it was | Pass |
+| --- | --- | --- |
+| **KINDRED**, 8675309 at 266,080 | Y 51, one plank and two sticks, 13.4 health, food 15, nothing to eat | having stood 200 ticks with no step, a step of its plan (not of the move) ends COMPLETED, within 1,800 ticks |
+| **ECHO**, 707 at 166,520 | Y 19, 8 health, food 6, nothing to eat: it cannot heal, so it should move | the same |
+
+**Guards, STAGED,** a player with no step and each purpose in turn: it does not move for it. Dug in for the night; night under the sky; a hostile near; hurt with food in the bag; its furnace burning; lava beside it. The portal's
+cooldown and the hand-over by unit tests, with every purpose, the 200 ticks and the three.
+
+**The clock:** with an early move made and no progress, the watchdog's spell is counted at 3,600 ticks and no later.
+
+## Bars
+
+- KINDRED and ECHO: main fails at least 7 of 10 of each; the change passes 40 of 40.
+- Each guard and the clock: 40 of 40.
+- The classes that stage a watchdog's move, a climb or a stuck spell ×3, the list settled by a named rule before the count.
+- A paired gate, its deaths and spells read.
+- **e40c15's mark:** standing with no step in official spells from 162 minutes to 50 or less (`one-offs/idle.py`).
+
+## The four miners (asked by the lead)
+
+Four of the one-offs were branch mining counted as stuck, and the watchdog moved each player off. **They lost little:** each was mining again from the new place within about 800 ticks of the spell, and had its next iron 850
+to 2,700 ticks after it (303 Kindred 1,532; 606 Kindred 853; 20261030 Kindred 1,453; 8675309 Sol 2,688). Nothing to mend.
