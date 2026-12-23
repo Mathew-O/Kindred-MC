@@ -20,7 +20,13 @@ import net.minecraft.util.math.BlockPos;
  * Technical: F-25c6k7b, STAGED. The run's snapshot counts what a furnace near it has smelted among its ingots, so Prepare's
  * steps that spend iron see it as held and go on to the wood and the table, and nothing takes it out. The scene is
  * {@link NativePrepareMakingsGameTests}'s: a slab of stone, an oak of five logs in sight, a lit frame handed over as the
- * player's own portal. STAGED beyond it: a furnace two off, its own as one it had set down, and what each case says.
+ * player's own portal. STAGED beyond it: a furnace, its own as one it had set down, 19 from the oak, and what each case says.
+ *
+ * Staging amended after the criteria, before any count (the criteria unchanged): the furnace first stood two from the player
+ * and nine from the oak, and one uncounted run on the base made the shield, as the chestplate's step after the shield's, in
+ * the furnace's sight all along, took the ingot out. The runs' trees were farther: after loading, most of the 18 lives set off
+ * for logs 20 to 60 away or up a climb to the surface (seed 20261030 Echo's 21 off), past the {@code nearestWorkstation}'s 16
+ * within which a furnace's iron is counted and can be taken. The furnace now stands 19 from the oak, still in sight of it.
  *
  * Criteria (committed before any run; this commit is named in F-25c6k7b's evidence), the branch at least 19 of 20 each:
  * <ul>
@@ -100,7 +106,7 @@ public final class NativeFurnaceTakenGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     context.assertTrue(player != null && player != dead[0] && player.isAlive(), "Its body, a fresh one after a death");
-                    // STAGED: what it holds, and a furnace of its own two off, as one it had set down.
+                    // STAGED: what it holds, and a furnace of its own, as one it had set down.
                     player.getInventory().clear();
                     for (int slot = 0; slot < held.length; slot++) player.getInventory().setStack(slot, held[slot].copy());
                     player.setHealth(20);
@@ -151,6 +157,6 @@ public final class NativeFurnaceTakenGameTests implements FabricGameTest {
     }
 
     private static BlockPos furnace(BlockPos origin) {
-        return origin.add(-1, 0, -2);
+        return origin.add(10, 0, -6);
     }
 }
