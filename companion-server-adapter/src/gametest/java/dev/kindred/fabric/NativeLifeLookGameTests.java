@@ -189,7 +189,7 @@ public final class NativeLifeLookGameTests implements FabricGameTest {
     }
 
     /** STAGED: a field of the campaign's written: its home, as if its first plan had been made there. */
-    private static void write(PortalRunCampaign campaign, String name, Object value) {
+    static void write(PortalRunCampaign campaign, String name, Object value) {
         try {
             var field = PortalRunCampaign.class.getDeclaredField(name);
             field.setAccessible(true);

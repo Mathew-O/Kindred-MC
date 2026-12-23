@@ -76,6 +76,19 @@ Main `22138cf8` with the fixture ×10, the branch `fb02e705` ×20.
 
 Nine related classes ×3, all passed: food stock, look end, food floor, hungry crossing, herd pair, outing, tools first, stranded return, manhunt.
 
+## A standing test this change turned round, and made stricter
+
+`NativeFactionHubWalkOutGameTests.outOfTheHub…` failed in #918's CI, and 4 of 4 locally: this change's doing. Its control, a home 250 blocks north on wild land, asserted no heading at all. Past the radius there is now the way back toward home, in every `explore`, as part 4 says.
+
+Two assertions, both asked from all four headings a player may start at (the lead's ruling, 2026-12-23):
+
+- **The control:** north, toward home, and no other; reckoned from that home.
+- **The case before it, a home 250 blocks west in the safe zone,** had gone quiet without failing: it asked only for some heading, which a far home now gives too. It now asserts that exploring is reckoned from where the player stands, and that a way away from home, east, is given.
+
+**It can fail:** with the hub's own fix (M-06i1) taken out, both of the class's cases go red (local, not counted). With it, both pass.
+
+**Others that might have gone quiet:** the change prints a line whenever it acts, and over the five shards of #918's first CI run it did so in two scenes only: this one, and `NativeToldTreesGameTests` with sand over its notch, which asserts nothing about headings and still reached the notch and refused it. The classes that name an explore step, each run once on this head, all 142 cases passed: ArmFirst, Atlas, CaveLedge, CoveredWalk, Expedition, FactionHubWalkOut, Lessons, LifeLook, ObsidianPickup, PortalCampaign, RespawnCave, StrandedReturn, StrongholdRoomSeen.
+
 ## What is expected of it live
 
 **Slice E alone is not expected to meet the old mark of 29%.** If all 15 visits it reaches came good, 6 of 40 would be empty. A look that sets out found game about 1 time in 3, so nearer 16 of 40. In the next ten games:
