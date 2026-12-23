@@ -84,6 +84,7 @@ Count 51370521551 on `4f27a090`, against `e5cb76f1`.
    **with the next air on its way seen, and within its breath alone or no farther than its last, it is not asked, and goes on** (`NativeGoToSkill.onToSeenAir`).
 3. **Air it set out for, asked for it, stays known until its head is out** (`PortalRunCampaign.glimpsed`). In the same forty two drowned, both in one cell where it bobs, as the one of the first count did. Point 4 stopped its walk for air ten blocks off; the next look, a little lower, did not see that air, and the walk it had just
    stopped was begun again, two and three times over. The same in eleven of the forty, two to five times each; nine of those lived.
+   It has only been seen, with no way known to it from where it is, so a walk for it can end as near as it gets, its head still under. **A walk for it over and it no nearer, that air is dropped,** and it goes on by its own way, not holding to it again this time under (the lead's; `PortalRunCampaign.dropGlimpsed`, one line each time).
 
 ## Criteria
 
@@ -101,6 +102,8 @@ Built on #929's mended head `ddd7a8ea`, without F-25c4fl's ledge, so that each i
    **SEEN ONCE, TOO FAR** (STAGED: a level passage under rock, the air at its far end put in the player's memory as seen; walking on by itself, eight blocks from its last air and fourteen from that, its breath is cut to 60 ticks): back in its last air with at least 14 of 20 health,
    20 of 20; without the condition at least 7 of 10 not. It is on the level because on a way down this row's own question sends the player back in any case.
    **NEARER AHEAD** (STAGED: the same, twelve blocks from its last air and seven from the remembered one, its breath cut to 60): on, and out alive, 20 of 20. Seven, not fewer: out of the passage the water is five deep.
+   **SEEN, THEN NOT** (STAGED: as AIR ON THE WAY; once it swims for the pocket it has come to see, blocks are set into its line of sight and not into its way): its head out in the pocket within 300 ticks and the walk it had stopped not planned again, 40 of 40; without the memory at least 7 of 10 plan it again.
+   **SEEN, THEN SHUT** (STAGED: the same, and the pocket is shut with stone, sight and way): it drops that air and is out at the far end within 600 ticks, alive, 20 of 20.
    **AIR UNSEEN** (STAGED: no air known, the nearest behind rock off its way, open water on its way): its own way, not the one behind the rock, 20 of 20. It guards point 3.
 3. **HEAD OUT** (STAGED: at the mouth of a way further than its breath, its head in air): refused as now, 40 of 40; the rule says nothing.
 4. **505's Sol, forty a side,** `e5cb76f1` against the new Java: drowned at most 4 of 40, and fewer than the other side at a one-sided p of 0.05 or under.

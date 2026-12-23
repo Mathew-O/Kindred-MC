@@ -1038,6 +1038,7 @@ final class PortalRunCampaign {
 
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
     void taskStarted(Task task, ServerPlayerEntity player) {
+        if (toGlimpsed(task)) glimpsedFrom = player.getBlockPos().getManhattanDistance(glimpsed);
         answers.bump(); // A task started: a new decision due (F-25c6j8).
         stronghold.taskStarted(task); // The onward step running, if it is this one (F-25c6p1); what the leg's clocks count (F-25c6k5).
         // A walk but a leg of its own way back, which has dips of its own: noted where it set out (F-25c6k16).
@@ -1074,6 +1075,7 @@ final class PortalRunCampaign {
     void taskFinished(Task task, boolean completed, long tick, String why) {
         stronghold.taskEnded(task); // No longer running onward (F-25c6p1).
         if (task != null && task.equals(homeStep)) homeStep = null; // The next step home (F-25c6i7).
+        if (toGlimpsed(task) && lastFeet.getManhattanDistance(glimpsed) >= glimpsedFrom) dropGlimpsed();
         answers.bump(); // Finished, whichever way (completed, failed, BLOCKED, refused at dispatch): a new decision due (F-25c6j8).
         StaleRetry.Verdict bedStale = bedTaskEnded(task, completed, why);
         // A dig in its pit in the open that did not go: the pit given up at once, not stood in open (F-25c4di1h, the lead's
@@ -4565,7 +4567,7 @@ final class PortalRunCampaign {
      */
     private Optional<Task> airAskedFor(NativePlayerBody body) {
         var player = body.entity();
-        if (!player.isSubmergedInWater()) glimpsed = null;
+        if (!player.isSubmergedInWater()) glimpsed = glimpseDropped = null;
         if (!player.isSubmergedInWater() || !body.asksForAir() && !body.goesOnUnder()) return Optional.empty();
         BlockPos feet = player.getBlockPos();
         BlockPos up = straightUp(player);
@@ -4580,7 +4582,7 @@ final class PortalRunCampaign {
         if (known.isPresent()) {
             sayBreath(player, (body.goesOnUnder() ? "on its way " : "its way out longer than its breath; ") + "to the air it knows at " + known.get().cell().toShortString() + ", "
                     + known.get().blocks() + " blocks, health " + String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()));
-            glimpsed = known.get().cell();
+            if (!known.get().cell().equals(glimpseDropped)) glimpsed = known.get().cell();
             return Optional.of(swimToAir(known.get()));
         }
         body.noAirKnown();
@@ -4588,7 +4590,24 @@ final class PortalRunCampaign {
     }
 
     /** The air it set out for this time under, asked for it; forgotten with its head out (F-25c4fw). */
-    private BlockPos glimpsed;
+    private BlockPos glimpsed, glimpseDropped;
+    /** How far from it the walk for it began, in blocks straight there. */
+    private int glimpsedFrom;
+
+    private boolean toGlimpsed(Task task) {
+        return task != null && glimpsed != null && "true".equals(task.args().get("for_air")) && glimpsed.equals(position(task.args()));
+    }
+
+    /**
+     * A walk for it is over and it is no nearer: out of its sight there is no way known to it, only where it was, and the same walk would be
+     * begun again and again. It goes on by its own way, and does not hold to that air again this time under.
+     */
+    private void dropGlimpsed() {
+        KindredMod.LOGGER.info("F-25c4fw: no nearer to the air it saw at {} after a walk for it ({} blocks, now {}): on by its own way, from {}", glimpsed.toShortString(),
+                glimpsedFrom, lastFeet.getManhattanDistance(glimpsed), lastFeet.toShortString());
+        glimpseDropped = glimpsed;
+        glimpsed = null;
+    }
 
     /** Whether it is alive when it gets to {@code air}: further, it drowns on the way for certain, and it is as if none were known (F-25c4fw). */
     private static boolean livesTo(ServerPlayerEntity player, AirWay air) {

@@ -155,6 +155,79 @@ public final class NativeUnderAlreadyGameTests implements FabricGameTest {
     }
 
     /**
+     * SEEN, THEN NOT: as AIR ON THE WAY; once it swims for the pocket it has come to see, a block is set into its line of sight, not into its way. It
+     * keeps to that air, and does not take up again the walk it stopped for it.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underSeenThenNot", tickLimit = 900)
+    public void airOutOfSightAgainItStillSwimsFor(TestContext context) {
+        glimpse(context, "Blinker", false);
+    }
+
+    /** SEEN, THEN SHUT: the same, and the pocket is shut with stone, sight and way. It gives that air up and is out at the far end by its own way, alive. */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "underSeenThenShut", tickLimit = 1100)
+    public void airItNoLongerGetsNearerToItGivesUp(TestContext context) {
+        glimpse(context, "Yielder", true);
+    }
+
+    private static void glimpse(TestContext context, String name, boolean shut) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, shut ? 1000 : 800);
+        Scene scene = new Scene(10, false, false, true);
+        BlockPos o = context.getAbsolutePos(new BlockPos(11, 14, 24)).toImmutable();
+        int[] n = {0, -1, 0}; // Ticks, when it first swam for the pocket, times the stopped walk was planned again after that.
+        String[] fault = {null}, last = {""};
+        StringBuilder seen = new StringBuilder();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    FixtureGround.keep(context, o.add(-10, -8, -6), o.add(scene.length + 12, 8, 6));
+                    build(context.getWorld(), o, scene);
+                    var player = f.player();
+                    var bag = player.getInventory();
+                    bag.clear();
+                    bag.setStack(0, new ItemStack(Items.STONE_PICKAXE));
+                    bag.setStack(1, new ItemStack(Items.PORKCHOP, 4));
+                    player.setHealth(20);
+                    player.getHungerManager().setFoodLevel(20);
+                    put(player, o);
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    player.setAir(0);
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    if (fault[0] == null && (player == null || player.isDead())) fault[0] = "Drowned after " + n[0] + " ticks; ";
+                    context.assertTrue(fault[0] == null, fault[0] + seen);
+                    BlockPos at = player.getBlockPos().subtract(o);
+                    var bots = f.runtime.panelBots(dev.kindred.core.Actor.console());
+                    String plan = bots.isEmpty() ? "" : bots.getFirst().goalProgress();
+                    if (n[0]++ % 20 == 0 || !plan.equals(last[0])) seen.append(n[0]).append(": ").append(at.toShortString()).append(" air ").append(player.getAir()).append(" health ")
+                            .append(Math.round(player.getHealth())).append(" ").append(plan).append("; ");
+                    boolean under = player.isSubmergedInWater();
+                    if (n[1] < 0 && under && at.getX() >= 1 && plan.contains("up for air")) {
+                        n[1] = n[0];
+                        var stone = Blocks.STONE.getDefaultState();
+                        if (shut) for (BlockPos p : BlockPos.iterate(o.add(5, -4, 1), o.add(8, 0, 1))) context.getWorld().setBlockState(p, stone);
+                        else for (BlockPos p : BlockPos.iterate(o.add(5, -4, 1), o.add(5, 0, 1))) context.getWorld().setBlockState(p, stone);
+                    } else if (n[1] >= 0 && under && plan.contains("to dry ground") && !last[0].contains("to dry ground")) n[2]++;
+                    last[0] = plan;
+                    if (!shut && n[2] > 0) fault[0] = "The walk it had stopped begun again; ";
+                    if (n[0] > (shut ? 600 : 300)) fault[0] = "Its head not out in time; ";
+                    context.assertTrue(fault[0] == null, fault[0] + seen);
+                    context.assertTrue(n[1] >= 0 && !under && at.getX() > (shut ? scene.length : 3), "Its head out: " + seen);
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("UNDER {}: swam for air it saw at {}, head out after {} ticks at {}, health {}, the stopped walk planned again {} times", name, n[1], n[0],
+                            f.player().getBlockPos().subtract(o).toShortString(), f.player().getHealth(), n[2]);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
+    /**
      * How long the passage is; whether a pocket of air is over the shaft; whether one is behind the rock on the other side; whether
      * one is over the passage beside its sixth block, seen from in it as it passes.
      */
