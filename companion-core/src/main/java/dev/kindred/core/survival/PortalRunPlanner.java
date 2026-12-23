@@ -903,6 +903,7 @@ public final class PortalRunPlanner {
      * table, and the ingots stay behind: on e40c13, 18 lives after a death loaded iron 31 times and took it out 4. By
      * {@link #ironFor}'s rule, once the furnace is done, or once what is in it makes the number, not an ingot at a time; and only
      * while what it carries is short of the number, so iron in its pack is spent first. Empty for an item that takes no iron.
+     * {@link PortalRunSnapshot#furnaceOutput()} counts whatever is in the slot: the caller sees that it is iron.
      */
     public static Optional<Step> smeltedFirst(PortalRunSnapshot s, String item) {
         int wanted = ironSpent(item);

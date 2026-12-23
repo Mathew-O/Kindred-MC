@@ -808,6 +808,12 @@
    7,
    6
   ],
+  "nativefurnacetakengametests.withnoroomforitsingotsitgoesontothelogs": [
+   6,
+   13,
+   7,
+   6
+  ],
   "nativefurnacetakengametests.withtwoingotsdoneinthefurnaceittakesthemoutandmakesthesword": [
    6,
    13,
@@ -2239,6 +2245,7 @@
   "nativefortresswalkgametests.afortressseenacrosslavaiswalkedtoormadeawaytonotbothbyturns": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [49, 21] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
   "nativefurnacetakengametests.backfromadeathittakesitsingotoutandmakestheshield": "F-25c6k7b: NativePrepareMakingsGameTests' own scene, its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn",
   "nativefurnacetakengametests.whileitsironsmeltsitwaitsandtakesitoutatonce": "F-25c6k7b: NativePrepareMakingsGameTests' own scene, its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn",
+  "nativefurnacetakengametests.withnoroomforitsingotsitgoesontothelogs": "F-25c6k7b: NativePrepareMakingsGameTests' own scene, its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn",
   "nativefurnacetakengametests.withtwoingotsdoneinthefurnaceittakesthemoutandmakesthesword": "F-25c6k7b: NativePrepareMakingsGameTests' own scene, its ground, -10..+16 x and -10..+10 z round the player 105 over its spawn",
   "nativegoldgametests.apiglinleavesaplayerwearinggoldalone": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
   "nativegoldgametests.inthenetherapieceofgoldismadefromtheoreandworn": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",

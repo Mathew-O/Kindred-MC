@@ -976,7 +976,10 @@ final class StrongholdLeg {
                                                           EditPolicy.ServerPolicy policy) {
         var player = body.entity();
         if (step.stage() != StrongholdRunPlanner.Stage.PREPARE || !overworld(player)) return Optional.empty();
-        var task = PortalRunPlanner.smeltedFirst(p, step.item()).flatMap(take -> campaign.realize(take, p, body, policy));
+        // Iron only, and not while it is set aside: with no room in its pack the furnace refuses it, and after three refusals the
+        // craft and its makings have their turn.
+        var task = PortalRunPlanner.smeltedFirst(p, step.item()).filter(take -> campaign.ironFinishedNear(player))
+                .flatMap(take -> campaign.realize(take, p, body, policy)).filter(take -> !campaign.setAside(take));
         long now = player.getServerWorld().getTime();
         if (task.isPresent() && now - smeltedSaidAt >= 20) {
             smeltedSaidAt = now;

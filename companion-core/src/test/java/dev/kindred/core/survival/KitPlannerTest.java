@@ -64,7 +64,8 @@ class KitPlannerTest {
         assertEquals("iron_chestplate", toward(held(0, 0, 56, 0, 8, 2, true, false, false, 0), "iron_chestplate").item());
     }
 
-    /** F-25c6k7b: the ingots the snapshot counts include the furnace's; {@code carried} is what is in the pack. */
+    /** F-25c6k7b: the ingots the snapshot counts include the furnace's; {@code carried} is what is in the pack.
+     * The output is taken for iron here, as the rule takes it: the leg checks the slot. */
     private static boolean takenFirst(String item, int carried, int output, boolean smelting) {
         return PortalRunPlanner.smeltedFirst(held(0, 0, 56, smelting ? 1 : 0, carried + output, 2, true, true, smelting, output), item)
                 .filter(step -> step.action() == Action.COLLECT_SMELTED).isPresent();

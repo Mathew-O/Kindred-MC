@@ -4735,6 +4735,12 @@ final class PortalRunCampaign {
                 player.getHungerManager().getFoodLevel(), framed, lit, rawMeat, furnaceCooking, cornersPlaced, freeSlots, roomyStacks, foodPoints(player));
     }
 
+    /** The furnace the snapshot reads holds finished iron: its output counts whatever is in the slot, charcoal too (F-25c6k7b). */
+    boolean ironFinishedNear(ServerPlayerEntity player) {
+        return nearestWorkstation(player, Blocks.FURNACE, 16).map(at -> player.getServerWorld().getBlockEntity(at))
+                .filter(entity -> entity instanceof AbstractFurnaceBlockEntity furnace && furnace.getStack(2).isOf(Items.IRON_INGOT)).isPresent();
+    }
+
     /** Raw meat and fish a furnace cooks into food that fills more than twice as much. */
     private static final java.util.Set<Item> RAW_MEAT = java.util.Set.of(Items.BEEF, Items.PORKCHOP, Items.CHICKEN, Items.MUTTON,
             Items.RABBIT, Items.COD, Items.SALMON);

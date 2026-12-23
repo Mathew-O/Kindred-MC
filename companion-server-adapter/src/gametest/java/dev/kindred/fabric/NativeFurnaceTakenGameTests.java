@@ -39,6 +39,9 @@ import net.minecraft.util.math.BlockPos;
  *   <li>(c) Unhurried, a guard: killed and respawned as (a), with an iron sword and a shield, so the kit wants the chestplate's
  *   eight ingots alone; three raw iron and a coal burning in the furnace. Pass: iron taken out within {@value #WATCH} ticks, and
  *   the first time all three at once, never an ingot at a time. It must pass on main too.</li>
+ *   <li>(d) Laden, a guard added on the lead's question, before any count on the change: Swordsmith's, its pack full of bricks, so
+ *   the furnace refuses to give the ingots up. Pass: it goes on to the logs within {@value #WATCH} ticks, not asking the furnace
+ *   for ever. It must pass on main too.</li>
  * </ul>
  * The limit, from the design: one smelt 200; three logs by hand with their walks, about 450; planks, a table and its placing,
  * the item, about 150; a pass's latency over some 30 tasks, about 300. Some 1,100; {@value #WATCH} leaves more than twice that.
@@ -69,6 +72,19 @@ public final class NativeFurnaceTakenGameTests implements FabricGameTest {
                 (player, taken) -> taken > 0, (taken, done) -> context.assertTrue(taken == 3, "All three taken out at once: " + done));
     }
 
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "furnaceTakenLaden", tickLimit = WATCH + 1200)
+    public void withNoRoomForItsIngotsItGoesOnToTheLogs(TestContext context) {
+        ItemStack[] held = new ItemStack[36];
+        java.util.Arrays.setAll(held, slot -> new ItemStack(Items.BRICK, 64));
+        held[0] = new ItemStack(Items.STONE_SWORD);
+        held[1] = new ItemStack(Items.STONE_PICKAXE);
+        held[2] = new ItemStack(Items.STONE_PICKAXE);
+        held[3] = new ItemStack(Items.BREAD, 3);
+        held[4] = new ItemStack(Items.COBBLESTONE, 64);
+        var logs = new boolean[1];
+        run(context, "Laden", false, held, 0, 2, (player, taken) -> logs[0], (taken, done) -> { }, progress -> logs[0] |= progress.contains("logs at"));
+    }
+
     interface Done {
         boolean done(ServerPlayerEntity player, int firstTaken);
     }
@@ -78,6 +94,11 @@ public final class NativeFurnaceTakenGameTests implements FabricGameTest {
     }
 
     private static void run(TestContext context, String name, boolean respawned, ItemStack[] held, int smelting, int smelted, Done done, Then then) {
+        run(context, name, respawned, held, smelting, smelted, done, then, progress -> { });
+    }
+
+    private static void run(TestContext context, String name, boolean respawned, ItemStack[] held, int smelting, int smelted, Done done, Then then,
+                            java.util.function.Consumer<String> seen) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 900);
         BlockPos[] origin = new BlockPos[1];
         int[] ticks = {0}, output = {0}, firstTaken = {0}, doneAt = {-1};
@@ -135,6 +156,7 @@ public final class NativeFurnaceTakenGameTests implements FabricGameTest {
                     output[0] = now;
                     var bots = f.runtime.panelBots(Actor.console());
                     String progress = bots.isEmpty() ? last[0] : bots.getFirst().goalProgress();
+                    seen.accept(progress);
                     if (!progress.equals(last[0]) && trail.length() < 1200) {
                         last[0] = progress;
                         trail.append(" @").append(ticks[0]).append(' ').append(progress).append(';');
