@@ -764,7 +764,7 @@ final class NativeGoToSkill implements SkillBody {
         }
         if (dev.kindred.core.route.DiveBreath.back(player.getAir(), body.swumUnder() + 1)) return false;
         // It would not be alive back there: on (F-25c4fw).
-        if (!dev.kindred.core.route.DiveBreath.alive(player.getAir(), player.getHealth(), body.swumUnder())) return false;
+        if (body.swumUnder() * dev.kindred.core.route.DiveBreath.ALONG_TICKS > player.getAir()) return false;
         KindredMod.LOGGER.info("F-25c4eo: {} at {} turns back, no air seen ahead on its way under water to {}: {} blocks from its last, breath {}",
                 player.getName().getString(), player.getBlockPos().toShortString(), air.toShortString(), body.swumUnder(), player.getAir());
         body.turnedBack(air, player.getBlockPos());
