@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Agent / branch: Claude (NETHER LAVA), claude/f25c4fj-fight-records-1223, at the lead's word
 Build: on main 3e5bfac1
-Status: in progress; built, log only; its count and CI to come
+Status: in review; built, log only, counted 40 of 40; #943
 
 ## What was missing
 
@@ -36,4 +36,4 @@ No decision reads any of them. Fields are added and none changed, so the schema 
 
 First trial: the zombie's case passed. The blaze's failed by its own staging, hung in the roof of the test ground and so never seen; it now hangs under it. No counted run had begun.
 
-The count is to come.
+**The count: 40 of 40, both cases, no failure** (4d63a4c1a; `EncounterRecorderTest` passes).
