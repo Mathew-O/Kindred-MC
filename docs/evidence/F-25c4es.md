@@ -37,6 +37,7 @@ Most of the 604 should go by the two changes this is stacked on. This is for the
 **One change from the outline:** air gained is not an effect. A body afloat bobs under and up, its air falling and coming back each time, so it would have ended every row in the water.
 
 **Limits:** a player going to and fro between two places more than two blocks apart never makes a row, and neither does one a current carries.
+One that fights one new mob after another, each to no effect, is never counted: each fight is about a mob the row was not.
 
 Files: core `survival/NoEffect` (new); adapter `PortalRunCampaign` (`stepsToNoEffect`, `uncounted`, `aboutAnother`, `passedOver`, `inDanger`, `nextTask`, `legHeadway`, `stopFor`; `planForTest`, for fixtures).
 
