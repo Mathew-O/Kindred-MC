@@ -2,8 +2,8 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (REFACTOR), at the lead's word, on `claude/f25c4fu-moves-on-again-1223`, on F-25c6k24d's branch
-Build: PENDING
-Status: in progress; the criteria below stand before any count
+Build: `674f002cc`, the travel class on it with its new assertion; without it the same with the move-again branch switched off (`953c59ac2`)
+Status: every bar met; open until a live run shows it
 
 ## 1. The fault
 
@@ -25,10 +25,10 @@ A stall on the way to the End is counted as one stuck spell (F-25c6k3a1), and th
 
 | | without it ×10 | with it ×40 | Bar |
 |---|---|---|---|
-| 12 blocks down the passage within 12,000 ticks of its spell, counted stuck once, that move's time latched | PENDING | PENDING | without it fails 7, with it 40 of 40 |
-| The same, its dig's heading turned about while it is stuck | PENDING | PENDING | as above; before the mend it fails too |
+| 12 blocks down the passage within 12,000 ticks of its spell, counted stuck once, that move's time latched | **0 of 10** | **40 of 40**, 10,858 to 10,860 ticks after its spell, on the third further move | without it fails 7, with it 40 of 40 |
+| The same, its dig's heading turned about while it is stuck | **0 of 10** | **40 of 40** | as above; before the mend it fails too |
 | The classes of the steps it holds for (sealed portal, End leg watchdog, stronghold, room seen, fight for a drop, round the water) ×3 | – | **99 of 99** | as before |
-| `NativeStrongholdTravelGameTests` (travel, dig, room search, nothing to do), its new assertion | – | PENDING, ×20 | 20 of 20 each |
+| `NativeStrongholdTravelGameTests` (travel, dig, room search, nothing to do), its new assertion | – | **20 of 20 each** | 20 of 20 each |
 
 Units: `LegHeadwayClockTest` (two new: a move for each of three clocks, none while one is under way, no spell; and a further move's time latched, none of it toward the next).
 
@@ -46,6 +46,9 @@ so no corpus gate could reach this: the counts here carry all of it.
 **One assertion changed, by the lead's ruling.** `NativeStrongholdTravelGameTests`' four cases watch two more clocks after the spell. They asked "set aside once", which was the old rule: one move, one thing set aside, then
 nothing. On this change they failed for that alone, 0 of 12, and that is what the row mends. They ask now for one or two further moves, never one a tick, and one set-aside for the spell and one for each further move. One stuck
 spell, one "Goal made no progress" move, never across, and all else stay as they were.
+
+**The room search's further move comes right at the end of the two clocks:** in 6 of 20 runs 1 to 5 ticks after them. The spell's own move can take a clock by itself, and the next is due a clock of work after that. The case's last
+step is asked again each tick, and waited for it.
 
 ## 4. Not claimed
 
