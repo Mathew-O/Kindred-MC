@@ -64,7 +64,7 @@ Status: slower on one kept world, by the criterion; the cause found (one long ro
 | Newer build, 3 | 1,818 to 3,630 | 53 to 112 |
 
 - **Late ticks** (a test-only mod beside both builds noted each tick over 50 ms): in train 50's run, 1,131 of 36,162. In 792 of them the tick without its thinking slices was under 50 ms, and in 788 the plan for a way to the fortress was running. Beside the older build the mod left 263 and 300 µs a slice, against 297 to 355 without it.
-- **Not the newer build alone.** In the thirty whole games on runners the older build made 18,100 long plans, e40c12's 33,795 and e40c13's 19,008; the older one's seed 707 alone 16,825, 350 s of them. RUNNER 2 counted late ticks over the same games: 6,895, 8,216 and 6,812. So this is a state players get into on every build, and not a slower build.
+- **Not the newer build alone.** In the thirty whole games on runners the older build made 18,100 long plans, e40c12's 33,795 and e40c13's 19,008; the older one's seed 707 alone 16,825, 350 s of them. RUNNER 2 counted late ticks over the same games: 6,895, 8,216 and 6,812. So the fault was always there, on every build: in whole games the older build made as many long plans as e40c13's. Train 50 changed only when this one kept world met it.
 
 **Why F-25c6k1's wait lets them through,** from 10,000 long plans in five slow runs (a start is the player's cell at its last goal line):
 
