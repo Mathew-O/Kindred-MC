@@ -267,6 +267,8 @@ final class PortalRunCampaign {
     /** A run from a creeper found no way out: until then, wall it off or fight it instead. */
     private long runFailedUntil;
     private long backOffFailedUntil;
+    /** Where the last back-off was refused for want of any route: not asked again from there while no way off can be walked (F-25c4ev). */
+    private BlockPos backOffRefusedFrom;
     /** When a back-off last ended as walked; and until when one that ended with a mob on foot still in reach holds (e40a22's A1). */
     private long backOffEndedAt = Long.MIN_VALUE, backOffGainlessUntil = Long.MIN_VALUE;
     /** How long a back-off that opened no distance keeps the player from backing off or holing up again, in ticks. */
@@ -1389,7 +1391,10 @@ final class PortalRunCampaign {
             exploreHeading = null;
         }
         if (task.label().equals("Run from creeper")) runFailedUntil = tick + 200;
-        if (task.label().startsWith("Back off")) backOffFailedUntil = tick + 100; // No way off: cover instead, for now.
+        if (task.label().startsWith("Back off")) {
+            backOffFailedUntil = tick + 100; // No way off: cover instead, for now.
+            if (!task.label().endsWith("the way it came") && why != null && why.startsWith("No walkable route")) backOffRefusedFrom = lastFeet;
+        }
         if (task.label().startsWith("Cut through")) exploreStalls = 0; // That way is closed too; walk and look again.
         // A foe in a hole or across a ravine cannot be reached; leave it be for a while rather than try forever.
         if ((task.label().startsWith("Close in") || task.label().startsWith("Fight")) && foe != null) {
@@ -11016,6 +11021,12 @@ final class PortalRunCampaign {
         }
         // Along ground it can walk: straight away into rock or over a drop was refused, or ended a step out (F-25c4dh5).
         away = wayOff(player, away, "back off from " + name);
+        // The same walk refused from this very cell, and still no way that can be walked: not asked again. Asked again after the
+        // 100 ticks, it broke off a fight in a hole at three health for one more refusal (F-25c4ev).
+        if (wayOffNone && lastFeet != null && lastFeet.equals(backOffRefusedFrom)) {
+            backOffFailedUntil = lastTick + 100; // As refused: the same rest from it.
+            return Optional.empty();
+        }
         // A turned way off is kept short: off the wall, not across the cave with the mob keeping pace and striking.
         boolean turned = wayOffTurned;
         away = away.multiply(turned ? TURNED_REACH : 10);
@@ -11321,6 +11332,8 @@ final class PortalRunCampaign {
     private boolean wayOffTold;
     /** Whether the last way off was turned for ground rather than straight away. */
     private boolean wayOffTurned;
+    /** Whether the last way off found no heading it could walk (F-25c4ev). */
+    private boolean wayOffNone;
     /**
      * How far a turned back-off aims: in f29e-on-505-echo-43893 a turned back-off at ten carried the player sixteen to
      * twenty blocks across a cave with the zombie keeping pace and striking, where straight away ended at the wall in three
@@ -11336,6 +11349,7 @@ final class PortalRunCampaign {
      */
     private Vec3d wayOff(ServerPlayerEntity player, Vec3d away, String what) {
         wayOffTurned = false;
+        wayOffNone = false;
         // With a shooter after it, no turn: a walk along the turned heading kept it in the line of fire, where main's straight
         // back-off was refused and cover taken (e40c1-eed2dc5-8675309-echo-173225, twice shot in dh5's first gate).
         if (shooterAfter(player)) {
@@ -11348,6 +11362,7 @@ final class PortalRunCampaign {
         int straight = WayOffHeading.nearest(away.x, away.z);
         var chosen = WayOffHeading.choose(away.x, away.z, i -> walkable(navigator, player, i), spell ? wayOffHeading : -1);
         if (chosen.isEmpty()) {
+            wayOffNone = true;
             wayOffHeading = -1;
             return away.normalize();
         }

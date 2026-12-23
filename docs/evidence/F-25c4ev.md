@@ -22,6 +22,7 @@ This is read from the code and shown on staged ground. **Where Echo's spider sto
 - The direction is flattened: a back-off goes ten blocks (or six) along the ground.
 - With one mob exactly overhead or below there is no direction. It then goes the way it faces, or the nearest way it can walk. With two or more that cancel out sideways it gives no way off, as it did for two on one level.
 - **With no way to walk, the walk is refused.** Then no back-off is asked for 100 ticks, as with any way off that failed, and the player goes on to what comes next: cover, a fight or its work. So the same nothing is not asked twice running.
+- **Nor is it asked again from the same cell** while no way off there can be walked: it is taken as refused, with the same 100 ticks' rest. Asked again after each rest, it broke off a fight at three health, in the guard below, for one more refusal.
 
 ## Criteria, before any count
 
@@ -34,14 +35,24 @@ block of where it was given.
 | `fromAMobNearlyBelowItGoesAlongTheGround`: four down, one aside, under glass (the lead's) | the same | at least 7 fail | at least 19 pass |
 | `inAHoleUnderAMobItDoesNotBackOffToItsOwnFeet`: a stone shaft one wide | at most 5 in place, and a step of its work done | at least 7 fail | at least 19 pass |
 | `fromAMobOnItsOwnLevelItBacksOffAsBefore`: four east, the guard | at most 5 in place, and once 3 blocks away or more | at least 9 pass | at least 19 pass |
+| `inAHoleAMobCanComeDownItTurnsToIt`, a guard, the lead's: the shaft, the zombie free to drop in, the player at 12 health | alive when the zombie is dead, or 600 ticks after it is first in reach | at least 9 pass | at least 19 pass |
+
+In the last case the zombie's blow is a third of its own (1). **With its whole blow it kills a player with bare fists on both sides, 3 of 3 each, 87 ticks after it is in reach,** so nothing would be shown.
 
 *Main* here is F-25c4er's branch with the cases alone (`claude/f25c4ev-main-1223`). Then the 32 fight, cover, way-off and hearing classes ×3, and one gate.
 
-## Seen so far (not counted), one run a side
+## Seen so far (not counted), in this container
+
+Three runs on the branch, two on main:
 
 | Case | Main | Branch |
 | --- | --- | --- |
-| Overhead | 207 back-offs, all in place, never moved | 8, none in place, 5.7 away |
-| Below | 209, all in place | 10, none in place, 5.7 away |
-| Shaft | 222, all in place (in obsidian; the shaft is stone now) | none done, 3 steps of work |
-| Its own level | 2, none in place | 2, none in place |
+| Overhead | 205 and 211 back-offs, all in place | 5 to 8, one of the 20 in place; 5.7 or more away |
+| Below | 204 and 206, all in place | 9 or 10, one of each run in place; 5.7 or more away |
+| Shaft | 221 and 223, all in place | none done, its work goes on |
+| Its own level | 2, none in place | 2, 2 and 7, none in place |
+| The zombie comes down | alive at 4.0 health, 180 ticks; turned to it after 2 | the same, 178 to 180; after 1 to 6 |
+
+The few in place are walks of under a block in the hall's corner, where it can get no farther.
+
+**A count begun on the first build, `c69c21489` (run 51234871057), was stopped:** it had neither the second rule nor the last case. The first try at the second rule left the rest out, and the player then went to and fro more (15 or 16 back-offs below, 5 or 6 of them in place).
