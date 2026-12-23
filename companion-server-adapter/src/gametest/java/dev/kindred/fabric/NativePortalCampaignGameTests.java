@@ -3886,6 +3886,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
         BlockPos[] feet = new BlockPos[1];
         boolean[] out = new boolean[1];
         int[] ownTurn = new int[1];
+        boolean[] moved = new boolean[1];
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Pocketed"))
@@ -3911,11 +3912,15 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> context.assertFalse(f.runtime.panelBots(Actor.console()).getFirst().goalProgress().isEmpty(), "Planned"))
+                // Its campaign has had a turn (F-22c183): a move begun before its first has its clock from tick 0, and ended at once where
+                // the test ran later than the watchdog's spell into the server's time, so that its own plan alone climbed out.
+                .createAndAdd(() -> context.assertTrue(f.runtime.campaignForTest(f.id).lastTickForTest() > 0, "Its campaign's first turn"))
                 .createAndAdd(() -> f.runtime.campaignForTest(f.id).relocateForTest(feet[0].add(24, 0, 0)))
                 .createAndAdd(() -> {
                     var player = f.player();
                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
                     BlockPos at = player.getBlockPos();
+                    moved[0] |= progress.contains("no progress here for a while");
                     out[0] |= at.getY() >= feet[0].getY() + 4;
                     // Out, its own plan's steps again for five seconds, no move elsewhere begun again at once.
                     ownTurn[0] = out[0] && !progress.contains("no progress here for a while") ? ownTurn[0] + 1 : 0;
@@ -3925,6 +3930,7 @@ public final class NativePortalCampaignGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     // Alive, a jump down off the top in its own plan's turn aside (five blocks costs two points).
+                    context.assertTrue(moved[0], "Its move elsewhere had a turn on the way out");
                     context.assertTrue(player.isAlive() && player.getHealth() >= 14, "Unhurt: " + player.getHealth());
                     f.runtime.stop();
                 })

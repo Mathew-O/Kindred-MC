@@ -34,7 +34,7 @@ Changed modules/files:
 | In play | live runs on this code | Pending | live |
 
 Environment: Linux x64 cloud container (4 cores), OpenJDK 21, Minecraft 1.21.1, Fabric Loader 0.19.5, Fabric API 0.116.17.
-Fixtures: the obsidian, the stone, the pocket and the torch are staged; the move elsewhere is begun by the fixture toward a staged place, as the watchdog begins one.
+Fixtures: the obsidian, the stone, the pocket and the torch are staged; the move elsewhere is begun by the fixture toward a staged place, as the watchdog begins one. Corrected 2026-12-23: begun more than 3,600 ticks into its server's time, as in the whole suite, that move ended at once with no step taken, and the case passed by its own plan's climb ([F-22c183](F-22c183.md)). Played alone, as counted here, it began on a fresh server.
 
 ## Remaining limitations and handoff
 
