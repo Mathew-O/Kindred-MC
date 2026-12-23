@@ -97,10 +97,13 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     // F-25c4ea1's gate. Criteria, fixed before any counted run: on each, the code without it fails at least 7 of 10 and the change passes at least 19 of 20; Gatelimit
     // and Fedgate: the change at least 19 of 20, Fedgate the code without it at least 9 of 10.
 
-    /** Hungrygate (F-25c4ea1): at night, food 12, nothing to eat, on the open floor by its portal: not through in {@value #WATCH} ticks. */
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateNight", tickLimit = 3000)
-    public void atNightWithNothingToEatItIsNotLetThrough(TestContext context) {
-        run(context, "Hungrygate", 12, 0f, 0, OPEN, WATCH, 14_000, -1, (crossed, food, held, holds, lowest, done) -> {
+    /**
+     * Hungrygate (F-25c4ea1): by day, food 12, nothing to eat, on the open floor by its portal: not through in {@value #WATCH} ticks. First staged at night, before any
+     * counted run: there it digs in till morning with the change and without it, so nothing of the gate was asked.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateDay", tickLimit = 3000)
+    public void byDayWithNothingToEatItIsNotLetThrough(TestContext context) {
+        run(context, "Hungrygate", 12, 0f, 0, OPEN, WATCH, 1000, -1, (crossed, food, held, holds, lowest, done) -> {
             context.assertTrue(crossed < 0, "Not through to the Nether in " + WATCH + " ticks: " + done);
             context.assertTrue(!holds.isEmpty(), "Its crossing held: " + done);
         });
@@ -109,7 +112,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     /** Fullgate (F-25c4ea1): the same with its food bar full: some minutes in, the bar would send it home. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateFull", tickLimit = 3000)
     public void withAFullBarAndNothingToEatItIsNotLetThrough(TestContext context) {
-        run(context, "Fullgate", 20, 5f, 0, OPEN, WATCH, 14_000, -1, (crossed, food, held, holds, lowest, done) -> {
+        run(context, "Fullgate", 20, 5f, 0, OPEN, WATCH, 1000, -1, (crossed, food, held, holds, lowest, done) -> {
             context.assertTrue(crossed < 0, "Not through to the Nether in " + WATCH + " ticks: " + done);
             context.assertTrue(!holds.isEmpty(), "Its crossing held: " + done);
         });
