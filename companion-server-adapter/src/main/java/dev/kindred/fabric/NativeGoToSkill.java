@@ -149,6 +149,7 @@ final class NativeGoToSkill implements SkillBody {
 
     /** Whether a body standing there has arrived. */
     boolean goalReached(BlockPos feet) {
+        if (enter && enterStands.contains(feet)) return true;
         if (Math.sqrt(feet.getSquaredDistance(target)) > range + 0.01) return false;
         if (!safe) return true;
         if (safety == null) safety = new NativeNavigator(body.entity().getServerWorld());
@@ -197,6 +198,9 @@ final class NativeGoToSkill implements SkillBody {
 
     /** The walk means to enter the portal at its target (F-25c6q1); marked once a walk, at most once a second in all. */
     private boolean enter, enterSaid;
+    /** The stands of the portal it means to enter, any of which ends the walk (F-25c6j7); set as it plans. */
+    private java.util.Set<BlockPos> enterStands = java.util.Set.of();
+    private boolean otherStandSaid;
     private static volatile long enterSaidAt;
 
     NativeGoToSkill entering() {
@@ -254,6 +258,27 @@ final class NativeGoToSkill implements SkillBody {
         return best;
     }
 
+    /**
+     * Whether a walk into the portal at {@code portal} would find its route from where the player stands now (F-25c6j5b): the
+     * search {@link #plan} makes for the leg's "Walk into the portal" ({@code PortalRunCampaign.goInto}: range 0.4, no
+     * partial route, the default node limit, the safe drop, the portal's own cost waived, gaps jumped by its food), from the
+     * same start ({@link #restingOn}). The climb up to a portal asked a different search (a plain navigator from the feet,
+     * any cell within one of the portal) and called a portal walkable that this walk then found no route to: #733's Quarry
+     * on #774, "No walkable route … [Walk into the portal]", then waiting to the end of its watch.
+     */
+    static boolean walkIntoPortalFinds(net.minecraft.server.network.ServerPlayerEntity player, BlockPos portal) {
+        var navigator = new NativeNavigator(player.getServerWorld(), NativeNavigator.MAX_SAFE_DROP).throughDoors();
+        navigator.jumpingGaps(player.getHungerManager().getFoodLevel() >= SPRINT_FOOD ? 2 : 1);
+        navigator.entering(portal);
+        var stands = navigator.portalStands(portal);
+        java.util.function.Predicate<BlockPos> reached = cell -> stands.contains(cell) || Math.sqrt(cell.getSquaredDistance(portal)) <= 0.4 + 0.01;
+        BlockPos over = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
+        BlockPos start = reached.test(over) ? over : restingOn(player, navigator);
+        if (reached.test(start)) return true;
+        var found = navigator.find(start, portal, reached, NativeNavigator.DEFAULT_MAX_NODES, 96);
+        return found.complete() && found.nodes().size() >= 2;
+    }
+
     private boolean plan() {
         var player = body.entity();
         var navigator = new NativeNavigator(player.getServerWorld(), maxDrop).throughDoors();
@@ -268,6 +293,7 @@ final class NativeGoToSkill implements SkillBody {
         if (shun != null) navigator.shunning(shun);
         if (enter) {
             navigator.entering(target);
+            enterStands = navigator.portalStands(target);
             long now = System.currentTimeMillis();
             if (!enterSaid && now - enterSaidAt >= 1000) {
                 enterSaid = true;
@@ -302,6 +328,11 @@ final class NativeGoToSkill implements SkillBody {
                     world.getBlockState(target.down()), world.getBlockState(target), over.toShortString(), world.getBlockState(over));
             path = null;
             return false;
+        }
+        if (enter && found.complete() && !found.nodes().getLast().equals(target) && enterStands.contains(found.nodes().getLast()) && !otherStandSaid) {
+            otherStandSaid = true;
+            KindredMod.LOGGER.info("{} F-25c6j7: walks into the portal at {} by its stand at {}", player.getName().getString(), target.toShortString(),
+                    found.nodes().getLast().toShortString());
         }
         path = found.nodes();
         pathComplete = found.complete();
