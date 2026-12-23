@@ -1,0 +1,75 @@
+# Throwaway (REFACTOR, F-25c6k20): trials of the danger cases and of the way in's class. Never merged.
+name: f25c6k25 count
+on:
+  push:
+    branches: [claude/f25c6k25-count-1223]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: lp-a, ref: b93ca9a836fe1850af2eadf099bbaefc07435f6b, runs: 13, kind: LP}
+          - {name: lp-b, ref: b93ca9a836fe1850af2eadf099bbaefc07435f6b, runs: 13, kind: LP}
+          - {name: lp-c, ref: b93ca9a836fe1850af2eadf099bbaefc07435f6b, runs: 12, kind: LP}
+          - {name: water, ref: b93ca9a836fe1850af2eadf099bbaefc07435f6b, runs: 10, kind: SLA}
+          - {name: dry, ref: b93ca9a836fe1850af2eadf099bbaefc07435f6b, runs: 10, kind: SD}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Runs
+        run: |
+          git log -1 --format='%H %s'
+          CLS=NativeRoundTheWaterGameTests
+          if [ "${{ matrix.kind }}" = "MO" ]; then CLS=NativeMovesOnAgainGameTests; fi
+          if [ "${{ matrix.kind }}" = "MC" ]; then CLS="NativeSealedPortalGameTests NativeEndLegWatchdogGameTests NativeStrongholdTravelGameTests NativeStrongholdGameTests NativeStrongholdRoomSeenGameTests NativeFightForDropGameTests NativeRoundTheWaterGameTests"; fi
+          if [ "${{ matrix.kind }}" = "TR" ]; then CLS=NativeStrongholdTravelGameTests; fi
+          if [ "${{ matrix.kind }}" = "LP" ]; then CLS=NativeLastPlaceGameTests; fi
+          if [ "${{ matrix.kind }}" = "SD" ]; then CLS="NativeStairsBackUpGameTests NativeDryStartGameTests NativeDryStartOpenSeaGameTests"; fi
+          if [ "${{ matrix.kind }}" = "TAB" ]; then CLS="NativeRoundTheWaterGameTests NativeTableLoopGameTests"; fi
+          if [ "${{ matrix.kind }}" = "WAY" ]; then CLS=NativeWayInGameTests; fi
+          if [ "${{ matrix.kind }}" = "DRY" ]; then CLS="NativeDryStartGameTests NativeDryStartOpenSeaGameTests"; fi
+          if [ "${{ matrix.kind }}" = "SEA" ]; then CLS=NativeDryStartOpenSeaGameTests; fi
+          if [ "${{ matrix.kind }}" = "SLA" ]; then CLS="NativeStairsBackUpGameTests NativeRoundTheWaterGameTests"; fi
+          if [ "${{ matrix.kind }}" = "CL" ]; then CLS="NativeSealedPortalGameTests NativeDeepPortalGameTests NativePortalAboveGameTests NativePortalBoxGameTests NativeNightPortalGameTests NativeNightShelterGameTests NativeStrongholdGameTests NativeStrongholdTravelGameTests NativeStrongholdRoomSeenGameTests NativeEndLegWatchdogGameTests NativeHungryCrossingGameTests NativeFortressWalkGameTests NativeSealedUnderSeaGameTests NativeBoatGameTests NativeRimClimbGameTests NativeClimbLoopGameTests NativeOnceATickGameTests NativeAskedTwiceGameTests NativeDryStartGameTests NativePrepareMakingsGameTests NativeDeepWalkGameTests NativePortalCampaignGameTests NativeFollowUpGameTests NativePrepareSpareGameTests NativeTaggedWoodGameTests NativeTripWoodGameTests NativeDigBudgetGameTests NativeWayInGameTests NativeDryStartOpenSeaGameTests"; fi
+          python3 - $CLS <<'PY'
+          import json, sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+c for c in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 ${{ matrix.runs }}); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            python3 - out/run-$i.xml "${{ matrix.name }} run $i" <<'PY' | tee -a out/summary.txt
+          import os, sys, xml.etree.ElementTree as ET
+          p, tag = sys.argv[1], sys.argv[2]
+          if not os.path.exists(p): print(tag, 'no xml'); sys.exit()
+          cases = list(ET.parse(p).iter('testcase'))
+          fails = []
+          for c in cases:
+              f = c.find('failure') if c.find('failure') is not None else c.find('error')
+              if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
+          print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
+          PY
+            grep -a 'LASTPLACE\|Moves on again\|F-25c6k24d:\|ROUND \|Table hold\|(F-25c6k24d)\|DANGER \|WAYIN \|given up for the portal\|OPENSEA\|(F-25c6k24)\|(F-25c6k24a)\|(F-25c6k20)\|(F-25c6k24b)' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-260 | tee -a out/summary.txt || true
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k20-${{ matrix.name }}
+          path: out/
+          retention-days: 7
