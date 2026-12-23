@@ -598,8 +598,13 @@ final class PortalRunCampaign {
 
     /** What the planner keeps to beyond the route: the habits, and the focus in force. */
     PlanPreferences preferences() {
-        return new PlanPreferences(habits, focus(), pace, advice != null && lastTick < adviceUntil ? advice.approach() : null);
+        return new PlanPreferences(habits, focus(), pace, advice != null && lastTick < adviceUntil ? advice.approach() : null, timed);
     }
+
+    /** Whether it is in a match against a clock or a side: a speedrun's or a manhunt's (F-25c4ej, slice E). */
+    private boolean timed;
+
+    void timed(boolean inMatch) { timed = inMatch; }
 
     /** The playbook's mode (F-25c8): speedrun when the player's playstyle is, else normal play. */
     private dev.kindred.core.guide.Playbook.Mode pace = dev.kindred.core.guide.Playbook.Mode.NORMAL;
@@ -6354,6 +6359,7 @@ final class PortalRunCampaign {
             if ("below ground".equals(not) || "in a pit".equals(not)) {
                 Optional<Task> up = climbForLook(body, step, s);
                 if (up.isPresent()) return up;
+                if (climbTooLate) not += ", too little day left to climb out for its look";
             }
             if (lastTick - floorToldAt >= 20) {
                 floorToldAt = lastTick;
@@ -6441,18 +6447,25 @@ final class PortalRunCampaign {
     /**
      * Up out of the ground for the look it still has to take before it goes through (F-25c4ej, slice E): by day and not hurt,
      * once a look, for at most {@link FoodStock#CLIMB_TICKS}. In e40c14 a player below ground by day, short of food, had no
-     * step from the floor and stood there: 51 of the 99 minutes in which no food step gave a task. Not at the work below,
+     * step from the floor and stood there: 51 of the 99 minutes in which no food step gave a task. Not begun without day
+     * enough left for the climb and the look ({@link FoodStock#dayToClimb}). Not at the work below,
      * whose look came before it dug, nor where the trip's own hold for food has it. Empty with no step of a climb, and then
      * over for that look: the plan's next step has its turn, and the two do not undo each other.
      */
     private Optional<Task> climbForLook(NativePlayerBody body, PortalRunPlanner.Step step, PortalRunSnapshot s) {
         var player = body.entity();
+        climbTooLate = false;
         boolean iron = s.pickaxeTier() >= 3;
         if (!step.why().equals(dev.kindred.core.survival.StrongholdRunPlanner.FLOOR_THROUGH) || obsidianSite != null || generator != null || generatorPlan != null
                 || s.edibleFood() == 0 && player.getHungerManager().getFoodLevel() <= StrongholdLeg.HUNGRY_CROSSING
                 || floorSpent && lastTick - floorSpentAt < FoodStock.LOOK_EVERY && !(iron && !floorSpentIron)) return Optional.empty();
+        // A spent look is forgotten for a new one only once there is time for it, by the look's clock and by the day.
+        if (!foodStock.mayLook(lastTick, iron) || !floorSpent && !foodStock.mayClimb(lastTick)) return Optional.empty();
+        if ((floorSpent || !foodStock.climbing()) && !dayToClimb(player)) {
+            climbTooLate = true;
+            return Optional.empty();
+        }
         if (floorSpent) floorLookAfresh();
-        if (!foodStock.mayClimb(lastTick) || !foodStock.mayLook(lastTick, iron)) return Optional.empty();
         Optional<Task> up = wayUp(body, "Climb out to look for animals").map(this::heldClimb);
         if (up.isEmpty()) {
             if (foodStock.climbOver()) KindredMod.LOGGER.info("{} food floor: no way on up at {}, its climb for a look given up (F-25c4ej)",
@@ -6462,6 +6475,17 @@ final class PortalRunCampaign {
         if (foodStock.climbs(lastTick)) KindredMod.LOGGER.info("{} food floor: {} of {} edible, below ground; climbs out for its look from {} (F-25c4ej)",
                 player.getName().getString(), s.edibleFood(), PortalRunPlanner.FOOD_FLOOR, player.getBlockPos().toShortString());
         return up;
+    }
+
+    /** Its climb for a look was not begun, for want of day: said in the floor's own line. */
+    private boolean climbTooLate;
+
+    /** Day enough to climb out from here and look; one that shelters early has its night from {@link #DUSK}. */
+    private boolean dayToClimb(ServerPlayerEntity player) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos();
+        return FoodStock.dayToClimb(world.getTimeOfDay(), world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, feet.getX(), feet.getZ()) - feet.getY(),
+                habits.contains(PlanPreferences.Habit.SHELTER_EARLY) ? DUSK : FoodStock.NIGHTFALL);
     }
 
     /** How far {@code feet} is from where its look's heading began, across the ground. */

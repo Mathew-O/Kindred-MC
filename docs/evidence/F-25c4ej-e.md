@@ -29,14 +29,16 @@ The consoles cannot say whether game stood nearer than a look went.
 ## The change
 
 1. **Its time is the life's:** three minutes for looks and three for herds, each its own, without an iron pickaxe; both afresh at a death. With 12 points in the bag a herd spends none of it.
-2. **The floor is asked before the first dig too,** by day, on the ground, not hurt.
+2. **The floor is asked before the first dig too,** by day, on the ground, not hurt. Not in a speedrun or a manhunt: there the first dig is as on main. A manhunt's players keep the normal pace, so the runtime tells the plan of the match itself (`PlanPreferences.timed`).
 3. **A look keeps within 160 blocks of where the looks began,** not 192 of home. The centre stays for 12,000 ticks unless the player works more than 96 off or dies, so that look after look does not carry it away.
 4. **The way back toward the centre is always open, in every `explore`,** however far out.
-5. **Before going through its portal, below ground by day with a look still to take, it climbs out for it:** once a look, five minutes at most. Not at the work below, whose look came before it dug.
+5. **Before going through its portal, below ground by day with a look still to take, it climbs out for it:** once a look, five minutes at most. Not at the work below, whose look came before it dug. Not begun with too little day left: the look's 3,600 ticks and 40 a block of depth, 6,000 at most, before nightfall at 12,500.
 
 Under 12 health is F-25c4ey's (CENSUS 2). Looks while held at the portal are wired by F-25c4ea1 (NETHER LAVA), whose hold has the food steps there.
 
-**Lines a gate reads it by:** `its looks keep within 160 of`; `climbs out for its look from`; `up at … for its look`; `its climb for a look given up`; `F-25c4ej: <name> at … explores … back toward`. **Silent:** a longer clock, or the floor asked before the first dig, shows only as `food floor: … before going below` lines with `Explore for animals` where main has none.
+**When F-25c4ea1 lands,** "nothing to eat and hungry" in `climbForLook` must follow its hold's new sign (a food bar under 18), or the climb and the hold take turns again. Whoever lands second does it.
+
+**Lines a gate reads it by:** `too little day left to climb out for its look`; `its looks keep within 160 of`; `climbs out for its look from`; `up at … for its look`; `its climb for a look given up`; `F-25c4ej: <name> at … explores … back toward`. **Silent:** a longer clock, or the floor asked before the first dig, shows only as `food floor: … before going below` lines with `Explore for animals` where main has none.
 
 ## Criteria (the lead's, 2026-12-23), before any counted run
 
@@ -55,7 +57,7 @@ Core tests: three looks in a row never more than 160 from the first one's start;
 Related classes ×3, all to pass; then the paired gate.
 
 **Changed from the criteria as sent:** FIRST DIG has four cows, not two, as two can drop less than 12 points.
-**Two older limits follow the lead's three minutes,** and nothing else in them moved: `NativeFoodStockGameTests` NONE_CAP 2,640 to 3,960, `NativeFoodLookEndGameTests` CAP 2,400 to 3,600. In `FoodStockTest`, two tests of the shared two-minute clock now test the two clocks.
+**Two older limits follow the lead's three minutes,** and nothing else in them moved: `NativeFoodStockGameTests` NONE_CAP 2,640 to 3,960, `NativeFoodLookEndGameTests` CAP 2,400 to 3,600. Neither sits at its limit: over three local runs NONE's work began at 471 to 472 ticks, and the undisturbed look ended at 217. In `FoodStockTest`, two tests of the shared two-minute clock now test the two clocks.
 
 **Local runs, not counted:** the branch 6 of 6 cases; main fails FIRST DIG, SECOND LIFE, PAST THE RING and BELOW GROUND, and passes both guards. NO GAME: a stone pickaxe at 180 to 208 ticks on main, 489 to 589 on the branch.
 

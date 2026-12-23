@@ -115,6 +115,17 @@ class FoodStockTest {
     }
 
     @Test
+    void itClimbsOutOnlyWithDayEnoughLeft() {
+        long night = FoodStock.NIGHTFALL;
+        assertTrue(FoodStock.dayToClimb(6500, 110, night), "deep: 6,000 ticks of day left");
+        assertFalse(FoodStock.dayToClimb(6501, 110, night));
+        assertTrue(FoodStock.dayToClimb(8500, 10, night), "shallow: a look, and ten blocks up");
+        assertFalse(FoodStock.dayToClimb(8501, 10, night));
+        assertFalse(FoodStock.dayToClimb(14_000, 0, night), "night");
+        assertTrue(FoodStock.dayToClimb(24_000 * 7 + 23_500, 110, night), "dawn");
+    }
+
+    @Test
     void itClimbsOutOnceForALook() {
         var stock = new FoodStock();
         assertTrue(stock.mayClimb(0));

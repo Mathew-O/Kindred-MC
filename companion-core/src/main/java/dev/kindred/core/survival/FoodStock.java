@@ -86,6 +86,25 @@ public final class FoodStock {
 
     /** How long a climb out for a look may take, five minutes: from deepslate with a stone pickaxe, and not a whole day. */
     public static final int CLIMB_TICKS = 6000;
+    /** The end of the light a climb and its look are to be done in: nightfall, a little before hostile mobs come. */
+    public static final int NIGHTFALL = 12_500;
+    /** What a block of the climb is allowed of that light: so that from 60 down it wants all of {@link #CLIMB_TICKS}. */
+    public static final int CLIMB_BLOCK = 40;
+
+    /**
+     * Whether there is day enough left to climb {@code depth} blocks out and look (slice E): a look's time and the climb's by
+     * its depth, together {@link #CLIMB_TICKS} at most. Come up at dusk, it would stand in the open in the dark, short of food.
+     * {@code nightfall} is when the player counts it as night; the last of the night is the day to come.
+     */
+    public static boolean dayToClimb(long timeOfDay, int depth, long nightfall) {
+        long time = Math.floorMod(timeOfDay, 24_000L);
+        if (time >= 22_000) time -= 24_000;
+        return time + Math.min(CLIMB_TICKS, EARLY_TICKS + (long) CLIMB_BLOCK * Math.max(0, depth)) <= nightfall;
+    }
+
+    /** Whether a climb for its look is on: begun, and neither up nor given up. */
+    public boolean climbing() { return climbBegan >= 0 && !climbed; }
+
     private long climbBegan = -1;
     private boolean climbed;
 

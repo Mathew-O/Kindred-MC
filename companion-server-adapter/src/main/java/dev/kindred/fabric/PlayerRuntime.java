@@ -5735,6 +5735,9 @@ final class PlayerRuntime {
         entry.campaign.huntersKit(gearingHunter(body));
         entry.campaign.pace(entry.runtimeSettings.playstyleProfile() == PlaystyleProfile.SPEEDRUN_ANY_PERCENT
                 ? dev.kindred.core.guide.Playbook.Mode.SPEEDRUN : dev.kindred.core.guide.Playbook.Mode.NORMAL);
+        // Against a clock, or a side (F-25c4ej, slice E): a manhunt's players keep the normal pace, so the pace does not say it.
+        entry.campaign.timed(body.entity() != null && matches.running(body.entity().getUuid()).filter(m -> m.mode() == dev.kindred.core.match.MatchRegistry.Mode.SPEEDRUN
+                || m.mode() == dev.kindred.core.match.MatchRegistry.Mode.MANHUNT).isPresent());
         // Its nights (E-70a): in the bed it carries when home is out of reach, unless its match keeps its own rules.
         entry.campaign.nights(nightsOn && !ownNightRules(entry), entry.homeInReach);
         divideTheRun(entry, body);

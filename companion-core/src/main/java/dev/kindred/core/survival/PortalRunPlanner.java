@@ -294,7 +294,8 @@ public final class PortalRunPlanner {
         // offers the look only out of the ground, by day and not hurt; otherwise the step gives nothing, as before.
         // And before the first dig of a life, for its stone pickaxe (F-25c4ej, slice E): asked only at the ore, it was already
         // below ground, where the step gives nothing. In e40c14 none of 29 first lives was asked before it dug.
-        boolean firstDig = primary.action() == Action.GATHER_STONE && primary.why().equals(FIRST_DIG) && caves(facts);
+        // Not in a speedrun or a manhunt: three minutes of looking before the first stone is a loss there.
+        boolean firstDig = !prefs.hurried() && primary.action() == Action.GATHER_STONE && primary.why().equals(FIRST_DIG) && caves(facts);
         if (!foodFirst && s.foodPoints() < FoodStock.LOW && (firstDig || belowGroundWork(s, facts, frameMethod(s, facts))
                 && (primary.action() == Action.MINE_IRON || primary.action() == Action.MINE_DIAMOND))) {
             steps.add(new Step(Action.SEEK_FOOD, "", Math.max(1, FOOD_FLOOR - s.edibleFood()), stage(s, facts), FLOOR_BELOW));
