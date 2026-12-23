@@ -549,6 +549,8 @@ public final class NativeBringGameTests implements FabricGameTest {
     static void scene(TestContext context, boolean make, boolean wander, boolean river, boolean mine, boolean strolling, boolean lake,
                               boolean slowed, boolean derailed, boolean seated, boolean behind, boolean doorAside, boolean bornInBoat, boolean pressed,
                               int onBed) {
+        // The dirt it is given, for a bridge and to shut the cell, all of which it has again at the end.
+        int dirtGiven = river ? 8 : onBed == 23 ? 2 : 4;
         boolean[] asideOnce = {false};
         String[] ironHeld = {"nothing seen"};
         // F-22c122: the tick night was set and morning; the column it was brought home to; the first sight of it slept or out
@@ -750,7 +752,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                         inventory.setStack(2, new ItemStack(Items.MINECART));
                     }
                     inventory.setStack(3, new ItemStack(Items.LECTERN));
-                    inventory.setStack(4, new ItemStack(Items.DIRT, river ? 8 : onBed == 23 ? 2 : 4));
+                    inventory.setStack(4, new ItemStack(Items.DIRT, dirtGiven));
                     if (strolling) {
                         inventory.setStack(7, new ItemStack(Items.OAK_BOAT));
                         // Staged: a trapdoor in hand, for its cell to be shut over with while the boat is broken (F-22c64). Six
@@ -1457,7 +1459,7 @@ public final class NativeBringGameTests implements FabricGameTest {
                     }
                     if (onBed == 13 || onBed == 14 || onBed == 23) {
                         context.assertTrue(wanderedTo[0] != null, "Staged: the librarian set off the line once the cart was down");
-                        var gaveUp = f.runtime.said(f.id).stream().filter(line -> line.contains("No rail line")).toList();
+                        var gaveUp = f.runtime.said(f.id).stream().filter(line -> line.contains("No rail line") || line.contains("wandered to, over the water")).toList();
                         context.assertTrue(gaveUp.isEmpty(), "The bring never given up for no line from where it was set (" + wanderedTo[0] + "): " + gaveUp);
                         // F-22c172: nor begun on a bridge it had not the blocks for.
                         var ranOut = f.runtime.said(f.id).stream().filter(line -> line.contains("ran out of blocks")).toList();
@@ -1519,16 +1521,16 @@ public final class NativeBringGameTests implements FabricGameTest {
                     context.assertTrue(world.getBlockState(floorRail).isIn(net.minecraft.registry.tag.BlockTags.RAILS), "The rail on its cell's floor left: "
                             + world.getBlockState(floorRail));
                     context.assertTrue(count(inventory, Items.RAIL) == rails && count(inventory, Items.MINECART) == 1 && count(inventory, Items.LECTERN) == 0
-                                    && count(inventory, Items.DIRT) == (river ? 8 : 4) && (!make || count(inventory, Items.IRON_INGOT) <= 7 && count(inventory, Items.STICK) == 0),
+                                    && count(inventory, Items.DIRT) == dirtGiven && (!make || count(inventory, Items.IRON_INGOT) <= 7 && count(inventory, Items.STICK) == 0),
                             "Rails (but the cell floor's), the cart and dirt all taken back, the lectern spent" + (make ? ", 17 iron and 2 sticks made into rails and a cart (what iron is left its own to use)" : "") + ": "
                                     + count(inventory, Items.RAIL) + " rails, " + count(inventory, Items.MINECART) + " carts, " + count(inventory, Items.LECTERN)
                                     + " lecterns, " + count(inventory, Items.DIRT) + " dirt, " + count(inventory, Items.IRON_INGOT) + " iron, "
-                                    + count(inventory, Items.STICK) + " sticks" + (count(inventory, Items.MINECART) == 1 && count(inventory, Items.DIRT) == (river ? 8 : 4) ? "" : "; carts and dirt about: "
+                                    + count(inventory, Items.STICK) + " sticks" + (count(inventory, Items.MINECART) == 1 && count(inventory, Items.DIRT) == dirtGiven ? "" : "; carts and dirt about: "
                                     + world.getEntitiesByClass(net.minecraft.entity.Entity.class, hal.getBoundingBox().expand(64), e -> e.isAlive()
                                             && (e instanceof net.minecraft.entity.vehicle.AbstractMinecartEntity || e instanceof net.minecraft.entity.ItemEntity item
                                                     && (item.getStack().isOf(Items.MINECART) || item.getStack().isOf(Items.DIRT))))
                                             .stream().map(e -> e.getType().getUntranslatedName() + " at " + e.getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ())).toList()
-                                    + (count(inventory, Items.DIRT) < (river ? 8 : 4) ? dirtWhere(world, origin(context), origin[0], hal) : "")));
+                                    + (count(inventory, Items.DIRT) < dirtGiven ? dirtWhere(world, origin(context), origin[0], hal) : "")));
                     if (mine) {
                         BlockPos o = origin(context);
                         int mined = 0;
