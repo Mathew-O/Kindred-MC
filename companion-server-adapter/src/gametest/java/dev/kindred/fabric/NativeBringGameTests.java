@@ -1291,7 +1291,24 @@ public final class NativeBringGameTests implements FabricGameTest {
                                     + (world.getTime() - up) + " ticks after its front's rail came up";
                         }
                         if (jobIn && up != null) jobBlockIn[0] = true;
-                        // Staged (F-22c187): Hal's while to fetch what lies in the cell run out as its walk in begins, once.
+                        // Staged (F-22c187): Hal's while to fetch what lies in the cell run out as its walk in begins, once. Till then what lies there
+                        // is not picked up, and Hal is kept to the corridor, as CI's was: at times its break's own pickup took it into the front.
+                        if (onBed == 28 && timeOut[0] == null && up != null && hal != null) {
+                            var cell = new net.minecraft.util.math.Box(front).union(new net.minecraft.util.math.Box(front.north(3))).stretch(0, 2, 0);
+                            for (var item : world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, cell.expand(0.5, 0, 0.5), net.minecraft.entity.Entity::isAlive)) {
+                                item.setPickupDelay(5);
+                                // The cart's, where CI's lay: at the back of the cell's floor, so that the walk in goes on to the floor. Lying nearer, it
+                                // ended with Hal still in the front, which CLOSE has always seen (3 of 4 plays without the mend).
+                                if (item.getStack().isOf(Items.MINECART)) {
+                                    item.setPosition(front.getX() + 0.125, front.getY(), front.getZ() - 0.875);
+                                    item.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                                }
+                            }
+                            if (hal.getBoundingBox().intersects(cell)) {
+                                hal.refreshPositionAndAngles(front.getX() + 0.5, front.getY(), front.getZ() + 2.5, 180, hal.getPitch());
+                                hal.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                            }
+                        }
                         if (onBed == 28 && timeOut[0] == null && up != null && hal != null && f.runtime.bringFetchTimeOutForTest(f.id)) {
                             timeOut[0] = "Hal at " + hal.getPos().subtract(origin[0].getX(), origin[0].getY(), origin[0].getZ()) + ", " + (world.getTime() - up)
                                     + " ticks after its front's rail came up";
