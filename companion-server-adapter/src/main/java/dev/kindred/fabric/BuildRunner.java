@@ -1041,7 +1041,7 @@ final class BuildRunner {
                 return Optional.of(new PortalRunCampaign.Task("native_shear", Map.of("target", nearest.getUuid().toString(), "slot", str(shears)), "Shear a sheep"));
             }
             needsNote = "Hunting sheep for " + shortName(wool);
-            return Optional.of(PortalRunCampaign.strikeOrApproach(player, nearest, "Hunt a sheep for its wool", "Approach a sheep for its wool"));
+            return Optional.of(supply.campaign().strikeOrApproach(player, nearest, "Hunt a sheep for its wool", "Approach a sheep for its wool"));
         }
         if (looks < LOOKS) {
             var look = supply.campaign().lookFor(body, "sheep");

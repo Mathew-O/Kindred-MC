@@ -48,7 +48,21 @@ By animal: rabbit 84, pig 16, cow 12, sheep 9, chicken 7, sheep for wool 6, chic
 - **Main fails at least 7 of 10 of each; the mend passes 40 of 40.** "Main" is #933's head, the branch's base.
 - **The mend:** one measure at all three places: it strikes where the blow would be taken (`NativeFightAction.reaches`; the animals are already only those in sight). Where the walk has ended and it still
   does not reach, it goes to within 1. One line when it strikes from past the old 2.8. One when it goes closer (added at the lead's word before the count).
+- **Strikes refused** (added after the first count, before the second): in the three class rounds together at most 27, and never three in a row at one player's hunts
+  (`tools/corpus/refused_strikes.py`). The base's first two rounds had 5 and 7, none in a row.
 - **The hunting classes ×3:** every gametest class that stages a cow, pig, sheep, chicken or rabbit and either starts a goal or names a hunt: `NativeAttackWear`, `NativeBedRetry`, `NativeFactionPlay`,
   `NativeFollowUp`, `NativeFoodFloor`, `NativeFoodStock`, `NativeHerdPair`, `NativeHungryCrossing`, `NativeLessons`, `NativeLifeFirst`, `NativePortalCampaign`.
 - **A paired gate,** against #933's head on the other side. Expected: spells of the kind above fewer on the branch; the line above seen.
 - **Not staged:** the feathers and wool hunts. They ask the same one method as the food hunt, which is.
+
+## The first count, and why the mend was narrowed (2026-12-23)
+
+The mend first struck from wherever the blow would be taken (282ee5caf). It passed every bar set for it: 40 of 40 of each case, the base 0 of 10, the classes 144 of 144 three times. **Read further, it cost
+strikes:** one is asked for from the edge of reach, the animal moves while the blow is readied, and it is refused. Three refused in a row set the animal aside for a minute.
+
+| Hunting classes, a round each | Landed | Refused, out of reach | Three in a row |
+|---|---|---|---|
+| The base (bc5bb8b44) | 132, 130 | 5, 7 | 0 |
+| The first mend (282ee5caf) | 130, 138, 135 | 19, 17, 23 | 2 |
+
+**So past the old 2.8 it now strikes only where the walk to the animal has ended,** the place the fault is; while there is walking left it walks on, as before. Its lines are said once an animal, not at each look.

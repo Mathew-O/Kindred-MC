@@ -1,7 +1,8 @@
-"""approach_spells.py: what is a spell and what is not."""
+"""approach_spells.py and refused_strikes.py: what is counted and what is not."""
 import unittest
 
 import approach_spells
+import refused_strikes
 
 
 def console(*said):
@@ -26,6 +27,14 @@ class ApproachSpells(unittest.TestCase):
     def test_another_player_does_not(self):
         lines = console(*[APPROACH, "Echo native_attack COMPLETED [Hunt cow]"] * 4)
         self.assertEqual([4], [s[0] for s in approach_spells.spells(lines)])
+
+
+class RefusedStrikes(unittest.TestCase):
+    def test_rows_end_at_a_landed_strike(self):
+        no = "[x] (Kindred) Sol native_attack BLOCKED: Target entity out of reach (more) [Hunt cow]"
+        yes = "[x] (Kindred) Sol native_attack COMPLETED [Hunt cow]"
+        self.assertEqual((1, 5, {2: 1, 3: 1}), refused_strikes.refused([no, no, yes, no, no, no]))
+        self.assertEqual((0, 0, {}), refused_strikes.refused([no.replace("Hunt cow", "Fight zombie")]))
 
 
 if __name__ == "__main__":
