@@ -1,0 +1,48 @@
+package dev.kindred.fabric;
+
+/**
+ * In plain terms: whether a player is too worn down to go for a blaze, counting what the fire still on it will take, and
+ * when it is well enough again.
+ *
+ * Technical: F-25c4fh. A fire takes a health each {@value #TICKS_A_HEALTH} ticks, whatever the armour, so one fireball that
+ * shows as three costs seven or eight. Of the third fortress batch's 11 blaze fights begun with under {@value #BEGIN}, one
+ * was won and eight broken off hurt or died in; of the nine begun with 12 to 16, six were won. Pure: the campaign reads the
+ * player and passes the facts.
+ */
+final class BlazeWorn {
+    /** Counted health a blaze fight is begun with, at the least. */
+    static final float BEGIN = 12;
+    /** Counted health under which a blaze fight is broken off. */
+    static final float BREAK = 6;
+    /** Counted health at which it goes for a blaze again; {@link PortalRunCampaign#HURT_SPELL_END}, with the fire counted. */
+    static final float WELL = PortalRunCampaign.HURT_SPELL_END;
+    static final int TICKS_A_HEALTH = 20;
+    /** This long healing with no gain, in ticks, it goes on as it did before the rule. */
+    static final int NO_GAIN = 600;
+    /** With nothing to get behind it fights, and is not asked again for this long. */
+    static final int NEITHER_FOR = 200;
+    /** A blow's reach, feet to feet: a blaze this near is struck, not hidden from. */
+    static final double REACH = 2.8;
+
+    private BlazeWorn() { }
+
+    /** Its health less what the fire on it will take; the fire takes nothing with fire resistance. */
+    static float counted(float health, int fireTicks, boolean fireproof) {
+        return fireproof ? health : health - Math.max(0, fireTicks) / (float) TICKS_A_HEALTH;
+    }
+
+    /** Whether it hides and heals rather than begin on a blaze it sees: under {@link #BEGIN}, and under {@link #BREAK} even with one in reach. */
+    static boolean begins(float counted, boolean blazeSeen, boolean blazeInReach, boolean fireproof) {
+        return !fireproof && blazeSeen && counted < BEGIN && (!blazeInReach || counted < BREAK);
+    }
+
+    /** Whether a blaze fight under way is broken off for the fire to come, where its health as it stands would not end it. */
+    static boolean breaksOff(float counted, boolean blazeInReach) {
+        return counted < BREAK && !blazeInReach;
+    }
+
+    /** Whether the blaze in reach is struck now, the healing left for it. */
+    static boolean strikes(float counted, boolean blazeInReach) {
+        return blazeInReach && counted >= BREAK;
+    }
+}

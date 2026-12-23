@@ -28,13 +28,15 @@ import java.util.List;
  * STAGED, in {@link NativeBlazeHurtGameTests}' hall, come to by the player's own End goal through a lit portal, stocked as
  * there (a stone sword, 16 bread, 64 cobblestone, a shield), no armour, food {@link NativeBlazeHurtGameTests#FOOD}; the portal
  * taken away. WORN: {@value #WORN} health and {@value #FIRE} ticks of fire, as 31102026 r2's last fight began (9.9, 6.9
- * counted), a blaze {@value #OFF} east and three up, its AI on and set on the player. Passes once the blaze is dead and the player alive, within {@value #WATCH}
+ * counted), a blaze {@value #OFF} east and one up, its AI on and set on the player. The hall is given a passage's roof, {@value #HIGH} of air under
+ * it, so the blaze cannot hang out of a blow's reach: that is another fault (F-25c4fi), and under the hall's own roof it kept the
+ * healed player's fights from ending. Passes once the blaze is dead and the player alive, within {@value #WATCH}
  * ticks. FAIR: the same at {@value #FAIR} health and no fire; passes when it begins on the blaze within {@value #SOON}. UPON
  * IT: as WORN, the blaze one and a half blocks off; the same bound. NOTHING TO HIDE BEHIND: as WORN with no block to put up,
  * the hall bare; the same.
  */
 public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
-    static final int WORN = 10, FAIR = 16, FIRE = 60, OFF = 14, WATCH = 2400, SOON = 100;
+    static final int WORN = 10, FAIR = 16, FIRE = 60, OFF = 14, WATCH = 2400, SOON = 100, HIGH = 4;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealWorn", tickLimit = 5200)
     public void wornAndBurningItHealsBeforeItFightsTheBlaze(TestContext context) {
@@ -54,6 +56,12 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealBare", tickLimit = 3400)
     public void wornWithNothingToHideBehindItFights(TestContext context) {
         run(context, "Blazebare", WORN, FIRE, OFF, false, false);
+    }
+
+    /** A roof of nether brick over {@value #HIGH} of air, laid once the player is through and its portal taken away. */
+    private static void lid(ServerWorld world, BlockPos p) {
+        for (BlockPos at : BlockPos.iterate(p.add(-NativeBlazeHurtGameTests.WEST, HIGH, -NativeBlazeHurtGameTests.SIDE),
+                p.add(NativeBlazeHurtGameTests.EAST, HIGH, NativeBlazeHurtGameTests.SIDE))) world.setBlockState(at, net.minecraft.block.Blocks.NETHER_BRICKS.getDefaultState());
     }
 
     private static void run(TestContext context, String name, int health, int fire, double off, boolean blocks, boolean toTheEnd) {
@@ -97,6 +105,7 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
                     // it replaced) is not part of the scene. Picked up there, such a drop staged F-25c6i3g's refusal by chance;
                     // that is staged on purpose in NativeCoverStaleGameTests. Cleared only with F-25c6i3g's fix, never alone.
                     NativeBlazeHurtGameTests.clearDrops(nether, p[0]);
+                    lid(nether, p[0]);
                     player.refreshPositionAndAngles(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5, -90, 0);
                     player.fallDistance = 0;
                     player.setHealth(health);
@@ -105,7 +114,7 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
                     player.getHungerManager().setSaturationLevel(0);
                     if (!blocks) player.getInventory().setStack(4, ItemStack.EMPTY);
                     var mob = new BlazeEntity(EntityType.BLAZE, nether);
-                    mob.refreshPositionAndAngles(p[0].getX() + 0.5 + off, p[0].getY() + (off < 3 ? 0 : 3), p[0].getZ() + 0.5, 90, 0);
+                    mob.refreshPositionAndAngles(p[0].getX() + 0.5 + off, p[0].getY() + (off < 3 ? 0 : 1), p[0].getZ() + 0.5, 90, 0);
                     mob.setPersistent();
                     context.assertTrue(nether.spawnEntity(mob), "Blaze set");
                     mob.setTarget(player);

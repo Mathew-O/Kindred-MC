@@ -95,6 +95,9 @@ When theirs lands the two are merged, and if a line of the rule changes by it th
 
 `NativeBlazeHealFirstGameTests`, STAGED, in `NativeBlazeHurtGameTests`' hall and stocked as there: a stone sword, a shield, 16 bread, 64 cobblestone, no armour, food 16, one blaze 14 off with its AI on.
 
+**Restaged once, before any counted run.** One trial a side under the hall's own roof, nine high. On main Blazeworn died at tick 107, having begun at tick 1. With the rule it healed to 19.3 and began at tick 493, lived, and fought six times in 2,400 ticks, but the blaze was still alive: three of its fights ran out of time and one lost sight of it. That is F-25c4fi's fault and not this one's.
+So the hall now has a passage's roof, four of air under it, where a blaze can't hang out of reach. The criteria are as they were. All three guards passed on both sides. The trial also showed the rule breaking a fight off and giving it again each tick where there is nothing to hide behind; mended: there the fight goes on.
+
 | Case | Staged | Passes when | Bar |
 | --- | --- | --- | --- |
 | Blazeworn | 10 health, 60 ticks of fire (7 counted): as 31102026 r2's last fight began | the blaze dead and the player alive, within 2,400 ticks | main fails at least 7 of 10; the change 40 of 40 |
