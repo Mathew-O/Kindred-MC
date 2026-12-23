@@ -194,7 +194,10 @@ final class NativeBreakAction extends NativeRecordedAction {
     private static int swapDestination(NativePlayerBody body) {
         var inventory = body.entity().getInventory();
         for (int slot = 0; slot < 9; slot++) if (inventory.getStack(slot).isEmpty()) return slot;
-        // Otherwise displace whatever is in the last hotbar slot into the tool's old place.
+        // Otherwise displace whatever is in the last hotbar slot into the tool's old place; not the only water bucket, nor
+        // a sword in its stead (F-25c4fs).
+        if (!PortalRunCampaign.onlyWaterAt(body.entity(), 8)) return 8;
+        for (int slot = 7; slot >= 0; slot--) if (!inventory.getStack(slot).isIn(net.minecraft.registry.tag.ItemTags.SWORDS)) return slot;
         return 8;
     }
 

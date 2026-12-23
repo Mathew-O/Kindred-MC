@@ -3735,12 +3735,20 @@ final class PortalRunCampaign {
             advice = advice.withStance(StrategyAdvice.Stance.PLAY_SAFE);
             event("recovered on the surface; playing safe for the rest of the advice");
         }
-        // Taught by falls (E-46): the water bucket in the hotbar, where the clutch reaches for it as it falls.
-        if (habits.contains(PlanPreferences.Habit.BUCKET_ON_HOTBAR) && hotbarSlot(body, Items.WATER_BUCKET) < 0) {
+        // The water bucket in the hotbar, where the clutch reaches for it as it falls: wherever water stays poured, taught by
+        // falls (E-46) or not (F-25c4fs). Of e40c14's ten that died by a fall, two had it in the bag with a slot free.
+        if (hotbarSlot(body, Items.WATER_BUCKET) < 0
+                && (habits.contains(PlanPreferences.Habit.BUCKET_ON_HOTBAR) || !player.getServerWorld().getDimension().ultrawarm())) {
             int bucket = slotOf(body, Items.WATER_BUCKET);
-            if (bucket >= 9 && bucket < 36) {
+            long now = player.getServerWorld().getServer().getTicks();
+            int target = bucket >= 9 && bucket < 36 ? ReadySlot.forWater(hotbar(player, now), now) : -1;
+            if (target >= 0) {
                 progress = stageLabel(stage) + ": keep the water bucket to hand";
-                return Optional.of(swapToHotbar(body, bucket, "Keep the water bucket to hand"));
+                if (now - waterSaid >= 20) KindredMod.LOGGER.info("F-25c4fs: {} brings its water bucket from the bag to slot {}, over {}", player.getName().getString(),
+                        target, player.getInventory().getStack(target).getItem());
+                waterSaid = now;
+                return Optional.of(new Task("native_swap", Map.of("source", String.valueOf(bucket), "target", String.valueOf(target)),
+                        "Keep the water bucket to hand"));
             }
         }
         // Underground in the dark: light it, so nothing spawns beside the player while it works.
@@ -9071,7 +9079,16 @@ final class PortalRunCampaign {
 
     /** When each thing was last made ready on the hotbar, and last seen in its hand, by server tick (F-25c4fr); not saved. */
     private final Map<Item, Long> readiedAt = new HashMap<>(), inHandAt = new HashMap<>();
-    private long slotSaid = ReadySlot.NEVER;
+    private long slotSaid = ReadySlot.NEVER, waterSaid = ReadySlot.NEVER;
+
+    /**
+     * Whether hotbar {@code slot} holds the only water bucket there, where water stays poured: what is brought to the hotbar
+     * passes over it, for it breaks a fall from nowhere else (F-25c4fs).
+     */
+    static boolean onlyWaterAt(ServerPlayerEntity player, int slot) {
+        return player.getInventory().getStack(slot).isOf(Items.WATER_BUCKET) && !player.getServerWorld().getDimension().ultrawarm()
+                && onlyOne(player.getInventory(), slot, other -> other.isOf(Items.WATER_BUCKET));
+    }
 
     /** Whether no hotbar slot but {@code slot} holds such a thing. */
     private static boolean onlyOne(net.minecraft.entity.player.PlayerInventory inventory, int slot, Predicate<ItemStack> such) {

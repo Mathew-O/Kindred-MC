@@ -1,8 +1,9 @@
 # F-25c4fs — Its water bucket is on the hotbar, not in the bag, where a fall can be broken with it
 
 Date: 2026-12-23
-Agent / branch: filed by Claude, CI SPEED (claude/ci-speed-1223-hotbar-slots), at the lead's word, and taken by it
-Status: open (a count from recordings and the bars; the code after F-25c4fr)
+Agent / branch: Claude, CI SPEED (claude/ci-speed-1223-bucket-to-hand, on F-25c4fr's), at the lead's word
+Build: F-25c4fr's head `281c262a` (main `125f8881` in it) and this change
+Status: in progress (built; its count to come)
 
 A fall is broken with water only from the hotbar (`PlayerRuntime.clutchSlot`, E-07d). What e40c14's ten players that died by a fall
 (F-25c4fn's list) carried, from their death recordings in run 51222108962:
@@ -39,5 +40,17 @@ health was 3.7 where its death recording opens.
 **The rule (the lead's, 2026-12-23; the code comes after F-25c4fr, whose choice of slot it uses):** outside the Nether a water bucket in the bag goes to the hotbar,
 habit or no habit, into a free slot or one F-25c4fr's order gives up, but never one needed now, the sword's or the only food's. The two older rules pass over the only bucket there.
 
-**Two cases, with a fall of 11 blocks and the bucket in the bag:** a slot free, and the hotbar full of things not needed. Main: at least 7 of 10 dead.
-The change: 40 of 40 alive. In F-25c4fr's gate if that has not begun, otherwise its own.
+## Bars, fixed before the count
+
+**`NativeFallGameTests`, two cases (STAGED):** a player doing its goal, its water bucket in the bag, is dropped 11 blocks a hundred ticks later at six health. The fall takes eight. In one a hotbar slot is free; in the other the hotbar is full of things
+not needed. Main: at least 7 of 10 dead in each. The change: 40 of 40 alive in each, with the sword and the only food still to hand.
+
+**The four older fall cases, F-25c4fr's two and `NativeLessonsGameTests`** (the habit): 40 of 40 with the change.
+
+**Units** (`ReadySlotTest`): the bucket from the bag takes a free slot or what is not needed; never the sword's, the only food's or a needed one.
+
+**One gate of its own** (F-25c4fr's had begun): the line "F-25c4fs: … brings its water bucket from the bag" says where it acted.
+
+## Results
+
+**On one machine, not counted.** The scene first set eight health, as many as the fall takes; with that main's player lived twice in two, healed by just enough to land on 0.8. At six health, before any count: main dead 3 of 3 in both cases, the change alive 1 of 1 in both, landing unhurt.

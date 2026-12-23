@@ -101,6 +101,23 @@ class ReadySlotTest {
     }
 
     @Test
+    void theBucketFromTheBagTakesAFreeSlotOrWhatIsNotNeeded() {
+        assertEquals(2, ReadySlot.forWater(hotbar(of(Held.KEPT), of(Held.TORCH), of(Held.EMPTY)), NOW));
+        assertEquals(3, ReadySlot.forWater(hotbar(spared(Held.KEPT), of(Held.ONLY_FOOD), of(Held.TORCH), used(Held.KEPT, 900)), NOW));
+    }
+
+    @Test
+    void theBucketFromTheBagNeverTakesTheSwordsTheOnlyFoodsOrANeededSlot() {
+        var bar = new ArrayList<Slot>();
+        bar.add(spared(Held.KEPT));
+        bar.add(of(Held.ONLY_FOOD));
+        for (int s = 2; s < 9; s++) bar.add(readied(Held.TORCH, s));
+        assertEquals(-1, ReadySlot.forWater(bar, NOW));
+        bar.set(4, of(Held.TORCH));
+        assertEquals(4, ReadySlot.forWater(bar, NOW));
+    }
+
+    @Test
     void aSwordOrTheToolInHandIsNeverPutAway() {
         // The spared ones were used longest ago of all, and still stay.
         assertEquals(4, ReadySlot.choose(hotbar(spared(Held.KEPT), spared(Held.KEPT), used(Held.KEPT, 10), used(Held.KEPT, 20), used(Held.KEPT, 30)), NOW));

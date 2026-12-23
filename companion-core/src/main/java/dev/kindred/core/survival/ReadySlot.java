@@ -77,6 +77,22 @@ public final class ReadySlot {
         return best >= 0 ? best : hotbar.size() - 1;
     }
 
+    /**
+     * The slot the only water bucket may take when it is brought from the bag (F-25c4fs): as {@link #choose}, but never one that is
+     * needed, spared or the only food's; -1 with none, and the bucket stays in the bag.
+     */
+    public static int forWater(List<Slot> hotbar, long now) {
+        int free = free(hotbar, now);
+        if (free >= 0) return free;
+        int best = -1;
+        for (int s = 0; s < hotbar.size(); s++) {
+            Slot slot = hotbar.get(s);
+            if (slot.spared() || slot.needed(now) || slot.held() == Held.ONLY_FOOD || slot.held() == Held.ONLY_WATER) continue;
+            if (best < 0 || before(slot, hotbar.get(best))) best = s;
+        }
+        return best;
+    }
+
     private static boolean before(Slot a, Slot b) {
         return a.held().last != b.held().last ? a.held().last < b.held().last : a.used() <= b.used();
     }
