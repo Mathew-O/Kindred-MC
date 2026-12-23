@@ -11610,6 +11610,9 @@ final class PortalRunCampaign {
     /** F-25c6p9: the hoglin whose way was chosen, and the way: "seal", "up" or "defend". */
     private java.util.UUID hogChoiceFor;
     private String hogChoice;
+    /** The height of its feet when it chose, and when. */
+    private int hogChoiceY;
+    private long hogChoiceAt = Long.MIN_VALUE / 2;
     /** F-25c6p9: the climb chosen from a hoglin: its highest feet so far and when (server ticks), a hit on the way, its height reached, and whether the hold on F-25c6i5's stop is over. */
     private int hogClimbTop;
     private long hogClimbHigherAt;
@@ -11777,11 +11780,15 @@ final class PortalRunCampaign {
             BlockPos top = feet.up(2);
             Vec3d topEye = new Vec3d(player.getX(), top.getY() + player.getStandingEyeHeight(), player.getZ());
             Vec3d topBody = new Vec3d(player.getX(), top.getY() + 0.9, player.getZ());
-            boolean headRoom = passable(world, top) && passable(world, top.up());
+            // A climb starts only from solid footing: in SEAL's run 1 it stood where "nothing solid underfoot to build on"
+            // refused the pillar at every try, and the hoglin killed it.
+            boolean headRoom = passable(world, top) && passable(world, top.up()) && player.isOnGround() && !passable(world, feet.down());
             boolean hidden = !clearLine(player, hurtBlazeEye, topEye) && !clearLine(player, hurtBlazeEye, topBody);
             boolean time = player.squaredDistanceTo(hoglin) > HOGLIN_CLOSE * HOGLIN_CLOSE && !hitBy(player, hoglin);
             var choice = HoglinUnderFire.choose(sealCells(world, feet).size(), sealingBlocks(player), off, headRoom, hidden, time);
             hogChoice = choice.way().name().toLowerCase(java.util.Locale.ROOT);
+            hogChoiceY = feet.getY();
+            hogChoiceAt = lastTick;
             hogClimbTop = feet.getY();
             hogClimbHigherAt = world.getServer().getTicks();
             hogClimbHit = hogClimbReached = hogClimbOver = false;
@@ -11795,6 +11802,11 @@ final class PortalRunCampaign {
                 hogSealSeen = lastTick;
                 return hoglinUnderFire(body);
             }
+        }
+        // A climb that has gained nothing since it was chosen is given up for that hoglin: what defend does, said once.
+        if ("up".equals(hogChoice) && lastTick - hogChoiceAt >= HoglinUnderFire.CLIMB_STALL && feet.getY() <= hogChoiceY && !outOfReach(player, hoglin)) {
+            KindredMod.LOGGER.info("{} F-25c6p9: its climb from the hoglin gained nothing in {} ticks; what it does for a hoglin", name, lastTick - hogChoiceAt);
+            hogChoice = "defend";
         }
         if ("up".equals(hogChoice)) return outOfReach(body, hoglin);
         return Optional.empty();

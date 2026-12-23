@@ -20,6 +20,9 @@ final class HoglinUnderFire {
     /** A climb chosen from a hoglin that has gained no height this long is not kept from a fight any more (F-25c6i5 again). */
     static final long CLIMB_STALL = 30;
 
+    /** The fastest two-block climb measured in the fixture's plays (23 to 28 ticks over 16 climbs): up is offered only if the hoglin's time covers it. */
+    static final long CLIMB_TICKS = 23;
+
     enum Way { SEAL, UP, DEFEND }
 
     record Choice(Way way, String why) { }
@@ -38,8 +41,14 @@ final class HoglinUnderFire {
         return Math.round(Math.max(0, off - HOGLIN_STRIKE_OFF) / HOGLIN_PACE);
     }
 
-    static Choice choose(int cells, int blocks, double off, boolean headRoom, boolean hidden, boolean timeToGetUp) {
+    /**
+     * {@code footing}: it stands on solid ground with head room two up, so a climb can start; {@code clear}: the hoglin is
+     * beyond the campaign's near line and has not struck it this moment.
+     */
+    static Choice choose(int cells, int blocks, double off, boolean footing, boolean hidden, boolean clear) {
         long arrives = arrives(off), needs = (long) cells * SEAL_TICKS_EACH;
+        boolean timeToGetUp = clear && arrives >= CLIMB_TICKS;
+        boolean headRoom = footing;
         if (cells > 0 && blocks >= cells && arrives >= needs * SEAL_ROOM) {
             return new Choice(Way.SEAL, String.format(java.util.Locale.ROOT, "%d cells, %d blocks, about %d ticks to set, the hoglin on it in about %d",
                     cells, blocks, needs, arrives));
@@ -49,8 +58,8 @@ final class HoglinUnderFire {
                     : "about " + needs + " ticks to seal, the hoglin on it in about " + arrives + ", too little room";
             return new Choice(Way.UP, seal + "; two up, the blaze where it last saw it cannot see it");
         }
-        String why = blocks == 0 ? "no blocks" : !headRoom ? "no head room two up" : !hidden ? "two up, the blaze where it last saw it would see it"
-                : "the hoglin too near to get up in time";
+        String why = blocks == 0 ? "no blocks" : !headRoom ? "no footing or head room for a climb" : !hidden ? "two up, the blaze where it last saw it would see it"
+                : "the hoglin too near to get up in time (on it in about " + arrives + " ticks, a climb takes " + CLIMB_TICKS + " at the least)";
         return new Choice(Way.DEFEND, why);
     }
 }

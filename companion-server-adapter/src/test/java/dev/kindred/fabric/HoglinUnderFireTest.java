@@ -22,17 +22,21 @@ class HoglinUnderFireTest {
         assertEquals(HoglinUnderFire.Way.SEAL, HoglinUnderFire.choose(8, 64, 14, true, true, true).way());
         // 12 off: on it in 50 ticks: time for 48, but not a quarter to spare.
         assertEquals(HoglinUnderFire.Way.UP, HoglinUnderFire.choose(8, 64, 12, true, true, true).way());
-        // 6 off: on it in 20 ticks.
-        assertEquals(HoglinUnderFire.Way.UP, HoglinUnderFire.choose(6, 64, 6, true, true, true).way());
+        // 7.2 off (HURT's): on it in 26 ticks; the seal's 48 do not fit, the climb's 23 do.
+        assertEquals(HoglinUnderFire.Way.UP, HoglinUnderFire.choose(8, 64, 7.2, true, true, true).way());
         // Too few blocks for the cells.
         assertEquals(HoglinUnderFire.Way.UP, HoglinUnderFire.choose(6, 5, 16, true, true, true).way());
     }
 
     @Test
     void upOnlyOutOfTheBlazesSightWithHeadRoomAndTime() {
-        assertEquals(HoglinUnderFire.Way.DEFEND, HoglinUnderFire.choose(6, 64, 6, true, false, true).way());
-        assertEquals(HoglinUnderFire.Way.DEFEND, HoglinUnderFire.choose(6, 64, 6, false, true, true).way());
-        assertEquals(HoglinUnderFire.Way.DEFEND, HoglinUnderFire.choose(6, 64, 6, true, true, false).way());
+        assertEquals(HoglinUnderFire.Way.DEFEND, HoglinUnderFire.choose(6, 64, 8, true, false, true).way());
+        assertEquals(HoglinUnderFire.Way.DEFEND, HoglinUnderFire.choose(6, 64, 8, false, true, true).way());
+        assertEquals(HoglinUnderFire.Way.DEFEND, HoglinUnderFire.choose(6, 64, 8, true, true, false).way());
+        // 4.8 off (SEAL run 1's second choice): on it in 14 ticks, too soon for a climb of 23.
+        assertEquals(HoglinUnderFire.Way.DEFEND, HoglinUnderFire.choose(6, 64, 4.8, true, true, true).way());
+        // 6.6 off: 23 ticks, just time.
+        assertEquals(HoglinUnderFire.Way.UP, HoglinUnderFire.choose(6, 64, 6.6, true, true, true).way());
     }
 
     @Test
