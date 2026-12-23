@@ -129,6 +129,10 @@ public final class NativeNoStepGameTests implements FabricGameTest {
         ReplayGameTests.ON_RESTORE.put(replay.get("player").getAsString(), (campaign, dropped) -> {
             campaign.homeForTest(corner.add(home));
             var at = replay.getAsJsonArray("at");
+            BlockPos stood = corner.add((int) Math.floor(at.get(0).getAsDouble()), (int) Math.floor(at.get(1).getAsDouble()), (int) Math.floor(at.get(2).getAsDouble()));
+            for (BlockPos own : new BlockPos[] {stood, stood.up()}) if (!context.getWorld().getBlockState(own).getCollisionShape(context.getWorld(), own).isEmpty()) {
+                throw new IllegalStateException("NOT TESTED: the player's own cell is not open: " + own.toShortString() + " " + context.getWorld().getBlockState(own));
+            }
             if (staging != null) staging.lay(context.getWorld(), corner.add((int) Math.floor(at.get(0).getAsDouble()), (int) Math.floor(at.get(1).getAsDouble()),
                     (int) Math.floor(at.get(2).getAsDouble())), campaign);
         });
@@ -146,6 +150,13 @@ public final class NativeNoStepGameTests implements FabricGameTest {
         } catch (java.io.IOException | com.mojang.brigadier.exceptions.CommandSyntaxException unreadable) {
             throw new IllegalStateException(id, unreadable);
         }
+        // A capture leaves its air out: the box is emptied before it is placed. Left as the stone round it, every open cell was
+        // rock, the player's own two with them (the counts before 2026-12-23 15:30 UTC).
+        var size = template.getSize();
+        for (BlockPos p : BlockPos.iterate(corner, corner.add(size.getX() - 1, size.getY() - 1, size.getZ() - 1))) world.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
         template.place(world, corner, corner, new StructurePlacementData(), world.getRandom(), Block.NOTIFY_LISTENERS);
+        int open = 0;
+        for (BlockPos p : BlockPos.iterate(corner, corner.add(size.getX() - 1, size.getY() - 1, size.getZ() - 1))) if (world.getBlockState(p).isAir()) open++;
+        KindredMod.LOGGER.info("No step ground {}: {} open cells in its box", id, open);
     }
 }
