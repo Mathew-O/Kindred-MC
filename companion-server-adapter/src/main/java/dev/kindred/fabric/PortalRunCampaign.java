@@ -8692,6 +8692,12 @@ final class PortalRunCampaign {
             lavaFillLogged = first.toImmutable();
             return routeEdit(body, route.steps().getFirst(), label);
         }
+        // From soul sand or the like the first block goes in from where it stands, too (F-25c6n11a): leaned out over the edge its feet, a
+        // little below the block's full height, are in the very cell the block is for, and the game refuses it.
+        BlockPos under = route.steps().getFirst().from().down();
+        if (SupportLevel.partialStand(world.getBlockState(under).getCollisionShape(world, under).getMax(Direction.Axis.Y))) {
+            return routeEdit(body, route.steps().getFirst(), label);
+        }
         Direction along = null;
         int run = 0;
         for (var step : route.steps()) {

@@ -32,7 +32,6 @@ final class SupportLevel {
      * place from there, went one on to where it could, and began there inside the soul sand again, a hundred times over.
      */
     static net.minecraft.util.math.BlockPos standsIn(net.minecraft.entity.Entity body) {
-        if (!body.isOnGround()) return body.getBlockPos();
         return net.minecraft.util.math.BlockPos.ofFloored(body.getX(), standsAt(body.getY()), body.getZ());
     }
 

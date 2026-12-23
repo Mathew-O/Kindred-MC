@@ -452,7 +452,7 @@ final class NativeStairAction extends NativeRecordedAction {
     /** Standing on the step it starts from: in its cell, or on the block of it a little short of the middle. */
     private boolean standingFor(BlockPos cell) {
         var player = body.entity();
-        return player.getBlockY() == cell.getY() && Math.abs(player.getX() - (cell.getX() + 0.5)) < 0.8
+        return SupportLevel.standsIn(player).getY() == cell.getY() && Math.abs(player.getX() - (cell.getX() + 0.5)) < 0.8
                 && Math.abs(player.getZ() - (cell.getZ() + 0.5)) < 0.8;
     }
 
