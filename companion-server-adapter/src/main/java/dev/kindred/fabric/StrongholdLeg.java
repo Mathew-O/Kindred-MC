@@ -1979,6 +1979,12 @@ final class StrongholdLeg {
         // and each walk there took them back down into the water they had just climbed out of, for the rest of the run.
         BlockPos aim = aimAtHeight(player, portal, feet, off, below, across);
         BlockPos toward = Math.sqrt(feet.getSquaredDistance(aim)) > PORTAL_LEG ? PortalRunCampaign.legToward(feet, aim, PORTAL_LEG) : aim;
+        // Afloat over it, far above and inside the dig's own ring: no walk or made way goes down through the water's floor, so it goes back
+        // to dry ground to dig from at once, not when the walk has ended (F-35c2). Kept to its walk it swam on to the portal's column, and out again.
+        if (digsFromDry(player, portal, feet, below, across) && chooseDryStart(player, portal, feet)) {
+            Optional<PortalRunCampaign.Task> fromDry = fromDryStart(body, portal, feet, below, across);
+            if (fromDry.isPresent()) return fromDry;
+        }
         // One of the two at a time, kept to until it ends or gets nowhere (F-35c2). Chosen between at every ask, by whether the
         // portal was nearer than at the last one, they took turns while one walk ran, and led to and fro.
         long now = world.getTime();
@@ -2047,6 +2053,21 @@ final class StrongholdLeg {
             waterMet(player, portal, feet, true);
         }
         return made;
+    }
+
+    /** In the water, or bobbing over it. */
+    private static boolean inWaterHere(ServerPlayerEntity player, BlockPos feet) {
+        return player.isTouchingWater() || player.getServerWorld().getFluidState(feet.down()).isIn(net.minecraft.registry.tag.FluidTags.WATER);
+    }
+
+    /**
+     * Whether a dig down to {@code portal} is all that is left from here, were it on dry ground (F-35c2): the same tests as before its dig
+     * where it stands, and pickaxe enough to begin without fetching wood first. Short of that, or by water a dig broke into, as before.
+     */
+    private boolean digsFromDry(ServerPlayerEntity player, BlockPos portal, BlockPos feet, int below, double across) {
+        return below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && inWaterHere(player, feet) && overworld(player) && !descentGivenUp && !waitsForDanger(portal)
+                && dev.kindred.core.survival.DigBudget.verdict(below + dangerAsLevels(feet, portal), digUses(player)) == dev.kindred.core.survival.DigBudget.Verdict.BEGIN
+                && campaign.waterMarks().clearOf(player.getServerWorld().getRegistryKey(), NativeNavigator.cell(feet)) >= dev.kindred.core.route.WaterMarks.clear(0);
     }
 
     /** The next step of the way it makes to {@code leg}, kept as the one it is at (F-35c2). */
@@ -2512,7 +2533,7 @@ final class StrongholdLeg {
      */
     private boolean chooseDryStart(ServerPlayerEntity player, BlockPos portal, BlockPos feet) {
         // In the water, its feet's cell or, bobbing, the one under: a dig underneath a sea is on a seen water column too.
-        if (!player.isTouchingWater() && !player.getServerWorld().getFluidState(feet.down()).isIn(net.minecraft.registry.tag.FluidTags.WATER)) return false;
+        if (!inWaterHere(player, feet)) return false;
         var knowledge = campaign.knowledge();
         var was = campaign.waterItWasIn();
         java.util.function.Predicate<dev.kindred.core.route.Cell> water = c -> knowledge.seenWaterColumn(NativeNavigator.pos(c)) || was.water(c);
