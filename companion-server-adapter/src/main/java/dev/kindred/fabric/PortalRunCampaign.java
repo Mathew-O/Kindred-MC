@@ -12279,10 +12279,12 @@ final class PortalRunCampaign {
             if (end != null) {
                 boolean out = end.startsWith("no hoglin");
                 Vec3d eye = hurtBlazeEye;
-                BlockPos taken = hogSideTaken;
-                BlockPos side = !out ? null : hogSealCells.stream().filter(cell -> cell.getY() == hogSealFeet.getY() && !cell.equals(taken)
+                // Its own sides, farthest from where it last saw the blaze first; another than the one it put back, else that one
+                // again: with every other side a natural wall, leaving it out left the player boxed in.
+                List<BlockPos> sides = !out ? List.of() : hogSealCells.stream().filter(cell -> cell.getY() == hogSealFeet.getY()
                                 && (hogSealCells.contains(cell.up()) || passable(world, cell.up())))
-                        .max(java.util.Comparator.comparingDouble(cell -> eye == null ? 0 : eye.squaredDistanceTo(Vec3d.ofCenter(cell)))).orElse(null);
+                        .sorted(java.util.Comparator.comparingDouble((BlockPos cell) -> eye == null ? 0 : eye.squaredDistanceTo(Vec3d.ofCenter(cell))).reversed()).toList();
+                BlockPos side = HoglinUnderFire.sideToOpen(sides, hogSideTaken);
                 KindredMod.LOGGER.info("{} F-25c6p9: seal from the hoglin ends at {}: {}; {}", name, hogSealFeet.toShortString(), end,
                         side == null ? "nothing of its own to open" : "opens its side at " + side.toShortString());
                 if (side != null) {

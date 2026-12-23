@@ -50,6 +50,16 @@ final class HoglinUnderFire {
         return reclosedBefore || footTicks <= OPEN_UNDER_FIRE ? Seen.OPEN_FOOT : Seen.RECLOSE;
     }
 
+    /**
+     * The side a seal opens by, from its own sides in order of preference (farthest from where it last saw the blaze
+     * first): one other than the side it put back, else that side again (all its others natural wall): never none while it
+     * has a side of its own, or it stays boxed.
+     */
+    static <T> T sideToOpen(java.util.List<T> preferred, T putBack) {
+        for (T side : preferred) if (!side.equals(putBack)) return side;
+        return preferred.isEmpty() ? null : preferred.getFirst();
+    }
+
     /** The ticks a block of {@code hardness} takes to break at {@code speed}, as vanilla counts them: a third of the pace without the right tool. */
     static long breakTicks(float hardness, float speed, boolean harvestable) {
         if (hardness < 0) return Long.MAX_VALUE;

@@ -77,6 +77,15 @@ class HoglinUnderFireTest {
     }
 
     @Test
+    void aSealOpensAnotherSideThanTheOnePutBackElseThatOneAgain() {
+        assertEquals("west", HoglinUnderFire.sideToOpen(java.util.List.of("east", "west"), "east"));
+        assertEquals("east", HoglinUnderFire.sideToOpen(java.util.List.of("east", "west"), null));
+        // The side put back is its only one (the others natural wall): that one again, never none.
+        assertEquals("east", HoglinUnderFire.sideToOpen(java.util.List.of("east"), "east"));
+        assertEquals(null, HoglinUnderFire.sideToOpen(java.util.List.<String>of(), "east"));
+    }
+
+    @Test
     void theHoglinsArrivalIsItsDistanceLessItsStrikeAtItsPace() {
         assertEquals(20, HoglinUnderFire.arrives(6));
         assertEquals(0, HoglinUnderFire.arrives(1.5));
