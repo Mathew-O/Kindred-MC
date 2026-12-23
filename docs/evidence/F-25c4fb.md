@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (LOOPS) / `claude/f25c4fb-low-foe-1223`, at the lead's word; found in #917's CI
-Status: staged and mended; the count and the gate are running side by side (the lead). If the count changes the code, this gate is void.
+Status: in progress. Counted, every bar met; its gate is 51281007911, on this same code.
 
 ## The case
 
@@ -74,3 +74,21 @@ Then the fight, cover and way-off classes ×3, and one gate.
 - **A hunt doesn't use this fight.** It strikes with `native_attack`, so no "goes closer to the chicken" is to be expected. Its blows can be refused in the
   same way, but there's no loop there: in e40c14's ten games 170 of some 2,400 hunting blows were refused as out of reach, never more than twice in a row for a player (164 single, 3 pairs). It steps closer or goes
   elsewhere by itself (the lead's count).
+
+## The count (run 51276465280, on GitHub's runners)
+
+`dda050889` against main `8fbcdc303` with the cases alone (`d8af4ab28`).
+
+| Case | Main ×10 | Branch ×40 | Bar |
+| --- | --- | --- | --- |
+| Two down, a low roof | **0 pass**: never struck in 300 ticks | 40, struck at tick 21 to 23 | met |
+| Two down, room to jump | 10, at 21 | 40, at 16 to 23 | met |
+| One down, a low roof | 10, at 17 | 40, at 17 | met |
+| One down, room to jump | 10, at 19 | 40, at 19 or 23 | met |
+| Guard: lava past it | 10 | 40, never in the lava nor alight, unhurt | met |
+| Guard: a zombie on level ground | 10, dead at 51 to 53, median 52 | 40, dead at 50 to 56, median 52 | met |
+| 33 fight, cover, way-off and hearing classes ×3 | not run | 594 of 594 | met |
+
+- **The guard's blows are the same:** three on each side, each a critical or the last, in all 50 runs.
+- **It acted in all 120 plays of the three cases two down,** and in none of the 33 classes. Neither of its lines is in those.
+- **By the lava neither side strikes the silverfish.** The player goes closer once, then keeps back.
