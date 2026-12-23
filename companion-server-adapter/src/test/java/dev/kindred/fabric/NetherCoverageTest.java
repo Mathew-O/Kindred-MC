@@ -95,4 +95,26 @@ class NetherCoverageTest {
         assertTrue(coverage.noFrontier());
         assertEquals(0, coverage.seenCount());
     }
+
+    /**
+     * In plain terms: looking down a way that runs on open past its sight, the player counts unseen ground that way,
+     * wherever in a chunk it stands. In a THICK run it stood on a chunk's edge, counted none 30 blocks into an open hall
+     * and turned back into the arm it had walked out.
+     *
+     * The unseen chunk a look marks holds the point {@link NetherCoverage#PAST} past its end; its centre is up to half a
+     * chunk's diagonal, 8 * sqrt(2) = 11.3, farther. So the reach is the sight + 16 + 12: with a sight of 128, 156.
+     */
+    @Test
+    void theChunkALookMarksIsCountedFromEveryCellAndWay() {
+        int[][] ways = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        var missed = new java.util.ArrayList<String>();
+        for (int cx = 0; cx < 16; cx++) for (int cz = 0; cz < 16; cz++) for (int[] way : ways) {
+            int fx = 16_000 + cx, fz = -16_000 + cz;
+            var coverage = new NetherCoverage();
+            double x = fx + 0.5, z = fz + 0.5, sight = StrongholdLeg.FAR_SIGHT;
+            coverage.line(x, z, x + sight * way[0], z + sight * way[1], way[0], way[1], true, true);
+            if (coverage.toward(fx, fz, way[0], way[1], StrongholdLeg.COVER_REACH) == 0) missed.add(cx + "," + cz + " toward " + way[0] + "," + way[1]);
+        }
+        assertEquals(java.util.List.of(), missed, missed.size() + " of 1024 cells and ways");
+    }
 }

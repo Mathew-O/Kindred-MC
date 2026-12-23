@@ -93,7 +93,8 @@ final class StrongholdLeg {
     private static final int MAKE_PASSES = 16, STALL_PASSES = 24;
     /** Sight lines per pass, and how far they reach. */
     private static final int FAR_RAYS = 24;
-    private static final double FAR_SIGHT = 128;
+    static final double FAR_SIGHT = 128;
+    static final double COVER_REACH = FAR_SIGHT + 24;
     private int farSweep;
     /** The level coverage lines a pass (F-25c6v), along its four ways and between them, the between-ways alternating. */
     private static final int COVER_RAYS = 8;
@@ -565,7 +566,7 @@ final class StrongholdLeg {
 
     /** How many frontier chunks lie in the quarter round {@code side} from {@code feet}, within its far sight (F-25c6v). */
     private int frontierToward(BlockPos feet, Direction side) {
-        return coverage.toward(feet.getX(), feet.getZ(), side.getOffsetX(), side.getOffsetZ(), FAR_SIGHT + 24);
+        return coverage.toward(feet.getX(), feet.getZ(), side.getOffsetX(), side.getOffsetZ(), COVER_REACH);
     }
 
     /** Whether a look along {@code side} from the eye meets nothing for {@link #COVER_OPEN} blocks: a way it could go. */
