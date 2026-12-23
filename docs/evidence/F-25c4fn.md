@@ -1,0 +1,70 @@
+# F-25c4fn — A jump over a gap is kept to: no block after its landing first, no hop off a wall on the way to it
+
+Date: 2026-12-23
+Agent / branch: Claude (LOOPS), `claude/f25c4fn-gap-jump-1223`, at the lead's word
+Status: open (cases and criteria written, before any counted run; the code after train 68)
+
+## Where it comes from
+
+The read of e40c14's falls (`7e487ea`, ten in thirty players). The death recordings hold health once a second and no places, so the ground was cut from the worlds that batch left and the walks walked again on it, each tick logged.
+
+| Fall | How it began |
+| --- | --- |
+| 606 Echo, tick 221,230 | **into a gap its route jumps**; repeated on its ground |
+| 8675309 Echo, 220,043 | **the same, five times over, till it was dead**; repeated on its ground |
+| 8675309 Kindred, 243,100 | over such a gap, and a route from there jumps it; no fall in four tries from starts that were guessed |
+| 404 Echo, 214,741 | stood on the tips of bamboo, which the route takes for floor (F-25c4fo) |
+| 404 Echo, 24,051 | clearing its way to iron, round a corner over a shaft 26 deep; not walked again |
+| 505 Kindred, 250,663 | "bridge" and "walk to the portal" by turns at the top of a waterfall (F-35c2) |
+| 8675309 Sol, 277,290 | out of a waterfall's top to fight a spider; whether struck, the log doesn't say |
+| 202 Kindred, 24,710; 505 Kindred, 188,998 | in or just after a fight, most likely knocked (F-25c6l3) |
+| 303 Echo, 103,833 | off a bridge one wide, alight, a ghast seen three seconds before; most likely its fireball (F-25c6l3) |
+
+- **In most of them the task changed after the fall had begun,** in the air. It was not the change that steered them over, but in 505 Kindred's.
+- **e40c13's four:** two in or after a fight, two "below its way". No worlds at hand for them.
+
+## The fault, in `NativeGoToSkill`
+
+A route may jump a gap of one block, or of two with the food to sprint: two waypoints two or three apart on one level, no stand between.
+
+1. **606:** the way jumps from 99, 72, 101 to 99, 72, 98 and turns back beside the landing to 98, 72, 99. The walk takes the nearest of its next few waypoints for the one it has got to (corners rounded, F-10g). The block after the landing is 2.2 off and the landing 3, so it
+   made for that one, on foot, straight into the gap: down from 72 to 64.
+2. **8675309:** on its way to the take-off at -24, 115, 199 its side touches a leaf block. Touching a wall is a jump (`horizontalCollision`). It hops at 198.9, flies over the take-off block and comes down at 200.7, short of the block at 201. Four down, up the tree again, and the same again.
+
+F-25c6n9 mended the hop beside lava and fire only, and reckons a jump's flight there. Neither fault is in the flight.
+
+**Tried in a scratch copy, once each:** with the rule both walks reach their goal. Without it both fell in every one of four plays.
+
+## The rule
+
+- While the next leg of its route is a jump over a gap, the walk takes no waypoint past the landing until it has landed: until it stands on the ground at the landing, or at any waypoint past it, as a sprint may carry it over.
+- On the way to that jump, touching a wall is no hop, where the take-off is level with where it stands. A step up of the route's own stays a jump. When it has got no nearer for 20 ticks the hop is allowed again, so that it never hangs on a wall for good.
+- Said once a walk, with this row's number.
+
+## How often
+
+"Below its way" is said for the first time of a walk 34 times in e40c14's ten games. Worlds are at hand for 27 of them. **7 of the 27 are at or beside a gap a route could jump** (606 Echo; 8675309 Echo twice and Kindred twice; 404 Echo; 606 Echo in the Nether). Two of the seven are shown to be this
+fault; the other five are only at such a place. The other 20 are mostly in water, on digs or in fights.
+
+## Cases and criteria, fixed before any counted run
+
+`NativeGapJumpGameTests`, the walk alone.
+
+| Case | Passes when | Bar |
+| --- | --- | --- |
+| Canopy (606's ground) | over the gap and at its goal, never down in it | main falls at least 7 of 10; the change 40 of 40 |
+| Treetops (8675309's ground, too hungry to sprint) | the same | the same |
+| Gapone, Gaptwo (STAGED: three wide, straight on, food to sprint) | the same | the change 40 of 40; its median time at most 5% over main's |
+| Cornerone, Cornertwo (STAGED: a corner before the jump, another at its landing) | the same | the same |
+
+- The walking and crossing classes ×3.
+- Then the paired gate, as every walk is in reach. Falls first; they should be level or fewer.
+- F-25c6n9's owner reads the change first. It lands after #911, which changes the same jump line; whichever of this and #929 lands second keeps the conditions of both.
+
+Each case was played once on main's code before this was committed, to see that it stages right (uncounted): Canopy and Treetops fell, the four staged ways passed, 57 to 71 ticks.
+
+## Limits
+
+- The hop allowed again after 20 ticks has no staged case: no wall was found that holds a walk so.
+- The cut ground is not as it was: day, no mobs, the leaves kept from falling, bedrock under it. Canopy's goal is nearer than the recorded one, on the same route over the gap;
+  Treetops starts where its first fall left it and goes by its recorded goal.
