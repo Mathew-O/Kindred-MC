@@ -7981,6 +7981,13 @@ final class PortalRunCampaign {
      */
     static volatile int heldPlanCheck = Integer.getInteger("kindred.heldPlanCheck", 0);
     private long heldPlansServed, heldPlansSame, heldPlansOther, heldPlansEdits;
+    /** The same over every player since the server started, on its own thread: said once as it stops. */
+    private static long heldPlansChecked, heldPlansDiffered;
+
+    static void sayHeldPlanChecks() {
+        if (heldPlanCheck > 0) KindredMod.LOGGER.info("Kept plans checked in all: {}, of them {} different (F-25c6k1b)", heldPlansChecked, heldPlansDiffered);
+    }
+
     /** Kept answers given since it was made, for the fixtures. */
     long heldPlansGiven;
 
@@ -8033,6 +8040,8 @@ final class PortalRunCampaign {
         lastRouteEdit = edit;
         lavaFillLogged = filled;
         boolean same = now.equals(held.task);
+        heldPlansChecked++;
+        if (!same) heldPlansDiffered++;
         if (held.edits) heldPlansEdits++;
         if (same) heldPlansSame++;
         else heldPlansOther++;
