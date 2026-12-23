@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (NETHER LAVA), claude/f25c4fh-fire-counts-1223, at the lead's word; from F-25c6i3e's read
-Status: a read and a proposal; no code
+Status: the proposal approved by the lead, 23 December; no code yet
 
 ## What was read
 
@@ -47,6 +47,22 @@ and possible in two** (101 r2; 1530142077 r1, whose block it had up): the consol
 - **A won fight costs 1.9 health on average, 7 at most,** and no won fight ended under 6.
 - **The one won from under 12 was won from 6.2, and it gave a rod: one of the batch's four.** That is what the rule would have cost here.
 - **Breaking off in mid-fight is dearer.** Of the 18 won, 2 ended with under 8 counted and 3 with under 10, so a high line there gives up wins. None ended under 6 counted.
+
+## The 23 begun with 16 or more that ended another way
+
+| What ended it | Fights | Runs | A blow landed in |
+| --- | --- | --- | --- |
+| **Lost from sight:** 60 ticks on end with no line to the blaze | 12 | 4 | 2 |
+| **Its time up:** the fight's own limit of 300 ticks | 9 | 6 | 2 |
+| Out of range as it began: over 24 off | 1 | 1 | 0 |
+| The way to it unsafe for over 40 ticks | 1 | 1 | 0 |
+
+- **In 19 of the 23 the player never landed a blow,** and in 14 it lost no health either. Nothing else called one off.
+- **Ten of the 23 are one player's in one run** (101 r1 without, Echo): seven lost from sight and three out of time, all at 20 health, over two places. Without that run it is 5 lost, 6 out of time, 1 and 1.
+- **Its time up means it closed in for 300 ticks and did not get within a blow.** Where the blaze was then, above it, across a gap or behind a rail, the console does not say. Two said "sees no ground within strike range of the blaze" during the fight or just after (F-25c6m2).
+- After it, the player most often went back to walking the fortress, or began on the same blaze again within a second.
+
+So most healthy fights that failed were never fights: the player could not get at the blaze. No code for it yet.
 
 **What this doesn't show:** the 12 was chosen after looking, by one batch of nine worlds, four runs each, so its fights are not independent. Health and food go together, too: a player that begins at 7 is often one that can't heal. e40c14's ten seeds have three blaze fights with both ends logged: begun at 16, 16 and 10.7, they
 ended at 16, 5 and 2.1. Too few to add.
