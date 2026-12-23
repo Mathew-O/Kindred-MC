@@ -98,7 +98,7 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
         run(context, "Callee", 0, 0, POOL, CAVE_BEHIND, Away.CALLED);
     }
 
-    /** The same, killed there and set down where its goal began, what it held with it: it digs down only from the start it stands on again. */
+    /** The same, killed there and set down where its goal began, what it held with it: it digs down only from a start, or walks its old stairs. */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "roundTheWaterKilled", tickLimit = AWAY_WATCH + 200)
     public void killedOnItsWayAcrossItDigsDownOnlyFromAStart(TestContext context) {
         run(context, "Fallen", 0, 0, POOL, CAVE_BEHIND, Away.KILLED);
@@ -194,10 +194,12 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                         player.teleport(player.getServerWorld(), to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0, 0);
                         player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
                     }
-                    // Where it goes down again: the test's failing line is put off to the end, since a step's own failure is only asked again.
-                    if (taken[0] > 0 && ticks[0] > taken[0] + 45 && foot[0] == null && !through && at.getY() < -3) {
+                    // Where it digs down again, by its goal: not where it walks, which may be down a hole of its own.
+                    if (taken[0] > 0 && ticks[0] > taken[0] + 45 && foot[0] == null && !through && at.getY() > floor + 10
+                            && (f.runtime.campaignForTest(f.id).stronghold().descentOpenForTest()
+                            || f.runtime.panelBots(Actor.console()).getFirst().goalProgress().contains(StrongholdLeg.FAR_ACROSS))) {
                         foot[0] = at.toImmutable();
-                        KindredMod.LOGGER.info("ROUND {} down again at {}, {} ticks after", name, at.toShortString(), ticks[0] - taken[0]);
+                        KindredMod.LOGGER.info("ROUND {} digs down again at {}, {} ticks after", name, at.toShortString(), ticks[0] - taken[0]);
                     }
                     if (!through && over[0] < 0 && across <= StrongholdLeg.PORTAL_BELOW_ACROSS) over[0] = ticks[0];
                     if (!through && over[0] >= 0) furthest[0] = Math.max(furthest[0], (int) across);
@@ -207,17 +209,19 @@ public final class NativeRoundTheWaterGameTests implements FabricGameTest {
                     last[0] = goal;
                     if (ticks[0]++ % 500 == 0 && !through) trace.append(ticks[0] - 1).append(": ").append(at.toShortString()).append(' ')
                             .append(f.runtime.panelBots(Actor.console()).getFirst().goalProgress()).append("; ");
-                    context.assertTrue(ticks[0] <= (away == Away.NONE ? WATCH : AWAY_WATCH) && (away == Away.NONE || foot[0] != null) && (through || at.getY() <= floor + 2 && across <= 8), "By the portal, " + UNDER + " down, in " + WATCH
+                    context.assertTrue(ticks[0] <= (away == Away.NONE ? WATCH : AWAY_WATCH) && (away == Away.NONE || taken[0] > 0) && (through || at.getY() <= floor + 2 && across <= 8), "By the portal, " + UNDER + " down, in " + WATCH
                             + " ticks: over it at " + over[0] + ", then as far off as " + furthest[0] + "; " + trace);
                 })
                 .createAndAdd(() -> {
                     KindredMod.LOGGER.info("ROUND {} by its portal in {} ticks, over it at {}, then as far off as {}; walks to a farther start {}, marks {}", name, ticks[0], over[0],
                             furthest[0], starts[0], f.runtime.campaignForTest(f.id).waterMarks().size());
                     int marks = f.runtime.campaignForTest(f.id).waterMarks().size();
-                    context.assertTrue(away == Away.NONE || taken[0] > 0 && foot[0] != null, "STAGING: never taken from its way across");
+                    context.assertTrue(away == Away.NONE || taken[0] > 0, "STAGING: never taken from its way across");
                     context.assertTrue((lake > 0 || pool > 0) == marks > 0, "STAGING: water met " + marks + " times");
                     context.assertTrue(pool == 0 || away != Away.NONE || marks == 1, "One farther start for a small pool, its water met once: " + marks);
-                    context.assertTrue(away == Away.NONE || Math.abs(foot[0].getX() - 25) <= 14 && Math.abs(foot[0].getZ()) <= 14, "Down again, and not from a start: " + foot[0]);
+                    // Called up: at the same start. Dead: at one of its new life's, clear of the pool's mark and not far off, or down its old stairs with no dig.
+                    double from = foot[0] == null ? 0 : away == Away.CALLED ? Math.hypot(foot[0].getX() - 25, foot[0].getZ()) : Math.hypot(foot[0].getX() - 1, foot[0].getZ() + 4);
+                    context.assertTrue(away == Away.NONE || away == Away.KILLED && foot[0] == null || (away == Away.CALLED ? foot[0] != null && from <= 3 : from >= 23 && from <= 60), "Dug down again, and not from a start: " + foot[0]);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))

@@ -661,9 +661,10 @@ final class StrongholdLeg {
         provisions = followUps.assess(player, p, ahead(s), atGate(s), s.swordTier(), false, StrongholdRunPlanner.armed(s));
         // On its way down to the portal the dig's own budget has counted its pickaxes (F-25c6k6): one of two worn out is no
         // reason to go back up for a spare. On main it left the dig for Prepare there, some 125 down, in 4 of 4 runs.
-        if (descentOpen() && !provisions.spareGivenUp()) {
+        // Nor on its way across at the portal's level (F-25c6k24): it went 35 up for one, thought better of it, and dug down again.
+        if ((descentOpen() || farAcross != null) && !provisions.spareGivenUp()) {
             if (s.pickaxes() < 2 && !spareHeldSaid) KindredMod.LOGGER.info("{} on its way down to the portal at {} with {} pickaxe(s): not back up for a spare (F-25c6k6)",
-                    player.getName().getString(), descentPortal.toShortString(), s.pickaxes());
+                    player.getName().getString(), (descentOpen() ? descentPortal : farAcross).toShortString(), s.pickaxes());
             spareHeldSaid |= s.pickaxes() < 2;
             provisions = provisions.withSpareGivenUp();
         }
@@ -716,14 +717,14 @@ final class StrongholdLeg {
             // e40c12r 505 Kindred left the dig five times in 11 levels for gravel for flint, on the pickaxe it dug with. Fighting,
             // eating, the night and being hurt are not follow-ups, and go on as they are. Nor on its way back to the dry ground the
             // dig is to begin from (F-25c6k4b): on e40c13's 606 seven such walks of 12 were left for one.
-            BlockPos holding = descentPortal != null ? descentPortal : dryStart != null ? approachPortal : null;
+            BlockPos holding = descentPortal != null ? descentPortal : dryStart != null ? approachPortal : farAcross; // Nor on its way across (F-25c6k24).
             if (holding != null && step.action() == StrongholdRunPlanner.Action.FOLLOW_UP) {
                 refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): not on its way down");
                 if (!holding.equals(errandHeldFor)) {
                     errandHeldFor = holding;
                     KindredMod.LOGGER.info("{} on its way {} at {}: no errand taken up, first {} ({})", player.getName().getString(),
-                            descentPortal != null ? "down to the portal" : "to dry ground to dig down to the portal", holding.toShortString(), step.why(),
-                            descentPortal != null ? "F-25c6k6 rule 4" : "F-25c6k4b");
+                            descentPortal != null ? "down to the portal" : dryStart != null ? "to dry ground to dig down to the portal" : "across to the portal", holding.toShortString(), step.why(),
+                            descentPortal != null ? "F-25c6k6 rule 4" : dryStart != null ? "F-25c6k4b" : "F-25c6k24");
                 }
                 continue;
             }
@@ -1299,6 +1300,7 @@ final class StrongholdLeg {
      */
     String noHeadway(String stage) {
         approachPortal = null;
+        farAcross = null; // Not held to it for good (F-25c6k24): looked at again as its walk and made way go.
         if (FIGHT_FOR_RODS.equals(stage) || FIGHT_FOR_PEARLS.equals(stage)) {
             boolean rods = FIGHT_FOR_RODS.equals(stage);
             var fought = rods ? blazesFought : endermenFought;
@@ -1886,6 +1888,20 @@ final class StrongholdLeg {
         // In the Overworld only: a dig down toward a portal over the Nether's lava lakes wants its own evidence first.
         boolean wayFutile = madeWayFrom >= 0 && off > madeWayFrom - 2;
         madeWayFrom = off;
+        // At its level some way off, down stairs of its own from before (a death since), and neither walk nor made way any nearer:
+        // straight across, as from the foot of its way down (F-25c6k24). Only to a portal it has met water over.
+        if (wayFutile && overworld(player) && farAcross == null && portal.equals(farPortal) && Math.abs(below) < PORTAL_FAR_BELOW && pickaxeUses(player) > 0) {
+            Optional<PortalRunCampaign.Task> on = campaign.digToward(body, portal.down(), FAR_ACROSS);
+            if (on.isPresent()) {
+                farAcross = portal;
+                farAcrossFrom = across;
+                farFoot = feet;
+                farRested = 0;
+                KindredMod.LOGGER.info("{} farther start for its dig down to the portal: at the portal's level again at {}, {} to go across (F-25c6k24)",
+                        player.getName().getString(), feet.toShortString(), String.format(java.util.Locale.ROOT, "%.0f", across));
+                return on;
+            }
+        }
         if (wayFutile && overworld(player) && below >= PORTAL_FAR_BELOW && across <= PORTAL_BELOW_ACROSS && !descentGivenUp) {
             // Not begun with too little pickaxe to finish it (F-25c6k6): the wood for more first.
             Optional<PortalRunCampaign.Task> wood = woodForDig(body, policy, portal, below);
