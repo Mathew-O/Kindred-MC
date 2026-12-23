@@ -1,8 +1,8 @@
-# Throwaway (MODES): enderman fights. Never merged.
-name: MODES enderman, low look in the hunt only
+# Throwaway (MODES): F-25c4ej slice E. Never merged.
+name: MODES life look (F-25c4ej slice E)
 on:
   push:
-    branches: [claude/movement-1222-food-reps-z]
+    branches: [claude/movement-1222-food-reps-aa]
 permissions:
   contents: read
 jobs:
@@ -13,9 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {side: main, part: 1, n: 10, classes: "NativeEndermanFightGameTests", sha: 104d108c5df5fb8878a4be97432cae3475b40e14}
-          - {side: branch, part: 1, n: 10, classes: "NativeEndermanFightGameTests", sha: 026e401b02bb2b380f6f6714c8393dc9bf8bd630}
-          - {side: branch, part: 2, n: 10, classes: "NativeEndermanFightGameTests", sha: 026e401b02bb2b380f6f6714c8393dc9bf8bd630}
+          - {side: main, part: 1, n: 10, classes: "NativeLifeLookGameTests", sha: f6397362fd7de3048d65144c313b7bbc901ed607}
+          - {side: branch, part: 1, n: 10, classes: "NativeLifeLookGameTests", sha: 8f626c5338a8bf7e2ccd02d84f9e7df4883556f0}
+          - {side: branch, part: 2, n: 10, classes: "NativeLifeLookGameTests", sha: 8f626c5338a8bf7e2ccd02d84f9e7df4883556f0}
+          - {side: related, part: 1, n: 3, classes: "NativeFoodStockGameTests NativeFoodLookEndGameTests NativeFoodFloorGameTests NativeHungryCrossingGameTests NativeHerdPairGameTests NativeOutingGameTests NativeToolsFirstGameTests NativeStrandedReturnGameTests", sha: 8f626c5338a8bf7e2ccd02d84f9e7df4883556f0}
     steps:
       - uses: actions/checkout@v4
         with:
