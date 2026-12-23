@@ -490,6 +490,11 @@ final class PortalRunCampaign {
     int deaths() { return deathCount; }
     int stuckSpells() { return stuckSpells; }
 
+    /** For fixtures (F-25c4es): what the plan gives out, in its place; the watchdog and all after it as they are. */
+    private java.util.function.Supplier<Optional<Task>> planForTest;
+
+    void planForTest(java.util.function.Supplier<Optional<Task>> plan) { planForTest = plan; }
+
     /**
      * Game ticks worked at a leg step spent by its one spell a stall with still no headway (F-25c6k3, slice e): no second
      * spell or rescue, but stuck time all the same, for the run record's stuck minutes. Kept across a restart.
@@ -3290,6 +3295,7 @@ final class PortalRunCampaign {
     private Optional<Task> plan(NativePlayerBody body, EditPolicy.ServerPolicy policy, long tick) {
         lastTick = tick;
         lastFeet = body.entity().getBlockPos().toImmutable();
+        if (planForTest != null) return planForTest.get();
         noteWorkableGround(body.entity(), lastFeet);
         notchClimbed(body.entity());
         pacedWhere();
