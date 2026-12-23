@@ -30,6 +30,8 @@ public final class NativeShelterPoolGameTests implements FabricGameTest {
     private static final BlockPos FRAME = new BlockPos(-81, -26, 2);
     /** Watched so long, and how much of it at most in the pool. */
     private static final int WATCH = 3000, IN_POOL_MOST = 1500;
+    /** How often its two ways to the portal may take turns in that time (F-35c2): 71 to 439 before, in eight runs. */
+    private static final int SWAPS_MOST = 40;
 
     /**
      * In plain terms: a player swims in a small pool. Its own shelter's cobblestone stands on the water's edge, so the way out goes
@@ -43,7 +45,8 @@ public final class NativeShelterPoolGameTests implements FabricGameTest {
         String name = "Bather";
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 300);
         BlockPos[] shift = new BlockPos[1];
-        int[] n = {0, 0, 0, 0}; // Ticks; in the pool; last there; times it went back in.
+        int[] n = {0, 0, 0, 0, 0}; // Ticks; in the pool; last there; times it went back in; swaps between its two ways to the portal.
+        String[] asks = {""};
         boolean[] was = {true};
         StringBuilder seen = new StringBuilder();
         context.createTimedTaskRunner()
@@ -82,13 +85,18 @@ public final class NativeShelterPoolGameTests implements FabricGameTest {
                     }
                     was[0] = there;
                     var bots = f.runtime.panelBots(Actor.console());
+                    String goal = bots.isEmpty() ? "" : bots.getFirst().goalProgress();
+                    String is = goal.contains("Walk to the portal") ? "walk" : goal.contains("Make a way to the portal") ? "make" : asks[0];
+                    if (!asks[0].isEmpty() && !is.equals(asks[0])) n[4]++;
+                    asks[0] = is;
                     if (n[0] % 100 == 1) seen.append(n[0]).append(": ").append(bots.isEmpty() ? "" : bots.getFirst().goalProgress()).append(" @ ")
                             .append(at.toShortString()).append(" air ").append(player.getAir()).append("; ");
                     context.assertTrue(n[0] >= WATCH, "Watching");
                 })
                 .createAndAdd(() -> {
-                    KindredMod.LOGGER.info("SHELTER POOL {}: in the pool {} of {} ticks, last at {}, back in it {} times; {}", name, n[1], n[0], n[2], n[3], seen);
+                    KindredMod.LOGGER.info("SHELTER POOL {}: in the pool {} of {} ticks, last at {}, back in it {} times, {} swaps; {}", name, n[1], n[0], n[2], n[3], n[4], seen);
                     if (n[1] > IN_POOL_MOST) throw new net.minecraft.test.GameTestException("Held in the pool: " + n[1] + " of " + n[0] + " ticks; " + seen);
+                    if (n[4] > SWAPS_MOST) throw new net.minecraft.test.GameTestException("To and fro between its walk and its made way: " + n[4] + " swaps, " + n[1] + " ticks in the pool; " + seen);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))

@@ -1468,6 +1468,7 @@ final class PortalRunCampaign {
         }
         if (deathsSeen.size() >= 8) deathsSeen.removeFirst();
         deathsSeen.addLast(new Death(pos.toImmutable(), cause, stage, facts));
+        stronghold.died();
         event("died at " + pos.toShortString().replace(",", "") + ": " + cause + " (stage " + stageLabel(stage) + ")");
         // Counters start again from an empty inventory: progress is measured afresh.
         best.clear();

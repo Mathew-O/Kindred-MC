@@ -70,12 +70,37 @@ class KeptWayTest {
     }
 
     @Test
-    void afterAFightItBeginsWithAWalk() {
+    void somethingElseBetweenIsLeftOutAndTheWayStays() {
         makes(90);
         kept.started(MAKE);
         kept.cutShort();
         assertEquals(MAKE, kept.ask(50, 90));
-        assertEquals(WALK, kept.ask(400, 90));
+        assertEquals(MAKE, kept.ask(1_000, 90));
+        assertEquals(WALK, kept.ask(1_000 + KeptWay.FORGET + 1, 90));
+    }
+
+    @Test
+    void afterLongEnoughAtAMadeWayTheWalkIsJudgedFromThere() {
+        makes(90);
+        for (int t = 10; t <= KeptWay.MADE_NO_NEARER; t += 10) kept.ask(t, 120);
+        assertEquals(WALK, kept.ask(KeptWay.MADE_NO_NEARER + 1, 120), "farther off than it has been, but not closed for good");
+        kept.started(WALK);
+        kept.ended(WALK, true);
+        assertEquals(WALK, kept.ask(KeptWay.MADE_NO_NEARER + 60, 110));
+    }
+
+    @Test
+    void helpedAshoreItDoesNotWalkBackInForever() {
+        kept.ask(0, 93);
+        kept.started(WALK);
+        kept.ended(WALK, true); // In the pool: its walk done there, no nearer.
+        assertEquals(MAKE, kept.ask(300, 95), "swum ashore for 300 ticks since");
+        kept.reset();
+        kept.ask(0, 93);
+        kept.started(WALK);
+        kept.ask(20, 95);
+        kept.ended(WALK, true);
+        assertEquals(MAKE, kept.ask(40, 92.5), "nearer than ashore, no nearer than it had been");
     }
 
     private void makes(double off) {

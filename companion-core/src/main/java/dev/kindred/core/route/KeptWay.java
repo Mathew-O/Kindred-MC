@@ -8,7 +8,10 @@ package dev.kindred.core.route;
  * nearer than at the last one; but it is asked many times while one walk runs, so the two took turns whatever the walk did, and
  * where they lead opposite ways a player went to and fro (505 Sol, 89 minutes in one pool). Here a walk is judged when it ends,
  * or after {@link #WALK_NO_NEARER} ticks without coming nearer, and a made way after {@link #MADE_NO_NEARER} or when a step of
- * it fails. Asks further apart than {@link #PASS} had something else between them: the way is then begun afresh, by a walk.
+ * it fails. Nearer is against the nearest it has been at all, so a walk back into the pool it was just helped out of gains nothing.
+ * Asks further apart than {@link #PASS} had something else between them, a swim ashore say: that time is left out, and the way and
+ * what was found of it stay. It is never for good: a gain, {@link #MADE_NO_NEARER} ticks at a made way, {@link #FORGET} ticks at
+ * something else, and {@link #reset} (another place, a death) each let the walk be judged afresh.
  */
 public final class KeptWay {
     /** What to ask for. */
@@ -20,37 +23,47 @@ public final class KeptWay {
     public static final int MADE_NO_NEARER = 600;
     /** Asks further apart than this had something else between them. */
     static final int PASS = 100;
+    /** And further apart than this, it is another try. */
+    static final int FORGET = 1_200;
     /** Nearer counts from this many blocks. */
     static final double NEARER = 2;
 
     private Way way;
-    /** How far off it was as this way was begun, and the nearest it has been on it. */
-    private double from, nearest;
+    /** The nearest it has been, and that as this way was begun. */
+    private double nearest = Double.MAX_VALUE, from;
     private long since, last = Long.MIN_VALUE / 2;
     /** Whether a step of this way is running, whether one has ended, whether the way itself has, and whether the last ask began it. */
     private boolean running, stepDone, ended, begun;
 
     /** Which way at tick {@code now}, the place {@code off} away. */
     public Way ask(long now, double off) {
-        boolean apart = now - last > PASS && !running;
+        long gap = now - last;
         last = now;
         begun = false;
-        if (way == null || apart) return begin(Way.WALK, now, off);
+        if (way == null || gap > FORGET && !running) {
+            nearest = off;
+            return begin(Way.WALK, now);
+        }
+        if (gap > PASS && !running) since += gap;
         if (off <= nearest - NEARER) {
             nearest = off;
             since = now;
         }
         if (way == Way.WALK) {
             // A walk that got it nearer is followed by its next leg; one that did not, by a way made.
-            if (ended) return begin(off <= from - NEARER ? Way.WALK : Way.MAKE, now, off);
-            return now - since >= WALK_NO_NEARER ? begin(Way.MAKE, now, off) : Way.WALK;
+            if (ended) return begin(nearest <= from - NEARER ? Way.WALK : Way.MAKE, now);
+            return now - since >= WALK_NO_NEARER ? begin(Way.MAKE, now) : Way.WALK;
         }
-        return ended || now - since >= MADE_NO_NEARER ? begin(Way.WALK, now, off) : Way.MAKE;
+        if (ended) return begin(Way.WALK, now);
+        if (now - since < MADE_NO_NEARER) return Way.MAKE;
+        // Long enough at it: the walk has its chance again, and nearer counts from here.
+        nearest = off;
+        return begin(Way.WALK, now);
     }
 
-    private Way begin(Way next, long now, double off) {
+    private Way begin(Way next, long now) {
         way = next;
-        from = nearest = off;
+        from = nearest;
         since = now;
         running = stepDone = ended = false;
         begun = true;
@@ -83,9 +96,10 @@ public final class KeptWay {
     /** Whether a step of this way has ended since it was begun. */
     public boolean stepDone() { return stepDone; }
 
-    /** Forget it: another place, beside it, no step to give, or something else begun toward it. The next ask is for a walk. */
+    /** Forget it: another place, a death, beside it, or something else begun toward it. The next ask is for a walk. */
     public void reset() {
         way = null;
+        nearest = Double.MAX_VALUE;
         running = stepDone = ended = begun = false;
         last = Long.MIN_VALUE / 2;
     }

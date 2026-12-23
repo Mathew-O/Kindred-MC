@@ -814,6 +814,9 @@ final class StrongholdLeg {
         if (way != null) keptWay.ended(way, completed);
     }
 
+    /** It died: whatever was found of its way to the portal was found from elsewhere (F-35c2). */
+    void died() { keptWay.reset(); }
+
     /** Its step was cut short for a fight: no verdict on its way to the portal (F-35c2). */
     void taskCutShort() { keptWay.cutShort(); }
 
@@ -1754,7 +1757,8 @@ final class StrongholdLeg {
         BlockPos leg = toward;
         Optional<PortalRunCampaign.Task> step = campaign.buildRoute(body, leg, pos -> pos.getSquaredDistance(leg) <= 3 * 3, false, WAY_TO_PORTAL);
         madeStep = step.orElse(null);
-        if (step.isEmpty()) keptWay.reset();
+        // None is planned in the air, bobbing on the water say: that is no verdict. No way to make is, and the walk is asked for next.
+        if (step.isEmpty() && (player.isOnGround() || player.isTouchingWater())) keptWay.ended(dev.kindred.core.route.KeptWay.Way.MAKE, false);
         return step;
     }
 
