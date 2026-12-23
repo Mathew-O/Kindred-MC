@@ -52,6 +52,7 @@ public final class NativePortalWallGameTests implements FabricGameTest {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         long[] at = {-1, -1};
         BlockPos[] p = new BlockPos[1];
+        long[] laid = new long[1];
         int[] in = new int[3];
         context.runAtEveryTick(() -> {
             if (at[0] < 0 || at[1] >= 0 || f.player() == null) return;
@@ -79,6 +80,10 @@ public final class NativePortalWallGameTests implements FabricGameTest {
                     player.setHealth(8);
                     player.getHungerManager().setFoodLevel(5);
                     player.getHungerManager().setSaturationLevel(0);
+                    laid[0] = context.getTick();
+                })
+                .createAndAdd(() -> FixtureGround.roofed(context, f.player().getBlockPos().up(), laid[0]))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                     at[0] = context.getTick();
                 })

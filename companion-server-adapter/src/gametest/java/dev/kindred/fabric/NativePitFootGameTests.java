@@ -36,6 +36,7 @@ public final class NativePitFootGameTests implements FabricGameTest {
         String name = "Pitfoot";
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         BlockPos[] p = new BlockPos[1];
+        long[] laid = new long[1];
         long[] at = {-1, -1}; // At the foot since; out at the top since.
         int[] times = new int[1], worst = new int[1];
         String[] bad = new String[1];
@@ -87,6 +88,10 @@ public final class NativePitFootGameTests implements FabricGameTest {
                     for (int i = 0; i < held.length; i++) inventory.setStack(i, held[i]);
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
+                    laid[0] = context.getTick();
+                })
+                .createAndAdd(() -> FixtureGround.roofed(context, f.player().getBlockPos().up(), laid[0]))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     begun[0] = true;
                 })

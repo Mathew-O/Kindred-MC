@@ -61,6 +61,7 @@ public final class NativeRefusedWallGameTests implements FabricGameTest {
         long[] at = {-1};
         int[] climbed = {-1};
         BlockPos[] p = new BlockPos[1];
+        long[] laid = new long[1];
         List<String> refused = watch(context, name);
         context.runAtEveryTick(() -> {
             if (at[0] >= 0 && climbed[0] < 0 && f.player() != null && f.player().isOnGround() && f.player().getBlockY() >= p[0].getY() + 2) climbed[0] = (int) (context.getTick() - at[0]);
@@ -81,6 +82,10 @@ public final class NativeRefusedWallGameTests implements FabricGameTest {
                     player.setHealth(8);
                     player.getHungerManager().setFoodLevel(5);
                     player.getHungerManager().setSaturationLevel(0);
+                    laid[0] = context.getTick();
+                })
+                .createAndAdd(() -> FixtureGround.roofed(context, f.player().getBlockPos().up(), laid[0]))
+                .createAndAdd(() -> {
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
                     at[0] = context.getTick();
                 })
