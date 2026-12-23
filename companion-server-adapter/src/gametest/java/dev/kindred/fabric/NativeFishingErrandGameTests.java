@@ -49,6 +49,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   is out within {@value #THERE} ticks, and it lives: the walk 190 and the crafts 200, twice. Main is expected to fail at least 7 of 10;
  *   the branch passes 40 of 40. Added at the lead's word before any count or run of it: the first cut gave up a pond for a mob near
  *   the player, however far that pond was.</li>
+ *   <li>(f) Halfhurt: as (a), at 11 health, where the errand begins only with somewhere to go. Pass: its line is out within {@value #THERE}
+ *   ticks, and it lives. The rule before F-25c4ey, main's, is expected to fail at least 7 of 10; the branch passes 40 of 40. Added before any run of it.</li>
  * </ul>
  * Staging amended before any count, the criteria unchanged: the field was at the test world's own ground, Y -52, and is now at Y {@value #GROUND}. In the one
  * uncounted trial it never set out: water under Y 55 is taken for a cave's.
@@ -58,7 +60,7 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
     static final int HALF = 44, OFF = 40, MET = 120, FED = 18, LONG = 6166, SHORT = 1600, FIRST = 200, ON_BY = 1200, GROUND = 64, BY = 13, THERE = 780;
     private static final int MID = 60;
 
-    enum Kind { WATER, NO_STRING, BARRED, DROWNED, PASSERBY, FAMISHED }
+    enum Kind { WATER, NO_STRING, BARRED, DROWNED, PASSERBY, HALFHURT, FAMISHED }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "fishingErrandAngler", tickLimit = LONG + 900)
     public void hurtAndHungryWithTheMakingsOfARodItFishesAtWaterItHasSeen(TestContext context) { run(context, "Angler", Kind.WATER); }
@@ -74,6 +76,9 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "fishingErrandPasserby", tickLimit = SHORT + 900)
     public void aZombieByItsStartDoesNotKeepItFromClearWater(TestContext context) { run(context, "Passerby", Kind.PASSERBY); }
+
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "fishingErrandHalfhurt", tickLimit = SHORT + 900)
+    public void atElevenHealthItFishesAtWaterItHasSeen(TestContext context) { run(context, "Halfhurt", Kind.HALFHURT); }
 
     static void run(TestContext context, String name, Kind kind) {
         int watch = kind == Kind.WATER || kind == Kind.FAMISHED ? LONG : SHORT;
@@ -133,7 +138,7 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
                     bag.setStack(3, new ItemStack(Items.OAK_PLANKS, 4));
                     player.getHungerManager().setFoodLevel(kind == Kind.FAMISHED ? 0 : 10);
                     player.getHungerManager().setSaturationLevel(0);
-                    player.setHealth(kind == Kind.FAMISHED ? 5 : 6);
+                    player.setHealth(kind == Kind.FAMISHED ? 5 : kind == Kind.HALFHURT ? 11 : 6);
                     if (kind == Kind.BARRED) barred(context.getWorld(), at[1]);
                     if (kind == Kind.DROWNED) {
                         var drowned = EntityType.DROWNED.create(context.getWorld());
@@ -205,7 +210,7 @@ public final class NativeFishingErrandGameTests implements FabricGameTest {
                             context.assertTrue(again[0] == 0, "Not set out for again: " + t);
                         }
                         case DROWNED -> context.assertTrue(cast[0] < 0, "No line cast: " + t);
-                        case PASSERBY -> context.assertTrue(cast[0] >= 0 && cast[0] <= THERE, "Its line out: " + t);
+                        case PASSERBY, HALFHURT -> context.assertTrue(cast[0] >= 0 && cast[0] <= THERE, "Its line out: " + t);
                         default -> { }
                     }
                 })
