@@ -89,7 +89,7 @@ public final class PortalRunPlanner {
     /** Food items to carry before work takes the player away from animals. */
     public static final int FOOD_STOCK = 3;
     /**
-     * The food floor (F-25c4ea): under this many edible items, before going below for its work or through to the Nether,
+     * The food floor (F-25c4ea): under this many edible items (since F-25c4ej, under {@link FoodStock#LOW} points), before going below for its work or through to the Nether,
      * it looks for food first. e40c10's five deaths that began hurt and out of food (deaths 1, 6, 9, 15, 20 of
      * {@code docs/evidence/e40c10-deaths.md}) went below or through with none.
      */
@@ -290,9 +290,9 @@ public final class PortalRunPlanner {
         // looks for some, while it can still go up to look. Not before a cast or the other steps of the stage: a fish at
         // a cast's own water left it in the cast's standing-water loop (corpus e40a20 404 kindred-127500). The adapter
         // offers the look only out of the ground, by day and not hurt; otherwise the step gives nothing, as before.
-        if (!foodFirst && s.edibleFood() < FOOD_FLOOR && belowGroundWork(s, facts, frameMethod(s, facts))
+        if (!foodFirst && s.foodPoints() < FoodStock.LOW && belowGroundWork(s, facts, frameMethod(s, facts))
                 && (primary.action() == Action.MINE_IRON || primary.action() == Action.MINE_DIAMOND)) {
-            steps.add(new Step(Action.SEEK_FOOD, "", FOOD_FLOOR - s.edibleFood(), stage(s, facts), FLOOR_BELOW));
+            steps.add(new Step(Action.SEEK_FOOD, "", Math.max(1, FOOD_FLOOR - s.edibleFood()), stage(s, facts), FLOOR_BELOW));
         }
         steps.add(primary);
         return steps;
@@ -856,6 +856,10 @@ public final class PortalRunPlanner {
             if (s.ironIngots() < 2) return Optional.empty();
             return Optional.of(craftAtTable(s, facts, item, 0, 1, Stage.DONE, "Craft an iron sword for the End trip"));
         }
+        // The Nether trip's kit after a death (F-25c6k7): a shield or an iron chestplate, by the Iron stage's own chain from
+        // what it holds and its own memory: iron mined (a stone pickaxe first), smelted (a furnace, fuel), then made at a
+        // table. The Iron stage, which made them on the way to the portal, is never entered again once the portal is lit.
+        if (item.equals("shield") || item.equals("iron_chestplate")) return kitStep(s, facts, item);
         int cobble = switch (item) {
             case "stone_pickaxe" -> 3;
             case "stone_sword" -> 2;
@@ -879,6 +883,50 @@ public final class PortalRunPlanner {
             return Optional.of(craftAtTable(s, facts, "wooden_pickaxe", 3, 2, Stage.DONE, "Craft a wooden pickaxe, toward a " + word));
         }
         return Optional.of(stone(s, facts, cobble - s.cobble(), Stage.DONE, "Mine cobblestone for a " + word));
+    }
+
+    /** The ingots a step of the End trip's Prepare spends on {@code item}; 0 for anything it spends none on (F-25c6k7b). */
+    static int ironSpent(String item) {
+        return switch (item) {
+            case "shield" -> 1;
+            case "iron_sword" -> 2;
+            case "iron_boots" -> 4;
+            case "iron_helmet" -> 5;
+            case "iron_chestplate" -> CHESTPLATE_IRON;
+            default -> 0;
+        };
+    }
+
+    /**
+     * Before the End trip's Prepare spends iron on {@code item}, what the furnace near it has finished taken out (F-25c6k7b).
+     * {@link PortalRunSnapshot#ironIngots()} counts that iron as held, so the step looks ready and goes on to its wood and its
+     * table, and the ingots stay behind: on e40c13, 18 lives after a death loaded iron 31 times and took it out 4. By
+     * {@link #ironFor}'s rule, once the furnace is done, or once what is in it makes the number, not an ingot at a time; and only
+     * while what it carries is short of the number, so iron in its pack is spent first. Empty for an item that takes no iron.
+     * {@link PortalRunSnapshot#furnaceOutput()} counts whatever is in the slot: the caller sees that it is iron.
+     */
+    public static Optional<Step> smeltedFirst(PortalRunSnapshot s, String item) {
+        int wanted = ironSpent(item);
+        if (wanted == 0 || !s.furnaceNearby() || s.furnaceOutput() <= 0) return Optional.empty();
+        if (s.ironIngots() - s.furnaceOutput() >= wanted) return Optional.empty();
+        if (s.furnaceSmelting() && s.ironIngots() < wanted) return Optional.empty();
+        return Optional.of(Step.of(Action.COLLECT_SMELTED, Stage.IRON, "Collect the smelted iron"));
+    }
+
+    /**
+     * The next step toward a shield or an iron chestplate for the Nether trip's kit (F-25c6k7): its iron by {@link #ironFor}
+     * (the furnace's iron collected, waited for, mined, fuelled, smelted), a stone pickaxe first with none that mines iron,
+     * then the item made at a table.
+     */
+    private static Optional<Step> kitStep(PortalRunSnapshot s, WorldFacts facts, String item) {
+        boolean shield = item.equals("shield");
+        int iron = shield ? 1 : CHESTPLATE_IRON;
+        if (s.ironIngots() >= iron) {
+            return Optional.of(craftAtTable(s, facts, item, shield ? SHIELD_PLANKS : 0, 0, Stage.DONE,
+                    "Craft " + (shield ? "a shield" : "an iron chestplate") + " for the Nether trip"));
+        }
+        if (s.pickaxeTier() < 2) return toward(s, facts, "stone_pickaxe", false);
+        return ironFor(s, facts, iron);
     }
 
     /**

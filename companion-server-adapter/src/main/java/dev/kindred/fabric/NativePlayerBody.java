@@ -118,6 +118,13 @@ final class NativePlayerBody implements BodyAdapter {
      * {@link #crouchWalk} holds it; every halt lets it go.
      */
     private boolean sneak;
+    /** F-25c6n5c: the last steer was a crouch walk, which only {@code native_bridge} steers with. */
+    private boolean crouchSteered;
+    /**
+     * F-25c6n5c: a halt kept the crouch while the feet hung over an open edge after a bridge ({@link EdgeCrouchHold}). A
+     * pose, not an input: set on the player each tick until the next skill acts, or it is off the ground or dead.
+     */
+    private boolean edgeHold;
     /** Paddle inputs while in a boat, set on the boat each tick as a client sets them. */
     private boolean rowForward, rowLeft, rowRight;
     private BlockPos miningTarget;
@@ -277,6 +284,23 @@ final class NativePlayerBody implements BodyAdapter {
 
     dev.kindred.core.tactics.HealthBeliefs beliefs() { return beliefs; }
 
+    /**
+     * A fight that ended by itself, its foe still alive (F-25c4er): whether a hit landed either way, and where the foe was.
+     * One stopped for something else (a hazard, a stop, the match's end) is not recorded.
+     */
+    record FightEnd(UUID foe, boolean touched, double distance, net.minecraft.util.math.Vec3d at, String why) { }
+
+    private FightEnd fightEnd;
+
+    void fightEnded(FightEnd end) { fightEnd = end; }
+
+    /** The last fight's end, once. */
+    java.util.Optional<FightEnd> takeFightEnd() {
+        var end = java.util.Optional.ofNullable(fightEnd);
+        fightEnd = null;
+        return end;
+    }
+
     void pvp(java.util.function.BiPredicate<UUID, UUID> rule) { pvp = java.util.Objects.requireNonNull(rule); }
 
     /** Whether a strike at {@code target} is allowed at all: any creature but this player, a player only as {@link #pvp} allows. */
@@ -354,7 +378,7 @@ final class NativePlayerBody implements BodyAdapter {
         next.changeGameMode(GameMode.SURVIVAL);
         haltControls();
     }
-    void stopInputs() { requireThread(); haltControls(); }
+    void stopInputs() { requireThread(); haltControls(true); }
 
     UUID saveNow() {
         requireThread();
@@ -517,14 +541,14 @@ final class NativePlayerBody implements BodyAdapter {
         if (arbiter == null || !arbiter.isCurrent(lease) || !lease.companionId().equals(identity.id())) {
             throw new IllegalStateException("Native controls require current shared authority");
         }
-        haltControls();
+        haltControls(true);
         controls = lease;
     }
 
     @Override public void cancel(ActionLease lease) {
         requireThread();
         if (!Objects.equals(controls, lease)) return;
-        haltControls();
+        haltControls(true);
         controls = null;
     }
 
@@ -545,6 +569,7 @@ final class NativePlayerBody implements BodyAdapter {
             this.sprint = sprint;
             if (this.sneak) player.setSneaking(false);
             this.sneak = false;
+            crouchSteered = false;
             player.setYaw(yaw);
             player.setHeadYaw(yaw);
         });
@@ -567,6 +592,7 @@ final class NativePlayerBody implements BodyAdapter {
             this.jump = false;
             this.sprint = false;
             this.sneak = sneak;
+            crouchSteered = true;
             player.setSneaking(sneak);
             player.setYaw(yaw);
             player.setHeadYaw(yaw);
@@ -590,6 +616,7 @@ final class NativePlayerBody implements BodyAdapter {
             this.sprint = sprint;
             if (this.sneak) player.setSneaking(false);
             this.sneak = false;
+            crouchSteered = false;
             float turn = net.minecraft.util.math.MathHelper.wrapDegrees(yaw - player.getYaw());
             float step = Math.min(Math.abs(turn), Math.min(45f, Math.max(6f, Math.abs(turn) * 0.5f)));
             player.setYaw(player.getYaw() + Math.signum(turn) * step);
@@ -695,7 +722,34 @@ final class NativePlayerBody implements BodyAdapter {
         });
     }
 
+    /**
+     * The pitch it looks at an enderman with (F-25c6i11): at its body, or lower still where that is near the line to its
+     * eyes, as over it in a jump. An enderman after a player that looks it in the eye from within four blocks blinks away at
+     * random, up to 32 each way (vanilla's {@code EndermanEntity.TeleportTowardsPlayerGoal}): a blow aimed at its eyes lost it.
+     */
+    static float belowItsEyes(Vec3d from, net.minecraft.entity.mob.EndermanEntity mob) {
+        double across = Math.hypot(mob.getX() - from.x, mob.getZ() - from.z);
+        double body = -Math.toDegrees(Math.atan2(mob.getY() + mob.getHeight() * 0.4 - from.y, across));
+        double eyes = -Math.toDegrees(Math.atan2(mob.getEyeY() - from.y, across));
+        return (float) Math.min(90, Math.max(body, eyes + EYES_CLEAR));
+    }
+
+    /** Degrees kept between its look and an enderman's eyes: vanilla's own cone is 13 at one block and 6 at four. */
+    static final double EYES_CLEAR = 25;
+
+    /** Tilts the look, the way it faces kept, as a player does while it moves (F-25c6i11). */
+    boolean tilt(ActionLease lease, float pitch) {
+        requireThread();
+        if (!Float.isFinite(pitch) || Math.abs(pitch) > 90) throw new IllegalArgumentException("Invalid look");
+        return execute(lease, Intent.MOVE, null, () -> player.setPitch(pitch));
+    }
+
     boolean attack(ActionLease lease, UUID targetId, int slot) {
+        return attack(lease, targetId, slot, false);
+    }
+
+    /** As {@link #attack(ActionLease, UUID, int)}; {@code belowEyes}, an enderman struck with the look kept off its eyes (F-25c6i11). */
+    boolean attack(ActionLease lease, UUID targetId, int slot, boolean belowEyes) {
         requireThread();
         if (targetId == null) return false;
         var entity = player.getServerWorld().getEntity(targetId);
@@ -713,7 +767,8 @@ final class NativePlayerBody implements BodyAdapter {
             Vec3d diff = target.getEyePos().subtract(player.getEyePos());
             double diffXZ = Math.sqrt(diff.x * diff.x + diff.z * diff.z);
             float yaw = (float) Math.toDegrees(Math.atan2(-diff.x, diff.z));
-            float pitch = (float) Math.toDegrees(-Math.atan2(diff.y, diffXZ));
+            float pitch = belowEyes && target instanceof net.minecraft.entity.mob.EndermanEntity enderman ? belowItsEyes(player.getEyePos(), enderman)
+                    : (float) Math.toDegrees(-Math.atan2(diff.y, diffXZ));
             player.setYaw(yaw);
             player.setPitch(pitch);
             float charge = player.getAttackCooldownProgress(0.5f);
@@ -2740,7 +2795,10 @@ final class NativePlayerBody implements BodyAdapter {
         // In adventure (a build battle's vote) it may only walk: a place or a break begun in creative does not finish.
         if (player.interactionManager.getGameMode() == GameMode.ADVENTURE && intent != Intent.MOVE) return false;
         return current(lease) && gate.permits(lease, intent, target)
-                && arbiter.executeIfCurrent(lease, action);
+                && arbiter.executeIfCurrent(lease, () -> {
+                    releaseEdgeHold(); // F-25c6n5c: the next skill acts; the crouch kept at the edge is its to keep or not.
+                    action.run();
+                });
     }
 
     private boolean current(ActionLease lease) {
@@ -2863,6 +2921,11 @@ final class NativePlayerBody implements BodyAdapter {
         if (arbiter != null) arbiter.tick();
         ticksRun++;
         tickHook.run();
+        // F-25c6p2 (i): what its eyes see of the piglins about it, each tick in the Nether, so a piglin it lost sight of is
+        // remembered where it last saw it.
+        // F-25c6p5 (log only): a piglin's first blow in a fight told, read before the memory moves on a tick.
+        PiglinFightLog.tick(player);
+        if (PiglinSight.nether(player) && !StrongholdLeg.wearsGold(player)) PiglinSight.update(player);
         if (!current(controls)
                 || ((forward != 0 || sideways != 0 || jump || sprint || rowForward || rowLeft || rowRight) && !gate.permits(controls, Intent.MOVE, null))
                 || (player.isUsingItem() && !gate.permits(controls, Intent.EAT, null) && !gate.permits(controls, Intent.BLOCK, null)
@@ -2878,8 +2941,12 @@ final class NativePlayerBody implements BodyAdapter {
                         miningTarget != null && player.getWorld().getBlockState(miningTarget) == miningState);
                 arbiter.cancel(controls);
             }
-            haltControls();
+            haltControls(true);
             controls = null;
+        }
+        if (edgeHold) {
+            if (EdgeCrouchHold.stillHeld(player.isAlive(), player.isOnGround())) player.setSneaking(true);
+            else releaseEdgeHold();
         }
         // As a client does: an item in use (a raised shield, food being eaten) slows walking to a fifth, and no sprint; a
         // held sneak slows it to three tenths (E-71a), and is set again each tick it is held.
@@ -2889,6 +2956,27 @@ final class NativePlayerBody implements BodyAdapter {
         player.setJumping(jump);
         player.setSprinting(sprint && !sneak && !player.isUsingItem() && player.getHungerManager().getFoodLevel() > 6);
         if (player.getVehicle() instanceof BoatEntity boat) boat.setInputs(rowLeft, rowRight, rowForward, false);
+    }
+
+    /** F-25c6n5c: lets go of a crouch kept at an edge. */
+    private void releaseEdgeHold() {
+        if (!edgeHold) return;
+        edgeHold = false;
+        if (!sneak) player.setSneaking(false);
+    }
+
+    /**
+     * F-25c6n5c: whether its feet are at an open edge: a step of {@link EdgeCrouchHold#REACH} past its box's side, a step
+     * high down, meets nothing to stand on in some horizontal direction, as vanilla's edge rule tries a step.
+     */
+    private boolean openEdge() {
+        var box = player.getBoundingBox();
+        double down = -player.getStepHeight();
+        for (Direction d : Direction.Type.HORIZONTAL) {
+            if (player.getWorld().isSpaceEmpty(player, box.offset(d.getOffsetX() * EdgeCrouchHold.REACH, down,
+                    d.getOffsetZ() * EdgeCrouchHold.REACH))) return true;
+        }
+        return false;
     }
 
     private void afterTick() {
@@ -2904,10 +2992,31 @@ final class NativePlayerBody implements BodyAdapter {
         }
     }
 
-    private void haltControls() {
+    private void haltControls() { haltControls(false); }
+
+    /**
+     * Lets go of every input. With {@code mayHoldEdge} (a cancel, a revocation, a skill's stop, the next lease's start),
+     * after the bridge's crouch walk at an open edge, the crouch alone is kept (F-25c6n5c): no input is applied under it.
+     * A spawn, respawn, death, load or disconnect lets go of everything.
+     */
+    private void haltControls(boolean mayHoldEdge) {
+        boolean steered = crouchSteered || edgeHold;
+        // The edge is looked for only after the bridge's crouch walk, so no other halt pays for it.
+        boolean hold = mayHoldEdge && steered && EdgeCrouchHold.keeps(steered, player.isAlive(), player.isOnGround(), openEdge());
+        if (hold && !edgeHold) {
+            KindredMod.LOGGER.info("{} F-25c6n5c: kept the crouch at an open edge as its bridge stopped, at {}",
+                    identity.displayName(), player.getBlockPos().toShortString());
+        }
+        crouchSteered = false;
         forward = sideways = 0;
         jump = sprint = false;
-        if (sneak) player.setSneaking(false);
+        if (hold) {
+            edgeHold = true;
+            player.setSneaking(true);
+        } else {
+            if (sneak || edgeHold) player.setSneaking(false);
+            edgeHold = false;
+        }
         sneak = false;
         rowForward = rowLeft = rowRight = false;
         if (player.getVehicle() instanceof BoatEntity boat) boat.setInputs(false, false, false, false);

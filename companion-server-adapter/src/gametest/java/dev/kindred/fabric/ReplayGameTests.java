@@ -201,6 +201,37 @@ public final class ReplayGameTests implements FabricGameTest {
     }
 
     /**
+     * In plain terms: a scene from a real run is replayed with ground under it, as the world it came from had, not on a
+     * layer of air the test framework leaves.
+     *
+     * Technical: F-27a10. Vanilla 1.21.1's {@code StructureTestUtil.clearArea} clears from one below the structure up to
+     * air (its altitude is the box's minY − 1; stone below that), so an Overworld scene, set one above its structure
+     * block, stands on a one-block gap: a dig-down from its lowest layer was refused for no landing, and its water drained
+     * into the gap. Every cell of that layer under the scene's footprint ({@code corner} + (dx, −1, dz)) is set to stone,
+     * vanilla's own fill raised one layer: not the lowest layer copied down, which would duplicate ore and items the
+     * recorded world never had. The structure block's own cell is left. Fluid that leaked in is replaced with the rest.
+     * Test infrastructure only. Returns {cells under the lowest layer's solid cells, under its air or fluid, leaked fluid}.
+     */
+    static int[] groundUnder(net.minecraft.server.world.ServerWorld world, BlockPos corner, int w, int d, String scene) {
+        int underSolid = 0, underOpen = 0, leaked = 0;
+        var stone = Blocks.STONE.getDefaultState();
+        for (int dx = 0; dx < w; dx++)
+            for (int dz = 0; dz < d; dz++) {
+                BlockPos above = corner.add(dx, 0, dz), gap = above.down();
+                var under = world.getBlockState(gap);
+                if (under.isOf(Blocks.STRUCTURE_BLOCK)) continue;
+                if (!under.getFluidState().isEmpty()) leaked++;
+                var lowest = world.getBlockState(above);
+                if (lowest.isAir() || !lowest.getFluidState().isEmpty() && lowest.getCollisionShape(world, above).isEmpty()) underOpen++;
+                else underSolid++;
+                world.setBlockState(gap, stone, net.minecraft.block.Block.NOTIFY_LISTENERS);
+            }
+        KindredMod.LOGGER.info("Replay ground (F-27a10): the gap under {} filled with stone, {} cells: {} under its lowest layer's solid cells, {} under its air or fluid; {} held fluid that had leaked in",
+                scene, underSolid + underOpen, underSolid, underOpen, leaked);
+        return new int[] {underSolid, underOpen, leaked};
+    }
+
+    /**
      * The scene the test placed, copied into the dimension it was recorded in (F-27a2): its blocks, their data and its
      * mobs, at the test's own x and z and the height it was recorded at (64 for a scene with none), the copies left in the
      * test world taken out. Walled round with barrier as the test world walls every test, and roofed, so that the
@@ -314,6 +345,9 @@ public final class ReplayGameTests implements FabricGameTest {
         var server = testWorld.getServer();
         JsonObject state = replay;
         var at = state.getAsJsonArray("at");
+        // When its scene began, for the line that says how long after it the body was made (F-27a10's re-base, timing).
+        int begun = server.getTicks();
+        int[] settleTries = {0};
         // A test's own position is its structure block's, one below the structure, so the structure's corner is (0, 1, 0).
         BlockPos testBox = context.getAbsolutePos(BlockPos.ORIGIN.up()).toImmutable();
         // Played in the dimension it was recorded in (F-27a2): a Nether scene in the Nether, with its heat, its water that
@@ -328,6 +362,8 @@ public final class ReplayGameTests implements FabricGameTest {
         Vec3d[] settling = new Vec3d[1];
         int[] settled = {0};
         var runtime = new PlayerRuntime(server, directory, NativePlayerSaves::read, writer -> writer);
+        // An Overworld scene stands on vanilla's cleared gap until its ground is put under it (F-27a10).
+        if (recorded == null) groundUnder(testWorld, testBox, sizeOf(state, 0, DeathReplays.WIDTH), sizeOf(state, 2, DeathReplays.WIDTH), scene);
         BlockPos boxOrigin = recorded == null ? testBox : stageIn(recorded, context, testBox, state, runtime);
         Vec3d start = Vec3d.of(boxOrigin).add(at.get(0).getAsDouble(), at.get(1).getAsDouble(), at.get(2).getAsDouble());
         // Made in the test world, beside the scene as placed there, whichever dimension the scene plays in: a native player
@@ -358,6 +394,7 @@ public final class ReplayGameTests implements FabricGameTest {
         Vec3d[] from = new Vec3d[1];
         int[] completed = {0};
         boolean[] died = {false}, stopped = {false};
+        String[] by = {null};
         long[] began = {-1};
         boolean stuck = "stuck".equals(state.get("kind").getAsString());
         // A stuck spell kept by the watchdog (F-27a): out of it within the spell's budget, by its goal's own progress, or by
@@ -383,6 +420,7 @@ public final class ReplayGameTests implements FabricGameTest {
                 // runtime as the player was made a few ticks on, no longer one to be made in by then, and the third
                 // run of echo-50149 was never made ("Creation area is no longer available", CI run 387) (F-22c6).
                 .createAndAdd(() -> {
+                    settleTries[0]++;
                     var box = new net.minecraft.util.math.Box(boxOrigin.down()).stretch(sizeOf(state, 0, DeathReplays.WIDTH), sizeOf(state, 1, DeathReplays.HEIGHT),
                             sizeOf(state, 2, DeathReplays.WIDTH));
                     boolean falling = !world.getEntitiesByClass(net.minecraft.entity.FallingBlockEntity.class, box, e -> true).isEmpty();
@@ -408,7 +446,10 @@ public final class ReplayGameTests implements FabricGameTest {
                     if (state.has("dimension") && body.getServerWorld().getRegistryKey().getValue().toString().equals(state.get("dimension").getAsString()))
                         MUST_STAGE_IN_DIMENSION.remove(state.get("player").getAsString());
                     KindredMod.LOGGER.info("Replay {} of {}: made in {}", run, name, body.getServerWorld().getRegistryKey().getValue());
+                    long dayBefore = testWorld.getTimeOfDay();
                     testWorld.setTimeOfDay(state.get("timeOfDay").getAsLong());
+                    KindredMod.LOGGER.info("Replay timing (F-27a10): {} run {}: made {} ticks after its scene began, {} of them settling its ground; world time {} before it was set, {} as recorded",
+                            scene, run, server.getTicks() - begun, settleTries[0], dayBefore, testWorld.getTimeOfDay());
                     // Its weather and difficulty as recorded (the corpus batches scenes that share them, F-27a).
                     if (state.has("raining")) {
                         boolean raining = state.get("raining").getAsBoolean(), thundering = state.has("thundering") && state.get("thundering").getAsBoolean();
@@ -420,7 +461,7 @@ public final class ReplayGameTests implements FabricGameTest {
                     }
                     release(runtime);
                     runtime.observeRun(new RunObserver() {
-                        @Override public void died(String p, ServerPlayerEntity b, String cause, String stage, String stance, String habits, String task) { died[0] = true; }
+                        @Override public void died(String p, ServerPlayerEntity b, String cause, String stage, String stance, String habits, String task) { if (!died[0]) by[0] = cause; died[0] = true; }
                         @Override public void ended(String p, String skill, String result, String label) { if ("COMPLETED".equals(result)) completed[0]++; }
                     });
                     var goal = SurvivalGoal.valueOf(state.get("goal").getAsString());
@@ -452,7 +493,8 @@ public final class ReplayGameTests implements FabricGameTest {
                             stopped[0] = true;
                             runtime.stop();
                         }
-                        throw new net.minecraft.test.GameTestException("Replay " + run + ": died again, as it did (" + state.get("cause").getAsString() + ")");
+                        // This run's own death first; in the brackets the recorded one (tools/corpus/death_count.py reads it there).
+                        throw new net.minecraft.test.GameTestException("Replay " + run + ": " + (by[0] == null ? "" : by[0] + "; ") + "died again, as it did (" + state.get("cause").getAsString() + ")");
                     }
                     if (spell) {
                         // Its goal's own progress: something gained since the scene began.
@@ -727,5 +769,68 @@ public final class ReplayGameTests implements FabricGameTest {
         scene.addProperty("dimension", "minecraft:the_nether");
         MUST_STAGE_IN_DIMENSION.add("Netherbound");
         play(context, scene, 1, 300);
+    }
+
+    /**
+     * In plain terms: a player caught getting ready for the Nether, its portal already lit, is played again getting ready for
+     * the Nether, not starting over for iron and wood as if it had no portal.
+     *
+     * Technical: F-27a13. {@code StrongholdLeg.active} needs a portal the leg remembers, and a scene's memory kept none: all
+     * seven scenes recorded in "End: Prepare" were replayed without it. STAGED: a scene made as the recorder writes one
+     * (above), its leg remembering a portal 300 blocks outside the box. Passes if the replay's goal says "End: Prepare" within
+     * the scene's 300 ticks, nothing dropped.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "replayPrepare", tickLimit = 1400)
+    public void aSceneRecordedInPrepareIsPlayedInPrepare(TestContext context) {
+        String memory = "{\"version\":1,\"leg\":{\"dimension\":\"minecraft:overworld\",\"overworldPortal\":[316,4,16],\"netherPortal\":[40,70,-25]}}";
+        var scene = pennedScene(context, "Prepared", 4646, memory);
+        scene.addProperty("goal", "STRONGHOLD");
+        scene.addProperty("stage", "End: Prepare: staged");
+        MUST_RESTORE.add("Prepared");
+        PortalRunCampaign[] goal = new PortalRunCampaign[1];
+        java.util.Set<String> said = new java.util.LinkedHashSet<>();
+        ON_RESTORE.put("Prepared", (campaign, dropped) -> {
+            ON_RESTORE.remove("Prepared");
+            goal[0] = campaign;
+            if (!dropped.isEmpty()) said.add("dropped " + dropped);
+        });
+        for (int tick = 20; tick < 300; tick += 5) context.runAtTick(tick, () -> { if (goal[0] != null) said.add(goal[0].progress()); });
+        context.runAtTick(300, () -> {
+            KindredMod.LOGGER.info("Prepared replay said: {}", said);
+            context.assertTrue(said.stream().anyMatch(s -> s.startsWith("End: Prepare")) && said.stream().noneMatch(s -> s.startsWith("dropped")),
+                    "Recorded in End: Prepare, its replay said " + said);
+        });
+        play(context, scene, 1, 300);
+    }
+
+    /**
+     * In plain terms: a player's portals, and where it is, come back from a scene as it knew them, wherever the scene is
+     * played; in the Nether it does not take the spot it stands on for its way home.
+     *
+     * Technical: F-27a13. The leg's {@code memoryIn} and {@code restoreMemory}, both ways and in both dimensions: a place in the
+     * scene's own dimension moves with the box, one in the other does not. A portal site partly outside the box is left out.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "replayLegMemory", tickLimit = 20)
+    public void aLegsPlacesMoveWithTheBoxInItsOwnDimensionOnly(TestContext context) {
+        BlockPos was = new BlockPos(1000, 60, -2000), now = new BlockPos(-500, -59, 7000);
+        for (String in : new String[] {"minecraft:overworld", "minecraft:the_nether"}) {
+            var kept = new PortalRunCampaign();
+            boolean over = in.equals("minecraft:overworld");
+            BlockPos here = new BlockPos(1400, 64, -2050), there = new BlockPos(150, 70, -260);
+            String own = over ? "overworldPortal" : "netherPortal", other = over ? "netherPortal" : "overworldPortal";
+            String leg = "{\"dimension\":\"" + in + "\",\"" + own + "\":[400,4,-50],\"" + other + "\":[150,70,-260],\"flights\":[[10,20,0.6,0.8]],\"stronghold\":[900,-40],\"pinned\":true}";
+            var dropped = kept.restoreMemory(JsonParser.parseString("{\"version\":1,\"leg\":" + leg + "}").getAsJsonObject(), was, 33, 17, 0);
+            context.assertTrue(dropped.isEmpty(), "Nothing dropped: " + dropped);
+            var again = kept.memoryIn(was, 33, 17, 0).getAsJsonObject("leg");
+            context.assertTrue(again.get(own).toString().equals("[400,4,-50]") && again.get(other).toString().equals("[150,70,-260]"), "Kept as it was: " + again);
+            var moved = new PortalRunCampaign();
+            moved.restoreMemory(kept.memoryIn(was, 33, 17, 0), now, 33, 17, 0);
+            var from = moved.memoryIn(was, 33, 17, 0).getAsJsonObject("leg");
+            BlockPos at = here.subtract(was).add(now).subtract(was);
+            context.assertTrue(from.get(own).toString().equals("[" + at.getX() + "," + at.getY() + "," + at.getZ() + "]"), "Moved with the box: " + from);
+            context.assertTrue(from.get(other).toString().equals("[" + there.getX() + "," + there.getY() + "," + there.getZ() + "]"), "The other dimension's as it was: " + from);
+            context.assertTrue(from.get("dimension").getAsString().equals(in) && from.get("pinned").getAsBoolean(), "Its dimension and pin: " + from);
+        }
+        context.complete();
     }
 }

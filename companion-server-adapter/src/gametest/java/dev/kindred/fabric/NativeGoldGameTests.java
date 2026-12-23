@@ -25,8 +25,8 @@ import net.minecraft.world.World;
  * Technical: A piece of gold for the Nether (E-07e). Gold armour keeps piglins neutral: one piece is enough.
  * On the End goal in the Nether with no gold at all, wearing iron, the player finds Nether gold ore in the
  * wall of the room it stands in. It mines it with its own pickaxe (two to six nuggets a block), makes the
- * nuggets into ingots at its own crafting table, crafts a golden helmet (five ingots, as good as iron's) and
- * swaps it for the iron helmet it wore. Nothing is given: every gold nugget comes from the ore.
+ * nuggets into ingots at its own crafting table, crafts a golden piece (boots at four ingots, a helmet at five,
+ * F-25c6p4) and wears it, the iron it wore kept. Nothing is given: every gold nugget comes from the ore.
  */
 public final class NativeGoldGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "goldForPiglins", tickLimit = 4000)
@@ -47,8 +47,10 @@ public final class NativeGoldGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     var player = f.player();
                     context.assertTrue(player.getServerWorld().getRegistryKey() == World.NETHER, "In the Nether");
-                    context.assertTrue(player.getEquippedStack(EquipmentSlot.HEAD).isOf(Items.GOLDEN_HELMET), "A golden helmet worn: "
-                            + player.getEquippedStack(EquipmentSlot.HEAD) + "; nuggets " + player.getInventory().count(Items.GOLD_NUGGET)
+                    // Golden boots worn and the iron helmet still worn (F-25c6p4: boots at four ingots; the helmet kept on).
+                    context.assertTrue(player.getEquippedStack(EquipmentSlot.FEET).isOf(Items.GOLDEN_BOOTS)
+                            && player.getEquippedStack(EquipmentSlot.HEAD).isOf(Items.IRON_HELMET), "Golden boots and the iron helmet worn: "
+                            + player.getEquippedStack(EquipmentSlot.HEAD) + ", " + player.getEquippedStack(EquipmentSlot.FEET) + "; nuggets " + player.getInventory().count(Items.GOLD_NUGGET)
                             + ", ingots " + player.getInventory().count(Items.GOLD_INGOT) + " / "
                             + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                 })
@@ -60,7 +62,8 @@ public final class NativeGoldGameTests implements FabricGameTest {
                             player.getEquippedStack(EquipmentSlot.HEAD), player.getInventory().count(Items.IRON_HELMET), oreBefore[0] - ore, oreBefore[0],
                             player.getInventory().count(Items.GOLD_NUGGET), player.getInventory().count(Items.GOLD_INGOT),
                             f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
-                    context.assertTrue(player.getInventory().count(Items.IRON_HELMET) == 1, "The iron helmet it wore is carried, not lost");
+                    // The inventory's count takes in worn armour: one iron helmet, worn or carried, not lost.
+                    context.assertTrue(player.getInventory().count(Items.IRON_HELMET) == 1, "The iron helmet it wore is kept, worn or carried, not lost");
                     context.assertTrue(oreBefore[0] - ore >= 2, "The gold came from the ore it mined: " + (oreBefore[0] - ore));
                     var record = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
                     context.assertTrue(record == null || record.state() != ActionRecord.State.UNCERTAIN, "No uncertain action: " + record);
@@ -219,8 +222,10 @@ public final class NativeGoldGameTests implements FabricGameTest {
                             f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
                     piglin[0].discard();
                 })
-                .createAndAdd(() -> context.assertTrue(f.player().getEquippedStack(EquipmentSlot.HEAD).isOf(Items.GOLDEN_HELMET),
-                        "With the piglin gone, a golden helmet worn: " + f.player().getEquippedStack(EquipmentSlot.HEAD) + " / "
+                .createAndAdd(() -> context.assertTrue(f.player().getEquippedStack(EquipmentSlot.FEET).isOf(Items.GOLDEN_BOOTS)
+                        && f.player().getEquippedStack(EquipmentSlot.HEAD).isOf(Items.IRON_HELMET),
+                        "With the piglin gone, golden boots and the iron helmet worn (F-25c6p4): " + f.player().getEquippedStack(EquipmentSlot.HEAD) + ", "
+                        + f.player().getEquippedStack(EquipmentSlot.FEET) + " / "
                                 + f.runtime.panelBots(Actor.console()).getFirst().goalProgress()))
                 .createAndAdd(() -> {
                     var player = f.player();
@@ -244,7 +249,8 @@ public final class NativeGoldGameTests implements FabricGameTest {
     private static BlockPos netherRoom(TestContext context, NativePaidSkillsGameTests.Fixture f, boolean seam, net.minecraft.item.Item helmet) {
         ServerWorld nether = context.getWorld().getServer().getWorld(World.NETHER);
         BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN);
-        BlockPos c = new BlockPos(o.getX() / 8, 100, o.getZ() / 8);
+        // Its image in the Nether floored, as the reach reserves it (F-22c151a): a plain "/ 8" rounds a negative eighth up.
+        BlockPos c = new BlockPos(Math.floorDiv(o.getX(), 8), 100, Math.floorDiv(o.getZ(), 8));
         // The test server simulates no chunk but the player's own; the framework force-loads the Overworld's test areas,
         // and this room is loaded the same way, so the mobs in it move as they would around any player.
         forced(nether, c, true);

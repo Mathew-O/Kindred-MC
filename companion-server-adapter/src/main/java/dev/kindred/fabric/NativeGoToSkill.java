@@ -149,6 +149,7 @@ final class NativeGoToSkill implements SkillBody {
 
     /** Whether a body standing there has arrived. */
     boolean goalReached(BlockPos feet) {
+        if (enter && enterStands.contains(feet)) return true;
         if (Math.sqrt(feet.getSquaredDistance(target)) > range + 0.01) return false;
         if (!safe) return true;
         if (safety == null) safety = new NativeNavigator(body.entity().getServerWorld());
@@ -197,6 +198,9 @@ final class NativeGoToSkill implements SkillBody {
 
     /** The walk means to enter the portal at its target (F-25c6q1); marked once a walk, at most once a second in all. */
     private boolean enter, enterSaid;
+    /** The stands of the portal it means to enter, any of which ends the walk (F-25c6j7); set as it plans. */
+    private java.util.Set<BlockPos> enterStands = java.util.Set.of();
+    private boolean otherStandSaid;
     private static volatile long enterSaidAt;
 
     NativeGoToSkill entering() {
@@ -266,7 +270,8 @@ final class NativeGoToSkill implements SkillBody {
         var navigator = new NativeNavigator(player.getServerWorld(), NativeNavigator.MAX_SAFE_DROP).throughDoors();
         navigator.jumpingGaps(player.getHungerManager().getFoodLevel() >= SPRINT_FOOD ? 2 : 1);
         navigator.entering(portal);
-        java.util.function.Predicate<BlockPos> reached = cell -> Math.sqrt(cell.getSquaredDistance(portal)) <= 0.4 + 0.01;
+        var stands = navigator.portalStands(portal);
+        java.util.function.Predicate<BlockPos> reached = cell -> stands.contains(cell) || Math.sqrt(cell.getSquaredDistance(portal)) <= 0.4 + 0.01;
         BlockPos over = BlockPos.ofFloored(player.getX(), player.getY() + 0.2, player.getZ());
         BlockPos start = reached.test(over) ? over : restingOn(player, navigator);
         if (reached.test(start)) return true;
@@ -280,6 +285,7 @@ final class NativeGoToSkill implements SkillBody {
         if (fall >= 0) navigator.fallingAtMost(fall);
         // Gaps jumped as a player jumps them (MOVEMENT): one block at a run, two only with food to sprint the run-up.
         if (hold < 0) navigator.jumpingGaps(player.getHungerManager().getFoodLevel() >= SPRINT_FOOD ? 2 : 1);
+        if (!refusedJumps.isEmpty()) navigator.refusingJumps(refusedJumps);
         if (safe) {
             safety = new NativeNavigator(player.getServerWorld());
             navigator.endingOnly(safety::safeStand);
@@ -288,6 +294,7 @@ final class NativeGoToSkill implements SkillBody {
         if (shun != null) navigator.shunning(shun);
         if (enter) {
             navigator.entering(target);
+            enterStands = navigator.portalStands(target);
             long now = System.currentTimeMillis();
             if (!enterSaid && now - enterSaidAt >= 1000) {
                 enterSaid = true;
@@ -322,6 +329,11 @@ final class NativeGoToSkill implements SkillBody {
                     world.getBlockState(target.down()), world.getBlockState(target), over.toShortString(), world.getBlockState(over));
             path = null;
             return false;
+        }
+        if (enter && found.complete() && !found.nodes().getLast().equals(target) && enterStands.contains(found.nodes().getLast()) && !otherStandSaid) {
+            otherStandSaid = true;
+            KindredMod.LOGGER.info("{} F-25c6j7: walks into the portal at {} by its stand at {}", player.getName().getString(), target.toShortString(),
+                    found.nodes().getLast().toShortString());
         }
         path = found.nodes();
         pathComplete = found.complete();
@@ -469,6 +481,8 @@ final class NativeGoToSkill implements SkillBody {
         }
         if (!steer(next, pos)) {
             body.stopInputs();
+            // Said as a walk with no route is, which is what it now is: whatever asked for it sets it aside as it does those (F-25c6n9).
+            if (noSafeJump) return Step.blocked("No walkable route toward " + target.toShortString(), true);
             return Step.blocked("Movement authority denied", true);
         }
         return Step.running(Map.of("remaining", String.valueOf(Math.round(Math.sqrt(feet.getSquaredDistance(target)))),
@@ -625,6 +639,11 @@ final class NativeGoToSkill implements SkillBody {
         boolean inWater = player.isTouchingWater();
         boolean grounded = player.isOnGround();
         if (grounded || inWater) leapt = false;
+        // Down from a jump by lava (F-25c6n9): its push let go until it is still, as the jump was reckoned.
+        if (settling && (grounded || inWater)) {
+            if (grounded && player.getVelocity().horizontalLength() > STILL) return body.walk(lease.get(), 0, 0, false, false, player.getYaw(), 10f);
+            settling = false;
+        }
         // A gap to jump (MOVEMENT): the next waypoint two or three blocks on from the last, at the same level, no floor
         // between. Lined up on the landing, at a run (a sprint for two), and the jump taken past the middle of the block
         // it takes off from, held to the landing.
@@ -632,6 +651,7 @@ final class NativeGoToSkill implements SkillBody {
         int span = from == null ? 0 : Math.abs(next.getX() - from.getX()) + Math.abs(next.getZ() - from.getZ());
         if (!inWater && from != null && next.getY() == from.getY() && span >= 2 && span <= 3
                 && (next.getX() == from.getX() || next.getZ() == from.getZ()) && !navigator.standable(from.add(Integer.signum(next.getX() - from.getX()), 0, Integer.signum(next.getZ() - from.getZ())))) {
+            if (settling || lining || harmBy(from, next)) return jumpByHarm(from, next, pos, span);
             double gx = next.getX() + 0.5 - pos.x, gz = next.getZ() + 0.5 - pos.z;
             float yaw = (float) Math.toDegrees(Math.atan2(-gx, gz));
             body.turnLeft(yaw);
@@ -688,11 +708,164 @@ final class NativeGoToSkill implements SkillBody {
         boolean sprintJump = sprinting && grounded && !leapt && turn < 12 && horizontal >= JUMP_RUN && food >= JUMP_FOOD
                 && toGoal > range + JUMP_RUN && straight(navigator, pos, aim, true);
         if (sprintJump) leapt = true;
-        boolean jump = (grounded && (stepUp || player.horizontalCollision || sprintJump))
+        // Touching a wall at its side is no reason to jump on the level beside lava: the hop took it off the edge (F-25c6n9).
+        boolean brushes = player.horizontalCollision && !stepUp && next.getY() == (int) Math.floor(pos.y + 0.01) && harmBy(next, next);
+        if (brushes && grounded) sayJump("does not hop", from == null ? next : from, next, "beside a wall on the level");
+        boolean jump = (grounded && (stepUp || player.horizontalCollision && !brushes || sprintJump))
                 || (inWater && (next.getY() >= Math.floor(pos.y) || player.isSubmergedInWater()));
         // Eyes a few blocks down the way, a little higher for a step up.
         float pitch = stepUp ? -5f : Math.clamp((float) Math.toDegrees(Math.atan2(player.getStandingEyeHeight() - 0.8, Math.max(2.5, Math.min(horizontal, 6)))), 0f, 25f);
         return body.walk(lease.get(), forward, 0, jump, sprinting, yaw, pitch);
+    }
+
+    /** Slower than this across the ground it is still, for a jump by lava (F-25c6n9). */
+    private static final double STILL = 0.04;
+    /** Tries at a jump by lava, each lined up afresh, before it is set aside; and the longest lining up, in ticks. */
+    private static final int JUMP_TRIES = 3, LINE_UP = 60;
+    /** Jumps set aside for the rest of this walk, from and to: none that lands clear of lava was found. */
+    private final java.util.Set<java.util.List<BlockPos>> refusedJumps = new java.util.HashSet<>();
+    private boolean lining, settling, noSafeJump;
+    private int jumpTries, lineTicks;
+    private BlockPos jumpTo;
+    private dev.kindred.core.route.GapJump.Jump chosen;
+    private int inAir;
+    private long jumpSaidAt = Long.MIN_VALUE / 2;
+    /** The time spent on {@link #jumpByHarm} and {@link #harmBy}, for {@link #sayJump}. */
+    private long jumpNanos, jumpLongest;
+    private int jumpCalls;
+
+    /** Whether lava, fire or the like is where a body jumping from one to the other could come: a block round, two past the landing. */
+    private boolean harmBy(BlockPos from, BlockPos to) {
+        long began = System.nanoTime();
+        int sx = Integer.signum(to.getX() - from.getX()), sz = Integer.signum(to.getZ() - from.getZ());
+        BlockPos end = to.add(sx * 2, 0, sz * 2);
+        boolean harm = false;
+        for (BlockPos cell : BlockPos.iterate(Math.min(from.getX(), end.getX()) - 1, to.getY() - 1, Math.min(from.getZ(), end.getZ()) - 1,
+                Math.max(from.getX(), end.getX()) + 1, to.getY() + 2, Math.max(from.getZ(), end.getZ()) + 1)) {
+            if (burns(cell)) { harm = true; break; }
+        }
+        timed(began);
+        return harm;
+    }
+
+    /** Lava or fire: what a jump here is reckoned against, and nothing else that harms. */
+    private boolean burns(BlockPos cell) {
+        var state = body.entity().getServerWorld().getBlockState(cell);
+        return state.getBlock() instanceof net.minecraft.block.AbstractFireBlock || state.getFluidState().isIn(net.minecraft.registry.tag.FluidTags.LAVA);
+    }
+
+    /**
+     * Whether its jump from this stand to that is one {@link dev.kindred.core.route.GapJump} reckons: off and onto a block with a whole top,
+     * of the common slipperiness, that neither slows a body nor weakens its jump (not ice, slime, soul sand, honey), and with no
+     * effect on it that changes a jump or a fall.
+     */
+    private boolean reckons(BlockPos from, BlockPos to) {
+        var player = body.entity();
+        if (player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.JUMP_BOOST) || player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOW_FALLING)) return false;
+        var world = player.getServerWorld();
+        for (BlockPos stand : new BlockPos[] {from.down(), to.down()}) {
+            var block = world.getBlockState(stand).getBlock();
+            if (block.getSlipperiness() != 0.6f || block.getVelocityMultiplier() != 1 || block.getJumpVelocityMultiplier() != 1
+                    || world.getBlockState(stand).getCollisionShape(world, stand).getMax(net.minecraft.util.math.Direction.Axis.Y) != 1) return false;
+        }
+        return true;
+    }
+
+    private void timed(long began) {
+        long took = System.nanoTime() - began;
+        jumpCalls++;
+        jumpNanos += took;
+        jumpLongest = Math.max(jumpLongest, took);
+    }
+
+    /**
+     * In plain terms: a jump over a gap beside lava or fire, taken only once it would land, and otherwise lined up for or left.
+     *
+     * Technical: F-25c6n9. In e40c12r four players died of this jump: off its line and still drifting from a turn, into a lavafall
+     * beside it; at a sprint over a hole one long, past the block it was to land on. Here the flight is reckoned first
+     * ({@link dev.kindred.core.route.GapJump}) from where the body is and its speed, a run before a sprint, its push let go in the air if
+     * that is what lands it. With none it goes back to the middle of the block it is on, stills, and tries again, {@value #JUMP_TRIES}
+     * times; then the jump is set aside for this walk and the route made without it. It reads only the cells its body would
+     * pass or rest in. Away from lava the jump is as it was.
+     */
+    private boolean jumpByHarm(BlockPos from, BlockPos next, Vec3d pos, int span) {
+        var player = body.entity();
+        double tx = next.getX() + 0.5, tz = next.getZ() + 0.5;
+        double away = Math.hypot(tx - pos.x, tz - pos.z);
+        float yaw = away > dev.kindred.core.route.GapJump.KEEPS_FACING ? (float) Math.toDegrees(Math.atan2(-(tx - pos.x), tz - pos.z)) : player.getYaw();
+        if (!next.equals(jumpTo)) {
+            jumpTo = next;
+            jumpTries = lineTicks = 0;
+            lining = false;
+            chosen = null;
+        }
+        if (!player.isOnGround()) {
+            if (chosen == null) return body.walk(lease.get(), 0, 0, false, false, yaw, 10f); // Off the edge by no jump of its own.
+            return body.walk(lease.get(), ++inAir < chosen.letGo() ? 1 : 0, 0, false, chosen.sprint(), yaw, 10f);
+        }
+        boolean jumped = chosen != null, level = Math.abs(pos.y - from.getY()) < 0.1;
+        chosen = null;
+        // Down on the block it came for: the rest of the way to its middle on foot. Down anywhere else but where it jumped
+        // from, on top of a block beside its landing, say: the route again from there, and no jump reckoned as if on the level.
+        if (level && player.getBlockPos().equals(next)) return body.walk(lease.get(), away > 0.12 ? 0.3f : 0, 0, false, false, yaw, 10f);
+        if (jumped && (!level || !player.getBlockPos().equals(from))) {
+            sayJump("came down elsewhere", from, next, "at " + player.getBlockPos().toShortString() + ", so its route again from there");
+            jumpTo = null;
+            lining = false;
+            noSafeJump = !replan();
+            return !noSafeJump && body.walk(lease.get(), 0, 0, false, false, player.getYaw(), 10f);
+        }
+        var navigator = new NativeNavigator(player.getServerWorld());
+        if (!reckons(from, next)) return refuseJump(from, next, "its flight or slide there is not one it can reckon");
+        long began = System.nanoTime();
+        var v = player.getVelocity();
+        double speed = player.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED) / (player.isSprinting() ? 1.3 : 1);
+        boolean mayRun = player.getHungerManager().getFoodLevel() >= SPRINT_FOOD;
+        var jump = !level ? null : dev.kindred.core.route.GapJump.choose(pos.x, pos.y, pos.z, v.x, v.z, player.getYaw(), tx, tz, mayRun, speed, (x, y, z) -> burns(new BlockPos(x, y, z)),
+                (x, y, z) -> !navigator.passable(new BlockPos(x, y, z)));
+        timed(began);
+        if (jump != null) {
+            chosen = jump;
+            inAir = 0;
+            leapt = settling = true;
+            lining = false;
+            sayJump("jumps", from, next, (jump.sprint() ? "at a sprint" : "at a run") + (jump.letGo() == dev.kindred.core.route.GapJump.HELD ? "" : ", its push let go after " + jump.letGo() + " ticks")
+                    + (jumpTries > 0 ? ", lined up " + jumpTries + " times" : ""));
+            return body.walk(lease.get(), 1, 0, true, jump.sprint(), yaw, 10f);
+        }
+        // Back to the middle of the block it jumps from, and still: from there it is reckoned again.
+        double lx = from.getX() + 0.5 - pos.x, lz = from.getZ() + 0.5 - pos.z, off = Math.hypot(lx, lz);
+        if (!lining) {
+            lining = true;
+            lineTicks = 0;
+            if (++jumpTries > JUMP_TRIES) return refuseJump(from, next, "none lands clear of it");
+        }
+        if (++lineTicks > LINE_UP) return refuseJump(from, next, "not lined up in time");
+        if (off < 0.12) {
+            // In the middle, still and facing it: reckoned again next tick, and if there is still no jump that try is spent.
+            if (v.horizontalLength() <= STILL && body.turnLeft(yaw) < 3) lining = false;
+            return body.walk(lease.get(), 0, 0, false, false, yaw, 10f);
+        }
+        return body.walk(lease.get(), off > 0.5 ? 0.6f : 0.3f, 0, false, false, (float) Math.toDegrees(Math.atan2(-lx, lz)), 10f);
+    }
+
+    /** That jump set aside for this walk, and its route made again without it; false when there is no other. */
+    private boolean refuseJump(BlockPos from, BlockPos next, String why) {
+        refusedJumps.add(java.util.List.of(from.toImmutable(), next.toImmutable()));
+        lining = false;
+        jumpTo = null;
+        sayJump("sets aside its jump", from, next, why);
+        noSafeJump = !replan();
+        return !noSafeJump && body.walk(lease.get(), 0, 0, false, false, body.entity().getYaw(), 10f);
+    }
+
+    /** Says what it did at a jump by lava, at most once a second but for a jump set aside or come down elsewhere (F-25c6n9). */
+    private void sayJump(String did, BlockPos from, BlockPos to, String how) {
+        long now = body.entity().getServerWorld().getTime();
+        if (now - jumpSaidAt < 20 && !did.startsWith("sets") && !did.startsWith("came")) return;
+        jumpSaidAt = now;
+        KindredMod.LOGGER.info("{} {} by lava or fire, {} to {}: {}; {} looks so far, {} ms in all, the longest {} (F-25c6n9)", body.entity().getName().getString(), did,
+                from.toShortString(), to.toShortString(), how, jumpCalls, String.format(java.util.Locale.ROOT, "%.2f", jumpNanos / 1.0e6), String.format(java.util.Locale.ROOT, "%.2f", jumpLongest / 1.0e6));
     }
 
     /** How far along the route the steering looks when no long straight run is in sight. */

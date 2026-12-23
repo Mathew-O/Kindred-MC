@@ -1,0 +1,99 @@
+package dev.kindred.fabric;
+
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+
+/**
+ * F-22c156: a loose librarian off the laid line, where no line can be planned from (in another free cell of the hall, or
+ * beside the column before its door), is still brought home: the bring is not given up with "No rail line from where the
+ * librarian wandered to.". The scene is {@link NativeBringGameTests}'s; these are its own class so they run alone.
+ */
+public final class NativeBringWanderedGameTests implements FabricGameTest {
+    /**
+     * F-22c156. As the first, the librarian loose and off the line once the cart is down, up on the bed of another of the
+     * hall's free cells, as CI's walked in through the doorway Hal had opened (#747, run 50972275119: on the middle cell's
+     * bed with cell 0 its cell; #756, run 51027023217: on cell 2's): Hal brings it home, never giving the bring up with "No
+     * rail line from where the librarian wandered to.". Staged: the librarian (its AI off) set on that bed, once.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringIntoACell", tickLimit = 14000)
+    public void aLibrarianThatWalksIntoAnotherFreeCellIsStillBroughtHome(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 13);
+    }
+
+    /**
+     * F-22c156. As the first, the librarian loose and off the line once the cart is down, one block west of the column
+     * before the hall's door, where CI's stood (#758, run 50975137730, attempt 2, at (3.33, 0, 8.50) from the hall): no
+     * line starts there, for every line comes up to the door past its own start. Held there 100 ticks, then back where it
+     * first stood, as one that strolls on. Hal brings it home, never giving the bring up with "No rail line from where the
+     * librarian wandered to.". Staged: the librarian (its AI off) set there, then back, once.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringByTheDoor", tickLimit = 14000)
+    public void aLibrarianThatStopsBesideTheDoorsColumnIsStillBroughtHome(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 14);
+    }
+
+    /**
+     * F-22c156d. As the lake's, the librarian in the lake as Hal sets about holding it in a boat, where CI's had strolled
+     * (#823, run 51101708151, at (-10.5, -0.46, 14.2) from the hall): Hal holds it there and brings it home. On main Hal aimed
+     * its boat at the lake's bed, its look met the water twelve times in a second, and it let the librarian be. Staged: the
+     * librarian, its AI on but slowed to a stand until it sits in a boat, set in the water, once.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringFromTheWater", tickLimit = 16000)
+    public void aLibrarianStandingInTheLakeIsHeldInABoatThere(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 16);
+    }
+
+    /**
+     * F-22c156c. As the lake's, the boat rowed across still a block of water short of the bank as Hal gets out of it, as
+     * CI's was (#777, run 51030775893, 1.2 off its landing; #796, run 51091605127, 1.1): Hal brings it in to the bank and the librarian
+     * home, never giving the bring up with "No line along the bank past the librarian's boat.". Staged: the boat kept there for its first landing,
+     * the librarian slowed to a stand until it sits in a boat (strolling, one went round the lake and was brought home by land).
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringShortOfTheBank", tickLimit = 16000)
+    public void aBoatThatStopsShortOfTheBankIsBroughtInToIt(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 17);
+    }
+
+    /**
+     * F-22c156e. As the lake's, the boat rowed across still moving along the bank as Hal is to get out of it, as CI's was (#865, run
+     * 51184291427): the rails were planned past where it was then, it came to rest three blocks on, and the cart rolled past it. Hal lets
+     * it come to rest first, and the librarian is brought home. Staged: the boat given one push along the bank, at a rowed boat's speed.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringDriftingBoat", tickLimit = 16000)
+    public void aBoatStillMovingAlongTheBankIsLetComeToRestFirst(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, true, true, false, false, false, false, false, false, false, 20);
+    }
+
+    /**
+     * F-22c169. As the one whose iron is mined and smelted first, no crafting table near as Hal comes to make the rails, so that it puts
+     * the bring off a while, as in F-22c156e's run a-1, and a table by the ore from then on. Hal made an iron pickaxe there of the rails'
+     * iron and its only two sticks (in CI too, runs 51007774839 and 51000286303), and never had a stick for the rails. The iron and the
+     * sticks are kept for the rails, and the librarian is brought home. Staged: the table, put there once Hal has found none.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringIronPutOff", tickLimit = 30000)
+    public void theRailsIronIsNotMadeIntoAPickaxeWhileTheBringIsPutOff(TestContext context) {
+        NativeBringGameTests.scene(context, true, false, false, true, false, false, false, false, false, false, false, false, false, 21);
+    }
+
+    /**
+     * F-22c169. As the last, its only pickaxe gone as the table comes: with no pickaxe at all, it makes itself one of the iron and
+     * sticks held for the rails, a first pickaxe coming before any rails. Staged: the table, and the pickaxe taken from its bag.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringNoPickaxe", tickLimit = 30000)
+    public void aPlayerWithNoPickaxeMakesOneOfTheRailsIron(TestContext context) {
+        NativeBringGameTests.scene(context, true, false, false, true, false, false, false, false, false, false, false, false, false, 22);
+    }
+
+    /**
+     * F-22c172. As the first, Hal with two dirt, and the librarian loose and off the line once the cart is down, on the ground beyond water
+     * four wide: the line back from there wants four blocks of bridge and one to shut the cell. 100 ticks on it is back where it first
+     * stood, as one that strolls on, as CI's might have been (#890, run 51229476054). Hal brings it home, never beginning a bridge it
+     * has too few blocks for ("I ran out of blocks to bridge the water for the librarian."). Staged: the librarian (its AI off) set there,
+     * then back, once.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "bringBeyondWater", tickLimit = 14000)
+    public void aLibrarianBeyondMoreWaterThanItHasBlocksForIsStillBroughtHome(TestContext context) {
+        NativeBringGameTests.scene(context, false, false, false, false, false, false, false, false, false, false, false, false, false, 23);
+    }
+}

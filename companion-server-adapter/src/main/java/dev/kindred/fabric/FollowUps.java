@@ -56,7 +56,12 @@ final class FollowUps {
         long since = -1, idleSince = -1;
         int left;
         boolean over;
+        /** Needs this gate went on without while the re-armed kit's firm tier held its food (F-25c6k7). */
+        final Set<Need> waived = new HashSet<>();
     }
+
+    /** The Nether trip's gate's own bounds, side by side: its weapon's (F-25c6j6), its kit's after a death (F-25c6k7). */
+    private final GateClocks clocks = new GateClocks(IDLE_TICKS, STALL_TICKS);
 
     private final PortalRunCampaign campaign;
     private final Map<Objective, Gate> gates = new EnumMap<>(Objective.class);
@@ -146,10 +151,10 @@ final class FollowUps {
      * broken into chunks, those it can get at now, and for each task whose gate it stands at ({@code atGate}), what
      * that task alone still lacks, while its gathering has neither stalled nor ended. {@code onTheWay} keeps the
      * chunks at hand to those that spend nothing another task is short of (the portal's route plans its own iron and
-     * wood).
+     * wood). {@code armed}: a sword or an axe of stone or better held, for the Nether trip's gate (F-25c6j6).
      */
     StrongholdRunPlanner.Provisions assess(ServerPlayerEntity player, PortalRunSnapshot p, Set<Objective> ahead, Set<Objective> atGate,
-                                           int swordTier, boolean onTheWay) {
+                                           int swordTier, boolean onTheWay, boolean armed) {
         this.ahead = Set.copyOf(ahead);
         var held = heldNow(player, p);
         TaskQueue queue = campaign.queue().settle(held, ahead);
@@ -162,18 +167,49 @@ final class FollowUps {
         for (Objective objective : atGate) {
             Gate gate = gates.computeIfAbsent(objective, key -> new Gate());
             if (gate.over) continue;
-            var own = NeedsAssessment.chunks(all.stream().filter(w -> w.objective() == objective).toList(), held);
+            var own = NeedsAssessment.chunks(all.stream().filter(w -> w.objective() == objective && !gate.waived.contains(w.need())).toList(), held);
             int left = own.stream().mapToInt(NeedsAssessment.Chunk::count).sum();
             if (gate.since < 0 || left < gate.left) {
                 gate.since = now;
                 gate.left = left;
             } else if (!own.isEmpty() && now - gate.since > STALL_TICKS) {
-                end(objective, player, "gathering for " + objective.words() + " has stalled");
-                continue;
+                if (firmHolds(objective)) {
+                    own = waiveButFood(gate, own, player, "gathering for " + objective.words() + " has stalled");
+                    gate.since = now;
+                    gate.left = own.stream().mapToInt(NeedsAssessment.Chunk::count).sum();
+                } else {
+                    end(objective, player, "gathering for " + objective.words() + " has stalled");
+                    continue;
+                }
             }
             if (!own.isEmpty()) gated.put(objective, own);
         }
-        provisions = new StrongholdRunPlanner.Provisions(chunks, gated, atHand(player, p, swordTier, chunks, onTheWay), held, spareOver);
+        // After a death, the kit the first crossing had (F-25c6k7): its tiers' clocks decide what is still wanted.
+        List<String> kitWanted = List.of();
+        if (atGate.contains(Objective.NETHER_TRIP)) {
+            var pass = clocks.pass(now, campaign.deaths(), armed, p.shields() == 0, p.chestArmorTier() < 3, p.ironIngots());
+            weaponLine(pass.weapon(), player);
+            var verdict = pass.kit();
+            kitWanted = verdict.wanted();
+            if (verdict.deadline()) {
+                // Everything still missing is waived together, the trip's food with the kit, in one line.
+                var left = new ArrayList<String>();
+                for (String item : verdict.waived()) left.add(KitHold.words(item));
+                for (var chunk : gated.getOrDefault(Objective.NETHER_TRIP, List.of())) left.add(chunk.count() + " " + chunk.need().words(chunk.count()));
+                Gate gate = gates.computeIfAbsent(Objective.NETHER_TRIP, key -> new Gate());
+                gate.over = true;
+                gated.remove(Objective.NETHER_TRIP);
+                if (!left.isEmpty()) {
+                    KindredMod.LOGGER.info("{}: {}; goes on without, for the Nether trip: {} (F-25c6k7)", player.getName().getString(), verdict.why(),
+                            String.join(", ", left));
+                }
+            } else if (!verdict.waived().isEmpty()) {
+                KindredMod.LOGGER.info("{}: {}; goes on without, for the Nether trip: {} (F-25c6k7)", player.getName().getString(), verdict.why(),
+                        String.join(", ", verdict.waived().stream().map(KitHold::words).toList()));
+            }
+        }
+        provisions = new StrongholdRunPlanner.Provisions(chunks, gated, atHand(player, p, swordTier, chunks, onTheWay), held, spareOver, kitWanted,
+                clocks.weapon.over());
         return provisions;
     }
 
@@ -189,14 +225,64 @@ final class FollowUps {
         }
     }
 
+    /** The re-armed kit's firm tier holds the Nether trip's food from the gate's own clocks (F-25c6k7). */
+    private boolean firmHolds(Objective objective) {
+        return objective == Objective.NETHER_TRIP && clocks.kit.firm();
+    }
+
+    /**
+     * The gate's stall or idle clock while the firm tier holds (F-25c6k7): all but the trip's food is gone on without, in
+     * the gate's own line; the food stays wanted, until the firm deadline.
+     */
+    private List<NeedsAssessment.Chunk> waiveButFood(Gate gate, List<NeedsAssessment.Chunk> own, ServerPlayerEntity player, String why) {
+        var kept = new ArrayList<NeedsAssessment.Chunk>();
+        var gone = new ArrayList<String>();
+        for (var chunk : own) {
+            if (chunk.need() == Need.FOOD) {
+                kept.add(chunk);
+            } else {
+                gate.waived.add(chunk.need());
+                gone.add(chunk.count() + " " + chunk.need().words(chunk.count()));
+            }
+        }
+        if (!gone.isEmpty()) {
+            KindredMod.LOGGER.info("{}: {}; goes on without, for the Nether trip: {}", player.getName().getString(), why, String.join(", ", gone));
+        }
+        return kept;
+    }
+
     /** A new gate for this task: its gathering is due again (the Nether trip, back for more eyes). */
     void reopen(Objective objective) {
         gates.remove(objective);
         if (objective == Objective.NETHER_TRIP) {
+            clocks.reset();
             spareOver = false;
             spareSince = -1;
             spareIdleSince = -1;
         }
+    }
+
+    /** The weapon's clock started, or its weapon given up (F-25c6j6): a line for each, once. */
+    private void weaponLine(WeaponHold.Verdict verdict, ServerPlayerEntity player) {
+        String name = player.getName().getString();
+        if (verdict == WeaponHold.Verdict.START) {
+            KindredMod.LOGGER.info("{}: no weapon as Prepare's gate opens; {} ticks to have one before it goes on without (F-25c6j6)", name,
+                    WeaponHold.BOUND_TICKS);
+        } else if (verdict == WeaponHold.Verdict.THROUGH) {
+            KindredMod.LOGGER.info("{}: none had in {} ticks since Prepare's gate opened; goes on without, for the Nether trip: a weapon (F-25c6j6)",
+                    name, WeaponHold.BOUND_TICKS);
+        }
+    }
+
+    /**
+     * A pass that came to Prepare's sword step (F-25c6j6): {@code nothingToDo}, neither it nor any step after it gave a task.
+     * Idle so for {@link #IDLE_TICKS} in all, a move elsewhere for a weapon's makings, inside the weapon's own bound.
+     */
+    void weapon(ServerPlayerEntity player, boolean nothingToDo) {
+        if (!clocks.weapon.move(campaign.lastTick(), nothingToDo)) return;
+        KindredMod.LOGGER.info("{}: nothing toward a weapon to be had here; a move elsewhere for its makings ({} of {}) (F-25c6j6)",
+                player.getName().getString(), clocks.weapon.moves(), WeaponHold.MOVES);
+        campaign.moveForWeapon(player, clocks.weapon.moves());
     }
 
     /** The spare pickaxe's gathering given up for this trip (F-25c6j5). */
@@ -227,13 +313,26 @@ final class FollowUps {
         KindredMod.LOGGER.info("{}: {}; goes on without, for the Nether trip: a spare pickaxe (F-25c6j5)", player.getName().getString(), why);
     }
 
+    /** For fixtures: the spare pickaxe given up already, as {@link #spare} gives it up. */
+    void spareGivenUpForTest() { spareOver = true; }
+
     /** A pass at {@code objective}'s gate that found nothing of its work to do from here; a pass that did, {@code worked}. */
     void idle(Objective objective, ServerPlayerEntity player, boolean worked) {
         Gate gate = gates.computeIfAbsent(objective, key -> new Gate());
         long now = campaign.lastTick();
         if (worked) gate.idleSince = -1;
         else if (gate.idleSince < 0) gate.idleSince = now;
-        else if (now - gate.idleSince > IDLE_TICKS) end(objective, player, "nothing more for " + objective.words() + " to be had here");
+        else if (now - gate.idleSince > IDLE_TICKS) {
+            String why = "nothing more for " + objective.words() + " to be had here";
+            if (firmHolds(objective)) {
+                // The firm tier holds the food (F-25c6k7): the rest is gone on without, the food waits for its deadline.
+                var own = provisions.gated().getOrDefault(objective, List.of());
+                waiveButFood(gate, own, player, why);
+                gate.idleSince = now;
+            } else {
+                end(objective, player, why);
+            }
+        }
     }
 
     /** The items the chunks gather, kept rather than dropped and walked back for. */
@@ -312,6 +411,10 @@ final class FollowUps {
         boolean ashore = ashore(player);
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos();
+        // Nothing that digs, or leads below ground or into water, before it has a pickaxe (F-25c6k15a): on e40c12's 303
+        // Kindred went for gravel for flint in its first minute, dug it from under itself and never got out of the pit.
+        boolean pickaxe = player.getInventory().containsAny(stack -> stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES));
+        heldBack.clear();
         for (var chunk : chunks) {
             switch (chunk.need().name()) {
                 case "FEATHERS" -> {
@@ -329,12 +432,22 @@ final class FollowUps {
                             player.getBoundingBox().expand(16, 8, 16), mob -> mob.isAlive() && player.canSee(mob)).isEmpty();
                     boolean web = swordTier >= 1 && campaign.knowledge().nearest(world, WorldKnowledge.Kind.COBWEB, feet,
                             b -> b.getSquaredDistance(feet) <= 16 * 16 && world.getBlockState(b).isOf(Blocks.COBWEB)).isPresent();
-                    if (ashore && (spider || web)) at.add(Need.STRING);
+                    if (ashore && (spider || web && pickaxe)) at.add(Need.STRING);
+                    else if (ashore && web) heldBack.add(Need.STRING);
                 }
                 case "FLINT" -> {
                     boolean gravel = campaign.knowledge().nearest(world, WorldKnowledge.Kind.GRAVEL, feet,
                             b -> b.getSquaredDistance(feet) <= 12 * 12 && gravelAtHand(player, world, b)).isPresent();
-                    if (ashore && (gravel || player.getInventory().count(Items.GRAVEL) > 0)) at.add(Need.FLINT);
+                    if (ashore && (gravel || player.getInventory().count(Items.GRAVEL) > 0)) {
+                        if (pickaxe) at.add(Need.FLINT);
+                        else {
+                            heldBack.add(Need.FLINT);
+                            if (campaign.lastTick() - flintHeldSaidAt >= 1200) {
+                                flintHeldSaidAt = campaign.lastTick();
+                                KindredMod.LOGGER.info("{} leaves the gravel at hand for later: no pickaxe yet (F-25c6k15a)", player.getName().getString());
+                            }
+                        }
+                    }
                 }
                 case "STICKS" -> {
                     // Not from the wood a boat still wants: the water on the way comes first.
@@ -353,6 +466,7 @@ final class FollowUps {
                             b -> b.getSquaredDistance(feet) <= near * near && world.getBlockState(b).isOf(Blocks.NETHER_GOLD_ORE)
                                     && RoamingEdits.clearOfPiglins(world, b)).isPresent();
                     if (ore || player.getInventory().count(Items.GOLD_NUGGET) >= 9) at.add(Need.GOLD);
+                    else goldNotOffered(player, world, feet, near);
                 }
                 case "WATER_BUCKET" -> {
                     if (!onTheWay && ashore && player.getInventory().count(Items.BUCKET) > 0 && campaign.knowledge().nearest(world, WorldKnowledge.Kind.WATER, feet,
@@ -385,6 +499,9 @@ final class FollowUps {
         return MemoryReads.rememberedOrSeen(inSight, () -> world.getBlockState(cell).isOf(Blocks.GRAVEL));
     }
 
+    /** When it last said it leaves gravel for want of a pickaxe, in its campaign's ticks (F-25c6k15a, log only). */
+    private long flintHeldSaidAt = Long.MIN_VALUE / 2;
+
     /** When F-22c135j2's line was last said, in server ticks: at most once a second. */
     private long gravelRememberedSaid = Long.MIN_VALUE / 2;
 
@@ -400,6 +517,31 @@ final class FollowUps {
         }
         return true;
     }
+
+    /**
+     * Log only (F-25c6p4, the lead's word): with gold in hand in the Nether, none worn, and the gold step not offered,
+     * which gate held it, at most once every 20 s: a piglin within 16 and none seen; no pickaxe; no gold ore it knows
+     * within reach; or every one it knows has a piglin within 21. It decides nothing.
+     */
+    private void goldNotOffered(ServerPlayerEntity player, net.minecraft.server.world.ServerWorld world, net.minecraft.util.math.BlockPos feet, int near) {
+        if (world.getRegistryKey() != World.NETHER || StrongholdLeg.wearsGold(player)) return;
+        int nuggets = player.getInventory().count(Items.GOLD_INGOT) * 9 + player.getInventory().count(Items.GOLD_NUGGET);
+        if (nuggets == 0) return;
+        long now = world.getTime();
+        if (now - goldNotOfferedSaid < 400) return;
+        goldNotOfferedSaid = now;
+        String why;
+        if (RoamingEdits.piglinsAbout(player) && StrongholdLeg.piglinSeenNoGold(player) == null) why = "a piglin within 16, none seen";
+        else if (!player.getInventory().containsAny(stack -> stack.isIn(net.minecraft.registry.tag.ItemTags.PICKAXES))) why = "no pickaxe";
+        else if (campaign.knowledge().nearest(world, WorldKnowledge.Kind.NETHER_GOLD_ORE, feet,
+                b -> b.getSquaredDistance(feet) <= near * near && world.getBlockState(b).isOf(Blocks.NETHER_GOLD_ORE)).isEmpty()) {
+            why = "no gold ore known within " + near;
+        } else why = "every gold ore it knows within " + near + " has a piglin within 21";
+        KindredMod.LOGGER.info("{} F-25c6p4: gold step not offered, {} nuggets' worth in hand: {}", player.getName().getString(), nuggets, why);
+    }
+
+    /** When the gold step's not-offered line was last said (F-25c6p4). */
+    private long goldNotOfferedSaid = Long.MIN_VALUE / 2;
 
     /** When its line for gold first with a piglin seen was last said: at most once a second (F-25c6p). */
     private long goldFirstSaid = Long.MIN_VALUE / 2;
@@ -462,9 +604,12 @@ final class FollowUps {
                     : !goldFirst(player) ? Optional.empty()
                     : campaign.gather(body, WorldKnowledge.Kind.NETHER_GOLD_ORE, goldRadius(player, due), "nether gold ore",
                             ore -> RoamingEdits.clearOfPiglins(player.getServerWorld(), ore));
-            // A golden helmet: as good as iron's, so worn in the Nether it costs no protection.
+            // A golden helmet with five ingots: as good as iron's, so worn in the Nether it costs no protection. With four,
+            // golden boots (F-25c6p4): any golden piece worn keeps piglins off, and in e40c12r two players died at four
+            // ingots, the step still after the fifth. Nuggets made up into an ingot first, toward the helmet's fifth.
             case "GOLD_ARMOR" -> player.getInventory().count(Items.GOLD_INGOT) >= 5 ? craftAtTable(body, "golden_helmet")
-                    : player.getInventory().count(Items.GOLD_NUGGET) >= 9 ? craftAtTable(body, "gold_ingot_from_nuggets") : Optional.empty();
+                    : player.getInventory().count(Items.GOLD_NUGGET) >= 9 ? craftAtTable(body, "gold_ingot_from_nuggets")
+                    : player.getInventory().count(Items.GOLD_INGOT) >= 4 ? craftAtTable(body, "golden_boots") : Optional.empty();
             case "WATER_BUCKET" -> !ashore ? Optional.empty() : player.getInventory().count(Items.BUCKET) > 0
                     ? shared(PortalRunPlanner.Action.FILL_WATER, count, why, p, body, policy)
                     : p.ironIngots() >= 3 ? craftAtTable(body, "bucket") : Optional.empty();
@@ -480,10 +625,29 @@ final class FollowUps {
     Optional<PortalRunCampaign.Task> onTheWay(NativePlayerBody body, PortalRunSnapshot p, EditPolicy.ServerPolicy policy, Set<Objective> ahead) {
         var player = body.entity();
         // A hunter's kit comes before the portal route's own iron and wood: it is what the hunter is gearing up for.
-        assess(player, p, ahead, Set.of(), p.swordTier(), !campaign.huntersKit());
+        assess(player, p, ahead, Set.of(), p.swordTier(), !campaign.huntersKit(), false);
         for (var chunk : provisions.chunks()) {
             if (!provisions.now(chunk)) continue;
             Optional<PortalRunCampaign.Task> task = realize(chunk.need(), chunk.count(), false, "", p, body, policy, p.swordTier());
+            if (task.isPresent()) return task;
+        }
+        return Optional.empty();
+    }
+
+    /** What the last look at hand left for want of a pickaxe (F-25c6k15a): flint, the cobweb's string. */
+    private final Set<Need> heldBack = new HashSet<>();
+
+    /**
+     * An errand left for want of a pickaxe, for a pass that found nothing else to do (F-25c6k15a, the lead's rule): the
+     * tools come first only where there is a step toward them. With its climb out refused and the gravel left, a player
+     * stood "waiting for a feasible step" until a skeleton came (the corpus's 303-kindred-234510).
+     */
+    Optional<PortalRunCampaign.Task> ratherThanWait(NativePlayerBody body, PortalRunSnapshot p, EditPolicy.ServerPolicy policy) {
+        if (heldBack.isEmpty()) return Optional.empty();
+        for (var chunk : provisions.chunks()) {
+            if (!heldBack.contains(chunk.need())) continue;
+            boolean due = provisions.gated().values().stream().flatMap(List::stream).anyMatch(c -> c.need() == chunk.need());
+            Optional<PortalRunCampaign.Task> task = realize(chunk.need(), chunk.count(), due, "", p, body, policy, p.swordTier());
             if (task.isPresent()) return task;
         }
         return Optional.empty();

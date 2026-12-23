@@ -166,9 +166,50 @@ public final class FixtureBounds {
     /** {@code test} keeps the box from {@code min} to {@code max} in {@code dimension}, another world than its own. */
     static void kept(GameTestState test, net.minecraft.registry.RegistryKey<net.minecraft.world.World> dimension, BlockPos min, BlockPos max) {
         if (test == null) return;
+        var box = new Box(min.getX(), min.getY(), min.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1);
         KEPT_ELSEWHERE.computeIfAbsent(test, t -> new java.util.concurrent.ConcurrentHashMap<>())
                 .computeIfAbsent(dimension, d -> Collections.synchronizedList(new java.util.ArrayList<>()))
-                .add(new Box(min.getX(), min.getY(), min.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1));
+                .add(box);
+        // Nether ground near its plot's image within its recorded span, which the placement reserves (scaled) round the
+        // plot; ground at a fixed place (the End, or the Nether far off) only by a test listed as detached, and then never
+        // where a test running beside it keeps ground in the same dimension (F-22c151a).
+        Box plot;
+        try {
+            plot = test.getBoundingBox();
+        } catch (RuntimeException unplaced) {
+            return;
+        }
+        boolean nether = dimension == net.minecraft.world.World.NETHER;
+        String name = test.getTemplatePath();
+        String beyond = FixtureReach.beyondElsewhere(name, nether, plot, box);
+        // An unanchored hall (F-22c151b) past its span is only noted: its span is what runs have shown, not its geometry.
+        boolean unanchored = nether && FixtureReach.present() && FixtureReach.unanchored(name);
+        if (beyond == null && unanchored) {
+            String past = FixtureReach.pastSpan(name, plot, box);
+            if (past != null) KindredMod.LOGGER.warn("Fixture reach unanchored (F-22c151b), noted: {}: {}", name, past);
+        }
+        if (beyond == null && FixtureReach.present() && (unanchored || FixtureReach.detached(name))) {
+            for (var theirs : othersKept(test, dimension)) {
+                if (theirs.intersects(box)) {
+                    beyond = unanchored
+                            ? "Nether ground of an unanchored hall meets ground a test running beside it keeps there (F-22c151b)"
+                            : "Ground kept in " + dimension.getValue() + " at a fixed place meets ground a test running beside it keeps there"
+                            + " (F-22c151a): a test keeping ground there must run alone in its batch";
+                    break;
+                }
+            }
+        }
+        if (beyond == null) return;
+        String where = beyond + ": kept in " + dimension.getValue() + " " + min.toShortString() + " to " + max.toShortString()
+                + ", plot " + (int) plot.minX + ", " + (int) plot.minZ + " to " + ((int) plot.maxX - 1) + ", " + ((int) plot.maxZ - 1);
+        if (!FixtureReach.elsewhereEnforced()) {
+            // Report only, until three full suites on CI show none (F-22c151a): then the table turns it on.
+            KindredMod.LOGGER.warn("Fixture reach elsewhere (F-22c151a), not yet enforced: {}: {}", test.getTemplatePath(), where);
+            return;
+        }
+        var failure = new net.minecraft.test.GameTestException(where);
+        test.fail(failure);
+        throw failure;
     }
 
     /** The ground the live tests other than {@code self} keep in {@code dimension}, another world than theirs. */

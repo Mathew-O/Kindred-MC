@@ -42,6 +42,12 @@ class DeathCount(unittest.TestCase):
         with open(self.xml, "w", encoding="utf-8") as f:
             f.write(XML)
 
+    def test_the_replays_own_cause_before_it_leaves_the_recorded_one_as_it_was(self):
+        before = death_count.count(self.xml)
+        with open(self.xml, "w", encoding="utf-8") as f:
+            f.write(XML.replace("Replay 1: died", "Replay 1: Ra_1 was slain by Zombie (again); died"))
+        self.assertEqual(before, death_count.count(self.xml))
+
     def test_recorded_counts_the_recordings_and_leaves_out_no_progress(self):
         self.assertEqual({"fall": 1, "zombie": 1, "lava": 1}, dict(death_count.count(self.xml)))
 
@@ -90,6 +96,39 @@ class DeathCount(unittest.TestCase):
         death_count.report([self.xml], out)
         self.assertNotIn("actual total", out.getvalue())
         self.assertIn("fall\t1\t-", out.getvalue())
+
+    def test_a_wardens_sonic_boom_is_a_warden_death(self):
+        # The line as gate run 51039926670 (run 3) logged it: it names no warden, and it was counted other (F-27a10).
+        self.assertEqual(death_count.kind("Rf7435a6_1 was obliterated by a sonically-charged shriek"), "warden")
+        self.assertEqual(death_count.kind("Rf7435a6_1 was slain by Warden"), "warden")
+        # Husk and bogged stay as the counter has them: other (remapping them is its own decision).
+        self.assertEqual(death_count.kind("R627ef30_1 was slain by Husk"), "other")
+        self.assertEqual(death_count.kind("R3c6bbb7_1 was shot by Bogged"), "other")
+
+    def test_the_nethers_deaths_have_their_own_kinds(self):
+        # Messages from the corpus's and the gates' own deaths, and vanilla's own wording for the rest (en_us.json, 1.21.1).
+        for message, kind in {
+            "Sol was slain by Piglin": "piglin", "Sol was shot by Piglin": "piglin", "Sol was slain by Piglin Brute": "piglin",
+            "Sol was slain by Zombified Piglin": "zombified piglin", "Sol was slain by Hoglin": "hoglin", "Sol was slain by Zoglin": "hoglin",
+            "Sol was slain by Magma Cube": "magma cube", "Sol was slain by Slime": "slime",
+            "Sol was slain by Wither Skeleton": "wither", "Sol withered away while fighting Wither Skeleton": "wither",
+            "Sol withered away": "wither", "Sol was shot by a skull from Wither": "wither", "Sol was shot by Skeleton": "skeleton",
+            "Sol burned to death": "fire", "Sol was burned to a crisp while fighting Blaze": "fire", "Sol was fireballed by Blaze": "fire",
+            "Sol went up in flames": "fire", "Sol was fireballed by Ghast": "fire", "Sol was slain by Blaze": "fire",
+            "Sol was burned to a crisp while fighting Zombie": "zombie", "Sol was slain by Zombie Villager": "zombie",
+            "Sol tried to swim in lava to escape Zombified Piglin": "lava", "Sol discovered the floor was lava": "lava",
+            "Sol was slain by Husk": "other", "Sol was slain by Enderman": "other", "Sol was stung to death": "other",
+        }.items():
+            self.assertEqual(death_count.kind(message), kind, message)
+
+
+    def test_the_water_and_the_mob_called_drowned_are_two_kinds(self):
+        for message, kind in {
+            "Sol drowned": "water", "Sol drowned while trying to escape Zombie": "zombie", "Sol drowned while trying to escape Drowned": "drowned",
+            "Sol was slain by Drowned": "drowned", "Sol was impaled by Drowned": "drowned", "Sol walked into the danger zone due to Drowned": "drowned",
+            "Sol hit the ground too hard while trying to escape Drowned": "drowned",
+        }.items():
+            self.assertEqual(death_count.kind(message), kind, message)
 
 
 if __name__ == "__main__":
