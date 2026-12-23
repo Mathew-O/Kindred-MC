@@ -8725,7 +8725,7 @@ final class PortalRunCampaign {
         }
 
         @Override public DigTerrain world() { return world; }
-        @Override public Cell feet() { return cell(player.getBlockPos()); }
+        @Override public Cell feet() { return cell(SupportLevel.standsIn(player)); }
         @Override public long now() { return lastTick; }
         // The dig's own lines, few and said once a place, to the console too, with its name (F-25c4dp): how often a way aside
         // from under a block it may not dig is begun, read from a run's console.
@@ -8807,7 +8807,7 @@ final class PortalRunCampaign {
         var player = body.entity();
         if (inTheAir(player)) return Optional.empty(); // Mid-jump: plan on landing.
         var world = player.getServerWorld();
-        BlockPos feet = player.getBlockPos();
+        BlockPos feet = SupportLevel.standsIn(player); // Not the soul sand it stands on (F-25c6n11a).
         var inventory = player.getInventory();
         int blocks = 0;
         if (policy != null && policy.autonomousEditsEnabled()) {
@@ -9062,7 +9062,7 @@ final class PortalRunCampaign {
     private Optional<Task> routeEdit(NativePlayerBody body, NativeRoutePlanner.Step step, String label) {
         var player = body.entity();
         var world = player.getServerWorld();
-        BlockPos feet = player.getBlockPos();
+        BlockPos feet = SupportLevel.standsIn(player);
         var inventory = player.getInventory();
         return switch (step.kind()) {
             case DIG -> step.cells().stream().filter(cell -> !passable(world, cell)).findFirst()
@@ -9132,6 +9132,12 @@ final class PortalRunCampaign {
             if (!first.equals(lavaFillLogged)) KindredMod.LOGGER.info("F-25c4ds: {} fills the lava at {} from where it stands, not bridging out over it",
                     body.entity().getName().getString(), first.toShortString());
             lavaFillLogged = first.toImmutable();
+            return routeEdit(body, route.steps().getFirst(), label);
+        }
+        // From soul sand or the like the first block goes in from where it stands, too (F-25c6n11a): leaned out over the edge its feet, a
+        // little below the block's full height, are in the very cell the block is for, and the game refuses it.
+        BlockPos under = route.steps().getFirst().from().down();
+        if (SupportLevel.partialStand(world.getBlockState(under).getCollisionShape(world, under).getMax(Direction.Axis.Y))) {
             return routeEdit(body, route.steps().getFirst(), label);
         }
         Direction along = null;
@@ -12822,7 +12828,7 @@ final class PortalRunCampaign {
     private Optional<Task> placeBlock(NativePlayerBody body, BlockPos cell, String label) {
         var player = body.entity();
         var world = player.getServerWorld();
-        BlockPos feet = player.getBlockPos();
+        BlockPos feet = SupportLevel.standsIn(player); // The soul sand under it is ground to place against, not its own space (F-25c6n11a).
         // Only where it may change the world: in a faction world another faction's land or a safe zone is no one's to
         // seal, and the territory guard refused each block put there (in RUNNER 2's `factions-e40a16seeds-d5057a4`, on 505,
         // 29 refused seals of a shelter in the hub). Its other openings, outside them, are sealed as before.
