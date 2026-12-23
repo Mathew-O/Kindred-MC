@@ -27,6 +27,8 @@ final class NetherCoverage {
     /** An unseen chunk's misses, when the last was, and until when it is left out (0: it is not). */
     private record Miss(int count, long last, long until) { }
     private final java.util.Map<Long, Miss> missed = new java.util.HashMap<>();
+    /** {@link #missed} as this pass began, for {@link #boxedIn}. */
+    private final java.util.Map<Long, Miss> before = new java.util.HashMap<>();
     /** The unseen chunks it took its present way for. */
     private final Set<Long> wanted = new HashSet<>();
     private long now;
@@ -35,6 +37,7 @@ final class NetherCoverage {
         seen.clear();
         frontier.clear();
         missed.clear();
+        before.clear();
         wanted.clear();
     }
 
@@ -43,6 +46,17 @@ final class NetherCoverage {
         now = tick;
         missed.values().removeIf(m -> m.until() != 0 && now >= m.until());
         neverNone();
+        before.clear();
+        before.putAll(missed);
+    }
+
+    /**
+     * This pass found no way on in any direction: the misses it counted are taken back. It says the place is tight, nothing
+     * of the ground beyond: boxed in, it passes once a second, and five seconds of it would leave out all it knows of near.
+     */
+    void boxedIn() {
+        missed.clear();
+        missed.putAll(before);
     }
 
     /** With every unseen chunk left out, the one missed longest ago counts again, so there is always one to go for. */
@@ -126,6 +140,7 @@ final class NetherCoverage {
         if (seen.add(k)) {
             frontier.remove(k);
             missed.remove(k);
+            before.remove(k);
         }
     }
 

@@ -98,6 +98,58 @@ class UnseenLeftOutTest {
         assertEquals(0, toward(0, 0, EAST));
     }
 
+    /** One pass that tries each way from one spot and finds none. */
+    private void triesEveryWay(int fx, int fz) {
+        for (int[] way : new int[][] {NORTH, EAST, SOUTH, WEST}) {
+            take(fx, fz, way);
+            coverage.leave(true);
+        }
+    }
+
+    @Test
+    void boxedInForFortyPassesItLeavesOutNone() {
+        unseen(0, 0, new int[] {40, 0}, new int[] {-40, 0}, new int[] {0, 40}, new int[] {0, -40});
+        for (int i = 0; i < 40; i++) {
+            later(20);
+            triesEveryWay(0, 0);
+            coverage.boxedIn();
+            assertEquals(0, coverage.leftOut(), "pass " + i);
+        }
+        // Not one miss kept: out of the hole, its first real try at any is its first.
+        later(200);
+        take(0, 0, EAST);
+        assertEquals(0, coverage.leave(true));
+        for (int[] way : new int[][] {NORTH, EAST, SOUTH, WEST}) assertEquals(1, toward(0, 0, way));
+    }
+
+    @Test
+    void theSamePassesWithOneWayOpenLeaveOutWhatItWentFor() {
+        unseen(0, 0, new int[] {40, 0}, new int[] {-40, 0}, new int[] {0, 40}, new int[] {0, -40});
+        for (int i = 0; i < 40 && coverage.leftOut() < 3; i++) {
+            later(20);
+            for (int[] way : new int[][] {NORTH, EAST, WEST}) { // South is open: it goes that way, and the pass keeps its misses.
+                take(0, 0, way);
+                coverage.leave(true);
+            }
+        }
+        assertEquals(3, coverage.leftOut());
+        assertEquals(1, toward(0, 0, SOUTH));
+    }
+
+    @Test
+    void boxedInTakesBackItsOwnPassOnly() {
+        unseen(0, 0, new int[] {40, 0}, new int[] {-40, 0});
+        take(0, 0, EAST);
+        later(200);
+        assertEquals(0, coverage.leave(true), "a real try");
+        later(200);
+        triesEveryWay(0, 0);
+        coverage.boxedIn();
+        later(200);
+        take(0, 0, EAST);
+        assertEquals(1, coverage.leave(true), "the second real try");
+    }
+
     @Test
     void itCountsAgainAfterTwoOfTheWatchdogsClocks() {
         unseen(0, 0, new int[] {40, 0}, new int[] {-40, 0});

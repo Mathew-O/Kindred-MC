@@ -593,9 +593,14 @@ final class StrongholdLeg {
     /** Its way ended, {@code why}: a miss for the unseen ground it was after, unless something else broke it off (F-25c6v). */
     private void coverEnded(ServerPlayerEntity player, String why) {
         int out = coverage.leave(!coverBrokenOff);
-        if (out > 0) KindredMod.LOGGER.info("{} leaves out {} unseen chunk(s) it went {} for twice and did not get to: {} at {}; {} (F-25c6v)", player.getName().getString(),
-                out, heading.asString(), why, player.getBlockPos().toShortString(), unseenText(player.getBlockPos()));
+        if (out > 0) coverLeftOut.add(player.getName().getString() + " leaves out " + out + " unseen chunk(s) it went " + heading.asString()
+                + " for twice and did not get to: " + why + " at " + player.getBlockPos().toShortString() + "; " + unseenText(player.getBlockPos()) + " (F-25c6v)");
     }
+
+    /** What this pass left out, said once the pass has found a way on; boxed in, it is taken back and not said. */
+    private final java.util.List<String> coverLeftOut = new java.util.ArrayList<>();
+    /** This pass ended with no way on in any direction. */
+    private boolean coverBoxedIn;
 
     /** A turn for {@code why} from {@code was} to {@link #heading}, said once a second at most: a pass can try every way (F-25c6v). */
     private void saidTurn(ServerPlayerEntity player, Direction was, String why) {
@@ -2908,7 +2913,11 @@ final class StrongholdLeg {
      * The heading turns only once it has stopped gaining ground for a while, never back and forth.
      */
     private Optional<PortalRunCampaign.Task> explore(NativePlayerBody body, String what) {
+        coverLeftOut.clear();
+        coverBoxedIn = false;
         var way = explore(body, what, 0, java.util.EnumSet.noneOf(Direction.class));
+        if (coverBoxedIn) coverage.boxedIn();
+        else coverLeftOut.forEach(KindredMod.LOGGER::info);
         if (FORTRESS_SEARCH.equals(what)) way.ifPresent(searchWalks::given);
         return way;
     }
@@ -3099,6 +3108,7 @@ final class StrongholdLeg {
             }
             return explore(body, what, turns + 1, tried);
         }
+        coverBoxedIn = covering;
         return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Look round for a way on"));
     }
 
