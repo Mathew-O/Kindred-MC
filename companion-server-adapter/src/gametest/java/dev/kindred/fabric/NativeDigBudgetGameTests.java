@@ -21,9 +21,9 @@ public final class NativeDigBudgetGameTests implements FabricGameTest {
     private static final int DEEP = 85, BACK_UP = 8, PAIR_WATCH = 9000;
     /** The stone's half width: the dig's ring of 12 across, and room for the trees. */
     static final int WIDE = 14;
-    /** The watches, in ticks. */
     /** The uses left on a wooden pickaxe nearly worn out. */
     private static final int SPENT = 10;
+    /** The watches, in ticks. */
     private static final int WOODEN_WATCH = 6000, GUARD_WATCH = 6000, GRAVEL_WATCH = 14000;
 
     /**

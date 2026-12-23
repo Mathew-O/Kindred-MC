@@ -47,7 +47,7 @@ public final class NativeDryStartOpenSeaGameTests implements FabricGameTest {
      * Since F-25c6k24 its dig, refused for water on all four sides there, is begun again from well clear of the water, and gets it
      * down. The goal's words for that walk are the same, and by them this guard was red in 10 of 10 on that branch. So it asks the
      * player whose start it is, and asks for more than before: at the portal's level within the watch, which main never was. The
-     * choice is made afloat only, and its dig is now begun and refused from the causeway first; so, once it has stood there in the
+     * choice is made afloat only, and its dig is now begun and refused from the causeway first; so STAGED: once it has stood there in the
      * ring, it is set in the water {@value #AFLOAT} from the column, and that the choice was asked is part of the staging.
      */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "dryStartCauseway", tickLimit = WATCH + 200)
