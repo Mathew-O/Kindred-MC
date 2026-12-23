@@ -69,6 +69,8 @@ public final class Navigator {
     private int fallCap = Integer.MAX_VALUE;
     /** The widest gap a route may jump; 0 for none. */
     private int gapJump;
+    /** Jumps over a gap not to be planned (F-25c6n9): from and to. */
+    private java.util.function.BiPredicate<Cell, Cell> refusedJump = (from, to) -> false;
 
     /** A navigator over the terrain that drops the body no further than is safe. */
     public Navigator(Terrain terrain) {
@@ -164,6 +166,12 @@ public final class Navigator {
     public Navigator jumpingGaps(int blocks) {
         if (blocks < 0 || blocks > 2) throw new IllegalArgumentException("A gap jump is 0 to 2 blocks");
         gapJump = blocks;
+        return this;
+    }
+
+    /** The same navigator, now not jumping a gap from one stand to another that {@code refused} says so of (F-25c6n9). */
+    public Navigator refusingJumps(java.util.function.BiPredicate<Cell, Cell> refused) {
+        refusedJump = refused;
         return this;
     }
 
@@ -387,6 +395,7 @@ public final class Navigator {
                     Cell land = from.add(d[0] * span, 0, d[1] * span);
                     if (!loaded(land)) break;
                     if (clear(land) && standable(land) && !hazard(land) && passable(land.up(2))) {
+                        if (refusedJump.test(from, land)) break;
                         moves.add(new Move(land, (span == 2 ? 3.0 : 5.0) * terrainCost(land)));
                         break;
                     }

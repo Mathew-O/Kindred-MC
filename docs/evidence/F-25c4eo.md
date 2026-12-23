@@ -197,7 +197,8 @@ cells bedrock), its own lit portal in it.
 Kindred at 280, 12, -8, 67 minutes and to the end of its game; 8675309 Sol at 27, 46, 65, 29; 404 Sol at 147, 43, 9, 20 and to the end. All
 three are this row's own fault, the walk down from the top of falling water. Each is staged on that game's own ground, 49 across, as
 it was left, with a pickaxe, 64 cobblestone and bread, its home set elsewhere (set down in the water, a scene's first cell was its home, and
-it swam back up the fall to it in 3 runs before that was seen).
+it swam back up the fall to it in 3 runs before that was seen; and with wood in its bag: with none, its next errand is a climb for logs, and in 2 runs of 19
+it climbed back up 404's wet shaft for them after it was out).
 
 **The low way is wider:** a way two high and no more under a solid block is gone through at its own level, flooded or not. Under a sill with its air
 beyond, it swam up against the block (F-25c4et's page). The walk says so once: "keeps to the low way".
@@ -208,7 +209,14 @@ dry way round so long that the route takes the tunnel first; the walk alone, no 
 drowned; begun on the bank it was asked, and went round. Now it is asked wherever the next cell is a flooded low way and there is air straight over the player, and
 never under a roof, where a stop would be worst. Its breath too short, it looks for a way with its head out, straight up from where it is allowed, or the walk ends.
 
-**Criteria, set down before any counted run.** Everything is counted once, on one head. The count begun on `f498a786` (51253414019) is a look only: the code under it has changed.
+**A level step that cuts a corner under a block** (found, staged and first mended by LOOPS: e40c14's 505 Sol, 81 minutes in a pool at -82, 62, 35, its own shelter's
+cobblestone on the edge). The way out goes one down, then level and slantwise under that block, over neither cell of the step but over a corner of it; the low way looked only
+straight over the next cell, so the player floated up and bobbed there. It now looks over the corners of a level slantwise step too, and asks for breath at the mouth as for the rest.
+**STAGED** (`NativeShelterPoolGameTests`, LOOPS's, on that game's own ground). The one walk is counted and is the only case taken in here; the whole player's stays with LOOPS for F-35c2, as it fails about half the time for that row's reason: once out it goes back in, "Walk to
+the portal" and "Make a way" by turns across the pool, which is F-35c2 (LOOPS). Local: the walk out after 39 ticks in every run; the whole player at most 1,500 of 3,000 ticks in the pool in 6 of 11 runs
+with this mend, 4 of 4 by LOOPS's runs of `f498a786` without it, none of 4 on main.
+
+**Criteria, set down before any counted run.** Everything is counted once, on one head. The counts begun on `f498a786` (51253414019), `89e976c4` (51255592458) and `86ca86c5` (51264406411) were stopped: the code under them has changed. Main 8fbcdc30 is merged in before it.
 
 | Case | Passes when | Before, x10 | Branch x20 |
 | --- | --- | --- | --- |
@@ -216,6 +224,7 @@ never under a roof, where a stop would be worst. Its breath too short, it looks 
 | 707's portal pool | at most 1,500 of 3,000 ticks about the pool, alive | main fails at least 7 | at least 19 |
 | 606's, 8675309's and 404's falls | out of the water 100 ticks running inside 1,200, unhurt till then; in it at most 1,200 of 2,400 | main fails at least 7, each | at least 19, each |
 | A tunnel of 30, from the bank and from its own level | never in it, there by the dry way, unhurt | `f498a786` x10, from its level: fails at least 7 | at least 19, each |
+| 505's pool, the walk up onto the bank | out of the pool inside 600 ticks | main fails at least 7 | at least 19 |
 | A tunnel of 8 | swum through, unhurt | a guard | at least 19 |
 | The other 17 water cases | as on their pages | counted before | at least 19, each |
 | REFACTOR's flooded cave, x10 | "No spot, in any of the ten, with more than 40 goal lines and 5 or more 'no progress' lines" (the lead's words); its time beside it | `ff6058ed`: held in ten of ten | ten of ten |
@@ -224,8 +233,12 @@ never under a roof, where a stop would be worst. Its breath too short, it looks 
 The portal pool's "before" was first written as `ff6058ed`. With the scene walled round, that head passes it narrowly (1,359 ticks about the pool, one
 run; 2,141 unwalled), so it is judged on main, before any count.
 
+**The flooded cave in its whole shard** (REFACTOR's find: on #906's old head `bbdcff0e` it was red 2 of 2 on Actions, about 1 in 37 elsewhere; the ten above play its class alone). The
+shard's 74 classes together, Actions 51270823162: `bbdcff0e` x6, main 8fbcdc30 x4 for the page, `8d390e1b` x6. **Criterion, set down before it ran:** `bbdcff0e` fails the case at least 3 of 6, or
+it proves nothing; `8d390e1b` passes 6 of 6 with no spot over the bar.
+
 Local, not counted. Main fails all five of the live places (1 run); `ff6058ed` fails the Foot, the sill, 404's fall and 707's drowning (1 run). The
-branch passed all 24 cases in its last 2 runs: 606's fall out after 163 ticks, 8675309's 78, 404's 742; 749 ticks about 707's pool, at a full breath.
+branch passed all 24 cases in its last 2 runs: 606's fall out after 163 ticks, 8675309's 78, 404's 742 (98, 83 and 651 with wood); 749 ticks about 707's pool, at a full breath.
 
 On `84c59443`, a step before this head: REFACTOR's cave x10, no spot over the bar and no "no progress" line in any run, there in 1,901 to 2,298 ticks (`ff6058ed`:
 2,277 to 3,553; main's ten 2,826 to 4,312). CI SPEED's shaft twice: the foot left within some 60 ticks, no water step longer than about a second. Sol started in the pool it
@@ -239,6 +252,22 @@ for logs takes a turn between. It goes down all the while.
 Started dry beside it (CI SPEED, 6,000 ticks, twice a side), main is about it for longer: 5,434 and 5,097 ticks, `84c59443` 4,223 and 3,712. It is F-35c2 (LOOPS). On `f498a786`, the shaft twice
 more: no water step of 3 seconds, no death in water, dry about a second after going in; the corridor some 5,700 and 400 ticks.
 
+## Counted once, on one head: met (2026-12-23)
+
+Actions 51268895898, `8d390e1b` with main 8fbcdc30 in it. For all four water changes together.
+
+| Set | Result |
+| --- | --- |
+| Branch x20, the 27 water cases | **540 of 540**, 20 of 20 each, the skeleton guard with them |
+| Main x10, the six live places | 0 of 60: 707's two pools, 606's, 8675309's and 404's falls, 505's walk; the three tunnel cases, for the page, 0 of 30 |
+| `ff6058ed` x10 | the Foot 0 of 10, the sill 0 of 10; for the page, 404's fall and 707's drowning 0 of 10 each, 707's portal pool 4 of 10 |
+| `f498a786` x10, the tunnel from its own level | 0 of 10 |
+| The branch without the last mend of F-25c4et x10 | that case 0 of 10 |
+| REFACTOR's flooded cave x10 | 10 of 10, no spot over the bar; at most 2 "no progress" lines at any; there in 1,787 to 2,396 ticks |
+| The classes x3, 78 and the two new | **1,011 of 1,011** |
+
+Counted on the scenes with wood in the bag for the three falls, as written above. CI SPEED's shaft was last run on `f498a786`; it is asked for twice more on this head.
+
 ## Remaining
 
-The counts, the classes and the gate above.
+One gate for the four, CI SPEED's shaft on this head, and the flooded cave in its whole shard (51270823162).

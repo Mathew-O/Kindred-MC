@@ -89,6 +89,17 @@ public final class NativeAirFirstGameTests implements FabricGameTest {
                 new BlockPos(0, -5, 2), new BlockPos(0, -5, 3), new BlockPos(0, -4, 3), new BlockPos(0, -3, 3), new BlockPos(0, -3, 4)), 145, 200, 300, 0, null);
     }
 
+    /**
+     * STAGED: under the overhang again, 280 ticks of breath, a swim for its air already given and its time gone, as when the walk it was
+     * on carried it past (the overhang's case, one run in some thirty). No dig there is within its breath, so it swims for the air it
+     * knows all the same: its head out within 100 ticks, not dug at sandstone by hand for 2,000.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "airSpent", tickLimit = 900)
+    public void withItsSwimsTimeGoneAndNoDigInReachItSwimsAllTheSame(TestContext context) {
+        run(context, "Spent", NativeAirFirstGameTests::overhang, List.of(new BlockPos(0, 0, -2), new BlockPos(0, -1, -2), new BlockPos(0, -1, -1), new BlockPos(0, -1, 0),
+                new BlockPos(0, -1, 1)), 280, 100, 150, 100, null);
+    }
+
     /** Down the well, seven south, seven east and four back north. */
     private static final List<BlockPos> LONG = longWay();
 
@@ -173,6 +184,10 @@ public final class NativeAirFirstGameTests implements FabricGameTest {
                     String doing = String.valueOf(f.runtime.nativeActivityStatus(Actor.console(), f.id));
                     context.assertTrue(breath == player.getMaxAir() || !doing.contains("native_goto") || step > way.size() + 200, "Its swim not over yet: " + doing);
                     n[0] = 0;
+                    if (name.equals("Spent")) {
+                        f.runtime.interruptForFixtures(f.id, "its swim's time gone"); // The plan's next choice alone, no swim under way.
+                        f.runtime.campaignForTest(f.id).swimSpentForTest(4);
+                    }
                 })
                 .createAndAdd(() -> {
                     context.getWorld().setTimeOfDay(6000);
