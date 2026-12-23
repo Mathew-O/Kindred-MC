@@ -93,6 +93,48 @@ e40c14, the time before an animal is found, by how far the player is from where 
 
 **Under ground is a cause of its own.** Of the 23, 9 died still under ground on "Climb toward the surface for food", at Y -19 to 49. The climb takes about half of all the time (3.9 of 7.6 hours).
 
+## Why did nobody know of an animal? It had met them, and forgets in a minute
+
+The lead's question. A player remembers an animal it saw for 1,200 ticks (`GAME_MEMORY`), and its atlas keeps no animals at all: its kinds are ores, lava, water, trees, villages, fortresses and strongholds.
+
+| Of the errands | e40c14, 91 | e40c13, 70 |
+| --- | --- | --- |
+| **It had walked up to an animal before, within 200 blocks of where it set out** | **84** | 59 |
+| ... within 100 | 74 | 48 |
+| The nearest such place, median | 31 blocks | 56 |
+| The last such meeting, median, ticks before | 50,639 | 68,332 |
+| Of those who died | **23 of 23** | 8 of 12 |
+| A meeting within 200 that gave it no meat, so the animal may still live | 67 | not counted |
+
+**Looking near such a place pays.** Time looking above ground until an animal is found, by how far the player is from the nearest place it had met one more than a minute before (both batches together):
+
+| Blocks to the nearest old meeting | Hours looking, above ground | Found | An hour |
+| --- | --- | --- | --- |
+| Under 64 | 2.53 | 31 | **12.3** |
+| 64 to 143 | 1.29 | 5 | **3.9** |
+| 144 and more | 0.16 | 5 | too little time to say |
+
+- 22 of e40c14's 26 finds were within 67 blocks of an old meeting. The players were not going there on purpose.
+- **What this does not show:** that going back would find one as often. A player may be near old meetings because the land there is good for animals, and it has often eaten the one it met. A meeting here is an "Approach" or "Hunt" goal, so animals
+  merely seen in passing are not counted, and the true number is higher.
+
+## The nine who died climbing out
+
+| | What happened | Its own stair, or a cave |
+| --- | --- | --- |
+| 404 Kindred 147829 | walked back the way it came, a zombie at the top; 836 ticks | cave |
+| 707 Echo 168106 | a cave spider and a creeper on it as it set out; 108 ticks | cave |
+| 8675309 Kindred 243100 | a spider on it from the fight before; fell backing off; 188 ticks | cave |
+| 8675309 Sol 149934 | no weapon, two zombies, walked back and forth; 584 ticks | cave |
+| 707 Sol 229341 | a zombie villager, while it had gone back to digging gravel; 1,708 ticks | cave |
+| 31102026 Sol 266874 | a skeleton on its stair at 33, 27 below the way in; 3,407 ticks | its own stair, 37 steps |
+| 404 Kindred 270960 | a creeper beside it, one step up; 12,013 ticks | its own stair, 31 steps by hand and pick |
+| 707 Sol 98491 | a spider, just after it broke through a block; 2,498 ticks | its own stair, 33 steps |
+| 707 Kindred 32232 | smothered by gravel it was digging; no mob | neither |
+
+- **Walling in the way behind it would touch 3 at most, and perhaps 1.** Only 31102026 Sol's skeleton looks to have come up from below: the fight took it two down. The creeper and the spider seem to have been beside or above. The log does not say for certain.
+- **Five were in a cave with a mob already on them.** They were hurt by it, and the errand began in the middle of that. That is the fight and the hole-up's ground (F-25c4dh, F-25c4ee), not the climb's.
+
 ## Fishing
 
 | Of the 91 | | Of the 23 who died |
