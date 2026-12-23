@@ -291,6 +291,7 @@ final class StrongholdLeg {
             alongTo = null;
             upTo = null;
             upSince = -1;
+            upWay.given(Optional.empty());
             deckReturn.forget();
         }
         if (overworld(player) && player.isOnGround() && !player.isTouchingWater() && world.getFluidState(feet.down()).isEmpty()) {
@@ -805,6 +806,7 @@ final class StrongholdLeg {
 
     /** {@code task} ended, finished, cancelled or stopped: no longer running onward (F-25c6p1). */
     void taskEnded(PortalRunCampaign.Task task) {
+        for (AirWay way : airWays) way.ended(task);
         if (task != null && task == runningOnward) runningOnward = null;
     }
 
@@ -1161,6 +1163,53 @@ final class StrongholdLeg {
      * portal for up to 3,900 ticks. The step the way was given stands until it lands, {@link AirHold#LANDS_WITHIN} at most.
      */
     private final dev.kindred.core.route.AirHold airHold = new dev.kindred.core.route.AirHold();
+
+    /**
+     * A way made step by step, kept through a look taken in the air (F-25c6n16). No way is planned in mid-jump, and that nothing
+     * was taken for no way there: of 53 climbs onto a fortress in two batches one got up, and 38 of the 52 given up were given up
+     * while the player's own step still ran. In the air the step it was given stands until it lands, {@link AirHold#LANDS_WITHIN} ticks at most; that step ended, it lands first.
+     */
+    private final class AirWay {
+        private final dev.kindred.core.route.AirHold hold = new dev.kindred.core.route.AirHold();
+        private final String what;
+        private PortalRunCampaign.Task step;
+        private boolean over;
+        private long asked = -1, said = -1;
+
+        AirWay(String what) {
+            this.what = what;
+            airWays.add(this);
+        }
+
+        /** What stands while the player is in the air with this way under way; empty on the ground, or with none. */
+        Optional<PortalRunCampaign.Task> inAir(ServerPlayerEntity player) {
+            long now = player.getServerWorld().getTime();
+            if (step != null && now - asked > dev.kindred.core.route.AirHold.LANDS_WITHIN) step = null; // Not asked for a while: no longer under way.
+            asked = now;
+            if (!hold.holds(now, PortalRunCampaign.inTheAir(player)) || step == null) return Optional.empty();
+            if (said < 0 || now - said >= SAID_APART) {
+                said = now;
+                KindredMod.LOGGER.info("{} keeps its way in the air, {}: {} at {} (F-25c6n16)", player.getName().getString(), what,
+                        over ? "to land first" : step.label(), player.getBlockPos().toShortString());
+            }
+            return Optional.of(over ? new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1", "landed", "true"), what + ": land first") : step);
+        }
+
+        /** The step planned for it now, or none. */
+        Optional<PortalRunCampaign.Task> given(Optional<PortalRunCampaign.Task> made) {
+            step = made.orElse(null);
+            over = false;
+            return made;
+        }
+
+        void ended(PortalRunCampaign.Task task) { if (step != null && step.equals(task)) over = true; }
+    }
+
+    /** Its lines for a step kept in the air, this far apart for each way. */
+    private static final int SAID_APART = 200;
+    private final List<AirWay> airWays = new ArrayList<>();
+    private final AirWay upWay = new AirWay("onto the fortress"), ontoWay = new AirWay("onto the bricks"),
+            fortressWay = new AirWay("to the fortress"), deckWay = new AirWay("back up to the deck");
     private PortalRunCampaign.Task wayIntoStep;
     private boolean wayHeldSaid;
     /** A way into its portal once begun is kept to this far off, its own first step up out of a stair's foot with it (F-25c6k18). */
@@ -2539,8 +2588,10 @@ final class StrongholdLeg {
                 feet.getZ() + Integer.signum(near.getZ() - feet.getZ()) * 4);
         int dx = toward.getX() - feet.getX(), dz = toward.getZ() - feet.getZ();
         Direction way = dx == 0 && dz == 0 ? null : Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? Direction.EAST : Direction.WEST) : (dz > 0 ? Direction.SOUTH : Direction.NORTH);
-        return campaign.buildRoute(body, toward, pos -> pos.getY() >= rise, false, BACK_UP + ": up")
-                .or(() -> campaign.climbUpToward(body, deck, way, BACK_UP + ": up"));
+        var kept = deckWay.inAir(body.entity());
+        if (kept.isPresent()) return kept;
+        return deckWay.given(campaign.buildRoute(body, toward, pos -> pos.getY() >= rise, false, BACK_UP + ": up")
+                .or(() -> campaign.climbUpToward(body, deck, way, BACK_UP + ": up")));
     }
 
     /** Level with the deck: the way across to a brick of it that it knows room over. */
@@ -2548,13 +2599,15 @@ final class StrongholdLeg {
         if (acrossTo == null) acrossTo = deckBy(feet);
         if (acrossTo == null) return Optional.empty();
         BlockPos stand = acrossTo.up();
+        var kept = deckWay.inAir(body.entity());
+        if (kept.isPresent()) return kept;
         // The blocks first: with too few, a plan across came back in part and walked it down the slope again, over and over.
         double off = across(acrossTo, feet);
         if (off > 2 && campaign.wayBlocks(body.entity()) < (int) Math.ceil(off) + 2) {
             var dug = campaign.digDown(body, stand.getY() - DeckReturn.BELOW + 1, BACK_UP + ": blocks for the way across");
             if (dug.isPresent()) return dug;
         }
-        return campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 1, false, BACK_UP + ": across");
+        return deckWay.given(campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 1, false, BACK_UP + ": across"));
     }
 
     /** By the fortress's spawner, where blazes keep coming; otherwise along the fortress for one. */
@@ -2653,14 +2706,16 @@ final class StrongholdLeg {
             return Optional.of(alongWalk());
         }
         // By the fortress with no brick walk left from here (it stands below, across lava): a way made onto it.
+        var kept = ontoWay.inAir(player);
+        if (kept.isPresent()) return kept;
         var onto = seenOpenOver(player, keep -> knowledge.nearest(world, WorldKnowledge.Kind.NETHER_BRICK, feet,
                 b -> !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up()) && !knowledge.knows(WorldKnowledge.Kind.NETHER_BRICK, b.up(2))
                         && !refusedUntil.containsKey(b) && keep.test(b) && !campaign.blocked(b.up())), 2, refused);
         onto.ifPresent(this::deckKnown);
         if (onto.isPresent() && onto.get().up().getSquaredDistance(feet) > 3 * 3) {
             BlockPos stand = onto.get().up();
-            Optional<PortalRunCampaign.Task> made = campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 2 * 2, false,
-                    "Make a way onto the fortress");
+            Optional<PortalRunCampaign.Task> made = ontoWay.given(campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 2 * 2, false,
+                    "Make a way onto the fortress"));
             if (made.isPresent()) {
                 brickPickForTest = new BrickPick(onto.get().toImmutable(), "Make a way onto the fortress", 2, player.getEyePos());
                 return made;
@@ -2689,9 +2744,12 @@ final class StrongholdLeg {
         if (onFortress(player)) {
             KindredMod.LOGGER.info("{} is up on the fortress at {}, {} ticks on (F-25c6n8)", player.getName().getString(), feet.toShortString(), tick - upSince);
             upSince = -1;
+            upWay.given(Optional.empty());
             upTo = null;
             return Optional.empty();
         }
+        var kept = upWay.inAir(player);
+        if (kept.isPresent()) return kept;
         var knowledge = campaign.knowledge();
         sidesRefused.values().removeIf(until -> tick >= until);
         if (upTo == null) {
@@ -2707,7 +2765,7 @@ final class StrongholdLeg {
         }
         if (upTo != null && tick - upSince <= UP_TICKS) {
             BlockPos stand = upTo.up();
-            var made = campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 1, false, "Make a way onto the fortress");
+            var made = upWay.given(campaign.buildRoute(body, stand, pos -> pos.getSquaredDistance(stand) <= 1, false, "Make a way onto the fortress"));
             if (made.isPresent()) {
                 brickPickForTest = upPick;
                 return made;
@@ -2717,6 +2775,7 @@ final class StrongholdLeg {
                 upTo == null ? ": no brick it sees room over" : " at " + upTo.toShortString(), tick - upSince);
         if (upTo != null) sidesRefused.put(upTo, tick + SIDE_TICKS);
         upSince = -1;
+        upWay.given(Optional.empty());
         upTo = null;
         return Optional.empty();
     }
@@ -2835,7 +2894,9 @@ final class StrongholdLeg {
 
     /** The made way to the fortress at {@code target}, or, with none planned from here, the explore on toward it. */
     private Optional<PortalRunCampaign.Task> madeWayToFortress(NativePlayerBody body, BlockPos feet, BlockPos target) {
-        return campaign.buildRoute(body, target, pos -> pos.getSquaredDistance(target) <= 5 * 5, false, "Make a way to the fortress")
+        var kept = fortressWay.inAir(body.entity());
+        if (kept.isPresent()) return kept;
+        return fortressWay.given(campaign.buildRoute(body, target, pos -> pos.getSquaredDistance(target) <= 5 * 5, false, "Make a way to the fortress"))
                 .or(() -> {
                     // No way planned from here: explore on toward it.
                     int dx = target.getX() - feet.getX(), dz = target.getZ() - feet.getZ();
