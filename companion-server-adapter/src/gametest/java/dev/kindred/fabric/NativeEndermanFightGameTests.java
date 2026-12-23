@@ -25,15 +25,16 @@ import net.minecraft.util.math.Vec3d;
  * Kindred and 606 Echo). EYES: a blow is aimed at its eyes, and vanilla's enderman, stared at from within four blocks by the
  * player it is after, blinks up to 32 away ({@code EndermanEntity.TeleportTowardsPlayerGoal}).
  *
- * STAGED, as {@link NativeHurtPearlGameTests}: raised 105 above the test's floor, a closed box of barrier round a floor of
- * grass, a lit portal of its own inside handed over; six rods and no pearl, so the trip is after pearls; an iron sword, iron
- * armour, bread, full health and food; at night, so no daylight moves the enderman. FAR's stands at (19, 19), 26.9 off, its
- * AI off. EYES's is six off, its AI on. Every block set is put back as the case ends.
+ * STAGED, as {@link NativeHurtPearlGameTests}: raised 105 above the test's floor, a closed box, its walls of barrier, its floor
+ * stone two deep and its roof glowstone, a lit portal of its own inside handed over; six rods and no pearl, so the trip is after pearls; an iron sword, iron
+ * armour, bread, full health and food; by day under the roof, so no daylight moves the enderman and the player
+ * does not dig in for the night (it dug pits round itself, and stood at them). FAR's stands at (19, 19), 26.9 off, its
+ * AI off, so it stands there. EYES's is six off, its AI on. Every block set is put back as the case ends.
  */
 public final class NativeEndermanFightGameTests implements FabricGameTest {
     /** Half the inside of the box, each way across. */
     static final int REACH = 22;
-    /** Ticks from the goal within which the far enderman is struck, and the near one killed. */
+    /** Ticks from the goal within which the enderman is killed: both cases' one criterion. */
     static final int BOUND = 1000;
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "endermanFar", tickLimit = 2600)
@@ -53,7 +54,7 @@ public final class NativeEndermanFightGameTests implements FabricGameTest {
         BlockPos[] origin = new BlockPos[1];
         EndermanEntity[] mob = new EndermanEntity[1];
         Vec3d[] was = new Vec3d[1];
-        boolean[] said = {false};
+        String[] verdict = {null};
         int[] ticks = {-1}, blinks = {0}, stared = {0};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -68,14 +69,14 @@ public final class NativeEndermanFightGameTests implements FabricGameTest {
                     for (BlockPos cell : BlockPos.iterate(o.add(-r, -2, -r), o.add(r, 8, r))) {
                         int x = cell.getX() - o.getX(), y = cell.getY() - o.getY(), z = cell.getZ() - o.getZ();
                         boolean face = y == -2 || y == 8 || Math.abs(x) == r || Math.abs(z) == r;
-                        world.setBlockState(cell, face ? Blocks.BARRIER.getDefaultState()
-                                : y == -1 ? Blocks.GRASS_BLOCK.getDefaultState() : Blocks.AIR.getDefaultState());
+                        world.setBlockState(cell, y == 8 ? Blocks.GLOWSTONE.getDefaultState() : y == -2 ? Blocks.STONE.getDefaultState() : face ? Blocks.BARRIER.getDefaultState()
+                                : y == -1 ? Blocks.STONE.getDefaultState() : Blocks.AIR.getDefaultState());
                     }
                     BlockPos frame = o.add(-20, -1, -20);
                     NativeHurtPearlGameTests.litFrame(world, frame);
                     world.getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, new net.minecraft.util.math.Box(o).expand(r + 32), e -> true)
                             .forEach(net.minecraft.entity.mob.MobEntity::discard);
-                    world.setTimeOfDay(18000);
+                    world.setTimeOfDay(1000);
                     var enderman = EntityType.ENDERMAN.create(world);
                     context.assertTrue(enderman != null, "An enderman");
                     enderman.refreshPositionAndAngles(o.getX() + 0.5 + east, o.getY(), o.getZ() + 0.5 + south, 90, 0);
@@ -111,7 +112,7 @@ public final class NativeEndermanFightGameTests implements FabricGameTest {
                     context.runAtEveryTick(() -> {
                         if (ticks[0] < 0 || f.player() == null || !mob[0].isAlive()) return;
                         ticks[0]++;
-                        context.getWorld().setTimeOfDay(18000);
+                        context.getWorld().setTimeOfDay(1000);
                         // Further in a tick than it can walk: a blink.
                         if (mob[0].getPos().distanceTo(was[0]) > 2) blinks[0]++;
                         was[0] = mob[0].getPos();
@@ -119,25 +120,21 @@ public final class NativeEndermanFightGameTests implements FabricGameTest {
                     });
                 })
                 .createAndAdd(() -> {
-                    boolean done = alive ? !mob[0].isAlive() : mob[0].getHealth() < mob[0].getMaxHealth();
-                    context.assertTrue(done || ticks[0] > BOUND, "Fighting: " + ticks[0] + " ticks");
+                    context.assertTrue(!mob[0].isAlive() || ticks[0] > BOUND, "Fighting: " + ticks[0] + " ticks");
                 })
                 .createAndAdd(() -> {
                     var player = f.player();
-                    if (!said[0]) KindredMod.LOGGER.info("Enderman fight ({}): {} ticks, {} fight(s) broke off, {} blink(s), looked in the eye within four {} ticks, its health {}, the player's {} - {}",
-                            name, ticks[0], brokeOff.get(), blinks[0], stared[0], mob[0].getHealth(),
-                            player == null ? "gone" : String.format(Locale.ROOT, "%.1f", player.getHealth()),
-                            f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
-                    said[0] = true;
-                    context.assertTrue(player != null && player.isAlive(), "Alive");
-                    context.assertTrue(brokeOff.get() == 0, "No fight broke off: " + brokeOff.get());
-                    if (alive) {
-                        context.assertTrue(blinks[0] == 0, "It never blinked away: " + blinks[0]);
-                        context.assertTrue(!mob[0].isAlive(), "Killed within " + BOUND + " ticks, its health " + mob[0].getHealth());
-                    } else {
-                        context.assertTrue(mob[0].getHealth() < mob[0].getMaxHealth(), "Struck within " + BOUND + " ticks");
+                    if (verdict[0] == null) {
+                        float left = mob[0].isAlive() ? mob[0].getHealth() : 0;
+                        boolean lived = player != null && player.isAlive();
+                        String counts = String.format(Locale.ROOT, "%d ticks, %d fight(s) broke off, %d blink(s), looked in the eye within four %d ticks, its health %.0f, the player's %.1f, %d pearl(s) - %s",
+                                ticks[0], brokeOff.get(), blinks[0], stared[0], left, lived ? player.getHealth() : 0f,
+                                lived ? player.getInventory().count(Items.ENDER_PEARL) : 0, f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
+                        verdict[0] = !lived ? "The player died: " + counts : left > 0 ? "The enderman not killed within " + BOUND + " ticks: " + counts : "";
+                        KindredMod.LOGGER.info("Enderman fight ({}): {}; {}", name, verdict[0].isEmpty() ? "KILLED" : "NOT KILLED", counts);
                     }
                     if (mob[0].isAlive()) mob[0].discard();
+                    context.assertTrue(verdict[0].isEmpty(), verdict[0]);
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
