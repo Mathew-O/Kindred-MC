@@ -30,8 +30,19 @@ So the 12 ticks a block is about right for a level swim, and the measuring is wh
 
 ## Part 2: the pocket itself
 
-Its bag (`-138700`): a crafting table, **7 oak logs**, a shield. Enough for a wooden pickaxe. Stone comes away by hand too, slowly, and it had minutes. Not read yet: why the way out without a walk
-(`outWithoutAWalk`) finds nothing to stand on and nothing to dig there.
+Its bag (`-138700`): a crafting table, **7 oak logs**, a shield.
+
+**Read 2026-12-23, from the scene's recorded ground: it is not walled in.** Heights are the scene's own, its feet at y 8. The water's top cell is y 9, open air over it at y 10 and 11 (x 15 and 16, z 15 and 16).
+Beside that, at z 16, a tunnel two high runs off east from x 17 at y 11 and 12, then up a stair, x 17, y 13 to 16, north. By its shape it was dug. Its floor is the top of the block at y 10: **two blocks over the
+water's top cell, one more than a swimmer gets up.** One block to stand on at y 9 is all it lacks.
+
+Why it waits:
+- **The block to stand on** (`outWithoutAWalk`, `placeBlock`) may be stone, dirt, sand or gravel. Logs are not among them, and it has nothing else.
+- **Nor could it be put down as asked:** the one cell asked about is straight under its feet, with water on every side and nothing solid to place against. Against the under side of the block at x 17, y 10 one goes in at
+  y 9, and the next beside that one: two logs.
+- **The dig** (`Digger.climb`) refuses every block with a liquid beside it, and here all in its reach have. That rule is right, and stays.
+
+So the first gain is not the pickaxe but the logs themselves: two of the seven, and it walks out by the tunnel. No swim, nothing unseen.
 
 ## Part 3: under water already, the start check refuses it
 
@@ -44,4 +55,16 @@ seconds, and it drowned where it was. Staying is no safer there. Drowned, ten a 
 2. **Part 1, the measuring:** a diagonal as 1.4; ten ticks a block out and eleven and a half back in place of twelve; the 60 kept as they are. Shown on the 202 scenes against 6 of 30.
 3. **Part 3, the start check:** its eyes in water and no air where it is, the best way there is gets taken, long or not. Only a player that can breathe where it stands may refuse a swim.
 
-Each with its own case, its criteria before any run. **No number may let it swim blind again:** a way out has to be seen, as now.
+## Criteria for part 2, for the lead to read before anything is built
+
+**The rule:** afloat with no walk out, a ledge in its sight that stands one block too high over the water, and no stone, dirt, sand or gravel in its bag: it puts down logs or planks of its own to stand on, as few as reach, first
+against a solid face it can reach and then against that block, and steps up from there. It takes them back only if they are in its way. With any of the usual blocks in its bag, those go first, by the same steps.
+
+1. **POCKET** (STAGED: a flooded room, a pocket of air, the ledge two over the water's top cell, 7 logs and a table): `e5cb76f1` 0 of 10 out in 1,200 ticks; the new Java 20 of 20, on the ledge, unhurt, at most 3 logs used.
+2. **STONE** (the same with 7 cobblestone): the new Java 20 of 20.
+3. **BARE** (the same with nothing to put down): it waits as now, 20 of 20 alive, no log line of the rule.
+4. **LOW LEDGE** (the ledge at the water's edge): 20 of 20 out by a walk, no block used.
+5. The three 202 scenes alone x10: Echo out in at least 24 of 30 (`7cf60103` 6 of 30, main and `bf278b49` 0 of 30).
+6. The water cases of F-25c4eo x3 and the classes x3, all pass; one gate.
+
+Each part has its own case, its criteria before any run. **No number may let it swim blind again:** a way out has to be seen, as now.
