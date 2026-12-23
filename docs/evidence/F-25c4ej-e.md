@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Agent / branch: Claude (MODES on MOVEMENT), `claude/movement-1223-food-look`, at the lead's word
-Read: e40c14 (`7e487ead`, run 51222108962), ten games. **Built and counted; its gate to come.**
+Read: e40c14 (`7e487ead`, run 51222108962), ten games. **Built and counted; its gate passes.**
 
 ## Why the bags were still empty
 
@@ -88,6 +88,10 @@ Two assertions, both asked from all four headings a player may start at (the lea
 **It can fail:** with the hub's own fix (M-06i1) taken out, both of the class's cases go red (local, not counted). With it, both pass.
 
 **Others that might have gone quiet:** the change prints a line whenever it acts, and over the five shards of #918's first CI run it did so in two scenes only: this one, and `NativeToldTreesGameTests` with sand over its notch, which asserts nothing about headings and still reached the notch and refused it. The classes that name an explore step, each run once on this head, all 142 cases passed: ArmFirst, Atlas, CaveLedge, CoveredWalk, Expedition, FactionHubWalkOut, Lessons, LifeLook, ObsidianPickup, PortalCampaign, RespawnCave, StrandedReturn, StrongholdRoomSeen.
+
+## The paired gate (51262816399, `3fa311798` against main `8fbcdc303`): passes
+
+129.0 failing scenes a run on the branch, 126.0 on main, p 0.286; twelve scenes played alone, none over. The nearest was e40c4's 303 Kindred at 218103, 10 failing against 7, p 0.105. The change's own lines were said in 30, 33 and 30 scenes of the branch's three runs, with no death within 200 ticks of one.
 
 ## What is expected of it live
 

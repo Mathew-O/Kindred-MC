@@ -95,7 +95,10 @@ public final class NativeBlazeSeekSeenGameTests implements FabricGameTest {
                         last[0] = progress;
                         steps.append(since).append(": ").append(progress).append("; ");
                     }
-                    if (progress.contains("Blaze rods")) rods[0] = true;
+                    if (!rods[0] && progress.contains("Blaze rods")) {
+                        rods[0] = true;
+                        KeptLimit.took("blaze seek seen, its plan at Blaze rods", since, WATCH);
+                    }
                     BlockPos at = player.getBlockPos();
                     // F-25c6n2a: the pick itself is judged by what is over its brick, wherever it stands; its own digging
                     // opens seen tops inside the room (a wall cut through), so standing inside is no stand-in for unseen.
