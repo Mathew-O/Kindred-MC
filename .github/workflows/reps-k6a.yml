@@ -13,12 +13,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: wood-new-1, ref: ad83c6c8717987b804e3cae179f2ea7a84612c46, runs: 10, kind: WT}
-          - {name: wood-new-2, ref: ad83c6c8717987b804e3cae179f2ea7a84612c46, runs: 10, kind: WT}
-          - {name: wood-new-3, ref: ad83c6c8717987b804e3cae179f2ea7a84612c46, runs: 10, kind: WT}
-          - {name: wood-new-4, ref: ad83c6c8717987b804e3cae179f2ea7a84612c46, runs: 10, kind: WT}
-          - {name: wood-base-1, ref: a3c8612761649b87cd9c7b9534b96de01f7783f6, runs: 10, kind: WT}
-          - {name: classes-new-1, ref: ad83c6c8717987b804e3cae179f2ea7a84612c46, runs: 3, kind: WB}
+          - {name: wood-new-1, ref: 45d88a01cb8ee200826aefe0d602bfb656ac20bd, runs: 10, kind: WT}
+          - {name: wood-new-2, ref: 45d88a01cb8ee200826aefe0d602bfb656ac20bd, runs: 10, kind: WT}
+          - {name: wood-new-3, ref: 45d88a01cb8ee200826aefe0d602bfb656ac20bd, runs: 10, kind: WT}
+          - {name: wood-new-4, ref: 45d88a01cb8ee200826aefe0d602bfb656ac20bd, runs: 10, kind: WT}
+          - {name: classes-new-1, ref: 45d88a01cb8ee200826aefe0d602bfb656ac20bd, runs: 3, kind: WB}
     steps:
       - uses: actions/checkout@v4
         with:
