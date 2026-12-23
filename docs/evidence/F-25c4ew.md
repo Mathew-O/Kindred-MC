@@ -28,6 +28,16 @@ Stays of 400 ticks or more in gravel or sand, from the same log line, first refu
 
 About 13,300 ticks in all: **11 player-minutes in 24 games**. A player that left the cell and came back to it is counted for the time between as well, so this is the most it can be. The same line is to be counted in e40c14 and later.
 
+**e40c14** (`7e487ead`, ten seeds, without this change; run 51222108962), the same line:
+
+| Seed | Player | Where | Block | Ticks | Refused walks |
+|---|---|---|---|---|---|
+| **303** | **Sol** | -87, 23, 67 | gravel | **105,672**, from 182,484 to the game's end | **26,346** |
+| 8675309 | not read | -137, 81, -50 | gravel | 10,689 | 31 |
+| 606 | not read | 224, 57, -40 | gravel | 6,821 | 11 |
+
+On 303 no two refused walks were more than 600 ticks apart: one stay of 88 minutes, more than a third of the game, nearly all of it on "Climb to find another way: to the wall". The other two have few refused walks for their length, so the player may have left and come back.
+
 ## The change
 Feet in a full block, on the ground, its eyes clear, the block one it may break and has the tool for: that block is dug ("Dig its feet out at …"). Slabs, farmland, soul sand and the like are not full blocks and are left alone.
 
